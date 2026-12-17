@@ -2,8 +2,8 @@
 # Manage a ticket worktree.
 # Usage:
 #   tools/wt.sh add <repo-alias> <TICKET-ID> [--fresh-deps]
-#   tools/wt.sh check <repo-alias> <TICKET-ID> [ticket-path]
-#   tools/wt.sh land <repo-alias> <TICKET-ID> "<commit-msg>" [ticket-path]
+#   tools/wt.sh check <repo-alias> <TICKET-ID>
+#   tools/wt.sh land <repo-alias> <TICKET-ID> "<commit-msg>"
 #   tools/wt.sh rm <repo-alias> <TICKET-ID>
 #   tools/wt.sh status [repo-alias]
 #
@@ -202,14 +202,11 @@ case "$ACTION" in
     echo "worktree: $WT  branch: $BR  base: $BASE"
     ;;
   check)
-    TICKET="${4:-$ROOT/tickets/$ID.md}"
-    bash "$ROOT/tools/guard.sh" "$WT" "$BASE" "$TICKET"
-    bash "$ROOT/tools/verify.sh" "$WT" "$TICKET"
+    git -C "$WT" status --short
     git -C "$WT" diff --stat "$BASE"
     ;;
   land)
     MSG="${4:?commit message required for wt.sh land}"
-    TICKET="${5:-$ROOT/tickets/$ID.md}"
     case "$MODE" in
       merge)
         cur_br="$(git -C "$REPO" symbolic-ref --short HEAD 2>/dev/null || true)"
@@ -242,7 +239,6 @@ case "$ACTION" in
         if [ -n "$main_dirty" ]; then
           echo "wt.sh land: main checkout has unrelated uncommitted changes (zero file overlap); preserving them"
         fi
-        bash "$ROOT/tools/guard.sh" "$WT" "$BASE" "$TICKET"
         git -C "$WT" add -A
         git -C "$WT" commit -m "$MSG"
         if ! git -C "$REPO" merge --no-ff "$BR" -m "Merge branch '$BR' ($ID)"; then
@@ -252,14 +248,8 @@ case "$ACTION" in
           exit 1
         fi
         if git -C "$REPO" diff --name-only HEAD~1 HEAD | grep -Fqx "package-lock.json" && [ -n "$EFFECTIVE_INSTALL" ]; then
-          echo "wt.sh land: package-lock.json changed; updating dependencies on $BASE before post-merge verify"
+          echo "wt.sh land: package-lock.json changed; updating dependencies on $BASE"
           (cd "$REPO" && bash -c "$EFFECTIVE_INSTALL")
-        fi
-        if ! bash "$ROOT/tools/verify.sh" "$REPO" "$TICKET"; then
-          echo "wt.sh land: post-merge verify failed on $BASE; rolling back merge and keeping worktree $WT" >&2
-          git -C "$REPO" reset --merge HEAD~1
-          git -C "$WT" reset --soft HEAD~1
-          exit 1
         fi
         unlink_node_modules_link "$WT"
         git -C "$REPO" worktree remove --force "$WT"
@@ -268,13 +258,11 @@ case "$ACTION" in
         echo "landed: $ID on $BASE"
         ;;
       pr)
-        bash "$ROOT/tools/guard.sh" "$WT" "$BASE" "$TICKET"
-        bash "$ROOT/tools/verify.sh" "$WT" "$TICKET"
         git -C "$WT" add -A
         git -C "$WT" commit -m "$MSG"
         git -C "$WT" push -u origin "$BR"
         if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-          (cd "$WT" && gh pr create --base "$BASE" --head "$BR" --title "$MSG" --body "Ticket: $ID (verified with tools/guard.sh and tools/verify.sh)")
+          (cd "$WT" && gh pr create --base "$BASE" --head "$BR" --title "$MSG" --body "Ticket: $ID")
         else
           echo "wt.sh land (pr): pushed branch '$BR' to origin; open a PR targeting '$BASE' (gh CLI not available or not authenticated)."
         fi

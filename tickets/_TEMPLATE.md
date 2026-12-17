@@ -18,7 +18,7 @@ One short paragraph: the owner's cleaned-up request (what must be different afte
 Only what the agent needs: narrow target file paths and line ranges, visual reference file paths (for example `references/inspiration/...`) with a 1-line note on the owner's intent so `worker` and `reviewer` inspect them directly, relevant pitfalls from `AGENTS.md`, `DECISIONS.md` refs, and exact `<repo-root>/.vault-cache/<domain>/<rule>.md` file paths (at most 2 to 3, not summarized) when an external Agent Vault is configured (project docs always override vault rules, W-11, D-29). Subagents do not see the conversation.
 
 ## Allow
-One glob per line in backticks (relative to the repo root). Anything outside is a violation for `tools/guard.sh`.
+One glob per line in backticks (relative to the repo root). The router checks `git diff --stat` against this list; anything outside is sent back.
 - `src/example.ts`
 - `src/example.test.ts`
 
@@ -34,7 +34,7 @@ Router checklist before dispatch:
 - Other findings: write them in the Report as Inbox candidates, do not act on them.
 
 ## Verify
-Each line runs in the worktree through `bash tools/verify.sh`. Exit 0 = pass.
+Commands the worker and the router run in the assigned workspace, one per line; each must exit 0. For a user-facing change, also run the `verify-pintar-stat` skill and name the feature-map entry driven.
 ```verify
 npm test
 npm run type-check
