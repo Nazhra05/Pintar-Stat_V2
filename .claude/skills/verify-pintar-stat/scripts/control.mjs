@@ -1,0 +1,365 @@
+#!/usr/bin/env node
+// Control helper for the verify-pintar-stat skill (Windows; run from the root of a git worktree).
+//   node .claude/skills/verify-pintar-stat/scripts/control.mjs up [--state new|step-3|returning|course-done]
+//   node .claude/skills/verify-pintar-stat/scripts/control.mjs doctor
+//   node .claude/skills/verify-pintar-stat/scripts/control.mjs drive <journey.mjs> [--viewport desktop|mobile] [--headed]
+//   node .claude/skills/verify-pintar-stat/scripts/control.mjs db "<read-only SQL>"
+//   node .claude/skills/verify-pintar-stat/scripts/control.mjs down
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const PORT = 3100;
+const HOST = "127.0.0.1";
+const BASE_URL = `http://${HOST}:${PORT}`;
+const VERIFY_DB = "pintar_stat_verify";
+// Mirrors DEV_USER.email in src/infrastructure/db/seed-data.ts (the account every route acts as).
+const DEV_USER_EMAIL = "rahmi@pintar-stat.local";
+const READY_TIMEOUT_MS = 240_000;
+const VIEWPORTS = {
+  desktop: { viewport: { width: 1440, height: 900 } },
+  mobile: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+};
+
+const git = (args, cwd) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+const ROOT = path.resolve(git(["rev-parse", "--show-toplevel"]));
+const PRIMARY = path.resolve(
+  path.dirname(git(["rev-parse", "--path-format=absolute", "--git-common-dir"], ROOT)),
+);
+const INSTANCE_FILE = path.join(ROOT, ".verify-instance.json");
+const RUNS_DIR = path.join(PRIMARY, ".verify-runs");
+const require = createRequire(path.join(ROOT, "package.json"));
+
+function fail(message) {
+  console.error(`verify-pintar-stat: ${message}`);
+  process.exit(1);
+}
+
+function argValue(args, flag, fallback) {
+  const index = args.indexOf(flag);
+  return index === -1 ? fallback : args[index + 1];
+}
+
+// DATABASE_URL of the primary checkout, with the database swapped to the disposable one.
+// The value stays in memory: never print it or write it to a file.
+function verifyDatabaseUrl() {
+  const envFile = path.join(PRIMARY, ".env");
+  if (!fs.existsSync(envFile)) fail(`no .env in ${PRIMARY}; run npm run env:init there first.`);
+  const { DATABASE_URL } = require("dotenv").parse(fs.readFileSync(envFile));
+  if (!DATABASE_URL) fail(`DATABASE_URL is not set in ${envFile}.`);
+  const url = new URL(DATABASE_URL);
+  url.pathname = `/${VERIFY_DB}`;
+  return url.toString();
+}
+
+async function withDb(fn) {
+  const { Client } = require("pg");
+  const client = new Client({ connectionString: verifyDatabaseUrl() });
+  await client.connect();
+  try {
+    const { rows } = await client.query("select current_database() as name");
+    if (rows[0].name !== VERIFY_DB) fail(`connected to ${rows[0].name}, expected ${VERIFY_DB}.`);
+    return await fn(client);
+  } finally {
+    await client.end();
+  }
+}
+
+function readInstance() {
+  return fs.existsSync(INSTANCE_FILE) ? JSON.parse(fs.readFileSync(INSTANCE_FILE, "utf8")) : null;
+}
+
+function isAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function listenerPid(port) {
+  const out = execFileSync("netstat", ["-ano"], { encoding: "utf8" });
+  for (const line of out.split(/\r?\n/)) {
+    const parts = line.trim().split(/\s+/);
+    if (parts[0] === "TCP" && parts[1]?.endsWith(`:${port}`) && parts[3] === "LISTENING") {
+      return Number(parts[4]);
+    }
+  }
+  return null;
+}
+
+function isDescendantOf(pid, rootPid) {
+  const out = execFileSync(
+    "powershell.exe",
+    [
+      "-NoProfile",
+      "-Command",
+      "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId | ConvertTo-Json -Compress",
+    ],
+    { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+  );
+  const parentOf = new Map(JSON.parse(out).map((p) => [p.ProcessId, p.ParentProcessId]));
+  let current = pid;
+  for (let hops = 0; current && hops < 64; hops += 1) {
+    if (current === rootPid) return true;
+    current = parentOf.get(current);
+  }
+  return false;
+}
+
+async function fetchPage(route) {
+  try {
+    const response = await fetch(`${BASE_URL}${route}`, { signal: AbortSignal.timeout(60_000) });
+    return { status: response.status, body: await response.text() };
+  } catch (error) {
+    return { status: 0, body: String(error) };
+  }
+}
+
+function runTsx(script, args, databaseUrl, logFile) {
+  const result = spawnSync(
+    process.execPath,
+    [path.join(ROOT, "node_modules/tsx/dist/cli.mjs"), script, ...args],
+    { cwd: ROOT, env: { ...process.env, DATABASE_URL: databaseUrl }, encoding: "utf8" },
+  );
+  fs.appendFileSync(logFile, `$ tsx ${script} ${args.join(" ")}\n${result.stdout}${result.stderr}\n`);
+  if (result.status !== 0) fail(`${script} failed (exit ${result.status}); see ${logFile}.`);
+  return result.stdout.trim();
+}
+
+async function up(args) {
+  if (ROOT.toLowerCase() === PRIMARY.toLowerCase()) {
+    fail("run from a git worktree (tools/wt.sh add), not the primary checkout: port 3000 there is the owner's.");
+  }
+  const existing = readInstance();
+  if (existing && isAlive(existing.pid)) fail(`an instance from this worktree is running (pid ${existing.pid}); run down first.`);
+  if (existing) fs.rmSync(INSTANCE_FILE);
+  const busy = listenerPid(PORT);
+  if (busy) fail(`port ${PORT} is already in use by pid ${busy}, which this run did not start. Not touching it.`);
+  const modules = path.join(ROOT, "node_modules");
+  if (!fs.existsSync(path.join(modules, "next"))) fail("no node_modules in this worktree; run npm ci --prefer-offline --no-audit --no-fund.");
+  if (fs.lstatSync(modules).isSymbolicLink()) {
+    fail("node_modules is a junction; Turbopack cannot resolve next through it. Create the worktree with tools/wt.sh add --fresh-deps.");
+  }
+
+  const state = argValue(args, "--state", "new");
+  const runId = new Date().toISOString().replace(/[:.]/g, "-");
+  const runDir = path.join(RUNS_DIR, runId);
+  fs.mkdirSync(runDir, { recursive: true });
+  const setupLog = path.join(runDir, "setup.log");
+  const databaseUrl = verifyDatabaseUrl();
+
+  await withDb(async (client) => {
+    await client.query("drop schema if exists drizzle cascade");
+    await client.query("drop schema if exists public cascade");
+    await client.query("create schema public");
+  });
+  fs.appendFileSync(setupLog, `Reset ${VERIFY_DB} (schemas public and drizzle dropped).\n`);
+  runTsx("src/infrastructure/db/migrate.ts", [], databaseUrl, setupLog);
+  const seedOut = runTsx("src/infrastructure/db/seed.ts", [state], databaseUrl, setupLog);
+
+  const serverLog = fs.openSync(path.join(runDir, "server.log"), "a");
+  const child = spawn(
+    process.execPath,
+    [path.join(ROOT, "node_modules/next/dist/bin/next"), "dev", "--port", String(PORT), "--hostname", HOST],
+    {
+      cwd: ROOT,
+      env: {
+        ...process.env,
+        DATABASE_URL: databaseUrl,
+        NEXT_PUBLIC_APP_URL: BASE_URL,
+        NEXT_TELEMETRY_DISABLED: "1",
+      },
+      detached: true,
+      windowsHide: true,
+      stdio: ["ignore", serverLog, serverLog],
+    },
+  );
+  child.unref();
+  const instance = {
+    pid: child.pid,
+    url: BASE_URL,
+    runId,
+    runDir,
+    worktree: ROOT,
+    commit: git(["rev-parse", "--short", "HEAD"], ROOT),
+    seedState: state,
+    startedAt: new Date().toISOString(),
+  };
+  fs.writeFileSync(INSTANCE_FILE, `${JSON.stringify(instance, null, 2)}\n`);
+
+  const deadline = Date.now() + READY_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    if (!isAlive(child.pid)) fail(`next dev exited during startup; see ${path.join(runDir, "server.log")}.`);
+    const page = await fetchPage("/beranda");
+    if (page.status === 200 && page.body.includes("PINTAR-STAT")) {
+      console.log(JSON.stringify({ status: "ready", ...instance, seed: seedOut.split("\n").pop() }, null, 2));
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
+  fail(`/beranda was not usable within ${READY_TIMEOUT_MS / 1000}s; run down, then read ${path.join(runDir, "server.log")}.`);
+}
+
+async function doctor() {
+  const instance = readInstance();
+  if (!instance) fail("no instance started from this worktree; run up.");
+  const checks = [];
+  const check = (name, ok, detail) => checks.push({ name, ok, detail });
+
+  check("process", isAlive(instance.pid), `pid ${instance.pid}`);
+  const listener = listenerPid(PORT);
+  check(
+    "port owned by this run",
+    Boolean(listener) && isDescendantOf(listener, instance.pid),
+    listener ? `port ${PORT} held by pid ${listener}` : `nothing listens on ${PORT}`,
+  );
+  const head = git(["rev-parse", "--short", "HEAD"], ROOT);
+  const dirty = git(["status", "--short"], ROOT).split("\n").filter(Boolean).length;
+  check("build", true, `HEAD ${head} (started at ${instance.commit}), ${dirty} uncommitted path(s), served live by next dev`);
+  const page = await fetchPage("/beranda");
+  check("app usable", page.status === 200 && page.body.includes("PINTAR-STAT"), `GET /beranda -> ${page.status}`);
+  try {
+    const row = await withDb(async (client) => {
+      const { rows } = await client.query(
+        "select current_database() as db, (select count(*)::int from users) as users, " +
+          "(select count(*)::int from users where email = $1) as dev_user",
+        [DEV_USER_EMAIL],
+      );
+      return rows[0];
+    });
+    check("database", row.dev_user === 1, `${row.db}: ${row.users} users, dev account present: ${row.dev_user === 1}`);
+  } catch (error) {
+    check("database", false, error.message);
+  }
+
+  const ok = checks.every((c) => c.ok);
+  console.log(JSON.stringify({ ok, url: instance.url, runId: instance.runId, evidence: instance.runDir, checks }, null, 2));
+  if (!ok) process.exit(1);
+}
+
+async function db(args) {
+  const sql = args[0];
+  if (!sql) fail('usage: db "<read-only SQL>"');
+  const rows = await withDb(async (client) => {
+    await client.query("begin read only");
+    try {
+      return (await client.query(sql)).rows;
+    } finally {
+      await client.query("rollback");
+    }
+  });
+  console.log(JSON.stringify(rows, null, 2));
+}
+
+async function drive(args) {
+  const journeyPath = args[0] && path.resolve(ROOT, args[0]);
+  if (!journeyPath || !fs.existsSync(journeyPath)) fail("usage: drive <journey.mjs> [--viewport desktop|mobile] [--headed]");
+  const instance = readInstance();
+  if (!instance || !isAlive(instance.pid)) fail("no live instance from this worktree; run up, then doctor.");
+  const viewportName = argValue(args, "--viewport", "desktop");
+  if (!VIEWPORTS[viewportName]) fail(`unknown viewport ${viewportName}; use desktop or mobile.`);
+
+  const feature = path.basename(journeyPath, path.extname(journeyPath));
+  const outDir = path.join(instance.runDir, `${feature}-${viewportName}`);
+  fs.mkdirSync(outDir, { recursive: true });
+  const logFile = path.join(outDir, "journey.log");
+  const log = (line) => {
+    const stamped = `[${new Date().toISOString()}] ${line}`;
+    fs.appendFileSync(logFile, `${stamped}\n`);
+    console.log(stamped);
+  };
+
+  const { chromium, expect } = require("@playwright/test");
+  const browser = await chromium.launch({ channel: "msedge", headless: !args.includes("--headed") });
+  const context = await browser.newContext({ baseURL: instance.url, ...VIEWPORTS[viewportName] });
+  const page = await context.newPage();
+  const consoleErrors = [];
+  const pageErrors = [];
+  page.on("console", (msg) => msg.type() === "error" && consoleErrors.push(msg.text()));
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  let counter = 0;
+  const artifacts = [];
+  const next = (name, ext) => {
+    counter += 1;
+    const file = path.join(outDir, `${String(counter).padStart(2, "0")}-${name}.${ext}`);
+    artifacts.push(path.relative(instance.runDir, file));
+    return file;
+  };
+  const tools = {
+    page,
+    expect,
+    viewport: viewportName,
+    step: (text) => log(`step: ${text}`),
+    shot: async (name, options = {}) => page.screenshot({ path: next(name, "png"), fullPage: true, ...options }),
+    snap: async (name) => fs.writeFileSync(next(name, "aria.yml"), await page.locator("body").ariaSnapshot()),
+    db: async (sql, params = []) =>
+      withDb(async (client) => {
+        await client.query("begin read only");
+        try {
+          const { rows } = await client.query(sql, params);
+          log(`db: ${sql} -> ${JSON.stringify(rows)}`);
+          return rows;
+        } finally {
+          await client.query("rollback");
+        }
+      }),
+  };
+
+  let error = null;
+  log(`drive ${path.relative(ROOT, journeyPath)} on ${viewportName} against ${instance.url} (run ${instance.runId})`);
+  try {
+    const journey = (await import(pathToFileURL(journeyPath).href)).default;
+    await journey(tools);
+  } catch (caught) {
+    error = caught;
+    log(`FAILED: ${caught.message}`);
+    await page.screenshot({ path: next("failure", "png"), fullPage: true }).catch(() => {});
+  }
+  await browser.close();
+
+  const ok = !error && consoleErrors.length === 0 && pageErrors.length === 0;
+  const result = { feature, viewport: viewportName, ok, error: error?.message ?? null, consoleErrors, pageErrors, artifacts };
+  fs.writeFileSync(path.join(outDir, "result.json"), `${JSON.stringify(result, null, 2)}\n`);
+  log(`result: ${ok ? "PASS" : "FAIL"}; evidence in ${outDir}`);
+  if (!ok) process.exit(1);
+}
+
+async function down() {
+  const instance = readInstance();
+  if (!instance) {
+    console.log("verify-pintar-stat: no instance from this worktree; nothing to stop.");
+    return;
+  }
+  if (isAlive(instance.pid)) {
+    spawnSync("taskkill", ["/PID", String(instance.pid), "/T", "/F"], { encoding: "utf8" });
+  }
+  const deadline = Date.now() + 15_000;
+  while (Date.now() < deadline && listenerPid(PORT)) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  const stillListening = listenerPid(PORT);
+  fs.rmSync(INSTANCE_FILE);
+  console.log(
+    JSON.stringify(
+      {
+        stopped: instance.pid,
+        port: stillListening ? `still held by pid ${stillListening}` : "free",
+        evidence: instance.runDir,
+        evidenceKept: fs.existsSync(instance.runDir),
+      },
+      null,
+      2,
+    ),
+  );
+  if (stillListening) process.exit(1);
+}
+
+const [command, ...rest] = process.argv.slice(2);
+const commands = { up, doctor, drive, db, down };
+if (!commands[command]) fail("usage: control.mjs up|doctor|drive|db|down (see SKILL.md).");
+await commands[command](rest);

@@ -16,6 +16,10 @@ coverage/
 next-env.d.ts
 playwright-report/
 test-results/
+
+# verify-pintar-stat: evidence per run (primary checkout) and the live instance record (each worktree)
+.verify-runs/
+.verify-instance.json
 *.tsbuildinfo
 
 # EPSS pages and evidence: contain personal names and internal links (owner decision, 2026-11-27)

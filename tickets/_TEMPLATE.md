@@ -49,7 +49,7 @@ npm run type-check
 - Red evidence per new E2E assertion (E2E tickets):
 
 ## Router result
-- guard:
+- Scope check (`git diff --stat` against Allow):
 - verify (rerun by router):
 - reviewer:
 - Merge:
