@@ -33,6 +33,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-17 · U-36 · PWA and Apple touch icons regenerated from the new brand mark. · 8699e63
 - 2026-12-17 · U-35 · New logo: transparent brand mark and primary logo (colour, black, white) in `references/brand/pintar-stat/`, brand mark as favicon, primary logo in both navigations. · bfd7476
 - 2026-12-17 · U-34 · Fixed the three HIGH findings of the onboarding interface review (focus ring contrast, truncated focus bar label, raw save error), proven before and after with `verify-pintar-stat`. · 88098ad
 - 2026-12-17 · V-01 · `verify-pintar-stat` generated and proven end to end once (launch, doctor, onboarding journey, evidence kept after cleanup); port 3000 untouched. Three Inbox findings. · 75f9f43
