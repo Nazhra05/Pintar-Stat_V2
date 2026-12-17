@@ -92,17 +92,6 @@
   box-shadow: 0 2px 0 var(--accent-lime);
 }
 
-.lab-pill-btn:focus-visible,
-.lab-action-btn:focus-visible,
-.lab-pin-btn:focus-visible,
-.lab-cell-btn:focus-visible,
-.lab-msvar-btn:focus-visible,
-.lab-select:focus-visible,
-.lab-textarea:focus-visible {
-  outline: 2.5px solid var(--accent-sky);
-  outline-offset: 2px;
-}
-
 /* ---------- Dual-Pane Desktop (>= 1024px) / Stacked Mobile ---------- */
 .lab-dual-grid {
   display: grid;

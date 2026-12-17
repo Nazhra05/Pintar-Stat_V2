@@ -30,6 +30,9 @@
   --accent-orange: #ff5900;
   --accent-violet: #af4ffd;
 
+  /* Focus ring: at least 3:1 against white, --bg-stage, --ink, and --accent-lime (WCAG 1.4.11) */
+  --focus-ring: #0072c6;
+
   /* Soft Semantic Washes */
   --wash-lime: #f1fde4;
   --wash-yellow: #fefce0;
@@ -85,7 +88,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2.5px solid var(--accent-sky);
+  outline: 2.5px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

@@ -1659,12 +1659,6 @@
   font-weight: 600;
 }
 
-.lui-cap-select:focus-visible,
-.lui-sr-filter-pill:focus-visible {
-  outline: 2.5px solid var(--accent-sky);
-  outline-offset: 2px;
-}
-
 .lui-cap-score-banner {
   display: flex;
   flex-wrap: wrap;
@@ -2798,7 +2792,7 @@
 
   .ps-focus-track {
     max-width: none;
-    flex: 1 1 auto;
+    flex: 1 1 0;
   }
 
   .ps-player-stage {

@@ -120,11 +120,9 @@ export function DiagnosticTriage({
         persistProfileOffline(userId, saved);
         setRouteResult(saved);
         setPhase("executive");
-      } catch (err) {
+      } catch {
         setSaveError(
-          err instanceof Error
-            ? err.message
-            : "Gagal menyimpan pilihan peran pimpinan.",
+          "Pilihan peran belum tersimpan. Periksa koneksi internet, lalu tekan Buka Ringkasan Pimpinan lagi.",
         );
       }
     });
@@ -165,11 +163,9 @@ export function DiagnosticTriage({
         setRouteResult(saved);
         router.push("/beranda");
         router.refresh();
-      } catch (err) {
+      } catch {
         setSaveError(
-          err instanceof Error
-            ? err.message
-            : "Gagal menyimpan jalur belajar dasar.",
+          "Jalur belajar dasar belum tersimpan. Periksa koneksi internet, lalu tekan Lewati Cek Awal lagi.",
         );
       }
     });
@@ -233,11 +229,9 @@ export function DiagnosticTriage({
         persistProfileOffline(userId, saved);
         setRouteResult(saved);
         setPhase("summary");
-      } catch (err) {
+      } catch {
         setSaveError(
-          err instanceof Error
-            ? err.message
-            : "Gagal menyimpan hasil cek awal Anda.",
+          "Hasil cek awal belum tersimpan. Periksa koneksi internet, lalu tekan Lihat Rencana Belajar lagi.",
         );
       }
     });
