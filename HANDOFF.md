@@ -8,7 +8,8 @@ Updated: 2026-12-17. Working branch: `main`, pushed to `origin` = `https://githu
 - **Verification:** `.claude/skills/verify-pintar-stat/` on port 3100 from a worktree against `pintar_stat_verify`; evidence in `<primary checkout>/.verify-runs/`.
 - **Ports:** the owner's dev server runs on port 3000 in the primary checkout; agent dev servers, verification, and E2E use port 3100 from a worktree.
 - **Brand assets:** `references/brand/pintar-stat/` (primary logo and brand mark in colour, black, white; README explains use).
-- **Board:** `TODO.md` has an empty execution order and the Inbox findings from V-01, U-34, U-35.
+- **Curriculum v2 (D-32, 2026-12-17):** `docs/curriculum-blueprint.md` replaces the GSBPM-per-Kelas blueprint: Part A "Kenal Data" (Kelas 0 to 3) and Part B "Kerjaku sebagai Agen" (Kelas 4 to 8), 31 Langkah, personalized by OPD sector and one own dataset. `PRD.md` is v5.3. The code still runs the old `MOD-00` to `MOD-06` until new Kelas replace them.
+- **Board:** `TODO.md` execution order is C-01 (owner asks BPS the blueprint's open questions), C-02 (Part A storyboards), L-20 (first v2 Langkah built), C-03 (Part B storyboards). The Inbox findings from V-01, U-34, U-35 remain.
 
 ## Next step
-- Owner: triage the Inbox (onboarding MEDIUM and LOW review findings, worktree junction, seed mismatch, E2E notes).
+- Claude: C-02 (Part A storyboards). Owner: C-01 with BPS staff; triage the Inbox when convenient.
