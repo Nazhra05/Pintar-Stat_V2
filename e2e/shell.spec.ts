@@ -54,12 +54,11 @@ test("app shell renders 4-route SDI navigation + /saya, active states, typograph
 
     const header = page.getByRole("banner", { name: "Navigasi utama" });
     await expect(header).toBeVisible();
-    await expect(
-      header.getByRole("link", {
-        name: "Beranda PINTAR-STAT BPS Kabupaten Solok Selatan",
-      }),
-    ).toHaveAttribute("href", "/beranda");
-    await expect(header.getByText("PINTAR-STAT")).toBeVisible();
+    const brandLink = header.getByRole("link", {
+      name: "Beranda PINTAR-STAT BPS Kabupaten Solok Selatan",
+    });
+    await expect(brandLink).toHaveAttribute("href", "/beranda");
+    await expect(brandLink.locator('img[src="/brand/pintar-stat-logo.png"]')).toBeVisible();
 
     const topNav = page.getByRole("navigation", { name: "Menu utama" });
     const bottomBar = page.getByRole("navigation", { name: "Menu bawah" });

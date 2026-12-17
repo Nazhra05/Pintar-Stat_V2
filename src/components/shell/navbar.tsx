@@ -144,10 +144,15 @@ export function Navbar({ fullName, opdName, roleTier }: NavbarProps) {
           aria-label="Beranda PINTAR-STAT BPS Kabupaten Solok Selatan"
           title="Kembali ke Beranda"
         >
-          <span className="topbar-brand-tile" aria-hidden="true">
-            <Image src="/brand/logo-bps.png" alt="" width={24} height={24} priority unoptimized />
-          </span>
-          <span className="topbar-brand-name">PINTAR-STAT</span>
+          <Image
+            className="topbar-brand-logo"
+            src="/brand/pintar-stat-logo.png"
+            alt=""
+            width={398}
+            height={120}
+            priority
+            unoptimized
+          />
         </Link>
 
         <nav className="topbar-nav" aria-label="Menu utama">
@@ -218,10 +223,15 @@ export function LandingNavbar({ hasProfile = false }: LandingNavbarProps) {
     <header className="ps-landing-nav" aria-label="Navigasi halaman utama">
       <div className="ps-landing-nav-inner">
         <Link className="topbar-brand" href="/" aria-label="PINTAR-STAT BPS Kabupaten Solok Selatan">
-          <span className="topbar-brand-tile" aria-hidden="true">
-            <Image src="/brand/logo-bps.png" alt="" width={24} height={24} priority unoptimized />
-          </span>
-          <span className="topbar-brand-name">PINTAR-STAT</span>
+          <Image
+            className="topbar-brand-logo"
+            src="/brand/pintar-stat-logo.png"
+            alt=""
+            width={398}
+            height={120}
+            priority
+            unoptimized
+          />
         </Link>
 
         <nav className="ps-landing-links" aria-label="Bagian halaman utama">
