@@ -232,14 +232,20 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 
   Perakit Instrumen and Penjelajah Data drop out. The owner may rename any of them.
 
-## 9. Open questions (owner and BPS)
-1. **Walidata and calendar for Solok Selatan.** The EPSS page names the communications and informatics office as walidata, and Perbup 24/2022 exists. Does the local Daftar Data calendar follow `modul-01` (October to September)?
-2. **OPD dataset lists.** The Daftar Data of Solok Selatan per OPD is needed to offer "Dataku" choices and sector packs. Can BPS or the walidata share it?
-3. **Sector packs for the first release.** Which 4 to 6 sectors cover most agents?
-4. **Kecamatan names.** Confirm the list used in examples: Koto Parik Gadang Diateh, Sungai Pagu, Pauh Duo, Sangir, Sangir Jujuan, Sangir Balai Janggo, Sangir Batang Hari.
-5. **Placement check.** Should experienced agents be able to skip Part A?
-6. **Scope of Part A.** Are 4 Kelas of basics right, or do BPS staff want more (or less) before Part B?
-7. **Submission channel.** Do Solok Selatan agents hand data to the walidata through a portal upload, SIPD-RI e-Walidata, or by file? Langkah 8.1 should show the real channel.
+## 9. Open questions: working answers (2026-12-17)
+Answered by desk research where a public source exists; otherwise the most likely answer is adopted as an assumption. BPS staff may overturn any assumption; content follows the answer below until then.
+
+| # | Question | Working answer | Basis |
+|---|---|---|---|
+| 1 | Walidata and calendar for Solok Selatan | **Walidata:** Diskominfo Solok Selatan, its Bidang Statistik dan Persandian. **Calendar:** the national cycle in `modul-01` (October to January identify the Daftar Data, February to June produce and submit, walidata checks, September release). | Walidata: **Confirmed**. BPS and the Diskominfo statistics division ran the metadata and e-Walidata training for OPD on 19 November 2024. Calendar: **Assumption**, no local calendar found. |
+| 2 | OPD dataset lists (Daftar Data per OPD) | No public list was found. "Dataku" offers a short seed list per sector pack, drawn from common Kompromin datasets, and always lets the agent type their own dataset. | **Assumption**. The regency portal was unreachable and no OPD list was published elsewhere. |
+| 3 | Sector packs for the first release | Health, education, social affairs, population and civil registration, agriculture, public works, plus the generic fallback. The first build (Langkah 1.2) uses public works ("panjang jalan kabupaten") and health ("jarak ke Puskesmas"). | **Assumption**. These are the largest routine register producers in a regency and match the research finding that most output is Kompromin. |
+| 4 | Kecamatan names | The 7 names are correct: Sangir, Sangir Jujuan, Sangir Balai Janggo, Sangir Batang Hari, Sungai Pagu, Pauh Duo, Koto Parik Gadang Diateh. The seat is Padang Aro. There are 39 nagari. | **Confirmed**. |
+| 5 | Placement check | Yes, but not in the first release. A short check per Part A Kelas lets an experienced agent skip that Kelas. It reuses the `MOD-00` diagnostic idea (section 7). | **Assumption**. It follows FR-02 "skip by test" and the BPS signal that most agents need the basics. |
+| 6 | Scope of Part A | Keep 4 Kelas (15 Langkah). Each Langkah is 2 to 4 minutes, so Part A takes under an hour in total. | **Assumption**. The BPS signal is that agents lack the basics, which argues against shrinking Part A. Adding more would delay the agent's own job in Part B. |
+| 7 | Submission channel | The agent enters data and metadata in **SIPD-RI e-Walidata**. The walidata (Diskominfo) checks it and publishes on the regency open data portal. Langkah 8.1 shows this flow with a generic, unbranded form, not a copy of the SIPD screen. | **Likely**. Permendagri 5/2024 makes e-Walidata the regional channel, and the Solok Selatan module was introduced to OPD in November 2024. Whether OPD still send files in parallel is unknown. |
+
+Still worth asking BPS staff when convenient: is there a local Daftar Data calendar? Can Diskominfo share the OPD Daftar Data list (it would replace the seed lists in answer 2)? Do OPD enter data in e-Walidata themselves, or send files that Diskominfo enters?
 
 ## 10. Sources
 - Official curriculum in this repo:
@@ -256,4 +262,8 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 - Regency guides on Produsen Data duties:
   - [Pedoman Statistik Sektoral Kabupaten Magetan](https://kominfo.magetan.go.id/wp-content/uploads/2024/07/Buku-Pedoman-Penyelenggaraan-Statistik-Sektoral.pdf)
   - [Pedoman Kabupaten Bondowoso](https://sadab.bondowosokab.go.id/dataset/a6fcab43-025e-4dee-a251-607f6a8cce53/resource/9c554cb8-e054-41f9-97c2-a5e0d4a924a2/download/buku-pedoman-penyelenggaraan-statistik-sektoral-di-kabupaten-bondowoso.pdf)
+- Section 9 answers:
+  - [BPS Solok Selatan: Bimtek metadata statistik sektoral dan sosialisasi modul e-Walidata SIPD (19 November 2024)](https://solokselatankab.bps.go.id/en/news/2024/11/19/118/bimtek-pengisian-metadata-statistik-sektoral-dan-sosialisasi-modul-e-walidata-sipd.html)
+  - [South Solok Regency (Wikipedia; districts table from BPS data)](https://en.wikipedia.org/wiki/South_Solok_Regency)
+  - [e-Walidata SIPD-RI user guide, Kabupaten Berau](https://data.beraukab.go.id/home/storage/unduhan/20241201095226.pdf)
 - Not reachable on 2026-12-17: `opendata.solselkab.go.id` (HTTP 522), and the Badung guide (request rejected).
