@@ -1,14 +1,14 @@
 # HANDOFF: state of the last session
 
-Updated: 2026-12-17. Active working branch: `chore/verification-reset` (from `feat/research-v2-app` `27a3d1d`; not merged and not pushed yet). Worktree: `_wt/verification-reset`, with its own `node_modules` from `npm ci`.
+Updated: 2026-12-17. Working branch: `main`, pushed to `origin` = `https://github.com/Nazhra05/Pintar-Stat_V2` (only `main` is pushed, W-13). The former remote is `v1` (`Nazhra05/pintar-stat`, read only).
 
 ## Current state (verified 2026-12-17)
-- **W-12 (verification reset, `c61ecd4`):** `tools/guard.sh`, `tools/verify.sh`, and the five obra/superpowers skills are removed. The router runs each ticket's `## Verify` commands itself, checks `git diff --stat` against `Allow`, and proves user-facing behaviour with `verify-pintar-stat`.
-- **V-01 (`75f9f43`):** `.claude/skills/verify-pintar-stat/` exists and ran end to end once (run `2026-12-17T02-02-57-993Z`). It launches on port 3100 from a worktree against the disposable database `pintar_stat_verify` (created once by the owner, owned by `pintar_stat`), and keeps evidence in `<primary checkout>/.verify-runs/`. Tested journeys: `onboarding.mjs` (desktop and mobile) and `learning-step.mjs` (desktop). Feature map: onboarding, learning-step, practice, job-aids, profile-settings.
-- **Until this branch is merged into `main`,** the primary checkout's `.gitignore` lacks `.verify-runs/`, so `git status` there shows it as untracked.
-- **New board:** `TODO.md` has an empty execution order and three Inbox findings from V-01 (worktree junction breaks Turbopack, seed `new` progress mismatch, possibly stale E2E Flow 2). The previous board is in `git show c61ecd4:TODO.md`.
-- **Product:** unchanged since 2026-12-08 (L-17 to L-19 done on `feat/research-v2-app`).
-- **Ports:** the owner's dev server runs on port 3000 in the main checkout. Agent dev servers, verification, and E2E use port 3100 from a worktree.
+- **`main` now holds the whole V2 line:** the former `feat/research-v2-app` (L-17 to L-19), W-12 (guard and verify scripts removed), V-01 (`verify-pintar-stat` skill), U-34 (onboarding HIGH accessibility fixes), U-35 (new logo, favicon, navigation logo), U-36 (PWA and Apple icons).
+- **Local database:** `pintar_stat` needs migration `0002` after this merge (`npm run db:migrate` in the primary checkout).
+- **Verification:** `.claude/skills/verify-pintar-stat/` on port 3100 from a worktree against `pintar_stat_verify`; evidence in `<primary checkout>/.verify-runs/`.
+- **Ports:** the owner's dev server runs on port 3000 in the primary checkout; agent dev servers, verification, and E2E use port 3100 from a worktree.
+- **Brand assets:** `references/brand/pintar-stat/` (primary logo and brand mark in colour, black, white; README explains use).
+- **Board:** `TODO.md` has an empty execution order and the Inbox findings from V-01, U-34, U-35.
 
 ## Next step
-- Owner: decide how `chore/verification-reset` lands (merge into `feat/research-v2-app`, then `main`) and triage the three Inbox findings.
+- Owner: triage the Inbox (onboarding MEDIUM and LOW review findings, worktree junction, seed mismatch, E2E notes).

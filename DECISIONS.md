@@ -209,6 +209,10 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Decision:** remove `tools/guard.sh`, `tools/verify.sh`, and the five obra/superpowers skills. In 76 tickets the guard recorded no catch, it fails when run inside a worktree (Inbox since 2026-11-28), and a clear ticket brief already keeps subagents in scope. The router checks scope with `git diff --stat` against `Allow` and runs the ticket's `## Verify` commands itself. Behaviour is proven with the project skill `verify-pintar-stat` (launch, doctor, drive, evidence, cleanup, plus a feature map), generated with poteto's `create-verification-skill` and kept current with `maintain-verification-skill`. Kept: `TODO.md` (Inbox and execution order), `tickets/`, the router, and `tools/wt.sh`.
 - **Consequence:** `AGENTS.md`, `WORKFLOW.md`, `.agents/skills/router/SKILL.md`, `.agents/agents/worker.md`, `tickets/_TEMPLATE.md`, `tools/wt.sh`, `tools/workflow.conf`.
 
+### W-13 New remote Pintar-Stat_V2; only `main` is pushed (Decided, 2026-12-17; amends W-06)
+- **Decision:** `origin` is `https://github.com/Nazhra05/Pintar-Stat_V2`, a new repository whose default branch is `main`. Work happens on local branches, is merged into `main`, and only `main` is pushed. The former `origin` (`Nazhra05/pintar-stat`) is kept as the remote `v1` for reading. The first push of `main` carries the full V2 history (the former `feat/research-v2-app` line plus W-12, V-01, U-34 to U-36).
+- **Consequence:** `WORKFLOW.md` (Queue, merge, and push), `AGENTS.md` rule 6, `HANDOFF.md`.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.
