@@ -1,73 +1,66 @@
-# Kelas 0, Langkah 4: "Paruh Awal Peta: Sebelum Data Dikumpulkan (Fase 1-4)"
+# Langkah 0.4: Siapa yang memakai angkamu
 
-Last updated: 2026-12-04. Authority: `D-31`, `docs/curriculum-blueprint.md`.
+Last updated: 2026-12-17. Authority: `D-32`, `docs/curriculum-blueprint.md` section 6. Shared rules: `docs/content/README.md`. Status: draft for owner review (`C-02`).
 
-## 0. Lesson Specification
-- **Placement:** Kelas 0 (*Pengenalan GSBPM & Ekosistem*), Langkah 4 of 6.
-- **Pedagogical approach (distinct from Langkah 1, 2, 3):** Avoids repeating Langkah 1's drag-and-drop pipeline. Uses a **Blueprint X-Ray, Spot & Fix Mini-Spreadsheet, and Domino Causal Timeline Rail (Fase 1 -> 2 -> 3 -> 4)**. Learners diagnose broken workplace artifacts and trace root causes upstream before data collection begins.
-- **Curriculum grounding:**
-  - `docs/kurikulum/modul-03-proses-bisnis-statistik.md` Bab 3 & Bab 4:
-    - Fase 1 (*Identifikasi Kebutuhan*): konfirmasi kebutuhan, cek ketersediaan data (`3.1.5`), proposal/KAK.
-    - Fase 2 (*Perancangan*): pengajuan rekomendasi BPS/ROMANTIK & Standar Data (`3.2.1`), konsep & definisi variabel (`3.2.3`).
-    - Fase 3 (*Pembangunan* / *Implementasi Rancangan*): instrumen pengumpulan (*dummy table* rapi), uji coba instrumen (`3.3.3`).
-    - Fase 4 (*Pengumpulan*): pelatihan/penyamakan persepsi petugas (`4.2`), pengumpulan data (`4.3`).
-- **Anti-spoiler & cognitive load rules:**
-  - 6 lightweight micro-screens, 1 focused visual manipulation per screen, max 1 short prompt sentence.
-  - Timeline nodes display only official phase names (`1. Identifikasi Kebutuhan`, `2. Perancangan`, `3. Pembangunan`, `4. Pengumpulan`) without clue subtitles during diagnosis screens.
-  - Concise 1-sentence Pandu feedback shown only after interaction.
-- **Primary visual primitive:** `UpstreamTimelineLab` (`src/components/learning/upstream-timeline-lab.tsx`) with interactive 4-phase domino rail, clickable proposal card, toggleable design desk, and clickable 3x3 spreadsheet defect fixer.
-- **Pustaka output:** Takeaway Card *"Peta Paruh Awal: Fase 1 sampai 4"*.
+| Field | Value |
+|---|---|
+| Kelas | 0, Datamu Sudah Statistik |
+| Idea | An OPD number travels to plans and decisions, so a wrong number leads to a wrong decision |
+| Mechanic | Alur (flow): move one number along its path, then flip it to a typo |
+| Visual | A bar chart of 7 kecamatan with a target line, and a decision card at the end of the flow |
+| Named at the end | Statistik sektoral, pemanfaatan data |
+| Default pack | Health |
+| Length | 5 screens, about 3 minutes |
+| Grounding | UU 16/1997 (statistik sektoral); `docs/kurikulum/modul-01-satu-data-indonesia.md` (pengguna data, walidata, portal); blueprint section 9 answer 7 (walidata is Diskominfo) |
 
----
+## Data
+Chart title: "Cakupan imunisasi dasar lengkap menurut kecamatan (%)". Target line at 80, labelled "Target contoh 80%".
 
-## Screen 1: Gejala Muncul Saat Pengumpulan
-- **Context:** `Tugas OPD: Himpun jumlah ruang belajar aktif dari 7 kecamatan.`
-- **Visual stage:** Compact **Pratinjau Isian Masuk** showing 3 messy rows (`"12 ruang"`, `"dua belas"`, `[Kosong]`) linked to a 4-node horizontal domino rail (`1. Identifikasi Kebutuhan` -> `2. Perancangan` -> `3. Pembangunan` -> `4. Pengumpulan`, neutral labels only).
-- **Prompt:** *"Formulir sudah disebar, tetapi petugas mengisi dengan format beragam. Ketuk fase yang terlewat sebelum disebar."*
-- **Consequence loop:** Tapping other phases shows honest partial feedback; tapping **Fase 3: Pembangunan** (uji coba instrumen) sends a lime repair wave into Fase 4 and standardizes the preview entries.
+| Kecamatan | Cakupan (%) |
+|---|---|
+| Sangir | 88 |
+| Sungai Pagu | 90 |
+| Koto Parik Gadang Diateh | 83 |
+| Sangir Jujuan | 81 |
+| Sangir Batang Hari | 68 |
+| Pauh Duo | 84 |
+| Sangir Balai Janggo | 79 |
 
----
+Flow stops, left to right:
+1. "Puskesmas" (register)
+2. "Dinas Kesehatan" (rekap, this is the agent's desk)
+3. "Diskominfo (walidata)" (checks and publishes)
+4. "Bappeda" (planning)
+5. "Keputusan" (decision card)
 
-## Screen 2: Audit Kartu Usulan (Cek Sebelum Mulai)
-- **Context:** `Usulan OPD: Survei Baru Jumlah Ruang Kelas SD se-Kabupaten.`
-- **Visual stage:** Tactile **Kartu Usulan Kegiatan** with 3 clickable sections (no clue highlights):
-  1. `Estimasi Biaya: Rp 45 juta`
-  2. `Cek Data Tersedia: Belum diperiksa`
-  3. `Jadwal Rapat Internal: Pekan depan`
-- **Prompt:** *"Data ruang kelas sebenarnya sudah rutin tercatat di sistem pendidikan. Bagian mana yang harus diperiksa lebih dulu?"*
-- **Consequence loop:** Tapping `Cek Data Tersedia` flips it to `Ditemukan di Dapodik & BPS -> Hindari survei ganda`, naming **Fase 1: Identifikasi Kebutuhan**.
+## Screens
+### 1. Kasus
+- Pandu: "Angka 68% untuk Sangir Batang Hari kamu kirim bulan ini. Ikuti ke mana ia pergi."
+- Stage: the flow line with a token "68%" at stop 2.
 
----
+### 2. Coba: antar angkanya
+- Instruction: "Seret angka ke pemberhentian berikutnya."
+- Each drop opens a one-line card at that stop:
+  - Stop 3: "Diperiksa, lalu terbit di portal data kabupaten."
+  - Stop 4: "Dipakai menyusun rencana kerja tahun depan."
+  - Stop 5: the decision card: "Tambah jadwal posyandu keliling di Sangir Batang Hari."
+- Dropping on a stop out of order bounces the token back with "Ikuti urutan jalannya."
 
-## Screen 3: Meja Rancangan (Dua Keputusan Kunci)
-- **Context:** `Tahap: Fase 2 (Perancangan) untuk kegiatan statistik baru OPD.`
-- **Visual stage:** Compact 2-switch **Panel Rancangan** wired to a live **Gerbang Walidata & BPS** indicator:
-  - Switch A: `Definisi Variabel` (`Belum baku` / `Ditetapkan baku`)
-  - Switch B: `Rekomendasi BPS (ROMANTIK)` (`Lewati` / `Ajukan`)
-- **Interaction:** Learner toggles switches and clicks **Jalankan Simulasi**.
-- **Consequence loop:** Deterministic 4-state evaluator shows exact downstream failure when either switch is OFF; turning both ON opens the green gate and anchors **Fase 2: Perancangan**.
+### 3. Lihat
+- At stop 4 the bar chart opens: Sangir Batang Hari is the only bar far under the target line, so the decision card points to it.
 
----
+### 4. Coba: bagaimana kalau angkanya salah ketik?
+- Instruction: "Ubah angkanya menjadi 86, seolah-olah salah ketik, dan lihat apa yang terjadi."
+- A toggle on the token: "68" / "86".
+- Visual: on 86 the Sangir Batang Hari bar jumps above the target, the chart no longer singles it out, and the decision card changes to "Tidak perlu tambahan jadwal." Children in Sangir Batang Hari are greyed on a small map inset with "Tidak terlayani".
+- Pandu after switching back to 68: "Satu angka dari mejamu menentukan ke mana layanan pergi."
 
-## Screen 4: Perbaiki Template Tabel (Spot & Fix)
-- **Context:** `Instrumen Kompromin: Template Rekap Fasilitas Kesehatan.`
-- **Visual stage:** Interactive 3x3 mini spreadsheet (`Kecamatan`, `Jumlah & Satuan` merged header, rows with clean cells like `Sangir` alongside 2 concrete machine-unfriendly defects: merged header `Jumlah & Satuan`, and mixed text-number value `"14 buah"`).
-- **Prompt:** *"Ketuk 2 sel yang akan menyulitkan pengolahan otomatis."*
-- **Consequence loop:** Tapping a clean cell gives 1-sentence confirmation that it is already clean; tapping each defective cell repairs it in place (`Jumlah` | `Satuan`, and `14` | `unit`). Fixing both turns the sheet status to `Siap Uji Coba` and names **Fase 3: Pembangunan**.
+### 5. Namai dan Simpan
+- Namai: "Angka yang dibuat OPD untuk kebutuhan pemerintahan dan pembangunan disebut **statistik sektoral**. Dipakainya angka itu untuk rencana dan keputusan disebut **pemanfaatan data**."
+- Takeaway card:
+  - Title: "Angkamu dipakai orang lain"
+  - Rule: "Rekap OPD berjalan ke walidata, portal, perencana, lalu keputusan. Angka salah berarti keputusan salah."
+  - "Kamu baru belajar: statistik sektoral dan siapa yang memakai angkamu."
 
----
-
-## Screen 5: Detektif Akar Masalah (2 Kasus Cepat)
-- **Visual stage:** Single-case focus card (`Kasus 1 dari 2` -> `2 dari 2`) above the clean 4-node rail (`Fase 1` to `Fase 4`, official phase names only, zero spoiler sub-labels):
-  1. `Petugas lapangan berbeda cara menafsirkan pertanyaan saat pengumpulan berjalan.` -> `Fase 4: Pengumpulan`
-  2. `Setelah angka masuk, baru disadari definisi dan satuan variabel belum disepakati.` -> `Fase 2: Perancangan`
-- **Consequence loop:** Tapping the right phase lights the domino rail and advances cleanly; wrong taps shake gently with 1-sentence cause-and-effect guidance.
-
----
-
-## Screen 6: Peta Paruh Awal & Kartu Pustaka
-- **Visual stage:** Interactive 4-station rail (`Fase 1` -> `Fase 2` -> `Fase 3` -> `Fase 4`) where tapping any phase displays 1 concise OPD deliverable chip.
-- **Takeaway Card saved to Pustaka:**
-  - **Title:** `Peta Paruh Awal: Fase 1 sampai 4`
-  - **One-line rule:** `"Pastikan kebutuhan dan ketersediaan data dicek (Fase 1), rancangan dan rekomendasi jelas (Fase 2), instrumen diuji coba (Fase 3), baru petugas dibekali dan mengumpulkan data (Fase 4)."`
-- **Primary CTA:** **`Selesai Langkah 4`** (persists completion to `step_completions`, unlocks Langkah 5 on Beranda).
+## Pack slot
+Swap the indicator, the decision and the planning use. Example, education: "Angka putus sekolah SD (%)", decision "Tambah beasiswa di kecamatan tertinggi".

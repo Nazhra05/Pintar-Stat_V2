@@ -230,6 +230,6 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.
-- **Per-Langkah storyboards** for the 31 Langkah of curriculum v2 (`docs/curriculum-blueprint.md`, D-32).
+- **Per-Langkah storyboards** for the 31 Langkah of curriculum v2 (`docs/curriculum-blueprint.md`, D-32): Part A (15 Langkah) approved in `docs/content/` (`C-02`); Part B follows in `C-03`.
 - **Curriculum v2 open questions** (`docs/curriculum-blueprint.md` section 9): working answers adopted on 2026-12-17 from desk research and likely assumptions. Optional for BPS staff: a local Daftar Data calendar, the OPD Daftar Data list, and whether OPD enter data in e-Walidata themselves.
 - **Titles for Kelas 6 and 7** (Penjaga Jejak Data, Penjaga Mutu are provisional) and their emblems.

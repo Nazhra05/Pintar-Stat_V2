@@ -1,54 +1,64 @@
-# Kelas 0, Langkah 1: "Kenapa Data Tidak Bisa Langsung Jadi?"
+# Langkah 0.1: Satu baris, satu kejadian
 
-Last updated: 2026-12-03. Authority: `D-31`, `docs/curriculum-blueprint.md`.
-Supersedes the parked narrative script `docs/content/course-0/cerita-1.md` and the uncommitted 3D desk prototype for Kelas 0 Langkah 1.
+Last updated: 2026-12-17. Authority: `D-32`, `docs/curriculum-blueprint.md` section 6. Shared rules: `docs/content/README.md`. Status: draft for owner review (`C-02`).
 
-## 0. Lesson Specification
-- **Placement:** Kelas 0 (*Pengenalan GSBPM & Ekosistem*), Langkah 1 of 6.
-- **Pedagogical mechanic (Susun -> Coba Proses -> Lihat Akibat -> Perbaiki):** every screen frames a concrete OPD statistical task (**Tugas OPD: Hitung jumlah Posyandu aktif di 3 kecamatan untuk laporan pimpinan**) using the 4 official SDI stages from `modul-03` section 2.1, each paired with a 3-to-4-word operational sub-label:
-  1. **Perencanaan Data** (*Sepakati definisi & kriteria*)
-  2. **Pengumpulan Data** (*Himpun angka dari kecamatan*)
-  3. **Pemeriksaan Data** (*Cek duplikat & salah ketik*)
-  4. **Penyebarluasan Data** (*Kirim laporan ke pimpinan*)
-- **Curriculum grounding:** `docs/kurikulum/modul-03-proses-bisnis-statistik.md` section 2.1 (*Keselarasan antara SDI dan GSBPM*: 4 SDI stages aligned with 8 GSBPM phases) and `docs/kurikulum/ringkasan-pembelajaran-pss.md` section 05.
-- **Primary visual primitive:** `Interactive Pipeline` (deterministic 4-stage SDI workflow simulator expanding into 8 GSBPM phases on Screen 5).
-- **Visual encoding:** 3 kecamatan records use distinct geometric shapes (`circle`, `square`, `triangle`) with explicit calculation notes (`Hitung yg buka & tutup`, `Hanya yg buka bulan ini`, `Tanpa catatan kriteria`) when unaligned vs unified green `check` badges (`Definisi sama: buka rutin`) when aligned.
-- **Pacing & ergonomics:** 5 micro-screens, 2 to 3 minutes total, free retries, ungraded, responsive on `390x844` and `1440x900`.
-- **Pandu role:** compact inline avatar beside 1-sentence micro-feedback (lightweight, no VO required by default).
-- **Pustaka output:** Takeaway Card *"Peta 4 Tahap SDI -> 8 Fase GSBPM"*.
+| Field | Value |
+|---|---|
+| Kelas | 0, Datamu Sudah Statistik |
+| Idea | A register the agent already keeps is data: each row records one event |
+| Mechanic | Lembar (mini sheet) |
+| Visual | A row counter and a strip of person icons, one icon per row |
+| Named at the end | Data, record (baris data) |
+| Default pack | Health |
+| Length | 5 screens, about 2 minutes |
+| Grounding | `docs/kurikulum/ringkasan-pembelajaran-pss.md` section 01 (data, statistik) |
 
----
+## Data
+Sheet title: "Register Kunjungan Puskesmas Sangir, 16 Desember"
 
-## Screen 1: Samakan Definisi Sebelum Mengumpulkan
-- **Context:** Explicit `Tugas OPD` bar plus 3 shape-coded kecamatan cards showing why `14 + 9 + 12` produces `?` (*Definisi berbeda*).
-- **Interaction:** Stage 2 is locked to `Pengumpulan Data`; learner picks Stage 1 from 3 choices (`Kumpulkan Ulang`, `Perencanaan Data` with sub-label *Sepakati definisi & kriteria dulu*, `Langsung Jumlahkan`) and clicks **Coba Proses**.
-- **Consequence loop:** Distractors keep the definitions mismatched (`?`); only `Perencanaan Data` aligns all 3 kecamatan onto one definition (`Seragam`) and unlocks **Lanjut**.
+| No | Jam | Nama | Umur | Kecamatan | Layanan |
+|---|---|---|---|---|---|
+| 1 | 08.10 | Ny. S | 27 | Sangir | Periksa hamil |
+| 2 | 08.25 | An. F | 1 | Sangir | Imunisasi |
+| 3 | 08.40 | Tn. H | 56 | Sangir Jujuan | Berobat umum |
+| 4 | 09.05 | Ny. R dan An. D | 31 dan 2 | Sangir | KB dan Imunisasi |
+| 5 | 09.30 | Tn. A | 44 | Sangir Balai Janggo | Berobat umum |
 
----
+## Screens
+### 1. Kasus
+- Pandu: "Ini buku kunjungan hari ini. Dua pasien baru saja datang."
+- Stage: the sheet above, and two paper slips beside it:
+  - "10.15, Ny. M, 23 th, Sangir Batang Hari, Periksa hamil"
+  - "10.40, An. K, 4 th, Sangir, Berobat umum"
+- Counter above the sheet: "Baris terisi: 5".
 
-## Screen 2: Pemeriksaan Data Sebelum Penyebarluasan
-- **Context:** Stages 1 and 2 (`Perencanaan Data`, `Pengumpulan Data`) are locked green, while raw records still carry visible red error badges (`Melati 2x`, `Kec. C: 120 Salah ketik`).
-- **Interaction:** Learner arranges `Pemeriksaan Data` and `Penyebarluasan Data` into Stage 3 and Stage 4, then clicks **Coba Proses**.
-- **Consequence loop:** Placing `Penyebarluasan Data` first sends an erroneous `144?` report to leadership; placing `Pemeriksaan Data` first cleans the errors and produces `35` (*Laporan valid*), unlocking **Lanjut**.
+### 2. Coba: catat dua slip
+- Instruction: "Ketik isi tiap slip di baris kosong, satu slip satu baris."
+- The sheet has two empty rows (No 6 and 7) with the cursor in `Jam`.
+- Accepted: each slip's five values in the right columns; small spelling slips in `Nama` are accepted, the `Kecamatan` cell offers autocomplete from the 7 names.
+- Feedback if both slips go into one row: "Dua orang, dua kejadian. Pakai satu baris untuk tiap slip."
+- Visual: on each completed row the counter goes up and one person icon appears in the strip: "Baris terisi: 7".
 
----
+### 3. Coba: pecah baris yang berisi dua orang
+- Pandu: "Hari ini yang datang 8 orang, tapi barismu baru 7. Coba lihat baris 4."
+- Instruction: "Baris 4 berisi dua orang. Pisahkan jadi dua baris: Ny. R (31, KB) dan An. D (2, Imunisasi)."
+- Interaction: the learner right-clicks or long-presses row 4 and picks "Sisipkan baris di bawah", then moves An. D and her values into the new row.
+- Accepted: row 4 = `Ny. R | 31 | Sangir | KB`, new row 5 = `An. D | 2 | Sangir | Imunisasi`; `Jam` 09.05 on both.
+- Feedback if one value still holds "dan": highlight that cell, "Masih ada dua nilai di sel ini."
 
-## Screen 3: Susun Alur Penyelenggaraan Data Utuh
-- **Context:** Target report banner (`35 Posyandu aktif, definisi seragam, tanpa duplikat dan salah ketik`) above 4 empty stages.
-- **Interaction:** Learner arranges all 4 official SDI stages (each showing its concrete sub-label) via tap-to-place or drag-and-drop and clicks **Uji Alur Kerja**.
-- **Consequence loop:** The deterministic simulator (`simulateFullPipeline`) honestly simulates all 24 permutations (`empty-report`, `mismatched`, or `dirty-report`) and highlights the exact failing stage until the safe sequence succeeds.
+### 4. Lihat
+- Counter: "Baris terisi: 8", and the icon strip now shows 8 people, each linked to its row (hover or tap a row and its icon lights up).
+- Pandu: "Sekarang satu baris sama dengan satu kunjungan. Menghitung kunjungan cukup menghitung baris."
+- A small question card: "Berapa yang datang untuk Imunisasi?" The learner taps the answer from 1, 2, 3. Answer: 2 (An. F, An. D). Before the split this would have been unclear, so the card says: "Sebelum dipisah, An. D tersembunyi di baris Ny. R."
 
----
+### 5. Namai dan Simpan
+- Namai: "Setiap baris yang kamu isi adalah satu **record**: catatan tentang satu kejadian. Kumpulan record seperti buku ini disebut **data**."
+- Takeaway card:
+  - Title: "Satu baris, satu kejadian"
+  - Rule: "Catat setiap kejadian di barisnya sendiri; satu sel hanya berisi satu nilai."
+  - "Kamu baru belajar: buku catatanmu adalah data, dan setiap barisnya adalah record."
 
-## Screen 4: Diagnosis Kasus Kantor OPD
-- **Visual stage:** 2 realistic OPD reporting problems with live status pills (`Ada duplikat & lonjakan` -> `Tersaring & wajar`, `Definisi belum seragam` -> `Definisi seragam`) above the 4 SDI stages (each with its concrete sub-label).
-- **Interaction:** Learner selects the missing stage (`Pemeriksaan Data` for Case 1, `Perencanaan Data` for Case 2) with free retries and localized feedback.
+## Pack slot
+Swap the register (title, `Layanan` values, the slips) per sector. Example, education: "Buku tamu layanan mutasi siswa, Dinas Pendidikan", with a row that holds two siblings.
 
----
-
-## Screen 5: 4 Tahap SDI -> 8 Fase GSBPM & Kartu Pustaka
-- **Visual stage:** The 4 official SDI stages expand directly into the **8 Fase GSBPM** (`modul-03` section 2.1), with tappable phase chips showing concise plain-language previews.
-- **Takeaway Card saved to Pustaka:**
-  - **Title:** `Peta 4 Tahap SDI -> 8 Fase GSBPM`
-  - **One-line rule:** `"Jangan langsung mengumpulkan atau menyebarluaskan angka. Pastikan alur data utuh dari perencanaan, pengumpulan, pemeriksaan, hingga penyebarluasan."`
-- **Primary CTA:** **`Selesai Langkah 1`** (persists completion to `step_completions`, unlocks Langkah 2 on Beranda).
+The register after this Langkah (8 rows) is the starting data of Langkah 0.2.

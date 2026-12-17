@@ -14,9 +14,8 @@ The only live work list. Decisions are in `DECISIONS.md`, session state in `HAND
 ## Execution order
 | # | Task | Owner | Why this order |
 |---|---|---|---|
-| 1 | C-02 | Claude | Part A is the first thing every agent meets |
-| 2 | L-20 | Claude | Proves the new Langkah rhythm and the sheet-plus-chart engine on one real Langkah before building more |
-| 3 | C-03 | Claude | Uses the C-01 working answers (blueprint section 9) |
+| 1 | L-20 | Claude | Proves the new Langkah rhythm and the sheet-plus-chart engine on one real Langkah before building more |
+| 2 | C-03 | Claude | Uses the C-01 working answers (blueprint section 9) |
 
 ## Tasks
 Group by track when the board grows (for example Security, Tests, Product, Hygiene, Deploy). ID prefix = track letter.
@@ -24,8 +23,8 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 |---|---|---|---|---|---|
 | V-01 | Generate the project skill `.claude/skills/verify-pintar-stat/` with poteto's `create-verification-skill`: launch on port 3100 from a worktree (port 3000 is the owner's), a separate verification database, doctor, Playwright/Microsoft Edge drive, evidence, cleanup, and a feature map of the top 3 to 5 user flows (`tickets/V-01.md` to be written) | Claude | Done | - | The generated skill ran once end to end (launch, doctor, one mapped feature, evidence still present after cleanup); the port 3000 server was not touched |
 | C-01 | Answer the open questions of curriculum v2 (`docs/curriculum-blueprint.md` section 9) by desk research, adopting the most likely answer where no source exists; 3 follow-up questions remain optional for BPS staff | Claude | Done | - | Answers written into the blueprint section 9 with basis (Confirmed, Likely, Assumption) |
-| C-02 | Write per-Langkah storyboards for Part A (Kelas 0 to 3, 15 Langkah) in `docs/content/kelas-0/` to `kelas-3/`, replacing the D-31 Kelas 0 storyboards | Claude | Planned | - | One file per Langkah with case, mechanic, data rows, visual reaction, named term, takeaway card; owner approved |
-| L-20 | Build Langkah 1.2 "Satuan yang sama" as the first curriculum v2 Langkah: mini sheet plus linked bar chart engine, fixed rhythm, takeaway to Pustaka | Claude | Planned | C-02 | Langkah drivable end to end with `verify-pintar-stat` at 1440x900 and 390x844; owner has seen it |
+| C-02 | Write per-Langkah storyboards for Part A (Kelas 0 to 3, 15 Langkah) in `docs/content/kelas-0/` to `kelas-3/`, replacing the D-31 Kelas 0 storyboards. Index: `docs/content/README.md`; owner approved 2026-12-17 | Claude | Done | - | One file per Langkah with case, mechanic, data rows, visual reaction, named term, takeaway card; owner approved |
+| L-20 | Build Langkah 1.2 "Satuan yang sama" as the first curriculum v2 Langkah: mini sheet plus linked bar chart engine, fixed rhythm, takeaway to Pustaka | Claude | Ready | - | Langkah drivable end to end with `verify-pintar-stat` at 1440x900 and 390x844; owner has seen it |
 | C-03 | Write per-Langkah storyboards for Part B (Kelas 4 to 8, 16 Langkah) with the "Dataku" thread and sector packs | Claude | Planned | - | Same as C-02, plus one sector pack per agreed sector |
 
 ## Inbox (not triaged; do not execute)

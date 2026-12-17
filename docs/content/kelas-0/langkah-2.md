@@ -1,53 +1,72 @@
-# Kelas 0, Langkah 2: "Siapa Bermain di Panggung Data?"
+# Langkah 0.2: Dari catatan ke angka
 
-Last updated: 2026-12-03. Authority: `D-31`, `docs/curriculum-blueprint.md`.
+Last updated: 2026-12-17. Authority: `D-32`, `docs/curriculum-blueprint.md` section 6. Shared rules: `docs/content/README.md`. Status: draft for owner review (`C-02`).
 
-## 0. Lesson Specification
-- **Placement:** Kelas 0 (*Pengenalan GSBPM & Ekosistem*), Langkah 2 of 6.
-- **Pedagogical approach (distinct from Langkah 1's sequential pipeline):** Uses an interactive **Ecosystem Stage & Distribution Desk** (`Role / Bucket Mapper` + document inspection switch) while preserving the same active `Pilih / Petakan -> Uji -> Lihat Akibat -> Perbaiki` loop, explicit `Tugas OPD` context, official BPS/SDI terminology paired with short operational sub-labels, and zero coding/puzzle jargon.
-- **Curriculum grounding:**
-  - `docs/kurikulum/ringkasan-pembelajaran-pss.md` section 01 (*Data* vs *Statistik* per Perpres 39/2019 & UU 16/1997).
-  - `docs/kurikulum/modul-01-satu-data-indonesia.md` Bab 3.2 (*Penyelenggara SDI Tingkat Daerah*: Produsen Data, Walidata, Pembina Data, Forum SDI).
-  - `docs/kurikulum/modul-05-sistem-statistik-nasional.md` Bab 2.2 (*Jenis-Jenis Statistik*: Statistik Dasar, Statistik Sektoral, Statistik Khusus).
-- **Primary visual primitive:** `RoleMapper` (`src/components/learning/role-mapper.tsx`) reused across Screen 2 (3-actor stage mapping) and Screen 4 (3-lane statistical classification), paired with an interactive Meeting Desk document selector (Screen 1), Office Case Switchboard (Screen 3), and Interactive Ecosystem Map (Screen 5).
-- **Pacing & ergonomics:** 5 micro-screens, 2 to 3 minutes total, free retries, ungraded, responsive on `390x844` and `1440x900`.
-- **Pandu role:** compact inline avatar beside 1-sentence micro-feedback.
-- **Pustaka output:** Takeaway Card *"Peta Peran Ekosistem Satu Data"*.
+| Field | Value |
+|---|---|
+| Kelas | 0, Datamu Sudah Statistik |
+| Idea | Counting records per group turns data into a statistic |
+| Mechanic | Lembar (mini sheet) with a small recap table |
+| Visual | A bar chart that grows as each recap cell is filled |
+| Named at the end | Data vs statistik |
+| Default pack | Health |
+| Length | 5 screens, about 3 minutes |
+| Grounding | `docs/kurikulum/ringkasan-pembelajaran-pss.md` section 01; UU 16/1997 definition of statistik |
 
----
+## Data
+Left: the register as Langkah 0.1 left it (8 rows). If the learner arrives here without 0.1, show the same 8 rows.
 
-## Screen 1: Bedakan Data Mentah dan Statistik
-- **Context:** `Tugas OPD: Kepala Dinas meminta persentase Posyandu aktif rutin bulan ini untuk rapat evaluasi.`
-- **Visual stage:** 3 concrete office documents on the desk (`Catatan Kehadiran Harian`, `Ringkasan Capaian Kecamatan`, `Daftar Nama Kader`) above a live **Layar Rapat Pimpinan** preview panel.
-- **Interaction:** Learner selects a document to inspect its snippet and clicks **Kirim ke Meja Rapat**.
-- **Consequence loop:** Sending either raw document triggers a realistic meeting consequence (*Pimpinan harus menghitung manual karena ini masih Data mentah*), while sending `Ringkasan Capaian Kecamatan` renders a verified summary bar (`87,5%` / `35 dari 40 Posyandu aktif rutin`), contrasting **Data** (*kumpulan fakta mentah*) against **Statistik** (*data yang sudah diolah & diringkas*).
+| No | Nama | Kecamatan | Layanan |
+|---|---|---|---|
+| 1 | Ny. S | Sangir | Periksa hamil |
+| 2 | An. F | Sangir | Imunisasi |
+| 3 | Tn. H | Sangir Jujuan | Berobat umum |
+| 4 | Ny. R | Sangir | KB |
+| 5 | An. D | Sangir | Imunisasi |
+| 6 | Tn. A | Sangir Balai Janggo | Berobat umum |
+| 7 | Ny. M | Sangir Batang Hari | Periksa hamil |
+| 8 | An. K | Sangir | Berobat umum |
 
----
+(`Jam` and `Umur` columns are hidden to keep the sheet small.)
 
-## Screen 2: Tiga Peran di Panggung Satu Data
-- **Context:** `Tugas OPD: Terbitkan data Posyandu aktif Solok Selatan secara resmi di Portal Satu Data.`
-- **Visual stage:** 3 actor stations (**OPD / Produsen Data**, **Diskominfo / Walidata**, **BPS / Pembina Data**) with distinct institutional icons and 3 assignable duty cards.
-- **Interaction:** Learner assigns each duty card to an actor station (tap-to-place or drag-and-drop) and clicks **Uji Pembagian Peran**.
-- **Consequence loop:** Deterministic simulator (`simulateActorRoles`) evaluates all 6 permutations and highlights the exact misrouted actor with an honest institutional consequence until all 3 roles align.
+Right: an empty recap table "Rekap kunjungan menurut kecamatan".
 
----
+| Kecamatan | Jumlah kunjungan |
+|---|---|
+| Sangir | |
+| Sangir Jujuan | |
+| Sangir Balai Janggo | |
+| Sangir Batang Hari | |
+| Total | |
 
-## Screen 3: Meja Koordinasi OPD (Siapa yang Kamu Hubungi?)
-- **Visual stage:** Live Office Routing Desk presenting 3 realistic Solok Selatan situations one by one (`Survei minat baca Disdik butuh rekomendasi`, `Data jalan rusak PUPR siap tayang ke Portal SDI`, `Catatan bulanan puskesmas perlu dihimpun beserta metadatanya`) above the 3 actor stations.
-- **Interaction:** Learner routes each case directly to **OPD (Produsen Data)**, **Diskominfo (Walidata)**, or **BPS (Pembina Data)** with free retries and localized feedback.
+## Screens
+### 1. Kasus
+- Pandu: "Kepala Puskesmas bertanya: dari kecamatan mana saja pasien hari ini?"
+- Stage: register on the left, empty recap on the right, an empty chart frame under the recap.
 
----
+### 2. Coba: hitung per kecamatan
+- Instruction: "Hitung baris yang kecamatannya Sangir, lalu ketik angkanya di rekap."
+- Help: tapping a recap row highlights the matching rows in the register, so counting by eye is possible. A "Pakai rumus" hint shows `=COUNTIF(C2:C9;"Sangir")` for learners who know Excel.
+- Accepted: Sangir 5, Sangir Jujuan 1, Sangir Balai Janggo 1, Sangir Batang Hari 1.
+- Feedback on a wrong count: the register highlights the rows that match, "Coba hitung yang menyala."
+- After Sangir is right, the remaining three rows ask for the same action with no new instruction.
 
-## Screen 4: Tiga Jenis Statistik (Dasar, Sektoral, atau Khusus?)
-- **Visual stage:** 3-lane Bucket Mapper (**Statistik Dasar** oleh BPS, **Statistik Sektoral** oleh OPD, **Statistik Khusus** oleh Masyarakat) with 4 concrete real-world products (`Tingkat Kemiskinan & Inflasi Daerah`, `Jumlah Posyandu Aktif per Kecamatan`, `Data Ruang Kelas & Guru Sekolah Negeri`, `Survei Kepuasan Pelanggan Kedai Kopi Lokal`).
-- **Interaction:** Learner places all 4 cards into the 3 buckets (tap-to-place or drag-and-drop) and clicks **Uji Pemetaan**.
-- **Consequence loop:** Deterministic evaluator (`evaluateStatisticBuckets`) checks every placed card, flags misplaced cards in red with UU 16/1997 reasoning, and unlocks **Lihat Peta Ekosistem** when all 4 are accurately sorted.
+### 3. Coba: total
+- Instruction: "Isi Total. Hasilnya harus sama dengan jumlah baris di buku."
+- Accepted: 8, typed or as `=SUM(B2:B5)`.
+- Feedback if not 8: "Jumlah baris di buku ada 8. Cek lagi angka per kecamatan."
 
----
+### 4. Lihat
+- With each correct recap cell, one bar rises in the chart "Kunjungan menurut kecamatan, 16 Desember". The Sangir bar (5) stands out.
+- When Total is 8, a check mark joins the register row count and the recap total: "8 baris = 8 kunjungan".
+- Then the register scrolls fast to 412 rows with the caption "Sebulan nanti, bukumu sepanjang ini." The recap and chart stay 4 rows and 4 bars, with new illustrative values. Pandu: "Catatannya makin panjang, rekapnya tetap pendek."
 
-## Screen 5: Peta Ekosistem Satu Data & Kartu Pustaka
-- **Visual stage:** Interactive 3-actor ecosystem diagram connecting **Produsen Data (OPD)**, **Walidata (Diskominfo)**, and **Pembina Data (BPS)** through **Forum SDI**, plus a compact `Data -> Statistik` reminder. Tapping any actor reveals its statistical scope, main duties, and coordination point.
-- **Takeaway Card saved to Pustaka:**
-  - **Title:** `Peta Peran Ekosistem Satu Data`
-  - **One-line rule:** `"OPD sebagai Produsen Data menghasilkan Statistik Sektoral beserta metadatanya, Diskominfo sebagai Walidata memeriksa dan merilis ke Portal SDI, dan BPS sebagai Pembina Data menjaga standar serta rekomendasi."`
-- **Primary CTA:** **`Selesai Langkah 2`** (persists completion to `step_completions`, unlocks Langkah 3 on Beranda).
+### 5. Namai dan Simpan
+- Namai: "Buku kunjungan berisi **data**: catatan per orang. Rekap per kecamatan adalah **statistik**: angka ringkas yang dihitung dari data untuk menjawab pertanyaan."
+- Takeaway card:
+  - Title: "Dari catatan ke angka"
+  - Rule: "Data adalah catatan per kejadian; statistik adalah angka ringkasan dari data itu."
+  - "Kamu baru belajar: menghitung catatan per kelompok mengubah data menjadi statistik."
+
+## Pack slot
+Swap the register and the grouping column. Example, social affairs: a list of 8 bansos recipients grouped by kecamatan.

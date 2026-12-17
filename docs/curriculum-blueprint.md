@@ -199,7 +199,7 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
   - `MOD-05` (survey and big data) shrinks to the branch in Langkah 8.2.
   - `MOD-06` (walidata) is out of scope, because the walidata is a different office, not the agent.
   - `MOD-00` (diagnostic) becomes the later placement check.
-- **`docs/content/kelas-0/langkah-1.md` to `langkah-6.md`:** storyboards for the D-31 Kelas 0 (GSBPM mental model). Superseded by Kelas 0 in section 6.
+- **D-31 Kelas 0 storyboards** (GSBPM mental model, 6 Langkah): removed by `C-02`. `docs/content/` now holds the Part A storyboards of section 6 (index: `docs/content/README.md`).
 
 ## 8. What changes in the product
 - **Documents (done with D-32):**

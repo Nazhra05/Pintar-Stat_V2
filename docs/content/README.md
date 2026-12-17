@@ -1,0 +1,43 @@
+# Storyboards: curriculum v2
+
+Last updated: 2026-12-17. Authority: `D-32`, `docs/curriculum-blueprint.md` (sections 3 to 6 and 9). Status: Part A (Kelas 0 to 3) drafted for owner review (`C-02`); Part B follows in `C-03`.
+
+One file per Langkah: `kelas-<K>/langkah-<N>.md` is Langkah K.N of the blueprint.
+
+## Shared rules (not repeated in each file)
+- **Rhythm:** Kasus, Coba, Lihat, Namai, Simpan (blueprint section 3). A Coba screen may repeat once when the idea needs two small actions.
+- **Language:** every quoted string is the UI text in Bahasa Indonesia. Everything else is direction for the builder.
+- **Pandu** is the in-app guide. Pandu speaks at most one or two short sentences per screen.
+- **Feedback:** free retries, no score. Feedback appears next to the cell or control that was changed. A wrong attempt never reveals the answer on the first try; a second wrong attempt shows a hint; a third shows the answer with a "Lanjut" button.
+- **Numbers are illustrative,** shaped like real Solok Selatan data but not official figures. The UI shows "Angka contoh" under every table.
+- **Number format** follows Indonesian Excel: dot for thousands, comma for decimals (`1.880`, `52,6`). Formulas use `;` as the argument separator (`=SUM(B2:B8)` and `=COUNTIF(E2:E9;"Sangir")` are both accepted).
+- **Names of people** appear only as initials (`Ny. S`, `An. F`), so no Langkah teaches the opposite of Langkah 7.3.
+- **Kecamatan and codes** (Kepmendagri 100.1.1-6117 Tahun 2022): 13.11.01 Sangir, 13.11.02 Sungai Pagu, 13.11.03 Koto Parik Gadang Diateh, 13.11.04 Sangir Jujuan, 13.11.05 Sangir Batang Hari, 13.11.06 Pauh Duo, 13.11.07 Sangir Balai Janggo. Long names may shorten to "Koto Parik G. D." on chart axes only.
+- **Pack slot:** each file names a default sector pack. The "Pack slot" line lists what a different pack swaps: the case sentence, the column labels and the numbers. The mechanic, the visual and the named term never change. Packs beyond the default are written in `C-03`.
+- **Simpan:** the takeaway card goes to Pustaka. It has a title, a one-line rule, and "Kamu baru belajar: ...". The completion button reads "Selesai Langkah K.N".
+
+## Per-file template
+1. **Spec table:** Kelas, idea, mechanic, visual, named term, default pack, length, grounding.
+2. **Data:** the table as the learner first sees it.
+3. **Screens:** one subsection per screen with Pandu's line, the stage, the accepted input, the feedback and what the visual does.
+4. **Takeaway card.**
+5. **Pack slot.**
+
+## Part A index
+| Langkah | File | Title |
+|---|---|---|
+| 0.1 | `kelas-0/langkah-1.md` | Satu baris, satu kejadian |
+| 0.2 | `kelas-0/langkah-2.md` | Dari catatan ke angka |
+| 0.3 | `kelas-0/langkah-3.md` | Dihitung semua, sebagian, atau dari catatan |
+| 0.4 | `kelas-0/langkah-4.md` | Siapa yang memakai angkamu |
+| 1.1 | `kelas-1/langkah-1.md` | Satu sel, satu nilai |
+| 1.2 | `kelas-1/langkah-2.md` | Satuan yang sama |
+| 1.3 | `kelas-1/langkah-3.md` | Satu nama untuk satu wilayah |
+| 1.4 | `kelas-1/langkah-4.md` | Tidak melapor bukan nol |
+| 2.1 | `kelas-2/langkah-1.md` | Total yang cocok |
+| 2.2 | `kelas-2/langkah-2.md` | Persen dari apa? |
+| 2.3 | `kelas-2/langkah-3.md` | Rata-rata atau median |
+| 2.4 | `kelas-2/langkah-4.md` | Naik berapa? |
+| 3.1 | `kelas-3/langkah-1.md` | Grafik untuk pertanyaan |
+| 3.2 | `kelas-3/langkah-2.md` | Grafik yang menipu |
+| 3.3 | `kelas-3/langkah-3.md` | Judul, satuan, tahun, sumber |

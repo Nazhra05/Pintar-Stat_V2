@@ -12,4 +12,4 @@ Updated: 2026-12-17. Working branch: `main`, pushed to `origin` = `https://githu
 - **Board:** `TODO.md` execution order is C-02 (Part A storyboards), L-20 (first v2 Langkah built), C-03 (Part B storyboards). C-01 is done: the blueprint section 9 holds working answers (walidata Diskominfo, submission via SIPD-RI e-Walidata, 7 kecamatan confirmed, 6 sector packs, placement later, Part A stays 4 Kelas). The Inbox findings from V-01, U-34, U-35 remain.
 
 ## Next step
-- Claude: C-02 (Part A storyboards). Owner: optionally ask BPS staff the 3 follow-up questions in blueprint section 9; triage the Inbox when convenient.
+- Claude: C-02 storyboards for Part A are approved (`docs/content/README.md` indexes them); next L-20 (build Langkah 1.2), then C-03. Owner: optionally ask BPS staff the 3 follow-up questions in blueprint section 9; triage the Inbox when convenient.
