@@ -14,3 +14,5 @@ Copies used by the app:
 
 - `public/brand/pintar-stat-logo.png`: the colour primary logo at 120px height, in the app and landing navigation.
 - `public/icons/favicon-32.png`, `public/icons/favicon-64.png`: the colour brand mark, referenced from `src/app/layout.tsx`.
+- `public/icons/icon-192.png`, `icon-512.png` (transparent), `icon-maskable-512.png` (on `#EEF8FF`, mark inside the 80% safe zone): PWA icons in `src/app/manifest.ts`.
+- `public/icons/apple-touch-icon.png` (on `#F4FAFF`): the iOS home screen icon in `src/app/layout.tsx`.
