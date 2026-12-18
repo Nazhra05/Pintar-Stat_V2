@@ -58,6 +58,8 @@ Add an entry only after it has been proven by command output, with the date.
 - **2026-12-01 (Windows, PowerShell `bash`):** `bash` is not on the default PowerShell `PATH`; invoke workflow shell scripts with `& "C:\Program Files\Git\bin\bash.exe" tools/<script>.sh ...`.
 - **2026-12-17 (Next.js 16, ports):** a second `next dev` in the same folder exits with "Another next dev server is already running". The owner's server runs on port 3000 in the main checkout; agent dev servers, `verify-pintar-stat`, and `npm run test:e2e` (port 3100) run from a worktree. Next.js creates `.next/.../node_modules/pg-*` NTFS reparse points that `git worktree remove --force` can leave behind as empty folders; use `tools/wt.sh rm` (unlinks `node_modules` junctions and `.next` reparse points safely). Use `--fresh-deps` with `tools/wt.sh add` whenever a task modifies `package.json` or `package-lock.json`.
 
+- **2026-12-18 (Windows, PDFs):** the Read tool cannot render PDFs (`pdftoppm` is missing) and Python has no `pypdf`. Extract text with `"C:\Program Files\Git\ucrt64\bin\pdftotext.exe" -layout <file.pdf> <out.txt>` into the scratchpad, then read by line range.
+
 ## Skills
 - In `.agents/skills/`: `router`, `first-time-user-review`. Verification uses the project skill `.claude/skills/verify-pintar-stat/` (generated with poteto's `create-verification-skill`, kept current with `maintain-verification-skill`; W-12). No guard or verify scripts: a clear ticket brief sets the scope, and the router checks `git diff --stat` against `Allow`.
 - One hook only in Antigravity: `.agents/hooks.json` running `node ../tools/env-guard.js` on `read_file` (blocks secret `.env` reads while allowing `.env.example`, `.env.sample`, `.env.template`).
