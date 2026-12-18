@@ -57,7 +57,20 @@ Three needs, then one transfer need from another sector, shown one at a time. No
 | 3 | "Dinas Kesehatan butuh jumlah ibu hamil bulan ini. Setiap bidan desa sudah punya laporan bulanan." | C |
 | 4 | Transfer: "Dinas Pertanian butuh luas tanam bulan ini. Setiap penyuluh sudah mengirim laporan bulanan." | C |
 
-## Screens
+## Screen table
+Approved by router under D-36, owner to check. Rebuilt on the 0.1 pattern (shared blocks, results in the reserved result area, Simpan in the dock). The learning target is the card's objective: decide sensus, survei or Kompromin from a need's constraints, and recognize the own recap as Kompromin. Recall in every row is chosen by the learner, never read, except Kasus, which is exploration.
+
+| Screen | Instruction (Pandu) | Object | Target | How the result shows | What the learner must recall |
+|---|---|---|---|---|---|
+| 1 Kasus | "Ketuk tiap cara untuk melihat bedanya." | The three methods as icon choices | Nothing to answer: each tap shows what that method does | The method's result line in the result area; "Lanjut" opens after all three were tapped | What each way of getting data does (visit all, ask some, use records) |
+| 2 Coba | "Pilih cara yang pas untuk kebutuhan ini." | One need at a time (material), three cases: need 1 to 3 shuffled with no answer pattern, then the transfer need from another sector | The three method choices | Right: "Tepat!" with "Kenapa?" (what the method does). Wrong: "Belum tepat. Coba lagi." with "Kenapa?" (why it does not fit); the choice stays marked wrong, the answer is never revealed. "Berikutnya" after a right pick, "Lanjut" after the last need | Decide the method from the need's constraints, with no cue word |
+| 3 Lihat | "Rekap kunjungan di Langkah sebelumnya didapat dengan cara apa?" | The three method choices | The recap method (answer: Ambil dari catatan) | Result area as in screen 2; after the right pick the table "Siapa memakai cara apa?" appears (Sensus: BPS; Survei and Kompromin: BPS dan OPD) | The learner's own recap is Kompromin, so the daily work is statistics |
+| 4 Namai | "Pilih nama untuk cara ini." then "Rekap yang kamu buat tadi adalah Kompromin. Pekerjaan harianmu termasuk kegiatan statistik." | The method "Ambil dari catatan" with its definition (material) | Three term choices: Sensus, Survei, Kompromin | Result area as in screen 2; after the right pick the three terms with their definitions are shown | The term Kompromin for the records method, next to Sensus and Survei |
+| 5 Simpan | "Ringkasannya sudah siap disimpan." | The takeaway card | "Selesai" in the dock | "Tersimpan di Pustaka.", then the dock link to the next Langkah | The three ways of getting data |
+
+Wrong answers never reveal the answer (DESIGN.md section 4): the learner picks again until it is right. This replaces the earlier lock, hint and re-queue rules in the Screens section below.
+
+## Screens (superseded by the Screen table where they differ)
 The three methods are icon buttons (illustration, caption, ink border, hard shadow); there is no dot grid. Screens 2 to 4 have a "Kembali" button; every forward action is in the action bar.
 
 ### 1. Kasus

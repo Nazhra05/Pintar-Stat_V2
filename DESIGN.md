@@ -11,7 +11,7 @@ Last updated: 2026-12-18. Scope: the Langkah player (`src/components/langkah/`).
 1. **Header:** Keluar, Langkah name, five rhythm segments. Nothing else.
 2. **Instruction:** the first thing read. A heading at the top of the stage (`--lk-fs-task`, 21px phone, 26px desktop, bold), Pandu's face beside it. One short imperative sentence that names the action ("Seret kartu ke kotak yang pas."), or the Kasus question. This is where Duolingo and Brilliant put the instruction, with the heaviest weight after the material itself.
 3. **Exercise:** the object of the task first (the card to sort, the need to read), then where it goes or what to pick, closest to the thumb.
-4. **Dock:** fixed at the bottom. Kembali and the primary button only; the primary button is always visible and disabled until it can be used. On Simpan the primary button saves, then becomes the link to the next Langkah (`useFinishLangkah` with `FinishSummary`; 0.2 and 0.3 keep `FinishCard`, with the button in the stage, until they are rebuilt). When a pressed primary button turns disabled (the next item is on screen), keyboard focus moves to the instruction heading.
+4. **Dock:** fixed at the bottom. Kembali and the primary button only; the primary button is always visible and disabled until it can be used. On Simpan the primary button saves, then becomes the link to the next Langkah (`useFinishLangkah` with `FinishSummary`). When a pressed primary button turns disabled (the next item is on screen), keyboard focus moves to the instruction heading.
 
 The whole stage (instruction and exercise) is centered in the space between header and dock, so a short task never leaves an empty bottom half.
 
@@ -33,7 +33,7 @@ The whole stage (instruction and exercise) is centered in the space between head
 - Empty containers are not drawn. A tray or recap that has nothing yet shows its label and an outline at its final size, not a tall empty box.
 
 ## 3. Pandu
-- **Faces carry meaning:** `pointing.webp` for a task or a hint, `thinking.webp` after a wrong answer, `stop.webp` is not used in the player.
+- **Faces carry meaning:** `pointing.webp` for a task or a hint; the result area, not Pandu's face, carries right or wrong. `stop.webp` is not used in the player.
 - **Instruction:** 44px face on phone, 56px on desktop, beside the heading. **Dock:** the face appears only with feedback.
 - **Intro overlay:** only when Kasus and Coba start, on the first visit (not again after Kembali). It is a full-screen layer, not a card: the page stays visible through a light, blurred veil (stage color at 72% opacity, 6px blur). Pandu at 160px (phone 120px) with the line beside him on desktop, under him on phone, at display-adjacent size (24px desktop, 20px phone). One "Mulai" button sits where the dock's primary button is, so the hand does not move. Tapping anywhere outside the button also closes it.
 

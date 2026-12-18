@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { preload } from "react-dom";
 import { FocusHeader } from "@/components/shell/focus-header";
 import "./langkah.css";
 
@@ -23,21 +22,11 @@ export interface LangkahAction {
   disabled?: boolean;
 }
 
-/** A choice or sort answer, shown in the dock in place of the task line (DESIGN.md section 4). */
-export interface DockFeedback {
-  tone: FeedbackTone;
-  text: string;
-  /** Optional follow-ups shown under the line: "Lihat petunjuk", "Coba lagi", "Kenapa?". */
-  links?: LangkahAction[];
-}
-
 export interface LangkahFrameProps {
   title: string;
   /** 1-based screen number in the Kasus, Coba, Lihat, Namai, Simpan rhythm. */
   screen: number;
   pandu: string;
-  /** Replaces Pandu's task line in the dock and tints it. */
-  feedback?: DockFeedback | null;
   /** Two-column stage (max 1040px) for side-by-side work; one column (max 640px) otherwise. */
   wide?: boolean;
   children?: ReactNode;
@@ -47,19 +36,16 @@ export interface LangkahFrameProps {
   back?: () => void;
 }
 
-// Header, a centered stage, and a dock that holds Pandu, the task or feedback, and the buttons (DESIGN.md).
+// Header, a centered stage, and a dock that holds the buttons (DESIGN.md).
 export function LangkahFrame({
   title,
   screen,
   pandu,
-  feedback,
   wide,
   children,
   action,
   back,
 }: LangkahFrameProps) {
-  // The thinking face appears only after a wrong answer; load it early so it never shows blank.
-  preload("/pandu/thinking.webp", { as: "image" });
   const headingRef = useRef<HTMLHeadingElement>(null);
   const taskRef = useRef<HTMLHeadingElement>(null);
   const introRef = useRef<HTMLDialogElement>(null);
@@ -109,8 +95,6 @@ export function LangkahFrame({
     setIntroOpen(false);
     headingRef.current?.focus({ preventScroll: true });
   }
-
-  const face = feedback?.tone === "wrong" ? "/pandu/thinking.webp" : "/pandu/pointing.webp";
 
   return (
     <div className="screen lk-screen">
@@ -166,33 +150,9 @@ export function LangkahFrame({
         </section>
       </main>
 
-      {/* The dock holds the buttons, and the answer feedback with Pandu's reaction. */}
-      <div className="lk-dock" data-tone={feedback?.tone}>
+      {/* The dock holds the buttons. */}
+      <div className="lk-dock">
         <div className="lk-dock-inner">
-          {feedback ? (
-            <>
-              <Image className="lk-dock-face" src={face} alt="" width={56} height={56} unoptimized />
-              <p
-                key={feedback.text}
-                className="lk-dock-line"
-                role={feedback.tone === "right" ? "status" : "alert"}
-              >
-                <span className="lk-dock-icon" aria-hidden="true">
-                  {FEEDBACK_ICON[feedback.tone]}
-                </span>
-                {feedback.text}
-                {feedback.links?.length ? (
-                  <span className="lk-dock-links">
-                    {feedback.links.map((l) => (
-                      <button key={l.label} type="button" className="lk-dock-link" onClick={l.onClick}>
-                        {l.label}
-                      </button>
-                    ))}
-                  </span>
-                ) : null}
-              </p>
-            </>
-          ) : null}
           {back || action ? (
             <div className="lk-dock-actions">
               {back ? (
