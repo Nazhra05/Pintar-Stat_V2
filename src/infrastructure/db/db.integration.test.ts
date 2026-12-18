@@ -1,11 +1,12 @@
 import "dotenv/config";
-import { eq, inArray, sql } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { closeDb, db } from "@/infrastructure/db/client";
 import { completeCourseStep, getLearnerProgress } from "@/infrastructure/db/learner-progress";
 import { getOpdRankThisMonth } from "@/infrastructure/db/opd-rank";
 import { DEV_USER, seedCoreData, seedDevProgress } from "@/infrastructure/db/seed-data";
 import {
+  courses,
   courseSteps,
   opds,
   stepCompletions,
@@ -41,7 +42,7 @@ describe("account and learning data foundation", () => {
     const first = await seedCoreData(db);
     const second = await seedCoreData(db);
     expect(second).toEqual(first);
-    expect(first).toMatchObject({ opds: 10, courses: 1, steps: 4 });
+    expect(first).toMatchObject({ opds: 10, courses: 2, steps: 8 });
     const [opd] = await db.select().from(opds).where(eq(opds.slug, "diskominfo-solsel"));
     const [rahmi] = await db.select().from(users).where(eq(users.email, DEV_USER.email));
     expect(rahmi.fullName).toBe("Rahmi");
@@ -86,8 +87,49 @@ describe("account and learning data foundation", () => {
 
     await seedDevProgress(db, "course-done");
     const done = await getLearnerProgress(db, id);
-    expect(done.title).toBe("Melek Data");
+    expect(done.title).toBe("Penjernih Data");
     expect(done.course).toBeNull();
+
+    await seedDevProgress(db, "kelas-1");
+    const kelas1 = await getLearnerProgress(db, id);
+    expect(kelas1.title).toBe("Melek Data");
+    expect(kelas1.course?.position).toBe(1);
+    expect(kelas1.course?.steps.map((s) => s.status)).toEqual([
+      "current", ...Array(3).fill("upcoming"),
+    ]);
+  });
+
+  it("seeds Kelas 1 Tabel yang Rapi with its four Langkah in order", async () => {
+    await seedCoreData(db);
+    const [kelas1] = await db.select().from(courses).where(eq(courses.position, 1));
+    expect(kelas1).toMatchObject({ name: "Tabel yang Rapi", title: "Penjernih Data" });
+    const steps = await db
+      .select({ position: courseSteps.position, name: courseSteps.name })
+      .from(courseSteps)
+      .where(eq(courseSteps.courseId, kelas1.id))
+      .orderBy(asc(courseSteps.position));
+    expect(steps).toEqual([
+      { position: 1, name: "Satu sel, satu nilai" },
+      { position: 2, name: "Satuan yang sama" },
+      { position: 3, name: "Satu nama untuk satu wilayah" },
+      { position: 4, name: "Tidak melapor bukan nol" },
+    ]);
+  });
+
+  it("opens Kelas 1 only after every Langkah of Kelas 0 is done", async () => {
+    await seedCoreData(db);
+    await seedDevProgress(db, "new");
+    const id = await rahmiId();
+    for (const step of [1, 2, 3]) await completeCourseStep(db, id, 0, step);
+
+    await expect(completeCourseStep(db, id, 1, 1)).rejects.toThrow("not open");
+
+    await completeCourseStep(db, id, 0, 4);
+    await completeCourseStep(db, id, 1, 1);
+    const progress = await getLearnerProgress(db, id);
+    expect(progress.course?.steps.map((s) => s.status)).toEqual([
+      "done", "current", ...Array(2).fill("upcoming"),
+    ]);
   });
 
   it("completeCourseStep marks a Langkah complete idempotently and unlocks the next Langkah", async () => {
