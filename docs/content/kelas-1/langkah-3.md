@@ -39,6 +39,17 @@ Also missing: the transfer item (below). All fixes applied 2026-12-18.
 | Length | 5 screens, about 3 minutes |
 | Grounding | `docs/kurikulum/modul-01-satu-data-indonesia.md:421`, `:425`, `:433`; `docs/content/README.md` shared rules (codes) |
 
+## Screen table
+Approved by router under D-36, owner to check. Built from the Screens section below; same content in table form. The learning target is the card objective: give each written name its kode wilayah, then predict the merged ranking.
+
+| Screen | Instruction (Pandu) | Object | Target | How the result shows | What the learner must recall |
+|---|---|---|---|---|---|
+| 1 Kasus | "Grafik ini punya enam batang, dan kabupaten punya tujuh kecamatan. Apakah enam batang ini enam kecamatan yang berbeda?" | The six-bar chart and the sheet (material) | Two choices: "Ya, enam kecamatan berbeda", "Tidak, ada yang sama" | Any answer is accepted; the result area says Sangir appears three times and the table cannot merge them | A prediction before the code is known |
+| 2 Coba | "Beri tiap tulisan nama wilayahnya kode yang benar." | One written name with its number (material); the sheet with its Kode column | Seven code pills in a two-column grid | Right: the pill turns green, "Tepat!" with "Kenapa?", the sheet row shows its code. Wrong: the pills lock, "Belum tepat" with the consequence under "Kenapa?", the item returns once. The health table comes last | The kode wilayah of each written name, including look-alikes |
+| 3 Lihat | "Kalau tiga tulisan Sangir digabung, kecamatan mana yang paling banyak penerimanya?" | The sheet and the six-bar chart | Three choices | Right: the three Sangir bars become one bar of 245 and the chart reorders; a wrong choice names its cause under "Kenapa?"; "Lanjut" waits for the right one | The merged ranking (120 + 85 + 40 = 245) |
+| 4 Namai | "Seret istilah yang pas ke titik-titik." | Two definitions, one at a time, each with a blank | Two term pills dragged (or tapped) into the blank | As 0.1: a wrong pill slides back with "Belum tepat. Coba lagi." and "Kenapa?"; a right one fills the blank green with "Tepat! Ini definisi <term>."; then both term cards | Kode referensi, data induk |
+| 5 Simpan | the takeaway card | The takeaway card | "Selesai" in the dock | "Tersimpan di Pustaka.", then the dock link onward | The rule: one region, one official code |
+
 ## Data
 Sheet title: "Penerima bantuan sembako (keluarga), laporan operator, Desember". "Angka contoh" under the sheet.
 
@@ -91,7 +102,7 @@ All next actions use the frame's action bar; screens 2 to 5 have "Kembali". Kasu
 - Instruction: "Seret istilah yang pas ke titik-titik."
 - Retrieval practice as in 0.1: each definition one at a time, in random order; the blank is the drop target; the two terms are small pills dragged into it (or tapped).
   - "Tanda berisi karakter yang menjadi rujukan identitas data yang unik, seperti 13.11.01 untuk Sangir, disebut ........." (Kode referensi; `modul-01:421`)
-  - "Data yang disepakati untuk dipakai bersama, seperti data induk penduduk, disebut ........." (Data induk; `modul-01:425`)
+  - "Data yang disepakati untuk dipakai bersama oleh instansi pemerintah, seperti peta dasar Rupa Bumi Indonesia, disebut ........." (Data induk; `modul-01:425`)
 - Wrong: the pill slides back; "Belum tepat. Coba lagi." with "Kenapa?" (for example "Itu data yang dipakai bersama, bukan tanda pengenalnya."). Right: the blank shows the term in green, "Tepat! Ini definisi <term>.", then "Berikutnya" (after the last one "Lihat ringkasan"). Then both term cards appear and "Lanjut" is enabled.
 
 ### 5. Simpan
