@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasAnswerPattern, practiceOrder, requeueFirst } from "./practice-queue";
+import { hasAnswerPattern, practiceOrder, requeueFirst, shuffled } from "./practice-queue";
 
 // Deterministic stand-in for Math.random.
 function seq(...values: number[]) {
@@ -60,5 +60,13 @@ describe("requeueFirst", () => {
 
   it("leaves a single item where it is", () => {
     expect(requeueFirst(["a"])).toEqual(["a"]);
+  });
+});
+
+describe("shuffled", () => {
+  it("keeps every item and does not change the input", () => {
+    const items = ["a", "b", "c"];
+    expect(shuffled(items, () => 0).sort()).toEqual(["a", "b", "c"]);
+    expect(items).toEqual(["a", "b", "c"]);
   });
 });

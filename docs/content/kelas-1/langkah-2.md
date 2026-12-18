@@ -39,6 +39,19 @@ Also missing: the transfer item (case B, below). All fixes applied 2026-12-18.
 | Length | 5 screens, about 3 minutes |
 | Grounding | `docs/kurikulum/modul-01-satu-data-indonesia.md:359`, `:361`, `:391`; `docs/kurikulum/ringkasan-pembelajaran-pss.md:100` |
 
+## Screen table
+Approved by router under D-36, owner to check. Built from the shared blocks (results in the reserved result area, Simpan in the dock). The learning target is the card's objective: decide whether a number matches the unit in its column header and, if not, write the converted value. The learner chooses every value; the factor is never stated.
+
+| Screen | Instruction (Pandu) | Object | Target | How the result shows | What the learner must recall |
+|---|---|---|---|---|---|
+| 1 Kasus | "Menurut grafik ini, Pauh Duo hampir tidak punya jalan kabupaten yang baik. Apa yang paling mungkin terjadi?" | The main sheet and its bar chart (material); the Pauh Duo bar pulses once | Three choices | Any guess is accepted; the result area gives the reveal ("Angkanya 52,6, ditulis dalam kilometer, ...") | A prediction before the unit is named |
+| 2 Coba | "Baris oranye memakai satuan lain dari judul kolom, atau sudah sama? Berapa nilai yang benar untuk kolom ini?" (case B starts "Satu lagi, dari kesehatan:") | One case at a time: its table, the operator note under it, in case A the chart | Three value choices, shuffled per case | Result area under the options: "Tepat!" or "Belum tepat." with "Kenapa?" (the consequence line); wrong locks the case and it returns once at the end; right in case A grows the Pauh Duo bar to 52.600 | The converted value, or that no change is needed |
+| 3 Lihat | Beat 1: "Setelah Pauh Duo dibetulkan menjadi 52.600, berapa total panjang jalan baik?" Beat 2: "Kabid minta tabel ini ditulis dalam km. Apa yang harus berubah?" | The main sheet and chart side by side (material) | Three choices per beat | Beat 1 right: the total counts from 457.052,6 to 509.600. Beat 2 right: the column turns into km, the bars keep their shape. "Berikutnya" between the beats; "Lanjut" only after both | The corrected total; that a unit change touches every row and the header |
+| 4 Namai | "Seret istilah yang pas ke titik-titik." | One definition at a time with a blank (material); the terms Satuan and Ukuran as pills (objects) | The blank | Wrong: "Belum tepat. Coba lagi." with "Kenapa?"; right: the blank turns green, "Tepat! Ini definisi <term>." | The terms satuan and ukuran |
+| 5 Simpan | "Ringkasannya sudah siap disimpan." | The takeaway card | "Selesai" in the dock | "Tersimpan di Pustaka.", then the dock link onward | The rule and what was learned |
+
+The sheet during Coba and Lihat: after case A is right the Pauh Duo cell reads 52.600 and its bar is full length, while the total keeps 457.052,6 until Lihat beat 1 is answered.
+
 ## Data
 Main sheet: "Panjang jalan kabupaten kondisi baik menurut kecamatan, 2025" (column header "Panjang (m)"). "Angka contoh" under every table.
 

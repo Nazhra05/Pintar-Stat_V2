@@ -38,6 +38,13 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
       learned: "tabel rapi, dan interoperabilitas data.",
     },
   },
+  "1.2": {
+    takeaway: {
+      title: "Satuan yang sama",
+      rule: "Satu kolom, satu satuan, tertulis di judul kolom. Ubah dulu baris yang satuannya beda sebelum menjumlah.",
+      learned: "satuan dan ukuran, serta bahwa 52,6 km sama dengan 52.600 m.",
+    },
+  },
 };
 
 export function builtLangkah(kelas: number, langkah: number) {

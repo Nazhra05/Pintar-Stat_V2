@@ -10,7 +10,6 @@ import {
   cellReason,
   checkSkipped,
   isPureNumber,
-  shuffled,
   skippedIndexes,
   sumOf,
 } from "@/domain/learning/kelas-1-1";
@@ -62,10 +61,3 @@ describe("Langkah 1.1 cell answers", () => {
   });
 });
 
-describe("shuffled", () => {
-  it("keeps every item and does not change the input", () => {
-    const items = ["a", "b", "c"];
-    expect(shuffled(items, () => 0).sort()).toEqual(["a", "b", "c"]);
-    expect(items).toEqual(["a", "b", "c"]);
-  });
-});
