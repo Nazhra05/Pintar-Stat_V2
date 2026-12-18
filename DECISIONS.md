@@ -260,6 +260,15 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
   8. H-01 section C change 5 (UU 28/2026 vocabulary) is dropped under D-34.
 - **Consequence:** `docs/curriculum-blueprint.md` (section 2, section 9 answer 7), `docs/content/README.md`, `HANDOFF.md`.
 
+### D-36 Build Kelas 0 and Kelas 1 on the 0.1 pattern without owner stops; no numbers in the learner UI (Decided, 2026-12-18; amends the owner-approval step of DESIGN.md "Building a new Langkah" for this batch)
+- **Reason:** Langkah 0.1 is the approved reference (owner, 2026-12-18), so the screens of the other Langkah can follow its pattern without approval rounds. The owner checks the result the next day. Numbers such as "Kelas 0" and "Langkah 0.1" help development but confuse learners.
+- **Decision:**
+  1. Scope: every Langkah of Kelas 0 and Kelas 1, audited first (C-04, C-05), then built one ticket at a time (Execution order in `TODO.md`), then one review and verify pass over all of them (R-01). Langkah the audit adds are built in course order.
+  2. The router approves Learning Design Cards and screen tables in this batch and marks them "approved by router under D-36, owner to check". New learner copy is listed in the ticket report for the owner.
+  3. Build tickets use only what building needs: `DESIGN.md`, the shared blocks, the screen checklist with real interaction at both viewports, and `verify-pintar-stat`. The full `better-interface` and `emil-design-eng` review runs once, in R-01.
+  4. Learner-facing text never shows Kelas or Langkah numbers; it uses the title, which names what the Langkah teaches. Routes, code, docs and tickets keep the numbers.
+- **Consequence:** `TODO.md` (Execution order, V-02 to R-01), `HANDOFF.md`.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

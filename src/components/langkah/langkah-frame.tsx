@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { FocusHeader } from "@/components/shell/focus-header";
@@ -15,7 +16,9 @@ const FEEDBACK_ICON: Record<FeedbackTone, string> = { right: "\u2713", wrong: "\
 
 export interface LangkahAction {
   label: string;
-  onClick: () => void;
+  /** A button runs onClick; with href the action is a link (the next Langkah after saving). */
+  onClick?: () => void;
+  href?: string;
   /** Shown but not yet usable: the learner sees where the next step will be. */
   disabled?: boolean;
 }
@@ -63,20 +66,31 @@ export function LangkahFrame({
   // The thinking face appears only after a wrong answer; load it early so it never shows blank.
   preload("/pandu/thinking.webp", { as: "image" });
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const taskRef = useRef<HTMLHeadingElement>(null);
   const introRef = useRef<HTMLDialogElement>(null);
   const firstScreen = useRef(true);
+  const introShown = useRef(new Set<number>());
+  const actionPressed = useRef(false);
   const [introOpen, setIntroOpen] = useState(false);
 
-  // Only Kasus and the start of Coba open with Pandu in an overlay: shown on every
-  // screen it interrupts too often, and the dock already carries the task.
+  // Only Kasus and the start of Coba open with Pandu in an overlay, and only on the first
+  // visit: shown on every screen, or again after Kembali, it interrupts too often.
   useEffect(() => {
     const dialog = introRef.current;
-    if (screen <= INTRO_SCREENS && dialog && !dialog.open) {
+    if (screen <= INTRO_SCREENS && !introShown.current.has(screen) && dialog && !dialog.open) {
+      introShown.current.add(screen);
       delete dialog.dataset.closing;
       dialog.showModal();
       setIntroOpen(true);
     }
   }, [screen]);
+
+  // The pressed action became unusable ("Kartu berikutnya" turned into a disabled "Lanjut"):
+  // the browser would drop keyboard focus to the page start, so keep it on the task line.
+  useEffect(() => {
+    if (actionPressed.current && action?.disabled) taskRef.current?.focus({ preventScroll: true });
+    actionPressed.current = false;
+  }, [action?.disabled, action?.label]);
 
   // A new screen replaces the control that had focus; move focus to its heading.
   useEffect(() => {
@@ -149,7 +163,7 @@ export function LangkahFrame({
           {/* The instruction is read first: a heading above the exercise, Pandu beside it (DESIGN.md section 1). */}
           <div className="lk-task">
             <Image className="lk-task-face" src="/pandu/pointing.webp" alt="" width={56} height={56} unoptimized />
-            <h2 className="lk-task-line" aria-live={introOpen ? undefined : "polite"}>
+            <h2 ref={taskRef} className="lk-task-line" tabIndex={-1} aria-live={introOpen ? undefined : "polite"}>
               {pandu}
             </h2>
           </div>
@@ -191,8 +205,20 @@ export function LangkahFrame({
                   Kembali
                 </button>
               ) : null}
-              {action ? (
-                <button type="button" className="ps-btn lk-action" onClick={action.onClick} disabled={action.disabled}>
+              {action?.href ? (
+                <Link className="ps-btn lk-action" href={action.href}>
+                  {action.label}
+                </Link>
+              ) : action ? (
+                <button
+                  type="button"
+                  className="ps-btn lk-action"
+                  onClick={() => {
+                    actionPressed.current = true;
+                    action.onClick?.();
+                  }}
+                  disabled={action.disabled}
+                >
                   {action.label}
                 </button>
               ) : null}
@@ -211,15 +237,19 @@ export function Feedback({
   tone,
   children,
   links,
+  live = true,
 }: {
   tone: FeedbackTone;
   children: ReactNode;
   /** Follow-ups such as "Lihat petunjuk" or "Kenapa?" (DESIGN.md section 4). */
   links?: LangkahAction[];
+  /** False inside a `.lk-result-slot`: the slot is the live region, rendered before its text. */
+  live?: boolean;
 }) {
+  const role = !live ? undefined : tone === "right" ? "status" : "alert";
   return (
     // Inserted together with its text, so wrong and hint use role="alert", which is announced reliably.
-    <div className={`lk-feedback lk-feedback--${tone}`} role={tone === "right" ? "status" : "alert"}>
+    <div className={`lk-feedback lk-feedback--${tone}`} role={role}>
       <p className="lk-feedback-text">
         <span className="lk-dock-icon" aria-hidden="true">
           {FEEDBACK_ICON[tone]}

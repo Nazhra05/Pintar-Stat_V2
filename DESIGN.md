@@ -11,7 +11,7 @@ Last updated: 2026-12-18. Scope: the Langkah player (`src/components/langkah/`).
 1. **Header:** Keluar, Langkah name, five rhythm segments. Nothing else.
 2. **Instruction:** the first thing read. A heading at the top of the stage (`--lk-fs-task`, 21px phone, 26px desktop, bold), Pandu's face beside it. One short imperative sentence that names the action ("Seret kartu ke kotak yang pas."), or the Kasus question. This is where Duolingo and Brilliant put the instruction, with the heaviest weight after the material itself.
 3. **Exercise:** the object of the task first (the card to sort, the need to read), then where it goes or what to pick, closest to the thumb.
-4. **Dock:** fixed at the bottom. Kembali and the primary button only; the primary button is always visible and disabled until it can be used.
+4. **Dock:** fixed at the bottom. Kembali and the primary button only; the primary button is always visible and disabled until it can be used. On Simpan the primary button saves, then becomes the link to the next Langkah (`useFinishLangkah` with `FinishSummary`; 0.2 and 0.3 keep `FinishCard`, with the button in the stage, until they are rebuilt). When a pressed primary button turns disabled (the next item is on screen), keyboard focus moves to the instruction heading.
 
 The whole stage (instruction and exercise) is centered in the space between header and dock, so a short task never leaves an empty bottom half.
 
@@ -35,7 +35,7 @@ The whole stage (instruction and exercise) is centered in the space between head
 ## 3. Pandu
 - **Faces carry meaning:** `pointing.webp` for a task or a hint, `thinking.webp` after a wrong answer, `stop.webp` is not used in the player.
 - **Instruction:** 44px face on phone, 56px on desktop, beside the heading. **Dock:** the face appears only with feedback.
-- **Intro overlay:** only when Kasus and Coba start. It is a full-screen layer, not a card: the page stays visible through a light, blurred veil (stage color at 72% opacity, 6px blur). Pandu at 160px (phone 120px) with the line beside him on desktop, under him on phone, at display-adjacent size (24px desktop, 20px phone). One "Mulai" button sits where the dock's primary button is, so the hand does not move. Tapping anywhere outside the button also closes it.
+- **Intro overlay:** only when Kasus and Coba start, on the first visit (not again after Kembali). It is a full-screen layer, not a card: the page stays visible through a light, blurred veil (stage color at 72% opacity, 6px blur). Pandu at 160px (phone 120px) with the line beside him on desktop, under him on phone, at display-adjacent size (24px desktop, 20px phone). One "Mulai" button sits where the dock's primary button is, so the hand does not move. Tapping anywhere outside the button also closes it.
 
 ## 4. Feedback
 Sources: Brilliant treats a wrong answer as a clue to the learner's thinking and keeps explanations available even after a right answer; a highlighted "try again" raised persistence by 9% (CMU, 2026); hints work best on demand and aimed at the specific mistake ([Brilliant](https://brilliant.org/resources/choosing-brilliant/how-brilliant-teaches-math/), [CMU](https://www.cmu.edu/news/stories/archives/2026/may/design-tweaks-that-keep-students-learning), [feedback patterns](https://www.academia.edu/80046941/Feedback_Design_Patterns_for_Math_Online_Learning_Systems)).
@@ -67,8 +67,9 @@ Start from the Langkah's learning target, not from another Langkah's screens. Ea
 1. **Write the screen table first** (one row per screen: instruction, object, target, how the result shows, what the learner must recall). The owner approves the table before code.
 2. **Build from the shared blocks**, never restyle them in a Langkah's CSS (a Langkah's CSS holds layout only):
    - `LangkahFrame`: header, centered stage (`wide` for two columns), instruction heading with Pandu, dock with Kembali and the primary action (`disabled` until usable).
-   - Role classes in `langkah.css`: `.lk-material` (read), `.lk-object` (drag; add `is-dragging` and `onPointerDown={markGrabPoint}`), `.lk-choice` (tap; `data-state="right" | "wrong"`), `.lk-target` and `.lk-blank` (drop; `data-over`), `.lk-result-slot` (reserved result area).
-   - `useDropTargets` (any object onto any named targets, by overlap) and `AnswerResult` (verdict plus "Kenapa?" reason).
+   - Role classes in `langkah.css`: `.lk-material` (read), `.lk-object` (drag; add `is-dragging` and `onPointerDown={markGrabPoint}`), `.lk-choice` (tap; `data-state="right" | "wrong"`), `.lk-target` and `.lk-blank` (drop; `data-over`), `.lk-result-slot` (reserved result area; give it `role="status"`, it is the live region, so the result inside carries no role).
+   - `useDropTargets` (any object onto any named targets, by overlap) and `AnswerResult` (verdict plus "Kenapa?" reason, placed in a `.lk-result-slot`).
+   - A control that is answered but stays on screen (a tray while the result waits, a picked choice, a named pill) uses `aria-disabled`, not `disabled`, and its handler ignores it, so keyboard focus is not lost.
 3. **Run the checklist** on every screen, at `1440x900` and `390x844`, with real interaction (a real mouse drag, real taps), before showing it.
 
 ## Screen checklist (yes or no; one "no" sends the screen back)
