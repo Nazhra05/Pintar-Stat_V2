@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import { builtLangkah, langkahHref, parseLangkahSlug } from "@/domain/learning/langkah-catalog";
+
+describe("Langkah catalog", () => {
+  it("parses route slugs and rejects anything else", () => {
+    expect(parseLangkahSlug("kelas-0", "langkah-1")).toEqual({ kelas: 0, langkah: 1 });
+    expect(parseLangkahSlug("kelas-12", "langkah-3")).toEqual({ kelas: 12, langkah: 3 });
+    expect(parseLangkahSlug("kelas-0", "langkah-01")).toBeNull();
+    expect(parseLangkahSlug("kelas-x", "langkah-1")).toBeNull();
+    expect(parseLangkahSlug("MOD-01", "MOD-01-U1")).toBeNull();
+  });
+
+  it("builds the route of a Langkah", () => {
+    expect(langkahHref(0, 2)).toBe("/belajar/kelas-0/langkah-2");
+  });
+
+  it("knows the pilot Langkah 0.1 to 0.3 and their takeaway cards", () => {
+    expect(builtLangkah(0, 1)?.takeaway.title).toBe("Data atau statistik?");
+    expect(builtLangkah(0, 2)?.takeaway.title).toBe("Mengolah data jadi statistik");
+    expect(builtLangkah(0, 3)?.takeaway.title).toBe("Tiga cara mendapat data");
+    expect(builtLangkah(0, 4)).toBeNull();
+  });
+});

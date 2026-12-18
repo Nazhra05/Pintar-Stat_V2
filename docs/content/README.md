@@ -26,9 +26,9 @@ One file per Langkah: `kelas-<K>/langkah-<N>.md` is Langkah K.N of the blueprint
 ## Part A index
 | Langkah | File | Title |
 |---|---|---|
-| 0.1 | `kelas-0/langkah-1.md` | Satu baris, satu kejadian |
-| 0.2 | `kelas-0/langkah-2.md` | Dari catatan ke angka |
-| 0.3 | `kelas-0/langkah-3.md` | Dihitung semua, sebagian, atau dari catatan |
+| 0.1 | `kelas-0/langkah-1.md` | Data atau statistik? |
+| 0.2 | `kelas-0/langkah-2.md` | Mengolah data jadi statistik |
+| 0.3 | `kelas-0/langkah-3.md` | Dari mana datanya? |
 | 0.4 | `kelas-0/langkah-4.md` | Siapa yang memakai angkamu |
 | 1.1 | `kelas-1/langkah-1.md` | Satu sel, satu nilai |
 | 1.2 | `kelas-1/langkah-2.md` | Satuan yang sama |

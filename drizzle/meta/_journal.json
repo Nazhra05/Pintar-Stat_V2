@@ -22,6 +22,13 @@
       "when": 1796609552751,
       "tag": "0002_dark_rawhide_kid",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797553920663,
+      "tag": "0003_hot_silver_centurion",
+      "breakpoints": true
     }
   ]
 }

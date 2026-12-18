@@ -72,13 +72,6 @@
   color: var(--ink-secondary);
 }
 
-.ps-hero-user-note {
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
 .ps-hero-cta-row {
   display: flex;
   flex-wrap: wrap;
@@ -291,238 +284,7 @@
   color: var(--ink-secondary);
 }
 
-/* ---------- Section 3: Who Is This For (.block--target) ---------- */
-.ps-target-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-}
-
-.ps-target-card {
-  display: flex;
-  flex-direction: column;
-  padding: 10px;
-  border-radius: var(--r-lg);
-  border: var(--border-ink);
-  box-shadow: var(--shadow-ink-md);
-  min-width: 0;
-  transition: transform 0.18s var(--ease-out);
-}
-
-.ps-target-card:hover {
-  transform: translateY(-3px);
-}
-
-.ps-target-card--sky {
-  background: var(--accent-sky);
-}
-
-.ps-target-card--orange {
-  background: var(--accent-orange);
-}
-
-.ps-target-card--lime {
-  background: var(--accent-lime);
-}
-
-.ps-target-head {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 14px;
-  border-radius: var(--r-md);
-  background: var(--ink);
-  color: var(--white);
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 400;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  text-align: center;
-  line-height: 1.1;
-}
-
-.ps-target-art {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  height: 220px;
-  padding: 12px 12px 0;
-  overflow: hidden;
-}
-
-.ps-target-img {
-  width: 220px;
-  height: 208px;
-  max-width: 100%;
-  object-fit: cover;
-  object-position: top center;
-  display: block;
-}
-
-.ps-target-inner {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 20px;
-  border-radius: var(--r-md);
-  border: 1.5px solid var(--ink);
-  background: var(--bg-card);
-  color: var(--ink);
-}
-
-.ps-target-prompt {
-  margin: 0 0 8px;
-  font-size: 13.5px;
-  line-height: 1.52;
-  color: var(--ink-secondary);
-}
-
-.ps-target-benefit {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.48;
-  color: var(--ink);
-}
-
-.ps-target-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  width: fit-content;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.ps-target-link:hover {
-  color: var(--ink-hover);
-}
-
-/* ---------- Section 4: Tools & Interactive Showcase (.ps-callout) ---------- */
-.ps-callout {
-  background: var(--bg-stage);
-  border-radius: var(--r-stage);
-  padding: 16px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-  gap: 20px;
-  align-items: stretch;
-}
-
-.ps-callout-body {
-  padding: 28px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 16px;
-  min-width: 0;
-}
-
-.ps-callout-h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(28px, 3vw, 38px);
-  font-weight: 400;
-  line-height: 1.08;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-
-.ps-callout-text {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.62;
-  color: var(--ink-secondary);
-  max-width: 54ch;
-}
-
-.ps-callout-features {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
-  width: 100%;
-  margin: 4px 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ps-callout-feature {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--border-soft);
-  background: var(--bg-card);
-}
-
-.ps-callout-feature-num {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--r-pill);
-  border: 1.5px solid var(--ink);
-  background: var(--accent-lime);
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 14px;
-  flex-shrink: 0;
-}
-
-.ps-callout-feature-title {
-  display: block;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink);
-  line-height: 1.35;
-}
-
-.ps-callout-feature-desc {
-  display: block;
-  font-size: 13px;
-  line-height: 1.48;
-  color: var(--ink-secondary);
-}
-
-.ps-callout-art {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 24px 24px 0;
-  border-radius: var(--r-xl);
-  border: var(--border-ink);
-  box-shadow: var(--shadow-ink-md);
-  background: var(--accent-yellow);
-  overflow: hidden;
-}
-
-.ps-callout-pills {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-
-.ps-callout-img {
-  width: min(290px, 85%);
-  height: auto;
-  object-fit: contain;
-  display: block;
-}
-
-/* ---------- Section 5: Interactive Filterable FAQ ---------- */
+/* ---------- FAQ ---------- */
 .ps-faq-wrap {
   max-width: 860px;
   margin: 0 auto;
@@ -531,12 +293,8 @@
   gap: 20px;
 }
 
-.ps-faq-filter-row {
-  display: flex;
-  justify-content: center;
-}
-
 .ps-faq-list {
+  margin: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -545,60 +303,23 @@
 .ps-faq-item {
   background: var(--bg-stage);
   border-radius: var(--r-lg);
-  border: 1.5px solid transparent;
-  transition: border-color 0.16s var(--ease);
 }
 
-.ps-faq-item.is-open {
-  border-color: var(--ink);
-}
-
-.ps-faq-trigger {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 60px;
-  padding: 18px 24px;
-  border: none;
-  background: transparent;
-  color: var(--ink);
-  font-family: var(--font-body);
-  font-size: 15.5px;
+.ps-faq-question {
+  margin: 0;
+  padding: 18px 24px 6px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.4;
-  text-align: left;
-  cursor: pointer;
-}
-
-.ps-faq-chevron {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 1.5px solid var(--ink);
-  background: var(--bg-card);
   color: var(--ink);
-  flex-shrink: 0;
-  transition: transform 0.18s var(--ease-out);
-}
-
-.ps-faq-item.is-open .ps-faq-chevron {
-  transform: rotate(180deg);
-  background: var(--accent-lime);
 }
 
 .ps-faq-answer {
+  margin: 0;
   padding: 0 24px 20px;
-  font-size: 14.5px;
+  font-size: 16px;
   line-height: 1.62;
   color: var(--ink-secondary);
-}
-
-.ps-faq-answer p {
-  margin: 0;
 }
 
 /* ---------- Section 6: Final CTA Callout Banner ---------- */
@@ -656,12 +377,7 @@
     grid-template-columns: 1fr;
   }
 
-  .ps-steps-stage,
-  .ps-callout {
-    grid-template-columns: 1fr;
-  }
-
-  .ps-target-grid {
+  .ps-steps-stage {
     grid-template-columns: 1fr;
   }
 }
@@ -707,23 +423,12 @@
     grid-template-columns: 1fr;
   }
 
-  .ps-callout {
-    border-radius: var(--r-lg);
-    padding: 12px;
-  }
-
-  .ps-callout-body {
-    padding: 16px 12px;
-  }
-
-  .ps-faq-trigger {
-    padding: 16px 18px;
-    font-size: 14.5px;
+  .ps-faq-question {
+    padding: 16px 18px 6px;
   }
 
   .ps-faq-answer {
     padding: 0 18px 18px;
-    font-size: 14px;
   }
 
   .ps-final-cta {
@@ -732,6 +437,8 @@
   }
 
   .ps-final-cta-actions,
+
+
   .ps-final-cta-actions .ps-btn {
     width: 100%;
   }
@@ -740,15 +447,13 @@
 /* Progressive G2 Squircle Enhancement (~1.5x optical compensation inside @supports only) */
 @supports (corner-shape: squircle) {
   .ps-landing-hero-stage,
+
   .ps-hero-pod,
+
   .ps-hero-float-card,
-  .ps-target-card,
-  .ps-target-head,
-  .ps-target-inner,
-  .ps-callout,
-  .ps-callout-art,
-  .ps-callout-feature,
+
   .ps-faq-item,
+
   .ps-final-cta {
     corner-shape: squircle;
   }

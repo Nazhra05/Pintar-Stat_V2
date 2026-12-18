@@ -78,3 +78,50 @@ export function buildLearnerPath(
 
   return { title, course, completedCourse, lastCompletedAt };
 }
+
+export type CourseOverview = {
+  position: number;
+  name: string;
+  title: string;
+  steps: { position: number; name: string; status: PathStepStatus }[];
+}[];
+
+// Kelas open in order and their Langkah open in order (FR-02): only the first
+// step that is not done is current, across all courses.
+export function buildCourseOverview(
+  courses: CourseInput[],
+  completions: CompletionInput[],
+): CourseOverview {
+  const doneIds = new Set(completions.map((c) => c.stepId));
+  let currentGiven = false;
+  return [...courses]
+    .sort((a, b) => a.position - b.position)
+    .map((course) => ({
+      position: course.position,
+      name: course.name,
+      title: course.title,
+      steps: [...course.steps]
+        .sort((a, b) => a.position - b.position)
+        .map((s) => {
+          let status: PathStepStatus = "upcoming";
+          if (doneIds.has(s.id)) status = "done";
+          else if (!currentGiven) {
+            status = "current";
+            currentGiven = true;
+          }
+          return { position: s.position, name: s.name, status };
+        }),
+    }));
+}
+
+export function isStepOpen(
+  courses: CourseInput[],
+  completions: CompletionInput[],
+  coursePosition: number,
+  stepPosition: number,
+): boolean {
+  const step = buildCourseOverview(courses, completions)
+    .find((c) => c.position === coursePosition)
+    ?.steps.find((s) => s.position === stepPosition);
+  return step !== undefined && step.status !== "upcoming";
+}

@@ -93,9 +93,9 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 
 | # | Langkah | Mechanic | Visual | Named at the end |
 |---|---|---|---|---|
-| 0.1 | Satu baris, satu kejadian | Lembar: add today's 2 entries to a register | Row count grows | Data, record |
-| 0.2 | Dari catatan ke angka | Lembar: count rows per kecamatan | A bar chart appears | Data vs statistik |
-| 0.3 | Dihitung semua, sebagian, atau dari catatan | Sort 4 of their OPD's activities | Three icons: census, survey, register | Sensus, Survei, Kompromin |
+| 0.1 | Data atau statistik? | Sort 6 OPD items into "belum diolah" and "sudah diolah" | Raw pile grows vs one summary number | Data, statistik |
+| 0.2 | Mengolah data jadi statistik | Lembar: count rows per kecamatan by eye, no formulas | A bar chart appears | Mengolah data, statistik |
+| 0.3 | Dari mana datanya? | Choose a method for 3 needs and see what it does | Dot grid plays the chosen method | Sensus, Survei, Kompromin |
 | 0.4 | Siapa yang memakai angkamu | Alur: follow one number to a plan and a decision | The number appears in a planning document | Statistik sektoral, pemanfaatan data |
 
 **Kelas 1: Tabel yang Rapi**
@@ -205,7 +205,7 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 - **Documents (done with D-32):**
   - `PRD.md` FR-02, FR-03 and FR-11 now point to this document.
   - FR-02 no longer ties one Kelas to each GSBPM phase.
-- **Existing content in the code:** modules `MOD-00` to `MOD-06` and the current Kelas 0 Langkah stay as they are until the new Kelas are built. Each new Kelas then replaces its predecessor, and no parallel versions stay in the code.
+- **Existing content in the code:** removed at once on 2026-12-18 (D-33). The pilot builds Langkah 0.1 to 0.3; the rest waits for the owner's review of the pilot.
 - **Engines:** one reusable engine family replaces most bespoke labs:
   - mini sheet plus linked chart
   - slider
@@ -215,7 +215,7 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
   - form card
   - flow
 
-  The first build should prove one Langkah end to end (suggested: 1.2 "Satuan yang sama").
+  The pilot (D-33) proves the mini sheet with a linked chart (0.1, 0.2) and a card sort (0.3).
 - **Titles (FR-11), provisional.** Seven existing title names are reused so their emblems carry over; two names are new and need emblems:
 
   | Kelas | Title | Status |

@@ -1,48 +1,32 @@
 import { connection } from "next/server";
-import { Dashboard } from "@/components/home/dashboard";
-import { BottomBar } from "@/components/shell/bottom-bar";
-import { Navbar } from "@/components/shell/navbar";
+import { AppScreen, Beranda } from "@/components/home/beranda";
+import { periodOf } from "@/domain/beranda/period";
 import { db } from "@/infrastructure/db/client";
 import { getDevAccount } from "@/infrastructure/db/dev-account";
-import {
-  getLearnerProfile,
-  listDueSpacedRetrievalItems,
-  listModuleProgress,
-} from "@/infrastructure/db/learning-repository";
+import { getLearnerProgress } from "@/infrastructure/db/learner-progress";
+import { getOpdRankThisMonth } from "@/infrastructure/db/opd-rank";
 
 export default async function BerandaPage() {
   await connection();
   const account = await getDevAccount();
-  if (!account) {
-    throw new Error("Dev account not found. Run npm run db:migrate and npm run db:seed.");
-  }
+  if (!account) throw new Error("Dev account not found. Run npm run db:migrate and npm run db:seed.");
 
-  const [profile, moduleProgress, dueItems] = await Promise.all([
-    getLearnerProfile(db, account.id),
-    listModuleProgress(db, account.id),
-    listDueSpacedRetrievalItems(db, account.id),
+  const now = new Date();
+  const [path, rank] = await Promise.all([
+    getLearnerProgress(db, account.id),
+    getOpdRankThisMonth(db, account.opdId, now),
   ]);
 
-  const roleTier = profile?.roleTier ?? 1;
-
   return (
-    <div className="screen">
-      <div className="app-frame">
-        <Navbar
-          fullName={account.fullName}
-          opdName={account.opdName}
-          roleTier={roleTier}
-        />
-        <main className="board-panel">
-          <Dashboard
-            opdName={account.opdName}
-            profile={profile}
-            moduleProgress={moduleProgress}
-            dueRetrievalCount={dueItems.length}
-          />
-        </main>
-      </div>
-      <BottomBar fullName={account.fullName} roleTier={roleTier} />
-    </div>
+    <AppScreen fullName={account.fullName} opdName={account.opdName}>
+      <Beranda
+        fullName={account.fullName}
+        opdName={account.opdName}
+        path={path}
+        rank={rank}
+        period={periodOf(now)}
+        now={now}
+      />
+    </AppScreen>
   );
 }

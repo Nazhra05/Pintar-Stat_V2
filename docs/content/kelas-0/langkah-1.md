@@ -1,64 +1,66 @@
-# Langkah 0.1: Satu baris, satu kejadian
+# Langkah 0.1: Data atau statistik?
 
-Last updated: 2026-12-17. Authority: `D-32`, `docs/curriculum-blueprint.md` section 6. Shared rules: `docs/content/README.md`. Status: draft for owner review (`C-02`).
+Last updated: 2026-12-18. Authority: `D-32`, `D-33`, `docs/curriculum-blueprint.md` section 6. Shared rules: `docs/content/README.md`. Status: draft for owner review (rewritten after the pilot review).
 
 | Field | Value |
 |---|---|
 | Kelas | 0, Datamu Sudah Statistik |
-| Idea | A register the agent already keeps is data: each row records one event |
-| Mechanic | Lembar (mini sheet) |
-| Visual | A row counter and a strip of person icons, one icon per row |
-| Named at the end | Data, record (baris data) |
+| Idea | Things the agent handles every day are either raw records (data) or processed summaries (statistik) |
+| Mechanic | Sort 6 cards into 2 trays |
+| Visual | Each tray shows what its cards look like: a long raw list grows in "Belum diolah", a short summary (one number or one bar) appears in "Sudah diolah" |
+| Named at the end | Data, statistik |
 | Default pack | Health |
 | Length | 5 screens, about 2 minutes |
-| Grounding | `docs/kurikulum/ringkasan-pembelajaran-pss.md` section 01 (data, statistik) |
+| Grounding | `docs/kurikulum/ringkasan-pembelajaran-pss.md` section 01: data is "kumpulan fakta atau informasi mentah" (Perpres 39/2019); statistik is "data yang sudah diolah", "ringkasan dari suatu objek" (UU 16/1997) |
 
 ## Data
-Sheet title: "Register Kunjungan Puskesmas Sangir, 16 Desember"
+Two trays, captioned only in plain words at first:
 
-| No | Jam | Nama | Umur | Kecamatan | Layanan |
-|---|---|---|---|---|---|
-| 1 | 08.10 | Ny. S | 27 | Sangir | Periksa hamil |
-| 2 | 08.25 | An. F | 1 | Sangir | Imunisasi |
-| 3 | 08.40 | Tn. H | 56 | Sangir Jujuan | Berobat umum |
-| 4 | 09.05 | Ny. R dan An. D | 31 dan 2 | Sangir | KB dan Imunisasi |
-| 5 | 09.30 | Tn. A | 44 | Sangir Balai Janggo | Berobat umum |
+| Tray | Caption | What its picture shows |
+|---|---|---|
+| A | "Belum diolah" | A stack of rows, one per person or event |
+| B | "Sudah diolah" | One number or a small bar chart |
+
+Six cards, shown one at a time, each with a small preview of what it looks like:
+
+| # | Card | Preview | Tray |
+|---|---|---|---|
+| 1 | "Buku register kunjungan Puskesmas Sangir hari ini" | 8 rows: jam, nama (initials), layanan | A |
+| 2 | "Jumlah kunjungan Puskesmas Sangir bulan Desember: 412" | One big number | B |
+| 3 | "Formulir pendaftaran pasien Ny. S" | One filled form | A |
+| 4 | "Persentase balita yang sudah diimunisasi di Sangir: 92%" | A percentage bar | B |
+| 5 | "Catatan kehadiran posyandu, satu baris per ibu" | 6 rows with initials | A |
+| 6 | "Rata-rata umur ibu hamil yang periksa bulan ini: 27 tahun" | One number with "tahun" | B |
 
 ## Screens
 ### 1. Kasus
-- Pandu: "Ini buku kunjungan hari ini. Dua pasien baru saja datang."
-- Stage: the sheet above, and two paper slips beside it:
-  - "10.15, Ny. M, 23 th, Sangir Batang Hari, Periksa hamil"
-  - "10.40, An. K, 4 th, Sangir, Berobat umum"
-- Counter above the sheet: "Baris terisi: 5".
+- Pandu: "Setiap hari kamu memegang banyak catatan dan angka. Tidak semuanya sama."
+- Stage: the two empty trays and card 1 with its preview.
 
-### 2. Coba: catat dua slip
-- Instruction: "Ketik isi tiap slip di baris kosong, satu slip satu baris."
-- The sheet has two empty rows (No 6 and 7) with the cursor in `Jam`.
-- Accepted: each slip's five values in the right columns; small spelling slips in `Nama` are accepted, the `Kecamatan` cell offers autocomplete from the 7 names.
-- Feedback if both slips go into one row: "Dua orang, dua kejadian. Pakai satu baris untuk tiap slip."
-- Visual: on each completed row the counter goes up and one person icon appears in the strip: "Baris terisi: 7".
+### 2. Coba: pilah enam kartu
+- Instruction: "Seret kartu ke kotak yang pas: masih mentah, atau sudah diringkas?"
+- The two trays are the piles at the top of the screen (one component, not a second set of trays below): drag the card up onto a pile, or press the pile's button to place it (keyboard and screen reader path).
+- Feedback on a wrong tray, next to the tray:
+  - A card from A placed in B: "Ini masih catatan satu per satu. Belum ada yang dihitung atau diringkas."
+  - A card from B placed in A: "Ini sudah satu angka ringkas. Catatan aslinya sudah dihitung."
+- Retry rule as in `docs/content/README.md` (message, then hint, then the right tray is highlighted).
 
-### 3. Coba: pecah baris yang berisi dua orang
-- Pandu: "Hari ini yang datang 8 orang, tapi barismu baru 7. Coba lihat baris 4."
-- Instruction: "Baris 4 berisi dua orang. Pisahkan jadi dua baris: Ny. R (31, KB) dan An. D (2, Imunisasi)."
-- Interaction: the learner right-clicks or long-presses row 4 and picks "Sisipkan baris di bawah", then moves An. D and her values into the new row.
-- Accepted: row 4 = `Ny. R | 31 | Sangir | KB`, new row 5 = `An. D | 2 | Sangir | Imunisasi`; `Jam` 09.05 on both.
-- Feedback if one value still holds "dan": highlight that cell, "Masih ada dua nilai di sel ini."
+### 3. Lihat
+- With each right card, the tray picture grows: tray A gets more rows (the pile gets long), tray B gets one more short summary chip.
+- After the sixth card, both trays sit side by side. Pandu: "Yang kiri panjang dan mentah. Yang kanan pendek dan sudah diringkas."
+- Learner action: a check question "Mana yang menjawab 'Berapa kunjungan bulan ini?' paling cepat?" with two choices: "Buku register" or "Angka 412". Answer: "Angka 412". Feedback on the wrong choice: "Bisa, tapi kamu harus menghitung 412 baris dulu."
 
-### 4. Lihat
-- Counter: "Baris terisi: 8", and the icon strip now shows 8 people, each linked to its row (hover or tap a row and its icon lights up).
-- Pandu: "Sekarang satu baris sama dengan satu kunjungan. Menghitung kunjungan cukup menghitung baris."
-- A small question card: "Berapa yang datang untuk Imunisasi?" The learner taps the answer from 1, 2, 3. Answer: 2 (An. F, An. D). Before the split this would have been unclear, so the card says: "Sebelum dipisah, An. D tersembunyi di baris Ny. R."
+### 4. Namai
+- The tray captions turn into their names:
+  - A: "**Data**: kumpulan fakta atau catatan yang masih mentah, belum diolah."
+  - B: "**Statistik**: data yang sudah diolah menjadi ringkasan, misalnya jumlah, persentase, atau rata-rata."
+- Pandu: "Langkah berikutnya, kamu sendiri yang mengolah data menjadi statistik."
 
-### 5. Namai dan Simpan
-- Namai: "Setiap baris yang kamu isi adalah satu **record**: catatan tentang satu kejadian. Kumpulan record seperti buku ini disebut **data**."
+### 5. Simpan
 - Takeaway card:
-  - Title: "Satu baris, satu kejadian"
-  - Rule: "Catat setiap kejadian di barisnya sendiri; satu sel hanya berisi satu nilai."
-  - "Kamu baru belajar: buku catatanmu adalah data, dan setiap barisnya adalah record."
+  - Title: "Data atau statistik?"
+  - Rule: "Data adalah catatan mentah yang belum diolah. Statistik adalah data yang sudah diolah menjadi ringkasan."
+  - "Kamu baru belajar: membedakan data dan statistik di pekerjaanmu sehari-hari."
 
 ## Pack slot
-Swap the register (title, `Layanan` values, the slips) per sector. Example, education: "Buku tamu layanan mutasi siswa, Dinas Pendidikan", with a row that holds two siblings.
-
-The register after this Langkah (8 rows) is the starting data of Langkah 0.2.
+Swap cards 1 to 6 per sector, keeping three raw records and three summaries. Example, education: "Daftar hadir siswa kelas 4 hari ini" (A), "Jumlah siswa SD di Sangir tahun ini: 2.140" (B).

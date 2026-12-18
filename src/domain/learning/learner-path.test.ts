@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildLearnerPath } from "@/domain/learning/learner-path";
+import { buildCourseOverview, buildLearnerPath, isStepOpen } from "@/domain/learning/learner-path";
 
 const course0 = {
   position: 0,
@@ -77,5 +77,30 @@ describe("buildLearnerPath", () => {
     ]);
     expect(path.title).toBe("Pengelola Data");
     expect(path.course).toBeNull();
+  });
+});
+
+describe("buildCourseOverview and isStepOpen", () => {
+  it("marks every step across courses as done, current or upcoming", () => {
+    const overview = buildCourseOverview([course1, course0], [{ stepId: "a", completedAt: day1 }]);
+    expect(overview.map((c) => c.position)).toEqual([0, 1]);
+    expect(overview[0].steps.map((s) => s.status)).toEqual(["done", "current", "upcoming"]);
+    expect(overview[1].steps.map((s) => s.status)).toEqual(["upcoming", "upcoming"]);
+  });
+
+  it("opens the next course only after every step of the previous course is done", () => {
+    const completions = ["a", "b", "c"].map((stepId) => ({ stepId, completedAt: day1 }));
+    const overview = buildCourseOverview([course0, course1], completions);
+    expect(overview[1].steps.map((s) => s.status)).toEqual(["current", "upcoming"]);
+  });
+
+  it("opens done and current steps only", () => {
+    const completions = [{ stepId: "a", completedAt: day1 }];
+    const courses = [course0, course1];
+    expect(isStepOpen(courses, completions, 0, 1)).toBe(true);
+    expect(isStepOpen(courses, completions, 0, 2)).toBe(true);
+    expect(isStepOpen(courses, completions, 0, 3)).toBe(false);
+    expect(isStepOpen(courses, completions, 1, 1)).toBe(false);
+    expect(isStepOpen(courses, completions, 9, 1)).toBe(false);
   });
 });

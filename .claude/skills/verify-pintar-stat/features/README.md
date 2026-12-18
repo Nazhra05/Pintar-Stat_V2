@@ -6,7 +6,7 @@ This directory is the maintained source for verifying the user-facing behaviour 
 
 - The app was started with `control.mjs up` from a git worktree and serves `http://127.0.0.1:3100`.
 - `control.mjs doctor` reports `"ok": true`, including `port owned by this run` and `database` on `pintar_stat_verify`.
-- The seed state is `new` unless a feature says otherwise. In `new`, the dev account Rahmi is a `Pemeriksa Data OPD (Walidata Pendukung)` (role tier 2) at Dinas Komunikasi dan Informatika, with no completed Langkah.
+- The seed state is `new` unless a feature says otherwise. In `new`, the dev account Rahmi at Dinas Komunikasi dan Informatika has no completed Langkah. Other states: `step-3` (two done), `returning` (two done 14 days ago), `course-done` (all four done).
 - Never drive port 3000 or an instance this run did not start.
 
 ## Driving conventions
@@ -29,10 +29,6 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 
 ## Features
 
-- [Onboarding and diagnostic check](./onboarding.md) covers role choice, the two work questions, the five-case check, the learning plan, and the stored profile. Journey: `journeys/onboarding.mjs`.
-- [Learning step (Langkah)](./learning-step.md) covers the topic map, the Peta Langkah, the four-part Langkah player, and stored completion. Journey: `journeys/learning-step.mjs`.
-- [Practice and case exam](./practice.md) covers the reminder drill cards and the ten-finding case exam navigator.
-- [Job aids and privacy guard](./job-aids.md) covers the tool tabs, deep links, the 38-indicator search, and the NIK privacy guard.
-- [Profile and settings](./profile-settings.md) covers the private profile, the 20 JP progress, and saving role settings.
+- [Kelas 0 pilot](./kelas-0.md) covers Beranda, Langkah 0.1 to 0.3, saving, and Pustaka. Journey: `journeys/kelas-0.mjs`.
 
-Not mapped yet: the landing page `/`, `/beranda` as a hub (it is the second view in several recipes), and `/kesiapan` (team readiness with `n < 3` masking).
+Not mapped yet: the landing page `/` and `/belajar` as its own recipe (it is the redirect target of a locked Langkah).

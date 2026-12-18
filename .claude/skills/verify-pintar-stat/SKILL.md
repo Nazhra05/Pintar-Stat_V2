@@ -66,10 +66,10 @@ A journey is an ES module whose default export receives the driving tools:
 export default async function myJourney({ page, expect, step, shot, snap, db, viewport }) {
   step("open /beranda");                       // logged to journey.log
   await page.goto("/beranda");                 // baseURL is http://127.0.0.1:3100
-  await expect(page.getByRole("heading", { level: 1, name: "LANJUTKAN BELAJAR HARI INI" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Lanjutkan/ })).toBeVisible();
   await snap("beranda");                       // ARIA snapshot of <body>, .aria.yml
   await shot("beranda");                       // full-page PNG; shot(name, { fullPage: false }) for the viewport only
-  const rows = await db("select count(*)::int as n from module_progress");  // read-only, logged
+  const rows = await db("select count(*)::int as n from step_completions");  // read-only, logged
 }
 ```
 
@@ -81,8 +81,8 @@ export default async function myJourney({ page, expect, step, shot, snap, db, vi
 Tested journeys ship in `journeys/`. Each feature file says which one covers it. For a feature without one, write the journey in the scratchpad from the feature file's recipe; add it to `journeys/` only once it has passed.
 
 ```
-node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/onboarding.mjs
-node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/onboarding.mjs --viewport mobile
+node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/kelas-0.mjs
+node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/kelas-0.mjs --viewport mobile
 ```
 
 To learn a screen you have not mapped yet, write a journey that only does `page.goto(route)` and `snap(...)`, then read the `.aria.yml`.
@@ -105,7 +105,7 @@ C:\Development\pintar-stat\.verify-runs\<run-id>\
 
 - Drive the real user path: clicks and typing on the rendered page. No server actions called directly, no test-only routes, no database writes from the journey (`db` is read-only by construction).
 - Capture the action and the resulting state, not just the last screen: a shot or snap at each meaningful step.
-- Prove side effects: query the row the action should have changed, read it before and after, and confirm it from a second user-facing view (for example `/saya` after onboarding).
+- Prove side effects: query the row the action should have changed, read it before and after, and confirm it from a second user-facing view (for example `/pustaka` after finishing a Langkah).
 - When you report a proof, name the feature file, the sub-feature IDs driven, the viewport, and the evidence folder. Do not report a sub-feature as verified through a different entry point.
 
 ## Cleanup

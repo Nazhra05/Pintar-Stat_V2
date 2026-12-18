@@ -227,6 +227,16 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Decision:** `origin` is `https://github.com/Nazhra05/Pintar-Stat_V2`, a new repository whose default branch is `main`. Work happens on local branches, is merged into `main`, and only `main` is pushed. The former `origin` (`Nazhra05/pintar-stat`) is kept as the remote `v1` for reading. The first push of `main` carries the full V2 history (the former `feat/research-v2-app` line plus W-12, V-01, U-34 to U-36).
 - **Consequence:** `WORKFLOW.md` (Queue, merge, and push), `AGENTS.md` rule 6, `HANDOFF.md`.
 
+### D-33 Reset all learning code tied to the old curriculum; pilot with Langkah 0.1 to 0.3 (Decided, 2026-12-18; amends D-32 consequence and blueprint section 8)
+- **Reason:** nothing was built with curriculum v2 yet, so replacing the old modules Kelas by Kelas would keep a parallel app alive for months. The old curriculum types, registry and copy (`src/domain/curriculum/`) also drive the diagnostic Cek Awal (`/mulai`), Alat Kerja (`/alat-bantu`), Kesiapan Tim (`/kesiapan`), Saya and Beranda; none of the last three features is in `PRD.md` v5.3 except Beranda.
+- **Decision:**
+  1. Remove the old learning code at once: modules `MOD-00` to `MOD-06`, their labs, the diagnostic, spaced retrieval, capstone, job aids, readiness, the old Saya and the old Beranda, with their tests.
+  2. Drop the five tables that only served them: `learner_profiles`, `module_progress`, `spaced_retrieval_items`, `workplace_portfolios`, `transfer_evidence_logs` (local development data only). Progress uses `courses`, `course_steps` and `step_completions`.
+  3. Build a pilot of three Langkah first: 0.1, 0.2 and 0.3 of Kelas 0, from the approved storyboards in `docs/content/kelas-0/`. Langkah 0.4 shows in the path as not ready. The rest of curriculum v2 waits for the owner's review of the pilot.
+  4. Kept: landing (trimmed to what exists), shell, Beranda rebuilt to FR-10 (greeting, Langkah path, OPD card), Belajar, and a Pustaka that lists the takeaway cards of completed Langkah (FR-08).
+  5. Google sign-in (FR-06) is discussed later; the dev account stays until then.
+- **Consequence:** `PRD.md` FR statuses, `ARCHITECTURE.md` sections 1 to 3, `TODO.md` (L-20), `HANDOFF.md`, `docs/curriculum-blueprint.md` section 8.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

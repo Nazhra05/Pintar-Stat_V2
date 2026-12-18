@@ -3,7 +3,6 @@ import type { Database } from "@/infrastructure/db/client";
 import {
   courses,
   courseSteps,
-  learnerProfiles,
   opds,
   stepCompletions,
   users,
@@ -21,28 +20,26 @@ export const DEV_USER = {
 
 const COURSE_0 = {
   position: 0,
-  name: "Alur Kerja Data OPD & Satu Data",
+  name: "Datamu Sudah Statistik",
   title: "Melek Data",
   steps: [
-    "Kenapa Data Tidak Bisa Langsung Jadi?",
-    "Siapa Bermain di Panggung Data?",
-    "Dua Jalur Data: Rekap Rutin vs Survei",
-    "Paruh Awal Peta: Persiapan hingga Pengumpulan (Fase 1-4)",
-    "Paruh Akhir Peta: Dari Angka Mentah ke Siklus Baru (Fase 5-8)",
-    "Pekerjaan Saya Ada di Fase Mana?",
+    "Data atau statistik?",
+    "Mengolah data jadi statistik",
+    "Dari mana datanya?",
+    "Siapa yang memakai angkamu",
   ],
 } as const;
 
 // Provisional dummy data (D-23). `done` = number of steps the fictional agent completed.
 const OPD_SEED: { slug: string; name: string; agents: { name: string; done: number }[] }[] = [
-  { slug: "disdik-solsel", name: "Dinas Pendidikan Kabupaten Solok Selatan", agents: [{ name: "Agen Delta", done: 6 }, { name: "Agen Echo", done: 5 }] },
-  { slug: "dinkes-solsel", name: "Dinas Kesehatan Kabupaten Solok Selatan", agents: [{ name: "Agen Foxtrot", done: 6 }, { name: "Agen Golf", done: 4 }, { name: "Agen Hotel", done: 5 }] },
-  { slug: "bappeda-solsel", name: "Badan Perencanaan Pembangunan Daerah Kabupaten Solok Selatan", agents: [{ name: "Agen India", done: 5 }, { name: "Agen Juliet", done: 4 }] },
-  { slug: "pupr-solsel", name: "Dinas Pekerjaan Umum dan Penataan Ruang Kabupaten Solok Selatan", agents: [{ name: "Agen Kilo", done: 4 }, { name: "Agen Lima", done: 4 }] },
-  { slug: "dinsos-solsel", name: "Dinas Sosial Kabupaten Solok Selatan", agents: [{ name: "Agen Mike", done: 3 }, { name: "Agen November", done: 4 }, { name: "Agen Oscar", done: 2 }] },
-  { slug: "distan-solsel", name: "Dinas Pertanian Kabupaten Solok Selatan", agents: [{ name: "Agen Papa", done: 3 }, { name: "Agen Quebec", done: 2 }] },
-  { slug: DEV_OPD.slug, name: DEV_OPD.name, agents: [{ name: "Agen Romeo", done: 4 }] },
-  { slug: "dishub-solsel", name: "Dinas Perhubungan Kabupaten Solok Selatan", agents: [{ name: "Agen Sierra", done: 2 }, { name: "Agen Tango", done: 1 }] },
+  { slug: "disdik-solsel", name: "Dinas Pendidikan Kabupaten Solok Selatan", agents: [{ name: "Agen Delta", done: 4 }, { name: "Agen Echo", done: 3 }] },
+  { slug: "dinkes-solsel", name: "Dinas Kesehatan Kabupaten Solok Selatan", agents: [{ name: "Agen Foxtrot", done: 4 }, { name: "Agen Golf", done: 3 }, { name: "Agen Hotel", done: 3 }] },
+  { slug: "bappeda-solsel", name: "Badan Perencanaan Pembangunan Daerah Kabupaten Solok Selatan", agents: [{ name: "Agen India", done: 3 }, { name: "Agen Juliet", done: 3 }] },
+  { slug: "pupr-solsel", name: "Dinas Pekerjaan Umum dan Penataan Ruang Kabupaten Solok Selatan", agents: [{ name: "Agen Kilo", done: 3 }, { name: "Agen Lima", done: 3 }] },
+  { slug: "dinsos-solsel", name: "Dinas Sosial Kabupaten Solok Selatan", agents: [{ name: "Agen Mike", done: 2 }, { name: "Agen November", done: 3 }, { name: "Agen Oscar", done: 1 }] },
+  { slug: "distan-solsel", name: "Dinas Pertanian Kabupaten Solok Selatan", agents: [{ name: "Agen Papa", done: 2 }, { name: "Agen Quebec", done: 1 }] },
+  { slug: DEV_OPD.slug, name: DEV_OPD.name, agents: [{ name: "Agen Romeo", done: 2 }] },
+  { slug: "dishub-solsel", name: "Dinas Perhubungan Kabupaten Solok Selatan", agents: [{ name: "Agen Sierra", done: 1 }, { name: "Agen Tango", done: 1 }] },
   { slug: "dlh-solsel", name: "Dinas Lingkungan Hidup Kabupaten Solok Selatan", agents: [{ name: "Agen Uniform", done: 1 }, { name: "Agen Victor", done: 1 }] },
   { slug: "bpbd-solsel", name: "Badan Penanggulangan Bencana Daerah Kabupaten Solok Selatan", agents: [{ name: "Agen Whiskey", done: 1 }, { name: "Agen Xray", done: 0 }] },
 ];
@@ -121,32 +118,13 @@ export async function seedCoreData(db: Database) {
           set: { fullName: agent.fullName, opdId: opd.id, updatedAt: new Date() },
         })
         .returning({ id: users.id });
-      if (agent.email === DEV_USER.email) {
-        await db
-          .insert(learnerProfiles)
-          .values({
-            userId: user.id,
-            roleTier: 2,
-            runsSurvey: false,
-            isPostMutasi: false,
-            diagnosticScore: 0,
-            pathwayMode: "Kompromin-Default",
-            flaggedMisconceptions: [],
-          })
-          .onConflictDoNothing({ target: learnerProfiles.userId });
-      }
+      if (agent.email === DEV_USER.email) continue;
+      await db.delete(stepCompletions).where(eq(stepCompletions.userId, user.id));
       if (agent.done > 0) {
         await db
           .insert(stepCompletions)
-          .values(
-            stepIds
-              .slice(0, agent.done)
-              .map((stepId) => ({ userId: user.id, stepId, completedAt: now })),
-          )
-          .onConflictDoUpdate({
-            target: [stepCompletions.userId, stepCompletions.stepId],
-            set: { completedAt: now },
-          });
+          .values(stepIds.slice(0, agent.done).map((stepId) => ({ userId: user.id, stepId, completedAt: now })))
+          .onConflictDoNothing({ target: [stepCompletions.userId, stepCompletions.stepId] });
       }
     }
   }
@@ -156,14 +134,12 @@ export async function seedCoreData(db: Database) {
   const [courseCount] = await db.select({ n: count() }).from(courses);
   const [stepCount] = await db.select({ n: count() }).from(courseSteps);
   const [completionCount] = await db.select({ n: count() }).from(stepCompletions);
-  const [profileCount] = await db.select({ n: count() }).from(learnerProfiles);
   return {
     opds: opdCount.n,
     users: userCount.n,
     courses: courseCount.n,
     steps: stepCount.n,
     completions: completionCount.n,
-    learnerProfiles: profileCount.n,
   };
 }
 

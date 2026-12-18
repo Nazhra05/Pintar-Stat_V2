@@ -31,14 +31,9 @@ describe("account and learning data foundation", () => {
     expect(result.rows.map((row) => row.table_name)).toEqual([
       "course_steps",
       "courses",
-      "learner_profiles",
-      "module_progress",
       "opds",
-      "spaced_retrieval_items",
       "step_completions",
-      "transfer_evidence_logs",
       "users",
-      "workplace_portfolios",
     ]);
   });
 
@@ -46,7 +41,7 @@ describe("account and learning data foundation", () => {
     const first = await seedCoreData(db);
     const second = await seedCoreData(db);
     expect(second).toEqual(first);
-    expect(first).toMatchObject({ opds: 10, courses: 1, steps: 6 });
+    expect(first).toMatchObject({ opds: 10, courses: 1, steps: 4 });
     const [opd] = await db.select().from(opds).where(eq(opds.slug, "diskominfo-solsel"));
     const [rahmi] = await db.select().from(users).where(eq(users.email, DEV_USER.email));
     expect(rahmi.fullName).toBe("Rahmi");
@@ -75,12 +70,12 @@ describe("account and learning data foundation", () => {
       (await getLearnerProgress(db, id)).course?.steps.map((s) => s.status);
 
     await seedDevProgress(db, "new");
-    expect(await statuses()).toEqual(["current", ...Array(5).fill("upcoming")]);
+    expect(await statuses()).toEqual(["current", ...Array(3).fill("upcoming")]);
 
     await seedDevProgress(db, "step-3");
     const step3 = await getLearnerProgress(db, id);
     expect(step3.course?.steps.map((s) => s.status)).toEqual([
-      "done", "done", "current", ...Array(3).fill("upcoming"),
+      "done", "done", "current", "upcoming",
     ]);
 
     await seedDevProgress(db, "returning");
@@ -105,7 +100,21 @@ describe("account and learning data foundation", () => {
 
     const progress = await getLearnerProgress(db, id);
     expect(progress.course?.steps.map((s) => s.status)).toEqual([
-      "done", "current", ...Array(4).fill("upcoming"),
+      "done", "current", ...Array(2).fill("upcoming"),
+    ]);
+  });
+
+  it("completeCourseStep refuses a Langkah that is not open yet", async () => {
+    await seedCoreData(db);
+    await seedDevProgress(db, "new");
+    const id = await rahmiId();
+
+    await expect(completeCourseStep(db, id, 0, 3)).rejects.toThrow("not open");
+    await expect(completeCourseStep(db, id, 9, 1)).rejects.toThrow("not open");
+
+    const progress = await getLearnerProgress(db, id);
+    expect(progress.course?.steps.map((s) => s.status)).toEqual([
+      "current", ...Array(3).fill("upcoming"),
     ]);
   });
 
@@ -154,7 +163,7 @@ describe("account and learning data foundation", () => {
       .select({ at: stepCompletions.completedAt })
       .from(stepCompletions)
       .where(eq(stepCompletions.userId, romeo.id));
-    expect(rows.length).toBe(4);
+    expect(rows.length).toBe(2);
     for (const r of rows) expect(Date.now() - r.at.getTime()).toBeLessThan(60_000);
   });
 

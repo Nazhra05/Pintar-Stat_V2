@@ -1,0 +1,133 @@
+/* Langkah 0.3 "Dihitung semua, sebagian, atau dari catatan". Class prefix lk03-. */
+
+/* Readout: ledger strip + 10 x 10 grid of warga */
+.lk03-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.lk03-ledger {
+  height: 40px;
+  opacity: 0;
+}
+.lk03-ledger[data-on="true"] {
+  opacity: 1;
+  animation: lk03-fade 200ms var(--ease-out) backwards;
+}
+.lk03-ledger-book { fill: var(--white); stroke: var(--ink); stroke-width: 2; }
+.lk03-ledger-lines { stroke: var(--ink-secondary); stroke-width: 2; stroke-linecap: round; fill: none; }
+.lk03-ledger-arrow { stroke: var(--brand-sky); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+
+.lk03-grid {
+  --lit: var(--brand-blue);
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: clamp(4px, 1.6vw, 8px);
+  width: min(100%, 320px);
+  aspect-ratio: 1;
+}
+.lk03-grid[data-method="A"] { --lit: var(--accent-violet); }
+.lk03-grid[data-method="B"] { --lit: var(--brand-orange); }
+.lk03-grid[data-method="C"] { --lit: var(--brand-sky); }
+
+.lk03-dot {
+  border-radius: var(--r-pill);
+  background: var(--ink-12);
+}
+.lk03-dot--lit {
+  background: var(--lit);
+  animation: lk03-light 260ms var(--ease-out) backwards;
+}
+
+@keyframes lk03-light {
+  from { background: var(--ink-12); transform: scale(0.6); }
+}
+@keyframes lk03-fade {
+  from { opacity: 0; }
+}
+
+/* Method buttons, need, result */
+.lk03-methods { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 10px; }
+.lk03-method {
+  min-height: 48px;
+  padding: 8px 12px;
+  background: var(--white);
+  border: var(--border-ink);
+  border-radius: var(--r-md);
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+.lk03-method:disabled { cursor: default; opacity: 0.6; }
+.lk03-method.is-help { outline: 3px solid var(--brand-blue); outline-offset: 2px; }
+.lk03-count { margin: 0 0 4px; font-size: 0.8rem; font-weight: 600; color: var(--ink-secondary); }
+.lk03-need { margin: 0 0 10px; font-weight: 600; line-height: 1.4; }
+.lk03-result { margin: 0 0 10px; line-height: 1.4; }
+.lk03-next { margin-top: 10px; }
+
+/* Names (screen 4): each caption turns into its name, one at a time */
+.lk03-names { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.lk03-name { display: grid; line-height: 1.4; }
+.lk03-caption, .lk03-named { grid-area: 1 / 1; }
+.lk03-caption { font-weight: 600; animation: lk03-caption-out 200ms var(--ease-out) forwards; }
+.lk03-named { animation: lk03-fade 260ms var(--ease-out) backwards; }
+.lk03-name[data-reveal="A"] > * { animation-delay: 150ms; }
+.lk03-name[data-reveal="B"] > * { animation-delay: 850ms; }
+.lk03-name[data-reveal="C"] > * { animation-delay: 1550ms; }
+@keyframes lk03-caption-out { to { opacity: 0; visibility: hidden; } }
+
+/* Share bar */
+.lk03-share { margin: 16px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.lk03-bars { display: flex; flex-direction: column; gap: 10px; }
+.lk03-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  align-items: center;
+}
+.lk03-bar-label { font-size: 0.85rem; font-weight: 600; }
+.lk03-bar-tag {
+  padding: 1px 8px;
+  background: var(--white);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-pill);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.lk03-bar-track {
+  grid-column: 1 / -1;
+  height: 18px;
+  background: var(--ink-10);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+.lk03-bar-fill {
+  display: block;
+  height: 100%;
+  min-width: 10px;
+  border-radius: var(--r-pill);
+  background: var(--tray, var(--brand-sky));
+  transform-origin: left;
+  animation: lk03-grow 500ms var(--ease-out) backwards;
+}
+.lk03-bar--A { --tray: var(--accent-violet); }
+.lk03-bar--B { --tray: var(--brand-orange); }
+.lk03-bar--C { --tray: var(--brand-sky); }
+@keyframes lk03-grow {
+  from { transform: scaleX(0); }
+}
+.lk03-share-caption { margin: 0; font-weight: 700; }
+
+@media (min-width: 640px) {
+  .lk03-methods { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lk03-dot--lit,
+  .lk03-ledger[data-on="true"],
+  .lk03-bar-fill,
+  .lk03-named { animation: none; }
+  .lk03-caption { animation: none; opacity: 0; visibility: hidden; }
+}

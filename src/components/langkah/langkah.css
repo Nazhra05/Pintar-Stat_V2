@@ -1,0 +1,240 @@
+/* Langkah player: readout above, worksheet below. Tokens from src/app/globals.css. */
+
+.lk-screen {
+  background: var(--bg-stage);
+  min-height: 100dvh;
+}
+
+.lk-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.lk-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 20px 24px 120px;
+}
+
+/* Pandu speaks one or two short sentences per screen. */
+.lk-pandu {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.lk-pandu-face {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: var(--border-ink);
+  background: var(--accent-yellow);
+  object-fit: cover;
+  object-position: 50% 8%;
+}
+
+.lk-pandu-line {
+  position: relative;
+  margin: 0;
+  padding: 12px 16px;
+  max-width: 62ch;
+  border: var(--border-ink);
+  border-radius: 4px var(--r-md) var(--r-md) var(--r-md);
+  background: var(--bg-card);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* The statistic that reacts. */
+.lk-readout {
+  padding: 20px;
+  border: var(--border-ink);
+  border-radius: var(--r-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-ink-sm);
+}
+
+.lk-work {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lk-instruction {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.lk-sample-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+/* Feedback sits next to the control the learner changed. */
+.lk-feedback {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.lk-feedback--wrong {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.lk-feedback--hint {
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+
+.lk-feedback--right {
+  background: var(--ok-soft);
+  color: var(--ok-ink);
+}
+
+/* Sticky action bar: one primary action, bottom right. */
+.lk-actionbar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--bg-stage) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--border-soft);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.lk-actionbar-inner {
+  display: flex;
+  justify-content: flex-end;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 12px 24px;
+}
+
+.lk-action {
+  min-width: 160px;
+  min-height: 48px;
+  font-size: 15px;
+  background: var(--brand-blue);
+  border-color: var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lk-action:hover:not(:disabled) {
+    background: var(--brand-blue-hover);
+  }
+}
+
+/* Finish: takeaway card for Pustaka. */
+.lk-finish {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lk-takeaway {
+  padding: 24px;
+  border: var(--border-ink);
+  border-radius: var(--r-md);
+  background: var(--accent-yellow);
+  box-shadow: var(--shadow-ink-md);
+  max-width: 560px;
+}
+
+.lk-takeaway-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.lk-takeaway-rule {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.lk-takeaway-learned {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.lk-finish-actions,
+.lk-finish-done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.lk-finish-saved {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ok-ink);
+}
+
+.lk-finish-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .lk-main {
+    padding: 14px 16px 112px;
+    gap: 14px;
+  }
+
+  .lk-pandu-face {
+    width: 44px;
+    height: 44px;
+  }
+
+  .lk-readout {
+    padding: 14px;
+  }
+
+  .lk-actionbar-inner {
+    padding: 10px 16px;
+  }
+
+  .lk-action {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-screen *,
+  .lk-screen *::before,
+  .lk-screen *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -30,7 +30,7 @@ test("serves a valid PWA manifest and reachable PNG icons", async ({
 
   expect(manifest.short_name).toBe("PINTAR-STAT");
   expect(manifest.display).toBe("standalone");
-  expect(manifest.theme_color).toBe("#161321");
+  expect(manifest.theme_color).toBe("#0D2B45");
   expect(manifest.icons?.length).toBeGreaterThanOrEqual(2);
 
   for (const icon of manifest.icons ?? []) {
@@ -39,7 +39,7 @@ test("serves a valid PWA manifest and reachable PNG icons", async ({
   }
 });
 
-test("Landing Page (/) loads HTTP 200, loads BPS characters, toggles FAQ, prevents overflow, and keeps static bundle <= 5 MB", async ({
+test("Landing Page (/) loads HTTP 200, loads BPS characters, shows the FAQ, prevents overflow, and keeps static bundle <= 5 MB", async ({
   page,
 }) => {
   const consoleErrors: string[] = [];
@@ -57,7 +57,7 @@ test("Landing Page (/) loads HTTP 200, loads BPS characters, toggles FAQ, preven
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "BELAJAR DATA SEKTORAL LEBIH RINGKAS",
+      name: "BELAJAR DATA DARI PEKERJAANMU SENDIRI",
     }),
   ).toBeVisible();
   await expect(
@@ -67,7 +67,7 @@ test("Landing Page (/) loads HTTP 200, loads BPS characters, toggles FAQ, preven
   // Verify every BPS character image loads cleanly (naturalWidth > 0)
   const karakterImages = page.locator('img[src^="/karakter/"]');
   const imgCount = await karakterImages.count();
-  expect(imgCount).toBeGreaterThanOrEqual(3);
+  expect(imgCount).toBeGreaterThanOrEqual(1);
   for (let i = 0; i < imgCount; i += 1) {
     const img = karakterImages.nth(i);
     await img.scrollIntoViewIfNeeded();
@@ -82,24 +82,10 @@ test("Landing Page (/) loads HTTP 200, loads BPS characters, toggles FAQ, preven
       .toBe(true);
   }
 
-  // Interactive FAQ filter & accordion toggle
+  // Plain FAQ list
   const faqSection = page.locator("#tanya-jawab");
   await faqSection.scrollIntoViewIfNeeded();
-  const filterCaraBelajar = faqSection.getByRole("tab", { name: "Cara Belajar" });
-  await filterCaraBelajar.click();
-  await expect(filterCaraBelajar).toHaveAttribute("aria-selected", "true");
-  await faqSection.getByRole("tab", { name: "Semua" }).click();
-
-  const privasiTrigger = faqSection.getByRole("button", {
-    name: /Apakah saya boleh mengunggah data penduduk berisi NIK/,
-  });
-  await expect(privasiTrigger).toHaveAttribute("aria-expanded", "false");
-  await privasiTrigger.click();
-  await expect(privasiTrigger).toHaveAttribute("aria-expanded", "true");
-  await expect(faqSection.locator("#faq-answer-privasi-nik")).toBeVisible();
-  await privasiTrigger.click();
-  await expect(privasiTrigger).toHaveAttribute("aria-expanded", "false");
-  await expect(faqSection.locator("#faq-answer-privasi-nik")).toHaveCount(0);
+  await expect(faqSection.getByText("Berapa lama satu Langkah?")).toBeVisible();
 
   // Zero horizontal overflow
   const overflow = await page.evaluate(() => ({
