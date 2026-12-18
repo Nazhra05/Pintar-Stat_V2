@@ -31,12 +31,12 @@ export default async function LangkahPage({
   if (!course || !step) notFound();
   if (step.status === "upcoming") redirect("/belajar");
 
-  const nextBuilt = builtLangkah(slug.kelas, slug.langkah + 1) !== null;
+  const nextStep = builtLangkah(slug.kelas, slug.langkah + 1) ? course.steps.find((s) => s.position === slug.langkah + 1) : undefined;
   return (
     <Player
       title={step.name}
-      nextHref={nextBuilt ? langkahHref(slug.kelas, slug.langkah + 1) : "/beranda"}
-      nextLabel={nextBuilt ? `Lanjut ke Langkah ${slug.kelas}.${slug.langkah + 1}` : "Kembali ke Beranda"}
+      nextHref={nextStep ? langkahHref(slug.kelas, slug.langkah + 1) : "/beranda"}
+      nextLabel={nextStep ? `Lanjut: ${nextStep.name}` : "Kembali ke Beranda"}
     />
   );
 }

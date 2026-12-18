@@ -418,7 +418,7 @@
   .lk-dock-actions .lk-action {
     flex: 1;
     min-width: 0;
-    /* Room for the longest label ("Selesai Langkah 0.1") on one line at 390px. */
+    /* Room for the longest label ("Lanjut: Mengolah data jadi statistik"); it may wrap to two lines at 390px on one line at 390px. */
     padding-inline: 12px;
   }
 

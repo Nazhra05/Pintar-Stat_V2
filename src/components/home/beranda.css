@@ -113,11 +113,6 @@
   color: var(--ok-ink);
 }
 
-.bd-chip--label {
-  align-self: flex-start;
-  background: color-mix(in srgb, var(--accent-violet) 40%, white);
-  color: var(--ink);
-}
 
 /* ---------- Buttons and links ---------- */
 .bd-btn {
@@ -264,12 +259,6 @@
   border-top: 1px solid var(--border-soft);
 }
 
-.bd-current-label {
-  margin: 0;
-  color: var(--ink-secondary);
-  font-size: 14px;
-  font-weight: 600;
-}
 
 .bd-current-name {
   margin: 0;
@@ -348,11 +337,6 @@ a.bd-step:active {
   flex-direction: column;
 }
 
-.bd-step-label {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink-secondary);
-}
 
 .bd-step-name {
   font-weight: 700;

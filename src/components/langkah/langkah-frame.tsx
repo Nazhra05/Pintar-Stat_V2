@@ -32,8 +32,6 @@ export interface DockFeedback {
 }
 
 export interface LangkahFrameProps {
-  kelas: number;
-  langkah: number;
   title: string;
   /** 1-based screen number in the Kasus, Coba, Lihat, Namai, Simpan rhythm. */
   screen: number;
@@ -51,8 +49,6 @@ export interface LangkahFrameProps {
 
 // Header, a centered stage, and a dock that holds Pandu, the task or feedback, and the buttons (DESIGN.md).
 export function LangkahFrame({
-  kelas,
-  langkah,
   title,
   screen,
   pandu,
@@ -62,7 +58,6 @@ export function LangkahFrame({
   action,
   back,
 }: LangkahFrameProps) {
-  const label = `Langkah ${kelas}.${langkah}: ${title}`;
   // The thinking face appears only after a wrong answer; load it early so it never shows blank.
   preload("/pandu/thinking.webp", { as: "image" });
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -122,7 +117,7 @@ export function LangkahFrame({
       <FocusHeader
         backHref="/belajar"
         backLabel="Keluar"
-        label={label}
+        label={title}
         currentStep={screen}
         totalSteps={SCREENS_PER_LANGKAH}
       />
@@ -157,7 +152,7 @@ export function LangkahFrame({
 
       <main className="lk-main">
         <h1 ref={headingRef} className="lk-sr-only" tabIndex={-1}>
-          {label}, layar {screen} dari {SCREENS_PER_LANGKAH}
+          {title}, layar {screen} dari {SCREENS_PER_LANGKAH}
         </h1>
         <section className={wide ? "lk-stage lk-stage--wide" : "lk-stage"} aria-label="Lembar kerja">
           {/* The instruction is read first: a heading above the exercise, Pandu beside it (DESIGN.md section 1). */}

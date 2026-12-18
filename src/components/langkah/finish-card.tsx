@@ -29,7 +29,7 @@ export function useFinishLangkah(kelas: number, langkah: number, nextHref: strin
 
   const action: LangkahAction = saved
     ? { label: nextLabel, href: nextHref }
-    : { label: pending ? "Menyimpan…" : `Selesai Langkah ${kelas}.${langkah}`, onClick: finish, disabled: pending };
+    : { label: pending ? "Menyimpan…" : "Selesai", onClick: finish, disabled: pending };
   return { saved, failed, action };
 }
 

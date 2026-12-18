@@ -518,8 +518,6 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
 
   return (
     <LangkahFrame
-      kelas={0}
-      langkah={2}
       title={title}
       screen={screen}
       pandu={pandu}
