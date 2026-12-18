@@ -122,7 +122,7 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 | 0.1 | Data atau statistik? | Sort 6 OPD items into "belum diolah" and "sudah diolah" | Raw pile grows vs one summary number | Data, statistik |
 | 0.2 | Mengolah data jadi statistik | Lembar: count rows per kecamatan by eye, no formulas | A bar chart appears | Mengolah data, statistik |
 | 0.3 | Dari mana datanya? | Choose a method for 3 needs and see what it does | Dot grid plays the chosen method | Sensus, Survei, Kompromin |
-| 0.4 | Siapa yang memakai angkamu | Alur: follow one number to a plan and a decision | The number appears in a planning document | Statistik sektoral, pemanfaatan data |
+| 0.4 | Siapa yang memakai angkamu | Predict: judge whether a typo in a recap changes the decision made from it (C-04) | A typo moves the extra service to another kecamatan | Statistik sektoral, pemanfaatan data |
 
 **Kelas 1: Tabel yang Rapi**
 
