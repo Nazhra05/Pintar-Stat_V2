@@ -28,14 +28,13 @@ import {
   cellReason,
   checkSkipped,
   isPureNumber,
-  shuffled,
   sumOf,
   type Beat,
   type SheetRow,
   type Term11,
 } from "@/domain/learning/kelas-1-1";
 import { builtLangkah } from "@/domain/learning/langkah-catalog";
-import { requeueFirst } from "@/domain/learning/practice-queue";
+import { requeueFirst, shuffled } from "@/domain/learning/practice-queue";
 import { AnswerResult } from "./answer-result";
 import { ResultSlot } from "./result-slot";
 import { FinishSummary, useFinishLangkah } from "./finish-card";

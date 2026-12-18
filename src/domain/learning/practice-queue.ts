@@ -53,3 +53,13 @@ export function requeueFirst<T>(queue: T[], fixedEnd: T[] = []): T[] {
   const body = rest.filter((item) => !fixedEnd.includes(item));
   return [...body, first, ...tail];
 }
+
+/** The items in random order, so the position of an answer option gives nothing away. */
+export function shuffled<T>(items: readonly T[], random: () => number = Math.random): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
