@@ -1,20 +1,46 @@
 # Langkah 1.1: Satu sel, satu nilai
 
-Last updated: 2026-12-17. Authority: `D-32`, `docs/curriculum-blueprint.md` section 6. Shared rules: `docs/content/README.md`. Status: draft for owner review (`C-02`).
+Last updated: 2026-12-18. Authority: `D-32`, `D-35`, `D-36`, `docs/curriculum-blueprint.md` section 6. Shared rules: `docs/content/README.md`. Status: card and screen table approved by router under D-36, owner to check (`C-05`).
+
+## Learning Design Card
+| Field | Content |
+|---|---|
+| Objective | Detects which cells in a number column a sum skips, predicts the corrected total, and rewrites a row that holds two units as one row per unit (P) |
+| Why at work | The agent fills a BPS template and sends it back; a cell like "28 sekolah" or a row with two kecamatan makes the total and the chart wrong without any warning |
+| Source anchor | `docs/kurikulum/modul-01-satu-data-indonesia.md:415` data "Konsisten dalam sintak/bentuk, struktur/skema/komposisi penyajian"; `:413` "kemampuan data untuk dibagipakaikan antar sistem elektronik yang saling berinteraksi"; `:417` "Disimpan dalam format terbuka yang mudah dibaca sistem elektronik"; blueprint section 2 competency row "Keep a table tidy: one value per cell, one unit per column..." (P) |
+| Prerequisite | 0.2 (the learner has made a recap); D-35 point 5 (one row is one unit) is taught here by the split row |
+| Misconception | A number with its unit typed beside it ("28 sekolah") is still a number, so the sum counts it ([Inference]; defect list in blueprint section 7, `research/` not relied on) |
+| Cognitive act | Detect, then predict |
+| Evidence | Learner marks the cells a sum skips (cannot be read off the screen without knowing the rule), predicts the corrected total by adding six numbers (125, not shown), and picks the right rewrite of a row holding two kecamatan; the transfer table has two text cells among three numbers |
+| Transfer item | Health table "Jumlah posyandu aktif menurut kecamatan" with two text cells among five; learner marks the skipped ones |
+| Minutes | 3 |
+
+## Audit (2026-12-18)
+| Test | Result | Finding and proposed fix |
+|---|---|---|
+| 1 Copy | **Fail** | Screen 2 says "Hapus kata 'sekolah' sehingga tinggal 28" and the feedback says the unit goes in the header, so the learner only follows a command. Fix: the learner marks which cells the sum skips, then predicts the new total |
+| 2 Click-through | **Fail** | Screen 4 (Lihat) advances with an animation and no decision. Fix: a predict question (how many bars) before the chart animates |
+| 3 Cue | Pass | Choices use the cell contents, not the rule's words (see Data) |
+| 4 Remove-the-UI | **Fail** | "Typing 28 over '28 sekolah'" can be replaced by one sentence ("delete the word") with nothing lost. Fix: same as test 1 |
+| 5 Feedback | **Fail** | "Sel angka hanya berisi angka" states a rule, not what goes wrong. Fix: every wrong answer names the consequence in the total or the chart (Data) |
+| 6 Source | Pass with note | "Interoperabilitas data" and "konsisten" follow `modul-01:413,415`. "Tabel rapi (tidy data)" has no verbatim source in `docs/kurikulum/`; it is the project's own label for the blueprint competency row and is defined from the learner's own rule (see Report, Inbox). Grounding "`research/` defect list" removed as a source. The storyboard "Sesudah: 125, 7 batang" strip said "Sebelum: 68, 6 batang", but the chart had three bars before (rows 4, 6 and 7); corrected to 3 |
+| 7 Guess | Pass after fix | Marking cells is a multi-select with no answer order; the row-7 choices are shuffled; the bar-count and total questions have a plausible wrong option for each common error |
+
+Also missing: the transfer item (health table, below). All fixes applied 2026-12-18.
 
 | Field | Value |
 |---|---|
 | Kelas | 1, Tabel yang Rapi |
-| Idea | A number cell holds only the number, and a label cell holds only one name; otherwise sums and charts silently go wrong |
-| Mechanic | Lembar (mini sheet) with a live `SUM` and a linked bar chart |
-| Visual | The total jumps to the right value; missing bars appear; one combined bar splits into two |
-| Named at the end | Tabel rapi (tidy data) |
+| Idea | A sum counts only cells that hold a pure number, and a row holds one unit; a cell with a word or two units is silently skipped or merged |
+| Mechanic | Detect and predict: mark the cells a sum skips, predict the corrected total, choose how to rewrite a row that holds two kecamatan |
+| Visual | A sheet with the live total and a linked bar chart; fixed cells turn into numbers and their bars appear; the combined bar splits into two |
+| Named at the end | Tabel rapi, interoperabilitas data |
 | Default pack | Education |
 | Length | 5 screens, about 3 minutes |
-| Grounding | `research/` defect list (merged cells, text in number cells); `docs/kurikulum/modul-01-satu-data-indonesia.md` interoperability principle (machine-readable data) |
+| Grounding | `docs/kurikulum/modul-01-satu-data-indonesia.md:413`, `:415`, `:417`; blueprint section 2 competency row (tidy table) |
 
 ## Data
-Sheet title: "Jumlah SD negeri menurut kecamatan, 2025"
+Sheet title: "Jumlah SD negeri menurut kecamatan, 2025". "Angka contoh" under the sheet.
 
 | | A Kecamatan | B Jumlah SD negeri |
 |---|---|---|
@@ -24,39 +50,49 @@ Sheet title: "Jumlah SD negeri menurut kecamatan, 2025"
 | 5 | Sangir Batang Hari | 15 sekolah |
 | 6 | Sungai Pagu | 24 |
 | 7 | Pauh Duo dan Koto Parik Gadang Diateh | 31 |
-| 8 | Total | `=SUM(B2:B7)` shows **68** |
+| 8 | Total | `=SUM(B2:B7)` shows **68** (13 + 24 + 31) |
 
-Linked bar chart: bars only for rows 4, 6 and 7 (text cells draw no bar, exactly as Excel would).
+Linked bar chart: bars only for rows 4, 6 and 7 (cells with a word draw no bar). After the fixes the sheet has 7 kecamatan and 7 bars, total 28 + 14 + 13 + 15 + 24 + 13 + 18 = **125**.
+
+Coba beats:
+
+| Beat | Question | Choices | Right | Feedback when wrong |
+|---|---|---|---|---|
+| A | "Ketuk sel di kolom B yang tidak ikut dijumlahkan rumus." (multi-select, then "Periksa") | the six cells B2 to B7 | B2, B3, B5 | A number cell tapped: "'13' murni angka, rumus sudah menghitungnya." A text cell missed: "Sel dengan tulisan setelah angka dilewati rumus. Selama ada satu, totalnya masih kurang." |
+| B | "Ketiga sel itu dijadikan angka saja: 28, 14 dan 15. Berapa total barunya?" | "57", "68", "125" | 125 | 57: "57 hanya menjumlah tiga sel yang baru diperbaiki. Total harus ikut menjumlah 13, 24 dan 31 yang sudah terhitung." 68: "68 adalah total saat sel bertulisan masih dilewati." |
+| C | Note card: "Dari laporan: Pauh Duo 13 sekolah, Koto Parik Gadang Diateh 18 sekolah." Instruction: "Kabid ingin grafik yang membandingkan kecamatan. Bagaimana baris 7 ditulis ulang?" Each choice is a small sheet | "Biarkan, total 31 sudah benar"; "Dua baris: Pauh Duo 13 dan Koto Parik Gadang Diateh 18"; "Satu baris: sel B berisi '13 dan 18'" | Two rows | Keep: "Grafik menggambar satu batang 31 untuk dua kecamatan, jadi keduanya tidak bisa dibandingkan dengan kecamatan lain." '13 dan 18': "Sel '13 dan 18' berisi tulisan, rumus melewatinya dan total turun jadi 94." |
+| D (transfer) | Caption "Satu lagi, dari kesehatan:". Table "Jumlah posyandu aktif menurut kecamatan": Sangir 12; Sungai Pagu "9 pos"; Sangir Jujuan 7; Pauh Duo "8 pos"; Koto Parik Gadang Diateh 6. "Ketuk sel di kolom B yang tidak ikut dijumlahkan." | five cells | Sungai Pagu and Pauh Duo | Same two lines as beat A |
+
+Check: the sum of the kept numbers is 12 + 7 + 6 = 25; after the fix it is 12 + 9 + 7 + 8 + 6 = 42 (not asked).
 
 ## Screens
+All next actions use the frame's action bar; screens 2 to 5 have "Kembali". Kasus and Coba use the one-column stage, Lihat and Namai the wide one. The sheet and chart stay on screen from Kasus through Lihat; beats replace each other, never stack. The total reads "..." between beat A and beat B so beat B is a real prediction.
+
 ### 1. Kasus
-- Pandu: "Kabid minta total SD negeri. Rumusnya sudah ada, tapi hasilnya 68. Terasa terlalu kecil?"
-- Stage: the sheet, the chart with three bars and three empty slots marked "?".
+- Instruction: "Total di bawah tabel tertulis 68. Apakah rumus sudah menjumlah keenam baris?" Choices: "Sudah, keenamnya" and "Belum, ada yang terlewat". Sheet with the chart showing three bars.
+- Any answer is accepted (prediction). Dock: "Belum. Rumus hanya menjumlah 13, 24 dan 31, jadi 68. Tiga sel yang berisi tulisan dilewati tanpa peringatan."
 
-### 2. Coba: buang teks dari sel angka
-- Instruction: "Sel B2 berisi '28 sekolah'. Hapus kata 'sekolah' sehingga tinggal 28."
-- Accepted: 28 in B2; then the same for B3 (14) and B5 (15) without a new instruction.
-- Feedback if the learner types "28 sekolah" again or "28 sklh": "Sel angka hanya berisi angka. Satuannya ditulis di judul kolom."
-- Visual per fix: the cell turns from left-aligned (text) to right-aligned (number), its bar rises, and the total updates: 68, then 96, 110, 125.
+### 2. Coba: sel mana yang dilewati
+- Beats A to D (Data), one at a time. Beat A on the sheet; after a right answer the three cells turn into numbers (28, 14, 15, right-aligned) and their bars appear. Beat B right: the total animates to 125. Beat C right: the combined bar splits into two. Beat D uses its own table.
+- Wrong: the control locks for this beat, the consequence line from Data shows in the dock, "Lanjut" moves on, and the beat returns once at the end (beats A and D are re-tried whole). The learner cannot flip to another choice right after a miss. Right: green, with the same consequence line as the reason ("Kenapa?").
+- Beat D comes last. No counter on screen (no eyebrow labels).
 
-### 3. Coba: satu nama per sel
-- Pandu: "Totalnya sudah benar, 125. Tapi baris 7 berisi dua kecamatan."
-- A note card beside the sheet: "Dari laporan: Pauh Duo 13 sekolah, Koto Parik Gadang Diateh 18 sekolah."
-- Instruction: "Pecah baris 7 menjadi dua baris, satu untuk tiap kecamatan."
-- Accepted: `Pauh Duo | 13` and `Koto Parik Gadang Diateh | 18` in two rows; the `SUM` range grows to cover both.
-- Feedback if the two numbers do not add up to 31: "Jumlah keduanya harus tetap 31."
+### 3. Lihat
+- Instruction: "Sekarang semua sel berisi satu nilai. Berapa batang yang digambar grafik?" Choices: "3", "6", "7".
+- Wrong 3: "Tiga batang adalah grafik tadi: hanya tiga sel yang berisi angka murni." Wrong 6: "Baris 7 sudah dipecah menjadi dua baris, jadi ada tujuh kecamatan dan tujuh batang." Right: the chart animates from 3 to 7 bars and the dock reads "Tepat! Totalnya 125, dan sekarang setiap kecamatan terlihat sendiri." "Lanjut" is disabled until right.
 
-### 4. Lihat
-- The single combined bar splits into two bars; the chart now has 7 bars, one per kecamatan.
-- The total stays 125. Pandu: "Totalnya tidak berubah, tapi sekarang setiap kecamatan terlihat."
-- A side-by-side strip "Sebelum: 68, 6 batang" and "Sesudah: 125, 7 batang".
+### 4. Namai
+- Instruction: "Seret istilah yang pas ke titik-titik."
+- Retrieval practice as in 0.1: each definition one at a time, in random order; the blank is the drop target; the two terms are small pills dragged into it (or tapped).
+  - "Tabel yang setiap selnya berisi satu nilai, setiap kolomnya satu hal, dan setiap barisnya satu unit, disebut ........." (Tabel rapi; project label)
+  - "Kemampuan data untuk dibagipakaikan antar sistem elektronik, yang syaratnya antara lain data konsisten dalam bentuk dan susunannya, disebut ........." (Interoperabilitas data; `modul-01:413,415`)
+- Wrong: the pill slides back; "Belum tepat. Coba lagi." with "Kenapa?" (for example "Itu menyebut tabelnya, bukan kemampuan data dipakai antar sistem."). Right: the blank shows the term in green, "Tepat! Ini definisi <term>.", then "Berikutnya" (after the last one "Lihat ringkasan"). Then both term cards appear and "Lanjut" is enabled.
 
-### 5. Namai dan Simpan
-- Namai: "Tabel yang setiap selnya berisi satu nilai, setiap kolomnya satu hal, dan setiap barisnya satu unit disebut **tabel rapi** (tidy data). Komputer bisa menjumlah dan menggambar tabel seperti ini tanpa salah."
+### 5. Simpan
 - Takeaway card:
   - Title: "Satu sel, satu nilai"
-  - Rule: "Sel angka hanya berisi angka; satuan di judul kolom; satu baris untuk satu unit."
-  - "Kamu baru belajar: tabel rapi, dan kenapa '28 sekolah' membuat total salah tanpa peringatan."
+  - Rule: "Sel angka hanya berisi angka, satuannya ditulis di judul kolom, dan satu baris hanya untuk satu unit. Kalau tidak, rumus melewati selnya tanpa memberi tanda."
+  - "Kamu baru belajar: tabel rapi, dan interoperabilitas data."
 
 ## Pack slot
-Swap the counted object and the text suffix. Example, health: "Jumlah posyandu", with cells like "12 pos".
+Swap the counted object, the cell suffix, the kecamatan and the numbers; keep three text cells and one row with two kecamatan, and keep the three Coba answers (two single fixes plus one split) the same shape. Example, health: "Jumlah posyandu", cells like "12 pos"; the transfer table then comes from education.
