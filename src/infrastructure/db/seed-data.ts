@@ -18,17 +18,30 @@ export const DEV_USER = {
   email: "rahmi@pintar-stat.local",
 } as const;
 
-const COURSE_0 = {
-  position: 0,
-  name: "Datamu Sudah Statistik",
-  title: "Melek Data",
-  steps: [
-    "Data atau statistik?",
-    "Mengolah data jadi statistik",
-    "Dari mana datanya?",
-    "Siapa yang memakai angkamu",
-  ],
-} as const;
+const COURSES = [
+  {
+    position: 0,
+    name: "Datamu Sudah Statistik",
+    title: "Melek Data",
+    steps: [
+      "Data atau statistik?",
+      "Mengolah data jadi statistik",
+      "Dari mana datanya?",
+      "Siapa yang memakai angkamu",
+    ],
+  },
+  {
+    position: 1,
+    name: "Tabel yang Rapi",
+    title: "Penjernih Data",
+    steps: [
+      "Satu sel, satu nilai",
+      "Satuan yang sama",
+      "Satu nama untuk satu wilayah",
+      "Tidak melapor bukan nol",
+    ],
+  },
+] as const;
 
 // Provisional dummy data (D-23). `done` = number of steps the fictional agent completed.
 const OPD_SEED: { slug: string; name: string; agents: { name: string; done: number }[] }[] = [
@@ -44,49 +57,51 @@ const OPD_SEED: { slug: string; name: string; agents: { name: string; done: numb
   { slug: "bpbd-solsel", name: "Badan Penanggulangan Bencana Daerah Kabupaten Solok Selatan", agents: [{ name: "Agen Whiskey", done: 1 }, { name: "Agen Xray", done: 0 }] },
 ];
 
-export const DEV_STATES = ["new", "step-3", "step-4", "returning", "course-done"] as const;
+export const DEV_STATES = ["new", "step-3", "step-4", "kelas-1", "returning", "course-done"] as const;
 export type DevState = (typeof DEV_STATES)[number];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+// Every seeded Langkah in course order. The fictional agents' `done` counts (max 4) stay inside Kelas 0.
 async function stepIdsInOrder(db: Database): Promise<string[]> {
   const rows = await db
     .select({ id: courseSteps.id })
     .from(courseSteps)
     .innerJoin(courses, eq(courseSteps.courseId, courses.id))
-    .where(eq(courses.position, COURSE_0.position))
-    .orderBy(courseSteps.position);
+    .orderBy(courses.position, courseSteps.position);
   return rows.map((r) => r.id);
 }
 
 export async function seedCoreData(db: Database) {
-  const [course] = await db
-    .insert(courses)
-    .values({ position: COURSE_0.position, name: COURSE_0.name, title: COURSE_0.title })
-    .onConflictDoUpdate({
-      target: courses.position,
-      set: { name: COURSE_0.name, title: COURSE_0.title, updatedAt: new Date() },
-    })
-    .returning({ id: courses.id });
-
-  for (const [index, name] of COURSE_0.steps.entries()) {
-    await db
-      .insert(courseSteps)
-      .values({ courseId: course.id, position: index + 1, name })
+  for (const def of COURSES) {
+    const [course] = await db
+      .insert(courses)
+      .values({ position: def.position, name: def.name, title: def.title })
       .onConflictDoUpdate({
-        target: [courseSteps.courseId, courseSteps.position],
-        set: { name, updatedAt: new Date() },
-      });
-  }
+        target: courses.position,
+        set: { name: def.name, title: def.title, updatedAt: new Date() },
+      })
+      .returning({ id: courses.id });
 
-  const staleSteps = await db
-    .select({ id: courseSteps.id })
-    .from(courseSteps)
-    .where(and(eq(courseSteps.courseId, course.id), gt(courseSteps.position, COURSE_0.steps.length)));
-  if (staleSteps.length > 0) {
-    const staleIds = staleSteps.map((s) => s.id);
-    await db.delete(stepCompletions).where(inArray(stepCompletions.stepId, staleIds));
-    await db.delete(courseSteps).where(inArray(courseSteps.id, staleIds));
+    for (const [index, name] of def.steps.entries()) {
+      await db
+        .insert(courseSteps)
+        .values({ courseId: course.id, position: index + 1, name })
+        .onConflictDoUpdate({
+          target: [courseSteps.courseId, courseSteps.position],
+          set: { name, updatedAt: new Date() },
+        });
+    }
+
+    const staleSteps = await db
+      .select({ id: courseSteps.id })
+      .from(courseSteps)
+      .where(and(eq(courseSteps.courseId, course.id), gt(courseSteps.position, def.steps.length)));
+    if (staleSteps.length > 0) {
+      const staleIds = staleSteps.map((s) => s.id);
+      await db.delete(stepCompletions).where(inArray(stepCompletions.stepId, staleIds));
+      await db.delete(courseSteps).where(inArray(courseSteps.id, staleIds));
+    }
   }
 
   const stepIds = await stepIdsInOrder(db);
@@ -158,11 +173,13 @@ export async function seedDevProgress(db: Database, state: DevState) {
       ? { count: 2, at: new Date(now) }
       : state === "step-4"
         ? { count: 3, at: new Date(now) }
-        : state === "returning"
-          ? { count: 2, at: new Date(now - 14 * DAY_MS) }
-          : state === "course-done"
-            ? { count: stepIds.length, at: new Date(now) }
-            : { count: 0, at: new Date(now) };
+        : state === "kelas-1"
+          ? { count: 4, at: new Date(now) }
+          : state === "returning"
+            ? { count: 2, at: new Date(now - 14 * DAY_MS) }
+            : state === "course-done"
+              ? { count: stepIds.length, at: new Date(now) }
+              : { count: 0, at: new Date(now) };
 
   if (plan.count > 0) {
     await db

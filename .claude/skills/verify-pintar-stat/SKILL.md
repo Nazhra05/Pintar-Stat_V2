@@ -13,7 +13,7 @@ node .claude/skills/verify-pintar-stat/scripts/control.mjs <command>
 
 | Command | What it does |
 |---|---|
-| `up [--state new\|step-3\|step-4\|returning\|course-done]` | Resets `pintar_stat_verify`, migrates, seeds (default `new`), starts `next dev` on `http://127.0.0.1:3100`, waits until `/beranda` renders from the database. |
+| `up [--state new\|step-3\|step-4\|kelas-1\|returning\|course-done]` | Resets `pintar_stat_verify`, migrates, seeds (default `new`), starts `next dev` on `http://127.0.0.1:3100`, waits until `/beranda` renders from the database. |
 | `doctor` | Read-only: is this instance worth driving? |
 | `drive <journey.mjs> [--viewport desktop\|mobile] [--headed]` | Runs a journey in Edge and stores its evidence. |
 | `db "<SQL>"` | Read-only query on `pintar_stat_verify` (runs inside a `begin read only` transaction). |
