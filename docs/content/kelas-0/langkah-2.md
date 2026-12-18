@@ -1,6 +1,6 @@
 # Langkah 0.2: Mengolah data jadi statistik
 
-Last updated: 2026-12-18. Authority: `D-32`, `D-33`, `docs/curriculum-blueprint.md` section 6. Shared rules: `docs/content/README.md`. Status: card approved by the owner 2026-12-18 (D-35); audit fixes applied to the screens below.
+Last updated: 2026-12-18. Authority: `D-32`, `D-33`, `docs/curriculum-blueprint.md` section 6. Shared rules: `docs/content/README.md`. Status: card approved by the owner 2026-12-18 (D-35); audit fixes applied; screens rebuilt on the 0.1 pattern (L-23).
 
 ## Learning Design Card
 | Field | Content |
@@ -39,6 +39,19 @@ Also missing: the transfer item (proposed above). All fixes applied 2026-12-18.
 | Length | 5 screens, about 3 minutes |
 | Grounding | `docs/kurikulum/ringkasan-pembelajaran-pss.md` section 01 (statistik: data yang diperoleh dengan cara pengumpulan, pengolahan, penyajian, dan analisis; UU 16/1997) |
 
+## Screen table
+Approved by router under D-36, owner to check. Rebuilt on the 0.1 pattern (shared blocks, results in the reserved result area, Simpan in the dock). The learning target is the card's objective: construct a count per kecamatan from a raw register and check that the total equals the number of records. Recall in every row is typed or chosen by the learner, never read.
+
+| Screen | Instruction (Pandu) | Object | Target | How the result shows | What the learner must recall |
+|---|---|---|---|---|---|
+| 1 Kasus | "Kepala Puskesmas bertanya: dari kecamatan mana pasien terbanyak hari ini? Tebak dulu." | The register of 8 visits (material) | Four kecamatan choices | Any guess is accepted; the result area says the guess is kept and will be proven from the book | A prediction before counting |
+| 2 Coba | Per row: "Hitung pasien dari {kecamatan} di buku, lalu ketik angkanya." Then "Jumlahkan angka rekapmu, lalu ketik di Total." | The register (material, stays on screen) | The recap table: four count cells that open one at a time, then a Total cell; each right count grows its bar | Result area under the recap: "Tepat!" or "Belum tepat. Coba lagi." with "Kenapa?"; the next row waits for "Berikutnya". The Total reason also proves the Kasus guess and says 8 rows = 8 visits | The count per kecamatan and the total, built from the records |
+| 3 Lihat | "Sebulan nanti bukunya 412 baris. Rekapnya jadi berapa baris?" then "Datanya makin panjang, statistiknya tetap pendek dan langsung menjawab pertanyaan." | The book, with its row counter | Two choices: "Tetap 4 baris", "412 baris" | Chosen option turns green or wrong; result area with "Kenapa?"; after the right choice the counter runs to 412 and the recap shows the month numbers and large bars | A summary stays as short as its groups, only the numbers grow |
+| 4 Coba (data lain) | "Coba di data lain: berapa penerima bansos dari Sangir?" | A list of 5 bansos recipients (material) | One typed number | Result area under the list, same pattern as screen 2; "Lanjut" after the right count | Apply the same counting on new data (transfer) |
+| 5 Simpan | "Menghitung dan meringkas catatan disebut mengolah data. Hasilnya, seperti rekap tadi, adalah statistik." | The takeaway card | "Selesai" in the dock | "Tersimpan di Pustaka.", then the dock link to the next Langkah | The two terms: mengolah data, statistik |
+
+Wrong answers never reveal the answer (DESIGN.md section 4): the learner counts again from the register until it is right.
+
 ## Data
 Left: the register "Register Kunjungan Puskesmas Sangir, 16 Desember" (8 rows; `Jam` and `Umur` hidden).
 
@@ -56,38 +69,9 @@ Left: the register "Register Kunjungan Puskesmas Sangir, 16 Desember" (8 rows; `
 Right: an empty recap "Rekap kunjungan menurut kecamatan" (Sangir, Sangir Jujuan, Sangir Balai Janggo, Sangir Batang Hari, Total), each row with its own bar.
 
 ## Screens
-Layout: the stage is centered; screens 1 to 4 (except the bansos beat) use the two-column `wide` stage. Phone shows the register on top and the recap below; desktop shows the register left and the recap right. Each recap row is kecamatan, the typed number, and an ink-style bar (navy outline, flat fill, hard offset shadow; first row orange) that grows when the row is correct, so there is no separate chart. The register is never a scroll area: all 8 rows show on screens 1 and 2 (columns Nama, Kecamatan, Layanan, with column letters and row numbers), and from screen 3 on it collapses to the book illustration (`public/illustrations/kelas-0/buku-register.svg`) with the counter. Every beat fits above the dock at 390x844. The dock carries Pandu's line and the buttons "Periksa" and "Lanjut"; screens 2 to 4 also have "Kembali" (state kept). Choice feedback (Kasus reveal, Lihat predict) shows in the dock; typed-cell feedback stays under the cell. Kasus guesses and Lihat choices are a 2x2 grid, max 520px; the selected guess uses the blue outline only.
+The screen table above is the source. Build notes: screens 1 to 3 use the shared blocks only (`.lk-material` tables, `.lk-choice` buttons, results in `.lk-result-slot` with `AnswerResult`). Screen 2 uses the two-column `wide` stage (register left, recap right; stacked on a phone) with the result slot below both. The recap rows open one at a time; Total is always drawn, locked until the four counts are right. Each right count grows its ink-style bar (Sangir orange). The register is plain material with columns Nama, Kecamatan, Layanan: no row numbers or column letters, so the total cannot be copied from them. Typed fields never reveal the answer; the learner counts again until it is right. Right counts offer "Kenapa?" with the one-line reason; the Total reason also proves the Kasus guess (`kasus02Reveal`). Screen 3 predicts first, then the counter runs from 8 to 412 and the recap shows the month numbers (Sangir 236, Sangir Jujuan 58, Sangir Balai Janggo 61, Sangir Batang Hari 57). Simpan is `useFinishLangkah` plus `FinishSummary`, with "Selesai" in the dock; the Namai sentence is Pandu's line on that screen.
 
-### 1. Kasus
-- Pandu (prediction, `KASUS_02_QUESTION`): "Kepala Puskesmas bertanya: dari kecamatan mana pasien terbanyak hari ini? Tebak dulu."
-- Stage: full register and four kecamatan buttons. Any guess is accepted; "Lanjut" appears after a guess, and Pandu says "Ayo buktikan tebakanmu. Kita hitung dari buku."
-- The guess is proven on screen 3 once the total is right (`kasus02Reveal`): "Tebakanmu Sangir, dan rekapmu membuktikannya: 5 pasien." or "Tebakanmu <kecamatan>. Rekapmu menunjukkan Sangir paling banyak: 5 pasien."
-- Below 390px the register cells wrap instead of being clipped.
-
-### 2. Coba: hitung per kecamatan
-- Pandu changes per kecamatan: "Hitung pasien dari {kecamatan} di buku, lalu ketik angkanya." After the last row: "Semua kecamatan sudah kamu hitung. Lanjut ke Total."
-- No highlight and no hint: the learner reads the register and counts on their own (owner, 2026-12-18). Enter or "Periksa" checks; focus moves to the next input.
-- Accepted: Sangir 5, Sangir Jujuan 1, Sangir Balai Janggo 1, Sangir Batang Hari 1. Rows open one at a time.
-- Feedback on a wrong count sits under the row: "Belum pas. Kalau angka ini salah, kepala Puskesmas salah membaca dari kecamatan mana pasien paling banyak. Hitung lagi pasien dari <kecamatan>." The third wrong attempt fills in the right number.
-- Visual: the row's bar grows with each right count; the Sangir bar is orange.
-
-### 3. Coba: total
-- Pandu: "Jumlahkan angka rekapmu, lalu ketik di Total."
-- The register is collapsed; its counter "Baris di buku" stays hidden until the right total, so 8 cannot be copied. A Total row joins the recap. Accepted: 8.
-- Feedback if not 8: "Belum pas. Kalau totalnya salah, rekap tidak cocok dengan isi buku. Jumlahkan lagi angka di rekap."
-- After the right total: the counter appears and a check mark joins "8 baris = 8 kunjungan".
-
-### 4. Lihat (three beats that replace each other)
-- Beat A, predict: Pandu asks "Sebulan nanti bukunya 412 baris. Rekapnya jadi berapa baris?"; the collapsed register shows "Baris di buku 8", the 4-row recap stays, and two choices "Tetap 4 baris" or "412 baris" sit below. Wrong feedback (in the dock): "Rekap tetap satu baris per kecamatan. Yang bertambah hanya angkanya." A right choice starts beat B.
-- Beat B, month: the counter runs from 8 to 412 with the caption "Sebulan nanti, bukumu sepanjang ini."; the recap keeps 4 rows and its numbers and bars become large and rescale (Sangir 236, Sangir Jujuan 58, Sangir Balai Janggo 61, Sangir Batang Hari 57). Pandu: "Datanya makin panjang, statistiknya tetap pendek dan langsung menjawab pertanyaan." "Lanjut" appears when the count ends.
-- Beat C, transfer, on its own view: Pandu "Coba di data lain: berapa penerima bansos dari Sangir?" A 5-row list "Daftar penerima bansos" (Nama, Kecamatan: Tn. B Sangir, Ny. L Pauh Duo, Tn. J Sangir, Ny. W Sungai Pagu, Tn. Y Sangir), the question "Berapa penerima dari Sangir?" and an input. Accepted: 3. Feedback if not 3: "Belum pas. Kalau salah, bantuan untuk Sangir ikut salah hitung. Hitung lagi baris yang kecamatannya Sangir." Retry rule as in `docs/content/README.md`.
-
-### 5. Namai dan Simpan
-- Namai, at the key text size above the takeaway card: "Menghitung dan meringkas catatan disebut **mengolah data**. Hasil olahannya, seperti rekap ini, adalah **statistik**."
-- Takeaway card:
-  - Title: "Mengolah data jadi statistik"
-  - Rule: "Hitung catatan per kelompok, pastikan totalnya sama dengan jumlah catatan. Hasilnya statistik yang menjawab pertanyaan."
-  - "Kamu baru belajar: mengolah data mentah menjadi statistik yang bisa dibaca orang lain."
+Accepted answers: Sangir 5, Sangir Jujuan 1, Sangir Balai Janggo 1, Sangir Batang Hari 1, Total 8, bansos from Sangir 3.
 
 ## Pack slot
 Swap the register and the grouping column. Example, social affairs: a list of 8 bansos recipients grouped by kecamatan.
