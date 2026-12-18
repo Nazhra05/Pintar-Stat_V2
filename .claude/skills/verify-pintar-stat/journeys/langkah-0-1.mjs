@@ -148,16 +148,16 @@ export default async function langkah01Fixes({ page, expect, step, shot, snap, d
 
   await check("Simpan: Kembali and the finish button sit in the dock", async () => {
     await expect(dock.getByRole("button", { name: "Kembali" })).toBeVisible();
-    await expect(dock.getByRole("button", { name: "Selesai Langkah 0.1" })).toBeVisible();
+    await expect(dock.getByRole("button", { name: "Selesai" })).toBeVisible();
   });
   await snap("simpan");
   await shot("simpan");
 
   step("save the Langkah");
-  await page.getByRole("button", { name: "Selesai Langkah 0.1" }).click();
+  await page.getByRole("button", { name: "Selesai" }).click();
   await expect(page.getByText("Tersimpan di Pustaka.")).toBeVisible();
   await check("after saving, the next Langkah link sits in the dock", async () => {
-    await expect(dock.getByRole("link", { name: "Lanjut ke Langkah 0.2" })).toBeVisible();
+    await expect(dock.getByRole("link", { name: "Lanjut: Mengolah data jadi statistik" })).toBeVisible();
   });
   await shot("simpan-saved");
   const after = await db("select count(*)::int as n from step_completions");
@@ -166,7 +166,7 @@ export default async function langkah01Fixes({ page, expect, step, shot, snap, d
   step("Pustaka shows the takeaway");
   await page.getByRole("link", { name: "Buka Pustaka" }).click();
   await expect(page).toHaveURL(/\/pustaka/);
-  await expect(page.getByRole("link", { name: "Buka lagi Langkah 0.1" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Buka lagi: Data atau statistik?" })).toBeVisible();
 
   if (failures.length) throw new Error(`${failures.length} check(s) failed:\n- ${failures.join("\n- ")}`);
 }

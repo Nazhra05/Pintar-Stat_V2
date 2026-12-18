@@ -214,7 +214,7 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
     </div>
   );
 
-  const frame = { kelas: 0, langkah: 1, title } as const;
+  const frame = { title } as const;
 
   if (screen === 1) {
     return (

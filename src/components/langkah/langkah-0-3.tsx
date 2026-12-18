@@ -164,7 +164,7 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
     );
   }
 
-  const base = { kelas: 0, langkah: 3, title } as const;
+  const base = { title } as const;
 
   if (screen === 1) {
     return (
@@ -241,7 +241,7 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         action={recapDone ? { label: "Lanjut", onClick: () => toScreen(4) } : undefined}
       >
         <div className="lk03-group">
-          <p className="lk03-need">Rekap kunjungan di Langkah 0.2 tadi didapat dengan cara apa?</p>
+          <p className="lk03-need">Rekap kunjungan di Langkah sebelumnya didapat dengan cara apa?</p>
         </div>
         <MethodButtons
           onChoose={chooseForRecap}

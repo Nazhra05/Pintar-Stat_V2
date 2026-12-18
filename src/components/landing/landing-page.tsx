@@ -54,7 +54,7 @@ const FAQ_ITEMS = [
     id: "tersedia",
     question: "Apakah semua Kelas sudah tersedia?",
     answer:
-      "Belum. Saat ini baru sebagian Langkah di Kelas 0 yang tersedia, dan Kelas lainnya akan menyusul.",
+      "Belum. Saat ini baru sebagian Langkah di kelas pertama, Datamu Sudah Statistik, yang tersedia, dan kelas lainnya akan menyusul.",
   },
 ] as const;
 

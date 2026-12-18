@@ -60,7 +60,7 @@ function waveOffset(index: number) {
   return Math.round(Math.sin(index * 1.15) * 14);
 }
 
-function LangkahPath({ kelas, steps }: { kelas: number; steps: Steps }) {
+function LangkahPath({ steps }: { steps: Steps }) {
   const points = steps.map((_, i) => `${((i + 0.5) / steps.length) * 100},${30 + waveOffset(i)}`);
   return (
     <div className="bd-path">
@@ -76,7 +76,7 @@ function LangkahPath({ kelas, steps }: { kelas: number; steps: Steps }) {
           >
             <span className="bd-node-dot">{s.status === "done" ? <CheckIcon /> : s.position}</span>
             <span className="bd-sr">
-              Langkah {kelas}.{s.position}, {STATUS_LABEL[s.status]}
+              {s.name}, {STATUS_LABEL[s.status]}
             </span>
           </li>
         ))}
@@ -116,16 +116,11 @@ export function Beranda({
       <section className="bd-card bd-path-card" aria-label="Jalur belajarmu">
         {kelas ? (
           <>
-            <h2 className="bd-card-title">
-              Kelas {kelas.position}: {kelas.name}
-            </h2>
-            <LangkahPath kelas={kelas.position} steps={kelas.steps} />
+            <h2 className="bd-card-title">{kelas.name}</h2>
+            <LangkahPath steps={kelas.steps} />
             {current ? (
               <div className="bd-current">
                 <div>
-                  <p className="bd-current-label">
-                    Langkah {kelas.position}.{current.position}
-                  </p>
                   <p className="bd-current-name">{current.name}</p>
                 </div>
                 {builtLangkah(kelas.position, current.position) ? (
@@ -168,9 +163,6 @@ function StepRow({ kelas, step }: { kelas: number; step: Steps[number] }) {
         {step.status === "done" ? <CheckIcon /> : step.status === "upcoming" ? <LockIcon /> : step.position}
       </span>
       <span className="bd-step-text">
-        <span className="bd-step-label">
-          Langkah {kelas}.{step.position}
-        </span>
         <span className="bd-step-name">{step.name}</span>
       </span>
     </>
@@ -215,7 +207,7 @@ export function Belajar({ overview }: { overview: CourseOverview }) {
         <section key={kelas.position} className="bd-card" aria-labelledby={`kelas-${kelas.position}`}>
           <div className="bd-kelas-head">
             <h2 className="bd-h2" id={`kelas-${kelas.position}`}>
-              Kelas {kelas.position}: {kelas.name}
+              {kelas.name}
             </h2>
             <span className="bd-badge">Gelar: {kelas.title}</span>
           </div>
@@ -254,21 +246,18 @@ export function Pustaka({ overview }: { overview: CourseOverview }) {
             Setiap Langkah yang selesai menyimpan satu kartu berisi aturan inti. Selesaikan Langkah pertamamu untuk mengisi Pustaka.
           </p>
           <Link className="bd-btn" href={next ? langkahHref(next.kelas, next.position) : "/belajar"}>
-            {next ? `Mulai Langkah ${next.kelas}.${next.position}` : "Buka Belajar"}
+            {next ? `Mulai: ${next.name}` : "Buka Belajar"}
           </Link>
         </section>
       ) : (
         <ul className="bd-cards">
           {cards.map((c) => (
             <li key={`${c.kelas}.${c.langkah}`} className="bd-card bd-takeaway">
-              <span className="bd-chip bd-chip--label">
-                Langkah {c.kelas}.{c.langkah}
-              </span>
               <h2 className="bd-h2">{c.title}</h2>
               <p className="bd-rule">{c.rule}</p>
               <p className="bd-muted">Kamu baru belajar: {c.learned}</p>
               <Link className="bd-link" href={langkahHref(c.kelas, c.langkah)}>
-                Buka lagi Langkah {c.kelas}.{c.langkah}
+                Buka lagi: {c.title}
               </Link>
             </li>
           ))}
