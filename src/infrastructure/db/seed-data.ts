@@ -44,7 +44,7 @@ const OPD_SEED: { slug: string; name: string; agents: { name: string; done: numb
   { slug: "bpbd-solsel", name: "Badan Penanggulangan Bencana Daerah Kabupaten Solok Selatan", agents: [{ name: "Agen Whiskey", done: 1 }, { name: "Agen Xray", done: 0 }] },
 ];
 
-export const DEV_STATES = ["new", "step-3", "returning", "course-done"] as const;
+export const DEV_STATES = ["new", "step-3", "step-4", "returning", "course-done"] as const;
 export type DevState = (typeof DEV_STATES)[number];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -156,11 +156,13 @@ export async function seedDevProgress(db: Database, state: DevState) {
   const plan =
     state === "step-3"
       ? { count: 2, at: new Date(now) }
-      : state === "returning"
-        ? { count: 2, at: new Date(now - 14 * DAY_MS) }
-        : state === "course-done"
-          ? { count: stepIds.length, at: new Date(now) }
-          : { count: 0, at: new Date(now) };
+      : state === "step-4"
+        ? { count: 3, at: new Date(now) }
+        : state === "returning"
+          ? { count: 2, at: new Date(now - 14 * DAY_MS) }
+          : state === "course-done"
+            ? { count: stepIds.length, at: new Date(now) }
+            : { count: 0, at: new Date(now) };
 
   if (plan.count > 0) {
     await db

@@ -24,6 +24,13 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
       learned: "memilih cara mendapat data sesuai kebutuhan, dan bahwa pekerjaanmu termasuk statistik.",
     },
   },
+  "0.4": {
+    takeaway: {
+      title: "Angkamu dipakai orang lain",
+      rule: "Angka dari OPD dipakai untuk rencana dan keputusan. Satu salah ketik bisa memindahkan layanan ke tempat yang salah, jadi cek di mejamu sebelum dikirim.",
+      learned: "statistik sektoral dan pemanfaatan data, serta mengecek angka sebelum dikirim.",
+    },
+  },
 };
 
 export function builtLangkah(kelas: number, langkah: number) {

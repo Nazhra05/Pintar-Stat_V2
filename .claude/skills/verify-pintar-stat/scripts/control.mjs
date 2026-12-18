@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Control helper for the verify-pintar-stat skill (Windows; run from the root of a git worktree).
-//   node .claude/skills/verify-pintar-stat/scripts/control.mjs up [--state new|step-3|returning|course-done]
+//   node .claude/skills/verify-pintar-stat/scripts/control.mjs up [--state new|step-3|step-4|returning|course-done]
 //   node .claude/skills/verify-pintar-stat/scripts/control.mjs doctor
 //   node .claude/skills/verify-pintar-stat/scripts/control.mjs drive <journey.mjs> [--viewport desktop|mobile] [--headed]
 //   node .claude/skills/verify-pintar-stat/scripts/control.mjs db "<read-only SQL>"

@@ -6,7 +6,7 @@ This directory is the maintained source for verifying the user-facing behaviour 
 
 - The app was started with `control.mjs up` from a git worktree and serves `http://127.0.0.1:3100`.
 - `control.mjs doctor` reports `"ok": true`, including `port owned by this run` and `database` on `pintar_stat_verify`.
-- The seed state is `new` unless a feature says otherwise. In `new`, the dev account Rahmi at Dinas Komunikasi dan Informatika has no completed Langkah. Other states: `step-3` (two done), `returning` (two done 14 days ago), `course-done` (all four done).
+- The seed state is `new` unless a feature says otherwise. In `new`, the dev account Rahmi at Dinas Komunikasi dan Informatika has no completed Langkah. Other states: `step-3` (two done), `step-4` (three done, 0.4 current), `returning` (two done 14 days ago), `course-done` (all four done).
 - Never drive port 3000 or an instance this run did not start.
 
 ## Driving conventions
