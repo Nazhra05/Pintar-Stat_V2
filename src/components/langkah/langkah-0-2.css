@@ -1,11 +1,10 @@
-/* Langkah 0.2: register beside a recap whose rows carry their own bars. Tokens from src/app/globals.css and langkah.css. */
+/* Langkah 0.2 "Mengolah data jadi statistik". Class prefix lk02-. Layout only, plus the typed cell and the recap bar
+   (no shared role covers them). Roles and tokens come from langkah.css and src/app/globals.css. */
 
 .lk02-stage {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  width: 100%;
   gap: 24px;
-  justify-content: center;
   align-items: start;
 }
 
@@ -23,88 +22,44 @@
   line-height: 1.35;
 }
 
-/* Spreadsheet look: letters on top, row numbers on the left. Never a scroll area. */
-.lk02-sheet {
+/* Tables are material (.lk-material); this only sizes them. Never a scroll area. */
+.lk02-table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
   font-size: var(--lk-fs-body);
-  background: var(--bg-card);
-  border: var(--border-ink);
-  border-radius: var(--r-sm);
   overflow: hidden;
 }
 
-.lk02-sheet th,
-.lk02-sheet td {
-  height: 30px;
-  padding: 0 6px;
-  border-right: 1px solid var(--border-soft);
-  border-bottom: 1px solid var(--border-soft);
+.lk02-table th,
+.lk02-table td {
+  height: 36px;
+  padding: 0 10px;
   text-align: left;
-  white-space: nowrap;
+  border-bottom: 1px solid var(--border-soft);
 }
 
-.lk02-sheet tr > :last-child {
-  border-right: 0;
+.lk02-table thead th {
+  font-weight: 700;
+  background: var(--bg-card-muted);
 }
 
-.lk02-sheet tbody tr:last-child > * {
+.lk02-table tbody tr:last-child > * {
   border-bottom: 0;
 }
 
-/* Three text columns must fit 390px: the table text drops one pixel below body. */
-.lk02-register {
-  font-size: calc(var(--lk-fs-body) - 1px);
-}
-
-.lk02-letters th {
-  height: 22px;
-  background: var(--bg-card-muted);
-  color: var(--ink-secondary);
-  font-size: var(--lk-fs-meta);
-  font-weight: 700;
-  text-align: center;
-}
-
-.lk02-register tbody th,
-.lk02-headrow th {
-  width: 26px;
-  padding: 0 2px;
-  background: var(--bg-card-muted);
-  color: var(--ink-secondary);
-  font-size: var(--lk-fs-meta);
-  font-weight: 600;
-  text-align: center;
-}
-
-.lk02-headrow > * {
-  background: var(--wash-sky);
-  font-weight: 700;
-}
-
-.lk02-headrow th {
-  background: var(--bg-card-muted);
-}
-
-.lk02-corner {
-  width: 26px;
-}
-
-.lk02-register tbody td {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Below 390px a long kecamatan or layanan wraps instead of being clipped. */
-@media (max-width: 389px) {
-  .lk02-register tbody td {
-    white-space: normal;
-    overflow-wrap: anywhere;
+/* Three text columns must fit 390px, and a long kecamatan wraps instead of being clipped. */
+@media (max-width: 640px) {
+  .lk02-table th,
+  .lk02-table td {
+    padding: 0 6px;
+    font-size: calc(var(--lk-fs-body) - 1px);
     line-height: 1.25;
+    overflow-wrap: anywhere;
   }
 }
 
-/* Recap: kecamatan, the typed number, and the bar that grows beside it. */
+/* Recap: kecamatan, the typed number, and the bar beside it. */
 .lk02-recap {
   table-layout: fixed;
 }
@@ -114,61 +69,35 @@
 }
 
 .lk02-col-value {
-  width: 76px;
+  width: 84px;
 }
 
 .lk02-recap th,
 .lk02-recap td {
-  height: 40px;
-  border-right: 0;
-  white-space: normal;
+  height: 52px;
 }
 
 .lk02-recap tbody th {
-  width: auto;
-  background: var(--bg-card);
-  color: var(--ink);
-  font-size: var(--lk-fs-body);
   font-weight: 600;
-  line-height: 1.2;
-  text-align: left;
-  padding: 0 8px;
 }
 
-.lk02-activerow > th {
-  color: var(--brand-blue);
+.lk02-num {
   font-weight: 700;
-}
-
-.lk02-totalrow > th {
-  font-weight: 700;
-}
-
-.lk02-recap td {
-  padding: 0 4px;
-}
-
-.lk02-cellwrap {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  font-variant-numeric: tabular-nums;
 }
 
 .lk02-input {
   width: 100%;
   min-width: 0;
-  height: 34px;
-  padding: 0 8px;
-  border: 1.5px solid var(--ink-secondary);
-  border-radius: 8px;
-  background: var(--bg-card);
-  color: var(--ink);
+  height: 40px;
+  padding: 0 10px;
   font: inherit;
   font-size: var(--lk-fs-body);
   font-variant-numeric: tabular-nums;
-  transition:
-    border-color 160ms var(--ease-out),
-    background-color 160ms var(--ease-out);
+  color: var(--ink);
+  background: var(--white);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-sm);
 }
 
 .lk02-input:focus-visible {
@@ -180,32 +109,17 @@
 .lk02-input:disabled {
   background: var(--bg-card-muted);
   border-style: dashed;
+  border-color: var(--border-soft);
 }
 
 .lk02-input--ok {
-  border-color: var(--ok);
-  background: var(--ok-soft);
+  font-weight: 700;
   color: var(--ok-ink);
-  font-weight: 700;
+  background: var(--ok-soft);
+  border-color: var(--ok-ink);
 }
 
-.lk02-input--wrong {
-  border-color: var(--danger);
-  background: var(--danger-soft);
-}
-
-.lk02-check-icon {
-  flex-shrink: 0;
-  color: var(--ok);
-}
-
-.lk02-num {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  animation: lk02-in 240ms var(--ease-out);
-}
-
-/* Ink-style bar: navy outline, flat fill, hard offset shadow. Width is the share of the scale. */
+/* Ink-style bar: its width is the share of the scale; it grows with each right count. */
 .lk02-track {
   display: flex;
   align-items: center;
@@ -231,113 +145,33 @@
   background: var(--brand-orange);
 }
 
-/* Lihat: the numbers and bars are the moment, so they grow. */
-.lk02-recap--month th,
-.lk02-recap--month td {
-  height: 56px;
-}
-
-.lk02-recap--month .lk02-num {
-  font-size: var(--lk-fs-display);
-  line-height: 1;
-}
-
-.lk02-recap--month .lk02-col-value {
-  width: 88px;
-}
-
-.lk02-recap--month .lk02-track {
-  height: 36px;
-}
-
-.lk02-recap--month .lk02-bar {
-  height: 30px;
-  border-radius: 8px;
-}
-
-.lk02-fbrow > td {
-  height: auto;
-  padding: 6px 8px;
-  white-space: normal;
-}
-
-.lk02-fbrow .lk-feedback {
-  animation: lk02-in 180ms var(--ease-out);
-}
-
-/* Collapsed register: the book icon with its counter. */
-.lk02-mini {
+/* Lihat: the book with its row counter. */
+.lk02-book {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
-  min-width: 0;
 }
 
-.lk02-mini-img {
+.lk02-book-img {
   flex-shrink: 0;
   width: 56px;
   height: 56px;
 }
 
-.lk02-mini--big .lk02-mini-img {
-  width: 72px;
-  height: 72px;
-}
-
-.lk02-mini-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.lk02-count {
+.lk02-book-text {
   margin: 0;
   font-size: var(--lk-fs-body);
   color: var(--ink-secondary);
 }
 
-.lk02-count-num {
-  font-size: var(--lk-fs-key);
+.lk02-book-num {
+  font-size: var(--lk-fs-display);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
-.lk02-mini--big .lk02-count-num {
-  font-size: var(--lk-fs-display);
-}
-
-.lk02-caption {
-  margin: 0;
-  font-size: var(--lk-fs-body);
-  font-weight: 600;
-  color: var(--brand-blue);
-  animation: lk02-in 240ms var(--ease-out);
-}
-
-.lk02-checkline {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 28px;
-  margin: 0;
-  font-size: var(--lk-fs-body);
-  font-weight: 700;
-  color: var(--ok-ink);
-  opacity: 0;
-  transform: translateY(4px);
-  transition:
-    opacity 220ms var(--ease-out),
-    transform 220ms var(--ease-out);
-}
-
-.lk02-checkline[data-on="true"] {
-  opacity: 1;
-  transform: none;
-}
-
-.lk02-choices,
-.lk02-guesses {
+.lk02-choices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
@@ -349,22 +183,9 @@
 .lk02-choice {
   min-height: 56px;
   padding: 8px 12px;
-  font: inherit;
-  font-size: var(--lk-fs-body);
-  font-weight: 600;
-  background: var(--white);
-  border: var(--border-ink);
-  border-radius: var(--r-md);
-  box-shadow: var(--shadow-ink-sm);
-  cursor: pointer;
 }
 
-.lk02-choice.is-help {
-  outline: 3px solid var(--brand-blue);
-  outline-offset: 2px;
-}
-
-/* Bansos transfer: its own view. */
+/* Bansos transfer: one small list and one typed cell. */
 .lk02-transfer {
   display: flex;
   flex-direction: column;
@@ -372,42 +193,6 @@
   width: 100%;
   max-width: 420px;
   margin-inline: auto;
-}
-
-.lk02-bansos {
-  font-size: var(--lk-fs-body);
-}
-
-.lk02-bansos td {
-  padding: 0 10px;
-}
-
-.lk02-transfer-q {
-  display: block;
-  margin-top: 4px;
-  font-size: var(--lk-fs-key);
-  font-weight: 600;
-}
-
-.lk02-namai {
-  margin: 0;
-  max-width: 62ch;
-  font-size: var(--lk-fs-key);
-  line-height: 1.55;
-  text-wrap: pretty;
-}
-
-/* The named terms carry weight through type, not a colored fill (DESIGN.md section 5). */
-.lk02-namai strong {
-  font-weight: 700;
-  color: var(--ink);
-}
-
-@keyframes lk02-in {
-  from {
-    opacity: 0;
-    transform: translateY(3px);
-  }
 }
 
 @media (max-width: 720px) {
@@ -418,20 +203,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lk02-bar,
-  .lk02-checkline {
+  .lk02-bar {
     transition-duration: 0.01ms;
   }
-
-  .lk02-num,
-  .lk02-caption,
-  .lk02-fbrow .lk-feedback {
-    animation: none;
-  }
-}
-
-/* Kasus guess: the selected choice uses the one accent (DESIGN.md section 5). */
-.lk02-guesses .lk02-choice[aria-pressed="true"] {
-  outline: 3px solid var(--brand-blue);
-  outline-offset: 1px;
 }

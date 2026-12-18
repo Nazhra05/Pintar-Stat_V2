@@ -118,7 +118,7 @@ export const RECAP_KECAMATAN = ["Sangir", "Sangir Jujuan", "Sangir Balai Janggo"
 
 export const RECAP_EXPECTED = RECAP_KECAMATAN.map((k) => REGISTER.filter((r) => r.kecamatan === k).length);
 
-/** Illustrative recap of a month of 412 visits, shown after the daily recap is done. */
+/** Illustrative recap of a month of 412 visits, shown on the Lihat screen. */
 export const MONTH_RECAP = [236, 58, 61, 57] as const;
 export const MONTH_ROWS = MONTH_RECAP.reduce((a, b) => a + b, 0);
 
@@ -129,11 +129,15 @@ export function checkRecapEntry(index: number, input: string): { value: number |
 }
 
 export function recapEntryFeedback(index: number): string {
-  return `Belum pas. Kalau angka ini salah, kepala Puskesmas salah membaca dari kecamatan mana pasien paling banyak. Hitung lagi pasien dari ${RECAP_KECAMATAN[index]}.`;
+  return `Kalau angka ini salah, kepala Puskesmas salah membaca dari kecamatan mana pasien paling banyak. Hitung lagi pasien dari ${RECAP_KECAMATAN[index]}.`;
 }
 
+export const RECAP_ENTRY_WHY = "Setiap baris di buku adalah satu pasien, jadi angkanya adalah jumlah baris dengan kecamatan yang sama.";
+
 export const RECAP_TOTAL_WRONG =
-  "Belum pas. Kalau totalnya salah, rekap tidak cocok dengan isi buku. Jumlahkan lagi angka di rekap.";
+  "Kalau totalnya salah, rekap tidak cocok dengan isi buku. Jumlahkan lagi angka di rekap.";
+
+export const RECAP_TOTAL_WHY = "Buku punya 8 baris dan rekapmu juga berjumlah 8, jadi tidak ada pasien yang terlewat atau terhitung dua kali.";
 
 /** Screen 1 (Kasus) prediction, checked against the recap once the total is right. */
 export const KASUS_02_QUESTION = "Kepala Puskesmas bertanya: dari kecamatan mana pasien terbanyak hari ini? Tebak dulu.";
@@ -152,6 +156,7 @@ export const PREDICT_RECAP = {
   choices: ["Tetap 4 baris", "412 baris"],
   answer: "Tetap 4 baris",
   wrong: "Rekap tetap satu baris per kecamatan. Yang bertambah hanya angkanya.",
+  why: "Rekap punya satu baris per kecamatan, jadi panjangnya tetap meski bukunya makin panjang.",
 } as const;
 
 export const BANSOS_TITLE = "Daftar penerima bansos";
@@ -164,7 +169,8 @@ export const BANSOS = [
 ];
 export const BANSOS_QUESTION = "Berapa penerima dari Sangir?";
 export const BANSOS_WRONG =
-  "Belum pas. Kalau salah, bantuan untuk Sangir ikut salah hitung. Hitung lagi baris yang kecamatannya Sangir.";
+  "Kalau salah, bantuan untuk Sangir ikut salah hitung. Hitung lagi baris yang kecamatannya Sangir.";
+export const BANSOS_WHY = "Hanya tiga baris yang kecamatannya Sangir: Tn. B, Tn. J, dan Tn. Y.";
 
 export function checkBansosCount(input: string): { value: number | null; ok: boolean } {
   const value = parseIdNumber(input);

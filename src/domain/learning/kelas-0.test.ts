@@ -50,7 +50,7 @@ describe("Langkah 0.2: count rows per kecamatan by eye", () => {
 
   it("states the consequence of a wrong count", () => {
     expect(recapEntryFeedback(1)).toBe(
-      "Belum pas. Kalau angka ini salah, kepala Puskesmas salah membaca dari kecamatan mana pasien paling banyak. Hitung lagi pasien dari Sangir Jujuan.",
+      "Kalau angka ini salah, kepala Puskesmas salah membaca dari kecamatan mana pasien paling banyak. Hitung lagi pasien dari Sangir Jujuan.",
     );
   });
 
@@ -58,7 +58,7 @@ describe("Langkah 0.2: count rows per kecamatan by eye", () => {
     expect(checkRecapTotal("8")).toEqual({ value: 8, ok: true });
     expect(checkRecapTotal("7")).toEqual({ value: 7, ok: false });
     expect(RECAP_TOTAL_WRONG).toBe(
-      "Belum pas. Kalau totalnya salah, rekap tidak cocok dengan isi buku. Jumlahkan lagi angka di rekap.",
+      "Kalau totalnya salah, rekap tidak cocok dengan isi buku. Jumlahkan lagi angka di rekap.",
     );
   });
 
