@@ -45,6 +45,13 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
       learned: "satuan dan ukuran, serta bahwa 52,6 km sama dengan 52.600 m.",
     },
   },
+  "1.3": {
+    takeaway: {
+      title: "Satu nama untuk satu wilayah",
+      rule: "Satu wilayah ditulis dengan satu kode resmi, bukan diketik bebas. Kode yang sama membuat tabel dari OPD mana pun bisa digabung tanpa salah hitung.",
+      learned: "kode referensi dan data induk, serta kode wilayah tiap kecamatan.",
+    },
+  },
 };
 
 export function builtLangkah(kelas: number, langkah: number) {
