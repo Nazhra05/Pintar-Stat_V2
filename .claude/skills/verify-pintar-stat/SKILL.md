@@ -81,8 +81,8 @@ export default async function myJourney({ page, expect, step, shot, snap, db, vi
 Tested journeys ship in `journeys/`. Each feature file says which one covers it. For a feature without one, write the journey in the scratchpad from the feature file's recipe; add it to `journeys/` only once it has passed.
 
 ```
-node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/kelas-0.mjs
-node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/kelas-0.mjs --viewport mobile
+node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/langkah-0-1.mjs
+node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/langkah-0-1.mjs --viewport mobile
 ```
 
 To learn a screen you have not mapped yet, write a journey that only does `page.goto(route)` and `snap(...)`, then read the `.aria.yml`.
