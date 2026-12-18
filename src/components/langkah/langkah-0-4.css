@@ -114,4 +114,3 @@ button.lk04-row { min-height: 44px; padding-block: 4px; padding-inline: 10px; fo
 }
 
 /* The dock is sticky over the page end: a scrolled-to result stops above it. */
-.lk04-slot { scroll-margin-bottom: 104px; }

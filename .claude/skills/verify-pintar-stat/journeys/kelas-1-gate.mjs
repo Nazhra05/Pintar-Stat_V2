@@ -1,6 +1,6 @@
 // Kelas 1 "Tabel yang Rapi" in the course (L-26). Works from two seed states, told apart by the database:
 //   `up --state kelas-1`: 0.1 to 0.4 done, so 1.1 is current and Beranda and Belajar show Kelas 1.
-//   `up --state step-4`: 0.4 is not done, so Kelas 1 is not open yet. Until Kelas 1 Langkah are built, open and not-open rows both show Segera hadir.
+//   `up --state step-4`: 0.4 is not done, so Kelas 1 is not open yet and none of its Langkah is a link.
 // Each check records a failure and the journey goes on; it fails at the end if any check failed.
 const KELAS_1 = ["Satu sel, satu nilai", "Satuan yang sama", "Satu nama untuk satu wilayah", "Tidak melapor bukan nol"];
 
@@ -31,9 +31,13 @@ export default async function kelas1Gate({ page, expect, step, shot, snap, db })
     for (const name of KELAS_1) await expect(kelasCard.getByText(name, { exact: true })).toBeVisible();
     await expect(kelasCard.getByRole("listitem")).toHaveCount(4);
   });
-  await check("Belajar: every Kelas 1 Langkah shows Segera hadir and none is a link (not built yet)", async () => {
-    await expect(kelasCard.getByText("Segera hadir")).toHaveCount(4);
-    await expect(kelasCard.getByRole("link")).toHaveCount(0);
+  await check(kelas1Open ? "Belajar: only the current Langkah of Kelas 1 is a link" : "Belajar: no Kelas 1 Langkah is a link before Kelas 0 is done", async () => {
+    if (kelas1Open) {
+      await expect(kelasCard.getByRole("link", { name: new RegExp(KELAS_1[0]) })).toBeVisible();
+      await expect(kelasCard.getByRole("link")).toHaveCount(1);
+    } else {
+      await expect(kelasCard.getByRole("link")).toHaveCount(0);
+    }
   });
   await snap("belajar");
   await shot("belajar");
@@ -45,7 +49,7 @@ export default async function kelas1Gate({ page, expect, step, shot, snap, db })
       const path = page.getByRole("region", { name: "Jalur belajarmu" });
       await expect(path).toContainText("Tabel yang Rapi");
       await expect(path).toContainText("Satu sel, satu nilai");
-      await expect(path).toContainText("Segera hadir");
+      await expect(path.getByRole("link", { name: "Lanjutkan" })).toBeVisible();
       await expect(page.getByText("Melek Data").first()).toBeVisible();
     });
   } else {
