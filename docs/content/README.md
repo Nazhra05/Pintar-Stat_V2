@@ -1,6 +1,6 @@
 # Storyboards: curriculum v2
 
-Last updated: 2026-12-17. Authority: `D-32`, `docs/curriculum-blueprint.md` (sections 3 to 6 and 9). Status: Part A (Kelas 0 to 3) drafted for owner review (`C-02`); Part B follows in `C-03`.
+Last updated: 2026-12-18. Authority: `D-32`, `D-35`, `docs/curriculum-blueprint.md` (sections 2 to 6 and 9). Status: Part A (Kelas 0 to 3) drafted for owner review (`C-02`); Part B follows in `C-03`.
 
 One file per Langkah: `kelas-<K>/langkah-<N>.md` is Langkah K.N of the blueprint.
 
@@ -16,12 +16,38 @@ One file per Langkah: `kelas-<K>/langkah-<N>.md` is Langkah K.N of the blueprint
 - **Pack slot:** each file names a default sector pack. The "Pack slot" line lists what a different pack swaps: the case sentence, the column labels and the numbers. The mechanic, the visual and the named term never change. Packs beyond the default are written in `C-03`.
 - **Simpan:** the takeaway card goes to Pustaka. It has a title, a one-line rule, and "Kamu baru belajar: ...". The completion button reads "Selesai Langkah K.N".
 
+## Learning Design Card (D-35)
+Every Langkah file starts with this card, written before any screen. Completing every Kelas is the certificate's assessment, so the Evidence row carries the weight of a test item.
+
+| Field | Content |
+|---|---|
+| Objective | Observable verb plus object, and level P, C or A from the competency boundary (blueprint section 2) |
+| Why at work | One sentence from the OPD's real work |
+| Source anchor | `file:line` in `docs/kurikulum/` plus the verbatim phrase the concept rests on (D-34) |
+| Prerequisite | Langkah IDs the learner must have done |
+| Misconception | The specific wrong belief this Langkah breaks |
+| Cognitive act | Decide, classify, detect, construct, predict, compare, or explain |
+| Evidence | What the learner produces that cannot be produced by copying, guessing, or matching words |
+| Transfer item | One short item in a different sector, checked the same way |
+| Minutes | Estimated learner time; summed internally for JP, never shown on screen |
+
+The mechanic is chosen after the card, to serve the cognitive act. Coba must be a decision, not an entry.
+
+## Rejection tests (pass or fail; one fail sends the card back)
+1. **Copy test:** can the learner pass by copying a value that is visible on screen?
+2. **Click-through test:** does any screen other than Kasus or Namai advance without a decision?
+3. **Cue test:** does the prompt reuse words from the correct option's label?
+4. **Remove-the-UI test:** if the interaction were replaced by one sentence, would anything be lost? If not, the interaction is decoration.
+5. **Feedback test:** does wrong-answer feedback state the consequence (what goes wrong in the data or the decision), not only "Belum tepat"?
+6. **Source test:** does every named term match the source anchor's wording?
+
 ## Per-file template
-1. **Spec table:** Kelas, idea, mechanic, visual, named term, default pack, length, grounding.
-2. **Data:** the table as the learner first sees it.
-3. **Screens:** one subsection per screen with Pandu's line, the stage, the accepted input, the feedback and what the visual does.
-4. **Takeaway card.**
-5. **Pack slot.**
+1. **Learning Design Card** (above).
+2. **Spec table:** Kelas, idea, mechanic, visual, named term, default pack, length, grounding.
+3. **Data:** the table as the learner first sees it.
+4. **Screens:** one subsection per screen with Pandu's line, the stage, the accepted input, the feedback and what the visual does.
+5. **Takeaway card.**
+6. **Pack slot.**
 
 ## Part A index
 | Langkah | File | Title |

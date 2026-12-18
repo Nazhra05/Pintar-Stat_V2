@@ -11,8 +11,8 @@ Updated: 2026-12-18. Work branch: `feat/v2-kelas-0-pilot` (local, committed; bas
 - **Design:** `PRODUCT.md` and `.impeccable/surfaces/src-app-belajar.md`.
 
 ## Next step
-- **Owner's chosen order (2026-12-18):** audit the material before validating or timing what is built. Sequence: (1) lock sources: done (PDF conversion, D-34); (2) lock the competency boundary (audit item 8), **next**; (3) audit each Langkah against rejection tests and sources, which fixes the final Langkah count; (4) then cards with minutes, pilot fixes, stopwatch try-out, and JP.
+- **Owner's chosen order (2026-12-18):** audit the material before validating or timing what is built. Sequence: (1) lock sources: done (PDF conversion, D-34); (2) lock the competency boundary: done (D-35, blueprint section 2), with the Learning Design Card and rejection tests added to `docs/content/README.md`; (3) **next:** audit each Langkah, starting with the built 0.1 to 0.3 (no rewrite before the audit says so) against rejection tests and sources, which fixes the final Langkah count; (4) then cards with minutes, pilot fixes, stopwatch try-out, and JP.
 - **JP idea from the owner:** measure real minutes per Langkah (stopwatch try-out), sum per Kelas, convert to JP. Under the LAN guideline: microlearning at most 3 JP, formula `JP = (total minutes x number of activities) / 135`; macrolearning (at least 4 JP) follows agency policy. Do not time the pilot before step 3.
-- **Still open from H-01:** immediate items 1 to 5 and structural items 6, 8 and 9 each need the owner's yes; JP accounting (per Kelas or whole app).
+- **Still open from H-01:** immediate items 2 to 5 and structural items 6, 7 and 9 each need the owner's yes (items 1 and 8 done in D-35); JP accounting (per Kelas or whole app).
 - **Reported, not fixed:** `docs/curriculum-blueprint.md` section 6 says "31 Langkah" but its tables list 34.
 - Owner still to decide: Oxlint, the pilot copy in the `TODO.md` Inbox, and merging this branch (C-02 branch first).

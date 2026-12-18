@@ -1,6 +1,6 @@
 # Curriculum Blueprint: PINTAR-STAT (v2)
 
-Last updated: 2026-12-17. Authority: `D-32` (replaces the GSBPM-per-Kelas blueprint of `D-31`), `PRD.md` v5.3 (`FR-02`, `FR-03`, `FR-08`, `FR-11`). Agreed with the owner on 2026-12-17. This document sets what is taught and in which order; per-Langkah storyboards are authored next and the app follows after that.
+Last updated: 2026-12-18. Authority: `D-32` (replaces the GSBPM-per-Kelas blueprint of `D-31`), `D-34`, `D-35`, `PRD.md` v5.3 (`FR-02`, `FR-03`, `FR-08`, `FR-11`). Agreed with the owner on 2026-12-17. This document sets what is taught and in which order; per-Langkah storyboards are authored next and the app follows after that.
 
 ## 0. Why a new curriculum
 - **Field signal (BPS staff, 2026-12-17, via the owner):** sectoral agents do not know that their work is statistics work, and they do not know basic terms such as Kompromin.
@@ -42,6 +42,32 @@ Last updated: 2026-12-17. Authority: `D-32` (replaces the GSBPM-per-Kelas bluepr
   - SSN: Kelas 4
 
   This keeps a certificate possible later (PRD section 7, question 1).
+
+### Competency boundary (D-35)
+Every Langkah objective must fit this table; the per-Langkah audit checks it. Levels: **P** performs alone, **C** understands and coordinates with the person who does it, **A** awareness only, **X** out of scope. Sources follow D-34 (`docs/kurikulum/`); the audit H-01 section B is the longer reasoning.
+
+| Competency | Level | Basis |
+|---|---|---|
+| Tell data (raw records) from statistik; see own records as data | P | `ringkasan-pembelajaran-pss.md` |
+| Know where OPD numbers come from (sensus, survei, Kompromin) | P recognize, A survey method | `ringkasan-pembelajaran-pss.md`, `modul-03` |
+| One row is one unit (orang, kunjungan, desa); each column is a variabel | P | prerequisite for metadata variabel (`modul-01:385`) |
+| Keep a table tidy: one value per cell, one unit per column, one name or code per region, blank is not zero | P | defect list (section 7) |
+| Compute and check totals, percentages, average versus median, change | P | needed to produce and check own data |
+| Label a table: title, unit, period, source | P | bridge to metadata |
+| Read a data template (definitions, units, period), fill it from OPD records, check it, return it to Kominfo | P | BPS staff via the owner, 2026-12-17 |
+| Apply the Standar Data set by BPS; give input when a definition is missing or unclear | P apply, C input | `modul-01:481` (tugas a), `modul-01:809` |
+| Use kode referensi for regions | P | `modul-01` section 2.2.4 |
+| Complete own data with metadata variabel and metadata indikator | P | `modul-01:385`, PerBPS 5/2020 |
+| Metadata kegiatan | A | `modul-01:385` |
+| Check own data before sending: plausibility, completeness, identifiers removed, open format | P | `modul-02`, `modul-01:563` |
+| Identify own unit's data for the Daftar Data and send it to the walidata | P | `modul-01:619-623` |
+| Forum SDI and the full Daftar Data procedure | C | `modul-01:619-623` |
+| Work with the walidata: hand over, receive returns, fix | C | `modul-01:563` |
+| A survey by the OPD needs a BPS recommendation (ROMANTIK) before collection | C when to ask, X design | `ringkasan-pembelajaran-pss.md` |
+| GSBPM, SDI principles as a whole, SSN, kelembagaan, EPSS and IPS | A | KAM objectives |
+| Sampling, weighting, inference, writing a Standar Data, walidata tasks, EPSS evidence | X | not a produsen duty |
+
+**Main data flow taught (owner-reported, BPS staff 2026-12-17):** BPS gives Kominfo a template of the data it needs; Kominfo passes it to the OPD; the OPD fills it (hardcopy or soft file), checks it and returns it to Kominfo; Kominfo compiles it for BPS. The walidata check and return of `modul-01:563` is the context around it. Other roles appear only as the people the agent hands data to or receives requests from.
 
 ## 3. Learning design rules
 - **One idea per Langkah.** The official term is the last thing named, never the title of the screen.
@@ -243,7 +269,7 @@ Answered by desk research where a public source exists; otherwise the most likel
 | 4 | Kecamatan names | The 7 names are correct: Sangir, Sangir Jujuan, Sangir Balai Janggo, Sangir Batang Hari, Sungai Pagu, Pauh Duo, Koto Parik Gadang Diateh. The seat is Padang Aro. There are 39 nagari. | **Confirmed**. |
 | 5 | Placement check | Yes, but not in the first release. A short check per Part A Kelas lets an experienced agent skip that Kelas. It reuses the `MOD-00` diagnostic idea (section 7). | **Assumption**. It follows FR-02 "skip by test" and the BPS signal that most agents need the basics. |
 | 6 | Scope of Part A | Keep 4 Kelas (15 Langkah). Each Langkah is 2 to 4 minutes, so Part A takes under an hour in total. | **Assumption**. The BPS signal is that agents lack the basics, which argues against shrinking Part A. Adding more would delay the agent's own job in Part B. |
-| 7 | Submission channel | The agent enters data and metadata in **SIPD-RI e-Walidata**. The walidata (Diskominfo) checks it and publishes on the regency open data portal. Langkah 8.1 shows this flow with a generic, unbranded form, not a copy of the SIPD screen. | **Likely**. Permendagri 5/2024 makes e-Walidata the regional channel, and the Solok Selatan module was introduced to OPD in November 2024. Whether OPD still send files in parallel is unknown. |
+| 7 | Submission channel | **Template flow (D-35):** BPS gives Kominfo a data template, Kominfo passes it to the OPD, the OPD fills, checks and returns it to Kominfo. Langkah 4.1 and 8.1 model this flow, not an e-Walidata form. | **Owner-reported** (BPS staff, 2026-12-17; covers KCDA and DDA). Replaces the earlier "Likely" SIPD-RI e-Walidata answer. Whether e-Walidata is also used for other data is unknown. |
 
 Still worth asking BPS staff when convenient: is there a local Daftar Data calendar? Can Diskominfo share the OPD Daftar Data list (it would replace the seed lists in answer 2)? Do OPD enter data in e-Walidata themselves, or send files that Diskominfo enters?
 

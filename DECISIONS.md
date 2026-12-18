@@ -247,6 +247,19 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
   5. Review this decision when the implementing rules of UU 28/2026 are issued (due by November 2027) or BPS announces the conversion.
 - **Consequence:** `HANDOFF.md`, `docs/curriculum-blueprint.md` section 7 (claim marked unverified).
 
+### D-35 Competency boundary locked; audit tools adopted before the per-Langkah audit (Decided, 2026-12-18; applies H-01 immediate item 1 and structural item 8; amends blueprint section 9 answer 7)
+- **Reason:** the audit H-01 drafted the boundary before D-34 and left four points open. The owner, a sole developer and not a PSS specialist, accepted the recommended working answers; the per-Langkah audit corrects them if needed.
+- **Decision:**
+  1. The competency boundary in `docs/curriculum-blueprint.md` section 2 is the scope for every Langkah objective.
+  2. Metadata variabel and indikator are P; metadata kegiatan is A.
+  3. Daftar Data: identifying the own unit's data is P; the forum and full procedure are C.
+  4. The BPS template to Kominfo flow is the main data flow taught (4.1, 8.1); it replaces the e-Walidata assumption.
+  5. Part A adds the prerequisite "one row is one unit, each column is a variabel".
+  6. Kelas 5 teaches applying the BPS Standar Data and giving input, not writing one.
+  7. The Learning Design Card and the six rejection tests in `docs/content/README.md` apply to every Langkah, including the built 0.1 to 0.3; the per-Langkah audit uses them.
+  8. H-01 section C change 5 (UU 28/2026 vocabulary) is dropped under D-34.
+- **Consequence:** `docs/curriculum-blueprint.md` (section 2, section 9 answer 7), `docs/content/README.md`, `HANDOFF.md`.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.
