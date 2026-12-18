@@ -130,10 +130,10 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 
 | # | Langkah | Mechanic | Visual | Named at the end |
 |---|---|---|---|---|
-| 1.1 | Satu sel, satu nilai | Lembar: unmerge headers, split "12 orang" | The sum formula starts working | Tabel rapi (tidy data) |
-| 1.2 | Satuan yang sama | Lembar: convert km to m in one row | A dwarf bar becomes normal | Satuan |
-| 1.3 | Satu nama untuk satu wilayah | Lembar: fix "Sangir" / "Kec. Sangir" / "SANGIR" | 3 split bars merge into 1; map fills | Kode wilayah (kode referensi) |
-| 1.4 | Tidak melapor bukan nol | Lembar: a unit that did not report, typed as 0 vs left blank | The total and the average jump | Data hilang, kelengkapan unit |
+| 1.1 | Satu sel, satu nilai | Detect and predict: mark the cells a sum skips ("28 sekolah"), predict the fixed total, rewrite a row that holds two kecamatan (C-05) | The total jumps and one combined bar splits into two | Tabel rapi, interoperabilitas data |
+| 1.2 | Satuan yang sama | Decide: three cases, choose the converted value for the odd row (multiply, no change, divide), then predict the corrected total (C-05) | A dwarf bar becomes normal | Satuan, ukuran |
+| 1.3 | Satu nama untuk satu wilayah | Classify: give each written name ("Sangir" / "Kec. Sangir" / "SANGIR" / "Sangir Jujuan") its official code, then predict the merged ranking (C-05) | 3 split bars merge into 1 and become the highest (no map) | Kode referensi, data induk |
+| 1.4 | Tidak melapor bukan nol | Decide: 0 or empty for four reporting situations (two are true zeros), then predict the average and the total (C-05) | The average moves when the 0 is emptied (no map) | Missing value, response rate |
 
 **Kelas 2: Angka Ringkasan**
 

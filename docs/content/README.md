@@ -1,6 +1,6 @@
 # Storyboards: curriculum v2
 
-Last updated: 2026-12-18. Authority: `D-32`, `D-35`, `docs/curriculum-blueprint.md` (sections 2 to 6 and 9). Status: Part A (Kelas 0 to 3) drafted for owner review (`C-02`); Part B follows in `C-03`.
+Last updated: 2026-12-18. Authority: `D-32`, `D-35`, `docs/curriculum-blueprint.md` (sections 2 to 6 and 9). Status: Part A (Kelas 0 to 3) drafted for owner review (`C-02`); Kelas 0 Langkah 0.4 and Kelas 1 carry an audited card and screen table (`C-04`, `C-05`); Part B follows in `C-03`.
 
 One file per Langkah: `kelas-<K>/langkah-<N>.md` is Langkah K.N of the blueprint.
 
