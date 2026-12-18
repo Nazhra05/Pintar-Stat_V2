@@ -1,6 +1,32 @@
 # Langkah 0.1: Data atau statistik?
 
-Last updated: 2026-12-18. Authority: `D-32`, `D-33`, `docs/curriculum-blueprint.md` section 6. Shared rules: `docs/content/README.md`. Status: draft for owner review (rewritten after the pilot review).
+Last updated: 2026-12-18. Authority: `D-32`, `D-33`, `docs/curriculum-blueprint.md` section 6. Shared rules: `docs/content/README.md`. Status: card approved by the owner 2026-12-18 (D-35); audit fixes applied to the screens below.
+
+## Learning Design Card
+| Field | Content |
+|---|---|
+| Objective | Classifies an everyday OPD item as data (raw records) or statistik (processed summary), also when the raw item contains numbers (P) |
+| Why at work | The agent holds registers and recaps every day; only the recap answers the head of office's question quickly |
+| Source anchor | `docs/kurikulum/ringkasan-pembelajaran-pss.md:15` "Kumpulan fakta atau informasi mentah"; `:21-22` "Data yang sudah diolah", "Ringkasan dari suatu objek" |
+| Prerequisite | None |
+| Misconception | Raw office records already are statistics (`research/.../misconceptions_and_failure_modes.md` M-01); [Inference] anything with a number is a statistic |
+| Cognitive act | Classify |
+| Evidence | Six cards sorted where the surface feature "has a number" does not predict the tray |
+| Transfer item | One education card after the sort: "Daftar nilai ujian 30 siswa kelas 6" (Belum diolah), checked the same way |
+| Minutes | 2 |
+
+## Audit (2026-12-18)
+| Test | Result | Finding and proposed fix |
+|---|---|---|
+| 1 Copy | Pass | |
+| 2 Click-through | Pass | Lihat has the check question |
+| 3 Cue | **Fail** | Every "Sudah diolah" card shows a number and no "Belum diolah" card does, so the learner can sort by "has a number". Fix: card 5 becomes a raw list with numbers ("Berat badan balita di posyandu: 12,1 kg; 9,8 kg; 11,4 kg; ...", A); card 4 becomes a summary without a printed number ("Grafik kunjungan per kecamatan bulan ini", bar preview, B) |
+| 4 Remove-the-UI | Pass | The tray pictures carry the long-versus-short contrast |
+| 5 Feedback | Pass | Feedback states why the tray is wrong |
+| 6 Source | Pass | Wording matches lines 15 and 21-22 |
+
+Also missing: the transfer item (proposed above). All fixes applied 2026-12-18.
+
 
 | Field | Value |
 |---|---|
@@ -21,39 +47,43 @@ Two trays, captioned only in plain words at first:
 | A | "Belum diolah" | A stack of rows, one per person or event |
 | B | "Sudah diolah" | One number or a small bar chart |
 
-Six cards, shown one at a time, each with a small preview of what it looks like:
+Six cards, shown one at a time, each with a small preview of what it looks like, then one transfer card (card 7). "Has a number" must not predict the tray: card 5 is raw with numbers, card 4 is a summary with no printed number.
 
 | # | Card | Preview | Tray |
 |---|---|---|---|
 | 1 | "Buku register kunjungan Puskesmas Sangir hari ini" | 8 rows: jam, nama (initials), layanan | A |
 | 2 | "Jumlah kunjungan Puskesmas Sangir bulan Desember: 412" | One big number | B |
 | 3 | "Formulir pendaftaran pasien Ny. S" | One filled form | A |
-| 4 | "Persentase balita yang sudah diimunisasi di Sangir: 92%" | A percentage bar | B |
-| 5 | "Catatan kehadiran posyandu, satu baris per ibu" | 6 rows with initials | A |
+| 4 | "Grafik kunjungan Puskesmas Sangir per kecamatan bulan ini" | A small bar chart, no number printed | B |
+| 5 | "Berat badan balita di posyandu: 12,1 kg; 9,8 kg; 11,4 kg; ..." | 6 rows: initials and kg | A |
 | 6 | "Rata-rata umur ibu hamil yang periksa bulan ini: 27 tahun" | One number with "tahun" | B |
+| 7 | Transfer, captioned "Satu lagi, dari sekolah:" then "Daftar nilai ujian 30 siswa kelas 6" | 6 rows: initials and a score | A |
 
 ## Screens
+All next actions use the frame's action bar; screens 2 to 4 have "Kembali". Trays are compact (illustration, caption, count) and a sorted card becomes a one-line chip, so each beat fits at 390x844 without page scroll.
+
 ### 1. Kasus
-- Pandu: "Setiap hari kamu memegang banyak catatan dan angka. Tidak semuanya sama."
-- Stage: the two empty trays and card 1 with its preview.
+- Pandu (prediction, `KASUS_01`): "Buku register ini bisa langsung menjawab 'Berapa kunjungan hari ini?'" with choices "Bisa langsung" and "Belum, harus dihitung dulu".
+- Stage: both empty trays and card 1 shown large. Any answer is accepted: card 1 lands in "Belum diolah" (worked example) and the reveal shows (green if right, amber if not): "Betul. Isinya masih catatan satu per satu. Jadi buku ini masuk Belum diolah." or "Belum bisa: isinya masih catatan satu per satu, harus dihitung dulu. Jadi buku ini masuk Belum diolah." Then Pandu: "Ada dua jenis catatan: yang belum diolah dan yang sudah diolah." and "Lanjut".
+- Sorted cards show as chips with a short label (`SortCard.short`), never truncated; a tray shows its latest two chips and its count.
 
 ### 2. Coba: pilah enam kartu
-- Instruction: "Seret kartu ke kotak yang pas: masih mentah, atau sudah diringkas?"
-- The two trays are the piles at the top of the screen (one component, not a second set of trays below): drag the card up onto a pile, or press the pile's button to place it (keyboard and screen reader path).
-- Feedback on a wrong tray, next to the tray:
+- Pandu: "Belum diolah atau sudah diolah? Seret kartu ke kotaknya, atau ketuk kotaknya."
+- Cards 2 to 7 are shuffled once per visit with `practiceOrder` (no answer pattern); the school card (transfer) is always last. Counter: "Sisa N kartu".
+- Drag onto a tray or press the tray's button. Card 4 shows a small bar chart (no numbers).
+- A wrong tray shows the reason under that tray, prefixed with the card title in quotes, the card goes to the end of the queue (still before the school card) and the next card appears. Per-card retry: the second miss adds the hint, the third highlights the right tray with "Taruh di sini".
   - A card from A placed in B: "Ini masih catatan satu per satu. Belum ada yang dihitung atau diringkas."
   - A card from B placed in A: "Ini sudah satu angka ringkas. Catatan aslinya sudah dihitung."
-- Retry rule as in `docs/content/README.md` (message, then hint, then the right tray is highlighted).
 
 ### 3. Lihat
-- With each right card, the tray picture grows: tray A gets more rows (the pile gets long), tray B gets one more short summary chip.
-- After the sixth card, both trays sit side by side. Pandu: "Yang kiri panjang dan mentah. Yang kanan pendek dan sudah diringkas."
-- Learner action: a check question "Mana yang menjawab 'Berapa kunjungan bulan ini?' paling cepat?" with two choices: "Buku register" or "Angka 412". Answer: "Angka 412". Feedback on the wrong choice: "Bisa, tapi kamu harus menghitung 412 baris dulu."
+- Pandu: "Kiri: catatan yang belum diolah. Kanan: ringkasannya."
+- Side by side: the register book with "412 baris catatan", and a yellow tile "412 kunjungan".
+- Check: "Mana yang menjawab 'Berapa kunjungan bulan ini?' paling cepat?" with "Buku register" or "Angka 412". Wrong feedback: "Bisa, tapi kamu harus menghitung 412 baris dulu."
 
 ### 4. Namai
-- The tray captions turn into their names:
-  - A: "**Data**: kumpulan fakta atau catatan yang masih mentah, belum diolah."
-  - B: "**Statistik**: data yang sudah diolah menjadi ringkasan, misalnya jumlah, persentase, atau rata-rata."
+- Its own view: two large term cards (side by side on desktop, stacked on phone), each with its illustration, the term in the display font, and the definition.
+  - "Data": kumpulan fakta atau catatan yang masih mentah, belum diolah.
+  - "Statistik": data yang sudah diolah menjadi ringkasan, misalnya jumlah, persentase, atau rata-rata.
 - Pandu: "Langkah berikutnya, kamu sendiri yang mengolah data menjadi statistik."
 
 ### 5. Simpan
@@ -63,4 +93,4 @@ Six cards, shown one at a time, each with a small preview of what it looks like:
   - "Kamu baru belajar: membedakan data dan statistik di pekerjaanmu sehari-hari."
 
 ## Pack slot
-Swap cards 1 to 6 per sector, keeping three raw records and three summaries. Example, education: "Daftar hadir siswa kelas 4 hari ini" (A), "Jumlah siswa SD di Sangir tahun ini: 2.140" (B).
+Swap cards 1 to 6 per sector, keeping three raw records and three summaries, at least one raw card with numbers and one summary with no printed number. Card 7 always comes from a different sector than the pack. Example, education: "Daftar hadir siswa kelas 4 hari ini" (A), "Jumlah siswa SD di Sangir tahun ini: 2.140" (B).

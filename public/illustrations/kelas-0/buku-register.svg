@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img">
+<title>Buku register</title>
+<defs><filter id="hs" x="-10%" y="-10%" width="130%" height="130%">
+<feOffset in="SourceAlpha" dx="5" dy="5" result="o"/><feFlood flood-color="#0d2b45"/>
+<feComposite in2="o" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter></defs>
+<g fill="none" stroke="#0d2b45" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+<g filter="url(#hs)">
+ <rect x="34" y="26" width="92" height="112" rx="6" fill="#0b6fb0"/>
+ <rect x="118" y="32" width="12" height="100" rx="3" fill="#ffffff"/>
+</g>
+<path d="M48 26v112" stroke="#0d2b45"/>
+<rect x="58" y="44" width="54" height="26" rx="4" fill="#ffffff"/>
+<path d="M66 53h38M66 61h24"/>
+<path d="M120 46h8M120 58h8M120 70h8M120 82h8M120 94h8M120 106h8M120 118h8" stroke-width="2"/>
+<path d="M60 92h50M60 104h50M60 116h34" stroke="#eaf6fd" stroke-width="3"/>
+</g></svg>

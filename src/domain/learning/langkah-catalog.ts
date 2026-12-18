@@ -20,7 +20,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
   "0.3": {
     takeaway: {
       title: "Tiga cara mendapat data",
-      rule: "Sensus mendata semua, survei menanyai sebagian untuk memperkirakan, Kompromin memakai catatan yang sudah ada. Kebanyakan data OPD adalah Kompromin.",
+      rule: "Sensus mendata semua, survei menanyai sebagian untuk memperkirakan, Kompromin memakai catatan yang sudah ada. OPD memakai survei atau Kompromin.",
       learned: "memilih cara mendapat data sesuai kebutuhan, dan bahwa pekerjaanmu termasuk statistik.",
     },
   },

@@ -1,16 +1,28 @@
 "use client";
 
+import Image from "next/image";
 import { animate, useReducedMotion } from "motion/react";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { builtLangkah } from "@/domain/learning/langkah-catalog";
 import {
+  BANSOS,
+  BANSOS_QUESTION,
+  BANSOS_TITLE,
+  BANSOS_WRONG,
+  KASUS_02_QUESTION,
   MONTH_RECAP,
   MONTH_ROWS,
+  PREDICT_RECAP,
   RECAP_EXPECTED,
   RECAP_KECAMATAN,
+  RECAP_TOTAL_WRONG,
   REGISTER,
+  REGISTER_TITLE,
+  checkBansosCount,
   checkRecapEntry,
   checkRecapTotal,
+  kasus02Reveal,
+  recapEntryFeedback,
 } from "@/domain/learning/kelas-0";
 import { retryStage } from "@/domain/learning/retry-feedback";
 import { FinishCard } from "./finish-card";
@@ -21,30 +33,14 @@ import "./langkah-0-2.css";
 type Message = { tone: FeedbackTone; text: string } | null;
 type Entry = { value: string; done: boolean; wrong: number; message: Message };
 type Stage = "day" | "scrolling" | "done";
+type Beat = "predict" | "month" | "bansos";
 
 const EMPTY_ENTRY: Entry = { value: "", done: false, wrong: 0, message: null };
 const DAY_TOTAL = REGISTER.length;
-const DAY_SCALE = { max: 6, step: 2 };
-const MONTH_SCALE = { max: 240, step: 80 };
+const DAY_MAX = 6;
+const MONTH_MAX = 240;
 const SCROLL_MS = 1200;
 const EASE_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
-
-const FILL_NAMES = ["Ny.", "An.", "Tn."];
-const FILL_SERVICES = ["Berobat umum", "Imunisasi", "KB", "Periksa hamil"];
-const FILL_KECAMATAN = [0, 0, 0, 0, 0, 1, 2, 3, 0, 0];
-
-// Illustrative rows after the real 8, built from the row number so every render is identical.
-function registerRow(index: number) {
-  if (index < REGISTER.length) {
-    const r = REGISTER[index];
-    return { nama: r.nama, kecamatan: r.kecamatan, layanan: r.layanan };
-  }
-  return {
-    nama: `${FILL_NAMES[index % 3]} ${String.fromCharCode(65 + ((index * 7) % 26))}`,
-    kecamatan: RECAP_KECAMATAN[FILL_KECAMATAN[index % FILL_KECAMATAN.length]],
-    layanan: FILL_SERVICES[(index * 3) % FILL_SERVICES.length],
-  };
-}
 
 function CheckIcon() {
   return (
@@ -54,118 +50,61 @@ function CheckIcon() {
   );
 }
 
-interface RegisterProps {
-  rowCount: number;
-  scrollRef: React.RefObject<HTMLDivElement | null>;
+interface EntryInputProps {
+  id: string;
+  label: string;
+  entry: Entry;
+  locked: boolean;
+  onChange: (value: string) => void;
+  onEnter: () => void;
 }
 
-function Register({ rowCount, scrollRef }: RegisterProps) {
-  const rows = useMemo(() => Array.from({ length: rowCount }, (_, i) => registerRow(i)), [rowCount]);
+function EntryInput({ id, label, entry, locked, onChange, onEnter }: EntryInputProps) {
   return (
-    <div className="lk02-scroll" ref={scrollRef} tabIndex={0} role="region" aria-label="Register kunjungan, bisa digulir">
-      <table className="lk02-sheet">
-        <thead>
-          <tr className="lk02-letters">
-            <th scope="col" className="lk02-corner" />
-            {["A", "B", "C", "D"].map((l) => (
-              <th key={l} scope="col">
-                {l}
-              </th>
-            ))}
-          </tr>
-          <tr className="lk02-headrow">
-            <th scope="row">1</th>
-            <td>No</td>
-            <td>Nama</td>
-            <td>Kecamatan</td>
-            <td>Layanan</td>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i}>
-              <th scope="row">{i + 2}</th>
-              <td>{i + 1}</td>
-              <td>{r.nama}</td>
-              <td>{r.kecamatan}</td>
-              <td>{r.layanan}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="lk02-cellwrap">
+      <input
+        id={id}
+        className={`lk02-input${entry.done ? " lk02-input--ok" : ""}${entry.message?.tone === "wrong" ? " lk02-input--wrong" : ""}`}
+        type="text"
+        inputMode="text"
+        autoComplete="off"
+        spellCheck={false}
+        aria-label={label}
+        value={entry.value}
+        disabled={locked && !entry.done}
+        readOnly={entry.done || locked}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !entry.done && !locked) {
+            e.preventDefault();
+            onEnter();
+          }
+        }}
+      />
+      {entry.done ? <CheckIcon /> : null}
     </div>
-  );
-}
-
-interface ChartProps {
-  title: string;
-  values: readonly number[];
-  filled: boolean[];
-  scale: { max: number; step: number };
-}
-
-function BarChart({ title, values, filled, scale }: ChartProps) {
-  const ticks = Array.from({ length: scale.max / scale.step + 1 }, (_, i) => i * scale.step);
-  const summary = RECAP_KECAMATAN.map((k, i) => `${k} ${filled[i] ? values[i] : "belum diisi"}`).join(", ");
-  return (
-    <figure className="lk02-chart">
-      <figcaption className="lk02-chart-title">{title}</figcaption>
-      <div className="lk02-plot-wrap">
-        <div className="lk02-yaxis" aria-hidden="true">
-          {ticks.map((t) => (
-            <span key={t} style={{ bottom: `${(t / scale.max) * 100}%` }}>
-              {t}
-            </span>
-          ))}
-        </div>
-        <div className="lk02-plot" role="img" aria-label={`${title}. ${summary}`}>
-          {ticks.map((t) => (
-            <i key={t} className="lk02-grid" style={{ bottom: `${(t / scale.max) * 100}%` }} aria-hidden="true" />
-          ))}
-          {RECAP_KECAMATAN.map((k, i) => {
-            const ratio = filled[i] ? values[i] / scale.max : 0;
-            return (
-              <div
-                key={k}
-                className={`lk02-col${i === 0 ? " lk02-col--lead" : ""}`}
-                style={{ "--r": ratio } as React.CSSProperties}
-                aria-hidden="true"
-              >
-                <span className="lk02-bar" />
-                <span className="lk02-value" data-on={filled[i]}>
-                  {values[i]}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <div className="lk02-xaxis" aria-hidden="true">
-        {RECAP_KECAMATAN.map((k) => (
-          <span key={k} className="lk02-xlabel">
-            {k}
-          </span>
-        ))}
-      </div>
-    </figure>
   );
 }
 
 export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
   const reduce = useReducedMotion();
   const [screen, setScreen] = useState(1);
+  const [guess, setGuess] = useState<string | null>(null);
   const [rows, setRows] = useState<Entry[]>(() => RECAP_KECAMATAN.map(() => EMPTY_ENTRY));
   const [total, setTotal] = useState<Entry>(EMPTY_ENTRY);
-  const [hl, setHl] = useState<number | null>(null);
   const [stage, setStage] = useState<Stage>("day");
+  const [bansosBeat, setBansosBeat] = useState(false);
+  const [predictWrongs, setPredictWrongs] = useState(0);
+  const [transfer, setTransfer] = useState<Entry>(EMPTY_ENTRY);
 
   const pendingFocus = useRef<"total" | number | null>(null);
-  const scrollRef = useRef<HTMLDivElement | null>(null);
   const countRef = useRef<HTMLElement | null>(null);
 
   const active = rows.findIndex((r) => !r.done);
-  const monthMode = stage !== "day";
-  const rowCount = monthMode ? MONTH_ROWS : DAY_TOTAL;
+  const allRecapDone = active === -1;
+  const totalDone = total.done;
+  const beat: Beat = stage === "day" ? "predict" : bansosBeat ? "bansos" : "month";
+  const monthView = screen === 4 && beat === "month";
 
   useEffect(() => {
     const target = pendingFocus.current;
@@ -174,23 +113,13 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
     document.getElementById(`lk02-in-${target}`)?.focus();
   });
 
-  // Screen 4: show the daily recap for a moment, then the one authored moment.
-  useEffect(() => {
-    if (screen !== 4 || stage !== "day") return;
-    const t = setTimeout(() => setStage("scrolling"), 1100);
-    return () => clearTimeout(t);
-  }, [screen, stage]);
-
   useEffect(() => {
     if (stage !== "scrolling") return;
-    const el = scrollRef.current;
     const counter = countRef.current;
-    const distance = el ? el.scrollHeight - el.clientHeight : 0;
     const controls = animate(0, 1, {
       duration: SCROLL_MS / 1000,
       ease: EASE_OUT,
       onUpdate: (p) => {
-        if (el) el.scrollTop = p * distance;
         if (counter) counter.textContent = String(Math.round(DAY_TOTAL + p * (MONTH_ROWS - DAY_TOTAL)));
       },
       onComplete: () => setStage("done"),
@@ -210,18 +139,13 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
     }
     if (checkRecapEntry(i, entry.value).ok) {
       updateRow(i, { done: true, message: null });
-      if (i + 1 < rows.length) {
-        setHl(i + 1);
-        pendingFocus.current = i + 1;
-      }
+      if (i + 1 < rows.length) pendingFocus.current = i + 1;
       return;
     }
     const wrong = entry.wrong + 1;
-    const stageNow = retryStage(wrong);
-    setHl(i);
     // No highlight or hint here (owner, 2026-12-18): the learner counts from the register alone.
-    if (stageNow !== "answer") {
-      updateRow(i, { wrong, message: { tone: "wrong", text: `Belum pas. Hitung lagi pasien dari ${RECAP_KECAMATAN[i]} di buku.` } });
+    if (retryStage(wrong) !== "answer") {
+      updateRow(i, { wrong, message: { tone: "wrong", text: recapEntryFeedback(i) } });
     } else {
       updateRow(i, {
         wrong,
@@ -229,10 +153,7 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         done: true,
         message: { tone: "right", text: `Jawabannya ${RECAP_EXPECTED[i]}. Kita lanjut.` },
       });
-      if (i + 1 < rows.length) {
-        setHl(i + 1);
-        pendingFocus.current = i + 1;
-      }
+      if (i + 1 < rows.length) pendingFocus.current = i + 1;
     }
   }
 
@@ -247,11 +168,10 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
     }
     const wrong = total.wrong + 1;
     const stageNow = retryStage(wrong);
-    const base = "Buku berisi 8 baris. Cek lagi angka per kecamatan.";
     if (stageNow === "message") {
-      setTotal({ ...total, wrong, message: { tone: "wrong", text: base } });
+      setTotal({ ...total, wrong, message: { tone: "wrong", text: RECAP_TOTAL_WRONG } });
     } else if (stageNow === "hint") {
-      setTotal({ ...total, wrong, message: { tone: "hint", text: `${base} Tambahkan keempat angka di rekap.` } });
+      setTotal({ ...total, wrong, message: { tone: "hint", text: `${RECAP_TOTAL_WRONG} Tambahkan keempat angka di rekap.` } });
     } else {
       setTotal({
         value: String(DAY_TOTAL),
@@ -262,134 +182,185 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
     }
   }
 
-  function goTo(next: number) {
-    setScreen(next);
-    setHl(null);
-    if (next === 4) setStage(reduce ? "done" : "day");
-    if (next === 3) pendingFocus.current = "total";
-  }
-
-  const allRecapDone = active === -1;
-  const totalDone = total.done;
-
-  function action() {
-    if (screen === 2 && !allRecapDone) {
-      checkRow(active);
-    } else if (screen === 3 && !totalDone) {
-      checkTotal();
+  function answerPredict(choice: string) {
+    if (choice === PREDICT_RECAP.answer) {
+      setStage(reduce ? "done" : "scrolling");
     } else {
-      goTo(screen + 1);
+      setPredictWrongs((n) => n + 1);
     }
   }
 
-  const values = monthMode ? MONTH_RECAP : RECAP_EXPECTED;
-  const filled = RECAP_KECAMATAN.map((_, i) => monthMode || rows[i].done);
-  const showCheck = screen >= 4 && stage !== "scrolling";
-  const checkRows = monthMode ? MONTH_ROWS : DAY_TOTAL;
+  function checkTransfer() {
+    if (!transfer.value.trim()) {
+      setTransfer({ ...transfer, message: { tone: "hint", text: "Ketik angkanya dulu." } });
+      return;
+    }
+    if (checkBansosCount(transfer.value).ok) {
+      setTransfer({ ...transfer, done: true, message: null });
+      return;
+    }
+    const wrong = transfer.wrong + 1;
+    const stageNow = retryStage(wrong);
+    if (stageNow === "message") {
+      setTransfer({ ...transfer, wrong, message: { tone: "wrong", text: BANSOS_WRONG } });
+    } else if (stageNow === "hint") {
+      setTransfer({ ...transfer, wrong, message: { tone: "hint", text: `${BANSOS_WRONG} Petunjuk: hitung hanya baris dengan kecamatan Sangir.` } });
+    } else {
+      setTransfer({ value: "3", done: true, wrong, message: { tone: "right", text: "Jawabannya 3. Kita lanjut." } });
+    }
+  }
+
+  function goTo(next: number) {
+    setScreen(next);
+    if (next === 2 && !allRecapDone) pendingFocus.current = active;
+    if (next === 3 && !totalDone) pendingFocus.current = "total";
+  }
+
+  function recapAction() {
+    if (screen === 2 && !allRecapDone) checkRow(active);
+    else if (screen === 3 && !totalDone) checkTotal();
+    else goTo(screen + 1);
+  }
+
+  let action: { label: string; onClick: () => void } | undefined;
+  if (screen === 1) {
+    // The Kasus guess comes first; it is checked once the recap is done.
+    action = guess ? { label: "Lanjut", onClick: () => goTo(2) } : undefined;
+  } else if (screen <= 3) {
+    const checking = (screen === 2 && !allRecapDone) || (screen === 3 && !totalDone);
+    action = { label: checking ? "Periksa" : "Lanjut", onClick: recapAction };
+  } else if (screen === 4) {
+    if (beat === "month" && stage === "done") action = { label: "Lanjut", onClick: () => setBansosBeat(true) };
+    if (beat === "bansos") {
+      action = {
+        label: transfer.done ? "Lanjut" : "Periksa",
+        onClick: () => (transfer.done ? goTo(5) : checkTransfer()),
+      };
+    }
+  }
 
   const pandu =
     screen === 1
-      ? "Kepala Puskesmas bertanya: dari kecamatan mana saja pasien hari ini? Buku ini belum bisa menjawab dengan cepat."
+      ? guess
+        ? "Ayo buktikan tebakanmu. Kita hitung dari buku."
+        : KASUS_02_QUESTION
       : screen === 2
-        ? "Hitung pasien dari Sangir di buku, lalu ketik angkanya."
+        ? allRecapDone
+          ? "Semua kecamatan sudah kamu hitung. Lanjut ke Total."
+          : `Hitung pasien dari ${RECAP_KECAMATAN[active]} di buku, lalu ketik angkanya.`
         : screen === 3
-          ? "Isi Total. Jumlahnya harus sama dengan banyaknya baris di buku."
+          ? "Jumlahkan angka rekapmu, lalu ketik di Total."
           : screen === 4
-            ? monthMode
-              ? "Datanya makin panjang, statistiknya tetap pendek dan langsung menjawab pertanyaan."
-              : "Satu batang naik untuk setiap angka yang benar."
+            ? beat === "predict"
+              ? PREDICT_RECAP.question
+              : beat === "month"
+                ? "Datanya makin panjang, statistiknya tetap pendek dan langsung menjawab pertanyaan."
+                : "Coba di data lain: berapa penerima bansos dari Sangir?"
             : "Sekarang kita beri nama.";
 
-  const readout = (
-    <>
-      <BarChart
-        title={monthMode ? "Kunjungan menurut kecamatan, sebulan" : "Kunjungan menurut kecamatan, 16 Desember"}
-        values={values}
-        filled={filled}
-        scale={monthMode ? MONTH_SCALE : DAY_SCALE}
-      />
-      <p className="lk02-checkline" data-on={showCheck}>
-        <CheckIcon />
-        {checkRows} baris = {checkRows} kunjungan
-      </p>
-    </>
-  );
+  // Register: full on screens 1 and 2, collapsed to the book icon afterwards.
+  const registerFull = screen <= 2;
+  const showCount = totalDone && screen >= 3;
+  const countShown = stage === "done" ? MONTH_ROWS : DAY_TOTAL;
+  const checkRows = monthView ? MONTH_ROWS : DAY_TOTAL;
+  const showCheck = totalDone && stage !== "scrolling" && screen >= 3;
 
-  function recapCell(i: number) {
-    if (monthMode) return <span className="lk02-num">{MONTH_RECAP[i]}</span>;
-    const r = rows[i];
-    const locked = screen === 2 ? i > active : true;
-    return (
-      <div className="lk02-cellwrap">
-        <input
-          id={`lk02-in-${i}`}
-          className={`lk02-input${r.done ? " lk02-input--ok" : ""}${r.message?.tone === "wrong" ? " lk02-input--wrong" : ""}`}
-          type="text"
-          inputMode="text"
-          autoComplete="off"
-          spellCheck={false}
-          aria-label={`Jumlah kunjungan ${RECAP_KECAMATAN[i]}`}
-          value={r.value}
-          disabled={locked && !r.done}
-          readOnly={r.done || screen !== 2}
-          onFocus={() => screen === 2 && setHl(i)}
-          onChange={(e) => updateRow(i, { value: e.target.value, message: null })}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && screen === 2 && !r.done) {
-              e.preventDefault();
-              checkRow(i);
-            }
-          }}
-        />
-        {r.done ? <CheckIcon /> : null}
-      </div>
-    );
-  }
-
-  const registerBlock = (
-    <div className="lk02-block lk02-block--register">
-      <div className="lk02-head">
-        <h2 className="lk02-h">Register Kunjungan Puskesmas Sangir, 16 Desember</h2>
-        <p className="lk02-count">
-          Baris di buku{" "}
-          <strong ref={countRef} className="lk02-count-num">
-            {rowCount}
-          </strong>
-        </p>
-      </div>
-      <Register rowCount={rowCount} scrollRef={scrollRef} />
-      {monthMode ? <p className="lk02-caption">Sebulan nanti, bukumu sepanjang ini.</p> : null}
-      <SampleNote />
-    </div>
-  );
-
-  const recapBlock = (
-    <div className="lk02-block lk02-block--recap">
-      <div className="lk02-head">
-        <h2 className="lk02-h">Rekap kunjungan menurut kecamatan</h2>
-      </div>
-      <table className="lk02-sheet lk02-recap">
+  const registerBlock = registerFull ? (
+    <div className="lk02-block">
+      <h2 className="lk02-h">{REGISTER_TITLE}</h2>
+      <table className="lk02-sheet lk02-register">
         <thead>
           <tr className="lk02-letters">
             <th scope="col" className="lk02-corner" />
-            <th scope="col">A</th>
-            <th scope="col">B</th>
+            {["A", "B", "C"].map((l) => (
+              <th key={l} scope="col">
+                {l}
+              </th>
+            ))}
           </tr>
           <tr className="lk02-headrow">
             <th scope="row">1</th>
+            <td>Nama</td>
             <td>Kecamatan</td>
-            <td>Jumlah kunjungan</td>
+            <td>Layanan</td>
           </tr>
         </thead>
         <tbody>
+          {REGISTER.map((r, i) => (
+            <tr key={i}>
+              <th scope="row">{i + 2}</th>
+              <td>{r.nama}</td>
+              <td>{r.kecamatan}</td>
+              <td>{r.layanan}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : (
+    <div className={`lk02-mini${monthView ? " lk02-mini--big" : ""}`}>
+      <Image className="lk02-mini-img" src="/illustrations/kelas-0/buku-register.svg" alt="" width={72} height={72} unoptimized />
+      <div className="lk02-mini-text">
+        <h2 className="lk02-h">{REGISTER_TITLE}</h2>
+        {showCount ? (
+          <p className="lk02-count">
+            Baris di buku{" "}
+            <strong ref={countRef} className="lk02-count-num">
+              {countShown}
+            </strong>
+          </p>
+        ) : null}
+        {monthView ? <p className="lk02-caption">Sebulan nanti, bukumu sepanjang ini.</p> : null}
+      </div>
+    </div>
+  );
+
+  function barRatio(i: number) {
+    if (monthView) return MONTH_RECAP[i] / MONTH_MAX;
+    return rows[i].done ? RECAP_EXPECTED[i] / DAY_MAX : 0;
+  }
+
+  const showTotalRow = screen >= 3;
+  const recapBlock = (
+    <div className="lk02-block">
+      <table
+        className={`lk02-sheet lk02-recap${monthView ? " lk02-recap--month" : ""}`}
+        aria-label={monthView ? "Rekap kunjungan sebulan menurut kecamatan" : "Rekap kunjungan menurut kecamatan"}
+      >
+        <colgroup>
+          <col className="lk02-col-name" />
+          <col className="lk02-col-value" />
+          <col />
+        </colgroup>
+        <tbody>
           {RECAP_KECAMATAN.map((k, i) => (
             <Fragment key={k}>
-              <tr className={screen === 2 && hl === i ? "lk02-activerow" : undefined}>
-                <th scope="row">{i + 2}</th>
-                <td>{k}</td>
-                <td>{recapCell(i)}</td>
+              <tr className={screen === 2 && i === active ? "lk02-activerow" : undefined}>
+                <th scope="row">{k}</th>
+                <td>
+                  {monthView ? (
+                    <span className="lk02-num">{MONTH_RECAP[i]}</span>
+                  ) : (
+                    <EntryInput
+                      id={`lk02-in-${i}`}
+                      label={`Jumlah kunjungan ${k}`}
+                      entry={rows[i]}
+                      locked={screen !== 2 || i > active}
+                      onChange={(value) => updateRow(i, { value, message: null })}
+                      onEnter={() => checkRow(i)}
+                    />
+                  )}
+                </td>
+                <td>
+                  <div className="lk02-track" aria-hidden="true">
+                    <span
+                      className={`lk02-bar${i === 0 ? " lk02-bar--lead" : ""}`}
+                      style={{ "--r": barRatio(i) } as React.CSSProperties}
+                    />
+                  </div>
+                </td>
               </tr>
-              {!monthMode && rows[i].message ? (
+              {!monthView && rows[i].message ? (
                 <tr className="lk02-fbrow">
                   <td colSpan={3}>
                     <Feedback tone={rows[i].message.tone}>{rows[i].message.text}</Feedback>
@@ -398,38 +369,27 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
               ) : null}
             </Fragment>
           ))}
-          <tr className="lk02-totalrow">
-            <th scope="row">6</th>
-            <td>Total</td>
-            <td>
-              {monthMode ? (
-                <span className="lk02-num">{MONTH_ROWS}</span>
-              ) : screen >= 3 ? (
-                <div className="lk02-cellwrap">
-                  <input
+          {showTotalRow ? (
+            <tr className="lk02-totalrow">
+              <th scope="row">Total</th>
+              <td>
+                {monthView ? (
+                  <span className="lk02-num">{MONTH_ROWS}</span>
+                ) : (
+                  <EntryInput
                     id="lk02-in-total"
-                    className={`lk02-input${totalDone ? " lk02-input--ok" : ""}${total.message?.tone === "wrong" ? " lk02-input--wrong" : ""}`}
-                    type="text"
-                    inputMode="text"
-                    autoComplete="off"
-                    spellCheck={false}
-                    aria-label="Total kunjungan"
-                    value={total.value}
-                    readOnly={totalDone || screen !== 3}
-                    onChange={(e) => setTotal({ ...total, value: e.target.value, message: null })}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && screen === 3 && !totalDone) {
-                        e.preventDefault();
-                        checkTotal();
-                      }
-                    }}
+                    label="Total kunjungan"
+                    entry={total}
+                    locked={screen !== 3}
+                    onChange={(value) => setTotal({ ...total, value, message: null })}
+                    onEnter={checkTotal}
                   />
-                  {totalDone ? <CheckIcon /> : null}
-                </div>
-              ) : null}
-            </td>
-          </tr>
-          {!monthMode && total.message ? (
+                )}
+              </td>
+              <td />
+            </tr>
+          ) : null}
+          {showTotalRow && !monthView && total.message ? (
             <tr className="lk02-fbrow">
               <td colSpan={3}>
                 <Feedback tone={total.message.tone}>{total.message.text}</Feedback>
@@ -438,11 +398,120 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
           ) : null}
         </tbody>
       </table>
-      <SampleNote />
     </div>
   );
 
   const takeaway = builtLangkah(0, 2)!.takeaway;
+
+  let body: React.ReactNode;
+  if (screen === 5) {
+    body = (
+      <>
+        <p className="lk02-namai">
+          Menghitung dan meringkas catatan disebut <strong>mengolah data</strong>. Hasil olahannya, seperti rekap
+          dan bar ini, adalah <strong>statistik</strong>.
+        </p>
+        <FinishCard kelas={0} langkah={2} takeaway={takeaway} nextHref={nextHref} nextLabel={nextLabel} />
+      </>
+    );
+  } else if (screen === 4 && beat === "bansos") {
+    body = (
+      <div className="lk02-transfer">
+        <h2 className="lk02-h">{BANSOS_TITLE}</h2>
+        <table className="lk02-sheet lk02-bansos">
+          <thead>
+            <tr className="lk02-headrow">
+              <td>Nama</td>
+              <td>Kecamatan</td>
+            </tr>
+          </thead>
+          <tbody>
+            {BANSOS.map((r) => (
+              <tr key={r.nama}>
+                <td>{r.nama}</td>
+                <td>{r.kecamatan}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <SampleNote />
+        <label className="lk02-transfer-q" htmlFor="lk02-in-bansos">
+          {BANSOS_QUESTION}
+        </label>
+        <EntryInput
+          id="lk02-in-bansos"
+          label={BANSOS_QUESTION}
+          entry={transfer}
+          locked={false}
+          onChange={(value) => setTransfer({ ...transfer, value, message: null })}
+          onEnter={checkTransfer}
+        />
+        {transfer.message ? <Feedback tone={transfer.message.tone}>{transfer.message.text}</Feedback> : null}
+      </div>
+    );
+  } else {
+    body = (
+      <>
+        <div className="lk02-stage">
+          {registerBlock}
+          {screen === 1 ? (
+            <div className="lk02-block">
+              <div className="lk02-guesses" role="group" aria-label={KASUS_02_QUESTION}>
+                {RECAP_KECAMATAN.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className="lk02-choice"
+                    aria-pressed={guess === k}
+                    onClick={() => setGuess(k)}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            recapBlock
+          )}
+        </div>
+        {screen >= 3 ? (
+          <p className="lk02-checkline" data-on={showCheck}>
+            <CheckIcon />
+            {checkRows} baris = {checkRows} kunjungan
+          </p>
+        ) : null}
+        {screen === 3 && totalDone && guess ? <Feedback tone="right">{kasus02Reveal(guess)}</Feedback> : null}
+        <SampleNote />
+        {screen === 4 && beat === "predict" ? (
+          <div className="lk02-predict">
+            <div className="lk02-choices">
+              {PREDICT_RECAP.choices.map((choice) => (
+                <button
+                  key={choice}
+                  type="button"
+                  className={
+                    retryStage(predictWrongs) === "answer" && choice === PREDICT_RECAP.answer
+                      ? "lk02-choice is-help"
+                      : "lk02-choice"
+                  }
+                  onClick={() => answerPredict(choice)}
+                >
+                  {choice}
+                </button>
+              ))}
+            </div>
+            {predictWrongs > 0 ? (
+              <Feedback tone={retryStage(predictWrongs) === "hint" ? "hint" : "wrong"}>
+                {retryStage(predictWrongs) === "hint"
+                  ? `${PREDICT_RECAP.wrong} Petunjuk: rekap menghitung per kecamatan, dan kecamatannya tetap empat.`
+                  : PREDICT_RECAP.wrong}
+              </Feedback>
+            ) : null}
+          </div>
+        ) : null}
+      </>
+    );
+  }
 
   return (
     <LangkahFrame
@@ -451,30 +520,10 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       title={title}
       screen={screen}
       pandu={pandu}
-      readout={readout}
-      action={
-        screen === 5
-          ? undefined
-          : {
-              label: (screen === 2 && !allRecapDone) || (screen === 3 && !totalDone) ? "Periksa" : "Lanjut",
-              onClick: action,
-            }
-      }
+      action={action}
+      back={screen >= 2 && screen <= 4 ? () => goTo(screen - 1) : undefined}
     >
-      {screen === 5 ? (
-        <>
-          <p className="lk02-namai">
-            Menghitung dan meringkas catatan disebut <strong>mengolah data</strong>. Hasil olahannya, seperti
-            rekap dan grafik ini, adalah <strong>statistik</strong>.
-          </p>
-          <FinishCard kelas={0} langkah={2} takeaway={takeaway} nextHref={nextHref} nextLabel={nextLabel} />
-        </>
-      ) : (
-        <div className="lk02-sheets">
-          {registerBlock}
-          {recapBlock}
-        </div>
-      )}
+      {body}
     </LangkahFrame>
   );
 }

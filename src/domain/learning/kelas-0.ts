@@ -7,26 +7,54 @@ import { parseIdNumber } from "@/domain/learning/id-number";
 
 export type SortTray = "mentah" | "olah";
 
-export const SORT_CARDS: { text: string; tray: SortTray; preview: string[] }[] = [
+export type SortCard = {
+  text: string;
+  /** Chip label once the card sits in a tray; never truncated. */
+  short: string;
+  tray: SortTray;
+  preview: string[];
+  /** Card 4 shows a small bar chart instead of text lines. */
+  chart?: { label: string; value: number }[];
+};
+
+export const SORT_CARDS: SortCard[] = [
   {
-    text: "Buku register kunjungan Puskesmas Sangir hari ini",
+    text: "Buku register kunjungan Puskesmas Sangir hari ini", short: "Buku register",
     tray: "mentah",
     preview: ["08.10 | Ny. S | Periksa hamil", "08.25 | An. F | Imunisasi", "08.40 | Tn. H | Berobat umum", "..."],
   },
-  { text: "Jumlah kunjungan Puskesmas Sangir bulan Desember: 412", tray: "olah", preview: ["412 kunjungan"] },
+  { text: "Jumlah kunjungan Puskesmas Sangir bulan Desember", short: "Jumlah kunjungan", tray: "olah", preview: ["412 kunjungan"] },
   {
-    text: "Formulir pendaftaran pasien Ny. S",
+    text: "Formulir pendaftaran pasien Ny. S", short: "Formulir pasien",
     tray: "mentah",
     preview: ["Nama: Ny. S", "Umur: 27", "Kecamatan: Sangir", "Layanan: Periksa hamil"],
   },
-  { text: "Persentase balita yang sudah diimunisasi di Sangir: 92%", tray: "olah", preview: ["92% balita"] },
   {
-    text: "Catatan kehadiran posyandu, satu baris per ibu",
-    tray: "mentah",
-    preview: ["Ny. A | hadir", "Ny. B | hadir", "Ny. C | tidak hadir", "..."],
+    text: "Grafik kunjungan Puskesmas Sangir per kecamatan bulan ini", short: "Grafik kunjungan",
+    tray: "olah",
+    preview: [],
+    chart: [
+      { label: "Sangir", value: 236 },
+      { label: "Sangir Jujuan", value: 58 },
+      { label: "Sangir Balai Janggo", value: 61 },
+      { label: "Sangir Batang Hari", value: 57 },
+    ],
   },
-  { text: "Rata-rata umur ibu hamil yang periksa bulan ini: 27 tahun", tray: "olah", preview: ["27 tahun"] },
+  {
+    text: "Berat badan balita di posyandu", short: "Berat balita",
+    tray: "mentah",
+    preview: ["A. | 12,1 kg", "B. | 9,8 kg", "C. | 11,4 kg", "D. | 10,6 kg", "E. | 13,0 kg", "F. | 9,2 kg"],
+  },
+  { text: "Rata-rata umur ibu hamil yang periksa bulan ini", short: "Rata-rata umur", tray: "olah", preview: ["27 tahun"] },
+  {
+    text: "Daftar nilai ujian 30 siswa kelas 6", short: "Nilai siswa",
+    tray: "mentah",
+    preview: ["R. | 78", "S. | 85", "T. | 64", "U. | 90", "V. | 72", "W. | 81"],
+  },
 ];
+
+/** Caption shown above the transfer card (the last one). */
+export const SORT_TRANSFER_CAPTION = "Satu lagi, dari sekolah:";
 
 export function sortFeedback(cardIndex: number, tray: SortTray): string | null {
   if (SORT_CARDS[cardIndex].tray === tray) return null;
@@ -34,6 +62,18 @@ export function sortFeedback(cardIndex: number, tray: SortTray): string | null {
     ? "Ini masih catatan satu per satu. Belum ada yang dihitung atau diringkas."
     : "Ini sudah satu angka ringkas. Catatan aslinya sudah dihitung.";
 }
+
+/**
+ * Screen 1 (Kasus) prediction: any answer moves on, then the reveal explains it.
+ * Card 1 is the worked example that lands in "Belum diolah".
+ */
+export const KASUS_01 = {
+  question: "Buku register ini bisa langsung menjawab 'Berapa kunjungan hari ini?'",
+  choices: ["Bisa langsung", "Belum, harus dihitung dulu"],
+  answer: "Belum, harus dihitung dulu",
+  right: "Betul. Isinya masih catatan satu per satu. Jadi buku ini masuk Belum diolah.",
+  wrong: "Belum bisa: isinya masih catatan satu per satu, harus dihitung dulu. Jadi buku ini masuk Belum diolah.",
+} as const;
 
 /** Screen 3 check: "Mana yang menjawab 'Berapa kunjungan bulan ini?' paling cepat?" */
 export const FASTEST_ANSWER = { choices: ["Buku register", "Angka 412"], answer: "Angka 412" } as const;
@@ -69,6 +109,49 @@ export function checkRecapEntry(index: number, input: string): { value: number |
   return { value, ok: value === RECAP_EXPECTED[index] };
 }
 
+export function recapEntryFeedback(index: number): string {
+  return `Belum pas. Kalau angka ini salah, kepala Puskesmas salah membaca dari kecamatan mana pasien paling banyak. Hitung lagi pasien dari ${RECAP_KECAMATAN[index]}.`;
+}
+
+export const RECAP_TOTAL_WRONG =
+  "Belum pas. Kalau totalnya salah, rekap tidak cocok dengan isi buku. Jumlahkan lagi angka di rekap.";
+
+/** Screen 1 (Kasus) prediction, checked against the recap once the total is right. */
+export const KASUS_02_QUESTION = "Kepala Puskesmas bertanya: dari kecamatan mana pasien terbanyak hari ini? Tebak dulu.";
+
+export function kasus02Reveal(guess: string): string {
+  const top = RECAP_KECAMATAN[RECAP_EXPECTED.indexOf(Math.max(...RECAP_EXPECTED))];
+  const most = Math.max(...RECAP_EXPECTED);
+  return guess === top
+    ? `Tebakanmu ${guess}, dan rekapmu membuktikannya: ${most} pasien.`
+    : `Tebakanmu ${guess}. Rekapmu menunjukkan ${top} paling banyak: ${most} pasien.`;
+}
+
+/** Screen 4 predict question, answered before the 412-row animation plays. */
+export const PREDICT_RECAP = {
+  question: "Sebulan nanti bukunya 412 baris. Rekapnya jadi berapa baris?",
+  choices: ["Tetap 4 baris", "412 baris"],
+  answer: "Tetap 4 baris",
+  wrong: "Rekap tetap satu baris per kecamatan. Yang bertambah hanya angkanya.",
+} as const;
+
+export const BANSOS_TITLE = "Daftar penerima bansos";
+export const BANSOS = [
+  { nama: "Tn. B", kecamatan: "Sangir" },
+  { nama: "Ny. L", kecamatan: "Pauh Duo" },
+  { nama: "Tn. J", kecamatan: "Sangir" },
+  { nama: "Ny. W", kecamatan: "Sungai Pagu" },
+  { nama: "Tn. Y", kecamatan: "Sangir" },
+];
+export const BANSOS_QUESTION = "Berapa penerima dari Sangir?";
+export const BANSOS_WRONG =
+  "Belum pas. Kalau salah, bantuan untuk Sangir ikut salah hitung. Hitung lagi baris yang kecamatannya Sangir.";
+
+export function checkBansosCount(input: string): { value: number | null; ok: boolean } {
+  const value = parseIdNumber(input);
+  return { value, ok: value === BANSOS.filter((r) => r.kecamatan === "Sangir").length };
+}
+
 export function checkRecapTotal(input: string): { value: number | null; ok: boolean } {
   const value = parseIdNumber(input);
   return { value, ok: value === REGISTER.length };
@@ -86,27 +169,35 @@ export const METHODS: { id: Method; caption: string; result: string }[] = [
 
 export const NEEDS: { text: string; method: Method; wrong: Partial<Record<Method, string>> }[] = [
   {
-    text: "BPS ingin mendatangi dan mencatat setiap penduduk Solok Selatan, tanpa terkecuali.",
+    text: "BPS butuh data setiap penduduk Solok Selatan, langsung dari tiap rumah tangga. Tidak boleh ada yang terlewat.",
     method: "A",
     wrong: {
-      B: "Hanya sebagian yang ditanya, padahal BPS ingin setiap penduduk tercatat.",
-      C: "BPS ingin mendatangi setiap penduduk, bukan mengambil angka dari catatan.",
+      B: "Hanya sebagian yang ditanya, padahal tidak boleh ada yang terlewat.",
+      C: "BPS butuh data langsung dari tiap rumah tangga, bukan dari catatan yang sudah ada.",
     },
   },
   {
-    text: "Dinas Kesehatan ingin tahu kebiasaan cuci tangan ibu balita, tapi hanya sempat menanyai 150 ibu.",
+    text: "Dinas Kesehatan ingin tahu kebiasaan cuci tangan ibu balita. Ibu balita ada ribuan, waktunya hanya seminggu.",
     method: "B",
     wrong: {
-      A: "Mendatangi semua ibu balita tidak mungkin dengan waktu yang ada.",
-      C: "Kebiasaan cuci tangan tidak dicatat di mana pun. Harus ada yang ditanya.",
+      A: "Ribuan ibu balita tidak terjangkau semua dalam seminggu.",
+      C: "Kebiasaan cuci tangan tidak tercatat di laporan mana pun. Harus ada yang ditanya.",
     },
   },
   {
-    text: "Dinas Kesehatan butuh jumlah ibu hamil bulan ini. Bidan desa sudah mencatat setiap ibu hamil di laporan bulanan.",
+    text: "Dinas Kesehatan butuh jumlah ibu hamil bulan ini. Setiap bidan desa sudah punya laporan bulanan.",
     method: "C",
     wrong: {
-      A: "Tidak perlu mendatangi siapa pun. Bidan desa sudah mencatat setiap ibu hamil.",
-      B: "Tidak perlu mendatangi siapa pun. Bidan desa sudah mencatat setiap ibu hamil.",
+      A: "Tidak perlu mendatangi siapa pun. Laporan bidan desa sudah memuat setiap ibu hamil.",
+      B: "Tidak perlu mendatangi siapa pun. Laporan bidan desa sudah memuat setiap ibu hamil.",
+    },
+  },
+  {
+    text: "Dinas Pertanian butuh luas tanam bulan ini. Setiap penyuluh sudah mengirim laporan bulanan.",
+    method: "C",
+    wrong: {
+      A: "Tidak perlu mendatangi siapa pun. Laporan penyuluh sudah memuat luas tanam.",
+      B: "Tidak perlu mendatangi siapa pun. Laporan penyuluh sudah memuat luas tanam.",
     },
   },
 ];

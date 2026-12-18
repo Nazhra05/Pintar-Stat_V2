@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img">
+<title>Sudah diolah: ringkasan</title>
+<defs><filter id="hs" x="-10%" y="-10%" width="130%" height="130%">
+<feOffset in="SourceAlpha" dx="5" dy="5" result="o"/><feFlood flood-color="#0d2b45"/>
+<feComposite in2="o" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter></defs>
+<g fill="none" stroke="#0d2b45" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+<g filter="url(#hs)">
+ <rect x="28" y="40" width="104" height="80" rx="10" fill="#ffd43b"/>
+</g>
+<rect x="48" y="78" width="16" height="26" fill="#ffffff"/>
+<rect x="72" y="62" width="16" height="42" fill="#f07d1a"/>
+<rect x="96" y="70" width="16" height="34" fill="#ffffff"/>
+<path d="M42 104h76"/>
+</g></svg>

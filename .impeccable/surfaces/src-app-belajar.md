@@ -11,7 +11,7 @@ related_targets: ["src/app/beranda","src/app/pustaka"]
 - Mode: Operate (the learner completes a 2 to 4 minute task).
 - Audience and job: OPD sectoral statistics agent, starting from zero, learns one idea per Langkah between office duties on desktop or phone.
 - Proof: storyboards in `docs/content/kelas-0/`; numbers illustrative, labelled "Angka contoh".
-- Constraints: Bahasa Indonesia semi-formal; free retries, no score; feedback beside the changed control; keyboard and touch; 1440x900 and 390x844.
+- Constraints: Bahasa Indonesia semi-formal; no score; a missed item in a series moves to the end of the queue (docs/content/README.md rejection test 7); feedback beside the changed control; keyboard and touch; 1440x900 and 390x844.
 - Open decisions: DESIGN.md not yet written; UI identity uses the logo colours, function colours stay conventional, palette not final (owner, 2026-12-18).
 
 ## Direction contract

@@ -3,71 +3,54 @@
 import { useState } from "react";
 import { METHODS, NEEDS, RECAP_METHOD, methodFeedback, type Method } from "@/domain/learning/kelas-0";
 import { builtLangkah } from "@/domain/learning/langkah-catalog";
+import { practiceOrder, requeueFirst } from "@/domain/learning/practice-queue";
 import { retryStage } from "@/domain/learning/retry-feedback";
 import { FinishCard } from "./finish-card";
-import { Feedback, LangkahFrame, SampleNote, type LangkahPlayerProps } from "./langkah-frame";
+import { Feedback, LangkahFrame, type LangkahPlayerProps } from "./langkah-frame";
 import "./langkah-0-3.css";
 
-const NAMES: Record<Method, { lead: string; rest: string }> = {
-  A: { lead: "Sensus", rest: ": semua unit didatangi dan dicatat. Sensus dilakukan oleh BPS." },
-  B: { lead: "Survei", rest: ": sebagian unit (sampel) ditanya untuk memperkirakan keadaan semua." },
+const NAMES: Record<Method, { term: string; definition: string }> = {
+  A: { term: "Sensus", definition: "Semua unit didatangi dan dicatat. Sensus dilakukan oleh BPS." },
+  B: { term: "Survei", definition: "Sebagian unit (sampel) ditanya untuk memperkirakan keadaan semua." },
   C: {
-    lead: "Kompromin",
-    rest: " (Kompilasi Produk Administrasi): angka disusun dari catatan administrasi yang sudah ada, seperti buku register.",
+    term: "Kompromin",
+    definition:
+      "Kompilasi Produk Administrasi: angka disusun dari catatan administrasi yang sudah ada, seperti buku register.",
   },
 };
 
-// Share of OPD output per method, illustrative (docs/content/kelas-0/langkah-3.md screen 3).
-const SHARE: Record<Method, number> = { A: 3, B: 7, C: 90 };
+const ICONS: Record<Method, string> = {
+  A: "/illustrations/kelas-0/cara-datangi-semua.svg",
+  B: "/illustrations/kelas-0/cara-tanya-sebagian.svg",
+  C: "/illustrations/kelas-0/cara-ambil-catatan.svg",
+};
 
-const DOT_COUNT = 100;
-// 37 and 71 are coprime with 100, so these pick exactly 15 and 70 dots, scattered the same way every time.
-const isLit = (method: Method, i: number) =>
-  method === "A" ? true : method === "B" ? (i * 37) % 100 < 15 : (i * 71 + 13) % 100 < 70;
+// Who uses which method (docs/kurikulum/ringkasan-pembelajaran-pss.md:279-280), no percentages.
+const USERS: { term: string; who: string }[] = [
+  { term: "Sensus", who: "BPS" },
+  { term: "Survei", who: "BPS dan OPD" },
+  { term: "Kompromin", who: "BPS dan OPD" },
+];
 
-type Play = { method: Method; key: number };
+const HINTS: Record<Method, string> = {
+  A: "Petunjuk: tidak ada yang dilewati, semua didatangi.",
+  B: "Petunjuk: hanya sebagian yang dipilih, lalu ditanya.",
+  C: "Petunjuk: angkanya sudah ada di buku catatan.",
+};
 
-function DotGrid({ play }: { play: Play | null }) {
-  const dots = Array.from({ length: DOT_COUNT }, (_, i) => i);
-  const litCount = play ? dots.filter((i) => isLit(play.method, i)).length : 0;
+const TRANSFER_INDEX = NEEDS.length - 1;
 
-  return (
-    <div className="lk03-readout">
-      <div className="lk03-ledger" data-on={play?.method === "C" ? "true" : "false"} aria-hidden="true" key={`l${play?.key ?? 0}`}>
-        <svg viewBox="0 0 120 40" width="120" height="40">
-          <rect x="4" y="4" width="36" height="32" rx="4" className="lk03-ledger-book" />
-          <path d="M12 14h20M12 21h20M12 28h14" className="lk03-ledger-lines" />
-          <path d="M48 20h56M96 12l8 8-8 8" className="lk03-ledger-arrow" />
-        </svg>
-      </div>
-      <div
-        className="lk03-grid"
-        data-method={play?.method}
-        key={play?.key ?? 0}
-        role="img"
-        aria-label={`100 warga, ${litCount} bertanda`}
-      >
-        {dots.map((i) => {
-          const lit = play !== null && isLit(play.method, i);
-          return (
-            <span
-              key={i}
-              className={lit ? "lk03-dot lk03-dot--lit" : "lk03-dot"}
-              style={lit ? { animationDelay: `${((i % 10) + Math.floor(i / 10)) * 16}ms` } : undefined}
-            />
-          );
-        })}
-      </div>
-    </div>
-  );
-}
+type Pick = { method: Method; right: boolean };
+type Message = { tone: "wrong" | "hint"; text: string };
 
 function MethodButtons({
   onChoose,
+  selected,
   help,
   disabled,
 }: {
   onChoose: (m: Method) => void;
+  selected: Method | null;
   help: Method | null;
   disabled: boolean;
 }) {
@@ -78,11 +61,15 @@ function MethodButtons({
           key={m.id}
           type="button"
           className={help === m.id ? "lk03-method is-help" : "lk03-method"}
+          data-selected={selected === m.id ? "true" : undefined}
           aria-label={`Cara: ${m.caption}`}
+          aria-pressed={selected === null ? undefined : selected === m.id}
           disabled={disabled}
           onClick={() => onChoose(m.id)}
         >
-          {m.caption}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="lk03-method-icon" src={ICONS[m.id]} alt="" />
+          <span className="lk03-method-caption">{m.caption}</span>
         </button>
       ))}
     </div>
@@ -91,113 +78,147 @@ function MethodButtons({
 
 export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
   const [screen, setScreen] = useState(1);
-  const [play, setPlay] = useState<Play | null>(null);
-  const [needIndex, setNeedIndex] = useState(0);
-  const [wrongs, setWrongs] = useState(0);
-  const [solved, setSolved] = useState(false);
-  const [feedback, setFeedback] = useState<{ tone: "wrong" | "hint"; text: string } | null>(null);
+  const [explored, setExplored] = useState<Method | null>(null);
+  // Kasus moves on only after all three methods were tapped once.
+  const [seen, setSeen] = useState<Method[]>([]);
+  // Need indexes still to answer; a missed need goes to the end. The transfer need stays last.
+  const [queue, setQueue] = useState<number[]>(() =>
+    practiceOrder(
+      NEEDS.map((_, i) => i),
+      (i) => NEEDS[i].method,
+      Math.random,
+      [TRANSFER_INDEX],
+    ),
+  );
+  const [misses, setMisses] = useState<Record<number, number>>({});
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
+  const [recapMisses, setRecapMisses] = useState(0);
   const [recapDone, setRecapDone] = useState(false);
 
-  const need = NEEDS[needIndex];
-  const lastNeed = needIndex === NEEDS.length - 1;
-  const help = retryStage(wrongs) === "answer" && !solved ? (screen === 3 ? RECAP_METHOD.answer : need.method) : null;
-  const playedResult = play ? METHODS.find((m) => m.id === play.method)!.result : null;
+  const needIndex = queue[0];
+  const need = needIndex === undefined ? null : NEEDS[needIndex];
+  const needHelp =
+    need && needIndex !== undefined && retryStage(misses[needIndex] ?? 0) === "answer" && !pick?.right
+      ? need.method
+      : null;
+  const recapHelp = retryStage(recapMisses) === "answer" && !recapDone ? RECAP_METHOD.answer : null;
+  const resultOf = (m: Method | null) => (m ? METHODS.find((x) => x.id === m)!.result : null);
 
-  const hints: Record<Method, string> = {
-    A: "Petunjuk: tidak ada yang dilewati, semua didatangi.",
-    B: "Petunjuk: hanya sebagian yang dipilih, lalu ditanya.",
-    C: "Petunjuk: angkanya sudah ada di buku catatan.",
-  };
-
-  function replay(method: Method) {
-    setPlay((p) => ({ method, key: (p?.key ?? 0) + 1 }));
-  }
-
-  // Both the need screen and the recap check share the same retry flow.
-  function choose(method: Method, answer: Method, wrongText: string | null, onRight: () => void) {
-    replay(method);
-    if (method === answer) {
-      setFeedback(null);
-      onRight();
-      return;
-    }
-    const attempts = wrongs + 1;
-    setWrongs(attempts);
-    const text = wrongText ?? "";
-    setFeedback(
-      retryStage(attempts) === "hint" ? { tone: "hint", text: `${text} ${hints[answer]}` } : { tone: "wrong", text },
-    );
+  function toScreen(n: number) {
+    setScreen(n);
+    setPick(null);
+    setMessage(null);
   }
 
   function chooseForNeed(method: Method) {
-    choose(method, need.method, methodFeedback(needIndex, method), () => setSolved(true));
-  }
-
-  function chooseForRecap(method: Method) {
-    choose(method, RECAP_METHOD.answer, method === RECAP_METHOD.answer ? null : RECAP_METHOD.wrong, () =>
-      setRecapDone(true),
+    if (!need || needIndex === undefined || pick) return;
+    const right = method === need.method;
+    setPick({ method, right });
+    if (right) {
+      setMessage(null);
+      return;
+    }
+    const attempts = (misses[needIndex] ?? 0) + 1;
+    setMisses((m) => ({ ...m, [needIndex]: attempts }));
+    const text = methodFeedback(needIndex, method) ?? "";
+    setMessage(
+      retryStage(attempts) === "hint"
+        ? { tone: "hint", text: `${text} ${HINTS[need.method]}` }
+        : { tone: "wrong", text },
     );
   }
 
   function nextNeed() {
-    setNeedIndex((n) => n + 1);
-    setWrongs(0);
-    setSolved(false);
-    setFeedback(null);
-    setPlay(null);
+    const wasRight = pick?.right ?? false;
+    setPick(null);
+    setMessage(null);
+    if (!wasRight) {
+      setQueue((q) => requeueFirst(q, [NEEDS.length - 1]));
+      return;
+    }
+    const rest = queue.slice(1);
+    setQueue(rest);
+    if (rest.length === 0) toScreen(3);
   }
 
-  function toScreen(n: number) {
-    setScreen(n);
-    setWrongs(0);
-    setFeedback(null);
+  // The recap is a single question, so it keeps free retries.
+  function chooseForRecap(method: Method) {
+    setPick({ method, right: method === RECAP_METHOD.answer });
+    if (method === RECAP_METHOD.answer) {
+      setRecapDone(true);
+      setMessage(null);
+      return;
+    }
+    const attempts = recapMisses + 1;
+    setRecapMisses(attempts);
+    setMessage(
+      retryStage(attempts) === "hint"
+        ? { tone: "hint", text: `${RECAP_METHOD.wrong} ${HINTS[RECAP_METHOD.answer]}` }
+        : { tone: "wrong", text: RECAP_METHOD.wrong },
+    );
   }
 
-  const readout = <DotGrid play={play} />;
-  const result = playedResult ? <p className="lk03-result">{playedResult}</p> : null;
+  const base = { kelas: 0, langkah: 3, title } as const;
 
   if (screen === 1) {
     return (
       <LangkahFrame
-        kelas={0}
-        langkah={3}
-        title={title}
+        {...base}
         screen={1}
-        pandu="Angka bisa didapat dengan tiga cara. Kamu yang memilih cara untuk tiap kebutuhan."
-        readout={readout}
-        action={{ label: "Lanjut", onClick: () => toScreen(2) }}
+        pandu={
+          seen.length === METHODS.length
+            ? "Sudah lihat ketiganya. Sekarang pilih cara untuk tiap kebutuhan."
+            : `Angka bisa didapat dengan tiga cara. Ketuk tiap cara untuk melihat bedanya (${seen.length} dari ${METHODS.length}).`
+        }
+        action={seen.length === METHODS.length ? { label: "Lanjut", onClick: () => toScreen(2) } : undefined}
       >
-        <MethodButtons onChoose={replay} help={null} disabled={false} />
-        {result}
-        <p className="lk03-need">{NEEDS[0].text}</p>
+        <MethodButtons
+          onChoose={(m) => {
+            setExplored(m);
+            setSeen((s) => (s.includes(m) ? s : [...s, m]));
+          }}
+          selected={explored}
+          help={null}
+          disabled={false}
+        />
+        {explored ? <p className="lk03-result">{resultOf(explored)}</p> : null}
       </LangkahFrame>
     );
   }
 
   if (screen === 2) {
-    const open = !(solved && lastNeed);
+    const answered = pick !== null;
     return (
       <LangkahFrame
-        kelas={0}
-        langkah={3}
-        title={title}
+        {...base}
         screen={2}
         pandu="Baca kebutuhannya, lalu pilih cara mendapatkan angkanya."
-        readout={readout}
-        action={open ? undefined : { label: "Lanjut", onClick: () => toScreen(3) }}
+        back={() => toScreen(1)}
+        action={
+          !need
+            ? { label: "Lanjut", onClick: () => toScreen(3) }
+            : answered
+              ? { label: "Lanjut", onClick: nextNeed }
+              : undefined
+        }
       >
-        <p className="lk03-count">
-          Kebutuhan {needIndex + 1} dari {NEEDS.length}
-        </p>
-        <p className="lk03-need">{need.text}</p>
-        <MethodButtons onChoose={chooseForNeed} help={help} disabled={solved} />
-        {result}
-        {feedback ? <Feedback tone={feedback.tone}>{feedback.text}</Feedback> : null}
-        {solved && !lastNeed ? (
-          <button type="button" className="ps-btn lk03-next" onClick={nextNeed}>
-            Lanjut
-          </button>
-        ) : null}
+        {need ? (
+          <>
+            <p className="lk03-count">Sisa {queue.length} kebutuhan</p>
+            <p className="lk03-need">{need.text}</p>
+            <MethodButtons
+              onChoose={chooseForNeed}
+              selected={pick?.method ?? null}
+              help={needHelp}
+              disabled={answered}
+            />
+            {pick ? <p className="lk03-result">{resultOf(pick.method)}</p> : null}
+            {message ? <Feedback tone={message.tone}>{message.text}</Feedback> : null}
+          </>
+        ) : (
+          <p className="lk03-result">Semua kebutuhan sudah terjawab.</p>
+        )}
       </LangkahFrame>
     );
   }
@@ -205,33 +226,43 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
   if (screen === 3) {
     return (
       <LangkahFrame
-        kelas={0}
-        langkah={3}
-        title={title}
+        {...base}
         screen={3}
-        pandu="Lihat seberapa sering tiap cara dipakai, lalu jawab satu pertanyaan."
-        readout={readout}
+        pandu="Jawab satu pertanyaan, lalu lihat siapa memakai cara apa."
+        back={() => toScreen(2)}
         action={recapDone ? { label: "Lanjut", onClick: () => toScreen(4) } : undefined}
       >
-        <figure className="lk03-share">
-          <div className="lk03-bars">
-            {METHODS.map((m) => (
-              <div key={m.id} className={`lk03-bar lk03-bar--${m.id}`}>
-                <span className="lk03-bar-label">{m.caption}</span>
-                <span className="lk03-bar-track" aria-hidden="true">
-                  <span className="lk03-bar-fill" style={{ width: `${SHARE[m.id]}%` }} />
-                </span>
-                {m.id === "A" ? <span className="lk03-bar-tag">dikerjakan BPS</span> : null}
-              </div>
-            ))}
-          </div>
-          <figcaption className="lk03-share-caption">Di OPD, sebagian besar angka datang dari catatan</figcaption>
-          <SampleNote />
-        </figure>
         <p className="lk03-need">Rekap kunjungan di Langkah 0.2 tadi didapat dengan cara apa?</p>
-        <MethodButtons onChoose={chooseForRecap} help={help} disabled={recapDone} />
-        {result}
-        {feedback ? <Feedback tone={feedback.tone}>{feedback.text}</Feedback> : null}
+        <MethodButtons
+          onChoose={chooseForRecap}
+          selected={recapDone ? RECAP_METHOD.answer : null}
+          help={recapHelp}
+          disabled={recapDone}
+        />
+        {pick ? <p className="lk03-result">{resultOf(pick.method)}</p> : null}
+        {message ? <Feedback tone={message.tone}>{message.text}</Feedback> : null}
+        {recapDone ? (
+          <figure className="lk03-share">
+            <figcaption className="lk03-share-title">Siapa memakai cara apa?</figcaption>
+            <table className="lk03-table">
+              <thead>
+                <tr>
+                  <th scope="col">Cara</th>
+                  <th scope="col">Dipakai oleh</th>
+                </tr>
+              </thead>
+              <tbody>
+                {USERS.map((u) => (
+                  <tr key={u.term}>
+                    <th scope="row">{u.term}</th>
+                    <td>{u.who}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="lk03-share-caption">Sensus dikerjakan BPS. OPD memakai survei atau Kompromin.</p>
+          </figure>
+        ) : null}
       </LangkahFrame>
     );
   }
@@ -239,22 +270,21 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
   if (screen === 4) {
     return (
       <LangkahFrame
-        kelas={0}
-        langkah={3}
-        title={title}
+        {...base}
         screen={4}
         pandu="Rekap yang kamu buat tadi adalah Kompromin. Pekerjaan harianmu termasuk kegiatan statistik."
-        readout={readout}
+        back={() => toScreen(3)}
         action={{ label: "Lanjut", onClick: () => toScreen(5) }}
       >
         <ul className="lk03-names">
           {METHODS.map((m) => (
-            <li key={m.id} className="lk03-name" data-reveal={m.id}>
-              <span className="lk03-caption">{m.caption}</span>
-              <span className="lk03-named">
-                <strong>{NAMES[m.id].lead}</strong>
-                {NAMES[m.id].rest}
-              </span>
+            <li key={m.id} className="lk03-name">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="lk03-name-icon" src={ICONS[m.id]} alt="" />
+              <div>
+                <p className="lk03-term">{NAMES[m.id].term}</p>
+                <p className="lk03-definition">{NAMES[m.id].definition}</p>
+              </div>
             </li>
           ))}
         </ul>
@@ -264,14 +294,7 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
 
   const takeaway = builtLangkah(0, 3)!.takeaway;
   return (
-    <LangkahFrame
-      kelas={0}
-      langkah={3}
-      title={title}
-      screen={5}
-      pandu="Ringkasannya sudah siap disimpan."
-      readout={readout}
-    >
+    <LangkahFrame {...base} screen={5} pandu="Ringkasannya sudah siap disimpan.">
       <FinishCard kelas={0} langkah={3} takeaway={takeaway} nextHref={nextHref} nextLabel={nextLabel} />
     </LangkahFrame>
   );

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img">
+<title>Survei: tanya sebagian</title>
+<defs><filter id="hs" x="-10%" y="-10%" width="130%" height="130%">
+<feOffset in="SourceAlpha" dx="5" dy="5" result="o"/><feFlood flood-color="#0d2b45"/>
+<feComposite in2="o" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter></defs>
+<g fill="none" stroke="#0d2b45" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+<g filter="url(#hs)">
+ <circle cx="30" cy="86" r="10" fill="#ffffff"/><path d="M15 132v-14a15 15 0 0 1 30 0v14z" fill="#ffffff"/><circle cx="64" cy="86" r="10" fill="#0b6fb0"/><path d="M49 132v-14a15 15 0 0 1 30 0v14z" fill="#0b6fb0"/><circle cx="98" cy="86" r="10" fill="#ffffff"/><path d="M83 132v-14a15 15 0 0 1 30 0v14z" fill="#ffffff"/><circle cx="132" cy="86" r="10" fill="#0b6fb0"/><path d="M117 132v-14a15 15 0 0 1 30 0v14z" fill="#0b6fb0"/>
+</g>
+<g filter="url(#hs)">
+ <path d="M54 22h60a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8H78l-12 10v-10H54a8 8 0 0 1-8-8V30a8 8 0 0 1 8-8z" fill="#ffffff"/>
+</g>
+<text x="84" y="48" text-anchor="middle" font-family="Poppins, sans-serif" font-weight="700" font-size="20" fill="#0d2b45" stroke="none">?</text>
+</g></svg>

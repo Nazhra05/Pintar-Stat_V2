@@ -1,11 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { FocusHeader } from "@/components/shell/focus-header";
 import "./langkah.css";
 
 export const SCREENS_PER_LANGKAH = 5;
+
+const RHYTHM = ["Kasus", "Coba", "Lihat", "Namai", "Simpan"];
+const INTRO_SCREENS = 2;
+const INTRO_EXIT_MS = 150;
 
 export interface LangkahAction {
   label: string;
@@ -24,6 +28,8 @@ export interface LangkahFrameProps {
   children?: ReactNode;
   /** Omitted on the last screen, where the finish card owns the action. */
   action?: LangkahAction;
+  /** Secondary "Kembali" button shown left of the action. */
+  back?: () => void;
 }
 
 // Readout above, worksheet below (surface brief: .impeccable/surfaces/src-app-belajar.md).
@@ -36,10 +42,24 @@ export function LangkahFrame({
   readout,
   children,
   action,
+  back,
 }: LangkahFrameProps) {
   const label = `Langkah ${kelas}.${langkah}: ${title}`;
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const introRef = useRef<HTMLDialogElement>(null);
   const firstScreen = useRef(true);
+  const [introOpen, setIntroOpen] = useState(false);
+
+  // Only Kasus and the start of Coba open with Pandu in an overlay: shown on every
+  // screen it interrupts too often, and the pinned line already carries the task.
+  useEffect(() => {
+    const dialog = introRef.current;
+    if (screen <= INTRO_SCREENS && dialog && !dialog.open) {
+      delete dialog.dataset.closing;
+      dialog.showModal();
+      setIntroOpen(true);
+    }
+  }, [screen]);
 
   // A new screen replaces the control that had focus; move focus to its heading.
   useEffect(() => {
@@ -51,6 +71,19 @@ export function LangkahFrame({
     window.scrollTo({ top: 0 });
   }, [screen]);
 
+  // Plays the short exit before the native close.
+  function closeIntro() {
+    const dialog = introRef.current;
+    if (!dialog || dialog.dataset.closing) return;
+    dialog.dataset.closing = "true";
+    window.setTimeout(() => dialog.close(), INTRO_EXIT_MS);
+  }
+
+  function handleIntroClose() {
+    setIntroOpen(false);
+    headingRef.current?.focus({ preventScroll: true });
+  }
+
   return (
     <div className="screen lk-screen">
       <FocusHeader
@@ -60,6 +93,34 @@ export function LangkahFrame({
         currentStep={screen}
         totalSteps={SCREENS_PER_LANGKAH}
       />
+
+      <dialog
+        ref={introRef}
+        className="lk-intro"
+        aria-label="Pengantar layar"
+        onClose={handleIntroClose}
+        onCancel={(e) => {
+          e.preventDefault();
+          closeIntro();
+        }}
+      >
+        <p className="lk-intro-stage">{RHYTHM[screen - 1]}</p>
+        <Image
+          className="lk-intro-face"
+          src="/pandu/pointing.webp"
+          alt=""
+          width={112}
+          height={112}
+          unoptimized
+        />
+        <p className="lk-intro-line">
+          <span className="lk-sr-only">Pandu: </span>
+          {pandu}
+        </p>
+        <button type="button" className="ps-btn lk-intro-start" onClick={closeIntro}>
+          Mulai
+        </button>
+      </dialog>
 
       <main className="lk-main">
         <h1 ref={headingRef} className="lk-sr-only" tabIndex={-1}>
@@ -75,7 +136,7 @@ export function LangkahFrame({
             height={56}
             unoptimized
           />
-          <p className="lk-pandu-line" aria-live="polite">
+          <p className="lk-pandu-line" aria-live={introOpen ? "off" : "polite"}>
             <span className="lk-sr-only">Pandu: </span>
             {pandu}
           </p>
@@ -94,12 +155,19 @@ export function LangkahFrame({
         ) : null}
       </main>
 
-      {action ? (
+      {action || back ? (
         <div className="lk-actionbar">
-          <div className="lk-actionbar-inner">
-            <button type="button" className="ps-btn lk-action" onClick={action.onClick}>
-              {action.label}
-            </button>
+          <div className={`lk-actionbar-inner${back ? " lk-actionbar-inner--split" : ""}`}>
+            {back ? (
+              <button type="button" className="ps-btn lk-back" onClick={back}>
+                Kembali
+              </button>
+            ) : null}
+            {action ? (
+              <button type="button" className="ps-btn lk-action" onClick={action.onClick}>
+                {action.label}
+              </button>
+            ) : null}
           </div>
         </div>
       ) : null}

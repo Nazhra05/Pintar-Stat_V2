@@ -1,0 +1,55 @@
+// Practice order for sort and choose tasks (docs/content/README.md, rejection test 7):
+// a learner must not pass by reading the answer order, or by flipping to the other
+// option right after a wrong pick. A missed item goes to the end of the queue.
+
+/** True when the answer sequence can be guessed without reading the items. */
+export function hasAnswerPattern(answers: string[]): boolean {
+  for (let i = 2; i < answers.length; i++) {
+    if (answers[i] === answers[i - 1] && answers[i] === answers[i - 2]) return true;
+  }
+  const alternates =
+    answers.length >= 4 &&
+    new Set(answers).size === 2 &&
+    answers.every((a, i) => i === 0 || a !== answers[i - 1]);
+  if (alternates) return true;
+  const distinct = new Set(answers).size === answers.length;
+  return answers.length >= 3 && distinct && answers.every((a, i) => i === 0 || a > answers[i - 1]);
+}
+
+const MAX_SHUFFLES = 100;
+
+/**
+ * Shuffles items so their answers show no pattern. Items in `fixedEnd` keep their
+ * place after the shuffled ones (a transfer item always comes last).
+ */
+export function practiceOrder<T>(
+  items: T[],
+  answerOf: (item: T) => string,
+  random: () => number = Math.random,
+  fixedEnd: T[] = [],
+): T[] {
+  const pool = items.filter((item) => !fixedEnd.includes(item));
+  const tail = items.filter((item) => fixedEnd.includes(item));
+  let order = pool;
+  for (let attempt = 0; attempt < MAX_SHUFFLES; attempt++) {
+    order = [...pool];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    if (!hasAnswerPattern([...order, ...tail].map(answerOf))) break;
+  }
+  return [...order, ...tail];
+}
+
+/**
+ * After a wrong answer the current (first) item moves to the end of the queue,
+ * but before the items in `fixedEnd` (the transfer item stays last).
+ */
+export function requeueFirst<T>(queue: T[], fixedEnd: T[] = []): T[] {
+  if (queue.length <= 1) return queue;
+  const [first, ...rest] = queue;
+  const tail = rest.filter((item) => fixedEnd.includes(item));
+  const body = rest.filter((item) => !fixedEnd.includes(item));
+  return [...body, first, ...tail];
+}

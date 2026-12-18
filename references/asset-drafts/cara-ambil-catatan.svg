@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img">
+<title>Kompromin: ambil dari catatan</title>
+<defs><filter id="hs" x="-10%" y="-10%" width="130%" height="130%">
+<feOffset in="SourceAlpha" dx="5" dy="5" result="o"/><feFlood flood-color="#0d2b45"/>
+<feComposite in2="o" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter></defs>
+<g fill="none" stroke="#0d2b45" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+<g filter="url(#hs)">
+ <rect x="16" y="42" width="58" height="76" rx="5" fill="#0b6fb0"/>
+ <rect x="96" y="42" width="50" height="76" rx="5" fill="#ffffff"/>
+</g>
+<path d="M28 42v76"/>
+<rect x="36" y="56" width="28" height="14" rx="3" fill="#ffffff"/>
+<path d="M80 80h10m-6-7 7 7-7 7" stroke-width="4"/>
+<path d="M106 62h30M106 76h30M106 90h30M106 104h18" stroke-width="3"/>
+<rect x="104" y="58" width="16" height="8" fill="#ffd43b" stroke="none"/>
+</g></svg>

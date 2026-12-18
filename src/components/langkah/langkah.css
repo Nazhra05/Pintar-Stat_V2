@@ -1,8 +1,21 @@
 /* Langkah player: readout above, worksheet below. Tokens from src/app/globals.css. */
 
 .lk-screen {
+  --lk-fs-meta: 14px;
+  --lk-fs-body: 16px;
+  --lk-fs-key: 18px;
+  --lk-fs-display: 28px;
+  /* FocusHeader: min-height 56px (.ps-focus-inner) plus 1.5px bottom border (.ps-focus-bar). */
+  --lk-header-h: 57px;
   background: var(--bg-stage);
   min-height: 100dvh;
+}
+
+@media (min-width: 641px) {
+  .lk-screen {
+    --lk-fs-key: 20px;
+    --lk-fs-display: 32px;
+  }
 }
 
 .lk-sr-only {
@@ -27,11 +40,17 @@
   padding: 20px 24px 120px;
 }
 
-/* Pandu speaks one or two short sentences per screen. */
+/* Pinned task line: stays under the FocusHeader while the worksheet scrolls beneath it. */
 .lk-pandu {
+  position: sticky;
+  top: var(--lk-header-h);
+  z-index: 10;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
+  margin-inline: -24px;
+  padding: 8px 24px;
+  background: var(--bg-stage);
 }
 
 .lk-pandu-face {
@@ -53,11 +72,130 @@
   border: var(--border-ink);
   border-radius: 4px var(--r-md) var(--r-md) var(--r-md);
   background: var(--bg-card);
-  font-size: 16px;
+  font-size: var(--lk-fs-key);
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.4;
   text-wrap: pretty;
 }
+
+/* Intro overlay: opens when a rhythm screen starts. */
+.lk-intro {
+  margin: auto;
+  inset: 0;
+  height: fit-content;
+  width: min(92vw, 440px);
+  padding: 24px;
+  border: var(--border-ink);
+  border-radius: var(--r-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-ink-md);
+  color: var(--ink);
+}
+
+.lk-intro[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+/* Blurred, tinted page behind Pandu. */
+.lk-intro::backdrop {
+  background: rgba(13, 43, 69, 0.3);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lk-intro[open] {
+    animation: lk-intro-in 400ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .lk-intro[open]::backdrop {
+    animation: lk-intro-fade 400ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .lk-intro[data-closing] {
+    animation: lk-intro-out 150ms ease-out forwards;
+  }
+  .lk-intro[data-closing]::backdrop {
+    animation: lk-intro-fade 150ms ease-out reverse forwards;
+  }
+}
+
+.lk-intro-stage {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--lk-fs-key);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--brand-blue);
+}
+
+.lk-intro-face {
+  border-radius: 50%;
+  border: var(--border-ink);
+  background: var(--accent-yellow);
+  object-fit: cover;
+  object-position: 50% 8%;
+}
+
+/* Pandu's speech bubble, the tail points up at the face. */
+.lk-intro-line {
+  position: relative;
+  margin: 4px 0 0;
+  padding: 14px 18px;
+  border: var(--border-ink);
+  border-radius: var(--r-md);
+  background: var(--wash-sky);
+  font-size: var(--lk-fs-key);
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.lk-intro-line::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -9px;
+  inset-inline-start: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  background: var(--wash-sky);
+  border-block-start: var(--border-ink);
+  border-inline-start: var(--border-ink);
+  transform: rotate(45deg);
+}
+
+.lk-intro-start {
+  min-width: 160px;
+  min-height: 48px;
+  font-size: var(--lk-fs-body);
+  background: var(--brand-blue);
+  border-color: var(--ink);
+}
+
+@keyframes lk-intro-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes lk-intro-out {
+  to {
+    opacity: 0;
+    filter: blur(4px);
+    transform: scale(0.99);
+  }
+}
+
+@keyframes lk-intro-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 
 /* The statistic that reacts. */
 .lk-readout {
@@ -77,7 +215,7 @@
 
 .lk-instruction {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--lk-fs-key);
   font-weight: 600;
   line-height: 1.5;
   text-wrap: pretty;
@@ -85,7 +223,7 @@
 
 .lk-sample-note {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--lk-fs-meta);
   color: var(--ink-secondary);
 }
 
@@ -94,7 +232,7 @@
   margin: 0;
   padding: 8px 12px;
   border-radius: var(--r-sm);
-  font-size: 14.5px;
+  font-size: var(--lk-fs-body);
   font-weight: 600;
   line-height: 1.45;
 }
@@ -128,6 +266,7 @@
 .lk-actionbar-inner {
   display: flex;
   justify-content: flex-end;
+  gap: 12px;
   max-width: 1080px;
   margin: 0 auto;
   padding: 12px 24px;
@@ -136,9 +275,22 @@
 .lk-action {
   min-width: 160px;
   min-height: 48px;
-  font-size: 15px;
+  font-size: var(--lk-fs-body);
   background: var(--brand-blue);
   border-color: var(--ink);
+}
+
+.lk-back {
+  min-width: 120px;
+  min-height: 48px;
+  font-size: var(--lk-fs-body);
+  background: var(--white);
+  color: var(--ink);
+  border: var(--border-ink);
+}
+
+.lk-actionbar-inner--split {
+  justify-content: space-between;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -167,7 +319,7 @@
   margin: 0 0 8px;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 28px;
+  font-size: var(--lk-fs-display);
   line-height: 1.1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -175,14 +327,14 @@
 
 .lk-takeaway-rule {
   margin: 0 0 12px;
-  font-size: 16px;
+  font-size: var(--lk-fs-key);
   font-weight: 600;
   line-height: 1.5;
 }
 
 .lk-takeaway-learned {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--lk-fs-body);
   line-height: 1.5;
 }
 
@@ -212,9 +364,14 @@
     gap: 14px;
   }
 
+  .lk-pandu {
+    margin-inline: -16px;
+    padding: 8px 16px;
+  }
+
   .lk-pandu-face {
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
   }
 
   .lk-readout {
@@ -228,13 +385,42 @@
   .lk-action {
     width: 100%;
   }
+
+  .lk-actionbar-inner--split .lk-back {
+    flex: 0 0 40%;
+    min-width: 0;
+    width: auto;
+  }
+
+  .lk-actionbar-inner--split .lk-action {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lk-intro[open] {
+    animation: none;
+  }
+
   .lk-screen *,
   .lk-screen *::before,
   .lk-screen *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+}
+
+/* Small phones: the pinned task line must not cover the worksheet. */
+@media (max-width: 360px) {
+  .lk-pandu-line {
+    font-size: var(--lk-fs-body);
+    padding: 8px 12px;
+  }
+
+  .lk-pandu-face {
+    width: 40px;
+    height: 40px;
   }
 }

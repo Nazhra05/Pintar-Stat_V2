@@ -8,7 +8,7 @@ One file per Langkah: `kelas-<K>/langkah-<N>.md` is Langkah K.N of the blueprint
 - **Rhythm:** Kasus, Coba, Lihat, Namai, Simpan (blueprint section 3). A Coba screen may repeat once when the idea needs two small actions.
 - **Language:** every quoted string is the UI text in Bahasa Indonesia. Everything else is direction for the builder.
 - **Pandu** is the in-app guide. Pandu speaks at most one or two short sentences per screen.
-- **Feedback:** free retries, no score. Feedback appears next to the cell or control that was changed. A wrong attempt never reveals the answer on the first try; a second wrong attempt shows a hint; a third shows the answer with a "Lanjut" button.
+- **Feedback:** no score. Feedback appears next to the cell or control that was changed. A wrong attempt never reveals the answer on the first try; a second wrong attempt shows a hint; a third shows the answer with a "Lanjut" button. In a series of items (sorting cards, choosing a method for several needs), a wrong item shows its reason and then moves to the end of the queue, so the learner cannot flip to the other option at once (rejection test 7).
 - **Numbers are illustrative,** shaped like real Solok Selatan data but not official figures. The UI shows "Angka contoh" under every table.
 - **Number format** follows Indonesian Excel: dot for thousands, comma for decimals (`1.880`, `52,6`). Formulas use `;` as the argument separator (`=SUM(B2:B8)` and `=COUNTIF(E2:E9;"Sangir")` are both accepted).
 - **Names of people** appear only as initials (`Ny. S`, `An. F`), so no Langkah teaches the opposite of Langkah 7.3.
@@ -40,6 +40,17 @@ The mechanic is chosen after the card, to serve the cognitive act. Coba must be 
 4. **Remove-the-UI test:** if the interaction were replaced by one sentence, would anything be lost? If not, the interaction is decoration.
 5. **Feedback test:** does wrong-answer feedback state the consequence (what goes wrong in the data or the decision), not only "Belum tepat"?
 6. **Source test:** does every named term match the source anchor's wording?
+7. **Guess test:** can the learner pass a series by its answer order (alternating, three alike in a row, or the same order as the buttons), or by flipping to another option right after a wrong pick? Shuffle the series with `practiceOrder` and requeue a missed item with `requeueFirst` (`src/domain/learning/practice-queue.ts`). A question asked before its rule is shown passes; a rule shown above its own question fails.
+
+## Screen pattern (every Langkah)
+Source: UX critique of Langkah 0.1 to 0.3, 2026-12-18 (`.impeccable/critique/`).
+- **One task per view.** A rhythm screen (Kasus, Coba, Lihat, Namai, Simpan) may hold several beats. A new beat replaces the previous one; it is never appended below it. The header keeps five segments; a beat counter ("Kartu 2 dari 6") shows progress inside a screen.
+- **Fits a phone.** At `390x844` a beat fits between the header and the action bar without page scroll. No scroll area inside a scrolling page.
+- **Task line.** Pandu's line is pinned under the header, changes with every beat, 18px on phone and 20px on desktop. Pandu opens as an overlay (stage name, large face, speech bubble, one "Mulai" button, blurred page behind) only when Kasus and Coba start; elsewhere the pinned line carries the task.
+- **Kasus starts with a decision.** The first screen asks a prediction (or makes the learner try every option) before "Lanjut" appears; the answer is revealed or proven later in the Langkah, and any prediction is accepted.
+- **Type scale.** Four sizes: 14px meta (beat counter, "Angka contoh"), 16px body and tables, 18px task line and key text (20px on desktop), display 28px phone and 32px desktop. Nothing below 14px.
+- **Actions.** The primary action always sits in the sticky action bar. From screen 2 on, a "Kembali" button returns to the previous screen with its state kept.
+- **Visuals.** Ink-style illustrations (navy outline, flat fills from the logo palette, hard offset shadow) from `public/illustrations/`; charts are drawn from data in the same style. Text that answers the task comes before decoration and is never smaller than it.
 
 ## Per-file template
 1. **Learning Design Card** (above).

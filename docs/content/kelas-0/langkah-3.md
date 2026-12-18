@@ -1,13 +1,39 @@
 # Langkah 0.3: Dari mana datanya?
 
-Last updated: 2026-12-18. Authority: `D-32`, `D-33`, `docs/curriculum-blueprint.md` section 6. Shared rules: `docs/content/README.md`. Status: draft for owner review (rewritten after the pilot review).
+Last updated: 2026-12-18. Authority: `D-32`, `D-33`, `docs/curriculum-blueprint.md` section 6. Shared rules: `docs/content/README.md`. Status: card approved by the owner 2026-12-18 (D-35); audit fixes applied to the screens below.
+
+## Learning Design Card
+| Field | Content |
+|---|---|
+| Objective | Decides whether a data need calls for sensus, survei or Kompromin from its constraints, and recognizes the own recap as Kompromin (P recognize; survey method stays A) |
+| Why at work | The agent's daily recap from records is Kompromin, one of the ways statistics are collected, so it is a statistical activity |
+| Source anchor | `docs/kurikulum/ringkasan-pembelajaran-pss.md:38-40` "Pencacahan semua unit populasi", "Pencacahan sampel untuk memperkirakan", "catatan administrasi yang ada"; `:279-280` statistik sektoral uses "Survei, Kompromin, Lainnya", sensus belongs to statistik dasar by BPS |
+| Prerequisite | 0.2 |
+| Misconception | A records recap is not real statistics work, so statistical rules do not apply (close to `research/.../misconceptions_and_failure_modes.md` M-03) |
+| Cognitive act | Decide |
+| Evidence | A method chosen for each of three needs, where the need's wording does not name the method |
+| Transfer item | Need 4 in Data: "Dinas Pertanian butuh luas tanam bulan ini. Setiap penyuluh sudah mengirim laporan bulanan." (Kompromin) |
+| Minutes | 3 |
+
+## Audit (2026-12-18)
+| Test | Result | Finding and proposed fix |
+|---|---|---|
+| 1 Copy | Pass | |
+| 2 Click-through | Pass | Lihat has the check question |
+| 3 Cue | **Fail** | All three needs reuse the method's own verb: "mendatangi" and "Datangi semua", "menanyai" and "Tanya sebagian", "mencatat" and "Ambil dari catatan". Fix: need 1 "BPS butuh jumlah penduduk Solok Selatan sampai ke tiap orang. Tidak boleh ada yang terlewat."; need 2 "Dinas Kesehatan ingin tahu kebiasaan cuci tangan ibu balita. Ibu balita ada ribuan, waktunya hanya seminggu."; need 3 "Dinas Kesehatan butuh jumlah ibu hamil bulan ini. Setiap bidan desa sudah punya laporan bulanan." |
+| 4 Remove-the-UI | Pass | The grid shows what each method does |
+| 5 Feedback | Pass | Feedback states why the method does not fit |
+| 6 Source | **Fail (minor)** | The Lihat share bar ("about 90%" from records) rests on `research/`, not on `docs/kurikulum/` (D-34). Fix: Lihat shows who uses which method from lines 279-280 ("Sensus: BPS. OPD: survei atau Kompromin") with no percentage |
+
+Also missing: the transfer item (proposed above). All fixes applied 2026-12-18; need 1 was reworded once more when applied (see Data), and the Data table is the final text.
+
 
 | Field | Value |
 |---|---|
 | Kelas | 0, Datamu Sudah Statistik |
 | Idea | Data comes from counting everyone, asking a sample, or compiling records that already exist; the right way depends on the need, and most OPD work is the last one |
 | Mechanic | Choose a method for a need, then see what that method does (three needs, one at a time) |
-| Visual | A 10 x 10 dot grid of "warga" that plays the chosen method: all dots lit, a few scattered dots lit, or dots filled from a ledger; a short result line under the grid |
+| Visual | Three illustrated method buttons; a short result line under them after a pick |
 | Named at the end | Sensus, Survei, Kompromin (Kompilasi Produk Administrasi) |
 | Default pack | Health |
 | Length | 5 screens, about 3 minutes |
@@ -22,46 +48,51 @@ Three method buttons, captioned in plain words at first:
 | B | "Tanya sebagian" | about 15 scattered dots lit, then a soft fill over the rest | "Hanya sebagian yang ditanya. Hasilnya perkiraan untuk semua." |
 | C | "Ambil dari catatan" | a ledger sends arrows into the dots that already have a record | "Tidak ada yang didatangi. Angkanya dari catatan yang sudah ada." |
 
-Three needs, shown one at a time:
+Three needs, then one transfer need from another sector, shown one at a time. No need names its method's own verb (cue test):
 
 | # | Need | Right method |
 |---|---|---|
-| 1 | "BPS ingin mendatangi dan mencatat setiap penduduk Solok Selatan, tanpa terkecuali." | A |
-| 2 | "Dinas Kesehatan ingin tahu kebiasaan cuci tangan ibu balita, tapi hanya sempat menanyai 150 ibu." | B |
-| 3 | "Dinas Kesehatan butuh jumlah ibu hamil bulan ini. Bidan desa sudah mencatat setiap ibu hamil di laporan bulanan." | C |
+| 1 | "BPS butuh data setiap penduduk Solok Selatan, langsung dari tiap rumah tangga. Tidak boleh ada yang terlewat." | A |
+| 2 | "Dinas Kesehatan ingin tahu kebiasaan cuci tangan ibu balita. Ibu balita ada ribuan, waktunya hanya seminggu." | B |
+| 3 | "Dinas Kesehatan butuh jumlah ibu hamil bulan ini. Setiap bidan desa sudah punya laporan bulanan." | C |
+| 4 | Transfer: "Dinas Pertanian butuh luas tanam bulan ini. Setiap penyuluh sudah mengirim laporan bulanan." | C |
 
 ## Screens
+The three methods are icon buttons (illustration, caption, ink border, hard shadow); there is no dot grid. Screens 2 to 4 have a "Kembali" button; every forward action is in the action bar.
+
 ### 1. Kasus
-- Pandu: "Angka bisa didapat dengan tiga cara. Kamu yang memilih cara untuk tiap kebutuhan."
-- Stage: the dot grid, the three method buttons, and need 1.
+- Pandu: "Angka bisa didapat dengan tiga cara. Ketuk tiap cara untuk melihat bedanya (N dari 3)." After all three: "Sudah lihat ketiganya. Sekarang pilih cara untuk tiap kebutuhan."
+- Tapping a method shows its result line under the buttons (exploration, no right answer). "Lanjut" appears only after all three were tapped. No need is shown yet.
 
 ### 2. Coba: pilih cara untuk tiap kebutuhan
-- Instruction: "Baca kebutuhannya, lalu pilih cara mendapatkan angkanya."
-- Every choice plays its method on the grid and shows its result line, so a wrong choice is seen, not only told.
-- Feedback on a wrong choice, under the grid:
-  - Need 1 with B: "Hanya sebagian yang ditanya, padahal BPS ingin setiap penduduk tercatat."
-  - Need 1 with C: "BPS ingin mendatangi setiap penduduk, bukan mengambil angka dari catatan."
-  - Need 2 with A: "Mendatangi semua ibu balita tidak mungkin dengan waktu yang ada."
-  - Need 2 with C: "Kebiasaan cuci tangan tidak dicatat di mana pun. Harus ada yang ditanya."
-  - Need 3 with A or B: "Tidak perlu mendatangi siapa pun. Bidan desa sudah mencatat setiap ibu hamil."
-- Retry rule as in `docs/content/README.md`. A right choice moves on to the next need.
+- Counter "Sisa N kebutuhan", then the need in a large card, then the method buttons.
+- Order of needs 1 to 3 is shuffled once per visit with no answer pattern; the transfer need (4) stays last.
+- Any pick locks the buttons and shows the method's result line. A wrong pick also shows the reason (Feedback list below). "Lanjut" then moves on, and a missed need goes to the end of the queue. The learner cannot switch method for the same need right after a miss.
+- Per need: the second miss adds a hint, the third highlights the right method.
+- Feedback on a wrong choice:
+  - Need 1 with B: "Hanya sebagian yang ditanya, padahal tidak boleh ada yang terlewat."
+  - Need 1 with C: "BPS butuh data langsung dari tiap rumah tangga, bukan dari catatan yang sudah ada."
+  - Need 2 with A: "Ribuan ibu balita tidak terjangkau semua dalam seminggu."
+  - Need 2 with C: "Kebiasaan cuci tangan tidak tercatat di laporan mana pun. Harus ada yang ditanya."
+  - Need 3 with A or B: "Tidak perlu mendatangi siapa pun. Laporan bidan desa sudah memuat setiap ibu hamil."
+  - Need 4 with A or B: "Tidak perlu mendatangi siapa pun. Laporan penyuluh sudah memuat luas tanam."
 
 ### 3. Lihat
-- A share bar appears under the grid with the caption "Di OPD, sebagian besar angka datang dari catatan", C filled far more than B, A marked "dikerjakan BPS" (illustrative proportions, about 90% C, matching the research finding that most OPD output is compiled from records).
-- Learner action: the question "Rekap kunjungan di Langkah 0.2 tadi didapat dengan cara apa?" with the three method buttons. Answer: C. Wrong choice feedback: "Kamu tidak mendatangi atau menanyai siapa pun. Kamu menghitung dari buku register."
+- The question comes first: "Rekap kunjungan di Langkah 0.2 tadi didapat dengan cara apa?" with the method buttons (answer C, free retry). Wrong choice feedback: "Kamu tidak mendatangi atau menanyai siapa pun. Kamu menghitung dari buku register."
+- After the right answer a table appears: "Siapa memakai cara apa?" with columns Cara and Dipakai oleh (Sensus: BPS, Survei: BPS dan OPD, Kompromin: BPS dan OPD) and the caption "Sensus dikerjakan BPS. OPD memakai survei atau Kompromin." No percentage (source: `ringkasan-pembelajaran-pss.md:279-280`).
 
 ### 4. Namai
-- The method captions turn into their names, one at a time:
-  - A: "**Sensus**: semua unit didatangi dan dicatat. Sensus dilakukan oleh BPS."
-  - B: "**Survei**: sebagian unit (sampel) ditanya untuk memperkirakan keadaan semua."
-  - C: "**Kompromin** (Kompilasi Produk Administrasi): angka disusun dari catatan administrasi yang sudah ada, seperti buku register."
+- Three term cards with the illustration, the term in the display font (Sensus, Survei, Kompromin) and its definition:
+  - Sensus: "Semua unit didatangi dan dicatat. Sensus dilakukan oleh BPS."
+  - Survei: "Sebagian unit (sampel) ditanya untuk memperkirakan keadaan semua."
+  - Kompromin: "Kompilasi Produk Administrasi: angka disusun dari catatan administrasi yang sudah ada, seperti buku register."
 - Pandu: "Rekap yang kamu buat tadi adalah Kompromin. Pekerjaan harianmu termasuk kegiatan statistik."
 
 ### 5. Simpan
 - Takeaway card:
   - Title: "Tiga cara mendapat data"
-  - Rule: "Sensus mendata semua, survei menanyai sebagian untuk memperkirakan, Kompromin memakai catatan yang sudah ada. Kebanyakan data OPD adalah Kompromin."
+  - Rule: "Sensus mendata semua, survei menanyai sebagian untuk memperkirakan, Kompromin memakai catatan yang sudah ada. OPD memakai survei atau Kompromin."
   - "Kamu baru belajar: memilih cara mendapat data sesuai kebutuhan, dan bahwa pekerjaanmu termasuk statistik."
 
 ## Pack slot
-Swap needs 2 and 3 per sector (need 1 stays: the population census). Example, agriculture: "Dinas Pertanian ingin tahu harga pupuk yang dibayar petani, tapi hanya sempat menanyai 100 petani" (B), "Dinas Pertanian butuh luas tanam bulan ini dari laporan penyuluh" (C).
+Swap needs 2 and 3 per sector (need 1 stays: the population census); need 4 always comes from a different sector than the pack. No need may use its method's own verb. Example, agriculture: "Dinas Pertanian ingin tahu harga pupuk yang dibayar petani, tapi hanya sempat menanyai 100 petani" (B), "Dinas Pertanian butuh luas tanam bulan ini dari laporan penyuluh" (C).
