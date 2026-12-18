@@ -237,6 +237,16 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
   5. Google sign-in (FR-06) is discussed later; the dev account stays until then.
 - **Consequence:** `PRD.md` FR statuses, `ARCHITECTURE.md` sections 1 to 3, `TODO.md` (L-20), `HANDOFF.md`, `docs/curriculum-blueprint.md` section 8.
 
+### D-34 The official documents in `docs/kurikulum/` are the source of truth for learning content during the UU 28/2026 transition (Decided, 2026-12-18; answers H-01 question 5)
+- **Reason:** UU 28/2026 on Satu Data Indonesia (in force 3 November 2026) revokes the SDI rules (Pasal 139, Penjelasan names Perpres 39/2019) and leaves the details to implementing rules due within 1 year (Pasal 140). BPS staff told the owner (verbal) that nothing has been converted yet: during the transition all statistics rules in use stay in use, and the new UU will be adopted step by step later.
+- **Decision:**
+  1. The PSS and EPSS modules in `docs/kurikulum/` and the regulations they cite (PerBPS 4/2019, 4/2020, 5/2020, 4/2021 on SDSN, 3/2022) are the valid sources for the audit and for all content. No reconciliation of the modules against UU 28/2026 now.
+  2. `docs/kurikulum/uu-28-2026-satu-data-indonesia.md` stays as a reference for the later adoption phase, not as a content source.
+  3. Claims outside `docs/kurikulum/` that contradict it do not apply until verified, for example "PerBPS 10/2023 replaced PerBPS 4/2021" in `docs/curriculum-blueprint.md` section 7.
+  4. Content does not name Perpres 39/2019 as the current legal basis; it describes the practice in use, so it survives the transition.
+  5. Review this decision when the implementing rules of UU 28/2026 are issued (due by November 2027) or BPS announces the conversion.
+- **Consequence:** `HANDOFF.md`, `docs/curriculum-blueprint.md` section 7 (claim marked unverified).
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

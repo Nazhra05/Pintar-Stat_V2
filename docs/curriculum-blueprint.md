@@ -193,7 +193,7 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
   - About 90% of OPD output is Kompromin built from Excel registers.
   - The recurring defects are merged cells, non-reporting units typed as zero, inconsistent region codes, NIK or small-cell disclosure, and missing annual review. These defects feed Kelas 1, 5 and 7.
   - Its misconception list and job aids are a source for Part B storyboards.
-  - Its legal updates apply to all content: UU 16/1997 is still the statistics law, PerBPS 10/2023 (SDSN) replaced PerBPS 4/2021, and Permendagri 5/2024 introduces SIPD-RI e-Walidata.
+  - Its legal updates apply to all content: UU 16/1997 is still the statistics law, PerBPS 10/2023 (SDSN) replaced PerBPS 4/2021 (unverified; `modul-01` cites PerBPS 4/2021, which applies per D-34), and Permendagri 5/2024 introduces SIPD-RI e-Walidata.
 - **Mapping of the research modules:**
   - `MOD-01` to `MOD-04` feed Kelas 4 to 8.
   - `MOD-05` (survey and big data) shrinks to the branch in Langkah 8.2.
