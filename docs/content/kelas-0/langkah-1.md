@@ -60,7 +60,7 @@ Six cards, shown one at a time, each with a small preview of what it looks like,
 | 7 | Transfer, captioned "Satu lagi, dari sekolah:" then "Daftar nilai ujian 30 siswa kelas 6" | 6 rows: initials and a score | A |
 
 ## Screens
-All next actions use the frame's action bar; screens 2 to 4 have "Kembali". Kasus and Coba use the one-column stage, Lihat and Namai the wide one. Trays are compact (illustration, caption, count; the chips area appears only with chips) and a sorted card becomes a one-line chip, so each beat fits at 390x844 without page scroll.
+All next actions use the frame's action bar, the finish button included; screens 2 to 5 have "Kembali" (screen 5 until saved). Kasus and Coba use the one-column stage, Lihat and Namai the wide one. Trays are compact (illustration, caption, count; the chips area appears only with chips) and a sorted card becomes a one-line chip, so each beat fits at 390x844 without page scroll.
 
 ### 1. Kasus
 - Instruction (Kasus question, `KASUS_01`): "Dari buku ini, bisakah kamu langsung tahu jumlah pasien hari ini?" Choices "Bisa, tinggal lihat" and "Belum, harus dihitung dulu". Card 1 (buku register) is shown above the choices.
@@ -69,7 +69,7 @@ All next actions use the frame's action bar; screens 2 to 4 have "Kembali". Kasu
 ### 2. Coba: pilah enam kartu
 - Instruction: "Seret kartu ke kotak yang pas." The card to move comes first (lifted, grip bar), the two dashed trays under it. "Lanjut" is visible but disabled until all cards are sorted.
 - Cards 2 to 7 are shuffled once per visit with `practiceOrder`; the school card (transfer) is always last. 
-- Moves follow `sortStep` (DESIGN.md section 4); the result shows under the trays. The card shrinks to 70% around the grab point while dragged; the tray it covers most is the target (`drop-target.ts`), so a drop just outside the tray still counts. A wrong tray: the card slides back; "Belum tepat. Coba lagi." with "Kenapa?" (the card's `mistake`). No tray is highlighted as the answer. A right tray: the card is gone from above the trays (it is in its tray as a chip), its space stays empty so nothing jumps; "Tepat! Masuk <tray>." with "Kenapa?" (the card's `why`); the next card comes with "Kartu berikutnya". The transfer card's instruction: "Satu lagi, dari sekolah: Seret ke kotak yang pas." No counter. Right after a miss: the card comes back once at the end ("Tepat! Kartu ini muncul lagi nanti, untuk memastikan."). 
+- Moves follow `sortStep` (DESIGN.md section 4); the result shows under the trays. The card shrinks to 70% around the grab point while dragged; the tray it covers most is the target (`drop-target.ts`), so a drop just outside the tray still counts. A wrong tray: the card slides back; "Belum tepat. Coba lagi." with "Kenapa?" (the card's `mistake`). No tray is highlighted as the answer. A right tray: the card is gone from above the trays (it is in its tray as a chip), its space stays empty so nothing jumps; "Tepat! Masuk <tray>." with "Kenapa?" (the card's `why`); the next card comes with "Kartu berikutnya", and until then the trays answer nothing. The transfer card's instruction: "Satu lagi, dari sekolah: Seret ke kotak yang pas." No counter. Right after a miss: the card comes back once at the end ("Tepat! Kartu ini muncul sekali lagi nanti untuk memastikan, jadi belum masuk kotak."). After the last card the space above the trays is gone and the instruction reads "Semua kartu sudah masuk kotaknya."
 
 ### 3. Lihat
 - Instruction: "Mana yang paling cepat menjawab 'Berapa kunjungan bulan ini?'"

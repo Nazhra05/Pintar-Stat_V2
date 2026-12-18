@@ -6,7 +6,7 @@ import { DEFINITIONS_01, FASTEST_ANSWER, KASUS_01, SORT_CARDS, SORT_TRANSFER_CAP
 import { builtLangkah } from "@/domain/learning/langkah-catalog";
 import { practiceOrder } from "@/domain/learning/practice-queue";
 import { sortStep, startSort, type SortResult } from "@/domain/learning/sort-step";
-import { FinishCard } from "./finish-card";
+import { FinishSummary, useFinishLangkah } from "./finish-card";
 import { AnswerResult } from "./answer-result";
 import { markGrabPoint, useDropTargets } from "./use-drop-targets";
 import { Feedback, LangkahFrame, type LangkahPlayerProps } from "./langkah-frame";
@@ -100,6 +100,7 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
   const blank = useDropTargets<"blank">();
   const trayDrop = useDropTargets<SortTray>();
   const [checkDone, setCheckDone] = useState(false);
+  const finishing = useFinishLangkah(0, 1, nextHref, nextLabel);
 
   const queue = sort.queue;
   // Card 1 lands in "Belum diolah" once the Kasus prediction is answered.
@@ -107,18 +108,20 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
   const current = queue[0] as number | undefined;
   const allPlaced = current === undefined;
   const card = allPlaced ? null : SORT_CARDS[current];
+  // The result of the last move belongs to the card it was about, so it shows under the trays,
+  // and the next card waits for "Kartu berikutnya" (DESIGN.md section 4).
+  const settled = last !== null && last.result !== "wrong" ? last : null;
+  // While a right answer waits for "Kartu berikutnya" the next card is hidden, so the trays answer nothing.
+  const sorting = screen === 2 && !allPlaced && settled === null;
 
   function place(tray: SortTray) {
-    if (current === undefined) return;
+    if (current === undefined || !sorting) return;
     setHeldHeight(zoneRef.current?.offsetHeight);
     const step = sortStep(sort, (c) => SORT_CARDS[c].tray, tray, [TRANSFER]);
     setSort(step.state);
     setLast((l) => ({ card: current, result: step.result, n: (l?.n ?? 0) + 1 }));
   }
 
-  // The result of the last move belongs to the card it was about, so it shows under that card,
-  // and the next card waits for "Kartu berikutnya" (DESIGN.md section 4).
-  const settled = last !== null && last.result !== "wrong" ? last : null;
   const result =
     last === null ? null : last.result === "wrong" ? (
       <AnswerResult key={last.n} tone="wrong" text="Belum tepat. Coba lagi." reason={SORT_CARDS[last.card].mistake} />
@@ -128,7 +131,7 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         tone="right"
         text={
           last.result === "again-later"
-            ? "Tepat! Kartu ini muncul lagi nanti, untuk memastikan."
+            ? "Tepat! Kartu ini muncul sekali lagi nanti untuk memastikan, jadi belum masuk kotak."
             : `Tepat! Masuk ${TRAYS[SORT_CARDS[last.card].tray].caption}.`
         }
         reason={SORT_CARDS[last.card].why}
@@ -144,6 +147,7 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
   }
 
   function answer(choice: string) {
+    if (checkDone) return;
     setLastPick(choice);
     if (choice === FASTEST_ANSWER.answer) setCheckDone(true);
     else setCheckWrongs((n) => n + 1);
@@ -155,7 +159,6 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
   function answerKasus(choice: string) {
     setKasusPick(choice);
   }
-  const sorting = screen === 2 && !allPlaced;
 
   // The two trays are also the drop targets: drag a card onto one, or press its button.
   const trays = (
@@ -184,7 +187,8 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
                 <button
                   type="button"
                   className="lk01-tray-head lk01-tray-btn"
-                  disabled={!sorting}
+                  // aria-disabled, not disabled: a pressed tray keeps keyboard focus; place() ignores it.
+                  aria-disabled={!sorting || undefined}
                   aria-label={`Taruh kartu di: ${t.caption}`}
                   onClick={() => place(id)}
                 >
@@ -251,7 +255,7 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         {...frame}
         screen={2}
         pandu={
-          allPlaced && !settled
+          allPlaced
             ? "Semua kartu sudah masuk kotaknya."
             : current === TRANSFER && !settled
               ? `${SORT_TRANSFER_CAPTION} Seret ke kotak yang pas.`
@@ -264,8 +268,9 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         }
         back={goTo(1)}
       >
-        {/* The card comes first, its result right under it, then the trays: the main target, closest to the thumb. */}
-        {settled ? (
+        {/* The card comes first, then the trays: the main target, closest to the thumb. The space of a
+            placed card is held until the next card comes; after the last card nothing is held. */}
+        {settled && !allPlaced ? (
           <div className="lk01-cardzone" style={{ minHeight: heldHeight }} aria-hidden="true" />
         ) : card ? (
           <div className="lk01-cardzone" ref={zoneRef}>
@@ -297,8 +302,11 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         ) : null}
         {trays}
         {/* The result closes the learning area: under the trays, never between the card and its target.
-            Its slot keeps a fixed minimum height, so the centered stage does not jump when it appears. */}
-        <div className="lk-result-slot">{result}</div>
+            Its slot keeps a fixed minimum height, so the centered stage does not jump when it appears,
+            and is the live region that announces it. */}
+        <div className="lk-result-slot" role="status">
+          {result}
+        </div>
       </LangkahFrame>
     );
   }
@@ -308,7 +316,7 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       <LangkahFrame
         {...frame}
         screen={3}
-        pandu="Mana yang paling cepat menjawab 'Berapa kunjungan bulan ini?'"
+        pandu="Mana yang paling cepat menjawab “Berapa kunjungan bulan ini?”"
         action={{ label: "Lanjut", onClick: goTo(4), disabled: !checkDone }}
         back={goTo(2)}
       >
@@ -323,7 +331,7 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
                 type="button"
                 className="lk01-option lk-choice"
                 data-state={state}
-                disabled={checkDone}
+                aria-disabled={checkDone || undefined}
                 onClick={() => answer(choice)}
               >
                 {isRegister ? (
@@ -337,11 +345,13 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
             );
           })}
         </div>
-        {checkDone ? (
-          <AnswerResult key="right" tone="right" text="Tepat!" reason={FASTEST_ANSWER.why} />
-        ) : checkWrongs > 0 ? (
-          <AnswerResult key={checkWrongs} tone="wrong" text="Belum tepat. Coba lagi." reason={FASTEST_ANSWER.mistake} />
-        ) : null}
+        <div className="lk-result-slot" role="status">
+          {checkDone ? (
+            <AnswerResult key="right" tone="right" text="Tepat!" reason={FASTEST_ANSWER.why} />
+          ) : checkWrongs > 0 ? (
+            <AnswerResult key={checkWrongs} tone="wrong" text="Belum tepat. Coba lagi." reason={FASTEST_ANSWER.mistake} />
+          ) : null}
+        </div>
       </LangkahFrame>
     );
   }
@@ -379,7 +389,7 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
             {TRAY_IDS.map((id) => {
               const t = TRAYS[id];
               return (
-                <article key={id} className="lk01-term">
+                <article key={id} className="lk01-term lk-material">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img className="lk01-term-img" src={t.image} alt="" width={96} height={96} />
                   <h2 className="lk01-term-name">{t.lead}</h2>
@@ -412,7 +422,8 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
                   key={`${open}-${term}`}
                   type="button"
                   className="lk01-pill lk-object"
-                  disabled={defPause !== null}
+                  // aria-disabled keeps keyboard focus on the pressed pill; nameDef() ignores a named definition.
+                  aria-disabled={defPause !== null || undefined}
                   drag={defPause === null}
                   dragSnapToOrigin
                   dragMomentum={false}
@@ -427,16 +438,18 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
                 </motion.button>
               ))}
             </div>
-            {defMiss?.def === open ? (
-              <AnswerResult
-                key={defMiss.n}
-                tone="wrong"
-                text="Belum tepat. Coba lagi."
-                reason={DEFINITIONS_01[open].mistake}
-              />
-            ) : defPause === open ? (
-              <Feedback tone="right">{`Tepat! Ini definisi ${DEFINITIONS_01[open].term}.`}</Feedback>
-            ) : null}
+            <div className="lk-result-slot" role="status">
+              {defMiss?.def === open ? (
+                <AnswerResult
+                  key={defMiss.n}
+                  tone="wrong"
+                  text="Belum tepat. Coba lagi."
+                  reason={DEFINITIONS_01[open].mistake}
+                />
+              ) : defPause === open ? (
+                <Feedback tone="right" live={false}>{`Tepat! Ini definisi ${DEFINITIONS_01[open].term}.`}</Feedback>
+              ) : null}
+            </div>
           </>
         )}
       </LangkahFrame>
@@ -445,8 +458,14 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
 
   const takeaway = builtLangkah(0, 1)!.takeaway;
   return (
-    <LangkahFrame {...frame} screen={5} pandu="Ringkasannya sudah siap disimpan.">
-      <FinishCard kelas={0} langkah={1} takeaway={takeaway} nextHref={nextHref} nextLabel={nextLabel} />
+    <LangkahFrame
+      {...frame}
+      screen={5}
+      pandu="Ringkasannya sudah siap disimpan."
+      action={finishing.action}
+      back={finishing.saved ? undefined : goTo(4)}
+    >
+      <FinishSummary takeaway={takeaway} saved={finishing.saved} failed={finishing.failed} />
     </LangkahFrame>
   );
 }

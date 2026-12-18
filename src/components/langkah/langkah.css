@@ -418,6 +418,8 @@
   .lk-dock-actions .lk-action {
     flex: 1;
     min-width: 0;
+    /* Room for the longest label ("Selesai Langkah 0.1") on one line at 390px. */
+    padding-inline: 12px;
   }
 
   .lk-intro-body {
@@ -580,17 +582,18 @@
   transition: transform 100ms ease-out, box-shadow 100ms ease-out, border-color 150ms ease-out;
 }
 
-.lk-choice:active:not(:disabled) {
+.lk-choice:active:not(:disabled):not([aria-disabled="true"]) {
   transform: translateY(3px);
   box-shadow: 0 1px 0 var(--ink);
 }
 
-.lk-choice:disabled {
+.lk-choice:disabled,
+.lk-choice[aria-disabled="true"] {
   cursor: default;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .lk-choice:hover:not(:disabled) {
+  .lk-choice:hover:not(:disabled):not([aria-disabled="true"]) {
     border-color: var(--brand-blue);
   }
 }
