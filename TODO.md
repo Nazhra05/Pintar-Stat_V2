@@ -15,7 +15,6 @@ The only live work list. Decisions are in `DECISIONS.md`, session state in `HAND
 Owner work order of 2026-12-18 (D-36): build every Langkah of Kelas 0 and Kelas 1 on the 0.1 pattern, audit first, one ticket at a time, then one review pass over all of them. The owner checks the result the next day; do not stop to ask.
 | # | Task | Owner | Why this order |
 |---|---|---|---|
-| 9 | L-27 | Claude | 1.1, then each next Langkah in course order |
 | 10 | L-28 | Claude | 1.2 |
 | 11 | L-29 | Claude | 1.3 |
 | 12 | L-30 | Claude | 1.4; any Langkah C-05 adds gets the next L ID and joins here in course order |
@@ -46,6 +45,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 | C-03 | Write per-Langkah storyboards for Part B (Kelas 4 to 8, 16 Langkah) with the "Dataku" thread and sector packs | Claude | Planned | - | Same as C-02, plus one sector pack per agreed sector |
 
 ## Inbox (not triaged; do not execute)
+- **1.1 notes for the owner and R-01 (L-27, 2026-12-18).** What: Kasus and Coba scroll on a phone (sheet plus chart); after "Periksa" the learner's own picks show right or wrong (unpicked cells stay plain); Lihat restarts the chart at 3 bars to animate to 7; every missed Coba beat returns once. New copy: beat B and C right reasons, a Namai wrong reason, "Belum tepat. Soal ini muncul sekali lagi nanti.", the transfer instruction on one line, column heads "Jumlah SD negeri" and "Jumlah posyandu aktif".
 - **"Segera hadir" does not tell open from locked (L-26, 2026-12-18).** What: Belajar and Beranda show "Segera hadir" for every unbuilt Langkah, open or not, so a learner who finished Kelas 0 sees 1.1 as current but cannot open it until L-27 lands. Impact: only during the build batch.
 - **0.4 notes for the owner and R-01 (L-25, 2026-12-18).** What: Kasus and Coba are taller than the viewport (about 55px on desktop, 200px on a phone) because of the long question and seven bars; the component scrolls a new result into view above the dock; a shorter Kasus question would avoid it (owner copy). New copy beyond the card: wrong Coba "Belum tepat. Kasus ini muncul sekali lagi nanti." (or "Belum tepat." when it cannot return), transfer instruction "... apakah kecamatan penerima beasiswa tetap yang semula?", a Namai wrong reason, Namai summary "Dua istilah ini yang baru kamu kenali.". `db.integration.test.ts` has no assertion for the new `step-4` seed state. Each Langkah re-declares its own pill style (`lk01-pill`, `lk04-pill`).
 - **0.3 changes for the owner (L-24, 2026-12-18).** What: Coba retries are free and never reveal (old lock, re-queue, hint and reveal gone); Namai is now a recall (pick Sensus, Survei or Kompromin for "Ambil dari catatan") with two new wrong reasons; the Kasus selected border is a weak cue (2px blue beside an ink border); on 390px the finished Namai screen stacks three tall term cards and scrolls far. R-01 re-checks.
@@ -69,6 +69,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-18 · L-27 · Langkah 1.1 "Satu sel, satu nilai" built; `ResultSlot` is now a shared block; gate journey asserts links instead of "Segera hadir". · see git log
 - 2026-12-18 · L-26 · Kelas 1 "Tabel yang Rapi" seeded behind the Kelas 0 gate (red first, mutation checked); seed state `kelas-1`; `course-done` now means all 8 Langkah. · see git log
 - 2026-12-18 · L-25 · Langkah 0.4 built (Predict: does a typo move the decision?), in the catalog, "Segera hadir" gone; new seed state `step-4`; journey red before, green at both viewports. · see git log
 - 2026-12-18 · L-24 · Langkah 0.3 rebuilt on the 0.1 pattern; `FinishCard`, the dock `feedback` prop, `retry-feedback.ts` and `thinking.webp` deleted; 0.1 to 0.3 journeys pass. · see git log
