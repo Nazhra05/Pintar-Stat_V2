@@ -1,15 +1,15 @@
-# Kelas 0 pilot: Langkah 0.1 to 0.3, Beranda, Belajar, Pustaka
+# Kelas 0: Beranda, the Langkah screens, saving, Pustaka
 
-An agent opens Beranda, follows "Lanjutkan" into Langkah 0.1, works through five screens per Langkah (Kasus, Coba, Lihat, Namai, Simpan) with free retries, saves each Langkah with "Selesai Langkah K.N", and finds the takeaway card in Pustaka. Langkah 0.4 shows as "Segera hadir" (D-33).
+An agent opens Beranda, follows "Lanjutkan" into the current Langkah, works through its screens (Kasus, Coba, Lihat, Namai, Simpan) with free retries, saves the Langkah from the dock, and finds the takeaway card in Pustaka. Each Langkah has its own journey in `journeys/langkah-K-N.mjs`; a Langkah without one is not verified yet.
 
 ## Sub-features
 
 - K0-1 Beranda: greeting, curved Langkah path, current Langkah with "Lanjutkan", OPD card ("Peringkat X dari Y", days left).
-- K0-2 Langkah 0.1: type two slips into rows 6 and 7 (cells named `Baris N, Kolom`), wrong cells get `aria-invalid`; split row 4 via "Menu baris 4" then menu item "Sisipkan baris di bawah"; question "Berapa yang datang untuk Imunisasi?" answered with button "2".
-- K0-3 Langkah 0.2: recap inputs `Jumlah kunjungan <kecamatan>` (typed or `=COUNTIF(C2:C9;"Sangir")`, Enter checks), `Total kunjungan` (8 or `=SUM(B2:B5)`), then the 412-row month view.
-- K0-4 Langkah 0.3: tray buttons `Lihat cara: <caption>` (screen 1) and `Taruh kartu di: <caption>` (screen 2); cards in order C, A, B, C.
-- K0-5 Saving: "Selesai Langkah K.N" writes one `step_completions` row; "Tersimpan di Pustaka." then a link "Lanjut ke Langkah K.N+1" or "Kembali ke Beranda".
-- K0-6 Pustaka: one card per completed Langkah (heading = takeaway title, link "Buka lagi Langkah K.N").
+- K0-2 Langkah 0.1 (reference pattern): intro dialog "Pengantar layar" once per screen; Coba sorts seven cards into the trays `Taruh kartu di: Belum diolah` and `Taruh kartu di: Sudah diolah` (first card by a real mouse drag); Namai names two definitions; results appear in `.lk-result-slot`. Journey: `journeys/langkah-0-1.mjs`.
+- K0-3 Langkah 0.2: no journey yet; L-23 adds `journeys/langkah-0-2.mjs` when it moves 0.2 onto the 0.1 pattern.
+- K0-4 Langkah 0.3: no journey yet; L-24 adds `journeys/langkah-0-3.mjs`.
+- K0-5 Saving: the finish button sits in the dock (`.lk-dock`) and writes one `step_completions` row; "Tersimpan di Pustaka." then a dock link to the next Langkah. Covered per Langkah by its journey.
+- K0-6 Pustaka: one card per completed Langkah (heading = takeaway title, link to open the Langkah again). Covered at the end of each Langkah journey.
 
 ## How to get to it (user POV)
 
@@ -17,10 +17,10 @@ An agent opens Beranda, follows "Lanjutkan" into Langkah 0.1, works through five
 
 ## Driving it with control.mjs
 
-`up` (state `new`), then `drive .claude/skills/verify-pintar-stat/journeys/kelas-0.mjs` on desktop and with `--viewport mobile`. The journey asserts Rahmi's completion count 0, 1, 2, 3 with read-only queries and ends on Pustaka and Beranda. Use `up --state step-3` to start at Langkah 0.3.
+`up` (state `new`), then `drive .claude/skills/verify-pintar-stat/journeys/langkah-0-1.mjs` on desktop and with `--viewport mobile`. A journey for a later Langkah starts from the seed state that opens it (`step-3` opens 0.3) or saves the earlier Langkah first; it asserts the `step_completions` count before and after saving with read-only queries.
 
 ## Gotchas
 
 - Opening a 404 route logs a console error, which fails a drive; prove the order gate with the DB integration test instead.
-- On mobile the register in 0.1 scrolls sideways inside its own box; the row menu button is pinned to the right edge.
-- Langkah 0.2 screen 4 plays a short animation before the 412 state; wait for the text "412".
+- The intro dialog opens in an effect after the screen renders; wait about 400 ms before deciding it is closed (see `closeIntro` in `langkah-0-1.mjs`).
+- On mobile a wide table scrolls sideways inside its own box.
