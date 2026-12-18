@@ -15,7 +15,6 @@ The only live work list. Decisions are in `DECISIONS.md`, session state in `HAND
 Owner work order of 2026-12-18 (D-36): build every Langkah of Kelas 0 and Kelas 1 on the 0.1 pattern, audit first, one ticket at a time, then one review pass over all of them. The owner checks the result the next day; do not stop to ask.
 | # | Task | Owner | Why this order |
 |---|---|---|---|
-| 11 | L-29 | Claude | 1.3 |
 | 12 | L-30 | Claude | 1.4; any Langkah C-05 adds gets the next L ID and joins here in course order |
 | 13 | R-01 | Claude | One review and verify pass after everything is built (owner: build first, review after) |
 
@@ -44,6 +43,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 | C-03 | Write per-Langkah storyboards for Part B (Kelas 4 to 8, 16 Langkah) with the "Dataku" thread and sector packs | Claude | Planned | - | Same as C-02, plus one sector pack per agreed sector |
 
 ## Inbox (not triaged; do not execute)
+- **1.3 notes for the owner and R-01 (L-29, 2026-12-18).** What: Coba shows only the sheet, not the chart (keeps the code pills in reach; Kasus and Lihat show both); Kasus choices are not shuffled (a shuffle on the first screen caused a hydration mismatch; any answer is accepted there); a missed health item returns at the end of the health table; the Lihat bar merge has no reduced-motion handling beyond the CSS width transition. New copy: three health-table lines, a Namai wrong line, chart caption "Penerima menurut kecamatan". Router changed the Data induk example to "peta dasar Rupa Bumi Indonesia" (`modul-01:425`).
 - **1.2 notes and duplication for R-01 (L-28, 2026-12-18).** What: on a phone the Coba instruction is two sentences and the choices sit about 1000px down (table, chart, operator note first); the total stays 457.052,6 until Lihat animates it to 509.600. Sheet, bar chart and term-card layout CSS is duplicated in `langkah-1-1.css` and `langkah-1-2.css` (candidate shared block). New copy: Coba right reasons ("52,6 km sama dengan 52.600 m."), Lihat beat 2 right text, the Namai mistake line for Ukuran.
 - **1.1 notes for the owner and R-01 (L-27, 2026-12-18).** What: Kasus and Coba scroll on a phone (sheet plus chart); after "Periksa" the learner's own picks show right or wrong (unpicked cells stay plain); Lihat restarts the chart at 3 bars to animate to 7; every missed Coba beat returns once. New copy: beat B and C right reasons, a Namai wrong reason, "Belum tepat. Soal ini muncul sekali lagi nanti.", the transfer instruction on one line, column heads "Jumlah SD negeri" and "Jumlah posyandu aktif".
 - **"Segera hadir" does not tell open from locked (L-26, 2026-12-18).** What: Belajar and Beranda show "Segera hadir" for every unbuilt Langkah, open or not, so a learner who finished Kelas 0 sees 1.1 as current but cannot open it until L-27 lands. Impact: only during the build batch.
@@ -69,6 +69,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-18 · L-29 · Langkah 1.3 "Satu nama untuk satu wilayah" built; Namai definition no longer contains its answer. · see git log
 - 2026-12-18 · L-28 · Langkah 1.2 "Satuan yang sama" built; `shuffled` moved to `practice-queue.ts`. · see git log
 - 2026-12-18 · L-27 · Langkah 1.1 "Satu sel, satu nilai" built; `ResultSlot` is now a shared block; gate journey asserts links instead of "Segera hadir". · see git log
 - 2026-12-18 · L-26 · Kelas 1 "Tabel yang Rapi" seeded behind the Kelas 0 gate (red first, mutation checked); seed state `kelas-1`; `course-done` now means all 8 Langkah. · see git log
