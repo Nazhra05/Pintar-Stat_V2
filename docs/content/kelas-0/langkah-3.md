@@ -62,12 +62,12 @@ The three methods are icon buttons (illustration, caption, ink border, hard shad
 
 ### 1. Kasus
 - Pandu: "Angka bisa didapat dengan tiga cara. Ketuk tiap cara untuk melihat bedanya (N dari 3)." After all three: "Sudah lihat ketiganya. Sekarang pilih cara untuk tiap kebutuhan."
-- Tapping a method shows its result line under the buttons (exploration, no right answer). "Lanjut" appears only after all three were tapped. No need is shown yet.
+- Tapping a method shows its result line as plain text under the buttons (exploration, no right answer). Buttons are a centered row of three, max width 560px. "Lanjut" appears only after all three were tapped. No need is shown yet.
 
 ### 2. Coba: pilih cara untuk tiap kebutuhan
-- Counter "Sisa N kebutuhan", then the need in a large card, then the method buttons.
+- The need in a card (max width 560px), then the method buttons (row of three, max 560px).
 - Order of needs 1 to 3 is shuffled once per visit with no answer pattern; the transfer need (4) stays last.
-- Any pick locks the buttons and shows the method's result line. A wrong pick also shows the reason (Feedback list below). "Lanjut" then moves on, and a missed need goes to the end of the queue. The learner cannot switch method for the same need right after a miss.
+- Any pick locks the buttons. A right pick shows the method's result line in the dock (tone right); a wrong pick shows the reason in the dock (Feedback list below; hint tone on the second miss). "Lanjut" then moves on, and a missed need goes to the end of the queue. The learner cannot switch method for the same need right after a miss.
 - Per need: the second miss adds a hint, the third highlights the right method.
 - Feedback on a wrong choice:
   - Need 1 with B: "Hanya sebagian yang ditanya, padahal tidak boleh ada yang terlewat."
@@ -78,11 +78,11 @@ The three methods are icon buttons (illustration, caption, ink border, hard shad
   - Need 4 with A or B: "Tidak perlu mendatangi siapa pun. Laporan penyuluh sudah memuat luas tanam."
 
 ### 3. Lihat
-- The question comes first: "Rekap kunjungan di Langkah 0.2 tadi didapat dengan cara apa?" with the method buttons (answer C, free retry). Wrong choice feedback: "Kamu tidak mendatangi atau menanyai siapa pun. Kamu menghitung dari buku register."
-- After the right answer a table appears: "Siapa memakai cara apa?" with columns Cara and Dipakai oleh (Sensus: BPS, Survei: BPS dan OPD, Kompromin: BPS dan OPD) and the caption "Sensus dikerjakan BPS. OPD memakai survei atau Kompromin." No percentage (source: `ringkasan-pembelajaran-pss.md:279-280`).
+- The question comes first: "Rekap kunjungan di Langkah 0.2 tadi didapat dengan cara apa?" with the method buttons (answer C, free retry). Feedback goes to the dock; right shows the method's result line. Wrong choice feedback: "Kamu tidak mendatangi atau menanyai siapa pun. Kamu menghitung dari buku register."
+- After the right answer a table (max width 560px) appears: "Siapa memakai cara apa?" with columns Cara and Dipakai oleh (Sensus: BPS, Survei: BPS dan OPD, Kompromin: BPS dan OPD) and the caption "Sensus dikerjakan BPS. OPD memakai survei atau Kompromin." No percentage (source: `ringkasan-pembelajaran-pss.md:279-280`).
 
 ### 4. Namai
-- Three term cards with the illustration, the term in the display font (Sensus, Survei, Kompromin) and its definition:
+- Wide stage: three term cards in a row on desktop (stacked on phone) with the illustration, the term in the display font (Sensus, Survei, Kompromin) and its definition:
   - Sensus: "Semua unit didatangi dan dicatat. Sensus dilakukan oleh BPS."
   - Survei: "Sebagian unit (sampel) ditanya untuk memperkirakan keadaan semua."
   - Kompromin: "Kompilasi Produk Administrasi: angka disusun dari catatan administrasi yang sudah ada, seperti buku register."

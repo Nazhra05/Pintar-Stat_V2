@@ -3,14 +3,16 @@
 .lk02-stage {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 20px;
+  width: 100%;
+  gap: 24px;
+  justify-content: center;
   align-items: start;
 }
 
 .lk02-block {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -334,16 +336,14 @@
   transform: none;
 }
 
-.lk02-predict {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.lk02-choices {
+.lk02-choices,
+.lk02-guesses {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
 }
 
 .lk02-choice {
@@ -369,7 +369,9 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  width: 100%;
   max-width: 420px;
+  margin-inline: auto;
 }
 
 .lk02-bansos {
@@ -395,10 +397,10 @@
   text-wrap: pretty;
 }
 
+/* The named terms carry weight through type, not a colored fill (DESIGN.md section 5). */
 .lk02-namai strong {
-  padding: 0 4px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--accent-yellow) 55%, white);
+  font-weight: 700;
+  color: var(--ink);
 }
 
 @keyframes lk02-in {
@@ -411,7 +413,7 @@
 @media (max-width: 720px) {
   .lk02-stage {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: 16px;
   }
 }
 
@@ -428,14 +430,8 @@
   }
 }
 
-/* Kasus guess: four kecamatan, two per row on phone. */
-.lk02-guesses {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
+/* Kasus guess: the selected choice uses the one accent (DESIGN.md section 5). */
 .lk02-guesses .lk02-choice[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--brand-blue) 14%, var(--white));
   outline: 3px solid var(--brand-blue);
   outline-offset: 1px;
 }

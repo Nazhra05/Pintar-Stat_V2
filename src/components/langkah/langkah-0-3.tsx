@@ -6,7 +6,7 @@ import { builtLangkah } from "@/domain/learning/langkah-catalog";
 import { practiceOrder, requeueFirst } from "@/domain/learning/practice-queue";
 import { retryStage } from "@/domain/learning/retry-feedback";
 import { FinishCard } from "./finish-card";
-import { Feedback, LangkahFrame, type LangkahPlayerProps } from "./langkah-frame";
+import { LangkahFrame, type LangkahPlayerProps } from "./langkah-frame";
 import "./langkah-0-3.css";
 
 const NAMES: Record<Method, { term: string; definition: string }> = {
@@ -105,6 +105,11 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
   const recapHelp = retryStage(recapMisses) === "answer" && !recapDone ? RECAP_METHOD.answer : null;
   const resultOf = (m: Method | null) => (m ? METHODS.find((x) => x.id === m)!.result : null);
 
+  // Right answers show the method's result sentence in the dock; wrong ones show the message.
+  const dockFeedback = pick?.right
+    ? { tone: "right" as const, text: resultOf(pick.method) ?? "" }
+    : message;
+
   function toScreen(n: number) {
     setScreen(n);
     setPick(null);
@@ -173,16 +178,18 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         }
         action={seen.length === METHODS.length ? { label: "Lanjut", onClick: () => toScreen(2) } : undefined}
       >
-        <MethodButtons
-          onChoose={(m) => {
-            setExplored(m);
-            setSeen((s) => (s.includes(m) ? s : [...s, m]));
-          }}
-          selected={explored}
-          help={null}
-          disabled={false}
-        />
-        {explored ? <p className="lk03-result">{resultOf(explored)}</p> : null}
+        <div className="lk03-group">
+          <MethodButtons
+            onChoose={(m) => {
+              setExplored(m);
+              setSeen((s) => (s.includes(m) ? s : [...s, m]));
+            }}
+            selected={explored}
+            help={null}
+            disabled={false}
+          />
+          {explored ? <p className="lk03-result">{resultOf(explored)}</p> : null}
+        </div>
       </LangkahFrame>
     );
   }
@@ -193,6 +200,7 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       <LangkahFrame
         {...base}
         screen={2}
+        feedback={dockFeedback}
         pandu="Baca kebutuhannya, lalu pilih cara mendapatkan angkanya."
         back={() => toScreen(1)}
         action={
@@ -205,16 +213,15 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       >
         {need ? (
           <>
-            <p className="lk03-count">Sisa {queue.length} kebutuhan</p>
-            <p className="lk03-need">{need.text}</p>
+            <div className="lk03-group">
+              <p className="lk03-need">{need.text}</p>
+            </div>
             <MethodButtons
               onChoose={chooseForNeed}
               selected={pick?.method ?? null}
               help={needHelp}
               disabled={answered}
             />
-            {pick ? <p className="lk03-result">{resultOf(pick.method)}</p> : null}
-            {message ? <Feedback tone={message.tone}>{message.text}</Feedback> : null}
           </>
         ) : (
           <p className="lk03-result">Semua kebutuhan sudah terjawab.</p>
@@ -228,19 +235,20 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       <LangkahFrame
         {...base}
         screen={3}
+        feedback={dockFeedback}
         pandu="Jawab satu pertanyaan, lalu lihat siapa memakai cara apa."
         back={() => toScreen(2)}
         action={recapDone ? { label: "Lanjut", onClick: () => toScreen(4) } : undefined}
       >
-        <p className="lk03-need">Rekap kunjungan di Langkah 0.2 tadi didapat dengan cara apa?</p>
+        <div className="lk03-group">
+          <p className="lk03-need">Rekap kunjungan di Langkah 0.2 tadi didapat dengan cara apa?</p>
+        </div>
         <MethodButtons
           onChoose={chooseForRecap}
           selected={recapDone ? RECAP_METHOD.answer : null}
           help={recapHelp}
           disabled={recapDone}
         />
-        {pick ? <p className="lk03-result">{resultOf(pick.method)}</p> : null}
-        {message ? <Feedback tone={message.tone}>{message.text}</Feedback> : null}
         {recapDone ? (
           <figure className="lk03-share">
             <figcaption className="lk03-share-title">Siapa memakai cara apa?</figcaption>
@@ -272,6 +280,7 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       <LangkahFrame
         {...base}
         screen={4}
+        wide
         pandu="Rekap yang kamu buat tadi adalah Kompromin. Pekerjaan harianmu termasuk kegiatan statistik."
         back={() => toScreen(3)}
         action={{ label: "Lanjut", onClick: () => toScreen(5) }}
@@ -281,10 +290,8 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
             <li key={m.id} className="lk03-name">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="lk03-name-icon" src={ICONS[m.id]} alt="" />
-              <div>
-                <p className="lk03-term">{NAMES[m.id].term}</p>
-                <p className="lk03-definition">{NAMES[m.id].definition}</p>
-              </div>
+              <p className="lk03-term">{NAMES[m.id].term}</p>
+              <p className="lk03-definition">{NAMES[m.id].definition}</p>
             </li>
           ))}
         </ul>

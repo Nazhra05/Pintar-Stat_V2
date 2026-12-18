@@ -13,24 +13,28 @@ export type SortCard = {
   short: string;
   tray: SortTray;
   preview: string[];
+  /** Shown on request after a wrong tray ("Kenapa?"): explains the mistake in thinking. */
+  mistake: string;
+  /** Shown on request after a right tray ("Kenapa?"). */
+  why: string;
   /** Card 4 shows a small bar chart instead of text lines. */
   chart?: { label: string; value: number }[];
 };
 
 export const SORT_CARDS: SortCard[] = [
   {
-    text: "Buku register kunjungan Puskesmas Sangir hari ini", short: "Buku register",
+    text: "Buku register kunjungan Puskesmas Sangir hari ini", short: "Buku register", mistake: "Buku ini memang berisi angka jam dan nama, tapi tiap baris masih satu pasien. Belum ada yang dihitung.", why: "Buku ini mencatat pasien satu per satu. Belum ada yang dihitung.",
     tray: "mentah",
     preview: ["08.10 | Ny. S | Periksa hamil", "08.25 | An. F | Imunisasi", "08.40 | Tn. H | Berobat umum", "..."],
   },
-  { text: "Jumlah kunjungan Puskesmas Sangir bulan Desember", short: "Jumlah kunjungan", tray: "olah", preview: ["412 kunjungan"] },
+  { text: "Jumlah kunjungan Puskesmas Sangir bulan Desember", short: "Jumlah kunjungan", mistake: "412 memang berasal dari catatan, tapi angka ini sudah hasil menghitung semua kunjungan. Catatannya sudah diolah.", why: "412 adalah jumlah semua kunjungan sebulan. Sudah dihitung, jadi sudah diolah.", tray: "olah", preview: ["412 kunjungan"] },
   {
-    text: "Formulir pendaftaran pasien Ny. S", short: "Formulir pasien",
+    text: "Formulir pendaftaran pasien Ny. S", short: "Formulir pasien", mistake: "Formulir ini memang punya angka (umur 27), tapi isinya data satu pasien apa adanya. Belum ada yang dihitung.", why: "Formulir mencatat satu pasien apa adanya. Belum ada yang dihitung.",
     tray: "mentah",
     preview: ["Nama: Ny. S", "Umur: 27", "Kecamatan: Sangir", "Layanan: Periksa hamil"],
   },
   {
-    text: "Grafik kunjungan Puskesmas Sangir per kecamatan bulan ini", short: "Grafik kunjungan",
+    text: "Grafik kunjungan Puskesmas Sangir per kecamatan bulan ini", short: "Grafik kunjungan", mistake: "Grafik ini memang tidak menampilkan angka, tapi tiap batangnya adalah jumlah kunjungan yang sudah dihitung.", why: "Tiap batang adalah jumlah kunjungan satu kecamatan. Sudah dihitung, jadi sudah diolah.",
     tray: "olah",
     preview: [],
     chart: [
@@ -41,13 +45,13 @@ export const SORT_CARDS: SortCard[] = [
     ],
   },
   {
-    text: "Berat badan balita di posyandu", short: "Berat balita",
+    text: "Berat badan balita di posyandu", short: "Berat balita", mistake: "Ini memang deretan angka, tapi tiap angka masih milik satu balita. Belum ada yang dihitung dari semuanya.", why: "Ini berat tiap balita, satu per satu. Belum diringkas.",
     tray: "mentah",
     preview: ["A. | 12,1 kg", "B. | 9,8 kg", "C. | 11,4 kg", "D. | 10,6 kg", "E. | 13,0 kg", "F. | 9,2 kg"],
   },
-  { text: "Rata-rata umur ibu hamil yang periksa bulan ini", short: "Rata-rata umur", tray: "olah", preview: ["27 tahun"] },
+  { text: "Rata-rata umur ibu hamil yang periksa bulan ini", short: "Rata-rata umur", mistake: "27 tahun memang terlihat seperti umur satu orang, tapi ini rata-rata dari banyak ibu hamil. Sudah dihitung.", why: "27 tahun adalah rata-rata umur banyak ibu hamil. Sudah dihitung, jadi sudah diolah.", tray: "olah", preview: ["27 tahun"] },
   {
-    text: "Daftar nilai ujian 30 siswa kelas 6", short: "Nilai siswa",
+    text: "Daftar nilai ujian 30 siswa kelas 6", short: "Nilai siswa", mistake: "Ini memang daftar nilai, tapi tiap nilai masih milik satu siswa. Belum ada yang dihitung dari semuanya.", why: "Ini nilai tiap siswa, satu per satu. Belum diringkas.",
     tray: "mentah",
     preview: ["R. | 78", "S. | 85", "T. | 64", "U. | 90", "V. | 72", "W. | 81"],
   },
@@ -56,27 +60,42 @@ export const SORT_CARDS: SortCard[] = [
 /** Caption shown above the transfer card (the last one). */
 export const SORT_TRANSFER_CAPTION = "Satu lagi, dari sekolah:";
 
-export function sortFeedback(cardIndex: number, tray: SortTray): string | null {
-  if (SORT_CARDS[cardIndex].tray === tray) return null;
-  return tray === "olah"
-    ? "Ini masih catatan satu per satu. Belum ada yang dihitung atau diringkas."
-    : "Ini sudah satu angka ringkas. Catatan aslinya sudah dihitung.";
-}
-
 /**
  * Screen 1 (Kasus) prediction: any answer moves on, then the reveal explains it.
  * Card 1 is the worked example that lands in "Belum diolah".
  */
 export const KASUS_01 = {
-  question: "Buku register ini bisa langsung menjawab 'Berapa kunjungan hari ini?'",
-  choices: ["Bisa langsung", "Belum, harus dihitung dulu"],
+  question: "Dari buku ini, bisakah kamu langsung tahu jumlah pasien hari ini?",
+  choices: ["Bisa, tinggal lihat", "Belum, harus dihitung dulu"],
   answer: "Belum, harus dihitung dulu",
-  right: "Betul. Isinya masih catatan satu per satu. Jadi buku ini masuk Belum diolah.",
-  wrong: "Belum bisa: isinya masih catatan satu per satu, harus dihitung dulu. Jadi buku ini masuk Belum diolah.",
+  right: "Betul, harus dihitung dulu. Buku ini masih catatan per pasien, jadi masuk Belum diolah.",
+  wrong: "Belum bisa. Buku ini masih catatan per pasien, harus dihitung dulu. Jadi masuk Belum diolah.",
 } as const;
 
 /** Screen 3 check: "Mana yang menjawab 'Berapa kunjungan bulan ini?' paling cepat?" */
-export const FASTEST_ANSWER = { choices: ["Buku register", "Angka 412"], answer: "Angka 412" } as const;
+export const FASTEST_ANSWER = {
+  choices: ["Buku register", "Angka 412"],
+  answer: "Angka 412",
+  mistake: "Buku register memang bisa menjawab, tapi kamu harus menghitung 412 baris dulu. Angka 412 sudah jadi jawabannya.",
+  why: "Satu angka ringkas langsung menjawab, tanpa menghitung lagi.",
+} as const;
+
+/**
+ * Screen 4 (Namai): the learner names each definition (retrieval practice), shown one at
+ * a time. Definition wording follows the source and must not be paraphrased (rejection test 6).
+ */
+export const DEFINITIONS_01: { term: "Data" | "Statistik"; text: string; mistake: string }[] = [
+  {
+    term: "Data",
+    text: "Kumpulan fakta atau catatan yang masih mentah, belum diolah.",
+    mistake: "Statistik adalah hasil olahan. Definisi ini menyebut 'masih mentah, belum diolah'.",
+  },
+  {
+    term: "Statistik",
+    text: "Data yang sudah diolah menjadi ringkasan, misalnya jumlah, persentase, atau rata-rata.",
+    mistake: "Data masih mentah. Definisi ini menyebut 'sudah diolah menjadi ringkasan'.",
+  },
+];
 
 /* ---------- Langkah 0.2: Mengolah data jadi statistik ---------- */
 

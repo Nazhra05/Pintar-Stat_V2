@@ -1,12 +1,14 @@
 "use client";
 
-import { motion, useReducedMotion, type PanInfo } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useRef, useState } from "react";
-import { FASTEST_ANSWER, KASUS_01, SORT_CARDS, SORT_TRANSFER_CAPTION, sortFeedback, type SortCard, type SortTray } from "@/domain/learning/kelas-0";
+import { DEFINITIONS_01, FASTEST_ANSWER, KASUS_01, SORT_CARDS, SORT_TRANSFER_CAPTION, type SortCard, type SortTray } from "@/domain/learning/kelas-0";
 import { builtLangkah } from "@/domain/learning/langkah-catalog";
-import { practiceOrder, requeueFirst } from "@/domain/learning/practice-queue";
-import { retryStage } from "@/domain/learning/retry-feedback";
+import { practiceOrder } from "@/domain/learning/practice-queue";
+import { sortStep, startSort, type SortResult } from "@/domain/learning/sort-step";
 import { FinishCard } from "./finish-card";
+import { AnswerResult } from "./answer-result";
+import { markGrabPoint, useDropTargets } from "./use-drop-targets";
 import { Feedback, LangkahFrame, type LangkahPlayerProps } from "./langkah-frame";
 import "./langkah-0-1.css";
 
@@ -18,23 +20,15 @@ const TRAYS: Record<SortTray, { caption: string; image: string; lead: string; re
     caption: "Belum diolah",
     image: "/illustrations/kelas-0/belum-diolah.svg",
     lead: "Data",
-    rest: "Kumpulan fakta atau catatan yang masih mentah, belum diolah.",
+    rest: DEFINITIONS_01[0].text,
   },
   olah: {
     caption: "Sudah diolah",
     image: "/illustrations/kelas-0/sudah-diolah.svg",
     lead: "Statistik",
-    rest: "Data yang sudah diolah menjadi ringkasan, misalnya jumlah, persentase, atau rata-rata.",
+    rest: DEFINITIONS_01[1].text,
   },
 };
-
-// Second wrong attempt on the same card: one short nudge toward what the right tray means.
-const HINTS: Record<SortTray, string> = {
-  mentah: "Petunjuk: ini catatan satu per satu, belum ada yang dihitung.",
-  olah: "Petunjuk: ini sudah satu angka hasil hitungan.",
-};
-
-type FeedbackState = { tray: SortTray; tone: "wrong" | "hint"; text: string };
 
 /** Ink-style bars only: no numbers, the shape of the sizes is the point. */
 function BarChart({ bars }: { bars: NonNullable<SortCard["chart"]> }) {
@@ -83,68 +77,74 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
   const reduceMotion = useReducedMotion();
   const [screen, setScreen] = useState(1);
   // Card 1 is the worked example. Cards 2 to 7 are shuffled once, the transfer card stays last.
-  const [queue, setQueue] = useState<number[]>(() =>
-    practiceOrder([1, 2, 3, 4, 5, 6], (i) => SORT_CARDS[i].tray, Math.random, [TRANSFER]),
+  const [sort, setSort] = useState(() =>
+    startSort<SortTray>(practiceOrder([1, 2, 3, 4, 5, 6], (i) => SORT_CARDS[i].tray, Math.random, [TRANSFER])),
   );
-  const [wrongs, setWrongs] = useState<Record<number, number>>({});
-  // Card 1 lands in "Belum diolah" once the Kasus prediction is answered.
-  const [placed, setPlaced] = useState<{ card: number; tray: SortTray }[]>([]);
+  // The last move: which card, what happened, and whether the learner opened "Kenapa?".
+  // The last move; `n` counts moves so each result starts with its reason closed.
+  const [last, setLast] = useState<{ card: number; result: SortResult; n: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  // After a right drop the card is gone (it is in its tray); its space is held so the trays do not jump.
+  const zoneRef = useRef<HTMLDivElement>(null);
+  const [heldHeight, setHeldHeight] = useState<number | undefined>(undefined);
   const [kasusPick, setKasusPick] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<FeedbackState | null>(null);
-  const [hover, setHover] = useState<SortTray | null>(null);
   const [checkWrongs, setCheckWrongs] = useState(0);
+  const [lastPick, setLastPick] = useState<string | null>(null);
+  // Namai: definitions are named one at a time, in a fresh order each visit.
+  const [defOrder] = useState(() => (Math.random() < 0.5 ? [0, 1] : [1, 0]));
+  const [defNamed, setDefNamed] = useState<number[]>([]);
+  const [defMiss, setDefMiss] = useState<{ def: number; n: number } | null>(null);
+  // A named definition stays on screen until "Berikutnya", so the learner has time to read it.
+  const [defPause, setDefPause] = useState<number | null>(null);
+  // Namai drop slot: a term pill dragged over the blank lights it up.
+  const blank = useDropTargets<"blank">();
+  const trayDrop = useDropTargets<SortTray>();
   const [checkDone, setCheckDone] = useState(false);
-  const slotEls = useRef<Record<SortTray, HTMLDivElement | null>>({ mentah: null, olah: null });
 
+  const queue = sort.queue;
+  // Card 1 lands in "Belum diolah" once the Kasus prediction is answered.
+  const placed = [...(kasusPick ? [{ card: 0, tray: "mentah" as SortTray }] : []), ...sort.placed];
   const current = queue[0] as number | undefined;
   const allPlaced = current === undefined;
   const card = allPlaced ? null : SORT_CARDS[current];
-  const helpTray = card && retryStage(wrongs[current!] ?? 0) === "answer" ? card.tray : null;
-  const checkHelp = !checkDone && retryStage(checkWrongs) === "answer";
 
   function place(tray: SortTray) {
-    if (current === undefined || !card) return;
-    const wrongText = sortFeedback(current, tray);
-    setHover(null);
-    if (wrongText === null) {
-      setPlaced((p) => [...p, { card: current, tray }]);
-      setQueue((q) => q.slice(1));
-      setFeedback(null);
-      return;
-    }
-    const attempts = (wrongs[current] ?? 0) + 1;
-    setWrongs((w) => ({ ...w, [current]: attempts }));
-    setQueue((q) => requeueFirst(q, [TRANSFER]));
-    setFeedback(
-      retryStage(attempts) === "hint"
-        ? { tray, tone: "hint", text: `"${card.text}": ${wrongText} ${HINTS[card.tray]}` }
-        : { tray, tone: "wrong", text: `"${card.text}": ${wrongText}` },
+    if (current === undefined) return;
+    setHeldHeight(zoneRef.current?.offsetHeight);
+    const step = sortStep(sort, (c) => SORT_CARDS[c].tray, tray, [TRANSFER]);
+    setSort(step.state);
+    setLast((l) => ({ card: current, result: step.result, n: (l?.n ?? 0) + 1 }));
+  }
+
+  // The result of the last move belongs to the card it was about, so it shows under that card,
+  // and the next card waits for "Kartu berikutnya" (DESIGN.md section 4).
+  const settled = last !== null && last.result !== "wrong" ? last : null;
+  const result =
+    last === null ? null : last.result === "wrong" ? (
+      <AnswerResult key={last.n} tone="wrong" text="Belum tepat. Coba lagi." reason={SORT_CARDS[last.card].mistake} />
+    ) : (
+      <AnswerResult
+        key={last.n}
+        tone="right"
+        text={
+          last.result === "again-later"
+            ? "Tepat! Kartu ini muncul lagi nanti, untuk memastikan."
+            : `Tepat! Masuk ${TRAYS[SORT_CARDS[last.card].tray].caption}.`
+        }
+        reason={SORT_CARDS[last.card].why}
+      />
     );
-  }
 
-  function trayAt(point: { x: number; y: number }): SortTray | null {
-    const x = point.x - window.scrollX;
-    const y = point.y - window.scrollY;
-    return (
-      TRAY_IDS.find((id) => {
-        const r = slotEls.current[id]?.getBoundingClientRect();
-        return r !== undefined && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-      }) ?? null
-    );
-  }
+  const cardEl = useRef<HTMLDivElement | null>(null);
 
-  function onDrag(_: unknown, info: PanInfo) {
-    const over = trayAt(info.point);
-    setHover((prev) => (prev === over ? prev : over));
-  }
-
-  function onDragEnd(_: unknown, info: PanInfo) {
-    const target = trayAt(info.point);
-    setHover(null);
+  function onDragEnd() {
+    setDragging(false);
+    const target = trayDrop.release(cardEl.current);
     if (target) place(target);
   }
 
   function answer(choice: string) {
+    setLastPick(choice);
     if (choice === FASTEST_ANSWER.answer) setCheckDone(true);
     else setCheckWrongs((n) => n + 1);
   }
@@ -154,7 +154,6 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
   // A prediction, not a test: any answer moves on, and the reveal explains it.
   function answerKasus(choice: string) {
     setKasusPick(choice);
-    setPlaced([{ card: 0, tray: "mentah" }]);
   }
   const sorting = screen === 2 && !allPlaced;
 
@@ -164,7 +163,6 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       {TRAY_IDS.map((id) => {
         const t = TRAYS[id];
         const mine = placed.filter((p) => p.tray === id);
-        const fb = feedback?.tray === id ? feedback : null;
         const head = (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -178,10 +176,9 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         return (
           <div key={id} className="lk01-trayslot">
             <div
-              className={["lk01-tray", hover === id ? "is-over" : "", helpTray === id ? "is-help" : ""].join(" ")}
-              ref={(el) => {
-                slotEls.current[id] = el;
-              }}
+              className="lk01-tray lk-target"
+              data-over={trayDrop.over === id || undefined}
+              ref={trayDrop.target(id)}
             >
               {screen === 2 ? (
                 <button
@@ -196,17 +193,17 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
               ) : (
                 <div className="lk01-tray-head">{head}</div>
               )}
-              {helpTray === id ? <span className="lk01-here">Taruh di sini</span> : null}
-              <ul className="lk01-chips" aria-label={`Kartu di ${t.caption}`}>
-                {/* Only the latest two chips; the count above holds the total, so the tray never scrolls. */}
-                {mine.slice(-2).map((p) => (
-                  <li key={p.card} className="lk01-chip">
-                    {SORT_CARDS[p.card].short}
-                  </li>
-                ))}
-              </ul>
+              {/* Only the latest two chips; the count above holds the total. No chips, no chips area. */}
+              {mine.length > 0 ? (
+                <ul className="lk01-chips" aria-label={`Kartu di ${t.caption}`}>
+                  {mine.slice(-2).map((p) => (
+                    <li key={p.card} className="lk01-chip">
+                      {SORT_CARDS[p.card].short}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
-            {fb ? <Feedback tone={fb.tone}>{fb.text}</Feedback> : null}
           </div>
         );
       })}
@@ -221,21 +218,23 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         {...frame}
         screen={1}
         pandu={kasusPick ? "Ada dua jenis catatan: yang belum diolah dan yang sudah diolah." : KASUS_01.question}
-        action={kasusPick ? { label: "Lanjut", onClick: goTo(2) } : undefined}
+        action={{ label: "Lanjut", onClick: goTo(2), disabled: !kasusPick }}
       >
-        {trays}
         {kasusPick ? (
-          <Feedback tone={kasusPick === KASUS_01.answer ? "right" : "hint"}>
-            {kasusPick === KASUS_01.answer ? KASUS_01.right : KASUS_01.wrong}
-          </Feedback>
+          <>
+            {trays}
+            <Feedback tone={kasusPick === KASUS_01.answer ? "right" : "hint"}>
+              {kasusPick === KASUS_01.answer ? KASUS_01.right : KASUS_01.wrong}
+            </Feedback>
+          </>
         ) : (
           <div className="lk01-cardzone">
-            <div className="lk01-card">
+            <div className="lk01-card lk-material">
               <CardBody card={SORT_CARDS[0]} />
             </div>
             <div className="lk01-choices">
               {KASUS_01.choices.map((choice) => (
-                <button key={choice} type="button" className="lk01-choice" onClick={() => answerKasus(choice)}>
+                <button key={choice} type="button" className="lk01-choice lk-choice" onClick={() => answerKasus(choice)}>
                   {choice}
                 </button>
               ))}
@@ -252,35 +251,54 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         {...frame}
         screen={2}
         pandu={
-          allPlaced
-            ? "Semua kartu sudah masuk kotaknya. Lanjut."
-            : "Belum diolah atau sudah diolah? Seret kartu ke kotaknya, atau ketuk kotaknya."
+          allPlaced && !settled
+            ? "Semua kartu sudah masuk kotaknya."
+            : current === TRANSFER && !settled
+              ? `${SORT_TRANSFER_CAPTION} Seret ke kotak yang pas.`
+              : "Seret kartu ke kotak yang pas."
         }
-        action={allPlaced ? { label: "Lanjut", onClick: goTo(3) } : undefined}
+        action={
+          settled && !allPlaced
+            ? { label: "Kartu berikutnya", onClick: () => setLast(null) }
+            : { label: "Lanjut", onClick: goTo(3), disabled: !allPlaced }
+        }
         back={goTo(1)}
       >
-        {trays}
-        {card ? (
-          <div className="lk01-cardzone">
-            <p className="lk01-count">
-              Sisa {queue.length} kartu
-              {current === TRANSFER ? `. ${SORT_TRANSFER_CAPTION}` : ""}
-            </p>
+        {/* The card comes first, its result right under it, then the trays: the main target, closest to the thumb. */}
+        {settled ? (
+          <div className="lk01-cardzone" style={{ minHeight: heldHeight }} aria-hidden="true" />
+        ) : card ? (
+          <div className="lk01-cardzone" ref={zoneRef}>
             <motion.div
-              key={`${current}-${queue.length}`}
-              className="lk01-card lk01-card--drag"
+              key={`${current}-${sort.placed.length}-${sort.sentBack.length}`}
+              ref={cardEl}
+              // While dragged, the card shrinks to its title so both trays stay in view.
+              className={dragging ? "lk01-card lk01-card--drag lk-object is-dragging" : "lk01-card lk01-card--drag lk-object"}
               drag
               dragSnapToOrigin
               dragMomentum={false}
               dragElastic={1}
-              whileDrag={reduceMotion ? undefined : { scale: 1.03 }}
-              onDrag={onDrag}
+              initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
+              onPointerDown={markGrabPoint}
+              onDragStart={() => setDragging(true)}
+              whileDrag={{
+                boxShadow: "0 10px 0 #0d2b45",
+                outline: "3px solid #0b6fb0",
+              }}
+              onDrag={() => trayDrop.track(cardEl.current)}
               onDragEnd={onDragEnd}
             >
+              <span className="lk01-grip" aria-hidden="true" />
               <CardBody card={card} />
             </motion.div>
           </div>
         ) : null}
+        {trays}
+        {/* The result closes the learning area: under the trays, never between the card and its target.
+            Its slot keeps a fixed minimum height, so the centered stage does not jump when it appears. */}
+        <div className="lk-result-slot">{result}</div>
       </LangkahFrame>
     );
   }
@@ -290,66 +308,137 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       <LangkahFrame
         {...frame}
         screen={3}
-        pandu="Kiri: catatan yang belum diolah. Kanan: ringkasannya."
-        action={checkDone ? { label: "Lanjut", onClick: goTo(4) } : undefined}
+        pandu="Mana yang paling cepat menjawab 'Berapa kunjungan bulan ini?'"
+        action={{ label: "Lanjut", onClick: goTo(4), disabled: !checkDone }}
         back={goTo(2)}
       >
-        <div className="lk01-compare">
-          <figure className="lk01-side">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="lk01-side-img" src="/illustrations/kelas-0/buku-register.svg" alt="" width={96} height={96} />
-            <figcaption className="lk01-side-text">412 baris catatan</figcaption>
-          </figure>
-          <div className="lk01-side lk01-summary">
-            <span className="lk01-summary-num">412</span>
-            <span className="lk01-side-text">kunjungan</span>
-          </div>
-        </div>
-        <p className="lk01-question">Mana yang menjawab &apos;Berapa kunjungan bulan ini?&apos; paling cepat?</p>
-        <div className="lk01-choices">
-          {FASTEST_ANSWER.choices.map((choice) => (
-            <button
-              key={choice}
-              type="button"
-              className={checkHelp && choice === FASTEST_ANSWER.answer ? "lk01-choice is-help" : "lk01-choice"}
-              disabled={checkDone}
-              onClick={() => answer(choice)}
-            >
-              {choice}
-            </button>
-          ))}
+        {/* The two things to compare are the choices themselves: one kind of object, all tappable. */}
+        <div className="lk01-pick">
+          {FASTEST_ANSWER.choices.map((choice) => {
+            const isRegister = choice === "Buku register";
+            const state = checkDone && choice === FASTEST_ANSWER.answer ? "right" : lastPick === choice && !checkDone ? "wrong" : undefined;
+            return (
+              <button
+                key={choice}
+                type="button"
+                className="lk01-option lk-choice"
+                data-state={state}
+                disabled={checkDone}
+                onClick={() => answer(choice)}
+              >
+                {isRegister ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="lk01-option-img" src="/illustrations/kelas-0/buku-register.svg" alt="" width={88} height={88} />
+                ) : (
+                  <span className="lk01-option-num">412</span>
+                )}
+                <span className="lk01-option-label">{isRegister ? "Buku register, 412 baris" : "Angka 412 kunjungan"}</span>
+              </button>
+            );
+          })}
         </div>
         {checkDone ? (
-          <Feedback tone="right">Betul. Satu angka ringkas menjawabnya langsung.</Feedback>
+          <AnswerResult key="right" tone="right" text="Tepat!" reason={FASTEST_ANSWER.why} />
         ) : checkWrongs > 0 ? (
-          <Feedback tone="wrong">Bisa, tapi kamu harus menghitung 412 baris dulu.</Feedback>
+          <AnswerResult key={checkWrongs} tone="wrong" text="Belum tepat. Coba lagi." reason={FASTEST_ANSWER.mistake} />
         ) : null}
       </LangkahFrame>
     );
   }
 
   if (screen === 4) {
+    const open = defPause ?? defOrder.find((d) => !defNamed.includes(d));
+    const allNamed = open === undefined;
+    const lastDef = defNamed.length === DEFINITIONS_01.length;
+    function nameDef(def: number, term: string) {
+      // A drag that ends on the blank can also fire a click; answer each definition once.
+      if (defNamed.includes(def)) return;
+      if (DEFINITIONS_01[def].term === term) {
+        setDefNamed((n) => (n.includes(def) ? n : [...n, def]));
+        setDefPause(def);
+        setDefMiss(null);
+      } else {
+        setDefMiss((m) => ({ def, n: (m?.n ?? 0) + 1 }));
+      }
+    }
     return (
       <LangkahFrame
         {...frame}
         screen={4}
-        pandu="Langkah berikutnya, kamu sendiri yang mengolah data menjadi statistik."
-        action={{ label: "Lanjut", onClick: goTo(5) }}
+        wide={allNamed}
+        pandu={allNamed ? "Dua istilah ini yang kamu pakai dari tadi." : "Seret istilah yang pas ke titik-titik."}
+        action={
+          defPause !== null
+            ? { label: lastDef ? "Lihat ringkasan" : "Berikutnya", onClick: () => setDefPause(null) }
+            : { label: "Lanjut", onClick: goTo(5), disabled: !allNamed }
+        }
         back={goTo(3)}
       >
-        <div className="lk01-terms">
-          {TRAY_IDS.map((id) => {
-            const t = TRAYS[id];
-            return (
-              <article key={id} className="lk01-term">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="lk01-term-img" src={t.image} alt="" width={96} height={96} />
-                <h2 className="lk01-term-name">{t.lead}</h2>
-                <p className="lk01-term-def">{t.rest}</p>
-              </article>
-            );
-          })}
-        </div>
+        {allNamed ? (
+          <div className="lk01-terms">
+            {TRAY_IDS.map((id) => {
+              const t = TRAYS[id];
+              return (
+                <article key={id} className="lk01-term">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className="lk01-term-img" src={t.image} alt="" width={96} height={96} />
+                  <h2 className="lk01-term-name">{t.lead}</h2>
+                  <p className="lk01-term-def">{t.rest}</p>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <>
+            {/* Retrieval practice: the definition is the question and the biggest text; the terms are small pills
+                dragged (or tapped) into its blank. Definition wording stays verbatim; only "disebut" is added. */}
+            <p className="lk01-def lk-material">
+              {/* Only the closing period moves after the blank; the wording itself is the source's. */}
+              {DEFINITIONS_01[open].text.replace(/\.$/, ",")}{" "}
+              <span className="lk01-def-join">disebut</span>{" "}
+              <span
+                ref={blank.target("blank")}
+                className="lk-blank"
+                data-over={blank.over === "blank" || undefined}
+                data-state={defPause === open ? "right" : undefined}
+              >
+                {defPause === open ? DEFINITIONS_01[open].term : "........"}
+              </span>
+              .
+            </p>
+            <div className="lk01-pills">
+              {(["Data", "Statistik"] as const).map((term) => (
+                <motion.button
+                  key={`${open}-${term}`}
+                  type="button"
+                  className="lk01-pill lk-object"
+                  disabled={defPause !== null}
+                  drag={defPause === null}
+                  dragSnapToOrigin
+                  dragMomentum={false}
+                  whileDrag={{ boxShadow: "0 8px 0 #0d2b45" }}
+                  onDrag={(e) => blank.track(e.target as Element)}
+                  onDragEnd={(e) => {
+                    if (blank.release(e.target as Element) === "blank") nameDef(open, term);
+                  }}
+                  onClick={() => nameDef(open, term)}
+                >
+                  {term}
+                </motion.button>
+              ))}
+            </div>
+            {defMiss?.def === open ? (
+              <AnswerResult
+                key={defMiss.n}
+                tone="wrong"
+                text="Belum tepat. Coba lagi."
+                reason={DEFINITIONS_01[open].mistake}
+              />
+            ) : defPause === open ? (
+              <Feedback tone="right">{`Tepat! Ini definisi ${DEFINITIONS_01[open].term}.`}</Feedback>
+            ) : null}
+          </>
+        )}
       </LangkahFrame>
     );
   }

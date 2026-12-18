@@ -1,20 +1,23 @@
-/* Langkah player: readout above, worksheet below. Tokens from src/app/globals.css. */
+/* Langkah player: header, a centered stage, and a dock (DESIGN.md). Tokens from src/app/globals.css. */
 
 .lk-screen {
   --lk-fs-meta: 14px;
   --lk-fs-body: 16px;
   --lk-fs-key: 18px;
   --lk-fs-display: 28px;
-  /* FocusHeader: min-height 56px (.ps-focus-inner) plus 1.5px bottom border (.ps-focus-bar). */
-  --lk-header-h: 57px;
-  background: var(--bg-stage);
+  /* The instruction heading: one step above key text. */
+  --lk-fs-task: 21px;
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
+  background: var(--bg-stage);
 }
 
 @media (min-width: 641px) {
   .lk-screen {
     --lk-fs-key: 20px;
     --lk-fs-display: 32px;
+    --lk-fs-task: 26px;
   }
 }
 
@@ -30,30 +33,38 @@
   border: 0;
 }
 
+/* The stage sits in the middle of the space between header and dock. */
 .lk-main {
+  flex: 1;
+  display: flex;
+  /* "safe" keeps a tall stage from being pushed above the top edge. */
+  align-items: safe center;
+  justify-content: center;
+  width: 100%;
+  padding: 24px;
+}
+
+.lk-stage {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 24px;
   width: 100%;
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 20px 24px 120px;
+  max-width: 640px;
+  min-width: 0;
 }
 
-/* Pinned task line: stays under the FocusHeader while the worksheet scrolls beneath it. */
-.lk-pandu {
-  position: sticky;
-  top: var(--lk-header-h);
-  z-index: 10;
+.lk-stage--wide {
+  max-width: 1040px;
+}
+
+/* Task: the instruction is the heading of the stage, the first thing read. */
+.lk-task {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-inline: -24px;
-  padding: 8px 24px;
-  background: var(--bg-stage);
+  gap: 14px;
 }
 
-.lk-pandu-face {
+.lk-task-face {
   flex-shrink: 0;
   width: 56px;
   height: 56px;
@@ -64,74 +75,51 @@
   object-position: 50% 8%;
 }
 
-.lk-pandu-line {
-  position: relative;
+.lk-task-line {
   margin: 0;
-  padding: 12px 16px;
-  max-width: 62ch;
-  border: var(--border-ink);
-  border-radius: 4px var(--r-md) var(--r-md) var(--r-md);
-  background: var(--bg-card);
-  font-size: var(--lk-fs-key);
-  font-weight: 600;
-  line-height: 1.4;
-  text-wrap: pretty;
-}
-
-/* Intro overlay: opens when a rhythm screen starts. */
-.lk-intro {
-  margin: auto;
-  inset: 0;
-  height: fit-content;
-  width: min(92vw, 440px);
-  padding: 24px;
-  border: var(--border-ink);
-  border-radius: var(--r-md);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-ink-md);
+  font-size: var(--lk-fs-task);
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
   color: var(--ink);
 }
 
-.lk-intro[open] {
+/* Dock: the buttons, and the answer feedback with Pandu's reaction. */
+.lk-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  background: var(--white);
+  border-top: var(--border-ink);
+  padding-bottom: env(safe-area-inset-bottom);
+  transition: background-color 150ms ease-out;
+}
+
+.lk-dock[data-tone="right"] {
+  background: var(--ok-soft);
+}
+
+.lk-dock[data-tone="wrong"] {
+  background: var(--danger-soft);
+}
+
+.lk-dock[data-tone="hint"] {
+  background: var(--warn-soft);
+}
+
+.lk-dock-inner {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  text-align: center;
+  gap: 16px;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 14px 24px;
 }
 
-/* Blurred, tinted page behind Pandu. */
-.lk-intro::backdrop {
-  background: rgba(13, 43, 69, 0.3);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .lk-intro[open] {
-    animation: lk-intro-in 400ms cubic-bezier(0.2, 0, 0, 1);
-  }
-  .lk-intro[open]::backdrop {
-    animation: lk-intro-fade 400ms cubic-bezier(0.2, 0, 0, 1);
-  }
-  .lk-intro[data-closing] {
-    animation: lk-intro-out 150ms ease-out forwards;
-  }
-  .lk-intro[data-closing]::backdrop {
-    animation: lk-intro-fade 150ms ease-out reverse forwards;
-  }
-}
-
-.lk-intro-stage {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--lk-fs-key);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--brand-blue);
-}
-
-.lk-intro-face {
+.lk-dock-face {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   border: var(--border-ink);
   background: var(--accent-yellow);
@@ -139,34 +127,37 @@
   object-position: 50% 8%;
 }
 
-/* Pandu's speech bubble, the tail points up at the face. */
-.lk-intro-line {
-  position: relative;
-  margin: 4px 0 0;
-  padding: 14px 18px;
-  border: var(--border-ink);
-  border-radius: var(--r-md);
-  background: var(--wash-sky);
+.lk-dock-line {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
   font-size: var(--lk-fs-key);
   font-weight: 600;
   line-height: 1.4;
   text-wrap: pretty;
+  color: var(--ink);
 }
 
-.lk-intro-line::before {
-  content: "";
-  position: absolute;
-  inset-block-start: -9px;
-  inset-inline-start: calc(50% - 8px);
-  width: 16px;
-  height: 16px;
-  background: var(--wash-sky);
-  border-block-start: var(--border-ink);
-  border-inline-start: var(--border-ink);
-  transform: rotate(45deg);
+.lk-dock[data-tone="right"] .lk-dock-line {
+  color: var(--ok-ink);
 }
 
-.lk-intro-start {
+.lk-dock[data-tone="wrong"] .lk-dock-line {
+  color: var(--danger);
+}
+
+.lk-dock[data-tone="hint"] .lk-dock-line {
+  color: var(--warn-ink);
+}
+
+.lk-dock-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+  margin-inline-start: auto;
+}
+
+.lk-action {
   min-width: 160px;
   min-height: 48px;
   font-size: var(--lk-fs-body);
@@ -174,51 +165,124 @@
   border-color: var(--ink);
 }
 
+.lk-back {
+  min-width: 120px;
+  min-height: 48px;
+  font-size: var(--lk-fs-body);
+  background: var(--white);
+  color: var(--ink);
+  border: var(--border-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lk-action:hover:not(:disabled) {
+    background: var(--brand-blue-hover);
+  }
+}
+
+/* Intro: a full-screen veil, not a card. The lesson shows through, blurred. */
+.lk-intro {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--bg-stage) 72%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.lk-intro::backdrop {
+  background: transparent;
+}
+
+.lk-intro[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.lk-intro-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.lk-intro-face {
+  flex-shrink: 0;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  border: var(--border-ink);
+  background: var(--accent-yellow);
+  box-shadow: var(--shadow-ink-md);
+  object-fit: cover;
+  object-position: 50% 8%;
+}
+
+.lk-intro-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+
+.lk-intro-line {
+  margin: 0;
+  max-width: 28ch;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+/* Mulai sits where the dock's primary button is, so the hand does not move. */
+.lk-intro-actions {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 14px 24px calc(14px + env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lk-intro[open] {
+    animation: lk-intro-in 300ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .lk-intro[open] .lk-intro-body {
+    animation: lk-intro-rise 300ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .lk-intro[data-closing] {
+    animation: lk-intro-out 150ms ease-out forwards;
+  }
+}
+
 @keyframes lk-intro-in {
   from {
     opacity: 0;
-    filter: blur(4px);
-    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes lk-intro-rise {
+  from {
+    transform: translateY(8px);
   }
 }
 
 @keyframes lk-intro-out {
   to {
     opacity: 0;
-    filter: blur(4px);
-    transform: scale(0.99);
   }
-}
-
-@keyframes lk-intro-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-
-/* The statistic that reacts. */
-.lk-readout {
-  padding: 20px;
-  border: var(--border-ink);
-  border-radius: var(--r-md);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-ink-sm);
-}
-
-.lk-work {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
-.lk-instruction {
-  margin: 0;
-  font-size: var(--lk-fs-key);
-  font-weight: 600;
-  line-height: 1.5;
-  text-wrap: pretty;
 }
 
 .lk-sample-note {
@@ -228,6 +292,10 @@
 }
 
 /* Feedback sits next to the control the learner changed. */
+.lk-feedback-text {
+  margin: 0;
+}
+
 .lk-feedback {
   margin: 0;
   padding: 8px 12px;
@@ -250,53 +318,6 @@
 .lk-feedback--right {
   background: var(--ok-soft);
   color: var(--ok-ink);
-}
-
-/* Sticky action bar: one primary action, bottom right. */
-.lk-actionbar {
-  position: fixed;
-  inset: auto 0 0 0;
-  z-index: 20;
-  background: color-mix(in srgb, var(--bg-stage) 88%, transparent);
-  backdrop-filter: blur(8px);
-  border-top: 1px solid var(--border-soft);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-.lk-actionbar-inner {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 12px 24px;
-}
-
-.lk-action {
-  min-width: 160px;
-  min-height: 48px;
-  font-size: var(--lk-fs-body);
-  background: var(--brand-blue);
-  border-color: var(--ink);
-}
-
-.lk-back {
-  min-width: 120px;
-  min-height: 48px;
-  font-size: var(--lk-fs-body);
-  background: var(--white);
-  color: var(--ink);
-  border: var(--border-ink);
-}
-
-.lk-actionbar-inner--split {
-  justify-content: space-between;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .lk-action:hover:not(:disabled) {
-    background: var(--brand-blue-hover);
-  }
 }
 
 /* Finish: takeaway card for Pustaka. */
@@ -360,50 +381,77 @@
 
 @media (max-width: 640px) {
   .lk-main {
-    padding: 14px 16px 112px;
-    gap: 14px;
+    padding: 16px;
   }
 
-  .lk-pandu {
-    margin-inline: -16px;
-    padding: 8px 16px;
+  .lk-stage {
+    gap: 16px;
   }
 
-  .lk-pandu-face {
+  /* Phone dock: Pandu and the line on top, the buttons in a full row below. */
+  .lk-dock-inner {
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    padding: 12px 16px;
+  }
+
+  .lk-dock-face {
     width: 48px;
     height: 48px;
   }
 
-  .lk-readout {
-    padding: 14px;
+  .lk-task-face {
+    width: 44px;
+    height: 44px;
   }
 
-  .lk-actionbar-inner {
-    padding: 10px 16px;
+
+  .lk-dock-actions {
+    flex-basis: 100%;
   }
 
-  .lk-action {
-    width: 100%;
-  }
-
-  .lk-actionbar-inner--split .lk-back {
+  .lk-dock-actions .lk-back {
     flex: 0 0 40%;
     min-width: 0;
-    width: auto;
   }
 
-  .lk-actionbar-inner--split .lk-action {
+  .lk-dock-actions .lk-action {
     flex: 1;
     min-width: 0;
-    width: auto;
+  }
+
+  .lk-intro-body {
+    flex-direction: column;
+    gap: 20px;
+    text-align: center;
+  }
+
+  .lk-intro-face {
+    width: 120px;
+    height: 120px;
+  }
+
+  .lk-intro-line {
+    font-size: 20px;
+  }
+
+  .lk-intro-actions .lk-action {
+    width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .lk-dock-line {
+    font-size: var(--lk-fs-body);
+  }
+
+  .lk-dock-face {
+    width: 40px;
+    height: 40px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lk-intro[open] {
-    animation: none;
-  }
-
   .lk-screen *,
   .lk-screen *::before,
   .lk-screen *::after {
@@ -412,15 +460,194 @@
   }
 }
 
-/* Small phones: the pinned task line must not cover the worksheet. */
-@media (max-width: 360px) {
-  .lk-pandu-line {
-    font-size: var(--lk-fs-body);
-    padding: 8px 12px;
-  }
+/* Without feedback the buttons span the dock: Kembali at the start, the primary action at the end. */
+.lk-dock-actions:only-child {
+  flex: 1;
+}
 
-  .lk-pandu-face {
-    width: 40px;
-    height: 40px;
+.lk-dock-actions:only-child .lk-back {
+  margin-inline-end: auto;
+}
+
+.lk-dock-actions:only-child .lk-action {
+  margin-inline-start: auto;
+}
+
+.lk-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lk-dock-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-inline-end: 10px;
+  border-radius: 50%;
+  border: var(--border-ink);
+  background: var(--white);
+  font-size: var(--lk-fs-body);
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+/* A new result slides up into the dock, so it is noticed (NN/g: change blindness). */
+@media (prefers-reduced-motion: no-preference) {
+  .lk-dock-line,
+  .lk-dock-face {
+    animation: lk-dock-in 220ms cubic-bezier(0.2, 0, 0, 1);
   }
+}
+
+@keyframes lk-dock-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Follow-ups under the feedback line: quieter than the primary button, still clearly buttons. */
+.lk-dock-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.lk-dock-link {
+  min-height: 40px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: var(--lk-fs-body);
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--white);
+  border: var(--border-ink);
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-ink-sm);
+  cursor: pointer;
+}
+
+.lk-dock-link:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+/* ---------- Roles (DESIGN.md "Signifiers"): one look per behavior, in every Langkah ----------
+   Content-free: a Langkah adds these classes to its own elements and keeps only layout in its CSS. */
+
+/* Material to read: flat, soft edge, no shadow. */
+.lk-material {
+  background: var(--white);
+  border: 1.5px solid var(--border-soft);
+  border-radius: var(--r-md);
+}
+
+/* An object to move: ink edge, deep hard shadow; shrinks around the grab point while dragged. */
+.lk-object {
+  background: var(--white);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-md);
+  box-shadow: 0 6px 0 var(--ink);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transform-origin: var(--grab-x, 50%) var(--grab-y, 50%);
+  transition: scale 90ms ease-out;
+}
+
+.lk-object:active {
+  cursor: grabbing;
+}
+
+.lk-object.is-dragging {
+  scale: 0.7;
+}
+
+/* A choice to tap: ink edge, short hard shadow, sinks on press, blue edge on hover. */
+.lk-choice {
+  font: inherit;
+  font-size: var(--lk-fs-body);
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--white);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-md);
+  box-shadow: 0 4px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 100ms ease-out, box-shadow 100ms ease-out, border-color 150ms ease-out;
+}
+
+.lk-choice:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.lk-choice:disabled {
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lk-choice:hover:not(:disabled) {
+    border-color: var(--brand-blue);
+  }
+}
+
+.lk-choice[data-state="right"] {
+  border-color: var(--ok-ink);
+  box-shadow: 0 4px 0 var(--ok-ink);
+  background: var(--ok-soft);
+}
+
+.lk-choice[data-state="wrong"] {
+  border-color: var(--danger);
+  box-shadow: 0 4px 0 var(--danger);
+}
+
+/* A target to drop into: the main element; recessed tinted container, lights up when an object is over it. */
+.lk-target {
+  background: var(--wash-sky);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-md);
+  box-shadow: inset 0 5px 0 color-mix(in srgb, var(--ink) 12%, transparent);
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.lk-target[data-over] {
+  border-color: var(--brand-blue);
+  background: color-mix(in srgb, var(--brand-blue) 16%, var(--white));
+  box-shadow: inset 0 5px 0 color-mix(in srgb, var(--brand-blue) 25%, transparent), 0 0 0 3px var(--brand-blue);
+}
+
+/* An inline target inside a sentence (a blank). Dashed at about 3.2:1, enough for WCAG 1.4.11. */
+.lk-blank {
+  display: inline-block;
+  min-width: 7.5em;
+  padding: 0 12px;
+  text-align: center;
+  color: var(--ink-secondary);
+  background: var(--wash-sky);
+  border: 2px dashed color-mix(in srgb, var(--ink-secondary) 75%, var(--white));
+  border-radius: var(--r-sm);
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.lk-blank[data-over] {
+  border-style: solid;
+  border-color: var(--brand-blue);
+  background: color-mix(in srgb, var(--brand-blue) 16%, var(--white));
+}
+
+.lk-blank[data-state="right"] {
+  color: var(--ok-ink);
+  border-style: solid;
+  border-color: var(--ok-ink);
+  background: var(--ok-soft);
+}
+
+/* The result closes the learning area; its slot is reserved so the stage does not jump. */
+.lk-result-slot {
+  min-height: 112px;
 }

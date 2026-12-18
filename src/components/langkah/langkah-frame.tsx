@@ -2,18 +2,30 @@
 
 import Image from "next/image";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
 import { FocusHeader } from "@/components/shell/focus-header";
 import "./langkah.css";
 
 export const SCREENS_PER_LANGKAH = 5;
 
-const RHYTHM = ["Kasus", "Coba", "Lihat", "Namai", "Simpan"];
 const INTRO_SCREENS = 2;
 const INTRO_EXIT_MS = 150;
+// A second cue beside the tint, so the result never rests on color alone.
+const FEEDBACK_ICON: Record<FeedbackTone, string> = { right: "\u2713", wrong: "\u2715", hint: "!" };
 
 export interface LangkahAction {
   label: string;
   onClick: () => void;
+  /** Shown but not yet usable: the learner sees where the next step will be. */
+  disabled?: boolean;
+}
+
+/** A choice or sort answer, shown in the dock in place of the task line (DESIGN.md section 4). */
+export interface DockFeedback {
+  tone: FeedbackTone;
+  text: string;
+  /** Optional follow-ups shown under the line: "Lihat petunjuk", "Coba lagi", "Kenapa?". */
+  links?: LangkahAction[];
 }
 
 export interface LangkahFrameProps {
@@ -23,35 +35,40 @@ export interface LangkahFrameProps {
   /** 1-based screen number in the Kasus, Coba, Lihat, Namai, Simpan rhythm. */
   screen: number;
   pandu: string;
-  /** The statistic that reacts: counter, icon strip, chart. Sits above the worksheet. */
-  readout?: ReactNode;
+  /** Replaces Pandu's task line in the dock and tints it. */
+  feedback?: DockFeedback | null;
+  /** Two-column stage (max 1040px) for side-by-side work; one column (max 640px) otherwise. */
+  wide?: boolean;
   children?: ReactNode;
-  /** Omitted on the last screen, where the finish card owns the action. */
+  /** Omitted while the learner still has to act, and on the finish screen. */
   action?: LangkahAction;
   /** Secondary "Kembali" button shown left of the action. */
   back?: () => void;
 }
 
-// Readout above, worksheet below (surface brief: .impeccable/surfaces/src-app-belajar.md).
+// Header, a centered stage, and a dock that holds Pandu, the task or feedback, and the buttons (DESIGN.md).
 export function LangkahFrame({
   kelas,
   langkah,
   title,
   screen,
   pandu,
-  readout,
+  feedback,
+  wide,
   children,
   action,
   back,
 }: LangkahFrameProps) {
   const label = `Langkah ${kelas}.${langkah}: ${title}`;
+  // The thinking face appears only after a wrong answer; load it early so it never shows blank.
+  preload("/pandu/thinking.webp", { as: "image" });
   const headingRef = useRef<HTMLHeadingElement>(null);
   const introRef = useRef<HTMLDialogElement>(null);
   const firstScreen = useRef(true);
   const [introOpen, setIntroOpen] = useState(false);
 
   // Only Kasus and the start of Coba open with Pandu in an overlay: shown on every
-  // screen it interrupts too often, and the pinned line already carries the task.
+  // screen it interrupts too often, and the dock already carries the task.
   useEffect(() => {
     const dialog = introRef.current;
     if (screen <= INTRO_SCREENS && dialog && !dialog.open) {
@@ -84,6 +101,8 @@ export function LangkahFrame({
     headingRef.current?.focus({ preventScroll: true });
   }
 
+  const face = feedback?.tone === "wrong" ? "/pandu/thinking.webp" : "/pandu/pointing.webp";
+
   return (
     <div className="screen lk-screen">
       <FocusHeader
@@ -94,6 +113,7 @@ export function LangkahFrame({
         totalSteps={SCREENS_PER_LANGKAH}
       />
 
+      {/* Full-screen veil: the lesson stays visible, blurred, behind Pandu. A tap anywhere closes it. */}
       <dialog
         ref={introRef}
         className="lk-intro"
@@ -103,87 +123,119 @@ export function LangkahFrame({
           e.preventDefault();
           closeIntro();
         }}
+        onClick={closeIntro}
       >
-        <p className="lk-intro-stage">{RHYTHM[screen - 1]}</p>
-        <Image
-          className="lk-intro-face"
-          src="/pandu/pointing.webp"
-          alt=""
-          width={112}
-          height={112}
-          unoptimized
-        />
-        <p className="lk-intro-line">
-          <span className="lk-sr-only">Pandu: </span>
-          {pandu}
-        </p>
-        <button type="button" className="ps-btn lk-intro-start" onClick={closeIntro}>
-          Mulai
-        </button>
+        <div className="lk-intro-body">
+          <Image className="lk-intro-face" src="/pandu/pointing.webp" alt="" width={160} height={160} unoptimized />
+          <div className="lk-intro-text">
+            <p className="lk-intro-line">
+              <span className="lk-sr-only">Pandu: </span>
+              {pandu}
+            </p>
+          </div>
+        </div>
+        <div className="lk-intro-actions">
+          <button type="button" className="ps-btn lk-action" onClick={closeIntro}>
+            Mulai
+          </button>
+        </div>
       </dialog>
 
       <main className="lk-main">
         <h1 ref={headingRef} className="lk-sr-only" tabIndex={-1}>
           {label}, layar {screen} dari {SCREENS_PER_LANGKAH}
         </h1>
-
-        <div className="lk-pandu">
-          <Image
-            className="lk-pandu-face"
-            src="/pandu/pointing.webp"
-            alt=""
-            width={56}
-            height={56}
-            unoptimized
-          />
-          <p className="lk-pandu-line" aria-live={introOpen ? "off" : "polite"}>
-            <span className="lk-sr-only">Pandu: </span>
-            {pandu}
-          </p>
-        </div>
-
-        {readout ? (
-          <section className="lk-readout" aria-label="Hasil yang bereaksi">
-            {readout}
-          </section>
-        ) : null}
-
-        {children ? (
-          <section className="lk-work" aria-label="Lembar kerja">
-            {children}
-          </section>
-        ) : null}
+        <section className={wide ? "lk-stage lk-stage--wide" : "lk-stage"} aria-label="Lembar kerja">
+          {/* The instruction is read first: a heading above the exercise, Pandu beside it (DESIGN.md section 1). */}
+          <div className="lk-task">
+            <Image className="lk-task-face" src="/pandu/pointing.webp" alt="" width={56} height={56} unoptimized />
+            <h2 className="lk-task-line" aria-live={introOpen ? undefined : "polite"}>
+              {pandu}
+            </h2>
+          </div>
+          {children}
+        </section>
       </main>
 
-      {action || back ? (
-        <div className="lk-actionbar">
-          <div className={`lk-actionbar-inner${back ? " lk-actionbar-inner--split" : ""}`}>
-            {back ? (
-              <button type="button" className="ps-btn lk-back" onClick={back}>
-                Kembali
-              </button>
-            ) : null}
-            {action ? (
-              <button type="button" className="ps-btn lk-action" onClick={action.onClick}>
-                {action.label}
-              </button>
-            ) : null}
-          </div>
+      {/* The dock holds the buttons, and the answer feedback with Pandu's reaction. */}
+      <div className="lk-dock" data-tone={feedback?.tone}>
+        <div className="lk-dock-inner">
+          {feedback ? (
+            <>
+              <Image className="lk-dock-face" src={face} alt="" width={56} height={56} unoptimized />
+              <p
+                key={feedback.text}
+                className="lk-dock-line"
+                role={feedback.tone === "right" ? "status" : "alert"}
+              >
+                <span className="lk-dock-icon" aria-hidden="true">
+                  {FEEDBACK_ICON[feedback.tone]}
+                </span>
+                {feedback.text}
+                {feedback.links?.length ? (
+                  <span className="lk-dock-links">
+                    {feedback.links.map((l) => (
+                      <button key={l.label} type="button" className="lk-dock-link" onClick={l.onClick}>
+                        {l.label}
+                      </button>
+                    ))}
+                  </span>
+                ) : null}
+              </p>
+            </>
+          ) : null}
+          {back || action ? (
+            <div className="lk-dock-actions">
+              {back ? (
+                <button type="button" className="ps-btn lk-back" onClick={back}>
+                  Kembali
+                </button>
+              ) : null}
+              {action ? (
+                <button type="button" className="ps-btn lk-action" onClick={action.onClick} disabled={action.disabled}>
+                  {action.label}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }
 
 export type FeedbackTone = "wrong" | "hint" | "right";
 
-/** One short message placed next to the control the learner changed. */
-export function Feedback({ tone, children }: { tone: FeedbackTone; children: ReactNode }) {
+/** One short message under a typed cell (DESIGN.md section 4); choice answers go to the dock. */
+export function Feedback({
+  tone,
+  children,
+  links,
+}: {
+  tone: FeedbackTone;
+  children: ReactNode;
+  /** Follow-ups such as "Lihat petunjuk" or "Kenapa?" (DESIGN.md section 4). */
+  links?: LangkahAction[];
+}) {
   return (
     // Inserted together with its text, so wrong and hint use role="alert", which is announced reliably.
-    <p className={`lk-feedback lk-feedback--${tone}`} role={tone === "right" ? "status" : "alert"}>
-      {children}
-    </p>
+    <div className={`lk-feedback lk-feedback--${tone}`} role={tone === "right" ? "status" : "alert"}>
+      <p className="lk-feedback-text">
+        <span className="lk-dock-icon" aria-hidden="true">
+          {FEEDBACK_ICON[tone]}
+        </span>
+        {children}
+      </p>
+      {links?.length ? (
+        <span className="lk-dock-links">
+          {links.map((l) => (
+            <button key={l.label} type="button" className="lk-dock-link" onClick={l.onClick}>
+              {l.label}
+            </button>
+          ))}
+        </span>
+      ) : null}
+    </div>
   );
 }
 

@@ -46,11 +46,11 @@ The mechanic is chosen after the card, to serve the cognitive act. Coba must be 
 Source: UX critique of Langkah 0.1 to 0.3, 2026-12-18 (`.impeccable/critique/`).
 - **One task per view.** A rhythm screen (Kasus, Coba, Lihat, Namai, Simpan) may hold several beats. A new beat replaces the previous one; it is never appended below it. The header keeps five segments; a beat counter ("Kartu 2 dari 6") shows progress inside a screen.
 - **Fits a phone.** At `390x844` a beat fits between the header and the action bar without page scroll. No scroll area inside a scrolling page.
-- **Task line.** Pandu's line is pinned under the header, changes with every beat, 18px on phone and 20px on desktop. Pandu opens as an overlay (stage name, large face, speech bubble, one "Mulai" button, blurred page behind) only when Kasus and Coba start; elsewhere the pinned line carries the task.
+- **Dock.** Pandu, the task line and the buttons sit together in a dock at the bottom (DESIGN.md sections 1 and 3); the line changes with every beat, and a choice or sort answer replaces it as tinted feedback (section 4). Pandu opens as a full-screen blurred veil only when Kasus and Coba start; elsewhere the dock carries the task.
 - **Kasus starts with a decision.** The first screen asks a prediction (or makes the learner try every option) before "Lanjut" appears; the answer is revealed or proven later in the Langkah, and any prediction is accepted.
 - **Type scale.** Four sizes: 14px meta (beat counter, "Angka contoh"), 16px body and tables, 18px task line and key text (20px on desktop), display 28px phone and 32px desktop. Nothing below 14px.
-- **Actions.** The primary action always sits in the sticky action bar. From screen 2 on, a "Kembali" button returns to the previous screen with its state kept.
-- **Visuals.** Ink-style illustrations (navy outline, flat fills from the logo palette, hard offset shadow) from `public/illustrations/`; charts are drawn from data in the same style. Text that answers the task comes before decoration and is never smaller than it.
+- **Actions.** The primary action always sits in the dock. From screen 2 on, a "Kembali" button returns to the previous screen with its state kept.
+- **Visuals.** Ink-style illustrations (navy outline, flat fills from the logo palette, hard offset shadow) from `public/illustrations/`; charts are drawn from data in the same style. Text that answers the task comes before decoration and is never smaller than it. Layout, color roles and motion: `DESIGN.md`.
 
 ## Per-file template
 1. **Learning Design Card** (above).

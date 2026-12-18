@@ -27,7 +27,7 @@ import {
 import { retryStage } from "@/domain/learning/retry-feedback";
 import { FinishCard } from "./finish-card";
 import { Feedback, LangkahFrame, SampleNote } from "./langkah-frame";
-import type { FeedbackTone, LangkahPlayerProps } from "./langkah-frame";
+import type { DockFeedback, FeedbackTone, LangkahPlayerProps } from "./langkah-frame";
 import "./langkah-0-2.css";
 
 type Message = { tone: FeedbackTone; text: string } | null;
@@ -480,37 +480,40 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
             {checkRows} baris = {checkRows} kunjungan
           </p>
         ) : null}
-        {screen === 3 && totalDone && guess ? <Feedback tone="right">{kasus02Reveal(guess)}</Feedback> : null}
         <SampleNote />
         {screen === 4 && beat === "predict" ? (
-          <div className="lk02-predict">
-            <div className="lk02-choices">
-              {PREDICT_RECAP.choices.map((choice) => (
-                <button
-                  key={choice}
-                  type="button"
-                  className={
-                    retryStage(predictWrongs) === "answer" && choice === PREDICT_RECAP.answer
-                      ? "lk02-choice is-help"
-                      : "lk02-choice"
-                  }
-                  onClick={() => answerPredict(choice)}
-                >
-                  {choice}
-                </button>
-              ))}
-            </div>
-            {predictWrongs > 0 ? (
-              <Feedback tone={retryStage(predictWrongs) === "hint" ? "hint" : "wrong"}>
-                {retryStage(predictWrongs) === "hint"
-                  ? `${PREDICT_RECAP.wrong} Petunjuk: rekap menghitung per kecamatan, dan kecamatannya tetap empat.`
-                  : PREDICT_RECAP.wrong}
-              </Feedback>
-            ) : null}
+          <div className="lk02-choices">
+            {PREDICT_RECAP.choices.map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                className={
+                  retryStage(predictWrongs) === "answer" && choice === PREDICT_RECAP.answer
+                    ? "lk02-choice is-help"
+                    : "lk02-choice"
+                }
+                onClick={() => answerPredict(choice)}
+              >
+                {choice}
+              </button>
+            ))}
           </div>
         ) : null}
       </>
     );
+  }
+
+  let feedback: DockFeedback | null = null;
+  if (screen === 4 && beat === "predict" && predictWrongs > 0) {
+    const hint = retryStage(predictWrongs) === "hint";
+    feedback = {
+      tone: hint ? "hint" : "wrong",
+      text: hint
+        ? `${PREDICT_RECAP.wrong} Petunjuk: rekap menghitung per kecamatan, dan kecamatannya tetap empat.`
+        : PREDICT_RECAP.wrong,
+    };
+  } else if (screen === 3 && totalDone && guess) {
+    feedback = { tone: guess === "Sangir" ? "right" : "hint", text: kasus02Reveal(guess) };
   }
 
   return (
@@ -520,6 +523,8 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       title={title}
       screen={screen}
       pandu={pandu}
+      feedback={feedback}
+      wide={screen <= 4 && beat !== "bansos"}
       action={action}
       back={screen >= 2 && screen <= 4 ? () => goTo(screen - 1) : undefined}
     >

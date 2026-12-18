@@ -11,7 +11,6 @@ import {
   recapEntryFeedback,
   RECAP_TOTAL_WRONG,
   SORT_CARDS,
-  sortFeedback,
   kasus02Reveal,
 } from "@/domain/learning/kelas-0";
 
@@ -33,16 +32,8 @@ describe("Langkah 0.1: data or statistik", () => {
     const transfer = SORT_CARDS[6];
     expect(transfer.text).toBe("Daftar nilai ujian 30 siswa kelas 6");
     expect(transfer.preview).toHaveLength(6);
-    expect(sortFeedback(6, "mentah")).toBeNull();
-    expect(sortFeedback(6, "olah")).toBe("Ini masih catatan satu per satu. Belum ada yang dihitung atau diringkas.");
   });
 
-  it("accepts the right tray and explains a wrong one", () => {
-    expect(sortFeedback(0, "mentah")).toBeNull();
-    expect(sortFeedback(1, "olah")).toBeNull();
-    expect(sortFeedback(0, "olah")).toBe("Ini masih catatan satu per satu. Belum ada yang dihitung atau diringkas.");
-    expect(sortFeedback(1, "mentah")).toBe("Ini sudah satu angka ringkas. Catatan aslinya sudah dihitung.");
-  });
 });
 
 describe("Langkah 0.2: count rows per kecamatan by eye", () => {

@@ -60,31 +60,26 @@ Six cards, shown one at a time, each with a small preview of what it looks like,
 | 7 | Transfer, captioned "Satu lagi, dari sekolah:" then "Daftar nilai ujian 30 siswa kelas 6" | 6 rows: initials and a score | A |
 
 ## Screens
-All next actions use the frame's action bar; screens 2 to 4 have "Kembali". Trays are compact (illustration, caption, count) and a sorted card becomes a one-line chip, so each beat fits at 390x844 without page scroll.
+All next actions use the frame's action bar; screens 2 to 4 have "Kembali". Kasus and Coba use the one-column stage, Lihat and Namai the wide one. Trays are compact (illustration, caption, count; the chips area appears only with chips) and a sorted card becomes a one-line chip, so each beat fits at 390x844 without page scroll.
 
 ### 1. Kasus
-- Pandu (prediction, `KASUS_01`): "Buku register ini bisa langsung menjawab 'Berapa kunjungan hari ini?'" with choices "Bisa langsung" and "Belum, harus dihitung dulu".
-- Stage: both empty trays and card 1 shown large. Any answer is accepted: card 1 lands in "Belum diolah" (worked example) and the reveal shows (green if right, amber if not): "Betul. Isinya masih catatan satu per satu. Jadi buku ini masuk Belum diolah." or "Belum bisa: isinya masih catatan satu per satu, harus dihitung dulu. Jadi buku ini masuk Belum diolah." Then Pandu: "Ada dua jenis catatan: yang belum diolah dan yang sudah diolah." and "Lanjut".
-- Sorted cards show as chips with a short label (`SortCard.short`), never truncated; a tray shows its latest two chips and its count.
+- Instruction (Kasus question, `KASUS_01`): "Dari buku ini, bisakah kamu langsung tahu jumlah pasien hari ini?" Choices "Bisa, tinggal lihat" and "Belum, harus dihitung dulu". Card 1 (buku register) is shown above the choices.
+- Any answer is accepted (prediction). Dock: "Betul, harus dihitung dulu. Buku ini masih catatan per pasien, jadi masuk Belum diolah." or "Belum bisa. Buku ini masih catatan per pasien, harus dihitung dulu. Jadi masuk Belum diolah." Card 1 lands in "Belum diolah"; the trays appear.
 
 ### 2. Coba: pilah enam kartu
-- Pandu: "Belum diolah atau sudah diolah? Seret kartu ke kotaknya, atau ketuk kotaknya."
-- Cards 2 to 7 are shuffled once per visit with `practiceOrder` (no answer pattern); the school card (transfer) is always last. Counter: "Sisa N kartu".
-- Drag onto a tray or press the tray's button. Card 4 shows a small bar chart (no numbers).
-- A wrong tray shows the reason under that tray, prefixed with the card title in quotes, the card goes to the end of the queue (still before the school card) and the next card appears. Per-card retry: the second miss adds the hint, the third highlights the right tray with "Taruh di sini".
-  - A card from A placed in B: "Ini masih catatan satu per satu. Belum ada yang dihitung atau diringkas."
-  - A card from B placed in A: "Ini sudah satu angka ringkas. Catatan aslinya sudah dihitung."
+- Instruction: "Seret kartu ke kotak yang pas." The card to move comes first (lifted, grip bar), the two dashed trays under it. "Lanjut" is visible but disabled until all cards are sorted.
+- Cards 2 to 7 are shuffled once per visit with `practiceOrder`; the school card (transfer) is always last. 
+- Moves follow `sortStep` (DESIGN.md section 4); the result shows under the trays. The card shrinks to 70% around the grab point while dragged; the tray it covers most is the target (`drop-target.ts`), so a drop just outside the tray still counts. A wrong tray: the card slides back; "Belum tepat. Coba lagi." with "Kenapa?" (the card's `mistake`). No tray is highlighted as the answer. A right tray: the card is gone from above the trays (it is in its tray as a chip), its space stays empty so nothing jumps; "Tepat! Masuk <tray>." with "Kenapa?" (the card's `why`); the next card comes with "Kartu berikutnya". The transfer card's instruction: "Satu lagi, dari sekolah: Seret ke kotak yang pas." No counter. Right after a miss: the card comes back once at the end ("Tepat! Kartu ini muncul lagi nanti, untuk memastikan."). 
 
 ### 3. Lihat
-- Pandu: "Kiri: catatan yang belum diolah. Kanan: ringkasannya."
-- Side by side: the register book with "412 baris catatan", and a yellow tile "412 kunjungan".
-- Check: "Mana yang menjawab 'Berapa kunjungan bulan ini?' paling cepat?" with "Buku register" or "Angka 412". Wrong feedback: "Bisa, tapi kamu harus menghitung 412 baris dulu."
+- Instruction: "Mana yang paling cepat menjawab 'Berapa kunjungan bulan ini?'"
+- The two things compared are the choices themselves (one kind of object, all tappable): "Buku register, 412 baris" (register illustration) and "Angka 412 kunjungan" (the number in the display font). No separate small buttons.
+- Wrong: "Belum tepat. Coba lagi." with "Kenapa?" (`FASTEST_ANSWER.mistake`). Right: the tile turns green; "Tepat!" with "Kenapa?" (`FASTEST_ANSWER.why`). "Lanjut" is disabled until right.
 
 ### 4. Namai
-- Its own view: two large term cards (side by side on desktop, stacked on phone), each with its illustration, the term in the display font, and the definition.
-  - "Data": kumpulan fakta atau catatan yang masih mentah, belum diolah.
-  - "Statistik": data yang sudah diolah menjadi ringkasan, misalnya jumlah, persentase, atau rata-rata.
-- Pandu: "Langkah berikutnya, kamu sendiri yang mengolah data menjadi statistik."
+- Instruction: "Seret istilah yang pas ke titik-titik."
+- Retrieval practice: each definition (`DEFINITIONS_01`, source wording; only its closing period moves after the blank) is shown one at a time, in random order, as the largest text on the stage: "<definition>, disebut ........." The blank is the drop target; "Data" and "Statistik" are small pills dragged into it (or tapped).
+- Wrong: the pill slides back; "Belum tepat. Coba lagi." with "Kenapa?" (the definition's `mistake`). Right: the blank shows the term in green, "Tepat! Ini definisi <term>.", and the screen waits for "Berikutnya" (after the last one, "Lihat ringkasan"). Then the two term cards appear and "Lanjut" is enabled.
 
 ### 5. Simpan
 - Takeaway card:
