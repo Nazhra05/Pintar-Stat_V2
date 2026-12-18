@@ -3,19 +3,28 @@
 import { useState } from "react";
 import { METHODS, NEEDS, RECAP_METHOD, methodFeedback, type Method } from "@/domain/learning/kelas-0";
 import { builtLangkah } from "@/domain/learning/langkah-catalog";
-import { practiceOrder, requeueFirst } from "@/domain/learning/practice-queue";
-import { retryStage } from "@/domain/learning/retry-feedback";
-import { FinishCard } from "./finish-card";
+import { practiceOrder } from "@/domain/learning/practice-queue";
+import { AnswerResult } from "./answer-result";
+import { FinishSummary, useFinishLangkah } from "./finish-card";
 import { LangkahFrame, type LangkahPlayerProps } from "./langkah-frame";
 import "./langkah-0-3.css";
 
-const NAMES: Record<Method, { term: string; definition: string }> = {
-  A: { term: "Sensus", definition: "Semua unit didatangi dan dicatat. Sensus dilakukan oleh BPS." },
-  B: { term: "Survei", definition: "Sebagian unit (sampel) ditanya untuk memperkirakan keadaan semua." },
+const NAMES: Record<Method, { term: string; definition: string; wrong: string }> = {
+  A: {
+    term: "Sensus",
+    definition: "Semua unit didatangi dan dicatat. Sensus dilakukan oleh BPS.",
+    wrong: "Sensus mendatangi semua unit, sedangkan di sini tidak ada yang didatangi.",
+  },
+  B: {
+    term: "Survei",
+    definition: "Sebagian unit (sampel) ditanya untuk memperkirakan keadaan semua.",
+    wrong: "Survei menanyai sebagian unit, sedangkan di sini angkanya sudah ada di catatan.",
+  },
   C: {
     term: "Kompromin",
     definition:
       "Kompilasi Produk Administrasi: angka disusun dari catatan administrasi yang sudah ada, seperti buku register.",
+    wrong: "",
   },
 };
 
@@ -32,27 +41,44 @@ const USERS: { term: string; who: string }[] = [
   { term: "Kompromin", who: "BPS dan OPD" },
 ];
 
-const HINTS: Record<Method, string> = {
-  A: "Petunjuk: tidak ada yang dilewati, semua didatangi.",
-  B: "Petunjuk: hanya sebagian yang dipilih, lalu ditanya.",
-  C: "Petunjuk: angkanya sudah ada di buku catatan.",
-};
-
 const TRANSFER_INDEX = NEEDS.length - 1;
+const RIGHT_REASON = (m: Method) => METHODS.find((x) => x.id === m)!.result;
 
-type Pick = { method: Method; right: boolean };
-type Message = { tone: "wrong" | "hint"; text: string };
+/** One question with free retries: the picks that missed stay marked, the answer is never shown. */
+function useChoice<T>() {
+  const [wrong, setWrong] = useState<T[]>([]);
+  const [misses, setMisses] = useState(0);
+  const [right, setRight] = useState<T | null>(null);
+  return {
+    wrong,
+    misses,
+    right,
+    choose(value: T, answer: T) {
+      if (right !== null) return;
+      if (value === answer) setRight(value);
+      else {
+        setWrong((w) => (w.includes(value) ? w : [...w, value]));
+        setMisses((n) => n + 1);
+      }
+    },
+    reset() {
+      setWrong([]);
+      setMisses(0);
+      setRight(null);
+    },
+  };
+}
 
-function MethodButtons({
+type Choice = ReturnType<typeof useChoice<Method>>;
+
+function MethodChoices({
   onChoose,
-  selected,
-  help,
-  disabled,
+  choice,
+  pressed,
 }: {
   onChoose: (m: Method) => void;
-  selected: Method | null;
-  help: Method | null;
-  disabled: boolean;
+  choice?: Choice;
+  pressed?: Method | null;
 }) {
   return (
     <div className="lk03-methods">
@@ -60,20 +86,29 @@ function MethodButtons({
         <button
           key={m.id}
           type="button"
-          className={help === m.id ? "lk03-method is-help" : "lk03-method"}
-          data-selected={selected === m.id ? "true" : undefined}
+          className="lk03-method lk-choice"
+          data-state={choice?.right === m.id ? "right" : choice?.wrong.includes(m.id) ? "wrong" : undefined}
           aria-label={`Cara: ${m.caption}`}
-          aria-pressed={selected === null ? undefined : selected === m.id}
-          disabled={disabled}
+          aria-pressed={pressed === undefined ? undefined : pressed === m.id}
+          // aria-disabled, not disabled: a pressed choice keeps keyboard focus; the handler ignores it.
+          aria-disabled={choice?.right != null || undefined}
           onClick={() => onChoose(m.id)}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="lk03-method-icon" src={ICONS[m.id]} alt="" />
-          <span className="lk03-method-caption">{m.caption}</span>
+          <span>{m.caption}</span>
         </button>
       ))}
     </div>
   );
+}
+
+function ChoiceResult({ choice, wrongReason, rightReason }: { choice: Choice; wrongReason: string; rightReason: string }) {
+  if (choice.right !== null) return <AnswerResult key="right" tone="right" text="Tepat!" reason={rightReason} />;
+  if (choice.misses > 0) {
+    return <AnswerResult key={choice.misses} tone="wrong" text="Belum tepat. Coba lagi." reason={wrongReason} />;
+  }
+  return null;
 }
 
 export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
@@ -81,8 +116,8 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
   const [explored, setExplored] = useState<Method | null>(null);
   // Kasus moves on only after all three methods were tapped once.
   const [seen, setSeen] = useState<Method[]>([]);
-  // Need indexes still to answer; a missed need goes to the end. The transfer need stays last.
-  const [queue, setQueue] = useState<number[]>(() =>
+  // Needs 1 to 3 are shuffled once with no answer pattern; the transfer need stays last.
+  const [order] = useState<number[]>(() =>
     practiceOrder(
       NEEDS.map((_, i) => i),
       (i) => NEEDS[i].method,
@@ -90,142 +125,71 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       [TRANSFER_INDEX],
     ),
   );
-  const [misses, setMisses] = useState<Record<number, number>>({});
-  const [pick, setPick] = useState<Pick | null>(null);
-  const [message, setMessage] = useState<Message | null>(null);
-  const [recapMisses, setRecapMisses] = useState(0);
-  const [recapDone, setRecapDone] = useState(false);
+  const [position, setPosition] = useState(0);
+  const needChoice = useChoice<Method>();
+  const recapChoice = useChoice<Method>();
+  const nameChoice = useChoice<Method>();
+  const finishing = useFinishLangkah(0, 3, nextHref, nextLabel);
+  const [lastPick, setLastPick] = useState<Method | null>(null);
 
-  const needIndex = queue[0];
-  const need = needIndex === undefined ? null : NEEDS[needIndex];
-  const needHelp =
-    need && needIndex !== undefined && retryStage(misses[needIndex] ?? 0) === "answer" && !pick?.right
-      ? need.method
-      : null;
-  const recapHelp = retryStage(recapMisses) === "answer" && !recapDone ? RECAP_METHOD.answer : null;
-  const resultOf = (m: Method | null) => (m ? METHODS.find((x) => x.id === m)!.result : null);
-
-  // Right answers show the method's result sentence in the dock; wrong ones show the message.
-  const dockFeedback = pick?.right
-    ? { tone: "right" as const, text: resultOf(pick.method) ?? "" }
-    : message;
-
-  function toScreen(n: number) {
-    setScreen(n);
-    setPick(null);
-    setMessage(null);
-  }
-
-  function chooseForNeed(method: Method) {
-    if (!need || needIndex === undefined || pick) return;
-    const right = method === need.method;
-    setPick({ method, right });
-    if (right) {
-      setMessage(null);
-      return;
-    }
-    const attempts = (misses[needIndex] ?? 0) + 1;
-    setMisses((m) => ({ ...m, [needIndex]: attempts }));
-    const text = methodFeedback(needIndex, method) ?? "";
-    setMessage(
-      retryStage(attempts) === "hint"
-        ? { tone: "hint", text: `${text} ${HINTS[need.method]}` }
-        : { tone: "wrong", text },
-    );
-  }
-
-  function nextNeed() {
-    const wasRight = pick?.right ?? false;
-    setPick(null);
-    setMessage(null);
-    if (!wasRight) {
-      setQueue((q) => requeueFirst(q, [NEEDS.length - 1]));
-      return;
-    }
-    const rest = queue.slice(1);
-    setQueue(rest);
-    if (rest.length === 0) toScreen(3);
-  }
-
-  // The recap is a single question, so it keeps free retries.
-  function chooseForRecap(method: Method) {
-    setPick({ method, right: method === RECAP_METHOD.answer });
-    if (method === RECAP_METHOD.answer) {
-      setRecapDone(true);
-      setMessage(null);
-      return;
-    }
-    const attempts = recapMisses + 1;
-    setRecapMisses(attempts);
-    setMessage(
-      retryStage(attempts) === "hint"
-        ? { tone: "hint", text: `${RECAP_METHOD.wrong} ${HINTS[RECAP_METHOD.answer]}` }
-        : { tone: "wrong", text: RECAP_METHOD.wrong },
-    );
-  }
-
+  const needIndex = order[position];
+  const need = NEEDS[needIndex];
+  const lastNeed = position === order.length - 1;
   const base = { title } as const;
+  const goTo = (n: number) => () => setScreen(n);
 
   if (screen === 1) {
+    const all = seen.length === METHODS.length;
     return (
       <LangkahFrame
         {...base}
         screen={1}
-        pandu={
-          seen.length === METHODS.length
-            ? "Sudah lihat ketiganya. Sekarang pilih cara untuk tiap kebutuhan."
-            : `Angka bisa didapat dengan tiga cara. Ketuk tiap cara untuk melihat bedanya (${seen.length} dari ${METHODS.length}).`
-        }
-        action={seen.length === METHODS.length ? { label: "Lanjut", onClick: () => toScreen(2) } : undefined}
+        pandu="Ketuk tiap cara untuk melihat bedanya."
+        action={{ label: "Lanjut", onClick: goTo(2), disabled: !all }}
       >
-        <div className="lk03-group">
-          <MethodButtons
-            onChoose={(m) => {
-              setExplored(m);
-              setSeen((s) => (s.includes(m) ? s : [...s, m]));
-            }}
-            selected={explored}
-            help={null}
-            disabled={false}
-          />
-          {explored ? <p className="lk03-result">{resultOf(explored)}</p> : null}
+        <MethodChoices
+          pressed={explored}
+          onChoose={(m) => {
+            setExplored(m);
+            setSeen((s) => (s.includes(m) ? s : [...s, m]));
+          }}
+        />
+        <div className="lk-result-slot" role="status">
+          {explored ? <p className="lk03-result">{RIGHT_REASON(explored)}</p> : null}
         </div>
       </LangkahFrame>
     );
   }
 
   if (screen === 2) {
-    const answered = pick !== null;
     return (
       <LangkahFrame
         {...base}
         screen={2}
-        feedback={dockFeedback}
-        pandu="Baca kebutuhannya, lalu pilih cara mendapatkan angkanya."
-        back={() => toScreen(1)}
+        pandu="Pilih cara yang pas untuk kebutuhan ini."
+        back={goTo(1)}
         action={
-          !need
-            ? { label: "Lanjut", onClick: () => toScreen(3) }
-            : answered
-              ? { label: "Lanjut", onClick: nextNeed }
-              : undefined
+          lastNeed
+            ? { label: "Lanjut", onClick: goTo(3), disabled: needChoice.right === null }
+            : {
+                label: "Berikutnya",
+                onClick: () => {
+                  setPosition((p) => p + 1);
+                  needChoice.reset();
+                },
+                disabled: needChoice.right === null,
+              }
         }
       >
-        {need ? (
-          <>
-            <div className="lk03-group">
-              <p className="lk03-need">{need.text}</p>
-            </div>
-            <MethodButtons
-              onChoose={chooseForNeed}
-              selected={pick?.method ?? null}
-              help={needHelp}
-              disabled={answered}
-            />
-          </>
-        ) : (
-          <p className="lk03-result">Semua kebutuhan sudah terjawab.</p>
-        )}
+        <p className="lk03-need lk-material">{need.text}</p>
+        <MethodChoices choice={needChoice} onChoose={(m) => needChoice.choose(m, need.method)} />
+        <div className="lk-result-slot" role="status">
+          <ChoiceResult
+            choice={needChoice}
+            wrongReason={needChoice.wrong.length ? (methodFeedback(needIndex, needChoice.wrong[needChoice.wrong.length - 1]) ?? "") : ""}
+            rightReason={RIGHT_REASON(need.method)}
+          />
+        </div>
       </LangkahFrame>
     );
   }
@@ -235,24 +199,22 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       <LangkahFrame
         {...base}
         screen={3}
-        feedback={dockFeedback}
-        pandu="Jawab satu pertanyaan, lalu lihat siapa memakai cara apa."
-        back={() => toScreen(2)}
-        action={recapDone ? { label: "Lanjut", onClick: () => toScreen(4) } : undefined}
+        pandu="Rekap kunjungan di Langkah sebelumnya didapat dengan cara apa?"
+        back={goTo(2)}
+        action={{ label: "Lanjut", onClick: goTo(4), disabled: recapChoice.right === null }}
       >
-        <div className="lk03-group">
-          <p className="lk03-need">Rekap kunjungan di Langkah sebelumnya didapat dengan cara apa?</p>
+        <MethodChoices choice={recapChoice} onChoose={(m) => recapChoice.choose(m, RECAP_METHOD.answer)} />
+        <div className="lk-result-slot" role="status">
+          <ChoiceResult
+            choice={recapChoice}
+            wrongReason={RECAP_METHOD.wrong}
+            rightReason={RIGHT_REASON(RECAP_METHOD.answer)}
+          />
         </div>
-        <MethodButtons
-          onChoose={chooseForRecap}
-          selected={recapDone ? RECAP_METHOD.answer : null}
-          help={recapHelp}
-          disabled={recapDone}
-        />
-        {recapDone ? (
+        {recapChoice.right !== null ? (
           <figure className="lk03-share">
             <figcaption className="lk03-share-title">Siapa memakai cara apa?</figcaption>
-            <table className="lk03-table">
+            <table className="lk03-table lk-material">
               <thead>
                 <tr>
                   <th scope="col">Cara</th>
@@ -276,33 +238,78 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
   }
 
   if (screen === 4) {
+    const named = nameChoice.right !== null;
     return (
       <LangkahFrame
         {...base}
         screen={4}
-        wide
-        pandu="Rekap yang kamu buat tadi adalah Kompromin. Pekerjaan harianmu termasuk kegiatan statistik."
-        back={() => toScreen(3)}
-        action={{ label: "Lanjut", onClick: () => toScreen(5) }}
+        wide={named}
+        pandu={
+          named
+            ? "Rekap yang kamu buat tadi adalah Kompromin. Pekerjaan harianmu termasuk kegiatan statistik."
+            : "Pilih nama untuk cara ini."
+        }
+        back={goTo(3)}
+        action={{ label: "Lanjut", onClick: goTo(5), disabled: !named }}
       >
-        <ul className="lk03-names">
-          {METHODS.map((m) => (
-            <li key={m.id} className="lk03-name">
+        {named ? (
+          <ul className="lk03-names">
+            {METHODS.map((m) => (
+              <li key={m.id} className="lk03-name lk-material">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="lk03-name-icon" src={ICONS[m.id]} alt="" />
+                <p className="lk03-term">{NAMES[m.id].term}</p>
+                <p className="lk03-definition">{NAMES[m.id].definition}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <>
+            <div className="lk03-name lk-material">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="lk03-name-icon" src={ICONS[m.id]} alt="" />
-              <p className="lk03-term">{NAMES[m.id].term}</p>
-              <p className="lk03-definition">{NAMES[m.id].definition}</p>
-            </li>
-          ))}
-        </ul>
+              <img className="lk03-name-icon" src={ICONS.C} alt="" />
+              <p className="lk03-need">{METHODS[2].caption}</p>
+              <p className="lk03-definition">{NAMES.C.definition}</p>
+            </div>
+            <div className="lk03-methods">
+              {METHODS.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className="lk03-term-choice lk-choice"
+                  data-state={nameChoice.wrong.includes(m.id) ? "wrong" : undefined}
+                  onClick={() => {
+                    setLastPick(m.id);
+                    nameChoice.choose(m.id, "C");
+                  }}
+                >
+                  {NAMES[m.id].term}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        <div className="lk-result-slot" role="status">
+          <ChoiceResult
+            choice={nameChoice}
+            wrongReason={lastPick ? NAMES[lastPick].wrong : ""}
+            rightReason={NAMES.C.definition}
+          />
+        </div>
       </LangkahFrame>
     );
   }
 
   const takeaway = builtLangkah(0, 3)!.takeaway;
   return (
-    <LangkahFrame {...base} screen={5} pandu="Ringkasannya sudah siap disimpan.">
-      <FinishCard kelas={0} langkah={3} takeaway={takeaway} nextHref={nextHref} nextLabel={nextLabel} />
+    <LangkahFrame
+      {...base}
+      screen={5}
+      pandu="Ringkasannya sudah siap disimpan."
+      action={finishing.action}
+      back={finishing.saved ? undefined : goTo(4)}
+    >
+      <FinishSummary takeaway={takeaway} saved={finishing.saved} failed={finishing.failed} />
     </LangkahFrame>
   );
 }

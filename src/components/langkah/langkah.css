@@ -92,19 +92,6 @@
   background: var(--white);
   border-top: var(--border-ink);
   padding-bottom: env(safe-area-inset-bottom);
-  transition: background-color 150ms ease-out;
-}
-
-.lk-dock[data-tone="right"] {
-  background: var(--ok-soft);
-}
-
-.lk-dock[data-tone="wrong"] {
-  background: var(--danger-soft);
-}
-
-.lk-dock[data-tone="hint"] {
-  background: var(--warn-soft);
 }
 
 .lk-dock-inner {
@@ -114,40 +101,6 @@
   max-width: 1040px;
   margin: 0 auto;
   padding: 14px 24px;
-}
-
-.lk-dock-face {
-  flex-shrink: 0;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  border: var(--border-ink);
-  background: var(--accent-yellow);
-  object-fit: cover;
-  object-position: 50% 8%;
-}
-
-.lk-dock-line {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: var(--lk-fs-key);
-  font-weight: 600;
-  line-height: 1.4;
-  text-wrap: pretty;
-  color: var(--ink);
-}
-
-.lk-dock[data-tone="right"] .lk-dock-line {
-  color: var(--ok-ink);
-}
-
-.lk-dock[data-tone="wrong"] .lk-dock-line {
-  color: var(--danger);
-}
-
-.lk-dock[data-tone="hint"] .lk-dock-line {
-  color: var(--warn-ink);
 }
 
 .lk-dock-actions {
@@ -359,7 +312,6 @@
   line-height: 1.5;
 }
 
-.lk-finish-actions,
 .lk-finish-done {
   display: flex;
   flex-direction: column;
@@ -371,12 +323,6 @@
   margin: 0;
   font-weight: 700;
   color: var(--ok-ink);
-}
-
-.lk-finish-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
 }
 
 @media (max-width: 640px) {
@@ -393,11 +339,6 @@
     flex-wrap: wrap;
     gap: 10px 12px;
     padding: 12px 16px;
-  }
-
-  .lk-dock-face {
-    width: 48px;
-    height: 48px;
   }
 
   .lk-task-face {
@@ -442,17 +383,6 @@
   }
 }
 
-@media (max-width: 360px) {
-  .lk-dock-line {
-    font-size: var(--lk-fs-body);
-  }
-
-  .lk-dock-face {
-    width: 40px;
-    height: 40px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .lk-screen *,
   .lk-screen *::before,
@@ -492,21 +422,6 @@
   font-size: var(--lk-fs-body);
   font-weight: 700;
   vertical-align: middle;
-}
-
-/* A new result slides up into the dock, so it is noticed (NN/g: change blindness). */
-@media (prefers-reduced-motion: no-preference) {
-  .lk-dock-line,
-  .lk-dock-face {
-    animation: lk-dock-in 220ms cubic-bezier(0.2, 0, 0, 1);
-  }
-}
-
-@keyframes lk-dock-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
 }
 
 /* Follow-ups under the feedback line: quieter than the primary button, still clearly buttons. */

@@ -7,7 +7,7 @@ An agent opens Beranda, follows "Lanjutkan" into the current Langkah, works thro
 - K0-1 Beranda: greeting, curved Langkah path, current Langkah with "Lanjutkan", OPD card ("Peringkat X dari Y", days left).
 - K0-2 Langkah 0.1 (reference pattern): intro dialog "Pengantar layar" once per screen; Coba sorts seven cards into the trays `Taruh kartu di: Belum diolah` and `Taruh kartu di: Sudah diolah` (first card by a real mouse drag); Namai names two definitions; results appear in `.lk-result-slot`. Journey: `journeys/langkah-0-1.mjs`.
 - K0-3 Langkah 0.2 (0.1 pattern): Kasus guess, Coba counts four kecamatan and the total by typing (`Jumlah kunjungan <kecamatan>`, `Total kunjungan`, dock `Periksa` then `Berikutnya`), Lihat predicts the month, a bansos count, then Simpan. Journey: `journeys/langkah-0-2.mjs`; start from `up --state step-3` (0.2 already done, so saving adds no row).
-- K0-4 Langkah 0.3: no journey yet; L-24 adds `journeys/langkah-0-3.mjs`.
+- K0-4 Langkah 0.3 (0.1 pattern): Kasus taps the three methods (`Cara: <caption>`), Coba picks a method for four needs (wrong shows in the result area and stays marked, dock `Berikutnya` then `Lanjut`), Lihat asks how the recap was made, Namai picks the term Kompromin, then Simpan. Journey: `journeys/langkah-0-3.mjs`; start from `up --state step-3` (0.3 current, so saving adds exactly one row).
 - K0-5 Saving: the finish button sits in the dock (`.lk-dock`) and writes one `step_completions` row; "Tersimpan di Pustaka." then a dock link to the next Langkah. Covered per Langkah by its journey.
 - K0-6 Pustaka: one card per completed Langkah (heading = takeaway title, link to open the Langkah again). Covered at the end of each Langkah journey.
 
