@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   CHOICE_SAME,
   CHOICE_SHIFT,
@@ -29,6 +29,7 @@ import {
 import { builtLangkah } from "@/domain/learning/langkah-catalog";
 import { practiceOrder, requeueFirst } from "@/domain/learning/practice-queue";
 import { AnswerResult } from "./answer-result";
+import { ResultSlot } from "./result-slot";
 import { FinishSummary, useFinishLangkah } from "./finish-card";
 import { Feedback, LangkahFrame, SampleNote, type LangkahPlayerProps } from "./langkah-frame";
 import { useDropTargets } from "./use-drop-targets";
@@ -41,17 +42,6 @@ const TERMS = DEFINITIONS_04.map((d) => d.term);
  * The reserved result area. The chart makes these screens taller than a phone, so a new result
  * (a changed `signal`) is scrolled into view above the dock instead of waiting below the fold.
  */
-function ResultSlot({ signal, children }: { signal: string | null; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (signal !== null) ref.current?.scrollIntoView({ block: "nearest" });
-  }, [signal]);
-  return (
-    <div ref={ref} className="lk-result-slot lk04-slot" role="status">
-      {children}
-    </div>
-  );
-}
 
 /** Plain HTML bars: the typo'd bar is orange; in Kasus every bar is a choice. */
 function Chart({

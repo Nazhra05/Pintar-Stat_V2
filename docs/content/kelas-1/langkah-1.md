@@ -39,6 +39,17 @@ Also missing: the transfer item (health table, below). All fixes applied 2026-12
 | Length | 5 screens, about 3 minutes |
 | Grounding | `docs/kurikulum/modul-01-satu-data-indonesia.md:413`, `:415`, `:417`; blueprint section 2 competency row (tidy table) |
 
+## Screen table
+Approved by router under D-36, owner to check. Built from the Screens section below (same content, no new copy). The learning target is the card's objective: detect which cells in a number column a sum skips, predict the corrected total, and rewrite a row that holds two units as one row per unit. Recall in every row is chosen, marked or predicted by the learner, never read.
+
+| Screen | Instruction (Pandu) | Object | Target | How the result shows | What the learner must recall |
+|---|---|---|---|---|---|
+| 1 Kasus | "Total di bawah tabel tertulis 68. Apakah rumus sudah menjumlah keenam baris?" | The sheet with its live total 68 and the chart with three bars (material) | Two choices: "Sudah, keenamnya", "Belum, ada yang terlewat" | Any answer is accepted; the result area says: "Belum. Rumus hanya menjumlah 13, 24 dan 31, jadi 68. Tiga sel yang berisi tulisan dilewati tanpa peringatan." | A prediction before the rule is taught |
+| 2 Coba | Beat A "Ketuk sel di kolom B yang tidak ikut dijumlahkan rumus." Beat B "Ketiga sel itu dijadikan angka saja: 28, 14 dan 15. Berapa total barunya?" Beat C "Kabid ingin grafik yang membandingkan kecamatan. Bagaimana baris 7 ditulis ulang?" Beat D "Satu lagi, dari kesehatan: ketuk sel di kolom B yang tidak ikut dijumlahkan." | The sheet and chart (beats A to C, they change after each right answer); the health table (beat D) | A: the six cells of column B (multi-select, "Periksa"); B: "57", "68", "125"; C: three small sheets; D: the five cells of column B | Result area under the objects: "Tepat!" or "Belum tepat." with "Kenapa?" giving the consequence for that answer (Data). A wrong answer locks the beat; "Berikutnya" moves on; the beat returns once at the end (A and D whole). The total reads "..." between A and B | Which cells a sum skips, the corrected total, and that one row holds one unit |
+| 3 Lihat | "Sekarang semua sel berisi satu nilai. Berapa batang yang digambar grafik?" | The fixed sheet (total 125) and the chart still at three bars | Three choices: "3", "6", "7" | A wrong choice stays marked with its line in the result area; the right one animates the chart from 3 to 7 bars and the result says "Tepat! Totalnya 125, dan sekarang setiap kecamatan terlihat sendiri."; "Lanjut" waits for the right answer | One bar per row once every cell holds one value |
+| 4 Namai | "Seret istilah yang pas ke titik-titik." | Each definition with a blank (material, one at a time, random order) and two term pills (objects) | The blank | Result area: "Belum tepat. Coba lagi." with "Kenapa?", or "Tepat! Ini definisi <term>." then "Berikutnya" (last: "Lihat ringkasan"); then both term cards | Tabel rapi, interoperabilitas data |
+| 5 Simpan | "Ringkasannya sudah siap disimpan." | The takeaway card (title "Satu sel, satu nilai") | "Selesai" in the dock | "Tersimpan di Pustaka.", then the dock link to the next Langkah | The rule in the card |
+
 ## Data
 Sheet title: "Jumlah SD negeri menurut kecamatan, 2025". "Angka contoh" under the sheet.
 

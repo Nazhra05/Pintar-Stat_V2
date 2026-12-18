@@ -569,3 +569,6 @@
 .lk-result-slot {
   min-height: 112px;
 }
+
+/* ResultSlot on a screen taller than the viewport: scroll the result clear of the fixed dock. */
+.lk-result-slot--scroll { scroll-margin-bottom: 104px; }

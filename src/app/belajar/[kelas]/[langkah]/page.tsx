@@ -4,12 +4,13 @@ import { Langkah01 } from "@/components/langkah/langkah-0-1";
 import { Langkah02 } from "@/components/langkah/langkah-0-2";
 import { Langkah03 } from "@/components/langkah/langkah-0-3";
 import { Langkah04 } from "@/components/langkah/langkah-0-4";
+import { Langkah11 } from "@/components/langkah/langkah-1-1";
 import { builtLangkah, langkahHref, parseLangkahSlug } from "@/domain/learning/langkah-catalog";
 import { db } from "@/infrastructure/db/client";
 import { getDevAccount } from "@/infrastructure/db/dev-account";
 import { getCourseOverview } from "@/infrastructure/db/learner-progress";
 
-const PLAYERS = { "0.1": Langkah01, "0.2": Langkah02, "0.3": Langkah03, "0.4": Langkah04 } as const;
+const PLAYERS = { "0.1": Langkah01, "0.2": Langkah02, "0.3": Langkah03, "0.4": Langkah04, "1.1": Langkah11 } as const;
 
 export default async function LangkahPage({
   params,

@@ -1,7 +1,7 @@
 export type Takeaway = { title: string; rule: string; learned: string };
 
 // Langkah that exist in the app (D-33 pilot), keyed "<kelas>.<langkah>".
-// Text from docs/content/kelas-0/, section "Takeaway card".
+// Text from docs/content/kelas-<K>/, section "Takeaway card" (Kelas 1: "Screens", Simpan).
 const BUILT: Record<string, { takeaway: Takeaway }> = {
   "0.1": {
     takeaway: {
@@ -29,6 +29,13 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
       title: "Angkamu dipakai orang lain",
       rule: "Angka dari OPD dipakai untuk rencana dan keputusan. Satu salah ketik bisa memindahkan layanan ke tempat yang salah, jadi cek di mejamu sebelum dikirim.",
       learned: "statistik sektoral dan pemanfaatan data, serta mengecek angka sebelum dikirim.",
+    },
+  },
+  "1.1": {
+    takeaway: {
+      title: "Satu sel, satu nilai",
+      rule: "Sel angka hanya berisi angka, satuannya ditulis di judul kolom, dan satu baris hanya untuk satu unit. Kalau tidak, rumus melewati selnya tanpa memberi tanda.",
+      learned: "tabel rapi, dan interoperabilitas data.",
     },
   },
 };
