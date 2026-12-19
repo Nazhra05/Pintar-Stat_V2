@@ -8,6 +8,7 @@ import {
   MAIN_TOTAL,
   TRANSFER_ITEMS,
   mergeByCode,
+  wrongLine,
 } from "@/domain/learning/kelas-1-3";
 
 describe("Langkah 1.3 data", () => {
@@ -63,5 +64,12 @@ describe("Langkah 1.3 data", () => {
 
   it("keeps the transfer items in a fixed order after the six", () => {
     expect(TRANSFER_ITEMS.map((i) => i.code)).toEqual(["13.11.02", "13.11.05", "13.11.06"]);
+  });
+
+  it("never states the right code in the line for a wrong code", () => {
+    for (const item of [...COBA_ITEMS, ...TRANSFER_ITEMS]) {
+      expect(wrongLine(item)).not.toContain(item.code);
+      expect(wrongLine(item)).toContain(String(item.count));
+    }
   });
 });

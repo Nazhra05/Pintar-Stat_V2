@@ -90,7 +90,7 @@ All next actions use the frame's action bar; screens 2 to 5 have "Kembali". Kasu
 
 ### 3. Lihat
 - Instruction: "Sekarang semua sel berisi satu nilai. Berapa batang yang digambar grafik?" Choices: "3", "6", "7".
-- Wrong 3: "Tiga batang adalah grafik tadi: hanya tiga sel yang berisi angka murni." Wrong 6: "Baris 7 sudah dipecah menjadi dua baris, jadi ada tujuh kecamatan dan tujuh batang." Right: the chart animates from 3 to 7 bars and the dock reads "Tepat! Totalnya 125, dan sekarang setiap kecamatan terlihat sendiri." "Lanjut" is disabled until right.
+- Wrong 3: "Tiga batang adalah grafik tadi: hanya tiga sel yang berisi angka murni." Wrong 6: "Enam kecamatan memang sudah terlihat, tetapi baris 7 tadi memuat dua." Right: the chart animates from 3 to 7 bars and the dock reads "Tepat! Totalnya 125, dan sekarang setiap kecamatan terlihat sendiri." "Lanjut" is disabled until right.
 
 ### 4. Namai
 - Instruction: "Seret istilah yang pas ke titik-titik."

@@ -52,8 +52,8 @@ export function mergeByCode(rows: WrittenRow[]): MergedRow[] {
 }
 
 export const KASUS_13 = {
-  question:
-    "Grafik ini punya enam batang, dan kabupaten punya tujuh kecamatan. Apakah enam batang ini enam kecamatan yang berbeda?",
+  situation: "Grafik ini punya enam batang, dan kabupaten punya tujuh kecamatan.",
+  question: "Apakah keenam batang ini keenam kecamatan yang berbeda?",
   choices: ["Ya, enam kecamatan berbeda", "Tidak, ada yang sama"],
   answer: "Tidak, ada yang sama",
   reveal:
@@ -65,9 +65,15 @@ export type CobaItem = {
   written: string;
   count: number;
   code: string;
-  /** One line that serves as the reason for a right code and as the consequence of a wrong one. */
+  /** The reason behind the right code. A wrong code gets `wrongLine` instead, which never states the right code. */
   line: string;
 };
+
+/** What a wrong code does to the count, without saying which code is right. */
+export function wrongLine(item: CobaItem): string {
+  const unit = TRANSFER_ITEMS.includes(item) ? "kasus" : "keluarga";
+  return `Kode itu milik kecamatan lain, jadi ${item.count} ${unit} ini masuk ke kecamatan yang salah.`;
+}
 
 export const COBA_QUESTION = "Beri tiap tulisan nama wilayahnya kode yang benar.";
 export const TRANSFER_CAPTION = "Satu lagi, dari kesehatan:";
@@ -151,7 +157,7 @@ export const LIHAT = {
   answer: "Sangir, 245",
   wrong: {
     "Sungai Pagu, 150": "Itu peringkat tadi, saat Sangir terpecah menjadi tiga batang.",
-    "Sangir, 205": "205 baru menjumlah 120 dan 85. Baris SANGIR (40) juga Sangir.",
+    "Sangir, 205": "Itu belum semua tulisan Sangir yang ada di tabel.",
   } as Record<string, string>,
   right: "Tepat! Jumlah seluruhnya tetap 555, tapi gambaran tiap kecamatan berubah total.",
 } as const;

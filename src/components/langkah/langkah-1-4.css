@@ -42,7 +42,7 @@
 .lk14-sheet tbody th { font-weight: 600; }
 .lk14-sheet tbody tr:last-child > * { border-bottom: 0; }
 .lk14-sheet .lk14-value { width: 1%; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
-.lk14-sheet tr[data-current] > * { font-weight: 700; background: color-mix(in srgb, var(--brand-orange) 26%, white); }
+.lk14-sheet tr[data-current] > * { font-weight: 700; background: var(--wash-sky); }
 @media (max-width: 640px) {
   .lk14-sheet th,
   .lk14-sheet td { padding: 0 6px; font-size: calc(var(--lk-fs-body) - 1px); overflow-wrap: anywhere; }
@@ -58,7 +58,6 @@
 .lk14-lateline { margin: 0; font-size: var(--lk-fs-body); font-weight: 600; line-height: 1.35; }
 
 .lk14-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.lk14-choices--stack { flex-direction: column; align-items: stretch; }
 .lk14-opt { min-height: 48px; padding: 8px 20px; line-height: 1.3; }
 
 /* Coba: the situation is the thing to decide on, so it reads above the choices. */

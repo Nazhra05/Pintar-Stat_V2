@@ -36,6 +36,20 @@ export default async function langkah11({ page, expect, step, shot, snap, db }) 
     }
   }
 
+  // The options of a question must be reachable where the learner looks: the first 48px of the first option
+  // sit above the dock without scrolling (page scrolled to the top).
+  async function optionsAboveDock(locator) {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
+    const box = await locator.first().boundingBox();
+    const dockBox = await dock.boundingBox();
+    if (!box || box.y + Math.min(box.height, 48) > dockBox.y) {
+      throw new Error(`options start at y=${Math.round(box?.y ?? -1)}, dock top is ${Math.round(dockBox.y)}`);
+    }
+  }
+  const choices = page.locator(".lk11-choice");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const before = await db("select count(*)::int as n from step_completions");
 
   step("Belajar lists 1.1 as open");
@@ -67,6 +81,7 @@ export default async function langkah11({ page, expect, step, shot, snap, db }) 
     await expect(button("Lanjut")).toBeDisabled();
   });
   await shot("kasus");
+  await check("Kasus: options sit above the dock", () => optionsAboveDock(choices));
   await check("Kasus: a wrong guess is accepted and the result says which cells were skipped", async () => {
     await cell("Sudah, keenamnya").click();
     await expect(slot.getByText(/Rumus hanya menjumlah 13, 24 dan 31, jadi 68/)).toBeVisible();
@@ -101,6 +116,7 @@ export default async function langkah11({ page, expect, step, shot, snap, db }) 
   await shot("coba-a-wrong");
   await button("Berikutnya").click();
 
+  await check("Coba B: options sit above the dock", () => optionsAboveDock(choices));
   await check("Coba B: the total reads ... and a right answer makes it 125", async () => {
     await expect(taskLine).toHaveText("Ketiga sel itu dijadikan angka saja: 28, 14 dan 15. Berapa total barunya?");
     await expect(page.locator("[data-total]")).toHaveText("...");
@@ -117,6 +133,7 @@ export default async function langkah11({ page, expect, step, shot, snap, db }) 
   await shot("coba-b-wrong");
   await button("Berikutnya").click();
 
+  await check("Coba C: options sit above the dock", () => optionsAboveDock(choices));
   await check("Coba C: note, three small sheets, the wrong one names the consequence", async () => {
     await expect(taskLine).toHaveText("Kabid ingin grafik yang membandingkan kecamatan. Bagaimana baris 7 ditulis ulang?");
     await expect(page.getByText("Dari laporan: Pauh Duo 13 sekolah, Koto Parik Gadang Diateh 18 sekolah.")).toBeVisible();
@@ -129,15 +146,22 @@ export default async function langkah11({ page, expect, step, shot, snap, db }) 
   await shot("coba-c-wrong");
   await button("Berikutnya").click();
 
+  let heights = [0, 0];
   await check("Coba A returns whole; a right answer turns the cells into numbers and adds bars", async () => {
     await expect(taskLine).toHaveText("Ketuk sel di kolom B yang tidak ikut dijumlahkan rumus.");
     await expect(page.locator("[data-total]")).toHaveText("68");
     await expect(bars).toHaveCount(3);
     for (const name of ["Sangir: 28 sekolah", "Sangir Jujuan: 14 sekolah", "Sangir Batang Hari: 15 sekolah"]) await cell(name).click();
+    const sheetHeight = async () => Math.round((await page.locator(".lk11-sheet").boundingBox()).height);
+    const heightBefore = await sheetHeight();
     await button("Periksa").click();
     await expect(slot.getByText("Tepat!")).toBeVisible();
     await expect(bars).toHaveCount(6);
     await expect(cell("Sangir: 28 sekolah")).toBeHidden();
+    heights = [heightBefore, await sheetHeight()];
+  });
+  await check("Coba A: the table keeps its height when the beat is solved", async () => {
+    expect(heights[1], `table height ${heights[0]} -> ${heights[1]}: the rows jumped when the beat was solved`).toBe(heights[0]);
   });
   await shot("coba-a-right");
   await button("Berikutnya").click();
@@ -145,9 +169,10 @@ export default async function langkah11({ page, expect, step, shot, snap, db }) 
   await check("Coba B returns whole; the right answer counts the total up to 125", async () => {
     await expect(taskLine).toHaveText("Ketiga sel itu dijadikan angka saja: 28, 14 dan 15. Berapa total barunya?");
     await expect(page.locator("[data-total]")).toHaveText("...");
+    // With reduced motion (set before the first load) the total jumps to the end value instead of counting up for 600ms.
     await cell("125").click();
     await expect(slot.getByText("Tepat!")).toBeVisible();
-    await expect(page.locator("[data-total]")).toHaveText("125");
+    await expect(page.locator("[data-total]")).toHaveText("125", { timeout: 150 });
     await expect(cell("125")).toHaveAttribute("data-state", "right");
   });
   await shot("coba-b-right");
@@ -183,7 +208,9 @@ export default async function langkah11({ page, expect, step, shot, snap, db }) 
     await expect(bars).toHaveCount(3);
     await expect(button("Lanjut")).toBeDisabled();
   });
+  await check("Lihat: options sit above the dock", () => optionsAboveDock(choices));
   await shot("lihat");
+  let reason6 = "";
   await check("Lihat: wrong 3 and 6 stay marked, 7 animates the chart to seven bars", async () => {
     await cell("3").click();
     await expect(slot.getByText("Belum tepat. Coba lagi.")).toBeVisible();
@@ -192,24 +219,30 @@ export default async function langkah11({ page, expect, step, shot, snap, db }) 
     await expect(button("Lanjut")).toBeDisabled();
     await cell("6").click();
     await slot.getByRole("button", { name: "Kenapa?" }).click();
-    await expect(slot).toContainText("Baris 7 sudah dipecah menjadi dua baris");
+    reason6 = await slot.innerText();
     await expect(cell("3")).toHaveAttribute("data-state", "wrong");
     await cell("7").click();
     await expect(slot.getByText("Tepat! Totalnya 125, dan sekarang setiap kecamatan terlihat sendiri.")).toBeVisible();
     await expect(bars).toHaveCount(7);
     await expect(button("Lanjut")).toBeEnabled();
   });
+  await check("Lihat: the wrong 6 explains the mistake without naming the answer", async () => {
+    expect(reason6).toContain("baris 7 tadi memuat dua");
+    expect(reason6).not.toContain("tujuh");
+  });
   await shot("lihat-right");
   await button("Lanjut").click();
 
   await check("Namai: a wrong pill shows Belum tepat and does not move the definition", async () => {
     const def = page.locator(".lk11-def");
-    const y0 = (await def.boundingBox()).y;
+    const pageY = () => def.evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
+    await page.waitForTimeout(800); // let the screen settle after the previous screen's scroll
+    const y0 = await pageY();
     const text = await def.innerText();
     const wrong = text.startsWith("Tabel yang") ? "Interoperabilitas data" : "Tabel rapi";
     await cell(wrong).click();
     await expect(slot.getByText("Belum tepat. Coba lagi.")).toBeVisible();
-    expect(Math.round((await def.boundingBox()).y)).toBe(Math.round(y0));
+    { const y1 = await pageY(); expect(y1, `def moved ${y0} -> ${y1}`).toBe(y0); }
   });
   step("first definition by a real mouse drag onto the blank");
   {

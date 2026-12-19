@@ -42,6 +42,20 @@ export default async function langkah13({ page, expect, step, shot, snap, db }) 
   const completions = () =>
     db("select count(*)::int as n from step_completions sc join course_steps cs on cs.id = sc.step_id where cs.name = 'Satu nama untuk satu wilayah'");
 
+  // The highlighted row uses the one accent wash, not the illustration orange.
+  async function rowIsWashSky() {
+    const [bg, wash] = await page.evaluate(() => {
+      const cell = document.querySelector("tr[data-current] > th");
+      const probe = document.createElement("i");
+      probe.style.background = "var(--wash-sky)";
+      document.body.append(probe);
+      const expected = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return [getComputedStyle(cell).backgroundColor, expected];
+    });
+    expect(bg).toBe(wash);
+  }
+
   const before = await db("select count(*)::int as n from step_completions");
   const rowBefore = await completions();
   if (rowBefore[0].n !== 1) failures.push(`course-done should hold one completion row for 1.3, found ${rowBefore[0].n}`);
@@ -61,9 +75,6 @@ export default async function langkah13({ page, expect, step, shot, snap, db }) 
   await closeIntro();
 
   await check("Kasus: the sheet totals 555, six bars, the choices are in reach, Lanjut waits", async () => {
-    await expect(taskLine).toHaveText(
-      "Grafik ini punya enam batang, dan kabupaten punya tujuh kecamatan. Apakah enam batang ini enam kecamatan yang berbeda?",
-    );
     await expect(page.getByText("Penerima bantuan sembako (keluarga), laporan operator, Desember")).toBeVisible();
     await expect(page.locator("[data-total]")).toHaveText("555");
     await expect(bars).toHaveCount(6);
@@ -73,6 +84,10 @@ export default async function langkah13({ page, expect, step, shot, snap, db }) 
     await expect(button("Lanjut")).toBeDisabled();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);
+  });
+  await check("Kasus: the instruction is one sentence and the counts sit in a material line above the chart", async () => {
+    await expect(taskLine).toHaveText("Apakah keenam batang ini keenam kecamatan yang berbeda?");
+    await expect(page.locator(".lk13-situation")).toHaveText("Grafik ini punya enam batang, dan kabupaten punya tujuh kecamatan.");
   });
   await shot("kasus");
   await check("Kasus: any guess is accepted and the result says Sangir appears three times", async () => {
@@ -123,9 +138,11 @@ export default async function langkah13({ page, expect, step, shot, snap, db }) 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);
   });
+  await check("Coba: the highlighted row uses the accent wash, not orange", rowIsWashSky);
   await shot("coba-first");
 
   const seen = [];
+  const wrongLines = [];
   let missedMain = false;
   let missedTransfer = false;
   for (let i = 0; i < 14; i++) {
@@ -142,6 +159,7 @@ export default async function langkah13({ page, expect, step, shot, snap, db }) 
         await expect(slot.getByText(/Belum tepat\./)).toBeVisible();
         await slot.getByRole("button", { name: "Kenapa?" }).click();
         await expect(slot.locator(".lk-feedback-text")).toContainText(/ke kecamatan yang salah|terhitung di Sangir|ikut dihitung/);
+        wrongLines.push({ name, right, text: await slot.locator(".lk-feedback-text").innerText() });
         await expect(pill(wrong)).toHaveAttribute("data-state", "wrong");
         await pill(right).click({ force: true });
         await expect(pill(right)).not.toHaveAttribute("data-state", "right");
@@ -167,6 +185,10 @@ export default async function langkah13({ page, expect, step, shot, snap, db }) 
     }
     await button("Berikutnya").click();
   }
+  await check("Coba: a wrong code's line does not state the right code", async () => {
+    expect(wrongLines.length).toBe(2);
+    for (const w of wrongLines) expect(w.text, `${w.name}: ${w.text}`).not.toContain(w.right);
+  });
   await check("Coba: six names, the missed first returns once, then the health table in order with its missed item last", async () => {
     expect(seen.slice(0, 7).filter((n, idx) => seen.indexOf(n) !== idx)).toEqual([seen[0]]);
     expect(new Set(seen.slice(0, 7)).size).toBe(6);
@@ -183,11 +205,12 @@ export default async function langkah13({ page, expect, step, shot, snap, db }) 
   });
   await shot("lihat");
   let sangirBefore = 0;
+  let reason205 = "";
   await check("Lihat: wrong choices name their cause, the right one merges the three Sangir bars into 245", async () => {
     sangirBefore = await barWidth("Sangir");
     await option("Sangir, 205").click();
     await slot.getByRole("button", { name: "Kenapa?" }).click();
-    await expect(slot).toContainText("205 baru menjumlah 120 dan 85. Baris SANGIR (40) juga Sangir.");
+    reason205 = await slot.innerText();
     await option("Sungai Pagu, 150").click();
     await slot.getByRole("button", { name: "Kenapa?" }).click();
     await expect(slot).toContainText("Itu peringkat tadi, saat Sangir terpecah menjadi tiga batang.");
@@ -205,6 +228,10 @@ export default async function langkah13({ page, expect, step, shot, snap, db }) 
     await expect(page.locator("[data-total]")).toHaveText("555");
     await inView(slot.locator(".lk-feedback"));
     await expect(button("Lanjut")).toBeEnabled();
+  });
+  await check("Lihat: the wrong 205 does not lead to 245", async () => {
+    expect(reason205).toContain("Itu belum semua tulisan Sangir yang ada di tabel.");
+    expect(reason205).not.toContain("245");
   });
   await shot("lihat-right");
   await button("Lanjut").click();

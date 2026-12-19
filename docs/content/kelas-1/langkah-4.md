@@ -44,7 +44,7 @@ Approved by router under D-36, owner to check. Built from the Screens section be
 
 | Screen | Instruction (Pandu) | Object | Target | How the result shows | What the learner must recall |
 |---|---|---|---|---|---|
-| 1 Kasus | "Penyuluh Sangir Batang Hari belum mengirim laporan. Operator mengetik 0 supaya tabelnya penuh. Apakah 0 itu berarti tidak ada sawah yang ditanam?" | The sheet with its three live cells (material) | Two choices: "Ya, tidak ada yang tanam", "Belum tahu, laporannya belum masuk" | Any answer is accepted; the result area says it is not known yet and the average divides by 7 though only 6 reported | A prediction before the rule is known |
+| 1 Kasus | "Apakah 0 itu berarti tidak ada sawah yang ditanam?" (the story "Penyuluh Sangir Batang Hari belum mengirim laporan. Operator mengetik 0 supaya tabelnya penuh." sits in a material card above the choices) | The sheet with its three live cells (material) | Two choices: "Ya, tidak ada yang tanam", "Belum tahu, laporannya belum masuk" | Any answer is accepted; the result area says it is not known yet and the average divides by 7 though only 6 reported | A prediction before the rule is known |
 | 2 Coba | "Sel luas tanam <Kecamatan> diisi apa?" (case 5 starts with "Satu lagi, dari kesehatan:") | The Desember table and the situation (material) | Two choices: "Ketik 0", "Kosongkan, tulis alasannya di catatan" | Right: the choice turns green with the reason under "Kenapa?". Wrong: the choices lock, the consequence is under "Kenapa?", the case returns once at the end; case 5 is always last | 0 for a unit that reported none, empty for a unit that did not report |
 | 3 Lihat | Beat 1: "Sangir Batang Hari dikosongkan. Berapa rata-rata luas tanam per kecamatan yang sudah melapor?" Beat 2: the slip, "Setelah angka itu diisi, berapa total luas tanam?" | The main sheet with the three live cells | Three choices per beat | Right: the live cells change (6 dari 7, 313,3; then 190 ha fills B5, 2.070, 295,7, 7 dari 7); a wrong choice names its cause under "Kenapa?"; "Lanjut" waits for both | The average divides by the units that reported; a late report adds to the total |
 | 4 Namai | "Seret istilah yang pas ke titik-titik." | Two definitions, one at a time, each with a blank | Two term pills dragged (or tapped) into the blank | As 0.1: a wrong pill slides back with "Belum tepat. Coba lagi." and "Kenapa?"; a right one fills the blank green with "Tepat! Ini definisi <term>."; then both term cards | Missing value, response rate |
@@ -83,18 +83,18 @@ Lihat beats:
 
 | Beat | Question | Choices | Right | Feedback when wrong |
 |---|---|---|---|---|
-| 1 | Main sheet with B5 emptied and a note "belum lapor" in C5: "Sangir Batang Hari dikosongkan. Berapa rata-rata luas tanam per kecamatan yang sudah melapor?" | "268,6", "313,3", "376,0" | 313,3 | 268,6: "Itu rata-rata dengan 0 tadi, dibagi 7. Sekarang hanya 6 kecamatan yang melapor, jadi total 1.880 dibagi 6." 376,0: "Itu membagi dengan 5. Hanya satu kecamatan yang belum melapor, jadi pembaginya 6." |
-| 2 | Slip: "Sangir Batang Hari, November: 190 ha." "Setelah angka itu diisi, berapa total luas tanam?" | "1.880", "2.070", "2.260" | 2.070 | 1.880: "Itu total saat 0 masih dihitung. Dengan 190 ha, totalnya bertambah 190." 2.260: "Itu menjumlah 190 dua kali. Totalnya 1.880 ditambah 190." |
+| 1 | Main sheet with B5 emptied and a note "belum lapor" in C5: "Sangir Batang Hari dikosongkan. Berapa rata-rata luas tanam per kecamatan yang sudah melapor?" | "268,6", "313,3", "376,0" | 313,3 | 268,6: "Itu rata-rata dengan 0 tadi, dibagi 7. Sekarang yang melapor hanya sebagian." 376,0: "Itu membagi dengan 5. Hitung lagi berapa kecamatan yang sudah melapor." |
+| 2 | Slip: "Sangir Batang Hari, November: 190 ha." "Setelah angka itu diisi, berapa total luas tanam?" | "1.880", "2.070", "2.260" | 2.070 | 1.880: "Itu total saat 0 masih dihitung." 2.260: "Itu menjumlah 190 dua kali." |
 
 ## Screens
 All next actions use the frame's action bar; screens 2 to 5 have "Kembali". Kasus and Lihat use the wide stage with the sheet and the three live cells, Coba the one-column stage, Namai the wide one. There is no map.
 
 ### 1. Kasus
-- Instruction: "Penyuluh Sangir Batang Hari belum mengirim laporan. Operator mengetik 0 supaya tabelnya penuh. Apakah 0 itu berarti tidak ada sawah yang ditanam?" Choices: "Ya, tidak ada yang tanam" and "Belum tahu, laporannya belum masuk".
+- Instruction: "Apakah 0 itu berarti tidak ada sawah yang ditanam?" (the story "Penyuluh Sangir Batang Hari belum mengirim laporan. Operator mengetik 0 supaya tabelnya penuh." sits in a material card above the choices) Choices: "Ya, tidak ada yang tanam" and "Belum tahu, laporannya belum masuk".
 - Any answer is accepted (prediction). Dock: "Belum tahu. Penyuluhnya belum melapor, jadi 0 itu hanya tebakan operator. Rata-rata 268,6 dibagi 7 kecamatan, padahal baru 6 yang melapor."
 
 ### 2. Coba: nol atau kosong
-- Cases 1 to 5 (Data), one at a time with the Desember table above the two choices.
+- Cases 1 to 5 (Data), one at a time with the Desember table above the two choices. The table has a Catatan column; a case solved with "Kosongkan, tulis alasannya di catatan" shows "belum lapor" in its row, a case solved with "Ketik 0" shows 0. The two choices are centered pills, not full-width bars.
 - Wrong: the choices lock for this case; the consequence line from Data shows in the dock; "Lanjut" moves on and the case returns once at the end. The learner cannot switch the choice right after a miss. Right: the choice turns green with the same line as the reason ("Kenapa?").
 - Case 5 caption: "Satu lagi, dari kesehatan:". No counter on screen (no eyebrow labels).
 

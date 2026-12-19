@@ -4,6 +4,7 @@ import {
   LIHAT_BEATS,
   ROAD_ROWS_FIXED,
   ROAD_ROWS_START,
+  caseQuestion,
   formatNumber,
   toKm,
   totalOf,
@@ -54,5 +55,11 @@ describe("Langkah 1.2 cases", () => {
   it("keeps the figures in the wrong-answer lines true", () => {
     expect(14.2 + 9.6 + 6.1).toBeCloseTo(29.9);
     expect(52600 - 5260).toBe(47340);
+  });
+
+  it("asks for the value of the named cell, not of a color", () => {
+    expect(caseQuestion(CASES.A)).toBe("Berapa nilai yang benar untuk sel Pauh Duo?");
+    expect(caseQuestion(CASES.C)).toBe("Berapa nilai yang benar untuk sel Sangir Balai Janggo?");
+    expect(caseQuestion(CASES.B)).toBe("Satu lagi, dari kesehatan: berapa nilai yang benar untuk sel Pauh Duo?");
   });
 });
