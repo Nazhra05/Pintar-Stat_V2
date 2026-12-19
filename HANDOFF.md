@@ -1,6 +1,6 @@
 # HANDOFF: state of the last session
 
-Updated: 2026-12-18 (router session). `feat/v2-kelas-0-pilot` is merged into `main` and pushed. Done this session: V-02, L-22, C-04, C-05, L-23, L-24, L-25, L-26, L-27, L-28, L-29, L-30. In flight: R-01 in `_wt/R-01-app` (Phase 1: two reviewers write `reports/2026-12-19-langkah-*-interface-review.md`; Phase 2: fix HIGH and MEDIUM with red-green journey checks; see `tickets/R-01.md` there) (ticket there; if a session stops, read its Report, verify, then `wt.sh land`). Tickets L-28 to L-30 are generated with `mkticket.py`-style briefs: copy `tickets/L-27.md` and change the Langkah number, title and seed state (`course-done` for 1.2 to 1.4).
+Updated: 2026-12-18 (router session). `feat/v2-kelas-0-pilot` is merged into `main` and pushed. Done this session: V-02, L-22, C-04, C-05, L-23, L-24, L-25, L-26, L-27, L-28, L-29, L-30. In flight: R-01 in `_wt/R-01-app` (Phase 1 done: eight reports committed on `t/R-01`; Phase 2: Fix A (shared + Kelas 0) in progress, then Fix B (Kelas 1); briefs in `tickets/R-01.md` there) (ticket there; if a session stops, read its Report, verify, then `wt.sh land`). Tickets L-28 to L-30 are generated with `mkticket.py`-style briefs: copy `tickets/L-27.md` and change the Langkah number, title and seed state (`course-done` for 1.2 to 1.4).
 
 ## When the owner says "mulai"
 Start the work order of 2026-12-18 (D-36) at once, as the router, without asking anything first:
