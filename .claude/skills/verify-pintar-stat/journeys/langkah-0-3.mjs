@@ -35,6 +35,17 @@ export default async function langkah03({ page, expect, step, shot, snap, db }) 
     }
   }
 
+  // The element sits fully above the dock (waits for the smooth scroll to settle).
+  async function clearOfDock(locator) {
+    await expect
+      .poll(async () => {
+        const [el, d] = [await locator.boundingBox(), await dock.boundingBox()];
+        return el.y + el.height <= d.y + 1;
+      })
+      .toBe(true);
+  }
+  const markOf = (locator) => locator.evaluate((el) => getComputedStyle(el, "::after").content);
+
   const before = await db("select count(*)::int as n from step_completions");
 
   step("open Langkah 0.3");
@@ -55,6 +66,9 @@ export default async function langkah03({ page, expect, step, shot, snap, db }) 
     await method("C").click();
     await expect(slot.getByText("Tidak ada yang didatangi.")).toBeVisible();
     await expect(button("Lanjut")).toBeEnabled();
+  });
+  await check("Kasus: a seen method carries a mark beside the colour", async () => {
+    for (const m of ["A", "B", "C"]) expect(await markOf(method(m))).toContain("\u2713");
   });
   await shot("kasus");
   await button("Lanjut").click();
@@ -88,6 +102,11 @@ export default async function langkah03({ page, expect, step, shot, snap, db }) 
     if (new Set(seen).size !== 4 || seen[3] !== "luas tanam") throw new Error(`needs seen: ${seen.join(", ")}`);
   });
 
+  let lihatY0 = 0;
+  await check("Lihat: the \"Siapa memakai cara apa?\" table is there from the start", async () => {
+    await expect(page.getByText("Siapa memakai cara apa?")).toBeVisible();
+    lihatY0 = await method("A").evaluate((el) => el.getBoundingClientRect().y + window.scrollY);
+  });
   await check("Lihat: a wrong method, then the right one opens the table", async () => {
     await expect(taskLine).toHaveText("Rekap kunjungan di Langkah sebelumnya didapat dengan cara apa?");
     await method("A").click();
@@ -95,8 +114,11 @@ export default async function langkah03({ page, expect, step, shot, snap, db }) 
     await expect(button("Lanjut")).toBeDisabled();
     await method("C").click();
     await expect(slot.getByText("Tepat!")).toBeVisible();
-    await expect(page.getByText("Siapa memakai cara apa?")).toBeVisible();
     await expect(page.getByRole("cell", { name: "BPS dan OPD" }).first()).toBeVisible();
+  });
+  await check("Lihat: the right answer does not move the choices", async () => {
+    const y1 = await method("A").evaluate((el) => el.getBoundingClientRect().y + window.scrollY);
+    expect(Math.round(y1)).toBe(Math.round(lihatY0));
   });
   await shot("lihat");
   await button("Lanjut").click();
@@ -106,8 +128,12 @@ export default async function langkah03({ page, expect, step, shot, snap, db }) 
     await page.getByRole("button", { name: "Sensus", exact: true }).click();
     await expect(slot.getByText("Belum tepat. Coba lagi.")).toBeVisible();
     await shot("namai-wrong");
+    await clearOfDock(slot.getByText("Belum tepat. Coba lagi."));
+    await slot.getByRole("button", { name: "Kenapa?" }).click();
+    await clearOfDock(slot.locator(".lk-feedback"));
     await page.getByRole("button", { name: "Kompromin", exact: true }).click();
     await expect(slot.getByText("Tepat!")).toBeVisible();
+    await clearOfDock(slot.getByText("Tepat!"));
     await expect(taskLine).toContainText("Pekerjaan harianmu termasuk kegiatan statistik");
     await expect(page.getByText("Sensus dilakukan oleh BPS.")).toBeVisible();
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Feedback, type FeedbackTone } from "./langkah-frame";
 
 /**
@@ -11,9 +11,20 @@ import { Feedback, type FeedbackTone } from "./langkah-frame";
  */
 export function AnswerResult({ tone, text, reason }: { tone: FeedbackTone; text: string; reason?: string }) {
   const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  // The reason makes the result taller: keep it clear of the fixed dock.
+  useEffect(() => {
+    if (open) ref.current?.scrollIntoView({ block: "nearest" });
+  }, [open]);
   return (
-    <Feedback tone={tone} live={false} links={reason && !open ? [{ label: "Kenapa?", onClick: () => setOpen(true) }] : []}>
-      {open && reason ? `${text} ${reason}` : text}
-    </Feedback>
+    <div ref={ref} className="lk-result-scroll">
+      <Feedback
+        tone={tone}
+        live={false}
+        links={reason && !open ? [{ label: "Kenapa?", onClick: () => setOpen(true) }] : []}
+      >
+        {open && reason ? `${text} ${reason}` : text}
+      </Feedback>
+    </div>
   );
 }

@@ -90,7 +90,7 @@ export default async function langkah11({ page, expect, step, shot, snap, db }) 
     await expect(cell("Sangir: 28 sekolah")).toHaveAttribute("aria-pressed", "true");
     await button("Periksa").click();
     await expect(slot.getByText(/Belum tepat/)).toBeVisible();
-    await expect(cell("Sangir Balai Janggo: 13")).toHaveAttribute("data-state", "wrong");
+    await expect(page.getByRole("button", { name: "Sangir Balai Janggo: 13, salah", exact: true })).toHaveAttribute("data-state", "wrong");
     await slot.getByRole("button", { name: "Kenapa?" }).click();
     await expect(slot).toContainText("'13' murni angka, rumus sudah menghitungnya.");
     await expect(slot).toContainText("Sel dengan tulisan setelah angka dilewati rumus.");

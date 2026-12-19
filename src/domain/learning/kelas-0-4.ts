@@ -108,17 +108,15 @@ export function formatValue(value: number): string {
 }
 
 export const KASUS_04 = {
-  question:
-    "Dinas Kesehatan akan menambah jadwal posyandu keliling di satu kecamatan, sesuai aturan di atas. Kecamatan mana yang mendapat tambahan?",
+  question: "Kecamatan mana yang mendapat tambahan jadwal posyandu?",
   reveal: "Sangir Batang Hari, 68%, yang terendah. Angka rekap dari mejamu menentukan ke mana layanan pergi.",
 } as const;
 
-export const TYPO_QUESTION =
-  "Angka ini salah ketik. Setelah rekap dipakai, apakah kecamatan penerima tambahan jadwal tetap yang semula?";
+export const TYPO_QUESTION = "Setelah angka salah ketik ini dipakai, apakah kecamatan penerimanya tetap sama?";
 
 /** The transfer case comes from another sector, so its recipient gets a scholarship, not extra schedules. */
 export const TRANSFER_QUESTION =
-  "Satu lagi, dari sekolah: angka ini salah ketik. Setelah rekap dipakai, apakah kecamatan penerima beasiswa tetap yang semula?";
+  "Satu lagi, dari sekolah: setelah angka salah ketik ini dipakai, apakah kecamatan penerima beasiswa tetap sama?";
 
 export const PATH_STOPS = ["Puskesmas", "Kamu, di Dinas Kesehatan", "Diskominfo (walidata)", "Perencana dan pimpinan"] as const;
 export const PATH_QUESTION = "Sebelum angka itu pergi dari mejamu, siapa yang masih bisa mencocokkannya dengan buku register?";

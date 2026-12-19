@@ -36,6 +36,16 @@ export default async function langkah04({ page, expect, step, shot, snap, db }) 
     }
   }
 
+  // The element sits fully above the dock (waits for the smooth scroll to settle).
+  async function clearOfDock(locator) {
+    await expect
+      .poll(async () => {
+        const [el, d] = [await locator.boundingBox(), await dock.boundingBox()];
+        return el.y + el.height <= d.y + 1;
+      })
+      .toBe(true);
+  }
+
   const before = await db("select count(*)::int as n from step_completions");
 
   step("Belajar lists 0.4 as open");
@@ -66,6 +76,9 @@ export default async function langkah04({ page, expect, step, shot, snap, db }) 
     await expect(page.getByText("Angka contoh")).toBeVisible();
     await expect(button("Lanjut")).toBeDisabled();
   });
+  await check("Kasus: the instruction is one short sentence", async () => {
+    await expect(taskLine).toHaveText("Kecamatan mana yang mendapat tambahan jadwal posyandu?");
+  });
   await shot("kasus");
   await check("Kasus: tapping a wrong bar is accepted and names the lowest kecamatan in the result area", async () => {
     await page.getByRole("button", { name: "Pauh Duo, 84%" }).click();
@@ -93,6 +106,9 @@ export default async function langkah04({ page, expect, step, shot, snap, db }) 
         await expect(page.locator(".lk04-typo")).toContainText("yang benar");
         await expect(page.locator(".lk04-typo")).toContainText("terketik");
       });
+      await check("Coba: the instruction is one short sentence", async () => {
+        await expect(taskLine).toHaveText("Setelah angka salah ketik ini dipakai, apakah kecamatan penerimanya tetap sama?");
+      });
       await shot("coba");
       await check("Coba: a wrong choice locks both choices, and shows Belum tepat with Kenapa?", async () => {
         await page.getByRole("button", { name: wrong, exact: true }).click();
@@ -102,6 +118,9 @@ export default async function langkah04({ page, expect, step, shot, snap, db }) 
         await expect(page.getByRole("button", { name: right, exact: true })).not.toHaveAttribute("data-state", "right");
         await slot.getByRole("button", { name: "Kenapa?" }).click();
         await expect(slot.getByRole("button", { name: "Kenapa?" })).toBeHidden();
+      });
+      await check("Coba: after Kenapa? the longer result clears the dock", async () => {
+        await clearOfDock(slot.locator(".lk-feedback"));
       });
       await shot("coba-wrong");
       await button("Berikutnya").click();
@@ -124,6 +143,12 @@ export default async function langkah04({ page, expect, step, shot, snap, db }) 
     if (seen[seen.length - 1] !== "Sungai Pagu:") throw new Error(`last case: ${seen[seen.length - 1]}`);
   });
 
+  await check("Lihat: the path shows its order between the stops", async () => {
+    const stops = page.locator(".lk04-stops li");
+    const marks = await stops.evaluateAll((els) => els.map((el) => getComputedStyle(el, "::after").content));
+    expect(marks.slice(0, -1).every((m) => m !== "none" && m !== "normal")).toBe(true);
+    expect(marks.at(-1)).toBe("none");
+  });
   await check("Lihat: the four stops, a wrong one then the right one", async () => {
     await expect(taskLine).toHaveText("Sebelum angka itu pergi dari mejamu, siapa yang masih bisa mencocokkannya dengan buku register?");
     await expect(button("Lanjut")).toBeDisabled();

@@ -6,6 +6,7 @@ import { builtLangkah } from "@/domain/learning/langkah-catalog";
 import { practiceOrder } from "@/domain/learning/practice-queue";
 import { AnswerResult } from "./answer-result";
 import { FinishSummary, useFinishLangkah } from "./finish-card";
+import { ResultSlot } from "./result-slot";
 import { LangkahFrame, type LangkahPlayerProps } from "./langkah-frame";
 import "./langkah-0-3.css";
 
@@ -75,10 +76,12 @@ function MethodChoices({
   onChoose,
   choice,
   pressed,
+  seen,
 }: {
   onChoose: (m: Method) => void;
   choice?: Choice;
   pressed?: Method | null;
+  seen?: Method[];
 }) {
   return (
     <div className="lk03-methods">
@@ -88,6 +91,7 @@ function MethodChoices({
           type="button"
           className="lk03-method lk-choice"
           data-state={choice?.right === m.id ? "right" : choice?.wrong.includes(m.id) ? "wrong" : undefined}
+          data-seen={seen?.includes(m.id) || undefined}
           aria-label={`Cara: ${m.caption}`}
           aria-pressed={pressed === undefined ? undefined : pressed === m.id}
           // aria-disabled, not disabled: a pressed choice keeps keyboard focus; the handler ignores it.
@@ -101,6 +105,12 @@ function MethodChoices({
       ))}
     </div>
   );
+}
+
+/** Changes with every new result of a choice, so its ResultSlot scrolls the result into view. */
+function choiceSignal(choice: Choice, scope: string): string | null {
+  if (choice.right !== null) return `${scope}-right`;
+  return choice.misses > 0 ? `${scope}-${choice.misses}` : null;
 }
 
 function ChoiceResult({ choice, wrongReason, rightReason }: { choice: Choice; wrongReason: string; rightReason: string }) {
@@ -149,14 +159,15 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       >
         <MethodChoices
           pressed={explored}
+          seen={seen}
           onChoose={(m) => {
             setExplored(m);
             setSeen((s) => (s.includes(m) ? s : [...s, m]));
           }}
         />
-        <div className="lk-result-slot" role="status">
+        <ResultSlot signal={explored}>
           {explored ? <p className="lk03-result">{RIGHT_REASON(explored)}</p> : null}
-        </div>
+        </ResultSlot>
       </LangkahFrame>
     );
   }
@@ -183,13 +194,13 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       >
         <p className="lk03-need lk-material">{need.text}</p>
         <MethodChoices choice={needChoice} onChoose={(m) => needChoice.choose(m, need.method)} />
-        <div className="lk-result-slot" role="status">
+        <ResultSlot signal={choiceSignal(needChoice, String(position))}>
           <ChoiceResult
             choice={needChoice}
             wrongReason={needChoice.wrong.length ? (methodFeedback(needIndex, needChoice.wrong[needChoice.wrong.length - 1]) ?? "") : ""}
             rightReason={RIGHT_REASON(need.method)}
           />
-        </div>
+        </ResultSlot>
       </LangkahFrame>
     );
   }
@@ -204,35 +215,33 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         action={{ label: "Lanjut", onClick: goTo(4), disabled: recapChoice.right === null }}
       >
         <MethodChoices choice={recapChoice} onChoose={(m) => recapChoice.choose(m, RECAP_METHOD.answer)} />
-        <div className="lk-result-slot" role="status">
+        <ResultSlot signal={choiceSignal(recapChoice, "recap")}>
           <ChoiceResult
             choice={recapChoice}
             wrongReason={RECAP_METHOD.wrong}
             rightReason={RIGHT_REASON(RECAP_METHOD.answer)}
           />
-        </div>
-        {recapChoice.right !== null ? (
-          <figure className="lk03-share">
-            <figcaption className="lk03-share-title">Siapa memakai cara apa?</figcaption>
-            <table className="lk03-table lk-material">
-              <thead>
-                <tr>
-                  <th scope="col">Cara</th>
-                  <th scope="col">Dipakai oleh</th>
+        </ResultSlot>
+        <figure className="lk03-share">
+          <figcaption className="lk03-share-title">Siapa memakai cara apa?</figcaption>
+          <table className="lk03-table lk-material">
+            <thead>
+              <tr>
+                <th scope="col">Cara</th>
+                <th scope="col">Dipakai oleh</th>
+              </tr>
+            </thead>
+            <tbody>
+              {USERS.map((u) => (
+                <tr key={u.term}>
+                  <th scope="row">{u.term}</th>
+                  <td>{u.who}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {USERS.map((u) => (
-                  <tr key={u.term}>
-                    <th scope="row">{u.term}</th>
-                    <td>{u.who}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="lk03-share-caption">Sensus dikerjakan BPS. OPD memakai survei atau Kompromin.</p>
-          </figure>
-        ) : null}
+              ))}
+            </tbody>
+          </table>
+          <p className="lk03-share-caption">Sensus dikerjakan BPS. OPD memakai survei atau Kompromin.</p>
+        </figure>
       </LangkahFrame>
     );
   }
@@ -289,13 +298,13 @@ export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
             </div>
           </>
         )}
-        <div className="lk-result-slot" role="status">
+        <ResultSlot signal={choiceSignal(nameChoice, "name")}>
           <ChoiceResult
             choice={nameChoice}
             wrongReason={lastPick ? NAMES[lastPick].wrong : ""}
             rightReason={NAMES.C.definition}
           />
-        </div>
+        </ResultSlot>
       </LangkahFrame>
     );
   }

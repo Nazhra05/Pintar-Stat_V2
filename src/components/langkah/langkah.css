@@ -522,6 +522,31 @@
 .lk-choice[data-state="wrong"] {
   border-color: var(--danger);
   box-shadow: 0 4px 0 var(--danger);
+  background: var(--danger-soft);
+}
+
+/* A second cue beside the hue (WCAG 1.4.1): a mark in the corner of a marked choice. */
+.lk-choice[data-state] {
+  position: relative;
+}
+
+.lk-choice[data-state]::after {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 10px;
+  font-size: var(--lk-fs-meta);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.lk-choice[data-state="right"]::after {
+  content: "\2713" / "";
+  color: var(--ok-ink);
+}
+
+.lk-choice[data-state="wrong"]::after {
+  content: "\2715" / "";
+  color: var(--danger);
 }
 
 /* A target to drop into: the main element; recessed tinted container, lights up when an object is over it. */
@@ -571,4 +596,5 @@
 }
 
 /* ResultSlot on a screen taller than the viewport: scroll the result clear of the fixed dock. */
-.lk-result-slot--scroll { scroll-margin-bottom: 104px; }
+.lk-result-slot--scroll,
+.lk-result-scroll { scroll-margin-bottom: 104px; }

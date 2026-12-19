@@ -53,6 +53,14 @@ export default async function langkah01Fixes({ page, expect, step, shot, snap, d
   await expect(intro).toBeVisible();
   await closeIntro();
 
+  await check("Kasus: the result sits in a status slot, not an alert", async () => {
+    await dock.getByRole("button", { name: "Kembali" }).click();
+    await expect(taskLine).toHaveText(/Ada dua jenis catatan/);
+    await expect(page.locator(".lk-result-slot[role=status] .lk-feedback")).toHaveCount(1);
+    await expect(page.locator(".lk-feedback[role=alert]")).toHaveCount(0);
+    await dock.getByRole("button", { name: "Lanjut" }).click();
+  });
+  await closeIntro();
   await check("Kembali to Kasus does not reopen the intro", async () => {
     await dock.getByRole("button", { name: "Kembali" }).click();
     await expect(taskLine).toHaveText(/Ada dua jenis catatan/);
@@ -82,6 +90,9 @@ export default async function langkah01Fixes({ page, expect, step, shot, snap, d
     await shot("coba-right-drop");
   }
 
+  await check("while a right card is held, Pandu says what to do next", async () => {
+    await expect(taskLine).toHaveText(/Kartu berikutnya/);
+  });
   await check("a tray tap while the result waits answers nothing", async () => {
     const belum = await count("Belum diolah");
     const sudah = await count("Sudah diolah");
@@ -124,6 +135,12 @@ export default async function langkah01Fixes({ page, expect, step, shot, snap, d
     await page.getByRole("button", { name: /Buku register, 412 baris/ }).click();
     await expect(page.getByText("Belum tepat. Coba lagi.")).toBeVisible();
     expect(Math.round((await pick.boundingBox()).y)).toBe(Math.round(y0));
+  });
+  await check("X1: a wrong pick carries a mark beside the colour", async () => {
+    const mark = await page
+      .getByRole("button", { name: /Buku register, 412 baris/ })
+      .evaluate((el) => getComputedStyle(el, "::after").content);
+    expect(mark).toContain("\u2715");
   });
   await page.getByRole("button", { name: /Angka 412 kunjungan/ }).click();
   await dock.getByRole("button", { name: "Lanjut" }).click();

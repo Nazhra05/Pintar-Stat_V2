@@ -101,7 +101,7 @@ function Sheet({
                   <button
                     type="button"
                     className="lk11-cell lk-choice"
-                    aria-label={`${r.kecamatan}: ${r.text}`}
+                    aria-label={`${r.kecamatan}: ${r.text}${state === "right" ? ", benar" : state === "wrong" ? ", salah" : ""}`}
                     aria-pressed={picked}
                     data-state={state}
                     // aria-disabled, not disabled: a locked cell keeps keyboard focus; the handler ignores it.
