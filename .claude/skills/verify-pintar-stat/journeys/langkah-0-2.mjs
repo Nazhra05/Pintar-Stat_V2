@@ -31,6 +31,15 @@ export default async function langkah02({ page, expect, step, shot, snap, db }) 
       await expect(intro).toBeHidden();
     }
   }
+  // The element sits fully above the dock (waits for the smooth scroll to settle).
+  async function clearOfDock(locator) {
+    await expect
+      .poll(async () => {
+        const [el, d] = [await locator.boundingBox(), await dock.boundingBox()];
+        return el.y + el.height <= d.y + 1;
+      })
+      .toBe(true);
+  }
   async function answer(label, value) {
     const input = page.getByLabel(label, { exact: true });
     await input.click();
@@ -52,6 +61,12 @@ export default async function langkah02({ page, expect, step, shot, snap, db }) 
     await expect(button("Lanjut")).toBeDisabled();
     await page.getByRole("button", { name: "Sangir Jujuan", exact: true }).click();
     await expect(button("Lanjut")).toBeEnabled();
+  });
+  await check("Kasus: the register carries \"Angka contoh\"", async () => {
+    await expect(page.locator(".lk-sample-note")).toHaveCount(1);
+  });
+  await check("Kasus: the hint clears the dock", async () => {
+    await clearOfDock(slot.getByText("Tebakanmu"));
   });
   await shot("kasus");
   await button("Lanjut").click();
@@ -87,6 +102,9 @@ export default async function langkah02({ page, expect, step, shot, snap, db }) 
     await slot.getByRole("button", { name: "Kenapa?" }).click();
     await expect(slot).toContainText("Tebakanmu Sangir Jujuan");
   });
+  await check("Coba: the total result and its reason clear the dock", async () => {
+    await clearOfDock(slot.getByText("Tebakanmu Sangir Jujuan"));
+  });
   await shot("coba-total");
   await check("Coba: Lanjut after the total", async () => {
     await button("Lanjut").click();
@@ -95,6 +113,7 @@ export default async function langkah02({ page, expect, step, shot, snap, db }) 
   await check("Lihat: a wrong choice does not move the choices", async () => {
     await expect(taskLine).toHaveText("Sebulan nanti bukunya 412 baris. Rekapnya jadi berapa baris?");
     await shot("lihat-predict");
+    await expect(page.locator(".lk-sample-note")).toHaveCount(1);
     const pick = page.getByRole("button", { name: "412 baris", exact: true });
     const y0 = (await pick.boundingBox()).y;
     await pick.click();

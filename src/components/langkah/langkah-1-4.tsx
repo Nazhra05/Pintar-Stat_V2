@@ -21,6 +21,8 @@ import {
   TRANSFER_TITLE,
   TRANSFER_VALUE_HEAD,
   ZERO,
+  EMPTY,
+  NOTE_UNREPORTED,
   cobaQuestion,
   formatId,
   novemberWith,
@@ -223,6 +225,7 @@ export function Langkah14({ title, nextHref, nextLabel }: LangkahPlayerProps) {
             <LiveCells live={liveOf(NOVEMBER)} />
           </div>
           <div className="lk14-side">
+            <p className="lk14-situation lk-material">{KASUS_14.situation}</p>
             <div className="lk14-choices">
               {KASUS_14.choices.map((o) => (
                 <button
@@ -269,6 +272,7 @@ export function Langkah14({ title, nextHref, nextLabel }: LangkahPlayerProps) {
     const rows: TableRow[] = tableCases.map((c) => ({
       name: c.unit,
       value: solved[c.id] === ZERO ? "0" : "",
+      note: solved[c.id] === EMPTY ? NOTE_UNREPORTED : undefined,
       current: c.id === current.id,
     }));
 
@@ -316,9 +320,10 @@ export function Langkah14({ title, nextHref, nextLabel }: LangkahPlayerProps) {
             unitHead={isTransfer ? "Puskesmas" : SHEET_HEADS.unit}
             valueHead={isTransfer ? TRANSFER_VALUE_HEAD : SHEET_HEADS.value}
             rows={rows}
+            showNote
           />
           <p className="lk14-situation lk-material">{current.situation}</p>
-          <div className="lk14-choices lk14-choices--stack">
+          <div className="lk14-choices">
             {COBA_CHOICES.map((c) => (
               <button
                 key={`${current.id}-${c}`}

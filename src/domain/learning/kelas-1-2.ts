@@ -66,8 +66,6 @@ export type CobaCase = {
   right: string;
 };
 
-export const CASE_QUESTION =
-  "Baris oranye memakai satuan lain dari judul kolom, atau sudah sama? Berapa nilai yang benar untuk kolom ini?";
 export const TRANSFER_CAPTION = "Satu lagi, dari kesehatan:";
 
 export const CASES: Record<CaseId, CobaCase> = {
@@ -128,6 +126,12 @@ export const CASES: Record<CaseId, CobaCase> = {
     right: "850 m sama dengan 0,85 km.",
   },
 };
+
+/** The instruction of a case: one sentence that names the cell, so it does not depend on the row's color. */
+export function caseQuestion(c: CobaCase): string {
+  const ask = `berapa nilai yang benar untuk sel ${c.rows.find((r) => r.odd)!.kecamatan}?`;
+  return c.id === TRANSFER_CASE ? `${TRANSFER_CAPTION} ${ask}` : `${ask[0].toUpperCase()}${ask.slice(1)}`;
+}
 
 /** Cases A and C are shuffled once per visit; B is the transfer case and always comes last. */
 export const SHUFFLED_CASES: CaseId[] = ["A", "C"];

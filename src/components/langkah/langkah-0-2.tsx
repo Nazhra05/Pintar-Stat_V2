@@ -29,6 +29,7 @@ import {
 } from "@/domain/learning/kelas-0";
 import { AnswerResult } from "./answer-result";
 import { FinishSummary, useFinishLangkah } from "./finish-card";
+import { ResultSlot } from "./result-slot";
 import { Feedback, LangkahFrame, SampleNote, type FeedbackTone, type LangkahPlayerProps } from "./langkah-frame";
 import "./langkah-0-2.css";
 
@@ -64,6 +65,7 @@ function Register() {
           ))}
         </tbody>
       </table>
+      <SampleNote />
     </div>
   );
 }
@@ -222,9 +224,9 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
             </button>
           ))}
         </div>
-        <div className="lk-result-slot" role="status">
+        <ResultSlot signal={guess}>
           {guess ? <Feedback tone="hint" live={false}>{`Tebakanmu ${guess}. Kita buktikan dari buku.`}</Feedback> : null}
-        </div>
+        </ResultSlot>
       </LangkahFrame>
     );
   }
@@ -254,7 +256,6 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         <div className="lk02-stage">
           <div className="lk02-block">
             <Register />
-            <SampleNote />
           </div>
           <table className="lk02-table lk02-recap lk-material" aria-label="Rekap kunjungan menurut kecamatan">
             <colgroup>
@@ -300,9 +301,9 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
             </tbody>
           </table>
         </div>
-        <div className="lk-result-slot" role="status">
+        <ResultSlot signal={result ? String(result.n) : null}>
           {result ? <AnswerResult key={result.n} tone={result.tone} text={result.text} reason={result.reason} /> : null}
-        </div>
+        </ResultSlot>
       </LangkahFrame>
     );
   }
@@ -342,7 +343,7 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
               ))}
             </tbody>
           </table>
-          {month ? <SampleNote /> : null}
+          <SampleNote />
         </div>
         <div className="lk02-choices">
           {PREDICT_RECAP.choices.map((choice) => (
@@ -358,13 +359,13 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
             </button>
           ))}
         </div>
-        <div className="lk-result-slot" role="status">
+        <ResultSlot signal={lookDone ? "right" : lookWrongs > 0 ? String(lookWrongs) : null}>
           {lookDone ? (
             <AnswerResult key="right" tone="right" text="Tepat!" reason={PREDICT_RECAP.why} />
           ) : lookWrongs > 0 ? (
             <AnswerResult key={lookWrongs} tone="wrong" text="Belum tepat. Coba lagi." reason={PREDICT_RECAP.wrong} />
           ) : null}
-        </div>
+        </ResultSlot>
       </LangkahFrame>
     );
   }
@@ -411,11 +412,11 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
             onEnter={checkBansos}
           />
         </div>
-        <div className="lk-result-slot" role="status">
+        <ResultSlot signal={bansosResult ? String(bansosResult.n) : null}>
           {bansosResult ? (
             <AnswerResult key={bansosResult.n} tone={bansosResult.tone} text={bansosResult.text} reason={bansosResult.reason} />
           ) : null}
-        </div>
+        </ResultSlot>
       </LangkahFrame>
     );
   }

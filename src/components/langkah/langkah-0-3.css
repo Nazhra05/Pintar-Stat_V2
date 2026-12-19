@@ -19,7 +19,19 @@
   line-height: 1.25;
   text-align: center;
 }
-.lk03-method[aria-pressed="true"] { border-color: var(--brand-blue); }
+.lk03-method[aria-pressed="true"] { border-color: var(--brand-blue); background: var(--wash-sky); }
+/* A method already looked at: a mark beside the colour, since "Lanjut" waits for all three. */
+.lk03-method[data-seen] { position: relative; }
+.lk03-method[data-seen]::after {
+  content: "\2713" / "";
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 8px;
+  font-size: var(--lk-fs-meta);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ok-ink);
+}
 .lk03-method-icon, .lk03-name-icon { width: 72px; height: 72px; object-fit: contain; }
 
 .lk03-need {

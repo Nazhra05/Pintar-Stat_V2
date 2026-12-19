@@ -47,8 +47,8 @@ export function novemberWith(batangHari: "zero" | "empty" | "late"): Unit[] {
 }
 
 export const KASUS_14 = {
-  question:
-    "Penyuluh Sangir Batang Hari belum mengirim laporan. Operator mengetik 0 supaya tabelnya penuh. Apakah 0 itu berarti tidak ada sawah yang ditanam?",
+  situation: "Penyuluh Sangir Batang Hari belum mengirim laporan. Operator mengetik 0 supaya tabelnya penuh.",
+  question: "Apakah 0 itu berarti tidak ada sawah yang ditanam?",
   choices: ["Ya, tidak ada yang tanam", "Belum tahu, laporannya belum masuk"],
   answer: "Belum tahu, laporannya belum masuk",
   reveal:
@@ -131,8 +131,8 @@ export const LIHAT_BEATS: LihatBeat[] = [
     choices: ["268,6", "313,3", "376,0"],
     answer: "313,3",
     wrong: {
-      "268,6": "Itu rata-rata dengan 0 tadi, dibagi 7. Sekarang hanya 6 kecamatan yang melapor, jadi total 1.880 dibagi 6.",
-      "376,0": "Itu membagi dengan 5. Hanya satu kecamatan yang belum melapor, jadi pembaginya 6.",
+      "268,6": "Itu rata-rata dengan 0 tadi, dibagi 7. Sekarang yang melapor hanya sebagian.",
+      "376,0": "Itu membagi dengan 5. Hitung lagi berapa kecamatan yang sudah melapor.",
     },
   },
   {
@@ -140,8 +140,8 @@ export const LIHAT_BEATS: LihatBeat[] = [
     choices: ["1.880", "2.070", "2.260"],
     answer: "2.070",
     wrong: {
-      "1.880": "Itu total saat 0 masih dihitung. Dengan 190 ha, totalnya bertambah 190.",
-      "2.260": "Itu menjumlah 190 dua kali. Totalnya 1.880 ditambah 190.",
+      "1.880": "Itu total saat 0 masih dihitung.",
+      "2.260": "Itu menjumlah 190 dua kali.",
     },
   },
 ];

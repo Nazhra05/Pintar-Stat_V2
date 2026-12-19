@@ -1,6 +1,6 @@
 "use client";
 
-import { animate, motion } from "motion/react";
+import { animate, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useMemo, useState } from "react";
 import {
   BAR_SCALE_MAX,
@@ -64,6 +64,7 @@ function Sheet({
   rows,
   total,
   cells,
+  tall,
 }: {
   title: string;
   valueHead: string;
@@ -71,10 +72,12 @@ function Sheet({
   /** A number, or `null` while the total is hidden ("..."); omitted for a sheet without a total. */
   total?: number | null;
   cells?: CellPick;
+  /** Keeps the tap-target row height after the cells turn into plain text, so the rows do not jump. */
+  tall?: boolean;
 }) {
   const check = cells?.checked ? checkSkipped(rows, cells.picked) : null;
   return (
-    <table className="lk11-sheet lk-material">
+    <table className="lk11-sheet lk-material" data-tall={tall || cells ? true : undefined}>
       <caption className="lk11-title">{title}</caption>
       <thead>
         <tr>
@@ -101,7 +104,7 @@ function Sheet({
                   <button
                     type="button"
                     className="lk11-cell lk-choice"
-                    aria-label={`${r.kecamatan}: ${r.text}`}
+                    aria-label={`${r.kecamatan}: ${r.text}${state === "right" ? ", benar" : state === "wrong" ? ", salah" : ""}`}
                     aria-pressed={picked}
                     data-state={state}
                     // aria-disabled, not disabled: a locked cell keeps keyboard focus; the handler ignores it.
@@ -197,6 +200,7 @@ function MiniSheet({ rows }: { rows: SheetRow[] }) {
 }
 
 export function Langkah11({ title, nextHref, nextLabel }: LangkahPlayerProps) {
+  const reduceMotion = useReducedMotion();
   const [screen, setScreen] = useState(1);
   const [kasusPick, setKasusPick] = useState<string | null>(null);
 
@@ -238,29 +242,31 @@ export function Langkah11({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         pandu={KASUS_11.question}
         action={{ label: "Lanjut", onClick: goTo(2), disabled: kasusPick === null }}
       >
-        <div className="lk11-pair">
-          <Sheet title={SHEET_TITLE} valueHead="Jumlah SD negeri" rows={START_ROWS} total={sumOf(START_ROWS)} />
-          <Chart rows={START_ROWS} />
+        <div className="lk11-board">
+          <div className="lk11-pair">
+            <Sheet title={SHEET_TITLE} valueHead="Jumlah SD negeri" rows={START_ROWS} total={sumOf(START_ROWS)} />
+            <Chart rows={START_ROWS} />
+          </div>
+          <SampleNote />
+          <div className="lk11-choices">
+            {KASUS_11.choices.map((c) => (
+              <ChoiceButton
+                key={c}
+                label={c}
+                locked={kasusPick !== null}
+                state={kasusPick === null ? undefined : c === KASUS_11.choices[1] ? "right" : c === kasusPick ? "wrong" : undefined}
+                onPick={() => setKasusPick(c)}
+              />
+            ))}
+          </div>
+          <ResultSlot signal={kasusPick}>
+            {kasusPick !== null ? (
+              <Feedback tone={kasusPick === KASUS_11.choices[1] ? "right" : "hint"} live={false}>
+                {KASUS_11.reveal}
+              </Feedback>
+            ) : null}
+          </ResultSlot>
         </div>
-        <SampleNote />
-        <div className="lk11-choices">
-          {KASUS_11.choices.map((c) => (
-            <ChoiceButton
-              key={c}
-              label={c}
-              locked={kasusPick !== null}
-              state={kasusPick === null ? undefined : c === KASUS_11.choices[1] ? "right" : c === kasusPick ? "wrong" : undefined}
-              onPick={() => setKasusPick(c)}
-            />
-          ))}
-        </div>
-        <ResultSlot signal={kasusPick}>
-          {kasusPick !== null ? (
-            <Feedback tone={kasusPick === KASUS_11.choices[1] ? "right" : "hint"} live={false}>
-              {KASUS_11.reveal}
-            </Feedback>
-          ) : null}
-        </ResultSlot>
       </LangkahFrame>
     );
   }
@@ -301,7 +307,8 @@ export function Langkah11({ title, nextHref, nextLabel }: LangkahPlayerProps) {
     function pickChoice(c: string) {
       setChoice(c);
       if (beat === "B" && c === B_ANSWER) {
-        animate(0, B_TOTAL, { duration: 0.6, ease: [0.2, 0, 0, 1], onUpdate: (v) => setBTotal(Math.round(v)) });
+        if (reduceMotion) setBTotal(B_TOTAL);
+        else animate(0, B_TOTAL, { duration: 0.6, ease: [0.2, 0, 0, 1], onUpdate: (v) => setBTotal(Math.round(v)) });
       }
     }
 
@@ -313,10 +320,20 @@ export function Langkah11({ title, nextHref, nextLabel }: LangkahPlayerProps) {
           : C_REASON[choice]
         : undefined;
 
+    const resultNode = answered ? (
+      <AnswerResult
+        key={`${beat}-${attempt}`}
+        tone={right ? "right" : "wrong"}
+        text={right ? "Tepat!" : returns ? "Belum tepat. Soal ini muncul sekali lagi nanti." : "Belum tepat."}
+        reason={reason}
+      />
+    ) : null;
+
     return (
       <LangkahFrame
         {...base}
         screen={2}
+        wide={beat !== TRANSFER_BEAT}
         pandu={BEAT_QUESTION[beat]}
         action={
           cellBeat && !checked
@@ -339,16 +356,18 @@ export function Langkah11({ title, nextHref, nextLabel }: LangkahPlayerProps) {
               }}
             />
             <SampleNote />
+            <ResultSlot signal={answered ? `${beat}-${attempt}` : null}>{resultNode}</ResultSlot>
           </>
         ) : (
-          <>
-            <div className="lk11-pair">
+          <div className="lk11-board lk11-board--chart-last">
+            <div className="lk11-pair lk11-pair--side">
               <Sheet
                 key={`${beat}-${attempt}`}
                 title={SHEET_TITLE}
                 valueHead="Jumlah SD negeri"
                 rows={rows}
                 total={total}
+                tall={beat === "A"}
                 cells={
                   beat === "A" && !right
                     ? {
@@ -362,49 +381,40 @@ export function Langkah11({ title, nextHref, nextLabel }: LangkahPlayerProps) {
               <Chart rows={rows} />
             </div>
             <SampleNote />
-          </>
-        )}
-        {beat === "B" ? (
-          <div className="lk11-choices">
-            {bOptions.map((c) => (
-              <ChoiceButton
-                key={c}
-                label={c}
-                locked={choice !== null}
-                state={choice === c ? (right ? "right" : "wrong") : undefined}
-                onPick={() => pickChoice(c)}
-              />
-            ))}
+            {beat === "B" ? (
+              <div className="lk11-choices">
+                {bOptions.map((c) => (
+                  <ChoiceButton
+                    key={c}
+                    label={c}
+                    locked={choice !== null}
+                    state={choice === c ? (right ? "right" : "wrong") : undefined}
+                    onPick={() => pickChoice(c)}
+                  />
+                ))}
+              </div>
+            ) : null}
+            {beat === "C" ? (
+              <>
+                <p className="lk11-note lk-material">{C_NOTE}</p>
+                <div className="lk11-choices lk11-choices--sheets">
+                  {cOptions.map((c) => (
+                    <ChoiceButton
+                      key={c}
+                      label={c}
+                      locked={choice !== null}
+                      state={choice === c ? (right ? "right" : "wrong") : undefined}
+                      onPick={() => pickChoice(c)}
+                    >
+                      <MiniSheet rows={C_SHEETS[c]} />
+                    </ChoiceButton>
+                  ))}
+                </div>
+              </>
+            ) : null}
+            <ResultSlot signal={answered ? `${beat}-${attempt}` : null}>{resultNode}</ResultSlot>
           </div>
-        ) : null}
-        {beat === "C" ? (
-          <>
-            <p className="lk11-note lk-material">{C_NOTE}</p>
-            <div className="lk11-choices lk11-choices--sheets">
-              {cOptions.map((c) => (
-                <ChoiceButton
-                  key={c}
-                  label={c}
-                  locked={choice !== null}
-                  state={choice === c ? (right ? "right" : "wrong") : undefined}
-                  onPick={() => pickChoice(c)}
-                >
-                  <MiniSheet rows={C_SHEETS[c]} />
-                </ChoiceButton>
-              ))}
-            </div>
-          </>
-        ) : null}
-        <ResultSlot signal={answered ? `${beat}-${attempt}` : null}>
-          {answered ? (
-            <AnswerResult
-              key={`${beat}-${attempt}`}
-              tone={right ? "right" : "wrong"}
-              text={right ? "Tepat!" : returns ? "Belum tepat. Soal ini muncul sekali lagi nanti." : "Belum tepat."}
-              reason={reason}
-            />
-          ) : null}
-        </ResultSlot>
+        )}
       </LangkahFrame>
     );
   }
@@ -427,29 +437,31 @@ export function Langkah11({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         action={{ label: "Lanjut", onClick: goTo(4), disabled: !lihatRight }}
         back={goTo(2)}
       >
-        <div className="lk11-pair lk11-pair--side">
-          <Sheet title={SHEET_TITLE} valueHead="Jumlah SD negeri" rows={SPLIT_ROWS} total={sumOf(SPLIT_ROWS)} />
-          <Chart rows={lihatRight ? SPLIT_ROWS : START_ROWS} />
+        <div className="lk11-board">
+          <div className="lk11-pair lk11-pair--side">
+            <Sheet title={SHEET_TITLE} valueHead="Jumlah SD negeri" rows={SPLIT_ROWS} total={sumOf(SPLIT_ROWS)} />
+            <Chart rows={lihatRight ? SPLIT_ROWS : START_ROWS} />
+          </div>
+          <SampleNote />
+          <div className="lk11-choices">
+            {lihatOptions.map((c) => (
+              <ChoiceButton
+                key={c}
+                label={c}
+                locked={lihatRight}
+                state={lihatRight && c === LIHAT_11.answer ? "right" : lihatWrong.includes(c) ? "wrong" : undefined}
+                onPick={() => pickBars(c)}
+              />
+            ))}
+          </div>
+          <ResultSlot signal={lihatRight ? "right" : lihatMiss ? `miss-${lihatMiss.n}` : null}>
+            {lihatRight ? (
+              <AnswerResult key="right" tone="right" text={LIHAT_11.right} />
+            ) : lihatMiss ? (
+              <AnswerResult key={lihatMiss.n} tone="wrong" text="Belum tepat. Coba lagi." reason={LIHAT_11.wrong[lihatMiss.choice]} />
+            ) : null}
+          </ResultSlot>
         </div>
-        <SampleNote />
-        <div className="lk11-choices">
-          {lihatOptions.map((c) => (
-            <ChoiceButton
-              key={c}
-              label={c}
-              locked={lihatRight}
-              state={lihatRight && c === LIHAT_11.answer ? "right" : lihatWrong.includes(c) ? "wrong" : undefined}
-              onPick={() => pickBars(c)}
-            />
-          ))}
-        </div>
-        <ResultSlot signal={lihatRight ? "right" : lihatMiss ? `miss-${lihatMiss.n}` : null}>
-          {lihatRight ? (
-            <AnswerResult key="right" tone="right" text={LIHAT_11.right} />
-          ) : lihatMiss ? (
-            <AnswerResult key={lihatMiss.n} tone="wrong" text="Belum tepat. Coba lagi." reason={LIHAT_11.wrong[lihatMiss.choice]} />
-          ) : null}
-        </ResultSlot>
       </LangkahFrame>
     );
   }

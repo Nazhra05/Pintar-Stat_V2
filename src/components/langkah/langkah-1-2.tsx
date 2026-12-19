@@ -1,11 +1,11 @@
 "use client";
 
-import { animate, motion } from "motion/react";
+import { animate, motion, useReducedMotion } from "motion/react";
 import { useMemo, useState } from "react";
 import {
   BAR_MAX_METERS,
   CASES,
-  CASE_QUESTION,
+  caseQuestion,
   DEFINITIONS_12,
   HEAD_KM,
   HEAD_M,
@@ -16,7 +16,6 @@ import {
   ROAD_ROWS_FIXED,
   ROAD_ROWS_START,
   SHUFFLED_CASES,
-  TRANSFER_CAPTION,
   TRANSFER_CASE,
   formatNumber,
   toKm,
@@ -49,35 +48,38 @@ function roadTexts(rows: RoadRow[], unit: Unit): CaseRowData[] {
 /** A plain HTML table; the row the operator wrote in another unit is marked (`odd`). */
 function RoadTable({ title, head, rows, total }: { title: string; head: string; rows: CaseRowData[]; total?: string }) {
   return (
-    <table className="lk12-sheet lk-material">
-      <caption className="lk12-title">{title}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Kecamatan</th>
-          <th scope="col" className="lk12-value">
-            {head}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.kecamatan} data-odd={r.odd || undefined}>
-            <th scope="row">{r.kecamatan}</th>
-            <td className="lk12-value">{r.text}</td>
-          </tr>
-        ))}
-      </tbody>
-      {total !== undefined ? (
-        <tfoot>
+    <div className="lk12-sheetwrap">
+      <table className="lk12-sheet lk-material">
+        <caption className="lk12-title">{title}</caption>
+        <thead>
           <tr>
-            <th scope="row">Total</th>
-            <td className="lk12-value" data-total>
-              {total}
-            </td>
+            <th scope="col">Kecamatan</th>
+            <th scope="col" className="lk12-value">
+              {head}
+            </th>
           </tr>
-        </tfoot>
-      ) : null}
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.kecamatan} data-odd={r.odd || undefined}>
+              <th scope="row">{r.kecamatan}</th>
+              <td className="lk12-value">{r.text}</td>
+            </tr>
+          ))}
+        </tbody>
+        {total !== undefined ? (
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td className="lk12-value" data-total>
+                {total}
+              </td>
+            </tr>
+          </tfoot>
+        ) : null}
+      </table>
+      <SampleNote />
+    </div>
   );
 }
 
@@ -137,6 +139,7 @@ function Options({
 }
 
 export function Langkah12({ title, nextHref, nextLabel }: LangkahPlayerProps) {
+  const reduceMotion = useReducedMotion();
   const [screen, setScreen] = useState(1);
   const [kasusPick, setKasusPick] = useState<string | null>(null);
 
@@ -155,7 +158,8 @@ export function Langkah12({ title, nextHref, nextLabel }: LangkahPlayerProps) {
   const [beatRight, setBeatRight] = useState([false, false]);
   const [lihatPick, setLihatPick] = useState<string[]>([]);
   const [lihatMiss, setLihatMiss] = useState<{ choice: string; n: number } | null>(null);
-  const [lihatTotal, setLihatTotal] = useState(START_TOTAL);
+  // null until beat 1 is right: the old sum is not shown as fact once Pauh Duo is fixed.
+  const [lihatTotal, setLihatTotal] = useState<number | null>(null);
   const beatOptions = useMemo(() => LIHAT_BEATS.map((b) => shuffled(b.choices)), []);
 
   // Namai: definitions are named one at a time, in a fresh order each visit.
@@ -175,31 +179,33 @@ export function Langkah12({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       <LangkahFrame
         {...base}
         screen={1}
+        wide
         pandu={KASUS_12.question}
         action={{ label: "Lanjut", onClick: goTo(2), disabled: kasusPick === null }}
       >
-        <RoadTable
-          title={MAIN_TITLE}
-          head={HEAD_M}
-          rows={roadTexts(ROAD_ROWS_START, "m")}
-          total={formatNumber(START_TOTAL)}
-        />
-        <Chart rows={ROAD_ROWS_START} unit="m" pulse />
-        <SampleNote />
-        <Options
-          options={KASUS_12.choices}
-          picked={kasusPick}
-          answer={KASUS_12.choices[2]}
-          locked={kasusPick !== null}
-          onPick={setKasusPick}
-        />
-        <ResultSlot signal={kasusPick}>
-          {kasusPick !== null ? (
-            <Feedback tone={kasusPick === KASUS_12.choices[2] ? "right" : "hint"} live={false}>
-              {KASUS_12.reveal}
-            </Feedback>
-          ) : null}
-        </ResultSlot>
+        <div className="lk12-board lk12-board--kasus">
+          <RoadTable
+            title={MAIN_TITLE}
+            head={HEAD_M}
+            rows={roadTexts(ROAD_ROWS_START, "m")}
+            total={formatNumber(START_TOTAL)}
+          />
+          <Chart rows={ROAD_ROWS_START} unit="m" pulse />
+          <Options
+            options={KASUS_12.choices}
+            picked={kasusPick}
+            answer={KASUS_12.choices[2]}
+            locked={kasusPick !== null}
+            onPick={setKasusPick}
+          />
+          <ResultSlot signal={kasusPick}>
+            {kasusPick !== null ? (
+              <Feedback tone={kasusPick === KASUS_12.choices[2] ? "right" : "hint"} live={false}>
+                {KASUS_12.reveal}
+              </Feedback>
+            ) : null}
+          </ResultSlot>
+        </div>
       </LangkahFrame>
     );
   }
@@ -229,31 +235,33 @@ export function Langkah12({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       <LangkahFrame
         {...base}
         screen={2}
-        pandu={caseId === TRANSFER_CASE ? `${TRANSFER_CAPTION} ${CASE_QUESTION}` : CASE_QUESTION}
+        wide
+        pandu={caseQuestion(c)}
         action={{ label: last && !returns ? "Lanjut" : "Berikutnya", onClick: next, disabled: !answered }}
         back={goTo(1)}
       >
-        <RoadTable
-          key={`${caseId}-${attempt}`}
-          title={c.title}
-          head={c.head}
-          rows={rows}
-          total={caseId === "A" ? formatNumber(START_TOTAL) : undefined}
-        />
-        {caseId === "A" ? <Chart rows={fixed ? ROAD_ROWS_FIXED : ROAD_ROWS_START} unit="m" /> : null}
-        <SampleNote />
-        <p className="lk12-note lk-material">{c.note}</p>
-        <Options options={options} picked={choice} answer={c.answer} locked={answered} onPick={setChoice} />
-        <ResultSlot signal={answered ? `${caseId}-${attempt}` : null}>
-          {answered ? (
-            <AnswerResult
-              key={`${caseId}-${attempt}`}
-              tone={right ? "right" : "wrong"}
-              text={right ? "Tepat!" : returns ? "Belum tepat. Soal ini muncul sekali lagi nanti." : "Belum tepat."}
-              reason={right ? c.right : c.wrong[choice]}
-            />
-          ) : null}
-        </ResultSlot>
+        <div className="lk12-board lk12-board--coba">
+          <RoadTable
+            key={`${caseId}-${attempt}`}
+            title={c.title}
+            head={c.head}
+            rows={rows}
+            total={caseId === "A" ? (fixed ? "..." : formatNumber(START_TOTAL)) : undefined}
+          />
+          {caseId === "A" ? <Chart rows={fixed ? ROAD_ROWS_FIXED : ROAD_ROWS_START} unit="m" /> : null}
+          <p className="lk12-note lk-material">{c.note}</p>
+          <Options options={options} picked={choice} answer={c.answer} locked={answered} onPick={setChoice} />
+          <ResultSlot signal={answered ? `${caseId}-${attempt}` : null}>
+            {answered ? (
+              <AnswerResult
+                key={`${caseId}-${attempt}`}
+                tone={right ? "right" : "wrong"}
+                text={right ? "Tepat!" : returns ? "Belum tepat. Soal ini muncul sekali lagi nanti." : "Belum tepat."}
+                reason={right ? c.right : c.wrong[choice]}
+              />
+            ) : null}
+          </ResultSlot>
+        </div>
       </LangkahFrame>
     );
   }
@@ -266,7 +274,8 @@ export function Langkah12({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       if (done) return;
       if (c === b.answer) {
         setBeatRight((r) => r.map((v, i) => v || i === beat));
-        if (beat === 0) {
+        if (beat === 0 && reduceMotion) setLihatTotal(FIXED_TOTAL);
+        else if (beat === 0) {
           animate(START_TOTAL, FIXED_TOTAL, {
             duration: 0.6,
             ease: [0.2, 0, 0, 1],
@@ -283,6 +292,7 @@ export function Langkah12({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       setBeat(1);
       setLihatPick([]);
       setLihatMiss(null);
+      window.scrollTo({ top: 0 });
     }
     return (
       <LangkahFrame
@@ -297,42 +307,41 @@ export function Langkah12({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         }
         back={goTo(2)}
       >
-        <div className="lk12-pair">
+        <div className="lk12-board lk12-board--lihat">
           <RoadTable
             title={MAIN_TITLE}
             head={unit === "km" ? HEAD_KM : HEAD_M}
             rows={roadTexts(ROAD_ROWS_FIXED, unit)}
-            total={formatNumber(unit === "km" ? toKm(lihatTotal) : lihatTotal)}
+            total={lihatTotal === null ? "..." : formatNumber(unit === "km" ? toKm(lihatTotal) : lihatTotal)}
           />
           <Chart rows={ROAD_ROWS_FIXED} unit={unit} />
+          <div className="lk12-choices">
+            {beatOptions[beat].map((c) => (
+              <button
+                key={c}
+                type="button"
+                className="lk12-opt lk-choice"
+                data-state={done && c === b.answer ? "right" : lihatPick.includes(c) ? "wrong" : undefined}
+                aria-disabled={done || undefined}
+                onClick={() => pickBeat(c)}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+          <ResultSlot signal={done ? `right-${beat}` : lihatMiss ? `miss-${beat}-${lihatMiss.n}` : null}>
+            {done ? (
+              <AnswerResult key={`right-${beat}`} tone="right" text={b.right} />
+            ) : lihatMiss ? (
+              <AnswerResult
+                key={`${beat}-${lihatMiss.n}`}
+                tone="wrong"
+                text="Belum tepat. Coba lagi."
+                reason={b.wrong[lihatMiss.choice]}
+              />
+            ) : null}
+          </ResultSlot>
         </div>
-        <SampleNote />
-        <div className="lk12-choices">
-          {beatOptions[beat].map((c) => (
-            <button
-              key={c}
-              type="button"
-              className="lk12-opt lk-choice"
-              data-state={done && c === b.answer ? "right" : lihatPick.includes(c) ? "wrong" : undefined}
-              aria-disabled={done || undefined}
-              onClick={() => pickBeat(c)}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-        <ResultSlot signal={done ? `right-${beat}` : lihatMiss ? `miss-${beat}-${lihatMiss.n}` : null}>
-          {done ? (
-            <AnswerResult key={`right-${beat}`} tone="right" text={b.right} />
-          ) : lihatMiss ? (
-            <AnswerResult
-              key={`${beat}-${lihatMiss.n}`}
-              tone="wrong"
-              text="Belum tepat. Coba lagi."
-              reason={b.wrong[lihatMiss.choice]}
-            />
-          ) : null}
-        </ResultSlot>
       </LangkahFrame>
     );
   }

@@ -16,6 +16,7 @@
   .lk13-board--lihat > .lk-result-slot { grid-column: 1 / -1; }
 }
 .lk13-board > * { min-width: 0; }
+.lk13-situation { margin: 0; padding: 12px 14px; font-size: var(--lk-fs-key); font-weight: 600; line-height: 1.4; text-wrap: pretty; }
 .lk13-board > .lk13-sheetwrap,
 .lk13-board > .lk13-chartwrap { display: flex; flex-direction: column; gap: 6px; }
 
@@ -51,7 +52,7 @@
 .lk13-sheet tbody tr:last-child > * { border-bottom: 0; }
 .lk13-sheet .lk13-value { width: 1%; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
 .lk13-sheet .lk13-codecol { width: 1%; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.lk13-sheet tr[data-current] > * { font-weight: 700; background: color-mix(in srgb, var(--brand-orange) 26%, white); }
+.lk13-sheet tr[data-current] > * { font-weight: 700; background: var(--wash-sky); }
 @media (max-width: 640px) {
   .lk13-sheet th,
   .lk13-sheet td { padding: 0 6px; font-size: calc(var(--lk-fs-body) - 1px); overflow-wrap: anywhere; }

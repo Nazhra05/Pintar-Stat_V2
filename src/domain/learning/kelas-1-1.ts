@@ -130,7 +130,7 @@ export const LIHAT_11 = {
   answer: "7",
   wrong: {
     "3": "Tiga batang adalah grafik tadi: hanya tiga sel yang berisi angka murni.",
-    "6": "Baris 7 sudah dipecah menjadi dua baris, jadi ada tujuh kecamatan dan tujuh batang.",
+    "6": "Enam kecamatan memang sudah terlihat, tetapi baris 7 tadi memuat dua.",
   } as Record<string, string>,
   right: "Tepat! Totalnya 125, dan sekarang setiap kecamatan terlihat sendiri.",
 } as const;

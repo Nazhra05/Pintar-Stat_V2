@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { MotionConfig } from "motion/react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { FocusHeader } from "@/components/shell/focus-header";
@@ -97,6 +98,7 @@ export function LangkahFrame({
   }
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="screen lk-screen">
       <FocusHeader
         backHref="/belajar"
@@ -182,6 +184,7 @@ export function LangkahFrame({
         </div>
       </div>
     </div>
+    </MotionConfig>
   );
 }
 

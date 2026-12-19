@@ -227,9 +227,11 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         {kasusPick ? (
           <>
             {trays}
-            <Feedback tone={kasusPick === KASUS_01.answer ? "right" : "hint"}>
-              {kasusPick === KASUS_01.answer ? KASUS_01.right : KASUS_01.wrong}
-            </Feedback>
+            <div className="lk-result-slot" role="status">
+              <Feedback tone={kasusPick === KASUS_01.answer ? "right" : "hint"} live={false}>
+                {kasusPick === KASUS_01.answer ? KASUS_01.right : KASUS_01.wrong}
+              </Feedback>
+            </div>
           </>
         ) : (
           <div className="lk01-cardzone">
@@ -257,7 +259,9 @@ export function Langkah01({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         pandu={
           allPlaced
             ? "Semua kartu sudah masuk kotaknya."
-            : current === TRANSFER && !settled
+            : settled
+              ? "Tekan Kartu berikutnya."
+              : current === TRANSFER
               ? `${SORT_TRANSFER_CAPTION} Seret ke kotak yang pas.`
               : "Seret kartu ke kotak yang pas."
         }

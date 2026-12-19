@@ -1,8 +1,27 @@
 /* Langkah 1.2 "Satuan yang sama". Class prefix lk12-. Layout only: looks come from the roles in langkah.css. */
 
-.lk12-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+/* One board per screen. Wide: Kasus and Coba put the sheet left and everything else right; Lihat puts the sheet and chart
+   side by side with the options below. On a phone the options follow the question and the sheet (and chart) come after. */
+.lk12-board { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.lk12-board > * { min-width: 0; }
+.lk12-sheetwrap { display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 859px) {
+  .lk12-board { gap: 16px; }
+  .lk12-board--kasus > .lk12-sheetwrap,
+  .lk12-board--coba > .lk12-sheetwrap { order: 9; }
+  .lk12-board--coba > .lk12-chart,
+  .lk12-board--lihat > .lk12-chart { order: 9; }
+}
 @media (min-width: 860px) {
-  .lk12-pair { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; }
+  .lk12-board--kasus,
+  .lk12-board--coba,
+  .lk12-board--lihat { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px 24px; align-items: start; }
+  .lk12-board--kasus > .lk12-sheetwrap,
+  .lk12-board--coba > .lk12-sheetwrap { grid-column: 1; grid-row: 1 / span 4; }
+  .lk12-board--kasus > :not(.lk12-sheetwrap),
+  .lk12-board--coba > :not(.lk12-sheetwrap) { grid-column: 2; }
+  .lk12-board--lihat > .lk12-choices,
+  .lk12-board--lihat > .lk-result-slot { grid-column: 1 / -1; }
 }
 
 .lk12-sheet {
@@ -35,7 +54,7 @@
 .lk12-sheet tfoot > tr > * { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--ink); }
 .lk12-sheet tbody tr:last-child > * { border-bottom: 0; }
 .lk12-sheet .lk12-value { width: 36%; text-align: right; font-variant-numeric: tabular-nums; }
-.lk12-sheet tr[data-odd] > * { font-weight: 700; background: color-mix(in srgb, var(--brand-orange) 26%, white); }
+.lk12-sheet tr[data-odd] > * { font-weight: 700; background: var(--wash-sky); }
 @media (max-width: 640px) {
   .lk12-sheet th,
   .lk12-sheet td { padding: 0 6px; font-size: calc(var(--lk-fs-body) - 1px); overflow-wrap: anywhere; }

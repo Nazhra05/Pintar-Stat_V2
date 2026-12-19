@@ -43,6 +43,20 @@ export default async function langkah14({ page, expect, step, shot, snap, db }) 
   const completions = () =>
     db("select count(*)::int as n from step_completions sc join course_steps cs on cs.id = sc.step_id where cs.name = 'Tidak melapor bukan nol'");
 
+  // The highlighted row uses the one accent wash, not the illustration orange.
+  async function rowIsWashSky() {
+    const [bg, wash] = await page.evaluate(() => {
+      const cell = document.querySelector("tr[data-current] > th");
+      const probe = document.createElement("i");
+      probe.style.background = "var(--wash-sky)";
+      document.body.append(probe);
+      const expected = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return [getComputedStyle(cell).backgroundColor, expected];
+    });
+    expect(bg).toBe(wash);
+  }
+
   const before = await db("select count(*)::int as n from step_completions");
   const rowBefore = await completions();
   if (rowBefore[0].n !== 1) failures.push(`course-done should hold one completion row for 1.4, found ${rowBefore[0].n}`);
@@ -65,9 +79,6 @@ export default async function langkah14({ page, expect, step, shot, snap, db }) 
   const CHOICE_EMPTY = "Kosongkan, tulis alasannya di catatan";
 
   await check("Kasus: the sheet shows 0 in B5 with 1.880, 268,6 and 7 dari 7; the choices are in reach, Lanjut waits", async () => {
-    await expect(taskLine).toHaveText(
-      "Penyuluh Sangir Batang Hari belum mengirim laporan. Operator mengetik 0 supaya tabelnya penuh. Apakah 0 itu berarti tidak ada sawah yang ditanam?",
-    );
     await expect(page.getByText("Luas tanam padi menurut kecamatan, November (ha)")).toBeVisible();
     await expect(cell("B5")).toHaveText("0");
     await expect(live("total")).toHaveText("1.880");
@@ -77,6 +88,10 @@ export default async function langkah14({ page, expect, step, shot, snap, db }) 
     await inView(option("Belum tahu, laporannya belum masuk"));
     await expect(button("Lanjut")).toBeDisabled();
     await noOverflow();
+  });
+  await check("Kasus: the instruction is one sentence and the story sits in a material card", async () => {
+    await expect(taskLine).toHaveText("Apakah 0 itu berarti tidak ada sawah yang ditanam?");
+    await expect(page.locator(".lk14-situation")).toHaveText("Penyuluh Sangir Batang Hari belum mengirim laporan. Operator mengetik 0 supaya tabelnya penuh.");
   });
   await shot("kasus");
   await check("Kasus: any guess is accepted and the result says it is not known yet", async () => {
@@ -113,6 +128,12 @@ export default async function langkah14({ page, expect, step, shot, snap, db }) 
     await expect(button("Berikutnya")).toBeDisabled();
     await noOverflow();
   });
+  await check("Coba: the options are not stretched to the column width on a desktop", async () => {
+    if (page.viewportSize().width < 860) return;
+    const box = await option(CHOICE_EMPTY).boundingBox();
+    expect(box.width, `option is ${Math.round(box.width)}px wide`).toBeLessThan(480);
+  });
+  await check("Coba: the highlighted row uses the accent wash, not orange", rowIsWashSky);
   await shot("coba-first");
 
   const seen = [];
@@ -147,6 +168,12 @@ export default async function langkah14({ page, expect, step, shot, snap, db }) 
         await expect(slot.locator(".lk-feedback-text")).toContainText(/sudah melapor|Dengan 0|tidak menulis angka/);
         await inView(slot.locator(".lk-feedback"));
       });
+      if (right === CHOICE_EMPTY) {
+        await check(`Coba: "${s}" solved with an empty cell shows belum lapor in the Catatan column`, async () => {
+          await expect(page.getByRole("columnheader", { name: "Catatan" })).toBeVisible();
+          await expect(page.locator("tr[data-current] td[data-cell^='C']")).toHaveText("belum lapor");
+        });
+      }
       if (i === 1) await shot("coba-right");
     }
     if ((await button("Lanjut").count()) > 0) {
@@ -173,13 +200,15 @@ export default async function langkah14({ page, expect, step, shot, snap, db }) 
     await noOverflow();
   });
   await shot("lihat-1");
+  const reasons = [];
   await check("Lihat beat 1: wrong choices name their cause, the right one moves the average to 313,3", async () => {
     await option("268,6").click();
     await slot.getByRole("button", { name: "Kenapa?" }).click();
-    await expect(slot).toContainText("Itu rata-rata dengan 0 tadi, dibagi 7. Sekarang hanya 6 kecamatan yang melapor, jadi total 1.880 dibagi 6.");
+    reasons.push(await slot.innerText());
+    await expect(slot).toContainText("Itu rata-rata dengan 0 tadi, dibagi 7. Sekarang yang melapor hanya sebagian.");
     await option("376,0").click();
     await slot.getByRole("button", { name: "Kenapa?" }).click();
-    await expect(slot).toContainText("Itu membagi dengan 5. Hanya satu kecamatan yang belum melapor, jadi pembaginya 6.");
+    await expect(slot).toContainText("Itu membagi dengan 5. Hitung lagi berapa kecamatan yang sudah melapor.");
     await expect(option("268,6")).toHaveAttribute("data-state", "wrong");
     await option("313,3").click();
     await expect(slot).toContainText("Tepat! Angka 0 berkata 'tidak ada yang tanam'. Sel kosong berkata 'belum tahu'. Itu dua hal berbeda.");
@@ -203,10 +232,12 @@ export default async function langkah14({ page, expect, step, shot, snap, db }) 
   await check("Lihat beat 2: wrong choices name their cause, the right one fills B5 and moves the cells", async () => {
     await option("1.880").click();
     await slot.getByRole("button", { name: "Kenapa?" }).click();
-    await expect(slot).toContainText("Itu total saat 0 masih dihitung. Dengan 190 ha, totalnya bertambah 190.");
+    reasons.push(await slot.innerText());
+    await expect(slot).toContainText("Itu total saat 0 masih dihitung.");
     await option("2.260").click();
     await slot.getByRole("button", { name: "Kenapa?" }).click();
-    await expect(slot).toContainText("Itu menjumlah 190 dua kali. Totalnya 1.880 ditambah 190.");
+    reasons.push(await slot.innerText());
+    await expect(slot).toContainText("Itu menjumlah 190 dua kali.");
     await expect(button("Lanjut")).toBeDisabled();
     await option("2.070").click();
     await expect(cell("B5")).toHaveText("190");
@@ -216,6 +247,10 @@ export default async function langkah14({ page, expect, step, shot, snap, db }) 
     await expect(page.getByText("Dengan 0 tadi, total kurang 190 ha.")).toBeVisible();
     await inView(slot.locator(".lk-feedback"));
     await expect(button("Lanjut")).toBeEnabled();
+  });
+  await check("Lihat: the wrong reasons do not show the sums", async () => {
+    expect(reasons.length).toBe(3);
+    for (const r of reasons) expect(r, r).not.toMatch(/1\.880|\+|ditambah|dibagi 6/);
   });
   await shot("lihat-2-right");
   await button("Lanjut").click();

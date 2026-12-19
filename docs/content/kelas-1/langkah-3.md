@@ -44,7 +44,7 @@ Approved by router under D-36, owner to check. Built from the Screens section be
 
 | Screen | Instruction (Pandu) | Object | Target | How the result shows | What the learner must recall |
 |---|---|---|---|---|---|
-| 1 Kasus | "Grafik ini punya enam batang, dan kabupaten punya tujuh kecamatan. Apakah enam batang ini enam kecamatan yang berbeda?" | The six-bar chart and the sheet (material) | Two choices: "Ya, enam kecamatan berbeda", "Tidak, ada yang sama" | Any answer is accepted; the result area says Sangir appears three times and the table cannot merge them | A prediction before the code is known |
+| 1 Kasus | "Apakah keenam batang ini keenam kecamatan yang berbeda?" (the counts "Grafik ini punya enam batang, dan kabupaten punya tujuh kecamatan." sit in a material line above the chart) | The six-bar chart and the sheet (material) | Two choices: "Ya, enam kecamatan berbeda", "Tidak, ada yang sama" | Any answer is accepted; the result area says Sangir appears three times and the table cannot merge them | A prediction before the code is known |
 | 2 Coba | "Beri tiap tulisan nama wilayahnya kode yang benar." | One written name with its number (material); the sheet with its Kode column | Seven code pills in a two-column grid | Right: the pill turns green, "Tepat!" with "Kenapa?", the sheet row shows its code. Wrong: the pills lock, "Belum tepat" with the consequence under "Kenapa?", the item returns once. The health table comes last | The kode wilayah of each written name, including look-alikes |
 | 3 Lihat | "Kalau tiga tulisan Sangir digabung, kecamatan mana yang paling banyak penerimanya?" | The sheet and the six-bar chart | Three choices | Right: the three Sangir bars become one bar of 245 and the chart reorders; a wrong choice names its cause under "Kenapa?"; "Lanjut" waits for the right one | The merged ranking (120 + 85 + 40 = 245) |
 | 4 Namai | "Seret istilah yang pas ke titik-titik." | Two definitions, one at a time, each with a blank | Two term pills dragged (or tapped) into the blank | As 0.1: a wrong pill slides back with "Belum tepat. Coba lagi." and "Kenapa?"; a right one fills the blank green with "Tepat! Ini definisi <term>."; then both term cards | Kode referensi, data induk |
@@ -80,18 +80,18 @@ Coba items (written name, its sheet value shown beside it):
 
 Items 1 to 6 are shuffled once per visit with `practiceOrder`; T1 to T3 stay in this order, last.
 
-Lihat question: "Kalau tiga tulisan Sangir digabung, kecamatan mana yang paling banyak penerimanya?" Choices: "Sungai Pagu, 150", "Sangir, 205", "Sangir, 245". Right: Sangir, 245. Sungai Pagu: "Itu peringkat tadi, saat Sangir terpecah menjadi tiga batang." 205: "205 baru menjumlah 120 dan 85. Baris SANGIR (40) juga Sangir."
+Lihat question: "Kalau tiga tulisan Sangir digabung, kecamatan mana yang paling banyak penerimanya?" Choices: "Sungai Pagu, 150", "Sangir, 205", "Sangir, 245". Right: Sangir, 245. Sungai Pagu: "Itu peringkat tadi, saat Sangir terpecah menjadi tiga batang." 205: "Itu belum semua tulisan Sangir yang ada di tabel."
 
 ## Screens
 All next actions use the frame's action bar; screens 2 to 5 have "Kembali". Kasus and Coba use the one-column stage, Lihat and Namai the wide one. The sheet and the chart stay on screen from Kasus through Lihat. There is no map.
 
 ### 1. Kasus
-- Instruction: "Grafik ini punya enam batang, dan kabupaten punya tujuh kecamatan. Apakah enam batang ini enam kecamatan yang berbeda?" Choices: "Ya, enam kecamatan berbeda" and "Tidak, ada yang sama".
+- Instruction: "Apakah keenam batang ini keenam kecamatan yang berbeda?" (the counts "Grafik ini punya enam batang, dan kabupaten punya tujuh kecamatan." sit in a material line above the chart) Choices: "Ya, enam kecamatan berbeda" and "Tidak, ada yang sama".
 - Any answer is accepted (prediction). Dock: "Tidak. Sangir muncul tiga kali: 'Sangir', 'Kec. Sangir' dan 'SANGIR'. Tabel tidak bisa menggabungkannya otomatis."
 
 ### 2. Coba: kode untuk tiap tulisan
 - Instruction: "Beri tiap tulisan nama wilayahnya kode yang benar." One written name at a time with its number; the seven codes below.
-- Wrong: the pills lock for this item; the consequence line from Data shows in the dock; "Lanjut" moves on and the item returns once at the end. The learner cannot pick another code right after a miss. Right: the code turns green with the same line as the reason ("Kenapa?"); the sheet row shows its code in a new column "Kode".
+- Wrong: the pills lock for this item; the wrong-code line shows in the result area ("Kode itu milik kecamatan lain, jadi N keluarga (kasus in the health table) ini masuk ke kecamatan yang salah.", it never names the right code); "Lanjut" moves on and the item returns once at the end. The learner cannot pick another code right after a miss. Right: the code turns green with the same line as the reason ("Kenapa?"); the sheet row shows its code in a new column "Kode".
 - The transfer items come last on their own table. No counter on screen (no eyebrow labels).
 
 ### 3. Lihat

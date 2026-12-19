@@ -22,6 +22,7 @@ import {
   TRANSFER_VALUE_HEAD,
   VALUE_HEAD,
   mergeByCode,
+  wrongLine,
   type CobaItem,
   type Term13,
 } from "@/domain/learning/kelas-1-3";
@@ -161,6 +162,7 @@ export function Langkah13({ title, nextHref, nextLabel }: LangkahPlayerProps) {
       >
         <div className="lk13-board lk13-board--kasus">
           <Sheet title={MAIN_TITLE} valueHead={VALUE_HEAD} rows={MAIN_ROWS} total={MAIN_TOTAL} />
+          <p className="lk13-situation lk-material">{KASUS_13.situation}</p>
           <Chart rows={CHART_ROWS.map((r) => ({ label: r.written, count: r.count }))} />
           <div className="lk13-choices">
             {KASUS_13.choices.map((o) => (
@@ -249,7 +251,7 @@ export function Langkah13({ title, nextHref, nextLabel }: LangkahPlayerProps) {
                 key={`${item.id}-${attempt}`}
                 tone={right ? "right" : "wrong"}
                 text={right ? "Tepat!" : returns ? "Belum tepat. Soal ini muncul sekali lagi nanti." : "Belum tepat."}
-                reason={item.line}
+                reason={right ? item.line : wrongLine(item)}
               />
             ) : null}
           </ResultSlot>

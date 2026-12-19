@@ -1,9 +1,18 @@
 /* Langkah 1.1 "Satu sel, satu nilai". Class prefix lk11-. Layout only: looks come from the roles in langkah.css. */
 
-/* The sheet and its chart stack on a phone and in the one-column stage; Lihat puts them side by side. */
+/* One board per screen: the sheet, its chart, the question's options and the result. The wide screens put the sheet and
+   its chart side by side. On a phone the pair dissolves so the options follow the sheet; a Coba chart goes last. */
+.lk11-board { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.lk11-board > * { min-width: 0; }
 .lk11-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 @media (min-width: 860px) {
   .lk11-pair--side { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; }
+}
+@media (max-width: 859px) {
+  .lk11-board { gap: 16px; }
+  .lk11-pair { display: contents; }
+  .lk11-board > .lk-sample-note { order: 9; }
+  .lk11-board--chart-last .lk11-chart { order: 9; }
 }
 
 .lk11-sheet {
@@ -52,8 +61,8 @@
 }
 td[data-num] > .lk11-cell { text-align: right; font-variant-numeric: tabular-nums; }
 .lk11-cell[aria-pressed="true"]:not([data-state]) { border-color: var(--brand-blue); background: var(--wash-sky); }
-.lk11-sheet:has(.lk11-cell) th,
-.lk11-sheet:has(.lk11-cell) td { height: 42px; }
+.lk11-sheet[data-tall] th,
+.lk11-sheet[data-tall] td { height: 42px; }
 
 @media (max-width: 640px) {
   .lk11-sheet th,

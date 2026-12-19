@@ -52,7 +52,7 @@ Chart title: "Cakupan imunisasi dasar lengkap menurut kecamatan (%)". Target lin
 | Pauh Duo | 84 |
 | Sangir Balai Janggo | 79 |
 
-Typo cases (Coba). The chart shows the typo'd value with that bar orange; the sentence names the true value. Choices for every case: "Ya, sasarannya sama" and "Tidak, sasarannya bergeser". Instruction (all cases): "Angka ini salah ketik. Setelah rekap dipakai, apakah kecamatan penerima tambahan jadwal tetap yang semula?"
+Typo cases (Coba). The chart shows the typo'd value with that bar orange; the sentence names the true value. Choices for every case: "Ya, sasarannya sama" and "Tidak, sasarannya bergeser". Instruction (all cases): "Setelah angka salah ketik ini dipakai, apakah kecamatan penerimanya tetap sama?" (the transfer case: "Satu lagi, dari sekolah: setelah angka salah ketik ini dipakai, apakah kecamatan penerima beasiswa tetap sama?")
 
 | # | Typo | Decision after the typo | Right answer | Feedback when wrong |
 |---|---|---|---|---|
@@ -63,15 +63,15 @@ Typo cases (Coba). The chart shows the typo'd value with that bar orange; the se
 
 Kasus shows the true chart (no typo). Cases 1 to 3 are shuffled once per visit with `practiceOrder`; case 4 is always last.
 
-Path stops for Lihat, left to right, each a choice: "Puskesmas", "Kamu, di Dinas Kesehatan", "Diskominfo (walidata)", "Perencana dan pimpinan".
+Path stops for Lihat, left to right, each a choice: "Puskesmas", "Kamu, di Dinas Kesehatan", "Diskominfo (walidata)", "Perencana dan pimpinan". An arrow between neighbouring stops (right on desktop, down on a phone) shows the order; no numbers.
 
 ## Screen table
 Approved by router under D-36, owner to check. Built on the 0.1 pattern (shared blocks, results in the reserved result area, Simpan in the dock). The learning target is the card's objective: predict whether a typo in an OPD number changes the decision made from it, and say who can still catch it. Recall in every row is chosen or predicted by the learner, never read.
 
 | Screen | Instruction (Pandu) | Object | Target | How the result shows | What the learner must recall |
 |---|---|---|---|---|---|
-| 1 Kasus | "Dinas Kesehatan akan menambah jadwal posyandu keliling di satu kecamatan, sesuai aturan di atas. Kecamatan mana yang mendapat tambahan?" | The true bar chart of 7 kecamatan with the decision rule above it (material) | The seven bars (tap one) | Any answer is accepted; the result area names the lowest kecamatan and says the recap decides where the service goes; the tapped and the lowest bar are marked | A prediction: which kecamatan the rule picks |
-| 2 Coba | "Angka ini salah ketik. Setelah rekap dipakai, apakah kecamatan penerima tambahan jadwal tetap yang semula?" | The chart with the typo'd bar in orange and the sentence "<Kecamatan>: yang benar <benar>, terketik <typo>."; case 4 is an education chart | Two choices: "Ya, sasarannya sama", "Tidak, sasarannya bergeser" | Right: choice turns green, "Tepat!" with "Kenapa?" (the consequence line). Wrong: the choices lock for this case, "Belum tepat" with "Kenapa?"; "Berikutnya" moves on and the case returns once at the end. The transfer case is always last | Find the lowest (or highest) before and after the typo, and judge whether the decision moves; two of four typos do not move it |
+| 1 Kasus | "Kecamatan mana yang mendapat tambahan jadwal posyandu?" | The true bar chart of 7 kecamatan with the decision rule above it (material) | The seven bars (tap one) | Any answer is accepted; the result area names the lowest kecamatan and says the recap decides where the service goes; the tapped and the lowest bar are marked | A prediction: which kecamatan the rule picks |
+| 2 Coba | "Setelah angka salah ketik ini dipakai, apakah kecamatan penerimanya tetap sama?" | The chart with the typo'd bar in orange and the sentence "<Kecamatan>: yang benar <benar>, terketik <typo>."; case 4 is an education chart | Two choices: "Ya, sasarannya sama", "Tidak, sasarannya bergeser" | Right: choice turns green, "Tepat!" with "Kenapa?" (the consequence line). Wrong: the choices lock for this case, "Belum tepat" with "Kenapa?"; "Berikutnya" moves on and the case returns once at the end. The transfer case is always last | Find the lowest (or highest) before and after the typo, and judge whether the decision moves; two of four typos do not move it |
 | 3 Lihat | "Sebelum angka itu pergi dari mejamu, siapa yang masih bisa mencocokkannya dengan buku register?" | The path as four stops (material) | The four stops, each a choice | Result area: wrong "Belum tepat. Coba lagi." with "Kenapa?"; right "Tepat!" with "Kenapa?"; "Lanjut" waits for the right stop | Who can still check the number against the register: the learner, at the desk |
 | 4 Namai | "Seret istilah yang pas ke titik-titik." | One definition at a time as the largest text (material), in random order | The blank in the definition; two term pills (drag or tap) | Wrong: the pill slides back, "Belum tepat. Coba lagi." with "Kenapa?". Right: the blank shows the term in green, "Tepat! Ini definisi <term>.", then "Berikutnya" or "Lihat ringkasan"; then both term cards and "Lanjut" | The terms statistik sektoral and pemanfaatan data from their definitions |
 | 5 Simpan | "Ringkasannya sudah siap disimpan." | The takeaway card | "Selesai" in the dock | "Tersimpan di Pustaka.", then the dock link to the next Langkah | Numbers are used by others, so check them at the desk |
@@ -82,7 +82,7 @@ Wrong answers in Coba lock the choice instead of allowing a retry, because there
 All next actions use the frame's action bar; screens 2 to 5 have "Kembali". Kasus and Coba use the one-column stage, Lihat and Namai the wide one. The chart is one object that stays on screen from Kasus through Coba; only its orange bar changes.
 
 ### 1. Kasus
-- Instruction (Kasus question): "Dinas Kesehatan akan menambah jadwal posyandu keliling di satu kecamatan, sesuai aturan di atas. Kecamatan mana yang mendapat tambahan?" The chart (true values) is the choice set: the learner taps a bar.
+- Instruction (Kasus question): "Kecamatan mana yang mendapat tambahan jadwal posyandu?" The chart (true values) is the choice set: the learner taps a bar.
 - Any answer is accepted (prediction). Dock: "Sangir Batang Hari, 68%, yang terendah. Angka rekap dari mejamu menentukan ke mana layanan pergi." The tapped and the right bar are marked.
 
 ### 2. Coba: salah ketik, apa akibatnya
