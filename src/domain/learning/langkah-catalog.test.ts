@@ -14,7 +14,7 @@ describe("Langkah catalog", () => {
     expect(langkahHref(0, 2)).toBe("/belajar/kelas-0/langkah-2");
   });
 
-  it("knows the built Langkah 0.1 to 0.4, 1.1 to 1.3 and their takeaway cards", () => {
+  it("knows the built Langkah 0.1 to 0.4, 1.1 to 1.4 and their takeaway cards", () => {
     expect(builtLangkah(0, 1)?.takeaway.title).toBe("Data atau statistik?");
     expect(builtLangkah(0, 2)?.takeaway.title).toBe("Mengolah data jadi statistik");
     expect(builtLangkah(0, 3)?.takeaway.title).toBe("Tiga cara mendapat data");
@@ -23,6 +23,7 @@ describe("Langkah catalog", () => {
     expect(builtLangkah(0, 5)).toBeNull();
     expect(builtLangkah(1, 2)?.takeaway.title).toBe("Satuan yang sama");
     expect(builtLangkah(1, 3)?.takeaway.title).toBe("Satu nama untuk satu wilayah");
-    expect(builtLangkah(1, 4)).toBeNull();
+    expect(builtLangkah(1, 4)?.takeaway.title).toBe("Tidak melapor bukan nol");
+    expect(builtLangkah(1, 5)).toBeNull();
   });
 });

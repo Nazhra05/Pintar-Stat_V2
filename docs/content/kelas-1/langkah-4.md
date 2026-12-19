@@ -39,6 +39,17 @@ Also missing: the transfer item (case 5, below). All fixes applied 2026-12-18.
 | Length | 5 screens, about 3 minutes |
 | Grounding | `docs/kurikulum/modul-02-kualitas-data.md:291`, `:579`, `:583`; `docs/kurikulum/modul-03-proses-bisnis-statistik.md:1200` |
 
+## Screen table
+Approved by router under D-36, owner to check. Built from the Screens section below; same content in table form. The learning target is the card objective: decide 0 or empty for each reporting situation, then predict the average and the total.
+
+| Screen | Instruction (Pandu) | Object | Target | How the result shows | What the learner must recall |
+|---|---|---|---|---|---|
+| 1 Kasus | "Penyuluh Sangir Batang Hari belum mengirim laporan. Operator mengetik 0 supaya tabelnya penuh. Apakah 0 itu berarti tidak ada sawah yang ditanam?" | The sheet with its three live cells (material) | Two choices: "Ya, tidak ada yang tanam", "Belum tahu, laporannya belum masuk" | Any answer is accepted; the result area says it is not known yet and the average divides by 7 though only 6 reported | A prediction before the rule is known |
+| 2 Coba | "Sel luas tanam <Kecamatan> diisi apa?" (case 5 starts with "Satu lagi, dari kesehatan:") | The Desember table and the situation (material) | Two choices: "Ketik 0", "Kosongkan, tulis alasannya di catatan" | Right: the choice turns green with the reason under "Kenapa?". Wrong: the choices lock, the consequence is under "Kenapa?", the case returns once at the end; case 5 is always last | 0 for a unit that reported none, empty for a unit that did not report |
+| 3 Lihat | Beat 1: "Sangir Batang Hari dikosongkan. Berapa rata-rata luas tanam per kecamatan yang sudah melapor?" Beat 2: the slip, "Setelah angka itu diisi, berapa total luas tanam?" | The main sheet with the three live cells | Three choices per beat | Right: the live cells change (6 dari 7, 313,3; then 190 ha fills B5, 2.070, 295,7, 7 dari 7); a wrong choice names its cause under "Kenapa?"; "Lanjut" waits for both | The average divides by the units that reported; a late report adds to the total |
+| 4 Namai | "Seret istilah yang pas ke titik-titik." | Two definitions, one at a time, each with a blank | Two term pills dragged (or tapped) into the blank | As 0.1: a wrong pill slides back with "Belum tepat. Coba lagi." and "Kenapa?"; a right one fills the blank green with "Tepat! Ini definisi <term>."; then both term cards | Missing value, response rate |
+| 5 Simpan | the takeaway card | The takeaway card | "Selesai" in the dock | "Tersimpan di Pustaka.", then the dock link onward | The rule: empty with a note for unreported, 0 only for a reported zero |
+
 ## Data
 Sheet title: "Luas tanam padi menurut kecamatan, November (ha)". "Angka contoh" under the sheet.
 

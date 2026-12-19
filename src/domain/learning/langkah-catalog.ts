@@ -52,6 +52,13 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
       learned: "kode referensi dan data induk, serta kode wilayah tiap kecamatan.",
     },
   },
+  "1.4": {
+    takeaway: {
+      title: "Tidak melapor bukan nol",
+      rule: "Sel yang belum ada laporannya dikosongkan dan alasannya ditulis di catatan. Angka 0 hanya untuk unit yang melapor nol. Sebutkan juga berapa unit yang sudah melapor.",
+      learned: "missing value dan response rate.",
+    },
+  },
 };
 
 export function builtLangkah(kelas: number, langkah: number) {
