@@ -1,0 +1,106 @@
+/* Langkah 1.4 "Tidak melapor bukan nol". Class prefix lk14-. Layout only: looks come from the roles in langkah.css. */
+
+.lk14-board { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.lk14-board > * { min-width: 0; }
+/* Below 860px the sides dissolve: the choices follow the question, then the live cells, then the sheet. */
+.lk14-side { display: contents; }
+@media (max-width: 859px) {
+  .lk14-board .lk14-late { order: 9; }
+  .lk14-board .lk14-liveblock { order: 8; }
+}
+@media (min-width: 860px) {
+  .lk14-board--duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .lk14-board--duo > .lk14-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+}
+.lk14-sheetwrap { display: flex; flex-direction: column; gap: 6px; }
+
+.lk14-sheet {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--lk-fs-body);
+  overflow: hidden;
+}
+.lk14-title {
+  padding: 0 10px 6px;
+  font-size: var(--lk-fs-body);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  color: var(--ink-secondary);
+  caption-side: top;
+}
+.lk14-sheet th,
+.lk14-sheet td {
+  height: 32px;
+  padding: 0 10px;
+  line-height: 1.25;
+  text-align: left;
+  border-bottom: 1px solid var(--border-soft);
+}
+.lk14-sheet thead th { white-space: nowrap; font-weight: 700; background: var(--bg-card-muted); }
+.lk14-sheet tbody th { font-weight: 600; }
+.lk14-sheet tbody tr:last-child > * { border-bottom: 0; }
+.lk14-sheet .lk14-value { width: 1%; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.lk14-sheet tr[data-current] > * { font-weight: 700; background: color-mix(in srgb, var(--brand-orange) 26%, white); }
+@media (max-width: 640px) {
+  .lk14-sheet th,
+  .lk14-sheet td { padding: 0 6px; font-size: calc(var(--lk-fs-body) - 1px); overflow-wrap: anywhere; }
+}
+
+/* The three live cells under the sheet. */
+.lk14-liveblock { display: flex; flex-direction: column; gap: 8px; }
+.lk14-live { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 10px 12px; }
+.lk14-live > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lk14-live dt { font-size: var(--lk-fs-meta); line-height: 1.25; color: var(--ink-secondary); overflow-wrap: anywhere; }
+.lk14-live dd { margin: 0; font-size: var(--lk-fs-key); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.lk14-livenote { font-size: var(--lk-fs-meta); line-height: 1.25; color: var(--ink-secondary); }
+.lk14-lateline { margin: 0; font-size: var(--lk-fs-body); font-weight: 600; line-height: 1.35; }
+
+.lk14-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.lk14-choices--stack { flex-direction: column; align-items: stretch; }
+.lk14-opt { min-height: 48px; padding: 8px 20px; line-height: 1.3; }
+
+/* Coba: the situation is the thing to decide on, so it reads above the choices. */
+.lk14-situation,
+.lk14-slip { margin: 0; padding: 14px; font-size: var(--lk-fs-task); line-height: 1.35; text-align: center; text-wrap: pretty; }
+.lk14-slip { font-weight: 700; }
+
+/* Namai: the definition is the question, so it is the largest text on the stage; the blank is the target. */
+.lk14-namai { display: flex; flex-direction: column; gap: 16px; }
+.lk14-def {
+  margin: 0;
+  padding: 24px;
+  font-size: var(--lk-fs-task);
+  font-weight: 600;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.lk14-def-join { color: var(--ink-secondary); }
+.lk14-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.lk14-pill {
+  min-height: 44px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: var(--lk-fs-body);
+  font-weight: 700;
+  color: var(--ink);
+  border-radius: var(--r-pill);
+  box-shadow: 0 3px 0 var(--ink);
+}
+.lk14-pill[aria-disabled="true"] { cursor: default; opacity: 0.5; }
+
+.lk14-terms { display: grid; grid-template-columns: 1fr; gap: 16px; justify-items: center; }
+@media (min-width: 720px) {
+  .lk14-terms { grid-template-columns: repeat(2, minmax(0, 440px)); justify-content: center; gap: 24px; }
+}
+.lk14-term { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; padding: 16px; text-align: center; }
+.lk14-term-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--lk-fs-display);
+  font-weight: 400;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.lk14-term-def { margin: 0; font-size: var(--lk-fs-key); line-height: 1.4; text-wrap: pretty; }

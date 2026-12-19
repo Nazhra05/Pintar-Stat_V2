@@ -7,12 +7,13 @@ import { Langkah04 } from "@/components/langkah/langkah-0-4";
 import { Langkah11 } from "@/components/langkah/langkah-1-1";
 import { Langkah12 } from "@/components/langkah/langkah-1-2";
 import { Langkah13 } from "@/components/langkah/langkah-1-3";
+import { Langkah14 } from "@/components/langkah/langkah-1-4";
 import { builtLangkah, langkahHref, parseLangkahSlug } from "@/domain/learning/langkah-catalog";
 import { db } from "@/infrastructure/db/client";
 import { getDevAccount } from "@/infrastructure/db/dev-account";
 import { getCourseOverview } from "@/infrastructure/db/learner-progress";
 
-const PLAYERS = { "0.1": Langkah01, "0.2": Langkah02, "0.3": Langkah03, "0.4": Langkah04, "1.1": Langkah11, "1.2": Langkah12, "1.3": Langkah13 } as const;
+const PLAYERS = { "0.1": Langkah01, "0.2": Langkah02, "0.3": Langkah03, "0.4": Langkah04, "1.1": Langkah11, "1.2": Langkah12, "1.3": Langkah13, "1.4": Langkah14 } as const;
 
 export default async function LangkahPage({
   params,
