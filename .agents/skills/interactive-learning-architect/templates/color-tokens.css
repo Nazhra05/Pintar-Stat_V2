@@ -1,0 +1,109 @@
+/* ==========================================================================
+   Sky Azure Cognitive Color System (Anchor: #009FE3)
+   WCAG 2.1 AA Verified Split Tokens + Blue-Tinted Neutrals + Calm Verdicts
+   No red/rose error surfaces. No color-blind hatch patterns.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Tailwind CSS v4 @theme Registration
+   Paste this block into your global CSS file (e.g., src/app/globals.css).
+   -------------------------------------------------------------------------- */
+@theme {
+  /* Sky Azure Brand Ramp (Anchor: #009FE3) */
+  --color-brand-core: #009fe3;      /* Visuals, progress, borders, chart bars, dark-ink badges (NO white text) */
+  --color-brand-action: #0073a8;    /* White-text primary CTA buttons & links (5.23:1 vs #FFFFFF - AA) */
+  --color-brand-deep: #005a85;      /* Hover/pressed state & tactile button bottom lip (7.50:1 vs #FFFFFF - AAA) */
+  --color-brand-soft: #ebf8fe;      /* Selected card surface, info reveal dock, summary rule box */
+  --color-brand-border: #bae6fd;    /* Selected card border tint & callout stroke */
+
+  /* Blue-Tinted Neutrals (Hue ~210-220, Anti Eye-Fatigue) */
+  --color-canvas: #f7fafc;          /* Page viewport backdrop (75-80% screen budget) */
+  --color-surface: #ffffff;         /* Elevated learning cards & SVG stage */
+  --color-surface-muted: #eef3f8;   /* Inset trays, table headers, inactive tracks */
+  --color-border-subtle: #dce5ee;   /* Crisp 1px-1.5px card hairlines & table dividers */
+  --color-ink-primary: #0e1a2b;     /* Headings, primary copy, editorial SVG ink (17.48:1 vs #FFFFFF) */
+  --color-ink-secondary: #4a5b70;   /* Supporting copy & captions (6.95:1 vs #FFFFFF) */
+  --color-ink-muted: #7b8ca0;       /* Placeholders & non-critical metadata ONLY (3.44:1 vs #FFFFFF) */
+
+  /* Calm Warm Amber (Wrong Verdict & Contrast Accent - Replaces Red/Rose) */
+  --color-accent-solid: #f59e0b;    /* Wrong-verdict dock border & editorial SVG contrast accents */
+  --color-accent-text: #b45309;     /* "Belum tepat." label & "Kenapa?" text (5.02:1 vs #FFFFFF - AA) */
+  --color-accent-soft: #fffbeb;     /* Wrong-verdict dock fill & locked wrong choice fill */
+
+  /* Strict Semantic Isolation (Dock Verdicts & Submitted State ONLY) */
+  --color-mastery-solid: #10b981;   /* Right-verdict dock border & right choice border */
+  --color-mastery-text: #047857;    /* "Tepat!" feedback text (5.48:1 vs #FFFFFF / 5.21:1 vs #ECFDF5 - AA) */
+  --color-mastery-soft: #ecfdf5;    /* Right-verdict dock fill */
+}
+
+/* --------------------------------------------------------------------------
+   Plain CSS :root Compatibility Layer (Tailwind v3 / Vanilla CSS / Inline SVG)
+   -------------------------------------------------------------------------- */
+:root {
+  --color-brand-core: #009fe3;
+  --color-brand-action: #0073a8;
+  --color-brand-deep: #005a85;
+  --color-brand-soft: #ebf8fe;
+  --color-brand-border: #bae6fd;
+
+  --color-canvas: #f7fafc;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eef3f8;
+  --color-border-subtle: #dce5ee;
+  --color-ink-primary: #0e1a2b;
+  --color-ink-secondary: #4a5b70;
+  --color-ink-muted: #7b8ca0;
+
+  --color-accent-solid: #f59e0b;
+  --color-accent-text: #b45309;
+  --color-accent-soft: #fffbeb;
+
+  --color-mastery-solid: #10b981;
+  --color-mastery-text: #047857;
+  --color-mastery-soft: #ecfdf5;
+}
+
+/* --------------------------------------------------------------------------
+   Optional Dark Mode Adaptation (.dark class)
+   -------------------------------------------------------------------------- */
+.dark {
+  --color-canvas: #0b1320;
+  --color-surface: #132033;
+  --color-surface-muted: #1b2c45;
+  --color-border-subtle: #23354f;
+  --color-ink-primary: #f1f5f9;
+  --color-ink-secondary: #94a3b8;
+  --color-ink-muted: #64748b;
+
+  --color-brand-core: #009fe3;
+  --color-brand-action: #38bdf8;
+  --color-brand-deep: #0284c7;
+  --color-brand-soft: #0c273b;
+  --color-brand-border: #164e63;
+
+  --color-accent-solid: #fbbf24;
+  --color-accent-text: #fcd34d;
+  --color-accent-soft: #2e2108;
+
+  --color-mastery-solid: #34d399;
+  --color-mastery-text: #6ee7b7;
+  --color-mastery-soft: #092b21;
+}
+
+/* --------------------------------------------------------------------------
+   Accessibility & Motion Utilities
+   -------------------------------------------------------------------------- */
+.tabular-metric {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.15s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.15s !important;
+    scroll-behavior: auto !important;
+  }
+}
