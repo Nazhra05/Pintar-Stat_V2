@@ -1,6 +1,6 @@
 # HANDOFF: state of the last session
 
-Updated: 2026-12-19. `main` is pushed to `origin`; no ticket is in flight and no worktree is open for work. The D-36 work order (V-02 to R-01) is finished; session report `docs/sessions/Session_2026-12-19_kelas-0-1-build.md`.
+Updated: 2026-12-21. `main` is pushed to `origin`; no ticket is in flight. **All work now happens directly on `main` in the primary checkout, no worktrees (D-37).** The D-36 work order (V-02 to R-01) is finished; session report `docs/sessions/Session_2026-12-19_kelas-0-1-build.md`. On 2026-12-21: S-01 (anti-ui-slop polish of every page, commit `0bbe156`) and D-37 (main-only work, Antigravity IDE ready: `.agents/skills.json`, `npm run lint:oxlint`). Open: how to verify in the browser under D-37 (Inbox).
 
 ## When the owner says "mulai"
 The Execution order in `TODO.md` is empty. Do not start new work on your own: report the state below in Bahasa Indonesia (max 10 lines) and ask which Inbox item or next Kelas the owner wants. Proposed next ticket that needs no decision: shared Namai, table and bar-chart blocks (Inbox, R-01 X2).

@@ -18,7 +18,6 @@ Rules:
 
 Report format (max 35 lines, ready for the router to paste into `tickets/<ID>.md`):
 - `Tier`: `0`, `1`, or `2` with a one-line reason (W-10).
-- `Execution`: `direct` or `isolated` recommendation with a one-line contextual reason (concurrency, file overlap, dependency changes, or workspace state per `WORKFLOW.md` D-30).
 - `Goal`: 2-3 sentences on what must change and why (keep strictly faithful to the owner's request, no invented implementation specs).
 - `Test depth`: one line on why new tests are or are not needed (W-06), and the reviewer risk tier (`inherit` / Gemini 4 Neon for security, `flash` / Gemini 4 Hydrogen for ordinary logic, or none).
 - `Context`: exact `path:line` ranges, verified names, visual reference file paths (when applicable), relevant pitfalls from `AGENTS.md`, and (if matched in `.vault-cache/`) at most 2 to 3 exact `<repo-root>/.vault-cache/<domain>/<rule>.md` file paths (no summaries).

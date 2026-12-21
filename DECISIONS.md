@@ -269,6 +269,15 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
   4. Learner-facing text never shows Kelas or Langkah numbers; it uses the title, which names what the Langkah teaches. Routes, code, docs and tickets keep the numbers.
 - **Consequence:** `TODO.md` (Execution order, V-02 to R-01), `HANDOFF.md`.
 
+### D-37 All work directly on `main`; the project is ready for Antigravity IDE (Decided, 2026-12-21; supersedes the branch rule of W-13 and the isolated execution of D-30)
+- **Reason:** the owner wants every change visible at once in their port 3000 dev server and finds worktree landing overhead unnecessary ("Semua progres untuk kedepannya semua pekerjaan di main saja", 2026-12-21). The owner also asked that Antigravity IDE can develop the project directly, but `verify-pintar-stat` lived in `.claude/skills/`, the design and code review skills only in the owner's `~/.claude/skills/`, and Oxlint was not in the project.
+- **Decision:**
+  1. All work happens in the primary checkout on `main`: no `tools/wt.sh` worktrees, no `t/<ID>` branches. Parallel subagents edit disjoint files. Commit and push only `main`, when the owner or the router flow (W-06) says so.
+  2. `.agents/skills.json` registers `.claude/skills/` so Antigravity sees `verify-pintar-stat`. On the owner's machine, `~/.gemini/config/skills.json` (machine-local, not in git) registers the review skills from `~/.claude/skills/`.
+  3. Oxlint is a devDependency with `npm run lint:oxlint` (fails on warnings).
+  4. Open: browser verification (`verify-pintar-stat`, `npm run test:e2e`) still refuses the primary checkout, because a second `next dev` in the same folder conflicts with the owner's port 3000 server (Inbox).
+- **Consequence:** `AGENTS.md` (rule 6, Commands, Skills), `WORKFLOW.md`, `.agents/skills/router/SKILL.md`, `.agents/skills.json`, `package.json`, `TODO.md` (Inbox), `HANDOFF.md`.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.
