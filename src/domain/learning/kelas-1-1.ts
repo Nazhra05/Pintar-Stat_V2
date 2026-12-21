@@ -1,153 +1,280 @@
-// Content and checks for Kelas 1 Langkah 1.1 (docs/content/kelas-1/langkah-1.md). Numbers are illustrative.
+/**
+ * Kelas 1 Langkah 1: "Satu sel, satu nilai"
+ * Focused on data structure and its impact on totals and charts (no Excel formula drill).
+ */
 
-export type SheetRow = { kecamatan: string; text: string };
-
-/** A sum counts only a cell that holds a pure number; a cell with a word beside the digits is skipped. */
-export function isPureNumber(text: string): boolean {
-  return /^\d+$/.test(text.trim());
+export interface CountTableRow {
+  readonly id: string;
+  readonly region: string;
+  readonly rawText: string;
+  readonly cleanNumber: number;
+  readonly isSkippedByTotal: boolean;
 }
 
-/** What a live SUM shows: the pure numbers only. */
-export function sumOf(rows: SheetRow[]): number {
-  return rows.reduce((total, r) => (isPureNumber(r.text) ? total + Number(r.text) : total), 0);
+export interface CountTableProjection {
+  readonly header: string;
+  readonly rows: readonly {
+    readonly id: string;
+    readonly region: string;
+    readonly displayText: string;
+    readonly chartValue: number;
+    readonly counted: boolean;
+  }[];
+  readonly total: number;
+  readonly barCount: number;
 }
 
-/** Indexes of the cells the sum skips. */
-export function skippedIndexes(rows: SheetRow[]): number[] {
-  return rows.flatMap((r, i) => (isPureNumber(r.text) ? [] : [i]));
+export interface SplitChartBar {
+  readonly id: string;
+  readonly label: string;
+  readonly value: number;
 }
 
-export type CellCheck = { right: boolean; numbersTapped: number[]; textMissed: boolean };
-
-/** Marking cells is right only when exactly the skipped cells are marked. */
-export function checkSkipped(rows: SheetRow[], picked: number[]): CellCheck {
-  const skipped = skippedIndexes(rows);
-  const numbersTapped = picked.filter((i) => !skipped.includes(i)).sort((a, b) => a - b);
-  const textMissed = skipped.some((i) => !picked.includes(i));
-  return { right: numbersTapped.length === 0 && !textMissed, numbersTapped, textMissed };
+export interface StepEvalResult {
+  readonly correct: boolean;
+  readonly whyText: string;
 }
 
-export const SHEET_TITLE = "Jumlah SD negeri menurut kecamatan, 2025";
-
-const PAUH_DUO_KOTO = "Pauh Duo dan Koto Parik Gadang Diateh";
-
-/** The sheet as it arrives: three cells hold a word beside the digits, and row 7 holds two kecamatan. */
-export const START_ROWS: SheetRow[] = [
-  { kecamatan: "Sangir", text: "28 sekolah" },
-  { kecamatan: "Sangir Jujuan", text: "14 sekolah" },
-  { kecamatan: "Sangir Balai Janggo", text: "13" },
-  { kecamatan: "Sangir Batang Hari", text: "15 sekolah" },
-  { kecamatan: "Sungai Pagu", text: "24" },
-  { kecamatan: PAUH_DUO_KOTO, text: "31" },
-];
-
-/** Every cell a pure number; row 7 still holds two kecamatan. */
-export const FIXED_ROWS: SheetRow[] = START_ROWS.map((r) => ({ ...r, text: String(parseInt(r.text, 10)) }));
-
-/** Row 7 split into one row per kecamatan. */
-export const SPLIT_ROWS: SheetRow[] = [
-  ...FIXED_ROWS.slice(0, -1),
-  { kecamatan: "Pauh Duo", text: "13" },
-  { kecamatan: "Koto Parik Gadang Diateh", text: "18" },
-];
-
-/** Bars are drawn from 0 to this value in every state of the chart. */
-export const BAR_SCALE_MAX = 31;
-
-export const POSYANDU_TITLE = "Jumlah posyandu aktif menurut kecamatan";
-export const POSYANDU_ROWS: SheetRow[] = [
-  { kecamatan: "Sangir", text: "12" },
-  { kecamatan: "Sungai Pagu", text: "9 pos" },
-  { kecamatan: "Sangir Jujuan", text: "7" },
-  { kecamatan: "Pauh Duo", text: "8 pos" },
-  { kecamatan: "Koto Parik Gadang Diateh", text: "6" },
-];
-
-export const KASUS_11 = {
-  question: "Total di bawah tabel tertulis 68. Apakah rumus sudah menjumlah keenam baris?",
-  choices: ["Sudah, keenamnya", "Belum, ada yang terlewat"],
-  reveal: "Belum. Rumus hanya menjumlah 13, 24 dan 31, jadi 68. Tiga sel yang berisi tulisan dilewati tanpa peringatan.",
-} as const;
-
-export type Beat = "A" | "B" | "C" | "D";
-/** Beat D is the transfer item and always comes last. */
-export const BEATS: Beat[] = ["A", "B", "C", "D"];
-export const TRANSFER_BEAT: Beat = "D";
-
-export const BEAT_QUESTION: Record<Beat, string> = {
-  A: "Ketuk sel di kolom B yang tidak ikut dijumlahkan rumus.",
-  B: "Ketiga sel itu dijadikan angka saja: 28, 14 dan 15. Berapa total barunya?",
-  C: "Kabid ingin grafik yang membandingkan kecamatan. Bagaimana baris 7 ditulis ulang?",
-  D: "Satu lagi, dari kesehatan: ketuk sel di kolom B yang tidak ikut dijumlahkan.",
-};
-
-export const SKIPPED_LINE = "Sel dengan tulisan setelah angka dilewati rumus. Selama ada satu, totalnya masih kurang.";
-
-export function numberTappedLine(text: string): string {
-  return `'${text}' murni angka, rumus sudah menghitungnya.`;
-}
-
-/** The consequence lines behind "Kenapa?" after a cell beat (A or D). */
-export function cellReason(rows: SheetRow[], check: CellCheck): string {
-  if (check.right) return SKIPPED_LINE;
-  return [...check.numbersTapped.map((i) => numberTappedLine(rows[i].text)), ...(check.textMissed ? [SKIPPED_LINE] : [])].join(" ");
-}
-
-export const B_CHOICES = ["57", "68", "125"] as const;
-export const B_ANSWER = "125";
-export const B_TOTAL = 125;
-export const B_REASON: Record<string, string> = {
-  "57": "57 hanya menjumlah tiga sel yang baru diperbaiki. Total harus ikut menjumlah 13, 24 dan 31 yang sudah terhitung.",
-  "68": "68 adalah total saat sel bertulisan masih dilewati.",
-  "125": "Keenam angka kini ikut dijumlahkan: 28 + 14 + 13 + 15 + 24 + 31 = 125.",
-};
-
-export const C_NOTE = "Dari laporan: Pauh Duo 13 sekolah, Koto Parik Gadang Diateh 18 sekolah.";
-export const C_KEEP = "Biarkan, total 31 sudah benar";
-export const C_SPLIT = "Dua baris: Pauh Duo 13 dan Koto Parik Gadang Diateh 18";
-export const C_MERGE = "Satu baris: sel B berisi '13 dan 18'";
-export const C_CHOICES = [C_KEEP, C_SPLIT, C_MERGE] as const;
-export const C_ANSWER = C_SPLIT;
-export const C_REASON: Record<string, string> = {
-  [C_KEEP]: "Grafik menggambar satu batang 31 untuk dua kecamatan, jadi keduanya tidak bisa dibandingkan dengan kecamatan lain.",
-  [C_MERGE]: "Sel '13 dan 18' berisi tulisan, rumus melewatinya dan total turun jadi 94.",
-  [C_SPLIT]: "Setiap kecamatan punya barisnya sendiri, jadi grafik menggambar satu batang untuk masing-masing.",
-};
-
-/** The small sheet drawn inside each beat C choice: the rows that hold Pauh Duo and Koto Parik Gadang Diateh. */
-export const C_SHEETS: Record<string, SheetRow[]> = {
-  [C_KEEP]: [{ kecamatan: PAUH_DUO_KOTO, text: "31" }],
-  [C_SPLIT]: [
-    { kecamatan: "Pauh Duo", text: "13" },
-    { kecamatan: "Koto Parik Gadang Diateh", text: "18" },
-  ],
-  [C_MERGE]: [{ kecamatan: PAUH_DUO_KOTO, text: "13 dan 18" }],
-};
-
-export const LIHAT_11 = {
-  question: "Sekarang semua sel berisi satu nilai. Berapa batang yang digambar grafik?",
-  choices: ["3", "6", "7"],
-  answer: "7",
-  wrong: {
-    "3": "Tiga batang adalah grafik tadi: hanya tiga sel yang berisi angka murni.",
-    "6": "Enam kecamatan memang sudah terlihat, tetapi baris 7 tadi memuat dua.",
-  } as Record<string, string>,
-  right: "Tepat! Totalnya 125, dan sekarang setiap kecamatan terlihat sendiri.",
-} as const;
-
-export type Term11 = "Tabel rapi" | "Interoperabilitas data";
-
-/** Namai: wording follows the card (modul-01:413,415); only "disebut" is added in the sentence. */
-export const DEFINITIONS_11: { term: Term11; text: string; mistake: string }[] = [
+export const SD_ROWS: readonly CountTableRow[] = [
   {
-    term: "Tabel rapi",
-    text: "Tabel yang setiap selnya berisi satu nilai, setiap kolomnya satu hal, dan setiap barisnya satu unit.",
-    mistake: "Itu menyebut kemampuan data dipakai antar sistem, bukan bentuk tabelnya.",
+    id: "sangir",
+    region: "Sangir",
+    rawText: "28 sekolah",
+    cleanNumber: 28,
+    isSkippedByTotal: true,
   },
   {
-    term: "Interoperabilitas data",
-    text: "Kemampuan data untuk dibagipakaikan antar sistem elektronik, yang syaratnya antara lain data konsisten dalam bentuk dan susunannya.",
-    mistake: "Itu menyebut tabelnya, bukan kemampuan data dipakai antar sistem.",
+    id: "sangir-jujuan",
+    region: "Sangir Jujuan",
+    rawText: "14 sekolah",
+    cleanNumber: 14,
+    isSkippedByTotal: true,
   },
-];
+  {
+    id: "sangir-balai-janggo",
+    region: "Sangir Balai Janggo",
+    rawText: "13",
+    cleanNumber: 13,
+    isSkippedByTotal: false,
+  },
+  {
+    id: "sangir-batang-hari",
+    region: "Sangir Batang Hari",
+    rawText: "15 sekolah",
+    cleanNumber: 15,
+    isSkippedByTotal: true,
+  },
+  {
+    id: "sungai-pagu",
+    region: "Sungai Pagu",
+    rawText: "24",
+    cleanNumber: 24,
+    isSkippedByTotal: false,
+  },
+  {
+    id: "combined-pd-kpgd",
+    region: "Pauh Duo dan Koto Parik G. D.",
+    rawText: "31",
+    cleanNumber: 31,
+    isSkippedByTotal: false,
+  },
+] as const;
 
+export function projectSdTable(cleaned: boolean): CountTableProjection {
+  const rows = SD_ROWS.map((row) => {
+    const counted = cleaned || !row.isSkippedByTotal;
+    return {
+      id: row.id,
+      region: row.region,
+      displayText: cleaned ? String(row.cleanNumber) : row.rawText,
+      chartValue: counted ? row.cleanNumber : 0,
+      counted,
+    };
+  });
+  return {
+    header: cleaned ? "Jumlah SD negeri (unit)" : "Jumlah SD negeri",
+    rows,
+    total: rows.reduce((sum, r) => sum + r.chartValue, 0),
+    barCount: rows.filter((r) => r.counted).length,
+  };
+}
+
+function evaluateSkippedCellPick(
+  rows: readonly CountTableRow[],
+  selectedIds: readonly string[],
+  rightWhy: string
+): StepEvalResult {
+  const selectedSet = new Set(selectedIds);
+  const pickedPureNumber = rows.some(
+    (r) => !r.isSkippedByTotal && selectedSet.has(r.id)
+  );
+  if (pickedPureNumber) {
+    return {
+      correct: false,
+      whyText:
+        "Ada sel yang hanya berisi angka ikut kamu pilih. Sel angka murni sudah otomatis dihitung dalam total.",
+    };
+  }
+  const expectedIds = rows.filter((r) => r.isSkippedByTotal).map((r) => r.id);
+  const allPicked = expectedIds.every((id) => selectedSet.has(id));
+  if (!allPicked) {
+    return {
+      correct: false,
+      whyText:
+        "Pilihanmu belum lengkap. Selama masih ada sel yang mencampur angka dengan kata, sel itu tetap dilewati sehingga totalnya kurang.",
+    };
+  }
+  return {
+    correct: true,
+    whyText: rightWhy,
+  };
+}
+
+export function evaluateStep11Screen1(selectedIds: readonly string[]): StepEvalResult {
+  return evaluateSkippedCellPick(
+    SD_ROWS,
+    selectedIds,
+    "Sel yang mencampur angka dengan kata 'sekolah' tidak dianggap angka, jadi dilewati tanpa peringatan. Setelah kata dipindahkan ke judul kolom, totalnya naik dari 68 menjadi 125."
+  );
+}
+
+export type SplitChoiceId = "keep" | "split" | "inline";
+
+export interface SplitChoiceOption {
+  readonly id: SplitChoiceId;
+  readonly caption: string;
+  readonly previewRows: readonly { readonly region: string; readonly value: string }[];
+}
+
+export const SPLIT_CHOICE_OPTIONS: readonly SplitChoiceOption[] = [
+  {
+    id: "keep",
+    caption: "Biarkan satu baris karena totalnya sudah 31",
+    previewRows: [{ region: "Pauh Duo dan Koto Parik G. D.", value: "31" }],
+  },
+  {
+    id: "split",
+    caption: "Pisahkan jadi dua baris berbeda",
+    previewRows: [
+      { region: "Pauh Duo", value: "13" },
+      { region: "Koto Parik G. D.", value: "18" },
+    ],
+  },
+  {
+    id: "inline",
+    caption: "Tulis kedua angkanya dalam satu sel",
+    previewRows: [{ region: "Pauh Duo dan Koto Parik G. D.", value: "13 dan 18" }],
+  },
+] as const;
+
+export function evaluateStep11Screen2(choiceId: SplitChoiceId): StepEvalResult {
+  if (choiceId === "split") {
+    return {
+      correct: true,
+      whyText:
+        "Dengan satu baris untuk satu kecamatan, grafik bisa menampilkan Pauh Duo (13) dan Koto Parik G. D. (18) secara terpisah, sementara total tetap 125.",
+    };
+  }
+  if (choiceId === "keep") {
+    return {
+      correct: false,
+      whyText:
+        "Satu baris gabungan membuat grafik hanya menggambar satu batang bernilai 31, sehingga kedua kecamatan tidak bisa dibandingkan satu sama lain.",
+    };
+  }
+  return {
+    correct: false,
+    whyText:
+      "Isi '13 dan 18' kembali mencampur kata ke dalam sel angka. Sel itu akan dilewati sehingga totalnya turun menjadi 94.",
+  };
+}
+
+export function projectSplitChart(isSplit: boolean): {
+  readonly bars: readonly SplitChartBar[];
+  readonly total: number;
+} {
+  const base: SplitChartBar[] = [
+    { id: "sangir", label: "Sangir", value: 28 },
+    { id: "sangir-jujuan", label: "Sangir Jujuan", value: 14 },
+    { id: "sangir-balai-janggo", label: "Sangir Balai Janggo", value: 13 },
+    { id: "sangir-batang-hari", label: "Sangir Batang Hari", value: 15 },
+    { id: "sungai-pagu", label: "Sungai Pagu", value: 24 },
+  ];
+  const tail: SplitChartBar[] = isSplit
+    ? [
+        { id: "pauh-duo", label: "Pauh Duo", value: 13 },
+        { id: "kpgd", label: "Koto Parik G. D.", value: 18 },
+      ]
+    : [{ id: "combined-pd-kpgd", label: "Pauh Duo & Koto P.", value: 31 }];
+
+  const bars = [...base, ...tail];
+  return {
+    bars,
+    total: bars.reduce((sum, b) => sum + b.value, 0),
+  };
+}
+
+export const POSYANDU_ROWS: readonly CountTableRow[] = [
+  {
+    id: "sangir",
+    region: "Sangir",
+    rawText: "12",
+    cleanNumber: 12,
+    isSkippedByTotal: false,
+  },
+  {
+    id: "sungai-pagu",
+    region: "Sungai Pagu",
+    rawText: "9 pos",
+    cleanNumber: 9,
+    isSkippedByTotal: true,
+  },
+  {
+    id: "sangir-jujuan",
+    region: "Sangir Jujuan",
+    rawText: "7",
+    cleanNumber: 7,
+    isSkippedByTotal: false,
+  },
+  {
+    id: "pauh-duo",
+    region: "Pauh Duo",
+    rawText: "8 pos",
+    cleanNumber: 8,
+    isSkippedByTotal: true,
+  },
+  {
+    id: "kpgd",
+    region: "Koto Parik G. D.",
+    rawText: "6",
+    cleanNumber: 6,
+    isSkippedByTotal: false,
+  },
+] as const;
+
+export function projectPosyanduTable(cleaned: boolean): CountTableProjection {
+  const rows = POSYANDU_ROWS.map((row) => {
+    const counted = cleaned || !row.isSkippedByTotal;
+    return {
+      id: row.id,
+      region: row.region,
+      displayText: cleaned ? String(row.cleanNumber) : row.rawText,
+      chartValue: counted ? row.cleanNumber : 0,
+      counted,
+    };
+  });
+  return {
+    header: cleaned ? "Jumlah posyandu aktif (pos)" : "Jumlah posyandu aktif",
+    rows,
+    total: rows.reduce((sum, r) => sum + r.chartValue, 0),
+    barCount: rows.filter((r) => r.counted).length,
+  };
+}
+
+export function evaluateStep11Screen3(selectedIds: readonly string[]): StepEvalResult {
+  return evaluateSkippedCellPick(
+    POSYANDU_ROWS,
+    selectedIds,
+    "Kedua sel itu berisi kata 'pos' sehingga tidak ikut dijumlahkan. Setelah dirapikan menjadi angka saja, total posyandu berubah dari 25 menjadi 42."
+  );
+}

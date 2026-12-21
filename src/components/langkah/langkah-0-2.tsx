@@ -1,434 +1,1195 @@
 "use client";
 
-import Image from "next/image";
-import { animate, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { builtLangkah } from "@/domain/learning/langkah-catalog";
 import {
-  BANSOS,
-  BANSOS_QUESTION,
-  BANSOS_TITLE,
-  BANSOS_WHY,
-  BANSOS_WRONG,
-  KASUS_02_QUESTION,
-  MONTH_RECAP,
-  MONTH_ROWS,
-  PREDICT_RECAP,
-  RECAP_ENTRY_WHY,
-  RECAP_EXPECTED,
-  RECAP_KECAMATAN,
-  RECAP_TOTAL_WHY,
-  RECAP_TOTAL_WRONG,
-  REGISTER,
-  REGISTER_TITLE,
-  checkBansosCount,
-  checkRecapEntry,
-  checkRecapTotal,
-  kasus02Reveal,
-  recapEntryFeedback,
-} from "@/domain/learning/kelas-0";
-import { AnswerResult } from "./answer-result";
-import { FinishSummary, useFinishLangkah } from "./finish-card";
-import { ResultSlot } from "./result-slot";
-import { Feedback, LangkahFrame, SampleNote, type FeedbackTone, type LangkahPlayerProps } from "./langkah-frame";
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  type PanInfo,
+} from "motion/react";
+import { completeLangkah } from "@/app/belajar/actions";
+import {
+  IlaShell,
+  IlaSummaryCard,
+  useLessonStepPersistence,
+  type IlaDockFeedback,
+} from "@/components/langkah/ila/ila-shell";
+import { resolveMotionTransition } from "@/domain/learning/ila-motion";
+import {
+  ANNUAL_SCALE_RECAP,
+  ANNUAL_SCALE_TOTAL,
+  CORRECT_SCALE_CHOICE,
+  FERTILIZER_REQUESTS,
+  IRRIGATION_REPORTS,
+  KECAMATAN_LIST,
+  LESSON_ID,
+  SCALE_CHOICES,
+  SCALE_WHY_RIGHT,
+  SCALE_WHY_WRONG,
+  TOTAL_INTERACTIVE_STEPS,
+  TRANSFER_MAX_COUNT,
+  TRANSFER_MIN_COUNT,
+  TRANSFER_WHY_RIGHT,
+  TRANSFER_WHY_WRONG,
+  applyGroupingChoice,
+  buildGroupingWhyText,
+  evaluateScaleChoice,
+  evaluateTransferCount,
+  getInitialGroupingState,
+  getKecamatanLabel,
+  type GroupingState,
+  type KecamatanId,
+  type ScaleChoiceId,
+} from "@/domain/learning/kelas-0-2";
 import "./langkah-0-2.css";
 
-type Result = { tone: FeedbackTone; text: string; reason: string; n: number };
-
-const DAY_TOTAL = REGISTER.length;
-const DAY_MAX = 6;
-const MONTH_MAX = 240;
-const COUNT_MS = 1200;
-const EASE_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
-// Four kecamatan counts, then the total: the answer fields of screen 2 in order.
-const TOTAL_FIELD = RECAP_KECAMATAN.length;
-
-function Register() {
-  return (
-    <div className="lk02-block">
-      <h2 className="lk02-h">{REGISTER_TITLE}</h2>
-      <table className="lk02-table lk-material">
-        <thead>
-          <tr>
-            <th scope="col">Nama</th>
-            <th scope="col">Kecamatan</th>
-            <th scope="col">Layanan</th>
-          </tr>
-        </thead>
-        <tbody>
-          {REGISTER.map((r, i) => (
-            <tr key={i}>
-              <td>{r.nama}</td>
-              <td>{r.kecamatan}</td>
-              <td>{r.layanan}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <SampleNote />
-    </div>
-  );
+interface Langkah02Props {
+  readonly title: string;
+  readonly nextHref: string;
+  readonly nextLabel: string;
 }
 
-interface AnswerInputProps {
-  id: string;
-  label: string;
-  value: string;
-  done: boolean;
-  open: boolean;
-  onChange: (value: string) => void;
-  onEnter: () => void;
+interface GroupingFeedbackState {
+  readonly outcome: "right" | "wrong";
+  readonly targetId: KecamatanId;
+  readonly showWhy: boolean;
+  readonly whyText: string;
 }
 
-function AnswerInput({ id, label, value, done, open, onChange, onEnter }: AnswerInputProps) {
-  return (
-    <input
-      id={id}
-      className={done ? "lk02-input lk02-input--ok" : "lk02-input"}
-      type="text"
-      inputMode="numeric"
-      autoComplete="off"
-      spellCheck={false}
-      aria-label={label}
-      value={value}
-      disabled={!open && !done}
-      readOnly={done}
-      onChange={(e) => onChange(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" && open) {
-          e.preventDefault();
-          onEnter();
-        }
-      }}
-    />
-  );
+interface ExplicitFeedbackState {
+  readonly outcome: "right" | "wrong";
+  readonly showWhy: boolean;
+  readonly locked: boolean;
 }
 
-function Bar({ ratio, lead }: { ratio: number; lead: boolean }) {
+const MAX_IRRIGATION_BAR_COUNT = 4;
+const MAX_ANNUAL_BAR_COUNT = 195;
+
+function FunnelSummarySvg() {
   return (
-    <div className="lk02-track" aria-hidden="true">
-      <span className={lead ? "lk02-bar lk02-bar--lead" : "lk02-bar"} style={{ "--r": ratio } as React.CSSProperties} />
-    </div>
-  );
-}
-
-export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
-  const reduceMotion = useReducedMotion();
-  const [screen, setScreen] = useState(1);
-  const [guess, setGuess] = useState<string | null>(null);
-  // Screen 2: the four counts and the total, typed and checked one at a time.
-  const [values, setValues] = useState<string[]>(() => Array(TOTAL_FIELD + 1).fill(""));
-  const [done, setDone] = useState<boolean[]>(() => Array(TOTAL_FIELD + 1).fill(false));
-  const [result, setResult] = useState<Result | null>(null);
-  // After a right count the next field stays shut until "Berikutnya", so there is time to read.
-  const [waiting, setWaiting] = useState(false);
-  // Screen 3: the prediction about the month.
-  const [lookPick, setLookPick] = useState<string | null>(null);
-  const [lookWrongs, setLookWrongs] = useState(0);
-  const [lookDone, setLookDone] = useState(false);
-  const [bookRows, setBookRows] = useState(DAY_TOTAL);
-  // Screen 4: the transfer list.
-  const [bansos, setBansos] = useState("");
-  const [bansosDone, setBansosDone] = useState(false);
-  const [bansosResult, setBansosResult] = useState<Result | null>(null);
-  const finishing = useFinishLangkah(0, 2, nextHref, nextLabel);
-  const pendingFocus = useRef<string | null>(null);
-
-  const active = done.indexOf(false);
-  const allDone = active === -1;
-
-  useEffect(() => {
-    const target = pendingFocus.current;
-    if (target === null) return;
-    pendingFocus.current = null;
-    document.getElementById(target)?.focus();
-  });
-
-  useEffect(() => {
-    if (!lookDone || reduceMotion) return;
-    const controls = animate(0, 1, {
-      duration: COUNT_MS / 1000,
-      ease: EASE_OUT,
-      onUpdate: (p) => setBookRows(Math.round(DAY_TOTAL + p * (MONTH_ROWS - DAY_TOTAL))),
-    });
-    return () => controls.stop();
-  }, [lookDone, reduceMotion]);
-
-  function setValue(i: number, value: string) {
-    setValues((v) => v.map((x, j) => (j === i ? value : x)));
-  }
-
-  function check() {
-    if (allDone || waiting || !values[active].trim()) return;
-    const n = (result?.n ?? 0) + 1;
-    const isTotal = active === TOTAL_FIELD;
-    const ok = isTotal ? checkRecapTotal(values[active]).ok : checkRecapEntry(active, values[active]).ok;
-    const reason = ok
-      ? isTotal
-        ? `${kasus02Reveal(guess ?? "")} ${RECAP_TOTAL_WHY}`
-        : RECAP_ENTRY_WHY
-      : isTotal
-        ? RECAP_TOTAL_WRONG
-        : recapEntryFeedback(active);
-    setResult({ tone: ok ? "right" : "wrong", text: ok ? "Tepat!" : "Belum tepat. Coba lagi.", reason, n });
-    if (!ok) return;
-    setDone((d) => d.map((x, j) => (j === active ? true : x)));
-    setWaiting(!isTotal);
-  }
-
-  function next() {
-    setWaiting(false);
-    setResult(null);
-    pendingFocus.current = active === TOTAL_FIELD ? "lk02-in-total" : `lk02-in-${active}`;
-  }
-
-  function answerLook(choice: string) {
-    if (lookDone) return;
-    setLookPick(choice);
-    if (choice === PREDICT_RECAP.answer) setLookDone(true);
-    else setLookWrongs((n) => n + 1);
-  }
-
-  function checkBansos() {
-    if (bansosDone || !bansos.trim()) return;
-    const n = (bansosResult?.n ?? 0) + 1;
-    const ok = checkBansosCount(bansos).ok;
-    setBansosResult({
-      tone: ok ? "right" : "wrong",
-      text: ok ? "Tepat!" : "Belum tepat. Coba lagi.",
-      reason: ok ? BANSOS_WHY : BANSOS_WRONG,
-      n,
-    });
-    if (ok) setBansosDone(true);
-  }
-
-  const goTo = (n: number) => () => {
-    setScreen(n);
-    if (n === 2 && !allDone && !waiting) pendingFocus.current = active === TOTAL_FIELD ? "lk02-in-total" : `lk02-in-${active}`;
-  };
-  const frame = { title } as const;
-
-  if (screen === 1) {
-    return (
-      <LangkahFrame
-        {...frame}
-        screen={1}
-        pandu={KASUS_02_QUESTION}
-        action={{ label: "Lanjut", onClick: goTo(2), disabled: guess === null }}
-      >
-        <Register />
-        <div className="lk02-choices" role="group" aria-label={KASUS_02_QUESTION}>
-          {RECAP_KECAMATAN.map((k) => (
-            <button key={k} type="button" className="lk02-choice lk-choice" onClick={() => setGuess(k)}>
-              {k}
-            </button>
-          ))}
-        </div>
-        <ResultSlot signal={guess}>
-          {guess ? <Feedback tone="hint" live={false}>{`Tebakanmu ${guess}. Kita buktikan dari buku.`}</Feedback> : null}
-        </ResultSlot>
-      </LangkahFrame>
-    );
-  }
-
-  if (screen === 2) {
-    const shown = waiting ? active - 1 : active;
-    const pandu = allDone
-      ? "Rekapmu sudah cocok dengan isi buku."
-      : shown === TOTAL_FIELD
-        ? "Jumlahkan angka rekapmu, lalu ketik di Total."
-        : `Hitung pasien dari ${RECAP_KECAMATAN[shown]} di buku, lalu ketik angkanya.`;
-    return (
-      <LangkahFrame
-        {...frame}
-        screen={2}
-        wide
-        pandu={pandu}
-        action={
-          allDone
-            ? { label: "Lanjut", onClick: goTo(3) }
-            : waiting
-              ? { label: "Berikutnya", onClick: next }
-              : { label: "Periksa", onClick: check, disabled: !values[active].trim() }
-        }
-        back={goTo(1)}
-      >
-        <div className="lk02-stage">
-          <Register />
-          <table className="lk02-table lk02-recap lk-material" aria-label="Rekap kunjungan menurut kecamatan">
-            <colgroup>
-              <col className="lk02-col-name" />
-              <col className="lk02-col-value" />
-              <col />
-            </colgroup>
-            <tbody>
-              {RECAP_KECAMATAN.map((k, i) => (
-                <tr key={k}>
-                  <th scope="row">{k}</th>
-                  <td>
-                    <AnswerInput
-                      id={`lk02-in-${i}`}
-                      label={`Jumlah kunjungan ${k}`}
-                      value={values[i]}
-                      done={done[i]}
-                      open={i === active && !waiting}
-                      onChange={(v) => setValue(i, v)}
-                      onEnter={check}
-                    />
-                  </td>
-                  <td>
-                    <Bar ratio={done[i] ? RECAP_EXPECTED[i] / DAY_MAX : 0} lead={i === 0} />
-                  </td>
-                </tr>
-              ))}
-              <tr>
-                <th scope="row">Total</th>
-                <td>
-                  <AnswerInput
-                    id="lk02-in-total"
-                    label="Total kunjungan"
-                    value={values[TOTAL_FIELD]}
-                    done={done[TOTAL_FIELD]}
-                    open={active === TOTAL_FIELD && !waiting}
-                    onChange={(v) => setValue(TOTAL_FIELD, v)}
-                    onEnter={check}
-                  />
-                </td>
-                <td />
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <ResultSlot signal={result ? String(result.n) : null}>
-          {result ? <AnswerResult key={result.n} tone={result.tone} text={result.text} reason={result.reason} /> : null}
-        </ResultSlot>
-      </LangkahFrame>
-    );
-  }
-
-  if (screen === 3) {
-    const month = lookDone;
-    return (
-      <LangkahFrame
-        {...frame}
-        screen={3}
-        pandu={month ? "Datanya makin panjang, statistiknya tetap pendek dan langsung menjawab pertanyaan." : PREDICT_RECAP.question}
-        action={{ label: "Lanjut", onClick: goTo(4), disabled: !lookDone }}
-        back={goTo(2)}
-      >
-        <div className="lk02-book">
-          <Image className="lk02-book-img" src="/illustrations/kelas-0/buku-register.svg" alt="" width={72} height={72} unoptimized />
-          <p className="lk02-book-text">
-            Baris di buku <strong className="lk02-book-num">{lookDone && reduceMotion ? MONTH_ROWS : bookRows}</strong>
-          </p>
-        </div>
-        <div className="lk02-block">
-          <table className="lk02-table lk02-recap lk-material" aria-label="Rekap kunjungan menurut kecamatan">
-            <colgroup>
-              <col className="lk02-col-name" />
-              <col className="lk02-col-value" />
-              <col />
-            </colgroup>
-            <tbody>
-              {RECAP_KECAMATAN.map((k, i) => (
-                <tr key={k}>
-                  <th scope="row">{k}</th>
-                  <td className="lk02-num">{month ? MONTH_RECAP[i] : RECAP_EXPECTED[i]}</td>
-                  <td>
-                    <Bar ratio={month ? MONTH_RECAP[i] / MONTH_MAX : RECAP_EXPECTED[i] / DAY_MAX} lead={i === 0} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <SampleNote />
-        </div>
-        <div className="lk02-choices">
-          {PREDICT_RECAP.choices.map((choice) => (
-            <button
-              key={choice}
-              type="button"
-              className="lk02-choice lk-choice"
-              data-state={lookDone && choice === PREDICT_RECAP.answer ? "right" : lookPick === choice && !lookDone ? "wrong" : undefined}
-              aria-disabled={lookDone || undefined}
-              onClick={() => answerLook(choice)}
-            >
-              {choice}
-            </button>
-          ))}
-        </div>
-        <ResultSlot signal={lookDone ? "right" : lookWrongs > 0 ? String(lookWrongs) : null}>
-          {lookDone ? (
-            <AnswerResult key="right" tone="right" text="Tepat!" reason={PREDICT_RECAP.why} />
-          ) : lookWrongs > 0 ? (
-            <AnswerResult key={lookWrongs} tone="wrong" text="Belum tepat. Coba lagi." reason={PREDICT_RECAP.wrong} />
-          ) : null}
-        </ResultSlot>
-      </LangkahFrame>
-    );
-  }
-
-  if (screen === 4) {
-    return (
-      <LangkahFrame
-        {...frame}
-        screen={4}
-        pandu="Coba di data lain: berapa penerima bansos dari Sangir?"
-        action={
-          bansosDone
-            ? { label: "Lanjut", onClick: goTo(5) }
-            : { label: "Periksa", onClick: checkBansos, disabled: !bansos.trim() }
-        }
-        back={goTo(3)}
-      >
-        <div className="lk02-transfer">
-          <h2 className="lk02-h">{BANSOS_TITLE}</h2>
-          <table className="lk02-table lk-material">
-            <thead>
-              <tr>
-                <th scope="col">Nama</th>
-                <th scope="col">Kecamatan</th>
-              </tr>
-            </thead>
-            <tbody>
-              {BANSOS.map((r) => (
-                <tr key={r.nama}>
-                  <td>{r.nama}</td>
-                  <td>{r.kecamatan}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <SampleNote />
-          <AnswerInput
-            id="lk02-in-bansos"
-            label={BANSOS_QUESTION}
-            value={bansos}
-            done={bansosDone}
-            open
-            onChange={setBansos}
-            onEnter={checkBansos}
-          />
-        </div>
-        <ResultSlot signal={bansosResult ? String(bansosResult.n) : null}>
-          {bansosResult ? (
-            <AnswerResult key={bansosResult.n} tone={bansosResult.tone} text={bansosResult.text} reason={bansosResult.reason} />
-          ) : null}
-        </ResultSlot>
-      </LangkahFrame>
-    );
-  }
-
-  const takeaway = builtLangkah(0, 2)!.takeaway;
-  return (
-    <LangkahFrame
-      {...frame}
-      screen={5}
-      pandu="Menghitung dan meringkas catatan disebut mengolah data. Hasilnya, seperti rekap tadi, adalah statistik."
-      action={finishing.action}
-      back={finishing.saved ? undefined : goTo(4)}
+    <svg
+      viewBox="0 0 440 164"
+      className="ila02-summary-svg"
+      role="img"
+      aria-label="Corong vertikal yang meringkas 360 catatan mentah menjadi 3 batang rekap 195, 102, dan 63"
     >
-      <FinishSummary takeaway={takeaway} saved={finishing.saved} failed={finishing.failed} />
-    </LangkahFrame>
+      {/* Subtle dashed orbital arc */}
+      <path
+        d="M 88 94 A 132 58 0 0 1 352 94"
+        fill="none"
+        stroke="#bae6fd"
+        strokeWidth="1.6"
+        strokeDasharray="5 6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M 118 118 A 104 42 0 0 0 322 118"
+        fill="none"
+        stroke="#dce5ee"
+        strokeWidth="1.4"
+        strokeDasharray="4 6"
+        strokeLinecap="round"
+      />
+
+      {/* Scattered raw record slips at the top */}
+      <g>
+        <g transform="translate(132 10) rotate(-14)">
+          <rect x="2" y="2" width="38" height="20" rx="4" fill="#dce5ee" />
+          <rect
+            x="0"
+            y="0"
+            width="38"
+            height="20"
+            rx="4"
+            fill="#ffffff"
+            stroke="#0e1a2b"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+          <line
+            x1="7"
+            y1="7"
+            x2="26"
+            y2="7"
+            stroke="#009fe3"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <line
+            x1="7"
+            y1="13"
+            x2="19"
+            y2="13"
+            stroke="#7b8ca0"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+        </g>
+
+        <g transform="translate(184 6) rotate(4)">
+          <rect x="2" y="2" width="42" height="21" rx="4" fill="#dce5ee" />
+          <rect
+            x="0"
+            y="0"
+            width="42"
+            height="21"
+            rx="4"
+            fill="#fffbeb"
+            stroke="#0e1a2b"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+          <line
+            x1="8"
+            y1="7.5"
+            x2="30"
+            y2="7.5"
+            stroke="#f59e0b"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <line
+            x1="8"
+            y1="13.5"
+            x2="22"
+            y2="13.5"
+            stroke="#b45309"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </g>
+
+        <g transform="translate(238 14) rotate(11)">
+          <rect x="2" y="2" width="38" height="20" rx="4" fill="#dce5ee" />
+          <rect
+            x="0"
+            y="0"
+            width="38"
+            height="20"
+            rx="4"
+            fill="#ffffff"
+            stroke="#0e1a2b"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+          <line
+            x1="7"
+            y1="7"
+            x2="28"
+            y2="7"
+            stroke="#009fe3"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <line
+            x1="7"
+            y1="13"
+            x2="18"
+            y2="13"
+            stroke="#7b8ca0"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+        </g>
+
+        <g transform="translate(284 22) rotate(22)">
+          <rect x="2" y="2" width="30" height="16" rx="4" fill="#dce5ee" />
+          <rect
+            x="0"
+            y="0"
+            width="30"
+            height="16"
+            rx="4"
+            fill="#ebf8fe"
+            stroke="#0e1a2b"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+          <line
+            x1="6"
+            y1="8"
+            x2="21"
+            y2="8"
+            stroke="#0073a8"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+        </g>
+
+        <g transform="translate(158 28) rotate(-5)">
+          <rect x="2" y="2" width="32" height="14" rx="3" fill="#dce5ee" />
+          <rect
+            x="0"
+            y="0"
+            width="32"
+            height="14"
+            rx="3"
+            fill="#ebf8fe"
+            stroke="#0e1a2b"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+          <line
+            x1="6"
+            y1="7"
+            x2="22"
+            y2="7"
+            stroke="#0073a8"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+        </g>
+      </g>
+
+      {/* Subtle guide ticks entering funnel */}
+      <line
+        x1="220"
+        y1="34"
+        x2="220"
+        y2="46"
+        stroke="#0e1a2b"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <line
+        x1="145"
+        y1="37"
+        x2="152"
+        y2="46"
+        stroke="#009fe3"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <line
+        x1="295"
+        y1="37"
+        x2="288"
+        y2="46"
+        stroke="#f59e0b"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+
+      {/* Hard-offset depth + Sky Azure trapezoidal compression lens */}
+      <polygon
+        points="118,54 328,54 276,92 170,92"
+        fill="#005a85"
+        opacity="0.18"
+      />
+      <polygon
+        points="114,50 326,50 272,88 168,88"
+        fill="#ebf8fe"
+        stroke="#0e1a2b"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <line
+        x1="126"
+        y1="57"
+        x2="314"
+        y2="57"
+        stroke="#009fe3"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <text
+        x="220"
+        y="76"
+        textAnchor="middle"
+        fill="#0e1a2b"
+        fontSize="14.5"
+        fontWeight="800"
+        style={{ fontVariantNumeric: "tabular-nums" }}
+      >
+        360 catatan
+      </text>
+
+      {/* Vertical downward flow chevron */}
+      <path
+        d="M 213 95 L 220 102 L 227 95"
+        fill="none"
+        stroke="#0e1a2b"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Bottom 3 compact vertical bars */}
+      <g>
+        {/* Bar 1: 195 */}
+        <rect x="150" y="112" width="40" height="32" rx="5" fill="#0e1a2b" opacity="0.1" />
+        <rect
+          x="146"
+          y="108"
+          width="40"
+          height="36"
+          rx="5"
+          fill="#009fe3"
+          stroke="#0e1a2b"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <line
+          x1="154"
+          y1="115"
+          x2="178"
+          y2="115"
+          stroke="#f59e0b"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+        />
+
+        {/* Bar 2: 102 */}
+        <rect x="204" y="128" width="40" height="16" rx="5" fill="#0e1a2b" opacity="0.1" />
+        <rect
+          x="200"
+          y="125"
+          width="40"
+          height="19"
+          rx="5"
+          fill="#bae6fd"
+          stroke="#0e1a2b"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+
+        {/* Bar 3: 63 */}
+        <rect x="258" y="135" width="40" height="9" rx="4" fill="#0e1a2b" opacity="0.1" />
+        <rect
+          x="254"
+          y="132"
+          width="40"
+          height="12"
+          rx="4"
+          fill="#ebf8fe"
+          stroke="#0e1a2b"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+      </g>
+
+      {/* Crisp baseline */}
+      <line
+        x1="126"
+        y1="144"
+        x2="314"
+        y2="144"
+        stroke="#0e1a2b"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+
+      {/* Numeric values */}
+      <text
+        x="166"
+        y="159"
+        textAnchor="middle"
+        fill="#0e1a2b"
+        fontSize="12.5"
+        fontWeight="800"
+        style={{ fontVariantNumeric: "tabular-nums" }}
+      >
+        195
+      </text>
+      <text
+        x="220"
+        y="159"
+        textAnchor="middle"
+        fill="#0e1a2b"
+        fontSize="12.5"
+        fontWeight="800"
+        style={{ fontVariantNumeric: "tabular-nums" }}
+      >
+        102
+      </text>
+      <text
+        x="274"
+        y="159"
+        textAnchor="middle"
+        fill="#0e1a2b"
+        fontSize="12.5"
+        fontWeight="800"
+        style={{ fontVariantNumeric: "tabular-nums" }}
+      >
+        63
+      </text>
+    </svg>
+  );
+}
+
+function PaperStackSvg() {
+  return (
+    <svg
+      width="84"
+      height="74"
+      viewBox="0 0 84 74"
+      aria-hidden="true"
+      style={{ flexShrink: 0 }}
+    >
+      <rect
+        x="16"
+        y="12"
+        width="54"
+        height="48"
+        rx="8"
+        fill="#eef3f8"
+        stroke="#0e1a2b"
+        strokeWidth="1.8"
+      />
+      <rect
+        x="11"
+        y="18"
+        width="54"
+        height="46"
+        rx="8"
+        fill="#ebf8fe"
+        stroke="#0e1a2b"
+        strokeWidth="1.8"
+      />
+      <rect
+        x="6"
+        y="24"
+        width="54"
+        height="44"
+        rx="8"
+        fill="#ffffff"
+        stroke="#0e1a2b"
+        strokeWidth="1.8"
+      />
+      <line
+        x1="15"
+        y1="36"
+        x2="48"
+        y2="36"
+        stroke="#009fe3"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+      <line
+        x1="15"
+        y1="46"
+        x2="42"
+        y2="46"
+        stroke="#7b8ca0"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <line
+        x1="15"
+        y1="54"
+        x2="34"
+        y2="54"
+        stroke="#f59e0b"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function GripIcon() {
+  return (
+    <svg width="14" height="18" viewBox="0 0 14 18" fill="none" aria-hidden="true">
+      <circle cx="4" cy="4" r="1.4" fill="currentColor" />
+      <circle cx="10" cy="4" r="1.4" fill="currentColor" />
+      <circle cx="4" cy="9" r="1.4" fill="currentColor" />
+      <circle cx="10" cy="9" r="1.4" fill="currentColor" />
+      <circle cx="4" cy="14" r="1.4" fill="currentColor" />
+      <circle cx="10" cy="14" r="1.4" fill="currentColor" />
+    </svg>
+  );
+}
+
+function TickIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M3.5 8.5L6.5 11.5L12.5 5"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
+  const prefersReduced = Boolean(useReducedMotion());
+  const [step, setStep] = useLessonStepPersistence(LESSON_ID, TOTAL_INTERACTIVE_STEPS);
+  const [showSummary, setShowSummary] = useState(false);
+  const [whyOpen, setWhyOpen] = useState(false);
+
+  // Screen 1: open_discovery prediction
+  const [prediction, setPrediction] = useState<KecamatanId | null>(null);
+
+  // Screen 2: direct_instant live tap-to-bar grouping
+  const [grouping, setGrouping] = useState<GroupingState>(() => getInitialGroupingState());
+  const [groupingFeedback, setGroupingFeedback] = useState<GroupingFeedbackState | null>(null);
+  const [hoveredBucket, setHoveredBucket] = useState<KecamatanId | null>(null);
+  const [flashBucket, setFlashBucket] = useState<{
+    readonly id: KecamatanId;
+    readonly tone: "right" | "wrong";
+  } | null>(null);
+  const bucketRefs = useRef<Partial<Record<KecamatanId, HTMLButtonElement | null>>>({});
+  const flashTimerRef = useRef<number | null>(null);
+
+  // Screen 3: explicit_commit scale compression
+  const [scaleChoice, setScaleChoice] = useState<ScaleChoiceId | null>(null);
+  const [scaleAttempts, setScaleAttempts] = useState(0);
+  const [scaleFeedback, setScaleFeedback] = useState<ExplicitFeedbackState | null>(null);
+
+  // Screen 4: explicit_commit transfer (agriculture aid)
+  const [markedRows, setMarkedRows] = useState<Readonly<Record<string, boolean>>>({});
+  const [transferCount, setTransferCount] = useState(0);
+  const [transferAttempts, setTransferAttempts] = useState(0);
+  const [transferFeedback, setTransferFeedback] = useState<ExplicitFeedbackState | null>(null);
+
+  // Summary persistence
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const savedOnceRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!showSummary || savedOnceRef.current) return;
+    savedOnceRef.current = true;
+    let active = true;
+
+    completeLangkah(0, 2)
+      .then(() => {
+        if (active) setSaveState("saved");
+      })
+      .catch(() => {
+        if (active) setSaveState("error");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [showSummary]);
+
+  const handleRetrySave = () => {
+    setSaveState("saving");
+    completeLangkah(0, 2)
+      .then(() => {
+        setSaveState("saved");
+      })
+      .catch(() => {
+        setSaveState("error");
+      });
+  };
+
+  const triggerBucketFlash = (id: KecamatanId, tone: "right" | "wrong") => {
+    setFlashBucket({ id, tone });
+    if (flashTimerRef.current !== null) {
+      window.clearTimeout(flashTimerRef.current);
+    }
+    flashTimerRef.current = window.setTimeout(() => {
+      setFlashBucket(null);
+      flashTimerRef.current = null;
+    }, 520);
+  };
+
+  const handleGroupAttempt = (targetId: KecamatanId) => {
+    const result = applyGroupingChoice(grouping, targetId);
+    if (result.outcome === "idle") return;
+
+    setGrouping(result.state);
+    setWhyOpen(false);
+    triggerBucketFlash(targetId, result.outcome);
+    setGroupingFeedback({
+      outcome: result.outcome,
+      targetId,
+      showWhy: result.showWhy,
+      whyText: buildGroupingWhyText(
+        result.outcome,
+        targetId,
+        result.completedNow,
+        prediction
+      ),
+    });
+  };
+
+  const detectBucketAtPoint = (point: { x: number; y: number }): KecamatanId | null => {
+    for (const option of KECAMATAN_LIST) {
+      const el = bucketRefs.current[option.id];
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (
+        point.x >= rect.left - 8 &&
+        point.x <= rect.right + 8 &&
+        point.y >= rect.top - 8 &&
+        point.y <= rect.bottom + 8
+      ) {
+        return option.id;
+      }
+    }
+    return null;
+  };
+
+  const handleSlipDrag = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    setHoveredBucket(detectBucketAtPoint(info.point));
+  };
+
+  const handleSlipDragEnd = (
+    _event: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
+    const targetId = detectBucketAtPoint(info.point);
+    setHoveredBucket(null);
+    if (targetId) {
+      handleGroupAttempt(targetId);
+    }
+  };
+
+  const handleScaleCheckOrRetry = () => {
+    if (scaleFeedback?.outcome === "right") {
+      setWhyOpen(false);
+      setStep(3);
+      return;
+    }
+    if (scaleFeedback?.outcome === "wrong") {
+      setScaleFeedback(null);
+      setWhyOpen(false);
+      return;
+    }
+    if (!scaleChoice) return;
+
+    const evaluated = evaluateScaleChoice(scaleChoice, scaleAttempts);
+    setScaleAttempts(evaluated.wrongAttempts);
+    setWhyOpen(false);
+    setScaleFeedback({
+      outcome: evaluated.correct ? "right" : "wrong",
+      showWhy: evaluated.showWhy,
+      locked: evaluated.locked,
+    });
+  };
+
+  const handleTransferCheckOrRetry = () => {
+    if (transferFeedback?.outcome === "right") {
+      setWhyOpen(false);
+      setStep(0);
+      setShowSummary(true);
+      return;
+    }
+    if (transferFeedback?.outcome === "wrong") {
+      setTransferFeedback(null);
+      setWhyOpen(false);
+      return;
+    }
+
+    const evaluated = evaluateTransferCount(transferCount, transferAttempts);
+    setTransferAttempts(evaluated.wrongAttempts);
+    setWhyOpen(false);
+    setTransferFeedback({
+      outcome: evaluated.correct ? "right" : "wrong",
+      showWhy: evaluated.showWhy,
+      locked: evaluated.locked,
+    });
+  };
+
+  const handleBack = () => {
+    if (step <= 0) return;
+    setWhyOpen(false);
+    setStep(step - 1);
+  };
+
+  const handleReplay = () => {
+    if (flashTimerRef.current !== null) {
+      window.clearTimeout(flashTimerRef.current);
+      flashTimerRef.current = null;
+    }
+    savedOnceRef.current = false;
+    setSaveState("idle");
+    setShowSummary(false);
+    setWhyOpen(false);
+    setPrediction(null);
+    setGrouping(getInitialGroupingState());
+    setGroupingFeedback(null);
+    setHoveredBucket(null);
+    setFlashBucket(null);
+    setScaleChoice(null);
+    setScaleAttempts(0);
+    setScaleFeedback(null);
+    setMarkedRows({});
+    setTransferCount(0);
+    setTransferAttempts(0);
+    setTransferFeedback(null);
+    setStep(0);
+  };
+
+  const activeSlip =
+    grouping.currentIndex < IRRIGATION_REPORTS.length
+      ? IRRIGATION_REPORTS[grouping.currentIndex]
+      : null;
+  const remainingSlips = Math.max(0, IRRIGATION_REPORTS.length - grouping.currentIndex);
+
+  let prompt: string | undefined;
+  let feedback: IlaDockFeedback | null = null;
+  let primaryLabel = "Lanjut";
+  let primaryDisabled = false;
+  let onPrimary: (() => void) | undefined;
+
+  if (!showSummary) {
+    if (step === 0) {
+      prompt =
+        "Dari daftar laporan masuk ini, kecamatan mana yang paling banyak melapor hari ini? Tebak dulu.";
+      primaryLabel = "Lanjut";
+      primaryDisabled = prediction === null;
+      onPrimary = () => {
+        setWhyOpen(false);
+        setStep(1);
+      };
+      if (prediction !== null) {
+        feedback = {
+          kind: "info",
+          label: `Tebakanmu (${getKecamatanLabel(prediction)}) dicatat. Kita buktikan dengan mengelompokkan semua catatan.`,
+        };
+      }
+    } else if (step === 1) {
+      prompt = "Kelompokkan setiap laporan ke kecamatan yang sesuai.";
+      primaryLabel = "Lanjut";
+      primaryDisabled = !grouping.completed;
+      onPrimary = () => {
+        setWhyOpen(false);
+        setStep(2);
+      };
+      if (groupingFeedback) {
+        feedback = {
+          kind: groupingFeedback.outcome,
+          label: groupingFeedback.outcome === "right" ? "Tepat!" : "Belum tepat.",
+          showWhy: groupingFeedback.showWhy,
+          whyText: groupingFeedback.whyText,
+        };
+      }
+    } else if (step === 2) {
+      prompt =
+        "Dalam setahun, laporan masuk bisa mencapai 360 catatan dari 3 kecamatan tadi. Jika diolah menjadi rekap per kecamatan, tabel rekapnya terdiri dari berapa baris?";
+      if (scaleFeedback?.outcome === "right") {
+        primaryLabel = "Lanjut";
+        feedback = {
+          kind: "right",
+          label: "Tepat!",
+          showWhy: true,
+          whyText: SCALE_WHY_RIGHT,
+        };
+      } else if (scaleFeedback?.outcome === "wrong") {
+        primaryLabel = "Coba lagi";
+        feedback = {
+          kind: "wrong",
+          label: "Belum tepat.",
+          showWhy: scaleFeedback.showWhy,
+          whyText: SCALE_WHY_WRONG,
+        };
+      } else {
+        primaryLabel = "Periksa";
+        primaryDisabled = scaleChoice === null;
+      }
+      onPrimary = handleScaleCheckOrRetry;
+    } else {
+      prompt =
+        "Kasus baru dari pengajuan bantuan pupuk. Berapa pengajuan yang berasal dari Pauh Duo?";
+      if (transferFeedback?.outcome === "right") {
+        primaryLabel = "Lihat ringkasan";
+        feedback = {
+          kind: "right",
+          label: "Tepat!",
+          showWhy: true,
+          whyText: TRANSFER_WHY_RIGHT,
+        };
+      } else if (transferFeedback?.outcome === "wrong") {
+        primaryLabel = "Coba lagi";
+        feedback = {
+          kind: "wrong",
+          label: "Belum tepat.",
+          showWhy: transferFeedback.showWhy,
+          whyText: TRANSFER_WHY_WRONG,
+        };
+      } else {
+        primaryLabel = "Periksa";
+      }
+      onPrimary = handleTransferCheckOrRetry;
+    }
+  }
+
+  return (
+    <IlaShell
+      title={title}
+      currentStep={showSummary ? TOTAL_INTERACTIVE_STEPS : step}
+      totalSteps={TOTAL_INTERACTIVE_STEPS}
+      isCompleteView={showSummary}
+      prompt={prompt}
+      canGoBack={!showSummary && step > 0}
+      onBack={handleBack}
+      feedback={feedback}
+      whyOpen={whyOpen}
+      onToggleWhy={() => setWhyOpen((open) => !open)}
+      primaryLabel={primaryLabel}
+      primaryDisabled={primaryDisabled}
+      onPrimary={onPrimary}
+    >
+      {showSummary ? (
+        <IlaSummaryCard
+          conceptTitle="Pengolahan Data"
+          visual={<FunnelSummarySvg />}
+          ruleText="Pengolahan data meringkas banyak catatan mentah per kelompok menjadi angka statistik."
+          conceptNote="Dengan mengelompokkan laporan irigasi dan pengajuan pupuk tadi, kamu telah menjalankan pengolahan data untuk menghasilkan statistik yang ringkas dan siap dibaca."
+          saveState={saveState}
+          onRetrySave={handleRetrySave}
+          nextHref={nextHref}
+          nextLabel={nextLabel}
+          onReplay={handleReplay}
+        />
+      ) : null}
+
+      {!showSummary && step === 0 ? (
+        <div className="ila02-stack">
+          <section className="ila02-card" aria-label="Laporan kerusakan irigasi masuk hari ini">
+            <h2 className="ila02-card-title">Laporan kerusakan irigasi masuk hari ini</h2>
+            <ul className="ila02-intake-list">
+              {IRRIGATION_REPORTS.map((record) => (
+                <li key={record.id} className="ila02-intake-row">
+                  <span className="ila02-intake-item">{record.item}</span>
+                  <span className="ila02-tag">{getKecamatanLabel(record.kecamatanId)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <div className="ila02-choice-grid" role="group" aria-label="Pilih tebakan kecamatan">
+            {KECAMATAN_LIST.map((option) => {
+              const selected = prediction === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setPrediction(option.id)}
+                  className={`ila02-choice-btn ${selected ? "ila02-choice-btn--selected" : ""}`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {!showSummary && step === 1 ? (
+        <div className="ila02-stack">
+          <section className="ila02-card" aria-label="Kartu laporan masuk">
+            <div className="ila02-slip-header">
+              <h2 className="ila02-card-title" style={{ margin: 0 }}>
+                Laporan masuk
+              </h2>
+              <span className="ila02-remaining">
+                {remainingSlips > 0 ? `Sisa ${remainingSlips} catatan` : "Sisa 0 catatan"}
+              </span>
+            </div>
+
+            <div className="ila02-deck-stage">
+              {activeSlip && remainingSlips > 2 ? (
+                <div className="ila02-slip-ghost ila02-slip-ghost--back" aria-hidden="true" />
+              ) : null}
+              {activeSlip && remainingSlips > 1 ? (
+                <div className="ila02-slip-ghost" aria-hidden="true" />
+              ) : null}
+
+              <AnimatePresence mode="wait" initial={false}>
+                {activeSlip ? (
+                  <motion.div
+                    key={activeSlip.id}
+                    drag
+                    dragSnapToOrigin
+                    dragElastic={0.18}
+                    dragMomentum={false}
+                    onDrag={handleSlipDrag}
+                    onDragEnd={handleSlipDragEnd}
+                    whileDrag={prefersReduced ? undefined : { scale: 1.02 }}
+                    initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.94 }}
+                    transition={resolveMotionTransition("springSnappy", prefersReduced)}
+                    className={`ila02-slip-card ${
+                      flashBucket?.tone === "wrong" ? "ila02-slip-card--wrong" : ""
+                    }`}
+                  >
+                    <div className="ila02-slip-main">
+                      <span className="ila02-grip" aria-hidden="true">
+                        <GripIcon />
+                      </span>
+                      <span className="ila02-slip-text">{activeSlip.item}</span>
+                    </div>
+                    <span className="ila02-slip-kecamatan">
+                      {getKecamatanLabel(activeSlip.kecamatanId)}
+                    </span>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="deck-done"
+                    initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={resolveMotionTransition("springCelebration", prefersReduced)}
+                    className="ila02-deck-done"
+                  >
+                    Semua 7 catatan sudah dikelompokkan ke tabel rekap kecamatan.
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </section>
+
+          <section className="ila02-card" aria-label="Rekap per kecamatan">
+            <h2 className="ila02-card-title">Ketuk atau geser catatan ke kecamatan</h2>
+            <div className="ila02-buckets">
+              {KECAMATAN_LIST.map((option) => {
+                const count = grouping.counts[option.id];
+                const ratio = count / MAX_IRRIGATION_BAR_COUNT;
+                const isHover = hoveredBucket === option.id;
+                const isRightFlash =
+                  flashBucket?.id === option.id && flashBucket.tone === "right";
+                const isWrongFlash =
+                  flashBucket?.id === option.id && flashBucket.tone === "wrong";
+
+                const bucketClasses = [
+                  "ila02-bucket",
+                  isHover ? "ila02-bucket--hover" : "",
+                  isRightFlash ? "ila02-bucket--right" : "",
+                  isWrongFlash ? "ila02-bucket--wrong" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+
+                return (
+                  <button
+                    key={option.id}
+                    ref={(el) => {
+                      bucketRefs.current[option.id] = el;
+                    }}
+                    type="button"
+                    disabled={grouping.completed}
+                    onClick={() => handleGroupAttempt(option.id)}
+                    className={bucketClasses}
+                    aria-label={`${option.label}, ${count} laporan`}
+                  >
+                    <div className="ila02-bucket-top">
+                      <span className="ila02-bucket-name">{option.label}</span>
+                      <span className="ila02-bucket-count">{count}</span>
+                    </div>
+                    <div className="ila02-bar-track" aria-hidden="true">
+                      <svg
+                        className="ila02-bar-svg"
+                        viewBox="0 0 100 12"
+                        preserveAspectRatio="none"
+                        width="100%"
+                        height="12"
+                      >
+                        <motion.rect
+                          x="0"
+                          y="0"
+                          width="100"
+                          height="12"
+                          fill="#009fe3"
+                          initial={false}
+                          animate={{ scaleX: ratio }}
+                          style={{ transformOrigin: "0px 6px" }}
+                          transition={resolveMotionTransition("springSnappy", prefersReduced)}
+                        />
+                      </svg>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      ) : null}
+
+      {!showSummary && step === 2 ? (
+        <div className="ila02-stack">
+          <section className="ila02-card" aria-label="Ringkasan laporan setahun">
+            <AnimatePresence mode="wait" initial={false}>
+              {scaleFeedback?.outcome === "right" ? (
+                <motion.div
+                  key="scale-recap"
+                  className="ila02-scale-stage"
+                  initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                  transition={resolveMotionTransition("springLayout", prefersReduced)}
+                >
+                  <p className="ila02-recap-caption">
+                    {ANNUAL_SCALE_TOTAL} catatan diringkas menjadi 3 baris.
+                  </p>
+                  <div className="ila02-recap-rows">
+                    {ANNUAL_SCALE_RECAP.map((row) => (
+                      <div key={row.id} className="ila02-recap-row">
+                        <div className="ila02-bucket-top">
+                          <span className="ila02-bucket-name">{row.label}</span>
+                          <span className="ila02-bucket-count">{row.count}</span>
+                        </div>
+                        <div className="ila02-bar-track" aria-hidden="true">
+                          <svg
+                            className="ila02-bar-svg"
+                            viewBox="0 0 100 12"
+                            preserveAspectRatio="none"
+                            width="100%"
+                            height="12"
+                          >
+                            <motion.rect
+                              x="0"
+                              y="0"
+                              width="100"
+                              height="12"
+                              fill="#009fe3"
+                              initial={{ scaleX: 0 }}
+                              animate={{ scaleX: row.count / MAX_ANNUAL_BAR_COUNT }}
+                              style={{ transformOrigin: "0px 6px" }}
+                              transition={resolveMotionTransition("springLayout", prefersReduced)}
+                            />
+                          </svg>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="scale-raw"
+                  className="ila02-scale-preview"
+                  initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                  transition={resolveMotionTransition("springLayout", prefersReduced)}
+                >
+                  <PaperStackSvg />
+                  <div>
+                    <p className="ila02-scale-big">{ANNUAL_SCALE_TOTAL} catatan</p>
+                    <p className="ila02-scale-sub">
+                      Laporan masuk setahun dari Sangir, Sungai Pagu, dan Pauh Duo.
+                    </p>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </section>
+
+          <div
+            className="ila02-choice-grid ila02-choice-grid--stacked"
+            role="group"
+            aria-label="Pilih jumlah baris tabel rekap"
+          >
+            {SCALE_CHOICES.map((choice) => {
+              const selected = scaleChoice === choice.id;
+              const isLocked = Boolean(scaleFeedback?.locked);
+              const isRight =
+                scaleFeedback?.outcome === "right" && choice.id === CORRECT_SCALE_CHOICE;
+              const isWrong = scaleFeedback?.outcome === "wrong" && selected;
+
+              const classes = [
+                "ila02-choice-btn",
+                selected && !scaleFeedback ? "ila02-choice-btn--selected" : "",
+                isRight ? "ila02-choice-btn--right" : "",
+                isWrong ? "ila02-choice-btn--wrong" : "",
+              ]
+                .filter(Boolean)
+                .join(" ");
+
+              return (
+                <button
+                  key={choice.id}
+                  type="button"
+                  disabled={isLocked}
+                  aria-pressed={selected}
+                  onClick={() => setScaleChoice(choice.id)}
+                  className={classes}
+                >
+                  {choice.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {!showSummary && step === 3 ? (
+        <div className="ila02-stack">
+          <section className="ila02-card" aria-label="Pengajuan bantuan pupuk minggu ini">
+            <h2 className="ila02-card-title">Pengajuan bantuan pupuk minggu ini</h2>
+            <div className="ila02-scratch-list">
+              {FERTILIZER_REQUESTS.map((record) => {
+                const marked = Boolean(markedRows[record.id]);
+                return (
+                  <button
+                    key={record.id}
+                    type="button"
+                    aria-pressed={marked}
+                    onClick={() =>
+                      setMarkedRows((prev) => ({ ...prev, [record.id]: !prev[record.id] }))
+                    }
+                    className={`ila02-scratch-row ${marked ? "ila02-scratch-row--marked" : ""}`}
+                  >
+                    <span className="ila02-check-box" aria-hidden="true">
+                      {marked ? <TickIcon /> : null}
+                    </span>
+                    <span className="ila02-scratch-item">{record.item}</span>
+                    <span className="ila02-tag">{getKecamatanLabel(record.kecamatanId)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="ila02-card" aria-label="Atur jumlah pengajuan Pauh Duo">
+            <div className="ila02-stepper-panel">
+              <span className="ila02-stepper-label">Jumlah pengajuan Pauh Duo</span>
+              <div className="ila02-stepper">
+                <button
+                  type="button"
+                  className="ila02-stepper-btn"
+                  aria-label="Kurangi jumlah"
+                  disabled={Boolean(transferFeedback?.locked) || transferCount <= TRANSFER_MIN_COUNT}
+                  onClick={() =>
+                    setTransferCount((value) => Math.max(TRANSFER_MIN_COUNT, value - 1))
+                  }
+                >
+                  -
+                </button>
+                <span
+                  className={`ila02-stepper-value ${
+                    transferFeedback?.outcome === "wrong"
+                      ? "ila02-stepper-value--wrong"
+                      : transferFeedback?.outcome === "right"
+                        ? "ila02-stepper-value--right"
+                        : ""
+                  }`}
+                  aria-live="polite"
+                >
+                  {transferCount}
+                </span>
+                <button
+                  type="button"
+                  className="ila02-stepper-btn"
+                  aria-label="Tambah jumlah"
+                  disabled={Boolean(transferFeedback?.locked) || transferCount >= TRANSFER_MAX_COUNT}
+                  onClick={() =>
+                    setTransferCount((value) => Math.min(TRANSFER_MAX_COUNT, value + 1))
+                  }
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      ) : null}
+    </IlaShell>
   );
 }

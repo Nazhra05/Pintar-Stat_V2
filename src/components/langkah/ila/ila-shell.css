@@ -1,0 +1,720 @@
+/* ==========================================================================
+   ILA Clean Soft Tactile Bento Learning Shell
+   No eyebrow pills, no red error chrome, no hatching, no hint topbar button.
+   ========================================================================== */
+
+.ila-viewport {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-canvas, #f7fafc);
+  color: var(--color-ink-primary, #0e1a2b);
+  font-family: var(--font-poppins), system-ui, sans-serif;
+}
+
+.ila-viewport :focus-visible {
+  outline: 2.5px solid var(--color-brand-action, #0073a8);
+  outline-offset: 2px;
+}
+
+.ila-metric {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Minimal Top Bar (Keluar + Title + Thin Progress) ---------- */
+.ila-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: color-mix(in srgb, var(--color-surface, #ffffff) 94%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1.5px solid var(--color-border-subtle, #dce5ee);
+}
+
+.ila-topbar-inner {
+  max-width: 896px;
+  margin: 0 auto;
+  min-height: 60px;
+  padding: 8px 16px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+}
+
+.ila-exit-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--color-ink-secondary, #4a5b70);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.ila-exit-link:hover {
+  background: var(--color-surface-muted, #eef3f8);
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.ila-progress-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ila-lesson-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.ila-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 340px;
+}
+
+.ila-progress-track {
+  position: relative;
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--color-surface-muted, #eef3f8);
+  overflow: hidden;
+}
+
+.ila-progress-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--color-brand-core, #009fe3);
+  border-radius: 999px;
+  transform-origin: left center;
+}
+
+.ila-step-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.ila-step-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-border-subtle, #dce5ee);
+  transition: transform 180ms ease, background-color 180ms ease;
+}
+
+.ila-step-dot--done {
+  background: var(--color-brand-core, #009fe3);
+}
+
+.ila-step-dot--active {
+  background: var(--color-brand-action, #0073a8);
+  transform: scale(1.25);
+}
+
+/* ---------- Focused Learning Stage ---------- */
+.ila-main {
+  flex: 1;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 18px 136px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.ila-main--wide {
+  max-width: 896px;
+}
+
+.ila-prompt-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ila-prompt {
+  margin: 0;
+  font-size: clamp(20px, 3vw, 25px);
+  font-weight: 700;
+  line-height: 1.38;
+  letter-spacing: -0.02em;
+  color: var(--color-ink-primary, #0e1a2b);
+  text-wrap: balance;
+}
+
+.ila-subprompt {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+/* ---------- Soft Tactile Bento Cards ---------- */
+.ila-card {
+  background: var(--color-surface, #ffffff);
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  border-radius: 22px;
+  box-shadow:
+    0 4px 16px -4px rgba(14, 26, 43, 0.06),
+    0 1px 3px rgba(14, 26, 43, 0.04);
+  padding: 20px;
+}
+
+.ila-card--inset {
+  background: var(--color-surface-muted, #eef3f8);
+  border-radius: 16px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  padding: 14px 16px;
+}
+
+.ila-stage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+/* ---------- Data Table & Neutral Selectable Cells ---------- */
+.ila-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 16px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+}
+
+.ila-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+
+.ila-table th {
+  text-align: left;
+  padding: 11px 14px;
+  background: var(--color-surface-muted, #eef3f8);
+  color: var(--color-ink-primary, #0e1a2b);
+  font-size: 13px;
+  font-weight: 700;
+  border-bottom: 1.5px solid var(--color-border-subtle, #dce5ee);
+}
+
+.ila-table th.ila-num-col,
+.ila-table td.ila-num-col {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ila-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-surface-muted, #eef3f8);
+  vertical-align: middle;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.ila-table tr:last-child td {
+  border-bottom: none;
+}
+
+.ila-table tr.ila-sum-row td {
+  background: var(--color-surface-muted, #eef3f8);
+  font-weight: 700;
+  border-top: 1.5px solid var(--color-border-subtle, #dce5ee);
+}
+
+.ila-table-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.ila-select-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 122px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
+}
+
+.ila-select-cell:hover:not(:disabled) {
+  border-color: var(--color-brand-core, #009fe3);
+  background: var(--color-brand-soft, #ebf8fe);
+}
+
+.ila-select-cell--selected {
+  border-color: var(--color-brand-action, #0073a8);
+  background: var(--color-brand-soft, #ebf8fe);
+  color: var(--color-brand-action, #0073a8);
+  box-shadow: inset 0 0 0 1px var(--color-brand-core, #009fe3);
+}
+
+.ila-select-cell--right {
+  border-color: var(--color-mastery-solid, #10b981);
+  background: var(--color-mastery-soft, #ecfdf5);
+  color: var(--color-mastery-text, #047857);
+}
+
+.ila-select-cell--wrong-locked {
+  border-color: var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
+  color: var(--color-accent-text, #b45309);
+}
+
+.ila-select-cell:disabled {
+  cursor: default;
+}
+
+.ila-row-focus td {
+  background: var(--color-brand-soft, #ebf8fe);
+  font-weight: 600;
+}
+
+.ila-note-box {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-brand-border, #bae6fd);
+  background: var(--color-brand-soft, #ebf8fe);
+  color: var(--color-ink-primary, #0e1a2b);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+/* ---------- Choice Cards (Options / Mini-Tables) ---------- */
+.ila-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ila-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ila-choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--color-border-subtle, #dce5ee);
+  transition: transform 110ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.ila-choice-card:hover:not(:disabled) {
+  border-color: var(--color-brand-border, #bae6fd);
+  background: color-mix(in srgb, var(--color-brand-soft, #ebf8fe) 45%, #ffffff);
+  transform: translateY(-1px);
+}
+
+.ila-choice-card[aria-checked="true"],
+.ila-choice-card--selected {
+  border-color: var(--color-brand-core, #009fe3);
+  background: var(--color-brand-soft, #ebf8fe);
+  color: var(--color-brand-action, #0073a8);
+  box-shadow: 0 3px 0 var(--color-brand-action, #0073a8);
+}
+
+.ila-choice-card--right {
+  border-color: var(--color-mastery-solid, #10b981);
+  background: var(--color-mastery-soft, #ecfdf5);
+  color: var(--color-mastery-text, #047857);
+  box-shadow: 0 3px 0 var(--color-mastery-solid, #10b981);
+}
+
+.ila-choice-card--wrong {
+  border-color: var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
+  color: var(--color-accent-text, #b45309);
+  box-shadow: 0 3px 0 var(--color-accent-solid, #f59e0b);
+}
+
+.ila-choice-card:disabled {
+  cursor: default;
+}
+
+.ila-choice-card:disabled:not(.ila-choice-card--selected):not(.ila-choice-card--right):not(.ila-choice-card--wrong) {
+  opacity: 0.6;
+}
+
+.ila-mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background: var(--color-surface, #ffffff);
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-subtle, #dce5ee);
+}
+
+.ila-mini-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--color-surface-muted, #eef3f8);
+  color: var(--color-ink-primary, #0e1a2b);
+  font-weight: 500;
+}
+
+.ila-mini-table tr:last-child td {
+  border-bottom: none;
+}
+
+.ila-mini-table td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* ---------- Sticky Bottom Dock (Feedback + Kembali + Primary CTA) ---------- */
+.ila-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 25;
+  background: color-mix(in srgb, var(--color-surface, #ffffff) 96%, transparent);
+  backdrop-filter: blur(8px);
+  border-top: 1.5px solid var(--color-border-subtle, #dce5ee);
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+}
+
+.ila-dock--wrong {
+  background: var(--color-accent-soft, #fffbeb);
+  border-top-color: var(--color-accent-solid, #f59e0b);
+}
+
+.ila-dock--right {
+  background: var(--color-mastery-soft, #ecfdf5);
+  border-top-color: var(--color-mastery-solid, #10b981);
+}
+
+.ila-dock--info {
+  background: var(--color-brand-soft, #ebf8fe);
+  border-top-color: var(--color-brand-border, #bae6fd);
+}
+
+.ila-dock-inner {
+  max-width: 896px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ila-why-panel {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--color-surface, #ffffff);
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.ila-dock-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ila-dock-feedback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ila-feedback-label {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.ila-feedback-label--wrong {
+  color: var(--color-accent-text, #b45309);
+}
+
+.ila-feedback-label--right {
+  color: var(--color-mastery-text, #047857);
+}
+
+.ila-feedback-label--info {
+  color: var(--color-brand-action, #0073a8);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.ila-why-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  background: var(--color-surface, #ffffff);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.ila-why-btn--wrong {
+  color: var(--color-accent-text, #b45309);
+}
+
+.ila-why-btn--right {
+  color: var(--color-mastery-text, #047857);
+}
+
+.ila-dock-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.ila-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-brand-deep, #005a85);
+  background: var(--color-brand-action, #0073a8);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 var(--color-brand-deep, #005a85);
+  transition: background-color 140ms ease, transform 100ms ease, box-shadow 100ms ease;
+}
+
+.ila-cta:hover:not(:disabled) {
+  background: var(--color-brand-deep, #005a85);
+  transform: translateY(-1px);
+}
+
+.ila-cta:active:not(:disabled) {
+  transform: translateY(3px) scale(0.99);
+  box-shadow: 0 1px 0 var(--color-brand-deep, #005a85);
+}
+
+.ila-cta:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.ila-cta--secondary {
+  border-color: var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  box-shadow: 0 3px 0 var(--color-border-subtle, #dce5ee);
+}
+
+.ila-cta--secondary:hover:not(:disabled) {
+  background: var(--color-brand-soft, #ebf8fe);
+  border-color: var(--color-brand-border, #bae6fd);
+  color: var(--color-brand-action, #0073a8);
+}
+
+.ila-retry-btn {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--color-accent-solid, #f59e0b);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-accent-text, #b45309);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------- Compact Editorial Summary Flashcard ---------- */
+.ila-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 22px;
+  border-radius: 24px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  box-shadow:
+    0 14px 30px -14px rgba(14, 26, 43, 0.14),
+    0 2px 6px rgba(14, 26, 43, 0.04);
+}
+
+.ila-summary-art {
+  position: relative;
+  border-radius: 18px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: linear-gradient(155deg, #ebf8fe 0%, #f7fafc 58%, #ffffff 100%);
+  padding: 12px;
+  overflow: hidden;
+}
+
+.ila-summary-title {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 26px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.ila-summary-rule-box {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--color-brand-soft, #ebf8fe);
+  border: 1.5px solid var(--color-brand-border, #bae6fd);
+}
+
+.ila-summary-rule {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.ila-summary-note {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.ila-summary-note strong {
+  color: var(--color-brand-action, #0073a8);
+}
+
+.ila-summary-error {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
+  font-size: 13.5px;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.ila-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+/* ---------- Responsive (390px mobile) ---------- */
+@media (max-width: 720px) {
+  .ila-topbar-inner {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .ila-exit-link .ila-btn-label {
+    display: none;
+  }
+
+  .ila-main {
+    padding: 20px 14px 156px;
+    gap: 16px;
+  }
+
+  .ila-card {
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .ila-stage-grid,
+  .ila-choice-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ila-dock-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .ila-dock-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .ila-dock-actions--single {
+    grid-template-columns: 1fr;
+  }
+
+  .ila-summary {
+    padding: 20px;
+  }
+}
+
+/* ---------- Reduced Motion Safety ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ila-viewport *,
+  .ila-viewport *::before,
+  .ila-viewport *::after {
+    animation-duration: 0.15s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.15s !important;
+    scroll-behavior: auto !important;
+  }
+}

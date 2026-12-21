@@ -1,83 +1,294 @@
-/* Langkah 0.3 "Dari mana datanya?". Class prefix lk03-. Layout only: looks come from the roles in langkah.css. */
+/* ==========================================================================
+   Kelas 0 Langkah 0.3: Dari mana datanya?
+   Scoped under .ila03-* using :root Sky Azure cognitive tokens.
+   ========================================================================== */
 
-.lk03-methods {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  width: 100%;
-  max-width: 520px;
-  margin-inline: auto;
-}
-.lk03-method, .lk03-term-choice {
+.ila03-stage {
   display: flex;
   flex-direction: column;
+  gap: 16px;
+}
+
+.ila03-sim-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(136px, 0.72fr);
   align-items: center;
+  gap: 16px;
+}
+
+.ila03-svg-wrap {
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-canvas);
+  padding: 10px 8px;
+}
+
+.ila03-sim-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.ila03-counter-panel {
+  display: flex;
+  flex-direction: column;
   justify-content: center;
   gap: 6px;
-  min-height: 48px;
-  padding: 8px 4px;
+  padding: 16px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-muted);
+  min-height: 112px;
+}
+
+.ila03-counter-panel--all {
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand-border);
+}
+
+.ila03-counter-panel--sample {
+  background: var(--color-accent-soft);
+  border-color: #fde68a;
+}
+
+.ila03-counter-panel--records {
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand-border);
+}
+
+.ila03-counter-value {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  line-height: 1.05;
+}
+
+.ila03-counter-num {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--color-ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ila03-counter-total {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ila03-counter-label {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--color-ink-secondary);
+  font-weight: 500;
+}
+
+.ila03-caption {
+  margin: 0;
+  min-height: 2.8em;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-muted);
+  color: var(--color-ink-primary);
+  font-size: 0.9375rem;
+  line-height: 1.48;
+}
+
+.ila03-caption--active {
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand-border);
+}
+
+.ila03-methods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ila03-method-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-border-subtle);
+  background: var(--color-surface);
+  color: var(--color-ink-primary);
+  font-size: 0.9375rem;
+  font-weight: 650;
   line-height: 1.25;
   text-align: center;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--color-border-subtle);
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease,
+    opacity 140ms ease;
 }
-.lk03-method[aria-pressed="true"] { border-color: var(--brand-blue); background: var(--wash-sky); }
-/* A method already looked at: a mark beside the colour, since "Lanjut" waits for all three. */
-.lk03-method[data-seen] { position: relative; }
-.lk03-method[data-seen]::after {
-  content: "\2713" / "";
-  position: absolute;
-  inset-block-start: 6px;
-  inset-inline-end: 8px;
-  font-size: var(--lk-fs-meta);
+
+.ila03-method-btn:hover:not(:disabled) {
+  border-color: var(--color-brand-core);
+  background: var(--color-brand-soft);
+}
+
+.ila03-method-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--color-brand-border);
+}
+
+.ila03-method-btn:focus-visible {
+  outline: 2.5px solid var(--color-brand-action);
+  outline-offset: 2px;
+}
+
+.ila03-method-btn:disabled {
+  cursor: default;
+}
+
+.ila03-method-btn--selected {
+  border-color: var(--color-brand-core);
+  background: var(--color-brand-soft);
+  color: var(--color-ink-primary);
+  box-shadow: 0 2px 0 var(--color-brand-action);
+}
+
+.ila03-method-btn--wrong {
+  border-color: var(--color-accent-solid);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  box-shadow: 0 2px 0 var(--color-accent-solid);
+}
+
+.ila03-method-btn--right {
+  border-color: var(--color-mastery-solid);
+  background: var(--color-mastery-soft);
+  color: var(--color-mastery-text);
+  box-shadow: 0 2px 0 var(--color-mastery-solid);
+}
+
+.ila03-method-btn--muted {
+  opacity: 0.56;
+  background: var(--color-surface-muted);
+}
+
+.ila03-explored-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-border-subtle);
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.ila03-explored-dot--done {
+  background: var(--color-brand-core);
+}
+
+.ila03-role-box {
+  border-radius: 14px;
+  border: 1px solid var(--color-brand-border);
+  background: var(--color-brand-soft);
+  padding: 14px 16px;
+}
+
+.ila03-role-title {
+  margin: 0 0 10px;
+  font-size: 0.9375rem;
   font-weight: 700;
-  line-height: 1;
-  color: var(--ok-ink);
+  color: var(--color-ink-primary);
 }
-.lk03-method-icon, .lk03-name-icon { object-fit: contain; }
-.lk03-method-icon { width: 72px; height: 72px; }
-.lk03-name-icon { width: 56px; height: 56px; }
-/* The three terms are words, not pictures: a column on a phone keeps "Kompromin" off the button edge and the mark. */
-.lk03-methods:has(> .lk03-term-choice) { grid-template-columns: 1fr; gap: 8px; }
 
-.lk03-need {
-  margin: 0;
+.ila03-role-table {
   width: 100%;
-  max-width: 520px;
-  margin-inline: auto;
-  padding: 12px 14px;
-  font-size: var(--lk-fs-key);
-  font-weight: 600;
-  line-height: 1.45;
-  text-wrap: pretty;
+  border-collapse: collapse;
+  background: var(--color-surface);
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-subtle);
 }
-.lk03-result { margin: 0; text-align: center; font-size: var(--lk-fs-body); line-height: 1.45; }
 
-/* Who uses which method */
-.lk03-share { margin: 0; width: 100%; max-width: 520px; margin-inline: auto; display: flex; flex-direction: column; gap: 8px; }
-.lk03-share-title { font-size: var(--lk-fs-body); font-weight: 700; }
-.lk03-table { width: 100%; border-collapse: collapse; font-size: var(--lk-fs-body); }
-.lk03-table th, .lk03-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--ink-12); }
-.lk03-table tbody th { font-weight: 700; }
-.lk03-share-caption { margin: 0; font-size: var(--lk-fs-body); color: var(--ink-secondary); }
+.ila03-role-table th,
+.ila03-role-table td {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 0.9rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
 
-/* Names: one method card with its definition, then the three terms in a row on desktop, stacked on phone */
-.lk03-names { display: grid; grid-template-columns: 1fr; gap: 16px; margin: 0; padding: 0; list-style: none; }
-.lk03-name {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+.ila03-role-table tr:last-child td {
+  border-bottom: none;
+}
+
+.ila03-role-table th {
+  font-weight: 650;
+  color: var(--color-ink-secondary);
+  background: var(--color-surface-muted);
+}
+
+.ila03-role-table td:first-child {
+  font-weight: 700;
+  color: var(--color-ink-primary);
+}
+
+.ila03-role-table td:last-child {
+  color: var(--color-ink-secondary);
+  font-weight: 500;
+}
+
+.ila03-summary-svg {
+  display: block;
   width: 100%;
-  max-width: 520px;
-  margin-inline: auto;
-  padding: 16px;
-  text-align: center;
+  max-width: 440px;
+  height: auto;
+  margin: 0 auto;
 }
-.lk03-term { margin: 0; font-family: var(--font-display); font-size: var(--lk-fs-display); line-height: 1.1; }
-.lk03-definition { margin: 0; font-size: var(--lk-fs-body); line-height: 1.4; text-wrap: pretty; }
 
-@media (min-width: 640px) {
-  .lk03-methods:has(> .lk03-term-choice) { grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  .lk03-method-icon, .lk03-name-icon { width: 96px; height: 96px; }
-  .lk03-names { grid-template-columns: repeat(3, 1fr); gap: 24px; }
-  .lk03-names .lk03-name { max-width: none; }
+@media (max-width: 560px) {
+  .ila03-sim-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .ila03-counter-panel {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 0;
+    padding: 12px 14px;
+  }
+
+  .ila03-counter-label {
+    text-align: right;
+    max-width: 160px;
+  }
+
+  .ila03-methods {
+    grid-template-columns: 1fr;
+  }
+
+  .ila03-method-btn {
+    justify-content: flex-start;
+    padding: 12px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ila03-method-btn,
+  .ila03-explored-dot {
+    transition-duration: 150ms;
+  }
+
+  .ila03-method-btn:active:not(:disabled) {
+    transform: none;
+  }
 }

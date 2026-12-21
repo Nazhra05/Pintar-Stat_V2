@@ -1,0 +1,275 @@
+export type KecamatanId = "sangir" | "sungai-pagu" | "pauh-duo";
+
+export interface KecamatanOption {
+  readonly id: KecamatanId;
+  readonly label: string;
+}
+
+export interface RawRecord {
+  readonly id: string;
+  readonly item: string;
+  readonly kecamatanId: KecamatanId;
+}
+
+export interface RecapRow {
+  readonly id: KecamatanId;
+  readonly label: string;
+  readonly count: number;
+}
+
+export type ScaleChoiceId = "three-rows" | "360-rows";
+
+export interface ScaleChoice {
+  readonly id: ScaleChoiceId;
+  readonly label: string;
+}
+
+export interface GroupingState {
+  readonly currentIndex: number;
+  readonly counts: Readonly<Record<KecamatanId, number>>;
+  readonly missesBySlipId: Readonly<Record<string, number>>;
+  readonly completed: boolean;
+}
+
+export interface GroupingEvaluation {
+  readonly state: GroupingState;
+  readonly outcome: "right" | "wrong" | "idle";
+  readonly slip: RawRecord | null;
+  readonly targetKecamatanId: KecamatanId;
+  readonly missCount: number;
+  readonly showWhy: boolean;
+  readonly completedNow: boolean;
+}
+
+export interface ExplicitCommitEvaluation {
+  readonly correct: boolean;
+  readonly wrongAttempts: number;
+  readonly showWhy: boolean;
+  readonly locked: boolean;
+}
+
+export const LESSON_ID = "kelas-0-2";
+export const TOTAL_INTERACTIVE_STEPS = 4;
+
+export const KECAMATAN_LIST: readonly KecamatanOption[] = [
+  { id: "sangir", label: "Sangir" },
+  { id: "sungai-pagu", label: "Sungai Pagu" },
+  { id: "pauh-duo", label: "Pauh Duo" },
+] as const;
+
+export const IRRIGATION_REPORTS: readonly RawRecord[] = [
+  { id: "ir-1", item: "Saluran Nagari A", kecamatanId: "sangir" },
+  { id: "ir-2", item: "Pintu air rusak", kecamatanId: "sungai-pagu" },
+  { id: "ir-3", item: "Tanggul retak", kecamatanId: "sangir" },
+  { id: "ir-4", item: "Saluran tersumbat", kecamatanId: "pauh-duo" },
+  { id: "ir-5", item: "Irigasi bocor", kecamatanId: "sangir" },
+  { id: "ir-6", item: "Parit meluap", kecamatanId: "sungai-pagu" },
+  { id: "ir-7", item: "Pipa patah", kecamatanId: "sangir" },
+] as const;
+
+export const ANNUAL_SCALE_TOTAL = 360;
+
+export const ANNUAL_SCALE_RECAP: readonly RecapRow[] = [
+  { id: "sangir", label: "Sangir", count: 195 },
+  { id: "sungai-pagu", label: "Sungai Pagu", count: 102 },
+  { id: "pauh-duo", label: "Pauh Duo", count: 63 },
+] as const;
+
+export const SCALE_CHOICES: readonly ScaleChoice[] = [
+  { id: "three-rows", label: "Tetap 3 baris kecamatan" },
+  { id: "360-rows", label: "Ikut memanjang jadi 360 baris" },
+] as const;
+
+export const CORRECT_SCALE_CHOICE: ScaleChoiceId = "three-rows";
+
+export const FERTILIZER_REQUESTS: readonly RawRecord[] = [
+  { id: "pp-1", item: "Pupuk urea kelompok tani", kecamatanId: "sangir" },
+  { id: "pp-2", item: "Pupuk NPK sawah bawah", kecamatanId: "pauh-duo" },
+  { id: "pp-3", item: "Pupuk organik kebun", kecamatanId: "sungai-pagu" },
+  { id: "pp-4", item: "Pupuk urea lahan bukit", kecamatanId: "pauh-duo" },
+  { id: "pp-5", item: "Pupuk NPK kelompok muda", kecamatanId: "sangir" },
+  { id: "pp-6", item: "Pupuk organik lereng", kecamatanId: "pauh-duo" },
+] as const;
+
+export const TRANSFER_TARGET_KECAMATAN: KecamatanId = "pauh-duo";
+export const TRANSFER_MIN_COUNT = 0;
+export const TRANSFER_MAX_COUNT = FERTILIZER_REQUESTS.length;
+
+export function getKecamatanLabel(id: KecamatanId): string {
+  const found = KECAMATAN_LIST.find((entry) => entry.id === id);
+  return found ? found.label : id;
+}
+
+export function countByKecamatan(
+  records: readonly RawRecord[]
+): Record<KecamatanId, number> {
+  const counts: Record<KecamatanId, number> = {
+    sangir: 0,
+    "sungai-pagu": 0,
+    "pauh-duo": 0,
+  };
+  for (const record of records) {
+    counts[record.kecamatanId] += 1;
+  }
+  return counts;
+}
+
+export function getTransferExpectedCount(): number {
+  return countByKecamatan(FERTILIZER_REQUESTS)[TRANSFER_TARGET_KECAMATAN];
+}
+
+export function getInitialGroupingState(): GroupingState {
+  return {
+    currentIndex: 0,
+    counts: {
+      sangir: 0,
+      "sungai-pagu": 0,
+      "pauh-duo": 0,
+    },
+    missesBySlipId: {},
+    completed: false,
+  };
+}
+
+export function applyGroupingChoice(
+  state: GroupingState,
+  targetKecamatanId: KecamatanId
+): GroupingEvaluation {
+  if (state.completed || state.currentIndex >= IRRIGATION_REPORTS.length) {
+    return {
+      state,
+      outcome: "idle",
+      slip: null,
+      targetKecamatanId,
+      missCount: 0,
+      showWhy: false,
+      completedNow: false,
+    };
+  }
+
+  const slip = IRRIGATION_REPORTS[state.currentIndex];
+  if (slip.kecamatanId === targetKecamatanId) {
+    const nextIndex = state.currentIndex + 1;
+    const completedNow = nextIndex >= IRRIGATION_REPORTS.length;
+    const nextState: GroupingState = {
+      currentIndex: nextIndex,
+      counts: {
+        ...state.counts,
+        [targetKecamatanId]: state.counts[targetKecamatanId] + 1,
+      },
+      missesBySlipId: state.missesBySlipId,
+      completed: completedNow,
+    };
+
+    return {
+      state: nextState,
+      outcome: "right",
+      slip,
+      targetKecamatanId,
+      missCount: state.missesBySlipId[slip.id] ?? 0,
+      showWhy: true,
+      completedNow,
+    };
+  }
+
+  const nextMissCount = (state.missesBySlipId[slip.id] ?? 0) + 1;
+  const nextState: GroupingState = {
+    ...state,
+    missesBySlipId: {
+      ...state.missesBySlipId,
+      [slip.id]: nextMissCount,
+    },
+  };
+
+  return {
+    state: nextState,
+    outcome: "wrong",
+    slip,
+    targetKecamatanId,
+    missCount: nextMissCount,
+    showWhy: nextMissCount >= 2,
+    completedNow: false,
+  };
+}
+
+export function buildGroupingWhyText(
+  outcome: "right" | "wrong",
+  targetKecamatanId: KecamatanId,
+  completedNow: boolean,
+  prediction: KecamatanId | null
+): string {
+  if (outcome === "wrong") {
+    return "Cocokkan nama kecamatan yang tertulis pada catatan laporan dengan baris tujuan yang sama.";
+  }
+
+  if (completedNow) {
+    const totals = countByKecamatan(IRRIGATION_REPORTS);
+    const summaryLine = `Setelah ketujuh catatan dikelompokkan, Sangir paling banyak dengan ${totals.sangir} laporan, disusul Sungai Pagu ${totals["sungai-pagu"]} dan Pauh Duo ${totals["pauh-duo"]}.`;
+    if (prediction === "sangir") {
+      return `Tebakan awalmu tepat. ${summaryLine}`;
+    }
+    if (prediction) {
+      return `Tebakan awalmu (${getKecamatanLabel(prediction)}) belum sesuai dengan hasil hitungan. ${summaryLine}`;
+    }
+    return summaryLine;
+  }
+
+  return `Catatan ini masuk ke hitungan ${getKecamatanLabel(targetKecamatanId)} sehingga jumlahnya bertambah 1.`;
+}
+
+export function evaluateScaleChoice(
+  choiceId: ScaleChoiceId,
+  previousWrongAttempts: number
+): ExplicitCommitEvaluation {
+  if (choiceId === CORRECT_SCALE_CHOICE) {
+    return {
+      correct: true,
+      wrongAttempts: previousWrongAttempts,
+      showWhy: true,
+      locked: true,
+    };
+  }
+
+  const wrongAttempts = previousWrongAttempts + 1;
+  return {
+    correct: false,
+    wrongAttempts,
+    showWhy: wrongAttempts >= 2,
+    locked: true,
+  };
+}
+
+export function evaluateTransferCount(
+  selectedCount: number,
+  previousWrongAttempts: number
+): ExplicitCommitEvaluation {
+  const expected = getTransferExpectedCount();
+  if (selectedCount === expected) {
+    return {
+      correct: true,
+      wrongAttempts: previousWrongAttempts,
+      showWhy: true,
+      locked: true,
+    };
+  }
+
+  const wrongAttempts = previousWrongAttempts + 1;
+  return {
+    correct: false,
+    wrongAttempts,
+    showWhy: wrongAttempts >= 2,
+    locked: true,
+  };
+}
+
+export const SCALE_WHY_WRONG =
+  "Yang menentukan jumlah baris pada tabel rekap adalah banyaknya kelompok kecamatan yang dibandingkan, bukan banyaknya catatan yang masuk.";
+
+export const SCALE_WHY_RIGHT =
+  "Walau catatan masuk bertambah jadi 360, kelompok kecamatannya tetap 3. Hasil olahan tetap ringkas menjadi 3 baris: Sangir 195, Sungai Pagu 102, dan Pauh Duo 63.";
+
+export const TRANSFER_WHY_WRONG =
+  "Tandai setiap baris yang menyebutkan Pauh Duo satu per satu pada daftar di atas, lalu hitung jumlah baris yang bertanda.";
+
+export const TRANSFER_WHY_RIGHT =
+  "Dari 6 pengajuan minggu ini, terdapat 3 pengajuan asal Pauh Duo. Satu angka ringkas ini sudah cukup untuk membaca kebutuhan pupuk per kecamatan.";

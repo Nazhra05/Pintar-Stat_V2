@@ -1,379 +1,749 @@
 "use client";
 
-import { motion } from "motion/react";
-import { useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { completeLangkah } from "@/app/belajar/actions";
 import {
-  CHOICE_SAME,
-  CHOICE_SHIFT,
-  COVERAGE,
-  DEFINITIONS_04,
-  KASUS_04,
-  PATH_ANSWER,
-  PATH_QUESTION,
-  PATH_STOPS,
-  PATH_WHY,
-  PATH_WRONG,
-  TRANSFER_CASE,
-  TRANSFER_QUESTION,
-  TYPO_CASES,
-  TYPO_QUESTION,
-  formatValue,
-  isRightChoice,
-  recipientOf,
-  typoRows,
-  typoShiftsDecision,
-  type Dataset,
-  type Reading,
-  type Term04,
+  IlaShell,
+  IlaSummaryCard,
+  useLessonStepPersistence,
+} from "@/components/langkah/ila/ila-shell";
+import {
+  resolveErrorFeedbackAnimation,
+  resolveMotionTransition,
+} from "@/domain/learning/ila-motion";
+import {
+  BAR_DECISION_SCREENS_0_4,
+  HANDOVER_CORRECT_ID,
+  HANDOVER_STOPS,
+  SCREEN_5_PROMPT,
+  SUMMARY_0_4,
+  TOTAL_STEPS_0_4,
+  createInitialScreenState,
+  formatBarValue,
+  getDockFeedback04,
+  retryScreen04,
+  selectOption04,
+  submitCommit04,
+  submitDiscovery04,
+  toggleWhy04,
+  type BarDecisionScreen,
+  type HandoverStop,
+  type ScreenState04,
 } from "@/domain/learning/kelas-0-4";
-import { builtLangkah } from "@/domain/learning/langkah-catalog";
-import { practiceOrder, requeueFirst } from "@/domain/learning/practice-queue";
-import { AnswerResult } from "./answer-result";
-import { ResultSlot } from "./result-slot";
-import { FinishSummary, useFinishLangkah } from "./finish-card";
-import { Feedback, LangkahFrame, SampleNote, type LangkahPlayerProps } from "./langkah-frame";
-import { useDropTargets } from "./use-drop-targets";
 import "./langkah-0-4.css";
 
-const FIXED_END = [TRANSFER_CASE];
-const TERMS = DEFINITIONS_04.map((d) => d.term);
+interface Langkah04Props {
+  readonly title: string;
+  readonly nextHref: string;
+  readonly nextLabel: string;
+}
 
-/** Plain HTML bars: the typo'd bar is orange; in Kasus every bar is a choice. */
-function Chart({
-  dataset,
-  rows,
-  typoLabel,
-  pick,
-}: {
-  dataset: Dataset;
-  rows: Reading[];
-  typoLabel?: string;
-  pick?: { picked: string | null; lowest: string; onPick: (label: string) => void };
-}) {
-  const target = dataset.target;
-  return (
-    <figure className="lk04-chart lk-material" style={target ? { ["--target" as string]: `${(target.value / dataset.scaleMax) * 100}%` } : undefined}>
-      <p className="lk04-rule">{dataset.rule}</p>
-      <figcaption className="lk04-title">{dataset.title}</figcaption>
-      {target ? (
-        <div className="lk04-axis" aria-hidden="true">
-          <span className="lk04-target-label">{target.label}</span>
-        </div>
-      ) : null}
-      <ul className="lk04-bars" aria-label={dataset.title}>
-        {rows.map((r) => {
-          const inner = (
-            <>
-              <span className="lk04-name">{r.label}</span>
-              <span className="lk04-track">
-                <span
-                  className="lk04-bar"
-                  data-typo={r.label === typoLabel || undefined}
-                  style={{ width: `${(r.value / dataset.scaleMax) * 100}%` }}
-                />
-              </span>
-              <span className="lk04-value">{formatValue(r.value)}</span>
-            </>
-          );
-          if (!pick) {
-            return (
-              <li key={r.label} className="lk04-row">
-                {inner}
-              </li>
-            );
-          }
-          const state =
-            pick.picked === null ? undefined : r.label === pick.lowest ? "right" : r.label === pick.picked ? "wrong" : undefined;
-          return (
-            <li key={r.label}>
-              <button
-                type="button"
-                className="lk04-row lk-choice"
-                data-state={state}
-                aria-label={`${r.label}, ${r.value}%`}
-                // aria-disabled, not disabled: a pressed bar keeps keyboard focus; the handler ignores it.
-                aria-disabled={pick.picked !== null || undefined}
-                onClick={() => pick.onPick(r.label)}
-              >
-                {inner}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <SampleNote />
-    </figure>
+function createInitialStates(): ScreenState04[] {
+  return Array.from({ length: TOTAL_STEPS_0_4 }, () =>
+    createInitialScreenState()
   );
 }
 
-export function Langkah04({ title, nextHref, nextLabel }: LangkahPlayerProps) {
-  const [screen, setScreen] = useState(1);
-  const [kasusPick, setKasusPick] = useState<string | null>(null);
-
-  // Coba: cases 1 to 3 are shuffled once with no answer pattern, the transfer case stays last.
-  const [queue, setQueue] = useState(() =>
-    practiceOrder(
-      TYPO_CASES.map((_, i) => i),
-      (i) => (typoShiftsDecision(TYPO_CASES[i]) ? "bergeser" : "sama"),
-      Math.random,
-      FIXED_END,
-    ),
-  );
-  const [sentBack, setSentBack] = useState<number[]>([]);
-  const [casePick, setCasePick] = useState<string | null>(null);
-
-  // Lihat
-  const [stopWrong, setStopWrong] = useState<string[]>([]);
-  const [stopMisses, setStopMisses] = useState(0);
-  const [stopRight, setStopRight] = useState(false);
-
-  // Namai: definitions are named one at a time, in a fresh order each visit.
-  const [defOrder] = useState(() => (Math.random() < 0.5 ? [0, 1] : [1, 0]));
-  const [defNamed, setDefNamed] = useState<number[]>([]);
-  const [defMiss, setDefMiss] = useState<{ def: number; n: number } | null>(null);
-  // A named definition stays on screen until "Berikutnya", so the learner has time to read it.
-  const [defPause, setDefPause] = useState<number | null>(null);
-  const blank = useDropTargets<"blank">();
-
-  const finishing = useFinishLangkah(0, 4, nextHref, nextLabel);
-  const base = { title } as const;
-  const goTo = (n: number) => () => setScreen(n);
-
-  if (screen === 1) {
-    const lowest = recipientOf(COVERAGE.rows, COVERAGE.pick);
+function StopIcon({ id }: { readonly id: string }) {
+  if (id === "lapangan") {
     return (
-      <LangkahFrame
-        {...base}
-        screen={1}
-        pandu={KASUS_04.question}
-        action={{ label: "Lanjut", onClick: goTo(2), disabled: kasusPick === null }}
-      >
-        <Chart
-          dataset={COVERAGE}
-          rows={COVERAGE.rows}
-          pick={{ picked: kasusPick, lowest, onPick: (label) => setKasusPick((p) => p ?? label) }}
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect
+          x="5"
+          y="4"
+          width="14"
+          height="16"
+          rx="2.5"
+          stroke="currentColor"
+          strokeWidth="1.9"
         />
-        <ResultSlot signal={kasusPick}>
-          {kasusPick !== null ? (
-            <Feedback tone={kasusPick === lowest ? "right" : "hint"} live={false}>
-              {KASUS_04.reveal}
-            </Feedback>
-          ) : null}
-        </ResultSlot>
-      </LangkahFrame>
+        <path
+          d="M9 4.5h6M9 10h6M9 14h4"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+      </svg>
     );
   }
-
-  if (screen === 2) {
-    const current = queue[0];
-    const c = TYPO_CASES[current];
-    const answered = casePick !== null;
-    const right = answered && isRightChoice(c, casePick);
-    const returns = !sentBack.includes(current) && requeueFirst(queue, FIXED_END)[0] !== current;
-    const rows = typoRows(c);
-    const last = queue.length === 1;
-
-    function next() {
-      if (!right && returns) {
-        setQueue(requeueFirst(queue, FIXED_END));
-        setSentBack((s) => [...s, current]);
-      } else if (!last) setQueue(queue.slice(1));
-      else setScreen(3);
-      setCasePick(null);
-      window.scrollTo({ top: 0 });
-    }
-
+  if (id === "opd") {
     return (
-      <LangkahFrame
-        {...base}
-        screen={2}
-        pandu={current === TRANSFER_CASE ? TRANSFER_QUESTION : TYPO_QUESTION}
-        action={{
-          label: last ? "Lanjut" : "Berikutnya",
-          onClick: next,
-          disabled: !answered,
-        }}
-        back={goTo(1)}
-      >
-        <Chart dataset={c.dataset} rows={rows} typoLabel={c.typo.label} />
-        <p className="lk04-typo">
-          {c.typo.label}: yang benar {formatValue(c.dataset.rows.find((r) => r.label === c.typo.label)!.value)}, terketik{" "}
-          {formatValue(c.typo.typed)}.
-        </p>
-        <div className="lk04-choices">
-          {[CHOICE_SAME, CHOICE_SHIFT].map((choice) => (
-            <button
-              key={choice}
-              type="button"
-              className="lk04-choice lk-choice"
-              data-state={casePick === choice ? (right ? "right" : "wrong") : undefined}
-              // A pick locks the case (only two options, so a second try proves little).
-              aria-disabled={answered || undefined}
-              onClick={() => setCasePick((p) => p ?? choice)}
-            >
-              {choice}
-            </button>
-          ))}
-        </div>
-        <ResultSlot signal={answered ? `${current}-${sentBack.length}` : null}>
-          {answered ? (
-            <AnswerResult
-              key={`${current}-${sentBack.length}`}
-              tone={right ? "right" : "wrong"}
-              text={right ? "Tepat!" : returns ? "Belum tepat. Kasus ini muncul sekali lagi nanti." : "Belum tepat."}
-              reason={c.consequence}
-            />
-          ) : null}
-        </ResultSlot>
-      </LangkahFrame>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect
+          x="3.5"
+          y="5"
+          width="17"
+          height="14"
+          rx="2.5"
+          stroke="currentColor"
+          strokeWidth="1.9"
+        />
+        <path
+          d="M3.5 10h17M9.5 10v9"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+      </svg>
     );
   }
-
-  if (screen === 3) {
+  if (id === "walidata") {
     return (
-      <LangkahFrame
-        {...base}
-        screen={3}
-        pandu={PATH_QUESTION}
-        action={{ label: "Lanjut", onClick: goTo(4), disabled: !stopRight }}
-        back={goTo(2)}
-      >
-        <ol className="lk04-stops">
-          {PATH_STOPS.map((stop) => (
-            <li key={stop}>
-              <button
-                type="button"
-                className="lk04-stop lk-choice"
-                data-state={stopRight && stop === PATH_ANSWER ? "right" : stopWrong.includes(stop) ? "wrong" : undefined}
-                aria-disabled={stopRight || undefined}
-                onClick={() => {
-                  if (stopRight) return;
-                  if (stop === PATH_ANSWER) setStopRight(true);
-                  else {
-                    setStopWrong((w) => (w.includes(stop) ? w : [...w, stop]));
-                    setStopMisses((n) => n + 1);
-                  }
-                }}
-              >
-                {stop}
-              </button>
-            </li>
-          ))}
-        </ol>
-        <ResultSlot signal={stopRight ? "right" : stopMisses > 0 ? `miss-${stopMisses}` : null}>
-          {stopRight ? (
-            <AnswerResult key="right" tone="right" text="Tepat!" reason={PATH_WHY} />
-          ) : stopMisses > 0 ? (
-            <AnswerResult key={stopMisses} tone="wrong" text="Belum tepat. Coba lagi." reason={PATH_WRONG} />
-          ) : null}
-        </ResultSlot>
-      </LangkahFrame>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M12 3.5l7 3v5.5c0 4.4-3 7.6-7 8.5-4-.9-7-4.1-7-8.5V6.5l7-3z"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M9 12.2l2.1 2.1 4-4.2"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
     );
   }
-
-  if (screen === 4) {
-    const open = defPause ?? defOrder.find((d) => !defNamed.includes(d));
-    const allNamed = open === undefined;
-    const lastDef = defNamed.length === DEFINITIONS_04.length;
-    function nameDef(def: number, term: Term04) {
-      // A drag that ends on the blank can also fire a click; answer each definition once.
-      if (defNamed.includes(def)) return;
-      if (DEFINITIONS_04[def].term === term) {
-        setDefNamed((n) => (n.includes(def) ? n : [...n, def]));
-        setDefPause(def);
-        setDefMiss(null);
-      } else {
-        setDefMiss((m) => ({ def, n: (m?.n ?? 0) + 1 }));
-      }
-    }
-    return (
-      <LangkahFrame
-        {...base}
-        screen={4}
-        wide={allNamed}
-        pandu={allNamed ? "Dua istilah ini yang baru kamu kenali." : "Seret istilah yang pas ke titik-titik."}
-        action={
-          defPause !== null
-            ? { label: lastDef ? "Lihat ringkasan" : "Berikutnya", onClick: () => setDefPause(null) }
-            : { label: "Lanjut", onClick: goTo(5), disabled: !allNamed }
-        }
-        back={goTo(3)}
-      >
-        {allNamed ? (
-          <div className="lk04-terms">
-            {DEFINITIONS_04.map((d) => (
-              <article key={d.term} className="lk04-term lk-material">
-                <h2 className="lk04-term-name">{d.term}</h2>
-                <p className="lk04-term-def">{d.text}</p>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <>
-            {/* Retrieval practice: the definition is the question and the biggest text; the terms are small
-                pills dragged (or tapped) into its blank. Only "disebut" is added to the source wording. */}
-            <p className="lk04-def lk-material">
-              {DEFINITIONS_04[open].text.replace(/\.$/, ",")} <span className="lk04-def-join">disebut</span>{" "}
-              <span
-                ref={blank.target("blank")}
-                className="lk-blank"
-                data-over={blank.over === "blank" || undefined}
-                data-state={defPause === open ? "right" : undefined}
-              >
-                {defPause === open ? DEFINITIONS_04[open].term : "........"}
-              </span>
-              .
-            </p>
-            <div className="lk04-pills">
-              {TERMS.map((term) => (
-                <motion.button
-                  key={`${open}-${term}`}
-                  type="button"
-                  className="lk04-pill lk-object"
-                  // aria-disabled keeps keyboard focus on the pressed pill; nameDef() ignores a named definition.
-                  aria-disabled={defPause !== null || undefined}
-                  drag={defPause === null}
-                  dragSnapToOrigin
-                  dragMomentum={false}
-                  whileDrag={{ boxShadow: "0 8px 0 #0d2b45" }}
-                  onDrag={(e) => blank.track(e.target as Element)}
-                  onDragEnd={(e) => {
-                    if (blank.release(e.target as Element) === "blank") nameDef(open, term);
-                  }}
-                  onClick={() => nameDef(open, term)}
-                >
-                  {term}
-                </motion.button>
-              ))}
-            </div>
-            <ResultSlot signal={defMiss?.def === open ? `miss-${defMiss.n}` : defPause === open ? `named-${open}` : null}>
-              {defMiss?.def === open ? (
-                <AnswerResult
-                  key={defMiss.n}
-                  tone="wrong"
-                  text="Belum tepat. Coba lagi."
-                  reason={DEFINITIONS_04[open].mistake}
-                />
-              ) : defPause === open ? (
-                <Feedback tone="right" live={false}>{`Tepat! Ini definisi ${DEFINITIONS_04[open].term}.`}</Feedback>
-              ) : null}
-            </ResultSlot>
-          </>
-        )}
-      </LangkahFrame>
-    );
-  }
-
-  const takeaway = builtLangkah(0, 4)!.takeaway;
   return (
-    <LangkahFrame
-      {...base}
-      screen={5}
-      pandu="Ringkasannya sudah siap disimpan."
-      action={finishing.action}
-      back={finishing.saved ? undefined : goTo(4)}
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M4 19.5h16M6 19.5V11l6-4.5 6 4.5v8.5M10 19.5v-4h4v4"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function SummaryPipelineSvg() {
+  return (
+    <svg
+      className="ila04-summary-svg"
+      viewBox="0 0 440 164"
+      fill="none"
+      role="img"
+      aria-label="Alur bertingkat dari catatan OPD ke pemeriksaan walidata hingga prioritas keputusan pimpinan"
     >
-      <FinishSummary takeaway={takeaway} saved={finishing.saved} failed={finishing.failed} />
-    </LangkahFrame>
+      {/* Faint dashed orbital arc */}
+      <path
+        d="M46 122 C110 156, 266 150, 392 42"
+        stroke="#BAE6FD"
+        strokeWidth="1.6"
+        strokeDasharray="5 6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M94 24 C174 8, 290 14, 360 56"
+        stroke="#BAE6FD"
+        strokeWidth="1.4"
+        strokeDasharray="4 6"
+        strokeLinecap="round"
+      />
+
+      {/* Editorial floating geometric accents */}
+      <circle cx="152" cy="22" r="4" fill="#F59E0B" />
+      <circle cx="290" cy="36" r="3" fill="#009FE3" />
+      <circle cx="88" cy="134" r="3.5" fill="#009FE3" />
+      <path
+        d="M398 28l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5 2.5-5.5z"
+        fill="#FFFBEB"
+        stroke="#F59E0B"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+
+      {/* Flowing diagonal curved ink path connecting the 3 stepped nodes */}
+      <path
+        d="M138 50 C162 50, 160 72, 174 78"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M167 72 L175 79 L165 81"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      <path
+        d="M274 92 C294 94, 292 110, 304 114"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M297 108 L305 115 L295 117"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Node 1 (Top-Left): Checked desk ledger */}
+      <g>
+        <rect x="28" y="20" width="112" height="62" rx="11" fill="#DCE5EE" />
+        <rect
+          x="24"
+          y="16"
+          width="112"
+          height="62"
+          rx="11"
+          fill="#FFFFFF"
+          stroke="#0E1A2B"
+          strokeWidth="1.8"
+        />
+        <path
+          d="M24 27 C24 20.9 28.9 16 35 16 H125 C131.1 16 136 20.9 136 27 V32 H24 Z"
+          fill="#EBF8FE"
+          stroke="#0E1A2B"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <rect x="34" y="22" width="38" height="4.5" rx="2.25" fill="#0073A8" />
+        <rect x="36" y="42" width="46" height="5" rx="2.5" fill="#009FE3" />
+        <rect x="92" y="42" width="32" height="5" rx="2.5" fill="#DCE5EE" />
+        <rect x="36" y="54" width="36" height="5" rx="2.5" fill="#BAE6FD" />
+        <rect x="92" y="54" width="24" height="5" rx="2.5" fill="#DCE5EE" />
+        <rect x="36" y="66" width="52" height="5" rx="2.5" fill="#009FE3" opacity="0.65" />
+        <circle
+          cx="128"
+          cy="18"
+          r="12"
+          fill="#ECFDF5"
+          stroke="#0E1A2B"
+          strokeWidth="1.8"
+        />
+        <path
+          d="M123 18.2l3.3 3.3 6.2-6.4"
+          stroke="#047857"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+
+      {/* Node 2 (Middle): Walidata review stamp on dossier sheet */}
+      <g transform="rotate(-3 224 80)">
+        <rect x="180" y="54" width="96" height="62" rx="11" fill="#DCE5EE" />
+        <rect
+          x="176"
+          y="50"
+          width="96"
+          height="62"
+          rx="11"
+          fill="#FFFFFF"
+          stroke="#0E1A2B"
+          strokeWidth="1.8"
+        />
+        <path
+          d="M190 66h40M190 77h64M190 88h52M190 99h34"
+          stroke="#94A3B8"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+        <circle
+          cx="254"
+          cy="62"
+          r="18"
+          fill="#FFFBEB"
+          stroke="#0E1A2B"
+          strokeWidth="1.8"
+        />
+        <circle
+          cx="254"
+          cy="62"
+          r="12.5"
+          fill="none"
+          stroke="#F59E0B"
+          strokeWidth="1.8"
+          strokeDasharray="3 2.5"
+        />
+        <path
+          d="M248.5 62.5l3.6 3.5 7.4-7.4"
+          stroke="#B45309"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+
+      {/* Node 3 (Bottom-Right): Mini bar chart + regional priority pin */}
+      <g>
+        <rect x="312" y="90" width="106" height="62" rx="11" fill="#DCE5EE" />
+        <rect
+          x="308"
+          y="86"
+          width="106"
+          height="62"
+          rx="11"
+          fill="#FFFFFF"
+          stroke="#0E1A2B"
+          strokeWidth="1.8"
+        />
+        <line
+          x1="322"
+          y1="136"
+          x2="400"
+          y2="136"
+          stroke="#0E1A2B"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+        <rect
+          x="326"
+          y="112"
+          width="13"
+          height="24"
+          rx="3"
+          fill="#BAE6FD"
+          stroke="#0E1A2B"
+          strokeWidth="1.5"
+        />
+        <rect
+          x="345"
+          y="102"
+          width="13"
+          height="34"
+          rx="3"
+          fill="#009FE3"
+          stroke="#0E1A2B"
+          strokeWidth="1.5"
+        />
+        <rect
+          x="364"
+          y="122"
+          width="13"
+          height="14"
+          rx="3"
+          fill="#F59E0B"
+          stroke="#0E1A2B"
+          strokeWidth="1.5"
+        />
+        <rect
+          x="383"
+          y="108"
+          width="13"
+          height="28"
+          rx="3"
+          fill="#BAE6FD"
+          stroke="#0E1A2B"
+          strokeWidth="1.5"
+        />
+        {/* Priority pin perched directly over the Amber target bar */}
+        <path
+          d="M370.5 76 C361.5 76, 355 82.6, 355 91 C355 101.2, 370.5 114.5, 370.5 114.5 C370.5 114.5, 386 101.2, 386 91 C386 82.6, 379.5 76, 370.5 76 Z"
+          fill="#FFFBEB"
+          stroke="#0E1A2B"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <circle
+          cx="370.5"
+          cy="90.5"
+          r="5.5"
+          fill="#F59E0B"
+          stroke="#0E1A2B"
+          strokeWidth="1.6"
+        />
+      </g>
+    </svg>
+  );
+}
+
+function BarDecisionBoard({
+  screen,
+  state,
+  onSelect,
+  prefersReduced,
+}: {
+  readonly screen: BarDecisionScreen;
+  readonly state: ScreenState04;
+  readonly onSelect: (id: string) => void;
+  readonly prefersReduced: boolean;
+}) {
+  const locked = state.status !== "idle";
+  const shakeAnim =
+    state.status === "wrong"
+      ? resolveErrorFeedbackAnimation(prefersReduced)
+      : undefined;
+
+  return (
+    <div className="ila04-stage">
+      <div className="ila04-rule">
+        <svg
+          className="ila04-rule-icon"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
+          <path
+            d="M12 11v5M12 7.5h.01"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+        </svg>
+        <span>{screen.ruleText}</span>
+      </div>
+
+      <motion.section
+        key={`board-${screen.id}-${state.wrongAttempts}`}
+        className="ila-card ila04-board"
+        aria-label={screen.tableTitle}
+        animate={shakeAnim}
+      >
+        <div className="ila04-board-head">
+          <h2 className="ila04-board-title">{screen.tableTitle}</h2>
+        </div>
+
+        <div className="ila04-bars" role="radiogroup" aria-label={screen.tableTitle}>
+          {screen.bars.map((bar) => {
+            const isSelected = state.selectedId === bar.id;
+            const isWinner = bar.id === screen.correctId;
+            const ratio = Math.max(0.06, Math.min(1, bar.value / screen.maxValue));
+
+            let toneClass = "";
+            if (state.status === "info" && isWinner) {
+              toneClass = "ila04-bar-row--info";
+            } else if (state.status === "right" && isSelected) {
+              toneClass = "ila04-bar-row--right";
+            } else if (state.status === "wrong" && isSelected) {
+              toneClass = "ila04-bar-row--wrong";
+            } else if (state.status === "idle" && isSelected) {
+              toneClass = "ila04-bar-row--selected";
+            } else if (locked) {
+              toneClass = "ila04-bar-row--muted";
+            }
+
+            return (
+              <button
+                key={bar.id}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                disabled={locked}
+                onClick={() => onSelect(bar.id)}
+                className={`ila04-bar-row ${toneClass}`}
+              >
+                <span className="ila04-bar-label">{bar.label}</span>
+                <span className="ila04-bar-track" aria-hidden="true">
+                  <motion.span
+                    className="ila04-bar-fill"
+                    initial={prefersReduced ? { scaleX: ratio } : { scaleX: 0 }}
+                    animate={{ scaleX: ratio }}
+                    transition={resolveMotionTransition("springLayout", prefersReduced)}
+                  />
+                </span>
+                <span className="ila04-bar-value">{formatBarValue(bar)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </motion.section>
+
+      {screen.candidates ? (
+        <div
+          className="ila04-candidates"
+          role="radiogroup"
+          aria-label="Pilihan kecamatan"
+        >
+          {screen.candidates.map((candidate) => {
+            const isSelected = state.selectedId === candidate.id;
+            let toneClass = "";
+            if (state.status === "right" && isSelected) {
+              toneClass = "ila04-candidate-btn--right";
+            } else if (state.status === "wrong" && isSelected) {
+              toneClass = "ila04-candidate-btn--wrong";
+            } else if (state.status === "idle" && isSelected) {
+              toneClass = "ila04-candidate-btn--selected";
+            }
+
+            return (
+              <button
+                key={candidate.id}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                disabled={locked}
+                onClick={() => onSelect(candidate.id)}
+                className={`ila04-candidate-btn ${toneClass}`}
+              >
+                {candidate.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function HandoverFlowBoard({
+  stops,
+  state,
+  onSelect,
+  prefersReduced,
+}: {
+  readonly stops: readonly HandoverStop[];
+  readonly state: ScreenState04;
+  readonly onSelect: (id: string) => void;
+  readonly prefersReduced: boolean;
+}) {
+  const locked = state.status !== "idle";
+  const shakeAnim =
+    state.status === "wrong"
+      ? resolveErrorFeedbackAnimation(prefersReduced)
+      : undefined;
+
+  return (
+    <motion.div
+      key={`handover-${state.wrongAttempts}`}
+      className="ila04-flow"
+      role="radiogroup"
+      aria-label="Alur serah terima data"
+      animate={shakeAnim}
+    >
+      {stops.map((stop, index) => {
+        const isSelected = state.selectedId === stop.id;
+        let toneClass = "";
+        if (state.status === "right" && isSelected) {
+          toneClass = "ila04-flow-card--right";
+        } else if (state.status === "wrong" && isSelected) {
+          toneClass = "ila04-flow-card--wrong";
+        } else if (state.status === "idle" && isSelected) {
+          toneClass = "ila04-flow-card--selected";
+        }
+
+        return (
+          <Fragment key={stop.id}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              disabled={locked}
+              onClick={() => onSelect(stop.id)}
+              className={`ila04-flow-card ${toneClass}`}
+            >
+              <span className="ila04-flow-icon">
+                <StopIcon id={stop.id} />
+              </span>
+              <span className="ila04-flow-copy">
+                <span className="ila04-flow-title">{stop.title}</span>
+                <span className="ila04-flow-role">{stop.roleLine}</span>
+              </span>
+            </button>
+
+            {index < stops.length - 1 ? (
+              <div className="ila04-flow-arrow" aria-hidden="true">
+                <svg
+                  className="ila04-flow-arrow-svg--right"
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                >
+                  <path
+                    d="M5 12h13M13 7l5 5-5 5"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <svg
+                  className="ila04-flow-arrow-svg--down"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                >
+                  <path
+                    d="M12 5v13M7 13l5 5 5-5"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+            ) : null}
+          </Fragment>
+        );
+      })}
+    </motion.div>
+  );
+}
+
+export function Langkah04({ title, nextHref, nextLabel }: Langkah04Props) {
+  const prefersReduced = Boolean(useReducedMotion());
+  const [step, setStep] = useLessonStepPersistence("kelas-0-4", TOTAL_STEPS_0_4);
+  const [isCompleteView, setIsCompleteView] = useState(false);
+  const [screenStates, setScreenStates] = useState<ScreenState04[]>(
+    createInitialStates
+  );
+  const [saveState, setSaveState] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
+  const saveStartedRef = useRef(false);
+
+  useEffect(() => {
+    if (!isCompleteView || saveStartedRef.current) return;
+    saveStartedRef.current = true;
+    void completeLangkah(0, 4)
+      .then(() => {
+        setSaveState("saved");
+      })
+      .catch(() => {
+        setSaveState("error");
+      });
+  }, [isCompleteView]);
+
+  const currentState = screenStates[step] ?? createInitialScreenState();
+  const isHandover = step === TOTAL_STEPS_0_4 - 1;
+  const activeBarScreen = !isHandover
+    ? BAR_DECISION_SCREENS_0_4[step]
+    : undefined;
+  const prompt = isCompleteView
+    ? undefined
+    : isHandover
+      ? SCREEN_5_PROMPT
+      : activeBarScreen?.prompt;
+
+  const feedback = isCompleteView ? null : getDockFeedback04(step, currentState);
+
+  function updateCurrentState(updater: (prev: ScreenState04) => ScreenState04) {
+    setScreenStates((prev) =>
+      prev.map((item, idx) => (idx === step ? updater(item) : item))
+    );
+  }
+
+  function handleSelect(id: string) {
+    updateCurrentState((prev) => selectOption04(prev, id));
+  }
+
+  function handleToggleWhy() {
+    updateCurrentState(toggleWhy04);
+  }
+
+  function handleBack() {
+    if (step > 0) {
+      setStep(step - 1);
+    }
+  }
+
+  function handlePrimary() {
+    if (currentState.status === "idle") {
+      if (step === 0) {
+        updateCurrentState(submitDiscovery04);
+        return;
+      }
+      const correctId = isHandover
+        ? HANDOVER_CORRECT_ID
+        : (activeBarScreen?.correctId ?? "");
+      updateCurrentState((prev) => submitCommit04(prev, correctId));
+      return;
+    }
+
+    if (currentState.status === "wrong") {
+      updateCurrentState(retryScreen04);
+      return;
+    }
+
+    if (isHandover) {
+      setIsCompleteView(true);
+      setStep(TOTAL_STEPS_0_4);
+      return;
+    }
+
+    setStep(step + 1);
+  }
+
+  function handleRetrySave() {
+    setSaveState("saving");
+    void completeLangkah(0, 4)
+      .then(() => {
+        setSaveState("saved");
+      })
+      .catch(() => {
+        setSaveState("error");
+      });
+  }
+
+  function handleReplay() {
+    saveStartedRef.current = false;
+    setSaveState("idle");
+    setScreenStates(createInitialStates());
+    setIsCompleteView(false);
+    setStep(0);
+  }
+
+  let primaryLabel = "Periksa";
+  let primaryDisabled = false;
+  if (currentState.status === "idle") {
+    primaryLabel = "Periksa";
+    primaryDisabled = currentState.selectedId === null;
+  } else if (currentState.status === "wrong") {
+    primaryLabel = "Coba lagi";
+  } else if (isHandover) {
+    primaryLabel = "Lihat ringkasan";
+  } else {
+    primaryLabel = "Lanjut";
+  }
+
+  return (
+    <IlaShell
+      title={title}
+      currentStep={isCompleteView ? TOTAL_STEPS_0_4 - 1 : step}
+      totalSteps={TOTAL_STEPS_0_4}
+      isCompleteView={isCompleteView}
+      prompt={prompt}
+      wide={isHandover && !isCompleteView}
+      canGoBack={!isCompleteView && step > 0}
+      onBack={handleBack}
+      feedback={feedback}
+      whyOpen={currentState.whyOpen}
+      onToggleWhy={handleToggleWhy}
+      primaryLabel={primaryLabel}
+      primaryDisabled={primaryDisabled}
+      onPrimary={handlePrimary}
+    >
+      {isCompleteView ? (
+        <IlaSummaryCard
+          conceptTitle={SUMMARY_0_4.conceptTitle}
+          visual={<SummaryPipelineSvg />}
+          ruleText={SUMMARY_0_4.ruleText}
+          conceptNote={SUMMARY_0_4.conceptNote}
+          saveState={saveState}
+          onRetrySave={handleRetrySave}
+          nextHref={nextHref}
+          nextLabel={nextLabel}
+          onReplay={handleReplay}
+        />
+      ) : isHandover ? (
+        <HandoverFlowBoard
+          stops={HANDOVER_STOPS}
+          state={currentState}
+          onSelect={handleSelect}
+          prefersReduced={prefersReduced}
+        />
+      ) : activeBarScreen ? (
+        <BarDecisionBoard
+          screen={activeBarScreen}
+          state={currentState}
+          onSelect={handleSelect}
+          prefersReduced={prefersReduced}
+        />
+      ) : null}
+    </IlaShell>
   );
 }

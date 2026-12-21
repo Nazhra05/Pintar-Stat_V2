@@ -1,0 +1,174 @@
+import { describe, expect, it } from "vitest";
+import {
+  COLLECTION_METHODS,
+  LESSON_03_CASES,
+  LESSON_03_TOTAL_STEPS,
+  METHOD_ROLE_TABLE,
+  SAMPLE_DOT_INDICES,
+  TOTAL_HOUSEHOLDS,
+  createInitialCaseState,
+  createInitialExplorerState,
+  exploreMethod,
+  getCaseWhyText,
+  getMethodCounterValue,
+  isDotActive,
+  isExplorerReady,
+  retryCase,
+  selectCaseMethod,
+  shouldShowWhyButton,
+  submitCaseAnswer,
+  toggleCaseWhy,
+} from "./kelas-0-3";
+
+describe("kelas-0-3 domain", () => {
+  it("defines 36 households and 9 unique deterministic sample indices", () => {
+    expect(TOTAL_HOUSEHOLDS).toBe(36);
+    expect(SAMPLE_DOT_INDICES).toHaveLength(9);
+    expect(new Set(SAMPLE_DOT_INDICES).size).toBe(9);
+    for (const index of SAMPLE_DOT_INDICES) {
+      expect(index).toBeGreaterThanOrEqual(0);
+      expect(index).toBeLessThan(TOTAL_HOUSEHOLDS);
+    }
+  });
+
+  it("uses plain-language labels for the three collection methods and exact official role table", () => {
+    expect(COLLECTION_METHODS.map((item) => [item.id, item.label, item.officialName])).toEqual([
+      ["all", "Datangi semua", "Sensus"],
+      ["sample", "Tanya sebagian", "Survei"],
+      ["records", "Ambil dari arsip", "Kompromin"],
+    ]);
+
+    expect(METHOD_ROLE_TABLE).toEqual([
+      { method: "Sensus", users: "BPS" },
+      { method: "Survei", users: "BPS dan OPD" },
+      { method: "Kompromin", users: "BPS dan OPD" },
+    ]);
+  });
+
+  it("configures 5 interactive steps with expected answers and transfer role table on screen 5", () => {
+    expect(LESSON_03_TOTAL_STEPS).toBe(5);
+    expect(LESSON_03_CASES).toHaveLength(4);
+    expect(LESSON_03_CASES.map((item) => item.answer)).toEqual([
+      "all",
+      "sample",
+      "records",
+      "records",
+    ]);
+    expect(LESSON_03_CASES[3].showsRoleTable).toBe(true);
+    expect(LESSON_03_CASES[3].primaryNextLabel).toBe("Lihat ringkasan");
+    expect(LESSON_03_CASES[0].prompt).not.toMatch(/datangi semua/i);
+  });
+
+  it("unlocks the explorer only after all three methods have been tapped", () => {
+    let state = createInitialExplorerState();
+    expect(isExplorerReady(state)).toBe(false);
+    expect(state.activeMethod).toBeNull();
+
+    state = exploreMethod(state, "all");
+    expect(state.activeMethod).toBe("all");
+    expect(isExplorerReady(state)).toBe(false);
+
+    state = exploreMethod(state, "all");
+    expect(state.explored).toHaveLength(1);
+
+    state = exploreMethod(state, "sample");
+    expect(isExplorerReady(state)).toBe(false);
+
+    state = exploreMethod(state, "records");
+    expect(state.activeMethod).toBe("records");
+    expect(isExplorerReady(state)).toBe(true);
+  });
+
+  it("evaluates dot activation and counter values per mode", () => {
+    expect(getMethodCounterValue(null)).toBe(0);
+    expect(getMethodCounterValue("all")).toBe(36);
+    expect(getMethodCounterValue("sample")).toBe(9);
+    expect(getMethodCounterValue("records")).toBe(36);
+
+    for (let i = 0; i < TOTAL_HOUSEHOLDS; i += 1) {
+      expect(isDotActive(i, null)).toBe(false);
+      expect(isDotActive(i, "all")).toBe(true);
+      expect(isDotActive(i, "records")).toBe(true);
+      expect(isDotActive(i, "sample")).toBe(SAMPLE_DOT_INDICES.includes(i));
+    }
+  });
+
+  it("locks choices on wrong commit and unlocks Kenapa only from attempt #2 onward", () => {
+    const caseOne = LESSON_03_CASES[0];
+    let state = createInitialCaseState();
+
+    // Selecting nothing does not submit.
+    state = submitCaseAnswer(state, caseOne);
+    expect(state.status).toBe("idle");
+    expect(state.attempts).toBe(0);
+
+    // Wrong attempt #1
+    state = selectCaseMethod(state, "sample");
+    state = submitCaseAnswer(state, caseOne);
+    expect(state.status).toBe("wrong");
+    expect(state.attempts).toBe(1);
+    expect(state.checkedMethod).toBe("sample");
+    expect(shouldShowWhyButton(state)).toBe(false);
+    expect(getCaseWhyText(state, caseOne)).toBeNull();
+
+    // Locked while wrong.
+    const ignoredChange = selectCaseMethod(state, "all");
+    expect(ignoredChange.selected).toBe("sample");
+
+    // Cannot toggle why before attempt #2.
+    expect(toggleCaseWhy(state, caseOne).whyOpen).toBe(false);
+
+    // Retry keeps attempt count and clears current selection.
+    state = retryCase(state);
+    expect(state.status).toBe("idle");
+    expect(state.selected).toBeNull();
+    expect(state.attempts).toBe(1);
+
+    // Wrong attempt #2
+    state = selectCaseMethod(state, "records");
+    state = submitCaseAnswer(state, caseOne);
+    expect(state.status).toBe("wrong");
+    expect(state.attempts).toBe(2);
+    expect(state.checkedMethod).toBe("records");
+    expect(shouldShowWhyButton(state)).toBe(true);
+
+    const whyText = getCaseWhyText(state, caseOne);
+    expect(whyText).toBeTruthy();
+    expect(whyText).not.toMatch(/datangi semua|sensus/i);
+
+    state = toggleCaseWhy(state, caseOne);
+    expect(state.whyOpen).toBe(true);
+
+    // Retry then right answer.
+    state = retryCase(state);
+    expect(state.whyOpen).toBe(false);
+    state = selectCaseMethod(state, "all");
+    state = submitCaseAnswer(state, caseOne);
+    expect(state.status).toBe("right");
+    expect(shouldShowWhyButton(state)).toBe(true);
+    expect(getCaseWhyText(state, caseOne)).toBe(caseOne.rightWhy);
+
+    // Retry is a no-op once right.
+    expect(retryCase(state).status).toBe("right");
+  });
+
+  it("keeps copy free of banned tokens and unsourced percentages", () => {
+    const allCopy = [
+      ...COLLECTION_METHODS.flatMap((m) => [m.label, m.officialName, m.explorerCaption, m.counterLabel]),
+      ...METHOD_ROLE_TABLE.flatMap((r) => [r.method, r.users]),
+      ...LESSON_03_CASES.flatMap((c) => [
+        c.sector,
+        c.prompt,
+        c.rightWhy,
+        ...Object.values(c.wrongWhy),
+        c.primaryNextLabel,
+      ]),
+    ].join(" ");
+
+    expect(allCopy).not.toContain("·");
+    expect(allCopy).not.toContain("✓");
+    expect(allCopy).not.toContain("✕");
+    expect(allCopy).not.toContain("90%");
+    expect(allCopy).not.toMatch(/kartu saku|progres tersimpan|\bselesai\b/i);
+  });
+});

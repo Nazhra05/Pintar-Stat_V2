@@ -1,100 +1,96 @@
-# Fusion Blueprint, State Machine, and Anti-Pattern Diagnostics
+# Fusion Blueprint, Dual-Mode FSM, and Anti-Pattern Diagnostics
 
-Architectural glue uniting material-first interactive pedagogy, Fun Theory psychology, the Sky Azure color system, and minimal Soft Tactile Bento UI into repeatable engineering artifacts.
+Architectural glue uniting bias-free material-first pedagogy, Fun Theory, the Sky Azure color system, and adaptive low-friction UI into repeatable engineering artifacts.
 
 ## 1. Four-Pillar Fusion Matrix
 
-| Learning Moment | Interactive Pedagogy Layer | Fun Theory & Load Layer | Color & Verdict Layer | Minimal UI & Motion Layer |
+| Learning Moment | Pedagogy & Clarity Layer | Interaction Physics Layer | Color & Verdict Layer | Minimal UI & Motion Layer |
 |---|---|---|---|---|
-| **1. Discover (No Spoilers)** | Concrete anomaly or comparison; zero pre-highlights, zero formula spoilers | Curiosity gap + BJ Fogg Ability-First (1 obvious decision) | 80% blue-tinted neutrals; Sky Azure bars/controls; no warning highlights yet | Minimal topbar (`Keluar`, title, thin progress bar), empty dock feedback, smooth `springLayout` entry |
-| **2. Interact & See Consequence** | Concept-fitted mechanic (card sort, register tally, dot-grid sim, cell detection, mini-table picker, decision board) | Remove-the-UI pass; one decision per screen (split if heavy) | Solid Sky Azure (`#009FE3`) active elements; `tabular-nums` aligned values | GPU `scaleX` bar response, `>= 44x44px` hit targets, `Kembali` beside primary CTA |
-| **3. Wrong Attempt (#1)** | Choices **lock immediately** so learner reflects instead of flipping randomly | Calm, shame-free framing; no premature giveaway | Warm Amber dock (`#FFFBEB` fill, `#F59E0B` border, `#B45309` text); **no red**, **no `✕` symbol** | **`Belum tepat.`** (no `Kenapa?` yet); primary CTA turns into **`Coba lagi`** |
-| **4. Wrong Attempt (#2+)** | Choices **lock**; learner may open data-consequence explanation without answer spoiler | Flow Theory support when stuck | Warm Amber dock + crisp white expandable explanation panel | **`Belum tepat.`** + **`Kenapa?`** toggle (`springSnappy` reveal); primary CTA remains **`Coba lagi`** |
-| **5. Right Attempt** | Visual updates to show the corrected table/chart/result immediately | Competence feedback tied to real data effect | Soft Emerald dock (`#ECFDF5` fill, `#10B981` border, `#047857` text); **no `✓` symbol** | **`Tepat!`** + **`Kenapa?`** toggle; primary CTA becomes **`Lanjut`** |
-| **6. Transfer Check** | Fresh uncued case from a different work sector | Retrieval practice verifying real understanding | Same neutral-first palette with zero spoiler highlights | Same clean dock cycle + `Kembali` preserves earlier state |
-| **7. Concept Summary Card** | Exact official module concept named last, linked to the learner's own action | Peak-End Rule; 3-5 second scannable flashcard | White card (`max-w-[560px]`), `#EBF8FE` rule box, Sky Azure + Warm Amber editorial art | Custom ink-line SVG (`references/Asset Style References/` style), `springCelebration` entrance, zero status badges or external links |
+| **1. Discover (No Spoilers)** | Concrete anomaly or comparison from `docs/kurikulum/`; zero pre-highlights | `open_discovery` or `direct_instant` explorer | 80% blue-tinted neutrals; Sky Azure controls | Minimal topbar (`Keluar`, title, thin progress bar), empty dock feedback |
+| **2. Direct Manipulation** | Concept-fitted toy (card sort, tap-to-bar grouping, dot-grid sim, timeline, map) | `direct_instant`: drop/tap evaluates immediately (zero `Periksa`) | Soft Emerald snap on right; calm Warm Amber glide-back on wrong (no red, no `✓`/`✕`) | Smooth `springSnappy` return or snap; `Kenapa?` appears on 2nd miss per item |
+| **3. Explicit Commit Check** | Multi-select audit, register tally, or naive-learner-verified decision | `explicit_commit`: **`Periksa`** locks choices immediately | Warm Amber dock (`Belum tepat.`) + **`Coba lagi`** (`Kenapa?` at attempt #2+) | `Kembali` beside CTA; inline white `Kenapa?` panel above dock |
+| **4. Right Resolution** | Visual updates live to show real data consequence | `direct_instant` advances smoothly; `explicit_commit` shows **`Lanjut`** | Soft Emerald dock (`#ECFDF5` / `#10B981` / `#047857`), plain **`Tepat!`** | GPU `scaleX` bar/chart updates; never lock **`Lanjut`** behind timers |
+| **5. Transfer Check** | Fresh uncued case from a different work sector | Best-fit mode (`direct_instant` or `explicit_commit`) | Zero pre-highlight spoilers | Preserves previous screen state via `Kembali` |
+| **6. Concept Summary Card** | Exact official concept from `docs/kurikulum/`, tied to learner's action | Static scannable flashcard (3-5s) | White `max-w-[560px]` card, `#EBF8FE` rule box, Sky Azure + Warm Amber art | Bespoke SVG composition per concept (no cloned `left -> arrow -> right`) |
 
-## 2. Adaptive Low-Load Lesson Blueprint (Example: YAML)
+## 2. Dual-Mode Interaction FSM
 
-Do not force a rigid beat count or filler sliders. Use only as many lightweight screens as the concept needs:
-
-```yaml
-id: "kelas-1-langkah-1"
-title: "Satu sel, satu nilai"
-officialConceptTitle: "Interoperabilitas Data"
-atomicObjective: "Detect mixed-text cells and split merged rows so totals and charts read every record accurately."
-estimatedMinutes: 3
-targetMisconceptions:
-  - id: "text_number_readable_by_total"
-    summary: "Learner assumes cells like '28 sekolah' are still counted as numbers."
-  - id: "merged_row_comparable"
-    summary: "Learner assumes combining two regions into one row still allows fair region comparisons."
-
-screens:
-  - id: "screen-1-detect"
-    role: "discover"
-    mechanic: "table_cell_detection"
-    prompt: "Total di bawah tabel hanya 68, dan tiga batang di grafik hilang. Sel mana saja yang membuat total tidak cocok?"
-    noSpoilers: true
-    interactionMode: "commit"
-
-  - id: "screen-2-split"
-    role: "interact"
-    mechanic: "mini_table_picker"
-    prompt: "Baris terakhir masih menggabungkan dua kecamatan. Bagaimana sebaiknya baris ini ditulis ulang?"
-    interactionMode: "commit"
-
-  - id: "screen-3-transfer"
-    role: "transfer"
-    mechanic: "table_cell_detection"
-    sector: "health"
-    prompt: "Satu kasus lagi dari data kesehatan. Sel mana saja di tabel posyandu ini yang tidak ikut dijumlahkan?"
-    noSpoilers: true
-    interactionMode: "commit"
-
-summaryCard:
-  conceptTitle: "Interoperabilitas Data"
-  visualStyle: "editorial_ink_before_after"
-  ruleText: "Isi sel dengan angka murni, taruh satuan di judul kolom, satu baris satu wilayah."
-  conceptNote: "Susunan konsisten seperti tadi membuat datamu bisa langsung dibaca dan digabung sistem lain tanpa dirapikan ulang. Itulah interoperabilitas data."
-```
-
-## 3. Locked-on-Wrong Problem Card Finite State Machine (FSM)
-
-Every Commit-mode screen uses this deterministic FSM (see [../templates/lesson-schema.ts](../templates/lesson-schema.ts)) so choices lock cleanly upon submission:
+### Mode A: `direct_instant` (Zero `Periksa` Friction)
 
 ```text
-+-----------------------------------------------------------------------+
-|                                                                       |
-|   [IDLE] --(first pick)--> [SELECTING] --(Periksa)--> [EVALUATING]    |
-|                                ^                         /      \     |
-|                                |         (mismatch)     /        \    |
-|                                |                       v          v   |
-|                    (Coba lagi) +-- [WRONG_LOCKED] <---+   [RIGHT_DONE]|
-|                                    (attempts == 1:              |     |
-|                                     "Belum tepat.")       ("Tepat!"   |
-|                                    (attempts >= 2:        + "Kenapa?")|
-|                                     "Belum tepat."              |     |
-|                                     + "Kenapa?")                v     |
-|                                                            [NEXT_STEP]|
-|                                                                       |
-+-----------------------------------------------------------------------+
+[ITEM_ACTIVE] --(drag/drop or tap bucket)--> [INSTANT_CHECK]
+                                                /        \
+                                    (mismatch) /          \ (match)
+                                              v            v
+                                  [GLIDE_BACK_RETRY]   [SNAPPED_DONE]
+                                  ("Belum tepat.";     ("Tepat!" + "Kenapa?";
+                                   "Kenapa?" if         item joins bucket;
+                                   itemMisses >= 2;     next item opens at once)
+                                   immediate retry!)
 ```
 
-**FSM Invariants:**
+### Mode B: `explicit_commit` (Multi-Part / Consequential Checks)
 
-- While in `WRONG_LOCKED`, all interactive choices on the screen are **disabled/locked** until the learner taps **`Coba lagi`**.
-- `Kenapa?` appears **only** when `status === "WRONG_LOCKED" && attempts >= 2` (data consequence without spoiling the exact answer) or when `status === "RIGHT_DONE"`.
-- Tapping **`Kembali`** returns to the previous screen while preserving that screen's previous selection and state.
+```text
+[IDLE] --(pick/adjust)--> [SELECTING] --(Periksa)--> [EVALUATING]
+                               ^                        /      \
+                               |        (mismatch)     /        \
+                               |                      v          v
+                   (Coba lagi) +-- [WRONG_LOCKED] <--+    [RIGHT_DONE]
+                                   (attempts == 1:        ("Tepat!" + "Kenapa?")
+                                    "Belum tepat.")              |
+                                   (attempts >= 2:               v
+                                    "Belum tepat."          [NEXT_STEP]
+                                    + "Kenapa?")
+```
+
+## 3. Adaptive Low-Load Lesson Blueprint (YAML Example)
+
+```yaml
+id: "kelas-0-langkah-1"
+title: "Data atau statistik?"
+officialConceptTitle: "Data dan Statistik"
+sourceAnchor: "docs/kurikulum/ringkasan-pembelajaran-pss.md:14-22"
+atomicObjective: "Distinguish raw administrative records (data) from processed summaries (statistik), even when raw records contain numbers."
+estimatedMinutes: 3
+
+screens:
+  - id: "discover-log"
+    role: "discover"
+    mechanic: "daily_log_prediction"
+    interactionMode: "open_discovery"
+    prompt: "Dari catatan loket ini, bisakah kamu langsung tahu total izin bulan ini dalam sekali lihat?"
+    noSpoilers: true
+
+  - id: "triage-cards"
+    role: "interact"
+    mechanic: "card_sort"
+    interactionMode: "direct_instant"
+    prompt: "Pilah tiap catatan ke wadah yang sesuai: catatan mentah atau ringkasan."
+    noSpoilers: true
+
+  - id: "transfer-vaccine"
+    role: "transfer"
+    mechanic: "classification_check"
+    interactionMode: "explicit_commit"
+    prompt: "Catatan suhu harian gudang vaksin ini memuat angka tiap hari. Termasuk catatan mentah atau ringkasan?"
+    noSpoilers: true
+
+summaryCard:
+  conceptTitle: "Data dan Statistik"
+  visualComposition: "fanned_record_stack_behind_hero_stat"
+  ruleText: "Catatan per kejadian masih mentah; setelah diringkas menjadi angka atau grafik barulah menjadi statistik."
+  conceptNote: "Yang baru kamu pilah membedakan data (catatan mentah yang belum diolah) dan statistik (ringkasan dari data yang sudah diolah)."
+```
 
 ## 4. UX Anti-Pattern Diagnostics Table
 
 | Observed Symptom | Root Cause | Solution |
 |---|---|---|
-| Every lesson feels like identical multiple-choice | Picking UI before understanding the concept | Read the module first and pick the mechanic that mirrors the real mental act (sort, tally, dot-grid sim, decision board, cell detection) |
-| Lesson drifts into Excel formulas or math drills | Teaching implementation syntax instead of data impact | Focus on consequences in totals, rankings, and charts; remove `=SUM(...)` and `x1.000`/`/1.000` cues from buttons |
-| Learner passes by spotting yellow cells or repeated numbers | Visual or textual spoilers | Keep all cells neutral before checking; use decision phrasing (`"Tetap 0,8, tidak perlu diubah"`) when value is already shown |
-| Learner clicks random options right after missing | Choices remain unlocked during wrong verdict | Lock choices immediately in `WRONG_LOCKED`; require tapping **`Coba lagi`** to unlock |
-| Screen feels cluttered with badges and status text | Over-engineered chrome | Remove eyebrow pills, topbar Hint/Reset buttons, dock helper sentences, `"Selesai"`, `"Progres tersimpan"`, `·` separators, and external links |
-| Wrong feedback feels harsh or punishing | Red/rose alert banners and `✕` glyphs | Switch to calm Warm Amber (`#FFFBEB` / `#F59E0B` / `#B45309`) with plain text `"Belum tepat."` |
-| Summary card feels generic or verbose | Flat boxes, generic icons, long paragraphs, generic titles | Use compact `max-w-[560px]` editorial flashcard titled with the exact official module concept, custom ink-line SVG art, 1-line rule, and 1-sentence tie-in |
+| Lessons repeat old scenarios or stale phrasing | Reading `docs/content/` drafts or legacy `langkah-*.tsx` | Enforce **Source Isolation Gate**: design only from `docs/kurikulum/` + `docs/curriculum-blueprint.md` |
+| Drag-and-drop feels clunky and bounces waiting for submit | Hardcoding `Periksa` + lock onto direct manipulation | Switch direct sorting/grouping/placement to `direct_instant` (zero `Periksa`) |
+| Every lesson feels like identical multiple-choice | Treating starter primitives as a closed menu | Pick or invent the mechanic that best fits the concept's mental act |
+| Learner gets confused by typo scenarios (reality vs. flawed table) | Perspective ambiguity in prompt wording | Run **Naive-Learner Prompt Clarity Check**; state whose viewpoint is judged |
+| Summary cards all blur together visually | Cloning one `left box -> arrow -> right box` SVG layout | Design a bespoke visual metaphor per concept (funnel, fanned deck, 3-tile triad, stepped pipeline) |
+| Wrong verdict feels punishing or noisy | Red/rose alerts, `✕` symbols, eyebrow pills, status chatter | Calm Warm Amber (`#FFFBEB`/`#F59E0B`/`#B45309`), plain text verdicts, minimal topbar |
+| White CTA text looks washed out on `#009FE3` | WCAG contrast trap (2.97:1) | Use `#0073A8` (5.23:1) for white-text CTAs and links |

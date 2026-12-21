@@ -1,574 +1,640 @@
 "use client";
 
-import { animate, motion, useReducedMotion } from "motion/react";
-import { type ReactNode, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { completeLangkah } from "@/app/belajar/actions";
 import {
-  BAR_SCALE_MAX,
-  BEAT_QUESTION,
-  BEATS,
-  B_ANSWER,
-  B_CHOICES,
-  B_REASON,
-  B_TOTAL,
-  C_ANSWER,
-  C_CHOICES,
-  C_NOTE,
-  C_REASON,
-  C_SHEETS,
-  DEFINITIONS_11,
-  FIXED_ROWS,
-  KASUS_11,
-  LIHAT_11,
-  POSYANDU_ROWS,
-  POSYANDU_TITLE,
-  SHEET_TITLE,
-  SPLIT_ROWS,
-  START_ROWS,
-  TRANSFER_BEAT,
-  cellReason,
-  checkSkipped,
-  isPureNumber,
-  sumOf,
-  type Beat,
-  type SheetRow,
-  type Term11,
+  IlaShell,
+  IlaSummaryCard,
+  useLessonStepPersistence,
+  type IlaDockFeedback,
+} from "@/components/langkah/ila/ila-shell";
+import { resolveMotionTransition } from "@/domain/learning/ila-motion";
+import {
+  SPLIT_CHOICE_OPTIONS,
+  evaluateStep11Screen1,
+  evaluateStep11Screen2,
+  evaluateStep11Screen3,
+  projectPosyanduTable,
+  projectSdTable,
+  projectSplitChart,
+  type SplitChoiceId,
 } from "@/domain/learning/kelas-1-1";
-import { builtLangkah } from "@/domain/learning/langkah-catalog";
-import { requeueFirst, shuffled } from "@/domain/learning/practice-queue";
-import { AnswerResult } from "./answer-result";
-import { ResultSlot } from "./result-slot";
-import { FinishSummary, useFinishLangkah } from "./finish-card";
-import { Feedback, LangkahFrame, SampleNote, type LangkahPlayerProps } from "./langkah-frame";
-import { useDropTargets } from "./use-drop-targets";
-import "./langkah-1-1.css";
 
-const TERMS = DEFINITIONS_11.map((d) => d.term);
-const TOTAL_PENDING = "...";
-
-/**
- * The reserved result area. The sheet and the chart make these screens taller than a phone, so a new
- * result (a changed `signal`) is scrolled into view above the dock instead of waiting below the fold.
- */
-
-type CellPick = {
-  picked: number[];
-  /** After "Periksa": the cells are locked and the learner's own picks show right or wrong. */
-  checked: boolean;
-  onToggle: (index: number) => void;
-};
-
-/** The sheet: numbers sit right, words sit left. A column B cell is a button while the learner marks cells. */
-function Sheet({
-  title,
-  valueHead,
-  rows,
-  total,
-  cells,
-  tall,
-}: {
-  title: string;
-  valueHead: string;
-  rows: SheetRow[];
-  /** A number, or `null` while the total is hidden ("..."); omitted for a sheet without a total. */
-  total?: number | null;
-  cells?: CellPick;
-  /** Keeps the tap-target row height after the cells turn into plain text, so the rows do not jump. */
-  tall?: boolean;
-}) {
-  const check = cells?.checked ? checkSkipped(rows, cells.picked) : null;
-  return (
-    <table className="lk11-sheet lk-material" data-tall={tall || cells ? true : undefined}>
-      <caption className="lk11-title">{title}</caption>
-      <thead>
-        <tr>
-          <th className="lk11-rn" scope="col" />
-          <th scope="col">
-            <span className="lk11-col">A</span> Kecamatan
-          </th>
-          <th scope="col" className="lk11-value">
-            <span className="lk11-col">B</span> {valueHead}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r, i) => {
-          const num = isPureNumber(r.text);
-          const picked = cells?.picked.includes(i) ?? false;
-          const state = cells?.checked && picked ? (check && num ? "wrong" : "right") : undefined;
-          return (
-            <tr key={r.kecamatan}>
-              <td className="lk11-rn">{i + 2}</td>
-              <th scope="row">{r.kecamatan}</th>
-              <td className="lk11-value" data-num={num || undefined}>
-                {cells ? (
-                  <button
-                    type="button"
-                    className="lk11-cell lk-choice"
-                    aria-label={`${r.kecamatan}: ${r.text}${state === "right" ? ", benar" : state === "wrong" ? ", salah" : ""}`}
-                    aria-pressed={picked}
-                    data-state={state}
-                    // aria-disabled, not disabled: a locked cell keeps keyboard focus; the handler ignores it.
-                    aria-disabled={cells.checked || undefined}
-                    onClick={() => !cells.checked && cells.onToggle(i)}
-                  >
-                    {r.text}
-                  </button>
-                ) : (
-                  r.text
-                )}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-      {total !== undefined ? (
-        <tfoot>
-          <tr>
-            <td className="lk11-rn">{rows.length + 2}</td>
-            <th scope="row">Total</th>
-            <td className="lk11-value" data-num data-total>
-              {total === null ? TOTAL_PENDING : total}
-            </td>
-          </tr>
-        </tfoot>
-      ) : null}
-    </table>
-  );
+export interface Langkah11Props {
+  readonly title: string;
+  readonly nextHref: string;
+  readonly nextLabel: string;
 }
 
-/** Plain HTML bars, one per cell that holds a pure number; a new bar grows in when it appears. */
-function Chart({ rows }: { rows: SheetRow[] }) {
-  return (
-    <figure className="lk11-chart lk-material">
-      <ul className="lk11-bars" aria-label="Grafik batang">
-        {rows
-          .filter((r) => isPureNumber(r.text))
-          .map((r) => (
-            <li key={r.kecamatan} className="lk11-barrow">
-              <span className="lk11-name">{r.kecamatan}</span>
-              <span className="lk11-track">
-                <span className="lk11-bar" style={{ width: `${(Number(r.text) / BAR_SCALE_MAX) * 100}%` }} />
-              </span>
-              <span className="lk11-num">{r.text}</span>
-            </li>
-          ))}
-      </ul>
-    </figure>
-  );
-}
+const TOTAL_STEPS = 4;
 
-/** One answer option of a choice question; `state` shows the learner's own answer only. */
-function ChoiceButton({
-  label,
-  state,
-  locked,
-  onPick,
-  children,
+type CheckStatus = "idle" | "wrong" | "right";
+
+function CleanBarChart({
+  bars,
+  maxValue,
 }: {
-  label: string;
-  state?: "right" | "wrong";
-  locked: boolean;
-  onPick: () => void;
-  children?: ReactNode;
+  readonly bars: readonly { readonly id: string; readonly label: string; readonly value: number }[];
+  readonly maxValue: number;
 }) {
+  const prefersReduced = Boolean(useReducedMotion());
+  const safeMax = Math.max(maxValue, 1);
+  const barWidth = 176;
+
   return (
-    <button
-      type="button"
-      className="lk11-choice lk-choice"
-      data-state={state}
-      aria-disabled={locked || undefined}
-      onClick={() => !locked && onPick()}
+    <svg
+      viewBox={`0 0 360 ${Math.max(120, bars.length * 36 + 16)}`}
+      width="100%"
+      role="img"
+      aria-label="Grafik batang per kecamatan"
+      style={{ display: "block", overflow: "visible" }}
     >
-      {label}
-      {children}
-    </button>
-  );
-}
-
-/** The two rows of a beat C answer drawn as a small sheet inside its button. */
-function MiniSheet({ rows }: { rows: SheetRow[] }) {
-  return (
-    <span className="lk11-mini" aria-hidden="true">
-      {rows.map((r) => (
-        <span key={r.kecamatan} className="lk11-mini-row">
-          <span>{r.kecamatan}</span>
-          <span data-num={isPureNumber(r.text) || undefined}>{r.text}</span>
-        </span>
-      ))}
-    </span>
-  );
-}
-
-export function Langkah11({ title, nextHref, nextLabel }: LangkahPlayerProps) {
-  const reduceMotion = useReducedMotion();
-  const [screen, setScreen] = useState(1);
-  const [kasusPick, setKasusPick] = useState<string | null>(null);
-
-  // Coba: beats A to C change one sheet, D is the transfer table and stays last. A missed beat returns once.
-  const [queue, setQueue] = useState<Beat[]>(BEATS);
-  const [sentBack, setSentBack] = useState<Beat[]>([]);
-  const [attempt, setAttempt] = useState(0);
-  const [picked, setPicked] = useState<number[]>([]);
-  const [checked, setChecked] = useState(false);
-  const [choice, setChoice] = useState<string | null>(null);
-  // Beat B: the total reads "..." until the right answer, then counts up to the real sum.
-  const [bTotal, setBTotal] = useState<number | null>(null);
-  const bOptions = useMemo(() => shuffled(B_CHOICES), []);
-  const cOptions = useMemo(() => shuffled(C_CHOICES), []);
-
-  // Lihat
-  const lihatOptions = useMemo(() => shuffled(LIHAT_11.choices), []);
-  const [lihatWrong, setLihatWrong] = useState<string[]>([]);
-  const [lihatMiss, setLihatMiss] = useState<{ choice: string; n: number } | null>(null);
-  const [lihatRight, setLihatRight] = useState(false);
-
-  // Namai: definitions are named one at a time, in a fresh order each visit.
-  const [defOrder] = useState(() => (Math.random() < 0.5 ? [0, 1] : [1, 0]));
-  const [defNamed, setDefNamed] = useState<number[]>([]);
-  const [defMiss, setDefMiss] = useState<{ def: number; n: number } | null>(null);
-  // A named definition stays on screen until "Berikutnya", so the learner has time to read it.
-  const [defPause, setDefPause] = useState<number | null>(null);
-  const blank = useDropTargets<"blank">();
-
-  const finishing = useFinishLangkah(1, 1, nextHref, nextLabel);
-  const base = { title } as const;
-  const goTo = (n: number) => () => setScreen(n);
-
-  if (screen === 1) {
-    return (
-      <LangkahFrame
-        {...base}
-        screen={1}
-        pandu={KASUS_11.question}
-        action={{ label: "Lanjut", onClick: goTo(2), disabled: kasusPick === null }}
-      >
-        <div className="lk11-board">
-          <div className="lk11-pair">
-            <Sheet title={SHEET_TITLE} valueHead="Jumlah SD negeri" rows={START_ROWS} total={sumOf(START_ROWS)} />
-            <Chart rows={START_ROWS} />
-          </div>
-          <SampleNote />
-          <div className="lk11-choices">
-            {KASUS_11.choices.map((c) => (
-              <ChoiceButton
-                key={c}
-                label={c}
-                locked={kasusPick !== null}
-                state={kasusPick === null ? undefined : c === KASUS_11.choices[1] ? "right" : c === kasusPick ? "wrong" : undefined}
-                onPick={() => setKasusPick(c)}
-              />
-            ))}
-          </div>
-          <ResultSlot signal={kasusPick}>
-            {kasusPick !== null ? (
-              <Feedback tone={kasusPick === KASUS_11.choices[1] ? "right" : "hint"} live={false}>
-                {KASUS_11.reveal}
-              </Feedback>
-            ) : null}
-          </ResultSlot>
-        </div>
-      </LangkahFrame>
-    );
-  }
-
-  if (screen === 2) {
-    const beat = queue[0];
-    const cellBeat = beat === "A" || beat === TRANSFER_BEAT;
-    const pickRows = beat === TRANSFER_BEAT ? POSYANDU_ROWS : START_ROWS;
-    const answered = cellBeat ? checked : choice !== null;
-    const cellCheck = cellBeat && checked ? checkSkipped(pickRows, picked) : null;
-    const right = cellBeat
-      ? cellCheck?.right === true
-      : beat === "B"
-        ? choice === B_ANSWER
-        : choice === C_ANSWER;
-    const returns = answered && !right && !sentBack.includes(beat);
-    const last = queue.length === 1;
-
-    // The sheet of beats A to C is a function of the beat: A starts as it arrived and is fixed once solved,
-    // B and C work on the fixed cells, and C splits row 7 once solved. A retried beat looks the same again.
-    const rows = beat === "A" ? (right ? FIXED_ROWS : START_ROWS) : beat === "B" ? FIXED_ROWS : right ? SPLIT_ROWS : FIXED_ROWS;
-    const total = beat === "A" ? (right ? null : sumOf(START_ROWS)) : beat === "B" ? bTotal : sumOf(rows);
-
-    function next() {
-      if (returns) {
-        setQueue(queue.length > 1 ? requeueFirst(queue, [TRANSFER_BEAT]) : queue);
-        setSentBack((s) => [...s, beat]);
-      } else if (!last) setQueue(queue.slice(1));
-      else setScreen(3);
-      setAttempt((n) => n + 1);
-      setPicked([]);
-      setChecked(false);
-      setChoice(null);
-      setBTotal(null);
-      window.scrollTo({ top: 0 });
-    }
-
-    function pickChoice(c: string) {
-      setChoice(c);
-      if (beat === "B" && c === B_ANSWER) {
-        if (reduceMotion) setBTotal(B_TOTAL);
-        else animate(0, B_TOTAL, { duration: 0.6, ease: [0.2, 0, 0, 1], onUpdate: (v) => setBTotal(Math.round(v)) });
-      }
-    }
-
-    const reason = cellCheck
-      ? cellReason(pickRows, cellCheck)
-      : choice !== null
-        ? beat === "B"
-          ? B_REASON[choice]
-          : C_REASON[choice]
-        : undefined;
-
-    const resultNode = answered ? (
-      <AnswerResult
-        key={`${beat}-${attempt}`}
-        tone={right ? "right" : "wrong"}
-        text={right ? "Tepat!" : returns ? "Belum tepat. Soal ini muncul sekali lagi nanti." : "Belum tepat."}
-        reason={reason}
-      />
-    ) : null;
-
-    return (
-      <LangkahFrame
-        {...base}
-        screen={2}
-        wide={beat !== TRANSFER_BEAT}
-        pandu={BEAT_QUESTION[beat]}
-        action={
-          cellBeat && !checked
-            ? { label: "Periksa", onClick: () => setChecked(true), disabled: picked.length === 0 }
-            : { label: last && !returns ? "Lanjut" : "Berikutnya", onClick: next, disabled: !answered }
-        }
-        back={goTo(1)}
-      >
-        {beat === TRANSFER_BEAT ? (
-          <>
-            <Sheet
-              key={attempt}
-              title={POSYANDU_TITLE}
-              valueHead="Jumlah posyandu aktif"
-              rows={POSYANDU_ROWS}
-              cells={{
-                picked,
-                checked,
-                onToggle: (i) => setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i])),
-              }}
+      {bars.map((bar, idx) => {
+        const y = 8 + idx * 36;
+        const ratio = Math.max(0, Math.min(1, bar.value / safeMax));
+        return (
+          <g key={bar.id} transform={`translate(0, ${y})`}>
+            <text
+              x="0"
+              y="18"
+              fontSize="12"
+              fontWeight="600"
+              fill="var(--color-ink-primary, #0e1a2b)"
+            >
+              {bar.label.length > 18 ? `${bar.label.slice(0, 17)}…` : bar.label}
+            </text>
+            <rect
+              x="128"
+              y="4"
+              width={barWidth}
+              height="18"
+              rx="6"
+              fill="var(--color-surface-muted, #eef3f8)"
             />
-            <SampleNote />
-            <ResultSlot signal={answered ? `${beat}-${attempt}` : null}>{resultNode}</ResultSlot>
-          </>
-        ) : (
-          <div className="lk11-board lk11-board--chart-last">
-            <div className="lk11-pair lk11-pair--side">
-              <Sheet
-                key={`${beat}-${attempt}`}
-                title={SHEET_TITLE}
-                valueHead="Jumlah SD negeri"
-                rows={rows}
-                total={total}
-                tall={beat === "A"}
-                cells={
-                  beat === "A" && !right
-                    ? {
-                        picked,
-                        checked,
-                        onToggle: (i) => setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i])),
-                      }
-                    : undefined
-                }
+            {bar.value > 0 ? (
+              <motion.rect
+                x="128"
+                y="4"
+                width={barWidth}
+                height="18"
+                rx="6"
+                fill="var(--color-brand-core, #009fe3)"
+                style={{ transformOrigin: "128px 13px" }}
+                initial={false}
+                animate={{ scaleX: ratio }}
+                transition={resolveMotionTransition("springLayout", prefersReduced)}
               />
-              <Chart rows={rows} />
-            </div>
-            <SampleNote />
-            {beat === "B" ? (
-              <div className="lk11-choices">
-                {bOptions.map((c) => (
-                  <ChoiceButton
-                    key={c}
-                    label={c}
-                    locked={choice !== null}
-                    state={choice === c ? (right ? "right" : "wrong") : undefined}
-                    onPick={() => pickChoice(c)}
-                  />
-                ))}
-              </div>
             ) : null}
-            {beat === "C" ? (
-              <>
-                <p className="lk11-note lk-material">{C_NOTE}</p>
-                <div className="lk11-choices lk11-choices--sheets">
-                  {cOptions.map((c) => (
-                    <ChoiceButton
-                      key={c}
-                      label={c}
-                      locked={choice !== null}
-                      state={choice === c ? (right ? "right" : "wrong") : undefined}
-                      onPick={() => pickChoice(c)}
-                    >
-                      <MiniSheet rows={C_SHEETS[c]} />
-                    </ChoiceButton>
-                  ))}
-                </div>
-              </>
-            ) : null}
-            <ResultSlot signal={answered ? `${beat}-${attempt}` : null}>{resultNode}</ResultSlot>
-          </div>
-        )}
-      </LangkahFrame>
-    );
-  }
+            <text
+              x="312"
+              y="18"
+              fontSize="12"
+              fontWeight="700"
+              fill="var(--color-ink-secondary, #4a5b70)"
+              style={{ fontVariantNumeric: "tabular-nums" }}
+            >
+              {bar.value > 0 ? bar.value : "—"}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 
-  if (screen === 3) {
-    function pickBars(c: string) {
-      if (lihatRight) return;
-      if (c === LIHAT_11.answer) setLihatRight(true);
-      else {
-        setLihatWrong((w) => (w.includes(c) ? w : [...w, c]));
-        setLihatMiss((m) => ({ choice: c, n: (m?.n ?? 0) + 1 }));
-      }
+export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
+  const [step, setStep] = useLessonStepPersistence("kelas-1-langkah-1", TOTAL_STEPS);
+
+  // Screen 1: detect skipped cells (SD table)
+  const [s1Selected, setS1Selected] = useState<string[]>([]);
+  const [s1Status, setS1Status] = useState<CheckStatus>("idle");
+  const [s1Attempts, setS1Attempts] = useState(0);
+  const [s1Why, setS1Why] = useState("");
+  const [s1WhyOpen, setS1WhyOpen] = useState(false);
+
+  // Screen 2: split combined row
+  const [s2Choice, setS2Choice] = useState<SplitChoiceId | null>(null);
+  const [s2Status, setS2Status] = useState<CheckStatus>("idle");
+  const [s2Attempts, setS2Attempts] = useState(0);
+  const [s2Why, setS2Why] = useState("");
+  const [s2WhyOpen, setS2WhyOpen] = useState(false);
+
+  // Screen 3: transfer (health posyandu table)
+  const [s3Selected, setS3Selected] = useState<string[]>([]);
+  const [s3Status, setS3Status] = useState<CheckStatus>("idle");
+  const [s3Attempts, setS3Attempts] = useState(0);
+  const [s3Why, setS3Why] = useState("");
+  const [s3WhyOpen, setS3WhyOpen] = useState(false);
+
+  // Persistence on final summary card
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const savedOnceRef = useRef(false);
+
+  const persistCompletion = async () => {
+    setSaveState("saving");
+    try {
+      await completeLangkah(1, 1);
+      setSaveState("saved");
+    } catch {
+      setSaveState("error");
     }
+  };
+
+  useEffect(() => {
+    if (step !== TOTAL_STEPS - 1 || savedOnceRef.current) return;
+    savedOnceRef.current = true;
+    void persistCompletion();
+  }, [step]);
+
+  const toggleId = (list: string[], id: string) =>
+    list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
+
+  const handleReplay = () => {
+    savedOnceRef.current = false;
+    setSaveState("idle");
+    setS1Selected([]);
+    setS1Status("idle");
+    setS1Attempts(0);
+    setS1Why("");
+    setS1WhyOpen(false);
+    setS2Choice(null);
+    setS2Status("idle");
+    setS2Attempts(0);
+    setS2Why("");
+    setS2WhyOpen(false);
+    setS3Selected([]);
+    setS3Status("idle");
+    setS3Attempts(0);
+    setS3Why("");
+    setS3WhyOpen(false);
+    setStep(0);
+  };
+
+  // ---------- Screen 4: Summary Flashcard ----------
+  if (step >= TOTAL_STEPS - 1) {
     return (
-      <LangkahFrame
-        {...base}
-        screen={3}
-        wide
-        pandu={LIHAT_11.question}
-        action={{ label: "Lanjut", onClick: goTo(4), disabled: !lihatRight }}
-        back={goTo(2)}
+      <IlaShell
+        title={title}
+        currentStep={TOTAL_STEPS - 1}
+        totalSteps={TOTAL_STEPS}
+        isCompleteView
+        primaryLabel={nextLabel}
+        primaryHref={nextHref}
       >
-        <div className="lk11-board">
-          <div className="lk11-pair lk11-pair--side">
-            <Sheet title={SHEET_TITLE} valueHead="Jumlah SD negeri" rows={SPLIT_ROWS} total={sumOf(SPLIT_ROWS)} />
-            <Chart rows={lihatRight ? SPLIT_ROWS : START_ROWS} />
-          </div>
-          <SampleNote />
-          <div className="lk11-choices">
-            {lihatOptions.map((c) => (
-              <ChoiceButton
-                key={c}
-                label={c}
-                locked={lihatRight}
-                state={lihatRight && c === LIHAT_11.answer ? "right" : lihatWrong.includes(c) ? "wrong" : undefined}
-                onPick={() => pickBars(c)}
+        <IlaSummaryCard
+          conceptTitle="Interoperabilitas Data"
+          saveState={saveState}
+          onRetrySave={() => void persistCompletion()}
+          nextHref={nextHref}
+          nextLabel={nextLabel}
+          onReplay={handleReplay}
+          visual={
+            <svg
+              viewBox="0 0 440 164"
+              width="100%"
+              role="img"
+              aria-label="Ilustrasi perubahan tabel bercampur teks menjadi struktur angka konsisten"
+              style={{ display: "block" }}
+            >
+              {/* Subtle orbital background path inspired by editorial vector style */}
+              <ellipse
+                cx="220"
+                cy="86"
+                rx="186"
+                ry="54"
+                fill="none"
+                stroke="#0e1a2b"
+                strokeWidth="1.2"
+                strokeDasharray="4 5"
+                opacity="0.22"
+                transform="rotate(-4 220 86)"
               />
-            ))}
-          </div>
-          <ResultSlot signal={lihatRight ? "right" : lihatMiss ? `miss-${lihatMiss.n}` : null}>
-            {lihatRight ? (
-              <AnswerResult key="right" tone="right" text={LIHAT_11.right} />
-            ) : lihatMiss ? (
-              <AnswerResult key={lihatMiss.n} tone="wrong" text="Belum tepat. Coba lagi." reason={LIHAT_11.wrong[lihatMiss.choice]} />
-            ) : null}
-          </ResultSlot>
-        </div>
-      </LangkahFrame>
-    );
-  }
 
-  if (screen === 4) {
-    const open = defPause ?? defOrder.find((d) => !defNamed.includes(d));
-    const allNamed = open === undefined;
-    const lastDef = defNamed.length === DEFINITIONS_11.length;
-    function nameDef(def: number, term: Term11) {
-      // A drag that ends on the blank can also fire a click; answer each definition once.
-      if (defNamed.includes(def)) return;
-      if (DEFINITIONS_11[def].term === term) {
-        setDefNamed((n) => (n.includes(def) ? n : [...n, def]));
-        setDefPause(def);
-        setDefMiss(null);
-      } else {
-        setDefMiss((m) => ({ def, n: (m?.n ?? 0) + 1 }));
-      }
-    }
-    return (
-      <LangkahFrame
-        {...base}
-        screen={4}
-        wide={allNamed}
-        pandu={allNamed ? "Dua istilah ini yang baru kamu kenali." : "Seret istilah yang pas ke titik-titik."}
-        action={
-          defPause !== null
-            ? { label: lastDef ? "Lihat ringkasan" : "Berikutnya", onClick: () => setDefPause(null) }
-            : { label: "Lanjut", onClick: goTo(5), disabled: !allNamed }
-        }
-        back={goTo(3)}
-      >
-        {allNamed ? (
-          <div className="lk11-terms">
-            {DEFINITIONS_11.map((d) => (
-              <article key={d.term} className="lk11-term lk-material">
-                <h2 className="lk11-term-name">{d.term}</h2>
-                <p className="lk11-term-def">{d.text}</p>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <>
-            {/* Retrieval practice: the definition is the question and the biggest text; the terms are small
-                pills dragged (or tapped) into its blank. Only "disebut" is added to the source wording. */}
-            <p className="lk11-def lk-material">
-              {DEFINITIONS_11[open].text.replace(/\.$/, ",")} <span className="lk11-def-join">disebut</span>{" "}
-              <span
-                ref={blank.target("blank")}
-                className="lk-blank"
-                data-over={blank.over === "blank" || undefined}
-                data-state={defPause === open ? "right" : undefined}
-              >
-                {defPause === open ? DEFINITIONS_11[open].term : "........"}
-              </span>
-              .
-            </p>
-            <div className="lk11-pills">
-              {TERMS.map((term) => (
-                <motion.button
-                  key={`${open}-${term}`}
-                  type="button"
-                  className="lk11-pill lk-object"
-                  // aria-disabled keeps keyboard focus on the pressed pill; nameDef() ignores a named definition.
-                  aria-disabled={defPause !== null || undefined}
-                  drag={defPause === null}
-                  dragSnapToOrigin
-                  dragMomentum={false}
-                  whileDrag={{ boxShadow: "0 8px 0 #0d2b45" }}
-                  onDrag={(e) => blank.track(e.target as Element)}
-                  onDragEnd={(e) => {
-                    if (blank.release(e.target as Element) === "blank") nameDef(open, term);
-                  }}
-                  onClick={() => nameDef(open, term)}
-                >
-                  {term}
-                </motion.button>
-              ))}
-            </div>
-            <ResultSlot signal={defMiss?.def === open ? `miss-${defMiss.n}` : defPause === open ? `named-${open}` : null}>
-              {defMiss?.def === open ? (
-                <AnswerResult
-                  key={defMiss.n}
-                  tone="wrong"
-                  text="Belum tepat. Coba lagi."
-                  reason={DEFINITIONS_11[open].mistake}
+              {/* Small floating geometric accents */}
+              <g transform="translate(36 22)">
+                <polygon points="10,0 20,6 10,12 0,6" fill="#ebf8fe" stroke="#0e1a2b" strokeWidth="1.4" strokeLinejoin="round" />
+                <polygon points="0,6 10,12 10,22 0,16" fill="#bae6fd" stroke="#0e1a2b" strokeWidth="1.4" strokeLinejoin="round" />
+                <polygon points="20,6 10,12 10,22 20,16" fill="#009fe3" stroke="#0e1a2b" strokeWidth="1.4" strokeLinejoin="round" />
+              </g>
+              <circle cx="404" cy="30" r="5" fill="#f59e0b" stroke="#0e1a2b" strokeWidth="1.4" />
+              <circle cx="212" cy="24" r="3.5" fill="#009fe3" stroke="#0e1a2b" strokeWidth="1.2" />
+
+              {/* Left tilted card: mixed text & merged row */}
+              <g transform="rotate(-4 102 88)">
+                <rect x="30" y="42" width="144" height="96" rx="14" fill="#0e1a2b" />
+                <rect x="26" y="38" width="144" height="96" rx="14" fill="#ffffff" stroke="#0e1a2b" strokeWidth="1.8" />
+                <rect x="36" y="48" width="124" height="18" rx="6" fill="#eef3f8" />
+                <text x="44" y="61" fontSize="9.5" fontWeight="700" fill="#4a5b70">Sebelum</text>
+                <rect x="36" y="72" width="124" height="20" rx="6" fill="#fffbeb" stroke="#f59e0b" strokeWidth="1.2" />
+                <text x="44" y="85" fontSize="10" fontWeight="700" fill="#b45309">28 sekolah</text>
+                <rect x="36" y="96" width="124" height="20" rx="6" fill="#fffbeb" stroke="#f59e0b" strokeWidth="1.2" />
+                <text x="44" y="109" fontSize="9.5" fontWeight="700" fill="#b45309">2 wilayah gabung</text>
+                <text x="158" y="128" textAnchor="end" fontSize="10" fontWeight="700" fill="#4a5b70">Total 68</text>
+              </g>
+
+              {/* Center curved arrow pill */}
+              <g transform="translate(194 64)">
+                <rect x="3" y="3" width="46" height="46" rx="14" fill="#0e1a2b" />
+                <rect x="0" y="0" width="46" height="46" rx="14" fill="#0073a8" stroke="#0e1a2b" strokeWidth="1.8" />
+                <path
+                  d="M12 23h21m0 0l-7-7m7 7l-7 7"
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 />
-              ) : defPause === open ? (
-                <Feedback tone="right" live={false}>{`Tepat! Ini definisi ${DEFINITIONS_11[open].term}.`}</Feedback>
-              ) : null}
-            </ResultSlot>
-          </>
-        )}
-      </LangkahFrame>
+              </g>
+
+              {/* Right crisp card: clean consistent rows + rising bars */}
+              <g transform="rotate(2.5 338 86)">
+                <rect x="266" y="36" width="150" height="102" rx="14" fill="#0e1a2b" />
+                <rect x="262" y="32" width="150" height="102" rx="14" fill="#ffffff" stroke="#0e1a2b" strokeWidth="1.8" />
+                <rect x="272" y="42" width="130" height="18" rx="6" fill="#ebf8fe" stroke="#bae6fd" strokeWidth="1" />
+                <text x="280" y="55" fontSize="9.5" fontWeight="700" fill="#0073a8">Sesudah (unit)</text>
+
+                {/* Clean numeric mini rows */}
+                <text x="276" y="76" fontSize="10" fontWeight="600" fill="#0e1a2b">Sangir</text>
+                <text x="336" y="76" textAnchor="end" fontSize="10" fontWeight="700" fill="#0073a8">28</text>
+                <text x="276" y="92" fontSize="10" fontWeight="600" fill="#0e1a2b">Pauh Duo</text>
+                <text x="336" y="92" textAnchor="end" fontSize="10" fontWeight="700" fill="#0073a8">13</text>
+                <text x="276" y="108" fontSize="10" fontWeight="600" fill="#0e1a2b">Koto P.</text>
+                <text x="336" y="108" textAnchor="end" fontSize="10" fontWeight="700" fill="#0073a8">18</text>
+
+                {/* Mini rising bar chart on right side */}
+                <rect x="348" y="88" width="12" height="22" rx="3" fill="#bae6fd" stroke="#0e1a2b" strokeWidth="1" />
+                <rect x="366" y="78" width="12" height="32" rx="3" fill="#009fe3" stroke="#0e1a2b" strokeWidth="1" />
+                <rect x="384" y="68" width="12" height="42" rx="3" fill="#0073a8" stroke="#0e1a2b" strokeWidth="1" />
+
+                <line x1="272" y1="116" x2="402" y2="116" stroke="#dce5ee" strokeWidth="1.2" />
+                <text x="398" y="128" textAnchor="end" fontSize="10" fontWeight="700" fill="#047857">Total 125</text>
+              </g>
+            </svg>
+          }
+          ruleText="Isi sel dengan angka murni, taruh satuan di judul kolom, satu baris satu wilayah."
+          conceptNote={
+            <>
+              Susunan konsisten seperti tadi membuat datamu bisa langsung dibaca dan digabung
+              sistem lain tanpa dirapikan ulang. Itulah <strong>interoperabilitas data</strong>.
+            </>
+          }
+        />
+      </IlaShell>
     );
   }
 
-  const takeaway = builtLangkah(1, 1)!.takeaway;
+  // ---------- Determine active screen prompt, dock feedback & actions ----------
+  let prompt = "";
+  let subprompt: string | undefined;
+  let wide = false;
+  let feedback: IlaDockFeedback | null = null;
+  let whyOpen = false;
+  let onToggleWhy: (() => void) | undefined;
+  let primaryLabel = "Periksa";
+  let primaryDisabled = false;
+  let onPrimary = () => {};
+
+  if (step === 0) {
+    prompt = "Total di bawah tabel hanya 68, dan tiga batang di grafik hilang. Sel mana saja yang membuat total tidak cocok?";
+    subprompt = "Ketuk sel-sel yang bermasalah di kolom Jumlah SD negeri.";
+    wide = true;
+    whyOpen = s1WhyOpen;
+    onToggleWhy = () => setS1WhyOpen((v) => !v);
+
+    if (s1Status === "wrong") {
+      feedback = {
+        kind: "wrong",
+        label: "Belum tepat.",
+        showWhy: s1Attempts >= 2,
+        whyText: s1Why,
+      };
+      primaryLabel = "Coba lagi";
+      onPrimary = () => {
+        setS1Status("idle");
+        setS1WhyOpen(false);
+      };
+    } else if (s1Status === "right") {
+      feedback = {
+        kind: "right",
+        label: "Tepat!",
+        showWhy: true,
+        whyText: s1Why,
+      };
+      primaryLabel = "Lanjut";
+      onPrimary = () => setStep(1);
+    } else {
+      primaryLabel = "Periksa";
+      primaryDisabled = s1Selected.length === 0;
+      onPrimary = () => {
+        const res = evaluateStep11Screen1(s1Selected);
+        setS1Why(res.whyText);
+        if (res.correct) {
+          setS1Status("right");
+          setS1WhyOpen(false);
+        } else {
+          setS1Attempts((a) => a + 1);
+          setS1Status("wrong");
+          setS1WhyOpen(false);
+        }
+      };
+    }
+  } else if (step === 1) {
+    prompt = "Baris terakhir masih menggabungkan dua kecamatan (Pauh Duo 13, Koto Parik G. D. 18). Bagaimana sebaiknya baris ini ditulis ulang?";
+    subprompt = "Tujuannya agar pimpinan bisa membandingkan setiap kecamatan di grafik.";
+    wide = true;
+    whyOpen = s2WhyOpen;
+    onToggleWhy = () => setS2WhyOpen((v) => !v);
+
+    if (s2Status === "wrong") {
+      feedback = {
+        kind: "wrong",
+        label: "Belum tepat.",
+        showWhy: s2Attempts >= 2,
+        whyText: s2Why,
+      };
+      primaryLabel = "Coba lagi";
+      onPrimary = () => {
+        setS2Status("idle");
+        setS2WhyOpen(false);
+      };
+    } else if (s2Status === "right") {
+      feedback = {
+        kind: "right",
+        label: "Tepat!",
+        showWhy: true,
+        whyText: s2Why,
+      };
+      primaryLabel = "Lanjut";
+      onPrimary = () => setStep(2);
+    } else {
+      primaryLabel = "Periksa";
+      primaryDisabled = !s2Choice;
+      onPrimary = () => {
+        if (!s2Choice) return;
+        const res = evaluateStep11Screen2(s2Choice);
+        setS2Why(res.whyText);
+        if (res.correct) {
+          setS2Status("right");
+          setS2WhyOpen(false);
+        } else {
+          setS2Attempts((a) => a + 1);
+          setS2Status("wrong");
+          setS2WhyOpen(false);
+        }
+      };
+    }
+  } else {
+    prompt = "Satu kasus lagi dari data kesehatan. Sel mana saja di tabel posyandu ini yang tidak ikut dijumlahkan?";
+    subprompt = "Ketuk semua sel yang perlu dirapikan.";
+    wide = true;
+    whyOpen = s3WhyOpen;
+    onToggleWhy = () => setS3WhyOpen((v) => !v);
+
+    if (s3Status === "wrong") {
+      feedback = {
+        kind: "wrong",
+        label: "Belum tepat.",
+        showWhy: s3Attempts >= 2,
+        whyText: s3Why,
+      };
+      primaryLabel = "Coba lagi";
+      onPrimary = () => {
+        setS3Status("idle");
+        setS3WhyOpen(false);
+      };
+    } else if (s3Status === "right") {
+      feedback = {
+        kind: "right",
+        label: "Tepat!",
+        showWhy: true,
+        whyText: s3Why,
+      };
+      primaryLabel = "Lihat ringkasan";
+      onPrimary = () => setStep(3);
+    } else {
+      primaryLabel = "Periksa";
+      primaryDisabled = s3Selected.length === 0;
+      onPrimary = () => {
+        const res = evaluateStep11Screen3(s3Selected);
+        setS3Why(res.whyText);
+        if (res.correct) {
+          setS3Status("right");
+          setS3WhyOpen(false);
+        } else {
+          setS3Attempts((a) => a + 1);
+          setS3Status("wrong");
+          setS3WhyOpen(false);
+        }
+      };
+    }
+  }
+
   return (
-    <LangkahFrame
-      {...base}
-      screen={5}
-      pandu="Ringkasannya sudah siap disimpan."
-      action={finishing.action}
-      back={finishing.saved ? undefined : goTo(4)}
+    <IlaShell
+      title={title}
+      currentStep={step}
+      totalSteps={TOTAL_STEPS}
+      prompt={prompt}
+      subprompt={subprompt}
+      wide={wide}
+      canGoBack={step > 0}
+      onBack={() => setStep(Math.max(0, step - 1))}
+      feedback={feedback}
+      whyOpen={whyOpen}
+      onToggleWhy={onToggleWhy}
+      primaryLabel={primaryLabel}
+      primaryDisabled={primaryDisabled}
+      onPrimary={onPrimary}
     >
-      <FinishSummary takeaway={takeaway} saved={finishing.saved} failed={finishing.failed} />
-    </LangkahFrame>
+      {/* Screen 1: SD table detection */}
+      {step === 0 ? (() => {
+        const proj = projectSdTable(s1Status === "right");
+        const locked = s1Status !== "idle";
+        return (
+          <div className="ila-stage-grid">
+            <div className="ila-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <div className="ila-table-wrap">
+                <table className="ila-table">
+                  <thead>
+                    <tr>
+                      <th>Kecamatan</th>
+                      <th className="ila-num-col">{proj.header}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {proj.rows.map((row) => {
+                      const isSelected = s1Selected.includes(row.id);
+                      let cls = "ila-select-cell";
+                      if (s1Status === "right" && isSelected) {
+                        cls += " ila-select-cell--right";
+                      } else if (s1Status === "wrong" && isSelected) {
+                        cls += " ila-select-cell--wrong-locked";
+                      } else if (isSelected) {
+                        cls += " ila-select-cell--selected";
+                      }
+                      return (
+                        <tr key={row.id}>
+                          <td>{row.region}</td>
+                          <td className="ila-num-col">
+                            <button
+                              type="button"
+                              className={cls}
+                              disabled={locked}
+                              aria-pressed={isSelected}
+                              onClick={() => setS1Selected((prev) => toggleId(prev, row.id))}
+                            >
+                              {row.displayText}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    <tr className="ila-sum-row">
+                      <td>Total</td>
+                      <td className="ila-num-col ila-metric">{proj.total}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p className="ila-table-note">Angka contoh</p>
+            </div>
+
+            <div className="ila-card" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 12 }}>
+              <strong style={{ fontSize: 14 }}>Batang yang muncul di grafik</strong>
+              <CleanBarChart
+                maxValue={34}
+                bars={proj.rows.map((r) => ({
+                  id: r.id,
+                  label: r.region,
+                  value: r.chartValue,
+                }))}
+              />
+            </div>
+          </div>
+        );
+      })() : null}
+
+      {/* Screen 2: Split combined row */}
+      {step === 1 ? (() => {
+        const chart = projectSplitChart(s2Status === "right");
+        const locked = s2Status !== "idle";
+        return (
+          <div className="ila-stage-grid">
+            <div className="ila-choice-list" role="radiogroup" aria-label="Pilih cara menulis ulang baris gabungan">
+              {SPLIT_CHOICE_OPTIONS.map((opt) => {
+                const isSelected = s2Choice === opt.id;
+                let cls = "ila-choice-card";
+                if (s2Status === "right" && isSelected) cls += " ila-choice-card--right";
+                else if (s2Status === "wrong" && isSelected) cls += " ila-choice-card--wrong";
+                else if (isSelected) cls += " ila-choice-card--selected";
+
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    disabled={locked}
+                    onClick={() => setS2Choice(opt.id)}
+                    className={cls}
+                  >
+                    <span>{opt.caption}</span>
+                    <table className="ila-mini-table">
+                      <tbody>
+                        {opt.previewRows.map((row) => (
+                          <tr key={row.region}>
+                            <td>{row.region}</td>
+                            <td>{row.value}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="ila-card" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 12 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                <strong style={{ fontSize: 14 }}>Grafik perbandingan</strong>
+                <span className="ila-metric" style={{ fontSize: 13.5, fontWeight: 700, color: "var(--color-brand-action)" }}>
+                  Total {chart.total}
+                </span>
+              </div>
+              <CleanBarChart maxValue={34} bars={chart.bars} />
+            </div>
+          </div>
+        );
+      })() : null}
+
+      {/* Screen 3: Transfer (Posyandu) */}
+      {step === 2 ? (() => {
+        const proj = projectPosyanduTable(s3Status === "right");
+        const locked = s3Status !== "idle";
+        return (
+          <div className="ila-stage-grid">
+            <div className="ila-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <div className="ila-table-wrap">
+                <table className="ila-table">
+                  <thead>
+                    <tr>
+                      <th>Kecamatan</th>
+                      <th className="ila-num-col">{proj.header}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {proj.rows.map((row) => {
+                      const isSelected = s3Selected.includes(row.id);
+                      let cls = "ila-select-cell";
+                      if (s3Status === "right" && isSelected) {
+                        cls += " ila-select-cell--right";
+                      } else if (s3Status === "wrong" && isSelected) {
+                        cls += " ila-select-cell--wrong-locked";
+                      } else if (isSelected) {
+                        cls += " ila-select-cell--selected";
+                      }
+                      return (
+                        <tr key={row.id}>
+                          <td>{row.region}</td>
+                          <td className="ila-num-col">
+                            <button
+                              type="button"
+                              className={cls}
+                              disabled={locked}
+                              aria-pressed={isSelected}
+                              onClick={() => setS3Selected((prev) => toggleId(prev, row.id))}
+                            >
+                              {row.displayText}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    <tr className="ila-sum-row">
+                      <td>Total</td>
+                      <td className="ila-num-col ila-metric">{proj.total}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p className="ila-table-note">Angka contoh</p>
+            </div>
+
+            <div className="ila-card" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 12 }}>
+              <strong style={{ fontSize: 14 }}>Batang yang muncul di grafik</strong>
+              <CleanBarChart
+                maxValue={14}
+                bars={proj.rows.map((r) => ({
+                  id: r.id,
+                  label: r.region,
+                  value: r.chartValue,
+                }))}
+              />
+            </div>
+          </div>
+        );
+      })() : null}
+    </IlaShell>
   );
 }

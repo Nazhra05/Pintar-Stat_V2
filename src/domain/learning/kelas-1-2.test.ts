@@ -1,65 +1,71 @@
 import { describe, expect, it } from "vitest";
 import {
-  CASES,
-  LIHAT_BEATS,
-  ROAD_ROWS_FIXED,
-  ROAD_ROWS_START,
-  caseQuestion,
-  formatNumber,
-  toKm,
-  totalOf,
+  SCREEN_3_OPTIONS,
+  evaluateStep12Screen1,
+  evaluateStep12Screen2,
+  evaluateStep12Screen3,
+  evaluateStep12Screen4,
+  evaluateStep12Screen5,
+  projectPuskesmasChart,
+  projectRoadChart,
+  projectRoadUnitView,
 } from "@/domain/learning/kelas-1-2";
 
-describe("Langkah 1.2 numbers", () => {
-  it("writes numbers the Indonesian way", () => {
-    expect(formatNumber(118400)).toBe("118.400");
-    expect(formatNumber(52.6)).toBe("52,6");
-    expect(formatNumber(457052.6)).toBe("457.052,6");
-    expect(formatNumber(0.85)).toBe("0,85");
-    expect(formatNumber(509600)).toBe("509.600");
-  });
-
-  it("sums to 457.052,6 as it arrives and 509.600 once Pauh Duo is in meters", () => {
-    expect(totalOf(ROAD_ROWS_START)).toBe(457052.6);
-    expect(totalOf(ROAD_ROWS_FIXED)).toBe(509600);
-  });
-
-  it("converts the fixed sheet to kilometers", () => {
-    expect(ROAD_ROWS_FIXED.map((r) => formatNumber(toKm(r.meters)))).toEqual([
-      "118,4", "96,7", "71,5", "64,2", "58,9", "52,6", "47,3",
-    ]);
-    expect(formatNumber(toKm(totalOf(ROAD_ROWS_FIXED)))).toBe("509,6");
-  });
-});
-
-describe("Langkah 1.2 cases", () => {
-  it("gives every case three options, a right one, and a consequence for each wrong one", () => {
-    for (const c of Object.values(CASES)) {
-      expect(c.options).toHaveLength(3);
-      expect(c.options).toContain(c.answer);
-      expect(Object.keys(c.wrong).sort()).toEqual(c.options.filter((o) => o !== c.answer).sort());
-      expect(c.rows.filter((r) => r.odd)).toHaveLength(1);
-    }
-    for (const b of LIHAT_BEATS) {
-      expect(b.choices).toContain(b.answer);
-      expect(Object.keys(b.wrong).sort()).toEqual(b.choices.filter((o) => o !== b.answer).sort());
+describe("Langkah 1.2 domain logic", () => {
+  it("accepts any prediction on Screen 1 and reveals the unit mismatch", () => {
+    for (const id of ["short", "unit", "incomplete"] as const) {
+      const res = evaluateStep12Screen1(id);
+      expect(res.revealText).toMatch(/52,6/);
+      expect(res.revealText).toMatch(/km|kilometer/i);
     }
   });
 
-  it("needs three different answers: convert up, leave as is, convert down", () => {
-    expect(CASES.A.answer).toBe(formatNumber(52.6 * 1000));
-    expect(CASES.C.answer).toBe(CASES.C.rows.find((r) => r.odd)!.text);
-    expect(CASES.B.answer).toBe(formatNumber(850 / 1000));
+  it("evaluates Screen 2 road fix and updates total & chart scale", () => {
+    expect(evaluateStep12Screen2("52600").correct).toBe(true);
+    expect(evaluateStep12Screen2("52.6").correct).toBe(false);
+    expect(evaluateStep12Screen2("5260").correct).toBe(false);
+
+    const before = projectRoadChart(false);
+    expect(before.total).toBeCloseTo(326652.6, 2);
+    expect(before.rows.find((r) => r.id === "pauh-duo")?.value).toBeCloseTo(52.6, 2);
+
+    const after = projectRoadChart(true);
+    expect(after.total).toBeCloseTo(379200, 2);
+    expect(after.rows.find((r) => r.id === "pauh-duo")?.value).toBe(52600);
   });
 
-  it("keeps the figures in the wrong-answer lines true", () => {
-    expect(14.2 + 9.6 + 6.1).toBeCloseTo(29.9);
-    expect(52600 - 5260).toBe(47340);
+  it("evaluates Screen 3 healthy trap where small km value must stay unchanged", () => {
+    expect(SCREEN_3_OPTIONS.find((o) => o.id === "0.8")?.label).toBe("Tetap 0,8, tidak perlu diubah");
+    expect(evaluateStep12Screen3("0.8").correct).toBe(true);
+    expect(evaluateStep12Screen3("800").correct).toBe(false);
+    expect(evaluateStep12Screen3("0.0008").correct).toBe(false);
   });
 
-  it("asks for the value of the named cell, not of a color", () => {
-    expect(caseQuestion(CASES.A)).toBe("Berapa nilai yang benar untuk sel Pauh Duo?");
-    expect(caseQuestion(CASES.C)).toBe("Berapa nilai yang benar untuk sel Sangir Balai Janggo?");
-    expect(caseQuestion(CASES.B)).toBe("Satu lagi, dari kesehatan: berapa nilai yang benar untuk sel Pauh Duo?");
+  it("evaluates Screen 4 unit-change rule and preserves chart proportions", () => {
+    expect(evaluateStep12Screen4("all").correct).toBe(true);
+    expect(evaluateStep12Screen4("header-only").correct).toBe(false);
+    expect(evaluateStep12Screen4("one-row").correct).toBe(false);
+
+    const inM = projectRoadUnitView(false);
+    const inKm = projectRoadUnitView(true);
+    expect(inM.total).toBeCloseTo(379200, 2);
+    expect(inKm.total).toBeCloseTo(379.2, 2);
+
+    const ratioM = (inM.rows[0]?.value ?? 0) / inM.maxValue;
+    const ratioKm = (inKm.rows[0]?.value ?? 0) / inKm.maxValue;
+    expect(ratioM).toBeCloseTo(ratioKm, 6);
+  });
+
+  it("evaluates Screen 5 health transfer and rescales Puskesmas chart", () => {
+    expect(evaluateStep12Screen5("0.85").correct).toBe(true);
+    expect(evaluateStep12Screen5("850").correct).toBe(false);
+    expect(evaluateStep12Screen5("850000").correct).toBe(false);
+
+    const before = projectPuskesmasChart(false);
+    expect(before.maxValue).toBe(850);
+
+    const after = projectPuskesmasChart(true);
+    expect(after.maxValue).toBeCloseTo(3.1, 2);
+    expect(after.rows.find((r) => r.id === "pauh-duo")?.value).toBeCloseTo(0.85, 2);
   });
 });

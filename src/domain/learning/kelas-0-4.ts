@@ -1,143 +1,331 @@
-// Content and checks for Kelas 0 Langkah 0.4 (docs/content/kelas-0/langkah-4.md). Numbers are illustrative.
+export const TOTAL_STEPS_0_4 = 5;
 
-export type Reading = { label: string; value: number };
-export type PickRule = "lowest" | "highest";
+export interface BarDatum {
+  readonly id: string;
+  readonly label: string;
+  readonly value: number;
+  readonly unit: "%" | "kelas";
+}
 
-export type Dataset = {
-  title: string;
-  /** The fixed decision rule, always shown above the chart. */
-  rule: string;
-  pick: PickRule;
-  /** Bars are drawn from 0 to this value. */
-  scaleMax: number;
-  /** A target line on the chart (health only). */
-  target?: { value: number; label: string };
-  rows: Reading[];
-};
+export interface CandidateOption {
+  readonly id: string;
+  readonly label: string;
+}
 
-export const COVERAGE: Dataset = {
-  title: "Cakupan imunisasi dasar lengkap menurut kecamatan (%)",
-  rule: "Tambahan jadwal posyandu keliling diberikan ke kecamatan dengan cakupan terendah.",
-  pick: "lowest",
-  scaleMax: 100,
-  target: { value: 80, label: "Target contoh 80%" },
-  rows: [
-    { label: "Sangir", value: 88 },
-    { label: "Sungai Pagu", value: 90 },
-    { label: "Koto Parik Gadang Diateh", value: 83 },
-    { label: "Sangir Jujuan", value: 81 },
-    { label: "Sangir Batang Hari", value: 68 },
-    { label: "Pauh Duo", value: 84 },
-    { label: "Sangir Balai Janggo", value: 79 },
-  ],
-};
+export interface BarDecisionScreen {
+  readonly id: string;
+  readonly kind: "discovery" | "commit";
+  readonly ruleText: string;
+  readonly tableTitle: string;
+  readonly direction: "lowest" | "highest";
+  readonly maxValue: number;
+  readonly bars: readonly BarDatum[];
+  readonly prompt: string;
+  readonly correctId: string;
+  readonly candidates?: readonly CandidateOption[];
+  readonly rightWhyText: string;
+  readonly wrongWhyText: string;
+}
 
-const DROPOUT: Dataset = {
-  title: "Angka putus sekolah SD (%)",
-  rule: "Beasiswa diberikan ke kecamatan dengan angka putus sekolah SD tertinggi.",
-  pick: "highest",
-  scaleMax: 4,
-  rows: [
-    { label: "Sangir", value: 2.1 },
-    { label: "Sungai Pagu", value: 1.4 },
-    { label: "Sangir Jujuan", value: 2.8 },
-    { label: "Pauh Duo", value: 3.6 },
-  ],
-};
+export interface HandoverStop {
+  readonly id: string;
+  readonly title: string;
+  readonly roleLine: string;
+}
 
-export type TypoCase = {
-  dataset: Dataset;
-  typo: { label: string; typed: number };
-  /** The consequence line: the reason shown behind "Kenapa?" after any answer. */
-  consequence: string;
-};
+export type ScreenStatus04 = "idle" | "wrong" | "right" | "info";
 
-export const TYPO_CASES: TypoCase[] = [
+export interface ScreenState04 {
+  readonly selectedId: string | null;
+  readonly status: ScreenStatus04;
+  readonly wrongAttempts: number;
+  readonly whyOpen: boolean;
+}
+
+export interface DockFeedback04 {
+  readonly kind: "wrong" | "right" | "info";
+  readonly label: string;
+  readonly showWhy?: boolean;
+  readonly whyText?: string;
+}
+
+export const BAR_DECISION_SCREENS_0_4: readonly BarDecisionScreen[] = [
   {
-    dataset: COVERAGE,
-    typo: { label: "Sangir Batang Hari", typed: 86 },
-    consequence:
-      "Setelah 68 menjadi 86, yang terendah kini Sangir Balai Janggo. Tambahan jadwal pindah dari kecamatan yang paling butuh.",
+    id: "discovery-road",
+    kind: "discovery",
+    ruleText:
+      "Bantuan perbaikan jalan diprioritaskan untuk kecamatan dengan persentase jalan mantap paling rendah.",
+    tableTitle: "Persentase jalan mantap per kecamatan",
+    direction: "lowest",
+    maxValue: 100,
+    bars: [
+      { id: "sangir", label: "Sangir", value: 84, unit: "%" },
+      { id: "sungai-pagu", label: "Sungai Pagu", value: 89, unit: "%" },
+      { id: "pauh-duo", label: "Pauh Duo", value: 78, unit: "%" },
+      { id: "sangir-jujuan", label: "Sangir Jujuan", value: 64, unit: "%" },
+      { id: "koto-parik", label: "Koto Parik G. D.", value: 73, unit: "%" },
+    ],
+    prompt:
+      "Menurut aturan di atas, kecamatan mana yang diprioritaskan menerima bantuan?",
+    correctId: "sangir-jujuan",
+    rightWhyText:
+      "Sangir Jujuan (64%) memiliki persentase jalan mantap paling rendah, sehingga menjadi prioritas bantuan.",
+    wrongWhyText: "",
   },
   {
-    dataset: COVERAGE,
-    typo: { label: "Sangir", typed: 80 },
-    consequence: "Sangir tetap jauh di atas 68. Terendah masih Sangir Batang Hari, jadi keputusan tidak bergeser.",
+    id: "typo-shift",
+    kind: "commit",
+    ruleText:
+      "Aturan: bantuan diprioritaskan ke kecamatan dengan persentase jalan mantap paling rendah.",
+    tableTitle: "Tabel yang diterima pimpinan",
+    direction: "lowest",
+    maxValue: 100,
+    bars: [
+      { id: "sangir", label: "Sangir", value: 84, unit: "%" },
+      { id: "sungai-pagu", label: "Sungai Pagu", value: 89, unit: "%" },
+      { id: "pauh-duo", label: "Pauh Duo", value: 78, unit: "%" },
+      { id: "sangir-jujuan", label: "Sangir Jujuan", value: 84, unit: "%" },
+      { id: "koto-parik", label: "Koto Parik G. D.", value: 73, unit: "%" },
+    ],
+    prompt:
+      "Sebelum dikirim, angka Sangir Jujuan (sebenarnya 64%) tidak sengaja terketik 84%. Pimpinan hanya melihat tabel di bawah ini dan tidak tahu angka aslinya. Berdasarkan tabel ini, kecamatan mana yang akhirnya dipilih pimpinan?",
+    correctId: "koto-parik",
+    candidates: [
+      { id: "sangir-jujuan", label: "Sangir Jujuan" },
+      { id: "koto-parik", label: "Koto Parik G. D." },
+      { id: "pauh-duo", label: "Pauh Duo" },
+    ],
+    rightWhyText:
+      "Karena angka Sangir Jujuan terketik 84%, nilai paling rendah di tabel yang diterima pimpinan bergeser ke Koto Parik G. D. (73%). Salah ketik membuat prioritas bantuan ikut bergeser.",
+    wrongWhyText:
+      "Pimpinan hanya membandingkan angka yang tertulis di tabel ini lalu memilih nilai paling kecil. Bandingkan angka 84% yang tertulis dengan kecamatan lain di tabel tersebut.",
   },
   {
-    dataset: COVERAGE,
-    typo: { label: "Pauh Duo", typed: 48 },
-    consequence:
-      "Setelah 84 menjadi 48, Pauh Duo tampak terendah. Tambahan jadwal pergi ke kecamatan yang sebenarnya baik-baik saja.",
+    id: "typo-same",
+    kind: "commit",
+    ruleText:
+      "Aturan: bantuan diprioritaskan ke kecamatan dengan persentase jalan mantap paling rendah.",
+    tableTitle: "Tabel yang diterima pimpinan",
+    direction: "lowest",
+    maxValue: 100,
+    bars: [
+      { id: "sangir", label: "Sangir", value: 84, unit: "%" },
+      { id: "sungai-pagu", label: "Sungai Pagu", value: 81, unit: "%" },
+      { id: "pauh-duo", label: "Pauh Duo", value: 78, unit: "%" },
+      { id: "sangir-jujuan", label: "Sangir Jujuan", value: 64, unit: "%" },
+      { id: "koto-parik", label: "Koto Parik G. D.", value: 73, unit: "%" },
+    ],
+    prompt:
+      "Sekarang angka Sungai Pagu (sebenarnya 89%) terketik 81%, sementara Sangir Jujuan tetap 64%. Pimpinan hanya melihat tabel ini dan tidak tahu angka aslinya. Kecamatan mana yang akhirnya dipilih pimpinan?",
+    correctId: "sangir-jujuan",
+    candidates: [
+      { id: "sungai-pagu", label: "Sungai Pagu" },
+      { id: "sangir-jujuan", label: "Sangir Jujuan" },
+      { id: "koto-parik", label: "Koto Parik G. D." },
+    ],
+    rightWhyText:
+      "Meskipun angka Sungai Pagu turun di tabel (dari 89% menjadi 81%), nilainya masih lebih tinggi daripada kecamatan lain. Sangir Jujuan (64%) tetap yang paling rendah di tabel pimpinan.",
+    wrongWhyText:
+      "Tidak setiap salah ketik mengubah pilihan akhir. Perhatikan apakah angka 81% yang terketik itu menjadi nilai terkecil di tabel yang dilihat pimpinan.",
   },
   {
-    dataset: DROPOUT,
-    typo: { label: "Sungai Pagu", typed: 1.7 },
-    consequence: "Sungai Pagu tetap jauh di bawah Pauh Duo. Tertinggi masih Pauh Duo, jadi keputusan tidak bergeser.",
+    id: "transfer-education",
+    kind: "commit",
+    ruleText:
+      "Bantuan ruang kelas baru diberikan ke kecamatan dengan jumlah ruang kelas rusak paling banyak.",
+    tableTitle: "Tabel yang diterima pimpinan",
+    direction: "highest",
+    maxValue: 22,
+    bars: [
+      { id: "sangir", label: "Sangir", value: 12, unit: "kelas" },
+      { id: "sungai-pagu", label: "Sungai Pagu", value: 19, unit: "kelas" },
+      { id: "pauh-duo", label: "Pauh Duo", value: 14, unit: "kelas" },
+      { id: "sangir-jujuan", label: "Sangir Jujuan", value: 9, unit: "kelas" },
+    ],
+    prompt:
+      "Kasus baru dari pendidikan: angka Pauh Duo (sebenarnya 11) terketik 14. Pimpinan hanya melihat tabel ini dan tidak tahu angka aslinya. Kecamatan mana yang akhirnya menerima bantuan?",
+    correctId: "sungai-pagu",
+    candidates: [
+      { id: "sungai-pagu", label: "Sungai Pagu" },
+      { id: "pauh-duo", label: "Pauh Duo" },
+      { id: "sangir", label: "Sangir" },
+    ],
+    rightWhyText:
+      "Walau angka Pauh Duo naik dari 11 menjadi 14 pada tabel yang masuk, jumlahnya masih di bawah Sungai Pagu (19). Jadi bantuan tetap jatuh ke Sungai Pagu.",
+    wrongWhyText:
+      "Aturannya mencari jumlah ruang kelas rusak paling banyak. Periksa apakah angka 14 yang terketik sudah melampaui nilai tertinggi lain pada tabel tersebut.",
   },
 ];
 
-/** The transfer case always comes last. */
-export const TRANSFER_CASE = TYPO_CASES.length - 1;
+export const HANDOVER_STOPS: readonly HandoverStop[] = [
+  {
+    id: "lapangan",
+    title: "Unit layanan lapangan",
+    roleLine: "Mencatat kejadian langsung di lokasi",
+  },
+  {
+    id: "opd",
+    title: "Kamu, di OPD (Produsen Data)",
+    roleLine: "Mengolah catatan asli menjadi tabel rekap",
+  },
+  {
+    id: "walidata",
+    title: "Diskominfo (Walidata)",
+    roleLine: "Memeriksa kelengkapan dan keseragaman tabel",
+  },
+  {
+    id: "pimpinan",
+    title: "Pimpinan daerah",
+    roleLine: "Memakai tabel rekap untuk mengambil keputusan",
+  },
+];
 
-export const CHOICE_SAME = "Ya, sasarannya sama";
-export const CHOICE_SHIFT = "Tidak, sasarannya bergeser";
+export const HANDOVER_CORRECT_ID = "opd";
 
-/** The kecamatan the fixed rule picks. */
-export function recipientOf(rows: Reading[], pick: PickRule): string {
-  const best = rows.reduce((a, b) => ((pick === "lowest" ? b.value < a.value : b.value > a.value) ? b : a));
-  return best.label;
-}
+export const SCREEN_5_PROMPT =
+  "Pimpinan dan walidata hanya menerima tabel rekap, bukan catatan mentah di lapangan. Di tahap mana salah ketik masih bisa dicocokkan langsung dengan catatan asli?";
 
-/** The rows as the recap shows them: the typo'd value in place of the true one. */
-export function typoRows(c: TypoCase): Reading[] {
-  return c.dataset.rows.map((r) => (r.label === c.typo.label ? { ...r, value: c.typo.typed } : r));
-}
+export const SCREEN_5_RIGHT_WHY =
+  "Sebagai Produsen Data di OPD, kamu memegang catatan mentah dari lapangan sekaligus menyusun tabel rekap. Begitu tabel dikirim ke walidata atau pimpinan, catatan asli tidak ikut terbawa.";
 
-export function typoShiftsDecision(c: TypoCase): boolean {
-  return recipientOf(typoRows(c), c.dataset.pick) !== recipientOf(c.dataset.rows, c.dataset.pick);
-}
+export const SCREEN_5_WRONG_WHY =
+  "Salah ketik baru bisa dicocokkan bila tahap tersebut masih memiliki dua hal sekaligus: catatan mentah dari lapangan dan tabel rekap sebelum dikirim ke pihak berikutnya.";
 
-export function isRightChoice(c: TypoCase, choice: string): boolean {
-  return choice === (typoShiftsDecision(c) ? CHOICE_SHIFT : CHOICE_SAME);
-}
-
-/** Decimal comma, as the sources write it. */
-export function formatValue(value: number): string {
-  return String(value).replace(".", ",");
-}
-
-export const KASUS_04 = {
-  question: "Kecamatan mana yang mendapat tambahan jadwal posyandu?",
-  reveal: "Sangir Batang Hari, 68%, yang terendah. Angka rekap dari mejamu menentukan ke mana layanan pergi.",
+export const SUMMARY_0_4 = {
+  conceptTitle: "Statistik Sektoral",
+  ruleText:
+    "Satu salah ketik pada tabel rekap dapat menggeser prioritas keputusan pimpinan.",
+  conceptNote:
+    "Data yang kamu hasilkan di OPD adalah statistik sektoral yang dipakai instansi untuk perencanaan, monitoring, evaluasi, dan penyusunan kebijakan.",
 } as const;
 
-export const TYPO_QUESTION = "Setelah angka salah ketik ini dipakai, apakah kecamatan penerimanya tetap sama?";
+export function formatBarValue(bar: BarDatum): string {
+  return bar.unit === "%" ? `${bar.value}%` : `${bar.value} ruang`;
+}
 
-/** The transfer case comes from another sector, so its recipient gets a scholarship, not extra schedules. */
-export const TRANSFER_QUESTION =
-  "Satu lagi, dari sekolah: setelah angka salah ketik ini dipakai, apakah kecamatan penerima beasiswa tetap sama?";
+export function getExtremeBarId(
+  bars: readonly BarDatum[],
+  direction: "lowest" | "highest"
+): string {
+  if (bars.length === 0) return "";
+  let chosen = bars[0];
+  for (let i = 1; i < bars.length; i += 1) {
+    const candidate = bars[i];
+    if (
+      direction === "lowest"
+        ? candidate.value < chosen.value
+        : candidate.value > chosen.value
+    ) {
+      chosen = candidate;
+    }
+  }
+  return chosen.id;
+}
 
-export const PATH_STOPS = ["Puskesmas", "Kamu, di Dinas Kesehatan", "Diskominfo (walidata)", "Perencana dan pimpinan"] as const;
-export const PATH_QUESTION = "Sebelum angka itu pergi dari mejamu, siapa yang masih bisa mencocokkannya dengan buku register?";
-export const PATH_ANSWER = "Kamu, di Dinas Kesehatan";
-export const PATH_WRONG =
-  "Pihak ini hanya menerima angka rekapmu, bukan buku registernya. Salah ketik paling mudah ketahuan di mejamu.";
-export const PATH_WHY =
-  "Produsen data menyampaikan data ke walidata, dan walidata memeriksa kesesuaiannya dengan prinsip Satu Data Indonesia. Buku register ada di tanganmu, jadi cek di mejamu dulu.";
+export function createInitialScreenState(): ScreenState04 {
+  return {
+    selectedId: null,
+    status: "idle",
+    wrongAttempts: 0,
+    whyOpen: false,
+  };
+}
 
-export type Term04 = "Statistik sektoral" | "Pemanfaatan data";
+export function selectOption04(
+  state: ScreenState04,
+  id: string
+): ScreenState04 {
+  if (state.status !== "idle") return state;
+  return {
+    ...state,
+    selectedId: id,
+  };
+}
 
-/** Namai: wording follows ringkasan-pembelajaran-pss.md:34 and modul-05:423; only "disebut" is added in the sentence. */
-export const DEFINITIONS_04: { term: Term04; text: string; mistake: string }[] = [
-  {
-    term: "Statistik sektoral",
-    text: "Statistik yang dibuat instansi pemerintah untuk memenuhi kebutuhan tugas pemerintahan dan pembangunan instansi itu.",
-    mistake: "Itu menyebut dipakai untuk apa, bukan siapa yang membuat angkanya.",
-  },
-  {
-    term: "Pemanfaatan data",
-    text: "Statistik itu dipakai untuk perencanaan, monitoring, evaluasi, dan penyusunan kebijakan.",
-    mistake: "Itu menyebut siapa yang membuat angkanya, bukan dipakai untuk apa.",
-  },
-];
+export function retryScreen04(state: ScreenState04): ScreenState04 {
+  if (state.status !== "wrong") return state;
+  return {
+    ...state,
+    selectedId: null,
+    status: "idle",
+    whyOpen: false,
+  };
+}
+
+export function toggleWhy04(state: ScreenState04): ScreenState04 {
+  return {
+    ...state,
+    whyOpen: !state.whyOpen,
+  };
+}
+
+export function submitDiscovery04(state: ScreenState04): ScreenState04 {
+  if (state.status !== "idle" || state.selectedId === null) return state;
+  return {
+    ...state,
+    status: "info",
+    whyOpen: false,
+  };
+}
+
+export function submitCommit04(
+  state: ScreenState04,
+  correctId: string
+): ScreenState04 {
+  if (state.status !== "idle" || state.selectedId === null) return state;
+  if (state.selectedId === correctId) {
+    return {
+      ...state,
+      status: "right",
+      whyOpen: false,
+    };
+  }
+  return {
+    ...state,
+    status: "wrong",
+    wrongAttempts: state.wrongAttempts + 1,
+    whyOpen: false,
+  };
+}
+
+export function getDiscoveryFeedbackText(pickedId: string): string {
+  if (pickedId === "sangir-jujuan") {
+    return "Sangir Jujuan (64%) memiliki persentase jalan mantap paling rendah, sehingga menjadi prioritas bantuan.";
+  }
+  return "Menurut aturan itu, prioritasnya adalah Sangir Jujuan (64%) karena persentase jalan mantapnya paling rendah.";
+}
+
+export function getDockFeedback04(
+  step: number,
+  state: ScreenState04
+): DockFeedback04 | null {
+  if (state.status === "idle") return null;
+
+  if (step === 0 && state.status === "info" && state.selectedId) {
+    return {
+      kind: "info",
+      label: getDiscoveryFeedbackText(state.selectedId),
+    };
+  }
+
+  const isHandover = step === TOTAL_STEPS_0_4 - 1;
+  const screen = !isHandover ? BAR_DECISION_SCREENS_0_4[step] : undefined;
+  const rightWhy = isHandover ? SCREEN_5_RIGHT_WHY : (screen?.rightWhyText ?? "");
+  const wrongWhy = isHandover ? SCREEN_5_WRONG_WHY : (screen?.wrongWhyText ?? "");
+
+  if (state.status === "right") {
+    return {
+      kind: "right",
+      label: "Tepat!",
+      showWhy: true,
+      whyText: rightWhy,
+    };
+  }
+
+  return {
+    kind: "wrong",
+    label: "Belum tepat.",
+    showWhy: state.wrongAttempts >= 2,
+    whyText: wrongWhy,
+  };
+}

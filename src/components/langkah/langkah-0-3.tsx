@@ -1,324 +1,741 @@
 "use client";
 
-import { useState } from "react";
-import { METHODS, NEEDS, RECAP_METHOD, methodFeedback, type Method } from "@/domain/learning/kelas-0";
-import { builtLangkah } from "@/domain/learning/langkah-catalog";
-import { practiceOrder } from "@/domain/learning/practice-queue";
-import { AnswerResult } from "./answer-result";
-import { FinishSummary, useFinishLangkah } from "./finish-card";
-import { ResultSlot } from "./result-slot";
-import { LangkahFrame, type LangkahPlayerProps } from "./langkah-frame";
+import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { completeLangkah } from "@/app/belajar/actions";
+import {
+  IlaShell,
+  IlaSummaryCard,
+  useLessonStepPersistence,
+  type IlaDockFeedback,
+} from "@/components/langkah/ila/ila-shell";
+import { resolveMotionTransition } from "@/domain/learning/ila-motion";
+import {
+  COLLECTION_METHODS,
+  LESSON_03_CASES,
+  LESSON_03_TOTAL_STEPS,
+  METHOD_ROLE_TABLE,
+  TOTAL_HOUSEHOLDS,
+  createInitialCaseState,
+  createInitialExplorerState,
+  exploreMethod,
+  getCaseWhyText,
+  getMethodCounterValue,
+  isDotActive,
+  isExplorerReady,
+  retryCase,
+  selectCaseMethod,
+  shouldShowWhyButton,
+  submitCaseAnswer,
+  toggleCaseWhy,
+  type CaseState,
+  type CollectionMethod,
+  type ExplorerState,
+} from "@/domain/learning/kelas-0-3";
 import "./langkah-0-3.css";
 
-const NAMES: Record<Method, { term: string; definition: string; wrong: string }> = {
-  A: {
-    term: "Sensus",
-    definition: "Semua unit didatangi dan dicatat. Sensus dilakukan oleh BPS.",
-    wrong: "Sensus mendatangi semua unit, sedangkan di sini tidak ada yang didatangi.",
-  },
-  B: {
-    term: "Survei",
-    definition: "Sebagian unit (sampel) ditanya untuk memperkirakan keadaan semua.",
-    wrong: "Survei menanyai sebagian unit, sedangkan di sini angkanya sudah ada di catatan.",
-  },
-  C: {
-    term: "Kompromin",
-    definition:
-      "Kompilasi Produk Administrasi: angka disusun dari catatan administrasi yang sudah ada, seperti buku register.",
-    wrong: "",
-  },
-};
+const GRID_COLS = 6;
+const GRID_DOT_X_START = 28;
+const GRID_DOT_Y_START = 26;
+const GRID_COL_GAP = 34;
+const GRID_ROW_GAP = 27;
 
-const ICONS: Record<Method, string> = {
-  A: "/illustrations/kelas-0/cara-datangi-semua.svg",
-  B: "/illustrations/kelas-0/cara-tanya-sebagian.svg",
-  C: "/illustrations/kelas-0/cara-ambil-catatan.svg",
-};
-
-// Who uses which method (docs/kurikulum/ringkasan-pembelajaran-pss.md:279-280), no percentages.
-const USERS: { term: string; who: string }[] = [
-  { term: "Sensus", who: "BPS" },
-  { term: "Survei", who: "BPS dan OPD" },
-  { term: "Kompromin", who: "BPS dan OPD" },
-];
-
-const TRANSFER_INDEX = NEEDS.length - 1;
-const RIGHT_REASON = (m: Method) => METHODS.find((x) => x.id === m)!.result;
-
-/** One question with free retries: the picks that missed stay marked, the answer is never shown. */
-function useChoice<T>() {
-  const [wrong, setWrong] = useState<T[]>([]);
-  const [misses, setMisses] = useState(0);
-  const [right, setRight] = useState<T | null>(null);
+const DOT_COORDS = Array.from({ length: TOTAL_HOUSEHOLDS }, (_, index) => {
+  const row = Math.floor(index / GRID_COLS);
+  const col = index % GRID_COLS;
   return {
-    wrong,
-    misses,
-    right,
-    choose(value: T, answer: T) {
-      if (right !== null) return;
-      if (value === answer) setRight(value);
-      else {
-        setWrong((w) => (w.includes(value) ? w : [...w, value]));
-        setMisses((n) => n + 1);
-      }
-    },
-    reset() {
-      setWrong([]);
-      setMisses(0);
-      setRight(null);
-    },
+    index,
+    cx: GRID_DOT_X_START + col * GRID_COL_GAP,
+    cy: GRID_DOT_Y_START + row * GRID_ROW_GAP,
   };
+});
+
+function createInitialCases(): readonly CaseState[] {
+  return LESSON_03_CASES.map(() => createInitialCaseState());
 }
 
-type Choice = ReturnType<typeof useChoice<Method>>;
-
-function MethodChoices({
-  onChoose,
-  choice,
-  pressed,
-  seen,
+function PopulationGridStage({
+  method,
+  prefersReduced,
 }: {
-  onChoose: (m: Method) => void;
-  choice?: Choice;
-  pressed?: Method | null;
-  seen?: Method[];
+  readonly method: CollectionMethod | null;
+  readonly prefersReduced: boolean;
 }) {
+  const activeOption = method
+    ? COLLECTION_METHODS.find((item) => item.id === method) ?? null
+    : null;
+  const counterValue = getMethodCounterValue(method);
+  const isRecords = method === "records";
+  const isSample = method === "sample";
+  const isAll = method === "all";
+
+  const panelTone =
+    method === "all"
+      ? "ila03-counter-panel--all"
+      : method === "sample"
+        ? "ila03-counter-panel--sample"
+        : method === "records"
+          ? "ila03-counter-panel--records"
+          : "";
+
+  const ariaSummary = activeOption
+    ? `Simulasi 36 rumah tangga: ${counterValue} ${activeOption.counterLabel}.`
+    : "Simulasi 36 rumah tangga dalam keadaan netral.";
+
   return (
-    <div className="lk03-methods">
-      {METHODS.map((m) => (
-        <button
-          key={m.id}
-          type="button"
-          className="lk03-method lk-choice"
-          data-state={choice?.right === m.id ? "right" : choice?.wrong.includes(m.id) ? "wrong" : undefined}
-          data-seen={seen?.includes(m.id) || undefined}
-          aria-label={`Cara: ${m.caption}`}
-          aria-pressed={pressed === undefined ? undefined : pressed === m.id}
-          // aria-disabled, not disabled: a pressed choice keeps keyboard focus; the handler ignores it.
-          aria-disabled={choice?.right != null || undefined}
-          onClick={() => onChoose(m.id)}
+    <div className="ila03-sim-grid">
+      <div className="ila03-svg-wrap">
+        <svg
+          className="ila03-sim-svg"
+          viewBox="0 0 332 184"
+          role="img"
+          aria-label={ariaSummary}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="lk03-method-icon" src={ICONS[m.id]} alt="" />
-          <span>{m.caption}</span>
-        </button>
-      ))}
+          {/* Left population cluster frame */}
+          <rect
+            x="10"
+            y="8"
+            width="206"
+            height="168"
+            rx="12"
+            fill="#FFFFFF"
+            stroke="#DCE5EE"
+            strokeWidth="1.25"
+          />
+
+          {/* 36 household nodes */}
+          {DOT_COORDS.map(({ index, cx, cy }) => {
+            const active = isDotActive(index, method);
+            const dotFill = isAll
+              ? "#009FE3"
+              : isSample && active
+                ? "#F59E0B"
+                : isRecords
+                  ? "#BAE6FD"
+                  : "#CBD5E1";
+            const dotStroke = isAll
+              ? "#005A85"
+              : isSample && active
+                ? "#0E1A2B"
+                : isRecords
+                  ? "#7DD3FC"
+                  : "#94A3B8";
+            const dotOpacity =
+              method === null ? 0.85 : isSample ? (active ? 1 : 0.32) : isRecords ? 0.55 : 1;
+
+            return (
+              <g key={index}>
+                {isSample && active ? (
+                  <motion.circle
+                    cx={cx}
+                    cy={cy}
+                    r="12"
+                    fill="none"
+                    stroke="#009FE3"
+                    strokeWidth="1.5"
+                    strokeDasharray="3 3"
+                    initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.6 }}
+                    animate={{ opacity: 0.9, scale: 1 }}
+                    transition={{
+                      ...resolveMotionTransition("springSnappy", prefersReduced),
+                      delay: prefersReduced ? 0 : (index % 7) * 0.02,
+                    }}
+                    style={{ transformOrigin: `${cx}px ${cy}px` }}
+                  />
+                ) : null}
+                <motion.circle
+                  cx={cx}
+                  cy={cy}
+                  r={isSample && active ? 6.5 : 6}
+                  fill={dotFill}
+                  stroke={dotStroke}
+                  strokeWidth={isSample && active ? 1.6 : 1.1}
+                  initial={false}
+                  animate={{
+                    opacity: dotOpacity,
+                    scale: isAll ? 1.06 : isSample && active ? 1.12 : isRecords ? 0.92 : 1,
+                  }}
+                  transition={{
+                    ...resolveMotionTransition("springSnappy", prefersReduced),
+                    delay: prefersReduced ? 0 : isAll ? index * 0.007 : 0,
+                  }}
+                  style={{ transformOrigin: `${cx}px ${cy}px` }}
+                />
+              </g>
+            );
+          })}
+
+          {/* Archive-to-recap stream lines (records mode) */}
+          <motion.g
+            initial={false}
+            animate={{ opacity: isRecords ? 1 : 0.2 }}
+            transition={resolveMotionTransition("springSnappy", prefersReduced)}
+          >
+            <path
+              d="M216 92 H234"
+              stroke={isRecords ? "#009FE3" : "#CBD5E1"}
+              strokeWidth="2"
+              strokeDasharray="4 3"
+              strokeLinecap="round"
+            />
+            {isRecords ? (
+              <motion.path
+                d="M278 118 V142"
+                stroke="#0073A8"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, pathLength: 0 }}
+                animate={{ opacity: 1, pathLength: 1 }}
+                transition={resolveMotionTransition("springLayout", prefersReduced)}
+              />
+            ) : null}
+          </motion.g>
+
+          {/* Archive folder node on the right */}
+          <motion.g
+            initial={false}
+            animate={{
+              opacity: isRecords ? 1 : 0.48,
+              scale: isRecords ? 1.04 : 0.98,
+            }}
+            transition={resolveMotionTransition("springSnappy", prefersReduced)}
+            style={{ transformOrigin: "278px 80px" }}
+          >
+            <rect
+              x="240"
+              y="48"
+              width="78"
+              height="66"
+              rx="10"
+              fill={isRecords ? "#EBF8FE" : "#FFFFFF"}
+              stroke={isRecords ? "#0E1A2B" : "#94A3B8"}
+              strokeWidth="1.7"
+            />
+            <path
+              d="M240 64 H318"
+              stroke={isRecords ? "#009FE3" : "#CBD5E1"}
+              strokeWidth="2"
+            />
+            <path
+              d="M249 48 L254 40 H274 L279 48"
+              fill={isRecords ? "#009FE3" : "#DCE5EE"}
+              stroke={isRecords ? "#0E1A2B" : "#94A3B8"}
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+            <rect
+              x="252"
+              y="74"
+              width="54"
+              height="6"
+              rx="3"
+              fill={isRecords ? "#0073A8" : "#CBD5E1"}
+            />
+            <rect
+              x="252"
+              y="86"
+              width="40"
+              height="6"
+              rx="3"
+              fill={isRecords ? "#009FE3" : "#DCE5EE"}
+            />
+            <rect
+              x="252"
+              y="98"
+              width="48"
+              height="6"
+              rx="3"
+              fill={isRecords ? "#F59E0B" : "#DCE5EE"}
+            />
+          </motion.g>
+
+          {/* Recap bar below archive */}
+          <motion.g
+            initial={false}
+            animate={{ opacity: isRecords ? 1 : 0.4 }}
+            transition={resolveMotionTransition("springSnappy", prefersReduced)}
+          >
+            <rect
+              x="244"
+              y="142"
+              width="68"
+              height="24"
+              rx="8"
+              fill={isRecords ? "#009FE3" : "#EEF3F8"}
+              stroke={isRecords ? "#0E1A2B" : "#CBD5E1"}
+              strokeWidth="1.4"
+            />
+            <text
+              x="278"
+              y="158"
+              textAnchor="middle"
+              fontSize="11"
+              fontWeight="700"
+              fill={isRecords ? "#0E1A2B" : "#4A5B70"}
+            >
+              Arsip
+            </text>
+          </motion.g>
+        </svg>
+      </div>
+
+      <div className={`ila03-counter-panel ${panelTone}`} aria-live="polite">
+        <div className="ila03-counter-value">
+          <span className="ila03-counter-num">{counterValue}</span>
+          <span className="ila03-counter-total">/ {TOTAL_HOUSEHOLDS}</span>
+        </div>
+        <p className="ila03-counter-label">
+          {activeOption ? activeOption.counterLabel : "Pilih cara untuk melihat"}
+        </p>
+      </div>
     </div>
   );
 }
 
-/** Changes with every new result of a choice, so its ResultSlot scrolls the result into view. */
-function choiceSignal(choice: Choice, scope: string): string | null {
-  if (choice.right !== null) return `${scope}-right`;
-  return choice.misses > 0 ? `${scope}-${choice.misses}` : null;
-}
-
-function ChoiceResult({ choice, wrongReason, rightReason }: { choice: Choice; wrongReason: string; rightReason: string }) {
-  if (choice.right !== null) return <AnswerResult key="right" tone="right" text="Tepat!" reason={rightReason} />;
-  if (choice.misses > 0) {
-    return <AnswerResult key={choice.misses} tone="wrong" text="Belum tepat. Coba lagi." reason={wrongReason} />;
-  }
-  return null;
-}
-
-export function Langkah03({ title, nextHref, nextLabel }: LangkahPlayerProps) {
-  const [screen, setScreen] = useState(1);
-  const [explored, setExplored] = useState<Method | null>(null);
-  // Kasus moves on only after all three methods were tapped once.
-  const [seen, setSeen] = useState<Method[]>([]);
-  // Needs 1 to 3 are shuffled once with no answer pattern; the transfer need stays last.
-  const [order] = useState<number[]>(() =>
-    practiceOrder(
-      NEEDS.map((_, i) => i),
-      (i) => NEEDS[i].method,
-      Math.random,
-      [TRANSFER_INDEX],
-    ),
-  );
-  const [position, setPosition] = useState(0);
-  const needChoice = useChoice<Method>();
-  const recapChoice = useChoice<Method>();
-  const nameChoice = useChoice<Method>();
-  const finishing = useFinishLangkah(0, 3, nextHref, nextLabel);
-  const [lastPick, setLastPick] = useState<Method | null>(null);
-
-  const needIndex = order[position];
-  const need = NEEDS[needIndex];
-  const lastNeed = position === order.length - 1;
-  const base = { title } as const;
-  const goTo = (n: number) => () => setScreen(n);
-
-  if (screen === 1) {
-    const all = seen.length === METHODS.length;
-    return (
-      <LangkahFrame
-        {...base}
-        screen={1}
-        pandu="Ketuk tiap cara untuk melihat bedanya."
-        action={{ label: "Lanjut", onClick: goTo(2), disabled: !all }}
-      >
-        <MethodChoices
-          pressed={explored}
-          seen={seen}
-          onChoose={(m) => {
-            setExplored(m);
-            setSeen((s) => (s.includes(m) ? s : [...s, m]));
-          }}
-        />
-        <ResultSlot signal={explored}>
-          {explored ? <p className="lk03-result">{RIGHT_REASON(explored)}</p> : null}
-        </ResultSlot>
-      </LangkahFrame>
-    );
-  }
-
-  if (screen === 2) {
-    return (
-      <LangkahFrame
-        {...base}
-        screen={2}
-        pandu="Pilih cara yang pas untuk kebutuhan ini."
-        back={goTo(1)}
-        action={
-          lastNeed
-            ? { label: "Lanjut", onClick: goTo(3), disabled: needChoice.right === null }
-            : {
-                label: "Berikutnya",
-                onClick: () => {
-                  setPosition((p) => p + 1);
-                  needChoice.reset();
-                },
-                disabled: needChoice.right === null,
-              }
-        }
-      >
-        <p className="lk03-need lk-material">{need.text}</p>
-        <MethodChoices choice={needChoice} onChoose={(m) => needChoice.choose(m, need.method)} />
-        <ResultSlot signal={choiceSignal(needChoice, String(position))}>
-          <ChoiceResult
-            choice={needChoice}
-            wrongReason={needChoice.wrong.length ? (methodFeedback(needIndex, needChoice.wrong[needChoice.wrong.length - 1]) ?? "") : ""}
-            rightReason={RIGHT_REASON(need.method)}
-          />
-        </ResultSlot>
-      </LangkahFrame>
-    );
-  }
-
-  if (screen === 3) {
-    return (
-      <LangkahFrame
-        {...base}
-        screen={3}
-        pandu="Rekap kunjungan di Langkah sebelumnya didapat dengan cara apa?"
-        back={goTo(2)}
-        action={{ label: "Lanjut", onClick: goTo(4), disabled: recapChoice.right === null }}
-      >
-        <MethodChoices choice={recapChoice} onChoose={(m) => recapChoice.choose(m, RECAP_METHOD.answer)} />
-        <ResultSlot signal={choiceSignal(recapChoice, "recap")}>
-          <ChoiceResult
-            choice={recapChoice}
-            wrongReason={RECAP_METHOD.wrong}
-            rightReason={RIGHT_REASON(RECAP_METHOD.answer)}
-          />
-        </ResultSlot>
-        <figure className="lk03-share">
-          <figcaption className="lk03-share-title">Siapa memakai cara apa?</figcaption>
-          <table className="lk03-table lk-material">
-            <thead>
-              <tr>
-                <th scope="col">Cara</th>
-                <th scope="col">Dipakai oleh</th>
-              </tr>
-            </thead>
-            <tbody>
-              {USERS.map((u) => (
-                <tr key={u.term}>
-                  <th scope="row">{u.term}</th>
-                  <td>{u.who}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="lk03-share-caption">Sensus dikerjakan BPS. OPD memakai survei atau Kompromin.</p>
-        </figure>
-      </LangkahFrame>
-    );
-  }
-
-  if (screen === 4) {
-    const named = nameChoice.right !== null;
-    return (
-      <LangkahFrame
-        {...base}
-        screen={4}
-        wide={named}
-        pandu={
-          named
-            ? "Rekap yang kamu buat tadi adalah Kompromin. Pekerjaan harianmu termasuk kegiatan statistik."
-            : "Pilih nama untuk cara ini."
-        }
-        back={goTo(3)}
-        action={{ label: "Lanjut", onClick: goTo(5), disabled: !named }}
-      >
-        {named ? (
-          <ul className="lk03-names">
-            {METHODS.map((m) => (
-              <li key={m.id} className="lk03-name lk-material">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="lk03-name-icon" src={ICONS[m.id]} alt="" />
-                <p className="lk03-term">{NAMES[m.id].term}</p>
-                <p className="lk03-definition">{NAMES[m.id].definition}</p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <>
-            <div className="lk03-name lk-material">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="lk03-name-icon" src={ICONS.C} alt="" />
-              <p className="lk03-need">{METHODS[2].caption}</p>
-              <p className="lk03-definition">{NAMES.C.definition}</p>
-            </div>
-            <div className="lk03-methods">
-              {METHODS.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  className="lk03-term-choice lk-choice"
-                  data-state={nameChoice.wrong.includes(m.id) ? "wrong" : undefined}
-                  onClick={() => {
-                    setLastPick(m.id);
-                    nameChoice.choose(m.id, "C");
-                  }}
-                >
-                  {NAMES[m.id].term}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        <ResultSlot signal={choiceSignal(nameChoice, "name")}>
-          <ChoiceResult
-            choice={nameChoice}
-            wrongReason={lastPick ? NAMES[lastPick].wrong : ""}
-            rightReason={NAMES.C.definition}
-          />
-        </ResultSlot>
-      </LangkahFrame>
-    );
-  }
-
-  const takeaway = builtLangkah(0, 3)!.takeaway;
+function SummaryTriadIllustration() {
   return (
-    <LangkahFrame
-      {...base}
-      screen={5}
-      pandu="Ringkasannya sudah siap disimpan."
-      action={finishing.action}
-      back={finishing.saved ? undefined : goTo(4)}
+    <svg
+      className="ila03-summary-svg"
+      viewBox="0 0 440 164"
+      role="img"
+      aria-label="Tiga kartu cara pengumpulan data: Sensus, Survei, dan Kompromin"
     >
-      <FinishSummary takeaway={takeaway} saved={finishing.saved} failed={finishing.failed} />
-    </LangkahFrame>
+      {/* Faint dashed orbital arc behind the asymmetric triad */}
+      <path
+        d="M18 118 Q220 -18 422 108"
+        fill="none"
+        stroke="#BAE6FD"
+        strokeWidth="1.8"
+        strokeDasharray="6 6"
+        strokeLinecap="round"
+      />
+      <circle cx="28" cy="40" r="3.5" fill="#F59E0B" />
+      <circle cx="414" cy="134" r="3" fill="#009FE3" />
+
+      {/* Tile 1 (Left): Sensus — solid full dot grid */}
+      <g>
+        <rect x="34" y="34" width="112" height="106" rx="14" fill="#DCE5EE" />
+        <rect
+          x="30"
+          y="30"
+          width="112"
+          height="106"
+          rx="14"
+          fill="#FFFFFF"
+          stroke="#0E1A2B"
+          strokeWidth="1.8"
+        />
+        {[0, 1, 2].map((row) =>
+          [0, 1, 2, 3].map((col) => (
+            <circle
+              key={`s-${row}-${col}`}
+              cx={56 + col * 20}
+              cy={56 + row * 18}
+              r="5.2"
+              fill="#009FE3"
+              stroke="#0E1A2B"
+              strokeWidth="1.2"
+            />
+          ))
+        )}
+        <text
+          x="86"
+          y="120"
+          textAnchor="middle"
+          fontSize="13.5"
+          fontWeight="800"
+          fill="#0E1A2B"
+        >
+          Sensus
+        </text>
+      </g>
+
+      {/* Tile 2 (Center-bottom): Survei — scattered dots with estimation rings */}
+      <g>
+        <rect x="168" y="52" width="112" height="102" rx="14" fill="#FDE68A" />
+        <rect
+          x="164"
+          y="48"
+          width="112"
+          height="102"
+          rx="14"
+          fill="#FFFFFF"
+          stroke="#0E1A2B"
+          strokeWidth="1.8"
+        />
+        {/* Faint un-sampled population dots */}
+        {[
+          [190, 72],
+          [232, 72],
+          [252, 92],
+          [190, 112],
+          [211, 92],
+          [232, 112],
+        ].map(([cx, cy], idx) => (
+          <circle key={`u-${idx}`} cx={cx} cy={cy} r="4" fill="#DCE5EE" />
+        ))}
+        {/* Sampled dots with dashed estimation halos */}
+        {[
+          [211, 72],
+          [252, 72],
+          [190, 92],
+          [242, 108],
+        ].map(([cx, cy], idx) => (
+          <g key={`p-${idx}`}>
+            <circle
+              cx={cx}
+              cy={cy}
+              r="9.5"
+              fill="none"
+              stroke="#009FE3"
+              strokeWidth="1.4"
+              strokeDasharray="2.5 2.5"
+            />
+            <circle
+              cx={cx}
+              cy={cy}
+              r="4.8"
+              fill="#F59E0B"
+              stroke="#0E1A2B"
+              strokeWidth="1.3"
+            />
+          </g>
+        ))}
+        <text
+          x="220"
+          y="136"
+          textAnchor="middle"
+          fontSize="13.5"
+          fontWeight="800"
+          fill="#0E1A2B"
+        >
+          Survei
+        </text>
+      </g>
+
+      {/* Tile 3 (Right elevated): Kompromin — Sky Azure archival folder */}
+      <g>
+        <rect x="300" y="20" width="114" height="110" rx="14" fill="#005A85" />
+        <rect
+          x="296"
+          y="16"
+          width="114"
+          height="110"
+          rx="14"
+          fill="#EBF8FE"
+          stroke="#0E1A2B"
+          strokeWidth="1.8"
+        />
+        <rect
+          x="297"
+          y="17"
+          width="112"
+          height="16"
+          rx="13"
+          fill="#009FE3"
+        />
+        <rect x="297" y="26" width="112" height="7" fill="#009FE3" />
+        <line x1="296" y1="33" x2="410" y2="33" stroke="#0E1A2B" strokeWidth="1.4" />
+        {/* Archival folder icon */}
+        <path
+          d="M322 54 H340 L345 60 H384 V94 H322 Z"
+          fill="#FFFFFF"
+          stroke="#0E1A2B"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <rect x="332" y="69" width="42" height="6" rx="3" fill="#0073A8" />
+        <rect x="332" y="80" width="28" height="6" rx="3" fill="#F59E0B" />
+        {/* Small amber accent dot */}
+        <circle cx="395" cy="46" r="4" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.2" />
+        <text
+          x="353"
+          y="114"
+          textAnchor="middle"
+          fontSize="13.5"
+          fontWeight="800"
+          fill="#0E1A2B"
+        >
+          Kompromin
+        </text>
+      </g>
+    </svg>
+  );
+}
+
+export function Langkah03({
+  title,
+  nextHref,
+  nextLabel,
+}: {
+  readonly title: string;
+  readonly nextHref: string;
+  readonly nextLabel: string;
+}) {
+  const prefersReduced = Boolean(useReducedMotion());
+  const [step, setStep] = useLessonStepPersistence("kelas-0-3", LESSON_03_TOTAL_STEPS);
+  const [isCompleteView, setIsCompleteView] = useState(false);
+  const [explorer, setExplorer] = useState<ExplorerState>(createInitialExplorerState);
+  const [cases, setCases] = useState<readonly CaseState[]>(createInitialCases);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const saveTriggeredRef = useRef(false);
+
+  useEffect(() => {
+    if (!isCompleteView || saveTriggeredRef.current) return;
+    saveTriggeredRef.current = true;
+    completeLangkah(0, 3)
+      .then(() => {
+        setSaveState("saved");
+      })
+      .catch(() => {
+        setSaveState("error");
+      });
+  }, [isCompleteView]);
+
+  const handleRetrySave = () => {
+    setSaveState("saving");
+    completeLangkah(0, 3)
+      .then(() => {
+        setSaveState("saved");
+      })
+      .catch(() => {
+        setSaveState("error");
+      });
+  };
+
+  const handleReplay = () => {
+    saveTriggeredRef.current = false;
+    setSaveState("idle");
+    setExplorer(createInitialExplorerState());
+    setCases(createInitialCases());
+    setIsCompleteView(false);
+    setStep(0);
+  };
+
+  const isExplorerScreen = !isCompleteView && step === 0;
+  const caseIndex = step - 1;
+  const activeCase = !isCompleteView && caseIndex >= 0 ? LESSON_03_CASES[caseIndex] : null;
+  const activeCaseState = activeCase ? cases[caseIndex] : null;
+
+  const updateCaseAt = (index: number, updater: (current: CaseState) => CaseState) => {
+    setCases((prev) => prev.map((item, idx) => (idx === index ? updater(item) : item)));
+  };
+
+  let prompt = "Bagaimana cara mendapatkan data dari 36 rumah tangga di satu nagari?";
+  let feedback: IlaDockFeedback | null = null;
+  let whyOpen = false;
+  let onToggleWhy: (() => void) | undefined;
+  let primaryLabel = "Lanjut";
+  let primaryDisabled = false;
+  let onPrimary: (() => void) | undefined;
+
+  if (isExplorerScreen) {
+    const ready = isExplorerReady(explorer);
+    primaryLabel = "Lanjut";
+    primaryDisabled = !ready;
+    feedback = ready
+      ? {
+          kind: "info",
+          label: "Ketiga cara sudah dicoba.",
+        }
+      : null;
+    onPrimary = () => {
+      if (ready) setStep(1);
+    };
+  } else if (activeCase && activeCaseState) {
+    prompt = activeCase.prompt;
+    whyOpen = activeCaseState.whyOpen;
+
+    if (activeCaseState.status === "idle") {
+      primaryLabel = "Periksa";
+      primaryDisabled = activeCaseState.selected === null;
+      feedback = null;
+      onPrimary = () => {
+        updateCaseAt(caseIndex, (current) => submitCaseAnswer(current, activeCase));
+      };
+    } else if (activeCaseState.status === "wrong") {
+      const showWhy = shouldShowWhyButton(activeCaseState);
+      const whyText = getCaseWhyText(activeCaseState, activeCase) ?? undefined;
+      primaryLabel = "Coba lagi";
+      primaryDisabled = false;
+      feedback = {
+        kind: "wrong",
+        label: "Belum tepat.",
+        showWhy,
+        whyText,
+      };
+      onToggleWhy = showWhy
+        ? () => updateCaseAt(caseIndex, (current) => toggleCaseWhy(current, activeCase))
+        : undefined;
+      onPrimary = () => {
+        updateCaseAt(caseIndex, (current) => retryCase(current));
+      };
+    } else {
+      const whyText = getCaseWhyText(activeCaseState, activeCase) ?? undefined;
+      primaryLabel = activeCase.primaryNextLabel;
+      primaryDisabled = false;
+      feedback = {
+        kind: "right",
+        label: "Tepat!",
+        showWhy: true,
+        whyText,
+      };
+      onToggleWhy = () =>
+        updateCaseAt(caseIndex, (current) => toggleCaseWhy(current, activeCase));
+      onPrimary = () => {
+        if (step < LESSON_03_TOTAL_STEPS - 1) {
+          setStep(step + 1);
+        } else {
+          setIsCompleteView(true);
+        }
+      };
+    }
+  }
+
+  const activeExplorerOption = explorer.activeMethod
+    ? COLLECTION_METHODS.find((item) => item.id === explorer.activeMethod) ?? null
+    : null;
+
+  return (
+    <IlaShell
+      title={title}
+      currentStep={step}
+      totalSteps={LESSON_03_TOTAL_STEPS}
+      isCompleteView={isCompleteView}
+      prompt={isCompleteView ? undefined : prompt}
+      canGoBack={!isCompleteView && step > 0}
+      onBack={() => setStep(Math.max(0, step - 1))}
+      feedback={feedback}
+      whyOpen={whyOpen}
+      onToggleWhy={onToggleWhy}
+      primaryLabel={primaryLabel}
+      primaryDisabled={primaryDisabled}
+      onPrimary={onPrimary}
+    >
+      {isCompleteView ? (
+        <IlaSummaryCard
+          conceptTitle="Sensus, Survei, dan Kompromin"
+          visual={<SummaryTriadIllustration />}
+          ruleText="Kebutuhan kelengkapan, waktu, dan arsip yang tersedia menentukan apakah data dikumpulkan lewat sensus, survei, atau kompromin."
+          conceptNote={
+            <>
+              Rekap bulanan yang rutin disusun OPD dari buku layanan atau laporan masuk termasuk{" "}
+              <strong>Kompromin</strong> (Kompilasi Produk Administrasi).
+            </>
+          }
+          saveState={saveState}
+          onRetrySave={handleRetrySave}
+          nextHref={nextHref}
+          nextLabel={nextLabel}
+          onReplay={handleReplay}
+        />
+      ) : isExplorerScreen ? (
+        <section className="ila-card ila03-stage" aria-label="Simulasi 36 rumah tangga">
+          <PopulationGridStage method={explorer.activeMethod} prefersReduced={prefersReduced} />
+
+          <div className="ila03-methods" role="group" aria-label="Pilih cara mengumpulkan data">
+            {COLLECTION_METHODS.map((option) => {
+              const isSelected = explorer.activeMethod === option.id;
+              const isExplored = explorer.explored.includes(option.id);
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setExplorer((prev) => exploreMethod(prev, option.id))}
+                  className={`ila03-method-btn ${
+                    isSelected ? "ila03-method-btn--selected" : ""
+                  }`}
+                >
+                  <span
+                    className={`ila03-explored-dot ${
+                      isExplored ? "ila03-explored-dot--done" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>{option.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <p
+            className={`ila03-caption ${activeExplorerOption ? "ila03-caption--active" : ""}`}
+            aria-live="polite"
+          >
+            {activeExplorerOption
+              ? activeExplorerOption.explorerCaption
+              : "Ketuk ketiga cara di atas untuk membandingkan bagaimana data diperoleh dari 36 rumah tangga."}
+          </p>
+        </section>
+      ) : activeCase && activeCaseState ? (
+        <section className="ila-card ila03-stage" aria-label={`Kasus ${activeCase.sector}`}>
+          <PopulationGridStage
+            method={activeCaseState.status === "idle" ? null : activeCaseState.checkedMethod}
+            prefersReduced={prefersReduced}
+          />
+
+          <div className="ila03-methods" role="group" aria-label="Pilih cara yang paling tepat">
+            {COLLECTION_METHODS.map((option) => {
+              const isSelected = activeCaseState.selected === option.id;
+              const isLocked = activeCaseState.status !== "idle";
+              const isWrongChoice = activeCaseState.status === "wrong" && isSelected;
+              const isRightChoice = activeCaseState.status === "right" && isSelected;
+              const isMuted = isLocked && !isSelected;
+
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  disabled={isLocked}
+                  aria-pressed={isSelected}
+                  onClick={() =>
+                    updateCaseAt(caseIndex, (current) => selectCaseMethod(current, option.id))
+                  }
+                  className={[
+                    "ila03-method-btn",
+                    !isLocked && isSelected ? "ila03-method-btn--selected" : "",
+                    isWrongChoice ? "ila03-method-btn--wrong" : "",
+                    isRightChoice ? "ila03-method-btn--right" : "",
+                    isMuted ? "ila03-method-btn--muted" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                >
+                  <span>{option.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {activeCase.showsRoleTable && activeCaseState.status === "right" ? (
+            <motion.div
+              className="ila03-role-box"
+              initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={resolveMotionTransition("springLayout", prefersReduced)}
+            >
+              <h2 className="ila03-role-title">Siapa memakai cara apa?</h2>
+              <table className="ila03-role-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Cara resmi</th>
+                    <th scope="col">Penyelenggara</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {METHOD_ROLE_TABLE.map((entry) => (
+                    <tr key={entry.method}>
+                      <td>{entry.method}</td>
+                      <td>{entry.users}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </motion.div>
+          ) : null}
+        </section>
+      ) : null}
+    </IlaShell>
   );
 }
