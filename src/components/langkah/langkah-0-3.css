@@ -32,7 +32,11 @@
   line-height: 1;
   color: var(--ok-ink);
 }
-.lk03-method-icon, .lk03-name-icon { width: 72px; height: 72px; object-fit: contain; }
+.lk03-method-icon, .lk03-name-icon { object-fit: contain; }
+.lk03-method-icon { width: 72px; height: 72px; }
+.lk03-name-icon { width: 56px; height: 56px; }
+/* The three terms are words, not pictures: a column on a phone keeps "Kompromin" off the button edge and the mark. */
+.lk03-methods:has(> .lk03-term-choice) { grid-template-columns: 1fr; gap: 8px; }
 
 .lk03-need {
   margin: 0;
@@ -49,11 +53,11 @@
 
 /* Who uses which method */
 .lk03-share { margin: 0; width: 100%; max-width: 520px; margin-inline: auto; display: flex; flex-direction: column; gap: 8px; }
-.lk03-share-title { font-size: var(--lk-fs-key); font-weight: 700; }
+.lk03-share-title { font-size: var(--lk-fs-body); font-weight: 700; }
 .lk03-table { width: 100%; border-collapse: collapse; font-size: var(--lk-fs-body); }
 .lk03-table th, .lk03-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--ink-12); }
 .lk03-table tbody th { font-weight: 700; }
-.lk03-share-caption { margin: 0; font-size: var(--lk-fs-body); font-weight: 700; }
+.lk03-share-caption { margin: 0; font-size: var(--lk-fs-body); color: var(--ink-secondary); }
 
 /* Names: one method card with its definition, then the three terms in a row on desktop, stacked on phone */
 .lk03-names { display: grid; grid-template-columns: 1fr; gap: 16px; margin: 0; padding: 0; list-style: none; }
@@ -72,6 +76,7 @@
 .lk03-definition { margin: 0; font-size: var(--lk-fs-body); line-height: 1.4; text-wrap: pretty; }
 
 @media (min-width: 640px) {
+  .lk03-methods:has(> .lk03-term-choice) { grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .lk03-method-icon, .lk03-name-icon { width: 96px; height: 96px; }
   .lk03-names { grid-template-columns: repeat(3, 1fr); gap: 24px; }
   .lk03-names .lk03-name { max-width: none; }

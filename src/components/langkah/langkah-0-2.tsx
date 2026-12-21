@@ -254,9 +254,7 @@ export function Langkah02({ title, nextHref, nextLabel }: LangkahPlayerProps) {
         back={goTo(1)}
       >
         <div className="lk02-stage">
-          <div className="lk02-block">
-            <Register />
-          </div>
+          <Register />
           <table className="lk02-table lk02-recap lk-material" aria-label="Rekap kunjungan menurut kecamatan">
             <colgroup>
               <col className="lk02-col-name" />

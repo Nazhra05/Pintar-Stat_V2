@@ -42,6 +42,7 @@
 .lk14-sheet tbody th { font-weight: 600; }
 .lk14-sheet tbody tr:last-child > * { border-bottom: 0; }
 .lk14-sheet .lk14-value { width: 1%; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.lk14-sheet td:not(.lk14-value) { white-space: nowrap; }
 .lk14-sheet tr[data-current] > * { font-weight: 700; background: var(--wash-sky); }
 @media (max-width: 640px) {
   .lk14-sheet th,
@@ -53,12 +54,12 @@
 .lk14-live { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 10px 12px; }
 .lk14-live > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .lk14-live dt { font-size: var(--lk-fs-meta); line-height: 1.25; color: var(--ink-secondary); overflow-wrap: anywhere; }
-.lk14-live dd { margin: 0; font-size: var(--lk-fs-key); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.lk14-live dd { margin: auto 0 0; font-size: var(--lk-fs-key); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .lk14-livenote { font-size: var(--lk-fs-meta); line-height: 1.25; color: var(--ink-secondary); }
 .lk14-lateline { margin: 0; font-size: var(--lk-fs-body); font-weight: 600; line-height: 1.35; }
 
 .lk14-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.lk14-opt { min-height: 48px; padding: 8px 20px; line-height: 1.3; }
+.lk14-opt { min-width: 72px; min-height: 48px; padding: 8px 20px; line-height: 1.3; }
 
 /* Coba: the situation is the thing to decide on, so it reads above the choices. */
 .lk14-situation,

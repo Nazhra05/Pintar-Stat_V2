@@ -6,26 +6,18 @@ import "./landing.css";
 
 const LEARNING_STEPS = [
   {
-    pill: "KASUS",
-    pillTone: "ps-pill--lime",
     title: "Baca satu kasus OPD",
     desc: "Setiap Langkah dimulai dari satu situasi singkat yang dekat dengan pekerjaanmu di OPD.",
   },
   {
-    pill: "COBA",
-    pillTone: "ps-pill--yellow",
     title: "Ubah sendiri datanya",
     desc: "Ubah tabel atau angka, lalu lihat statistik di layar langsung bereaksi.",
   },
   {
-    pill: "NAMAI",
-    pillTone: "ps-pill--sky",
     title: "Kenali istilah resminya",
     desc: "Setelah idenya terasa jelas, baru kamu berkenalan dengan istilah resmi statistik.",
   },
   {
-    pill: "SIMPAN",
-    pillTone: "ps-pill--magenta",
     title: "Simpan kartu ke Pustaka",
     desc: "Aturan intinya tersimpan sebagai kartu ringkas yang bisa dibuka lagi saat bekerja.",
   },
@@ -67,10 +59,6 @@ export function LandingPage() {
         <section className="ps-landing-container" aria-label="Pengenalan PINTAR-STAT">
           <div className="ps-landing-hero-stage">
             <div className="ps-hero-copy">
-              <div className="ps-hero-meta">
-                <span className="ps-pill ps-pill--lime">BPS Kabupaten Solok Selatan</span>
-              </div>
-
               <h1 className="ps-hero-h1">BELAJAR DATA DARI PEKERJAANMU SENDIRI</h1>
 
               <p className="ps-hero-subtitle">
@@ -89,24 +77,6 @@ export function LandingPage() {
                   Lihat Cara Kerja
                 </a>
               </div>
-
-              <ul className="ps-hero-trust-strip" aria-label="Keunggulan utama aplikasi">
-                <li className="ps-hero-trust-chip">
-                  <span className="ps-hero-trust-dot ps-hero-trust-dot--lime" aria-hidden="true" />
-                  <span>Ulang tanpa nilai</span>
-                </li>
-                <li className="ps-hero-trust-chip">
-                  <span
-                    className="ps-hero-trust-dot ps-hero-trust-dot--yellow"
-                    aria-hidden="true"
-                  />
-                  <span>2-4 menit per Langkah</span>
-                </li>
-                <li className="ps-hero-trust-chip">
-                  <span className="ps-hero-trust-dot ps-hero-trust-dot--sky" aria-hidden="true" />
-                  <span>Kartu di Pustaka</span>
-                </li>
-              </ul>
             </div>
 
             <div className="ps-hero-visual">
@@ -125,7 +95,7 @@ export function LandingPage() {
               <div className="ps-hero-float-row">
                 <div className="ps-hero-float-card">
                   <span
-                    className="ps-hero-float-badge ps-hero-float-badge--lime"
+                    className="ps-hero-float-badge"
                     aria-hidden="true"
                   >
                     ✓
@@ -134,7 +104,7 @@ export function LandingPage() {
                 </div>
                 <div className="ps-hero-float-card">
                   <span
-                    className="ps-hero-float-badge ps-hero-float-badge--yellow"
+                    className="ps-hero-float-badge"
                     aria-hidden="true"
                   >
                     ✓
@@ -149,7 +119,6 @@ export function LandingPage() {
         <section id="cara-kerja" className="ps-landing-container" aria-labelledby="cara-kerja-title">
           <div className="ps-stage ps-steps-stage">
             <div className="ps-steps-left">
-              <span className="ps-pill ps-pill--sky">CARA KERJA</span>
               <h2 id="cara-kerja-title" className="ps-section-h2">
                 SATU LANGKAH, EMPAT BAGIAN
               </h2>
@@ -167,10 +136,7 @@ export function LandingPage() {
 
             <div className="ps-steps-grid">
               {LEARNING_STEPS.map((step) => (
-                <article key={step.pill} className="ps-step-card">
-                  <div className="ps-step-card-head">
-                    <span className={`ps-pill ${step.pillTone}`}>{step.pill}</span>
-                  </div>
+                <article key={step.title} className="ps-step-card">
                   <h3 className="ps-step-card-title">{step.title}</h3>
                   <p className="ps-step-card-desc">{step.desc}</p>
                 </article>
@@ -185,7 +151,6 @@ export function LandingPage() {
           aria-labelledby="tanya-jawab-title"
         >
           <div className="ps-section-head ps-section-head--center">
-            <span className="ps-pill ps-pill--magenta">TANYA JAWAB</span>
             <h2 id="tanya-jawab-title" className="ps-section-h2">
               PERTANYAAN UMUM
             </h2>

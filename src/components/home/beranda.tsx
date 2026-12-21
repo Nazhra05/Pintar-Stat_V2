@@ -40,6 +40,14 @@ function CheckIcon() {
   );
 }
 
+function PlayIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
+    </svg>
+  );
+}
+
 function LockIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -53,6 +61,12 @@ const STATUS_LABEL: Record<PathStepStatus, string> = {
   done: "selesai",
   current: "sedang berjalan",
   upcoming: "belum dibuka",
+};
+
+const STATUS_ICON: Record<PathStepStatus, ReactNode> = {
+  done: <CheckIcon />,
+  current: <PlayIcon />,
+  upcoming: <LockIcon />,
 };
 
 // Gentle sine wave: each node sits a few pixels above or below the centre line.
@@ -74,7 +88,7 @@ function LangkahPath({ steps }: { steps: Steps }) {
             className={`bd-node bd-node--${s.status}`}
             style={{ "--dy": `${waveOffset(i)}px`, "--i": i } as CSSProperties}
           >
-            <span className="bd-node-dot">{s.status === "done" ? <CheckIcon /> : s.position}</span>
+            <span className="bd-node-dot">{STATUS_ICON[s.status]}</span>
             <span className="bd-sr">
               {s.name}, {STATUS_LABEL[s.status]}
             </span>
@@ -160,7 +174,7 @@ function StepRow({ kelas, step }: { kelas: number; step: Steps[number] }) {
   const body = (
     <>
       <span className={`bd-step-mark bd-step-mark--${step.status}`} aria-hidden="true">
-        {step.status === "done" ? <CheckIcon /> : step.status === "upcoming" ? <LockIcon /> : step.position}
+        {STATUS_ICON[step.status]}
       </span>
       <span className="bd-step-text">
         <span className="bd-step-name">{step.name}</span>

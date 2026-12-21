@@ -38,11 +38,6 @@ import "./langkah-0-4.css";
 const FIXED_END = [TRANSFER_CASE];
 const TERMS = DEFINITIONS_04.map((d) => d.term);
 
-/**
- * The reserved result area. The chart makes these screens taller than a phone, so a new result
- * (a changed `signal`) is scrolled into view above the dock instead of waiting below the fold.
- */
-
 /** Plain HTML bars: the typo'd bar is orange; in Kasus every bar is a choice. */
 function Chart({
   dataset,

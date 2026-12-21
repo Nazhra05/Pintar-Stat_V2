@@ -66,12 +66,6 @@
   z-index: 2;
 }
 .lk01-cardzone .lk01-choices { margin-top: 16px; }
-.lk01-count {
-  margin: 0;
-  font-size: var(--lk-fs-meta);
-  font-weight: 600;
-  color: var(--ink-secondary);
-}
 /* Card layout; its look comes from the roles .lk-material (Kasus) and .lk-object (Coba). */
 .lk01-card {
   display: flex;
@@ -105,12 +99,6 @@
 .lk01-chart { width: 100%; max-width: 240px; height: auto; align-self: center; }
 
 
-.lk01-question {
-  margin: 0;
-  font-size: var(--lk-fs-key);
-  font-weight: 600;
-  line-height: 1.4;
-}
 .lk01-choices {
   display: grid;
   grid-template-columns: 1fr 1fr;

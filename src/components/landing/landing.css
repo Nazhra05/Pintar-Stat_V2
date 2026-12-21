@@ -43,13 +43,6 @@
   min-width: 0;
 }
 
-.ps-hero-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
 .ps-hero-h1 {
   margin: 0;
   font-family: var(--font-display);
@@ -78,50 +71,6 @@
   align-items: center;
   gap: 12px;
   margin-top: 4px;
-}
-
-.ps-hero-trust-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-  padding: 0;
-  list-style: none;
-}
-
-.ps-hero-trust-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 13px;
-  border-radius: var(--r-pill);
-  background: var(--ink);
-  color: var(--white);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  line-height: 1.2;
-}
-
-.ps-hero-trust-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.ps-hero-trust-dot--lime {
-  background: var(--accent-lime);
-}
-
-.ps-hero-trust-dot--yellow {
-  background: var(--accent-yellow);
-}
-
-.ps-hero-trust-dot--sky {
-  background: var(--accent-sky);
 }
 
 .ps-hero-visual {
@@ -183,18 +132,11 @@
   height: 26px;
   border-radius: 50%;
   border: 1.5px solid var(--ink);
+  background: var(--bg-card);
   flex-shrink: 0;
   font-size: 13px;
   font-weight: 700;
   color: var(--ink);
-}
-
-.ps-hero-float-badge--lime {
-  background: var(--accent-lime);
-}
-
-.ps-hero-float-badge--yellow {
-  background: var(--accent-yellow);
 }
 
 /* ---------- Shared Section Header ---------- */
@@ -254,20 +196,6 @@
   min-width: 0;
 }
 
-.ps-step-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.ps-step-card-meta {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-secondary);
-}
-
 .ps-step-card-title {
   margin: 0;
   font-family: var(--font-body);
@@ -324,7 +252,7 @@
 
 /* ---------- Section 6: Final CTA Callout Banner ---------- */
 .ps-final-cta {
-  background: var(--accent-lime);
+  background: var(--bg-stage);
   border: var(--border-ink);
   box-shadow: var(--shadow-ink-md);
   border-radius: var(--r-stage);
@@ -437,8 +365,6 @@
   }
 
   .ps-final-cta-actions,
-
-
   .ps-final-cta-actions .ps-btn {
     width: 100%;
   }

@@ -72,7 +72,7 @@
   padding: 0 14px;
   border: var(--border-ink);
   border-radius: var(--r-pill);
-  background: var(--accent-yellow);
+  background: var(--bg-card);
   font-size: 14px;
   font-weight: 700;
 }
@@ -227,7 +227,6 @@
   border-radius: 50%;
   background: var(--bg-card);
   color: var(--ink-secondary);
-  font-weight: 700;
 }
 
 .bd-node--done .bd-node-dot {
@@ -240,7 +239,6 @@
   height: 60px;
   background: var(--brand-blue);
   color: var(--white);
-  font-size: 20px;
   box-shadow: 0 0 0 6px var(--wash-sky);
 }
 
@@ -317,7 +315,6 @@ a.bd-step:active {
   border-radius: 50%;
   background: var(--ink-06);
   color: var(--ink-secondary);
-  font-weight: 700;
 }
 
 .bd-step-mark--done {
