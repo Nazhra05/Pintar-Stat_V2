@@ -41,6 +41,8 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 | C-03 | Write per-Langkah storyboards for Part B (Kelas 4 to 8, 16 Langkah) with the "Dataku" thread and sector packs | Claude | Planned | - | Same as C-02, plus one sector pack per agreed sector |
 
 ## Inbox (not triaged; do not execute)
+- **Kelas 1 Langkah 1.3 and 1.4 still on legacy `LangkahFrame` (2026-12-21).** What: 0.1 to 0.4 and 1.1 to 1.2 now run on `IlaShell`/`IlaSummaryCard` under `D-38`, while 1.3 and 1.4 still use legacy `LangkahFrame`, `langkah.css`, and `useDropTargets`. Impact: visual and interaction inconsistency across Kelas 1. Decision needed: whether to rebuild 1.3 and 1.4 with `/interactive-learning-architect` next.
+- **`verify-pintar-stat` journeys for 0.1-0.4, 1.1, and 1.2 are stale after ILA rebuild (2026-12-21).** What: rebuilt Langkah changed DOM, copy, and evaluation modes (`direct_instant` in 0.1-0.2, unambiguous misled-leader board in 0.4). Impact: journeys will fail until refreshed once browser verification under D-37 is decided.
 - **Browser verification under D-37 (2026-12-21).** What: all work is now on `main` in the primary checkout, but `verify-pintar-stat` refuses the primary checkout (`control.mjs` line 135) and `npm run test:e2e` starts a second `next dev` there, which Next.js 16 blocks while the owner's port 3000 server runs (lock at `<distDir>/dev/lock`). Options: (a) a separate `distDir` for the port 3100 server (changes `next.config.ts`, `control.mjs`, `playwright.config.ts`; check that `next-env.d.ts` and `tsconfig.json` stay on `.next`), (b) the owner stops port 3000 during verification (still needs the `control.mjs` refusal changed), (c) verify after commit in a disposable worktree of `HEAD`. Impact: until decided, UI changes are reported as not checked in a browser. Decision needed.
 - **Proposed: shared Namai, table and bar-chart blocks (R-01 X2, 2026-12-19).** What: the Namai block (definition, pills, term cards, drag) is copied in 0.1, 0.4 and 1.1 to 1.4; the data table CSS in 1.1 to 1.4; the bar chart CSS and component in 1.1 to 1.3; literal `#0d2b45` in `whileDrag` several times. Locations in `reports/2026-12-19-langkah-1-*-interface-review.md` (cross-Langkah section) and `reports/2026-12-19-langkah-0-1-interface-review.md`. Impact: no learner-visible change; every next Langkah copies them again. Needs no owner decision; a refactor ticket with all eight journeys as the proof.
 - **LOW findings of R-01 (2026-12-19).** What: 58 LOW items across the eight reports `reports/2026-12-19-langkah-*-interface-review.md` (0.1: 9, 0.2: 7, 0.3: 4, 0.4: 4, 1.1: 11, 1.2: 7, 1.3: 8, 1.4: 8), including three wordings of "muncul sekali lagi nanti" ("Kartu ini", "Kasus ini", "Soal ini"), right answers on Lihat and Namai without "Kenapa?", a 15px phone table font, straight quotes, the stage width change between 1.1 beat C and D. Supersedes the 0.1 LOW list of L-21.
@@ -70,6 +72,8 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-21 · ILA-02 · Rebuilt Kelas 0 (0.1 to 0.4) in parallel under D-38 Source Isolation Gate; applied `/learn` skill update; deleted `kelas-0.*` and `sort-step.*`; seeded `course-done`. · see git log
+- 2026-12-21 · ILA-01 · Added `IlaShell`/`IlaSummaryCard`/`ila-motion.ts`, rebuilt Kelas 1.1 and 1.2 on official concepts (`Interoperabilitas Data`, `Standar Data: Ukuran dan Satuan`), updated skill (`3b17a64`). · see git log
 - 2026-12-19 · R-01 · Review of all eight Langkah (better-interface, Emil): every HIGH and MEDIUM fixed with red then green journey checks; build and E2E pass. · see git log
 - 2026-12-19 · L-30 · Langkah 1.4 "Tidak melapor bukan nol" built; all of Kelas 0 and Kelas 1 now built. · see git log
 - 2026-12-18 · L-29 · Langkah 1.3 "Satu nama untuk satu wilayah" built; Namai definition no longer contains its answer. · see git log
@@ -81,7 +85,4 @@ Newest first: date, ID, one line, commit.
 - 2026-12-18 · L-23 · Langkah 0.2 rebuilt on the 0.1 pattern (typed counts, results in the result slot, Selesai in the dock); journey red on the old screen, green at both viewports. · see git log
 - 2026-12-18 · C-05 · Kelas 1 audited (1.1 to 1.4): every commanded or click-through screen became a judged case with a transfer item; list stays four Langkah. · see git log
 - 2026-12-18 · C-04 · Langkah 0.4 audited: mechanic is now Predict (does a typo move the decision?), four cases incl. a transfer case; card approved by router under D-36. · see git log
-- 2026-12-18 · L-22 · Learner UI shows titles, not Kelas or Langkah numbers (finish button "Selesai", next link "Lanjut: <title>"); 0.1 journey passes at both viewports. · see git log
-- 2026-12-18 · V-02 · One journey per Langkah: `kelas-0.mjs` retired, feature map points at `journeys/langkah-K-N.mjs`; 0.1 passes at both viewports. · see git log
-- 2026-12-18 · L-21 · 0.1 interface review (better-interface, Emil): HIGH and MEDIUM fixed plus Kembali reopening the intro; 9 journey checks red before, green after at both viewports. · dc1fd3e
 - Older entries: `docs/DONE_ARCHIVE.md`.
