@@ -1,0 +1,380 @@
+/* ==========================================================================
+   Langkah 6.1 ("Tabel tanpa keterangan") scoped open-canvas styles
+   Uses tokens from ila-shell.css; zero box-in-a-box, zero red/rose chrome.
+   ========================================================================== */
+
+.l61-sheet {
+  width: 100%;
+  border-radius: 16px;
+  border: 1px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+  overflow: hidden;
+}
+
+.l61-sheet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  padding: 10px 14px;
+  background: var(--color-surface-muted, #eef3f8);
+  border-bottom: 1px solid var(--color-border-subtle, #dce5ee);
+}
+
+.l61-file-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+  word-break: break-word;
+}
+
+.l61-file-icon {
+  flex-shrink: 0;
+  color: var(--color-brand-action, #0073a8);
+}
+
+.l61-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.l61-table {
+  width: 100%;
+  min-width: 320px;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+
+.l61-table th {
+  text-align: left;
+  padding: 10px 14px;
+  background: #f4f8fb;
+  color: var(--color-ink-primary, #0e1a2b);
+  font-size: 13.5px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--color-border-subtle, #dce5ee);
+  vertical-align: middle;
+}
+
+.l61-table th.l61-num,
+.l61-table td.l61-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.l61-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-surface-muted, #eef3f8);
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.l61-table tr:last-child td {
+  border-bottom: none;
+}
+
+.l61-table tr.l61-sum-row td {
+  background: #f4f8fb;
+  font-weight: 700;
+  border-top: 1px solid var(--color-border-subtle, #dce5ee);
+}
+
+.l61-col-header {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.l61-sheet-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border-top: 1px solid var(--color-border-subtle, #dce5ee);
+  font-size: 13px;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.l61-footer-note {
+  font-size: 12.5px;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+/* ---------- S1 Interactive ? Hotspots ---------- */
+.l61-hotspot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
+  color: var(--color-accent-text, #b45309);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--color-accent-solid, #f59e0b);
+  transition: transform 110ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+.l61-hotspot:hover {
+  transform: translateY(-1px);
+  background: #fef3c7;
+}
+
+.l61-hotspot:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--color-accent-solid, #f59e0b);
+}
+
+.l61-hotspot--done {
+  border-color: var(--color-mastery-solid, #10b981);
+  background: var(--color-mastery-soft, #ecfdf5);
+  color: var(--color-mastery-text, #047857);
+  box-shadow: 0 2px 0 var(--color-mastery-solid, #10b981);
+}
+
+.l61-hotspot--done:hover {
+  background: #d1fae5;
+}
+
+.l61-hotspot--active {
+  outline: 2.5px solid var(--color-brand-core, #009fe3);
+  outline-offset: 2px;
+}
+
+.l61-hotspot-q {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-accent-solid, #f59e0b);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.l61-hotspot--done .l61-hotspot-q {
+  background: var(--color-mastery-solid, #10b981);
+}
+
+/* Open-canvas revealed gap list (Level 0, no outer box) */
+.l61-gap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0 0;
+}
+
+.l61-gap-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0 4px 12px;
+  border-left: 3px solid var(--color-mastery-solid, #10b981);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.l61-gap-label {
+  font-weight: 700;
+  color: var(--color-mastery-text, #047857);
+}
+
+/* ---------- S3 Clarity Meter (Borderless on canvas) ---------- */
+.l61-clarity {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.l61-clarity-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.l61-clarity-count {
+  font-weight: 700;
+  color: var(--color-brand-action, #0073a8);
+  font-variant-numeric: tabular-nums;
+}
+
+.l61-clarity-track {
+  position: relative;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--color-surface-muted, #eef3f8);
+  overflow: hidden;
+}
+
+.l61-clarity-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--color-brand-core, #009fe3);
+  transform-origin: left center;
+}
+
+/* ---------- S3 Target Slots inside Table ---------- */
+.l61-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 196px;
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1.5px dashed var(--color-brand-core, #009fe3);
+  background: var(--color-brand-soft, #ebf8fe);
+  color: var(--color-brand-action, #0073a8);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  white-space: normal;
+}
+
+.l61-slot--filled {
+  border-style: solid;
+  border-color: var(--color-mastery-solid, #10b981);
+  background: var(--color-mastery-soft, #ecfdf5);
+  color: var(--color-mastery-text, #047857);
+}
+
+/* ---------- S3 Interactive Chip Tray ---------- */
+.l61-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.l61-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--color-border-subtle, #dce5ee);
+  transition: border-color 140ms ease, background-color 140ms ease, transform 110ms ease, box-shadow 110ms ease;
+}
+
+.l61-chip:hover:not(:disabled) {
+  border-color: var(--color-brand-core, #009fe3);
+  background: var(--color-brand-soft, #ebf8fe);
+  transform: translateY(-1px);
+}
+
+.l61-chip:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--color-border-subtle, #dce5ee);
+}
+
+.l61-chip--attached {
+  border-color: var(--color-mastery-solid, #10b981);
+  background: var(--color-mastery-soft, #ecfdf5);
+  color: var(--color-mastery-text, #047857);
+  box-shadow: none;
+  opacity: 0.78;
+  cursor: default;
+}
+
+.l61-chip--distractor-miss {
+  border-color: var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
+  color: var(--color-accent-text, #b45309);
+  box-shadow: 0 3px 0 var(--color-accent-solid, #f59e0b);
+}
+
+.l61-chip-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.l61-chip-value {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.l61-chip--attached .l61-chip-value {
+  color: var(--color-mastery-text, #047857);
+}
+
+.l61-chip--distractor-miss .l61-chip-value {
+  color: var(--color-accent-text, #b45309);
+}
+
+/* ---------- S4 Missing Marker Badge ---------- */
+.l61-missing-mark {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-accent-soft, #fffbeb);
+  border: 1.5px solid var(--color-accent-solid, #f59e0b);
+  color: var(--color-accent-text, #b45309);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* ---------- Summary SVG wrapper ---------- */
+.l61-summary-svg {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* ---------- Responsive (390px phone) ---------- */
+@media (max-width: 640px) {
+  .l61-chip-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .l61-table th,
+  .l61-table td {
+    padding: 9px 10px;
+    font-size: 13.5px;
+  }
+
+  .l61-sheet-bar,
+  .l61-sheet-footer {
+    padding: 9px 10px;
+  }
+}

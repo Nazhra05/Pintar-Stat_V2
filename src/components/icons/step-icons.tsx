@@ -36,6 +36,17 @@ export const STEP_ICON_MANIFEST: readonly StepIconManifestEntry[] = [
   { key: "5.2", kelas: 5, langkah: 2, title: "Kelompok mengubah cerita", metaphor: "Dua kelompok batang Sky-Teal dan Violet-Yellow terpisah garis klasifikasi tegas.", primaryColor: "#FFC857" },
   { key: "5.3", kelas: 5, langkah: 3, title: "Kartu Standar Data Dataku", metaphor: "Kartu spesifikasi 2.5D berisi 5 pita warna standar dan segel centang Teal.", primaryColor: "#FFC857" },
   { key: "5.4", kelas: 5, langkah: 4, title: "Menggabung dengan kode", metaphor: "Dua tabel Sky dan Violet terhubung oleh jembatan kunci kode referensi Yellow (#).", primaryColor: "#FFC857" },
+  { key: "6.1", kelas: 6, langkah: 1, title: "Tabel tanpa keterangan", metaphor: "Spreadsheet miring polos bertanda tanya Coral disingkap lup Cyan dengan pita label Yellow.", primaryColor: "#22B8CF" },
+  { key: "6.2", kelas: 6, langkah: 2, title: "Tiga jenis keterangan", metaphor: "Triad isometrik 3 tingkat: dasar Kegiatan Indigo, dek Variabel Cyan, dan mahkota Indikator Yellow.", primaryColor: "#22B8CF" },
+  { key: "6.3", kelas: 6, langkah: 3, title: "Metadata variabel Dataku", metaphor: "Kartu dossier cetak biru berkepala Cyan dengan pita bidang terstruktur, pin kunci Yellow, dan centang Teal.", primaryColor: "#22B8CF" },
+  { key: "7.1", kelas: 7, langkah: 1, title: "Wajar atau tidak", metaphor: "Garis tren 3 tahun dengan lonjakan Coral terpisah yang tertangkap di dalam lensa gerbang Plum.", primaryColor: "#A855F7" },
+  { key: "7.2", kelas: 7, langkah: 2, title: "Ada yang hilang", metaphor: "Klaster 7 ubin wilayah Solok Selatan dengan satu ubin Plum mengklik ke slot putus-putus yang hilang.", primaryColor: "#A855F7" },
+  { key: "7.3", kelas: 7, langkah: 3, title: "Nama dan NIK tidak ikut terbit", metaphor: "Kartu identitas tersamarkan di balik perisai pelindung Plum dengan grafik agregat anonim Teal.", primaryColor: "#A855F7" },
+  { key: "7.4", kelas: 7, langkah: 4, title: "Format yang bisa dipakai", metaphor: "Kartu PDF/foto terkunci redup di balik kisi terbuka .CSV Plum dan Teal dengan simpul data Yellow.", primaryColor: "#A855F7" },
+  { key: "8.1", kelas: 8, langkah: 1, title: "Kirim paket Dataku", metaphor: "Dossier data terbuka berstempel meluncur di lengkung serah terima melewati segel Walidata Cobalt-Yellow menuju globe Teal-Sky.", primaryColor: "#2563EB" },
+  { key: "8.2", kelas: 8, langkah: 2, title: "Kalau OPD membuat survei", metaphor: "Gerbang sinyal bercabang mengarahkan cetak biru survei ke lencana rekomendasi Cobalt bersegel centang Teal.", primaryColor: "#2563EB" },
+  { key: "8.3", kelas: 8, langkah: 3, title: "Catat, bakukan, reviu, perbarui", metaphor: "Tangga kematangan 4 tingkat Sky-Indigo-Cobalt-Teal bermahkota panah siklus reviu melingkar Yellow.", primaryColor: "#2563EB" },
+  { key: "8.4", kelas: 8, langkah: 4, title: "Peta besar", metaphor: "Cincin kompas GSBPM 8 simpul Cobalt-Sky-Teal-Yellow mengelilingi bintang navigator 4 arah di tengah.", primaryColor: "#2563EB" },
 ] as const;
 
 const STEP_ICON_RENDERERS: Record<StepKey, () => ReactNode> = {

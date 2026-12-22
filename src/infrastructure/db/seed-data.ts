@@ -84,6 +84,38 @@ const COURSES = [
       "Menggabung dengan kode",
     ],
   },
+  {
+    position: 6,
+    name: "Surat untuk Penggantimu",
+    title: "Penjaga Jejak Data",
+    steps: [
+      "Tabel tanpa keterangan",
+      "Tiga jenis keterangan",
+      "Metadata variabel Dataku",
+    ],
+  },
+  {
+    position: 7,
+    name: "Cek Sebelum Kirim",
+    title: "Penjaga Mutu",
+    steps: [
+      "Wajar atau tidak",
+      "Ada yang hilang",
+      "Nama dan NIK tidak ikut terbit",
+      "Format yang bisa dipakai",
+    ],
+  },
+  {
+    position: 8,
+    name: "Rutin Tiap Tahun",
+    title: "Nakhoda Data",
+    steps: [
+      "Kirim paket Dataku",
+      "Kalau OPD membuat survei",
+      "Catat, bakukan, reviu, perbarui",
+      "Peta besar",
+    ],
+  },
 ] as const;
 
 // Provisional dummy data (D-23). `done` = number of steps the fictional agent completed.

@@ -164,6 +164,83 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
       learned: "penggabungan data memakai kode referensi dan data induk.",
     },
   },
+  "6.1": {
+    takeaway: {
+      title: "Metadata Statistik",
+      rule: "Metadata menjelaskan asal, waktu, definisi, dan batas data agar pegawai baru atau pengguna tidak salah menafsirkan angka.",
+      learned: "mengapa metadata wajib menyertai tabel, terutama saat terjadi rotasi pegawai.",
+    },
+  },
+  "6.2": {
+    takeaway: {
+      title: "Tiga Jenis Metadata Statistik",
+      rule: "Metadata kegiatan menjelaskan penyelenggaraan, metadata variabel menjelaskan kolom data, dan metadata indikator menjelaskan cara membaca serta rumus angka ringkasan.",
+      learned: "membedakan metadata kegiatan, metadata variabel, dan metadata indikator.",
+    },
+  },
+  "6.3": {
+    takeaway: {
+      title: "Metadata Variabel Dataku",
+      rule: "Setiap variabel perlu dilengkapi nama, referensi waktu, tipe data, aturan validasi, dan status akses umum sesuai struktur baku BPS.",
+      learned: "menyusun metadata variabel untuk Dataku OPD-mu.",
+    },
+  },
+  "7.1": {
+    takeaway: {
+      title: "Akurasi dan Validasi Data",
+      rule: "Bandingkan angka terbaru dengan periode sebelumnya untuk mendeteksi lonjakan tidak wajar dan memvalidasinya sebelum dikirim ke walidata.",
+      learned: "memeriksa akurasi dan memvalidasi kewajaran data antarperiode.",
+    },
+  },
+  "7.2": {
+    takeaway: {
+      title: "Kelengkapan Data",
+      rule: "Pastikan seluruh cakupan wilayah atau unit pelapor tercatat lengkap dan kosongnya laporan ditandai jelas sebelum tabel dikompilasi.",
+      learned: "memeriksa kelengkapan cakupan wilayah sebelum pengiriman data.",
+    },
+  },
+  "7.3": {
+    takeaway: {
+      title: "Kerahasiaan Data Statistik",
+      rule: "Hapus identitas langsung seperti nama atau NIK dan kelompokkan sel kecil yang masih bisa menyingkap individu sebelum data dipublikasikan.",
+      learned: "menjaga kerahasiaan data agar individu tidak teridentifikasi langsung maupun tidak langsung.",
+    },
+  },
+  "7.4": {
+    takeaway: {
+      title: "Format Terbuka dan Interoperabilitas",
+      rule: "Simpan dan kirim data dalam format terbuka yang terbaca mesin seperti CSV atau XLSX, bukan hasil pindai PDF atau foto tabel.",
+      learned: "memilih format terbuka agar data memenuhi kaidah interoperabilitas.",
+    },
+  },
+  "8.1": {
+    takeaway: {
+      title: "Pemeriksaan Walidata",
+      rule: "Data yang dikirim Produsen Data wajib disertai Standar Data dan metadata; Walidata memeriksa kesesuaian prinsip SDI dan mengembalikannya bila perlu diperbaiki.",
+      learned: "alur serah terima paket Dataku dan perbaikan hasil pemeriksaan Walidata.",
+    },
+  },
+  "8.2": {
+    takeaway: {
+      title: "Rekomendasi Kegiatan Statistik dan ROMANTIK",
+      rule: "Bila OPD merencanakan survei atau kegiatan statistik sektoral baru, beritahukan rancangannya ke BPS melalui aplikasi ROMANTIK sebelum pengumpulan data.",
+      learned: "kapan dan bagaimana mengajukan rekomendasi kegiatan statistik melalui ROMANTIK.",
+    },
+  },
+  "8.3": {
+    takeaway: {
+      title: "Kualitas Berkelanjutan dalam EPSS",
+      rule: "Kematangan statistik sektoral naik bertahap: catat prosesnya, bakukan prosedurnya, reviu minimal setahun sekali, lalu perbarui dari hasil evaluasi.",
+      learned: "empat tahapan peningkatan kualitas berkelanjutan dalam EPSS.",
+    },
+  },
+  "8.4": {
+    takeaway: {
+      title: "Peta Besar Proses Bisnis Statistik (GSBPM)",
+      rule: "Delapan fase GSBPM memetakan perjalanan data dari identifikasi kebutuhan hingga evaluasi dan selaras dengan empat tahapan Satu Data Indonesia.",
+      learned: "mengenali posisi pekerjaan harian agen di peta besar delapan fase GSBPM.",
+    },
+  },
 };
 
 export function builtLangkah(kelas: number, langkah: number) {

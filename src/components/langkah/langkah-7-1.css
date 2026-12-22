@@ -1,0 +1,144 @@
+/* Scoped layout styles for Langkah 7.1 (Akurasi dan Validasi Data). */
+
+.l71-s1-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.l71-table-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.l71-data-row {
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.l71-data-row:hover td {
+  background: var(--color-brand-soft, #ebf8fe);
+}
+
+.l71-row--wrong td {
+  background: var(--color-accent-soft, #fffbeb);
+}
+
+.l71-row--wrong:hover td {
+  background: var(--color-accent-soft, #fffbeb);
+}
+
+.l71-row--right td {
+  background: var(--color-mastery-soft, #ecfdf5);
+}
+
+.l71-row--right:hover td {
+  background: var(--color-mastery-soft, #ecfdf5);
+}
+
+.l71-cell-btn {
+  min-width: 84px;
+  min-height: 44px;
+  padding: 6px 12px;
+}
+
+.l71-chart-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.l71-chart-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.l71-chart-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.l71-chart-caption {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--color-ink-secondary, #4a5b70);
+  font-variant-numeric: tabular-nums;
+}
+
+.l71-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.l71-chart-axis-text {
+  font-size: 11px;
+  fill: var(--color-ink-secondary, #4a5b70);
+  font-variant-numeric: tabular-nums;
+}
+
+.l71-chart-callout-text {
+  font-size: 11.5px;
+  font-weight: 700;
+  fill: var(--color-brand-action, #0073a8);
+  font-variant-numeric: tabular-nums;
+}
+
+.l71-context-artifact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.l71-context-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.l71-context-meta {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-ink-secondary, #4a5b70);
+  font-variant-numeric: tabular-nums;
+}
+
+.l71-summary-svg {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.l71-summary-svg-label {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--color-ink-secondary, #4a5b70);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 780px) {
+  .l71-s1-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .l71-cell-btn {
+    min-width: 72px;
+    padding: 6px 10px;
+  }
+}

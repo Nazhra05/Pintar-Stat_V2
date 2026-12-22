@@ -108,7 +108,7 @@ Every Langkah objective must fit this table; the per-Langkah audit checks it. Le
 - **Calendar awareness.** Beranda can say where the yearly cycle is this month, for example "Februari: saatnya memproduksi data". This is a later extension, not a first-build item.
 - **Placement (later).** An agent who passes a short check may skip Part A Kelas. This is the "skip by test" extension already named in FR-02.
 
-## 6. The path: 2 parts, 9 Kelas (0 to 8), 31 Langkah
+## 6. The path: 2 parts, 9 Kelas (0 to 8), 34 Langkah
 The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are working titles; FR-11 titles would be renamed.
 
 ### Part A: Kenal Data (everyone, same order)

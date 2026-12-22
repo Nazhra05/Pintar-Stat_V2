@@ -1,6 +1,15 @@
 export type KelasPartId = "part-a" | "part-b";
 
-export type KelasThemeKey = "sky" | "teal" | "violet" | "coral" | "indigo" | "yellow";
+export type KelasThemeKey =
+  | "sky"
+  | "teal"
+  | "violet"
+  | "coral"
+  | "indigo"
+  | "yellow"
+  | "cyan"
+  | "plum"
+  | "cobalt";
 
 export interface KelasTheme {
   readonly key: KelasThemeKey;
@@ -33,7 +42,18 @@ export type StepKey =
   | "5.1"
   | "5.2"
   | "5.3"
-  | "5.4";
+  | "5.4"
+  | "6.1"
+  | "6.2"
+  | "6.3"
+  | "7.1"
+  | "7.2"
+  | "7.3"
+  | "7.4"
+  | "8.1"
+  | "8.2"
+  | "8.3"
+  | "8.4";
 
 export const ALL_STEP_KEYS: readonly StepKey[] = [
   "0.1",
@@ -59,6 +79,17 @@ export const ALL_STEP_KEYS: readonly StepKey[] = [
   "5.2",
   "5.3",
   "5.4",
+  "6.1",
+  "6.2",
+  "6.3",
+  "7.1",
+  "7.2",
+  "7.3",
+  "7.4",
+  "8.1",
+  "8.2",
+  "8.3",
+  "8.4",
 ] as const;
 
 const STEP_KEY_SET: ReadonlySet<string> = new Set(ALL_STEP_KEYS);
@@ -105,6 +136,27 @@ export const KELAS_THEMES: Record<number, KelasTheme> = {
     deep: "#9A6000",
     soft: "#FFF8E6",
     border: "#FDE29B",
+  },
+  6: {
+    key: "cyan",
+    accent: "#22B8CF",
+    deep: "#0E7490",
+    soft: "#ECFAFD",
+    border: "#99E9F2",
+  },
+  7: {
+    key: "plum",
+    accent: "#A855F7",
+    deep: "#7E22CE",
+    soft: "#F6EEFF",
+    border: "#D8B4FE",
+  },
+  8: {
+    key: "cobalt",
+    accent: "#2563EB",
+    deep: "#1D4ED8",
+    soft: "#EFF6FF",
+    border: "#BFDBFE",
   },
 };
 
@@ -166,6 +218,30 @@ const KELAS_META: Record<number, KelasMeta> = {
     stepKeys: ["5.1", "5.2", "5.3", "5.4"],
     theme: KELAS_THEMES[5],
   },
+  6: {
+    position: 6,
+    partId: "part-b",
+    partLabel: "Bagian B: Kerjaku sebagai Agen",
+    goal: "Menyusun metadata agar pengganti tugas, walidata, dan pengguna memahami arti dan batas data OPD-mu.",
+    stepKeys: ["6.1", "6.2", "6.3"],
+    theme: KELAS_THEMES[6],
+  },
+  7: {
+    position: 7,
+    partId: "part-b",
+    partLabel: "Bagian B: Kerjaku sebagai Agen",
+    goal: "Memeriksa kewajaran angka, kelengkapan wilayah, kerahasiaan individu, dan format terbuka sebelum mengirim data.",
+    stepKeys: ["7.1", "7.2", "7.3", "7.4"],
+    theme: KELAS_THEMES[7],
+  },
+  8: {
+    position: 8,
+    partId: "part-b",
+    partLabel: "Bagian B: Kerjaku sebagai Agen",
+    goal: "Mengirim paket Dataku ke walidata, tahu kapan mengajukan rekomendasi survei ke BPS, menjaga reviu tahunan, dan melihat peta besar GSBPM.",
+    stepKeys: ["8.1", "8.2", "8.3", "8.4"],
+    theme: KELAS_THEMES[8],
+  },
 };
 
 const STEP_TITLE_TO_KEY: Record<string, StepKey> = {
@@ -192,6 +268,17 @@ const STEP_TITLE_TO_KEY: Record<string, StepKey> = {
   "Kelompok mengubah cerita": "5.2",
   "Kartu Standar Data Dataku": "5.3",
   "Menggabung dengan kode": "5.4",
+  "Tabel tanpa keterangan": "6.1",
+  "Tiga jenis keterangan": "6.2",
+  "Metadata variabel Dataku": "6.3",
+  "Wajar atau tidak": "7.1",
+  "Ada yang hilang": "7.2",
+  "Nama dan NIK tidak ikut terbit": "7.3",
+  "Format yang bisa dipakai": "7.4",
+  "Kirim paket Dataku": "8.1",
+  "Kalau OPD membuat survei": "8.2",
+  "Catat, bakukan, reviu, perbarui": "8.3",
+  "Peta besar": "8.4",
 };
 
 export function getKelasMeta(position: number): KelasMeta | null {
@@ -203,7 +290,7 @@ export function getKelasTheme(position: number): KelasTheme {
 }
 
 export function kelasIllustrationSrc(position: number): string {
-  const safePos = position >= 0 && position <= 5 ? position : 0;
+  const safePos = position >= 0 && position <= 8 ? position : 0;
   return `/illustrations/kelas/kelas-${safePos}.webp`;
 }
 

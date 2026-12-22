@@ -1,0 +1,370 @@
+/* ==========================================================================
+   Langkah 8.2: Rekomendasi Kegiatan Statistik dan ROMANTIK
+   Scoped layout & tactile interaction styles (uses IlaShell Sky Azure tokens)
+   ========================================================================== */
+
+/* ---------- S1: Direct-Instant Activity Triage ---------- */
+.k82-triage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.k82-queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.k82-activity-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px 16px;
+  border-radius: 16px;
+  border: 1.5px solid var(--color-ink-primary, #0e1a2b);
+  background: var(--color-surface, #ffffff);
+  box-shadow: 0 3px 0 var(--color-border-subtle, #dce5ee);
+}
+
+.k82-activity-card--amber {
+  border-color: var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
+  box-shadow: 0 3px 0 var(--color-accent-solid, #f59e0b);
+}
+
+.k82-activity-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.k82-route-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.k82-route-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-canvas, #f7fafc);
+  color: var(--color-ink-primary, #0e1a2b);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
+}
+
+.k82-route-btn:hover:not(:disabled) {
+  border-color: var(--color-brand-core, #009fe3);
+  background: var(--color-brand-soft, #ebf8fe);
+  color: var(--color-brand-action, #0073a8);
+}
+
+.k82-route-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.k82-route-btn--wrong {
+  border-color: var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
+  color: var(--color-accent-text, #b45309);
+}
+
+.k82-trays-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.k82-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1.5px dashed var(--color-brand-core, #009fe3);
+  background: var(--color-brand-soft, #ebf8fe);
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.k82-tray--filled {
+  border-style: solid;
+  border-color: var(--color-mastery-solid, #10b981);
+  background: var(--color-mastery-soft, #ecfdf5);
+}
+
+.k82-tray-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.k82-tray-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.k82-tray-count {
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-brand-action, #0073a8);
+}
+
+.k82-tray--filled .k82-tray-count {
+  color: var(--color-mastery-text, #047857);
+}
+
+.k82-tray-empty {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.k82-snapped-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.k82-snapped-item {
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: var(--color-surface, #ffffff);
+  border: 1px solid color-mix(in srgb, var(--color-mastery-solid, #10b981) 45%, #ffffff);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-mastery-text, #047857);
+}
+
+.k82-queue-done {
+  padding: 18px 16px;
+  border-radius: 16px;
+  background: var(--color-mastery-soft, #ecfdf5);
+  border: 1px solid color-mix(in srgb, var(--color-mastery-solid, #10b981) 50%, #ffffff);
+  color: var(--color-mastery-text, #047857);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+/* ---------- S3: Direct-Instant ROMANTIK Sequence Builder ---------- */
+.k82-timeline-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 6px 0 8px;
+}
+
+.k82-rail-track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-border-subtle, #dce5ee);
+  overflow: hidden;
+  margin: 0 2px;
+}
+
+.k82-rail-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--color-brand-core, #009fe3);
+  transform-origin: left center;
+}
+
+.k82-rail-fill--complete {
+  background: var(--color-mastery-solid, #10b981);
+}
+
+.k82-nodes-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.k82-node-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 112px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1.5px dashed var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface-muted, #eef3f8);
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.k82-node-slot--next {
+  border-color: var(--color-brand-core, #009fe3);
+  background: var(--color-brand-soft, #ebf8fe);
+}
+
+.k82-node-slot--filled {
+  border-style: solid;
+  border-color: var(--color-mastery-solid, #10b981);
+  background: var(--color-mastery-soft, #ecfdf5);
+}
+
+.k82-node-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  min-width: 42px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--color-surface, #ffffff);
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  color: var(--color-ink-secondary, #4a5b70);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.k82-node-slot--next .k82-node-badge {
+  border-color: var(--color-brand-core, #009fe3);
+  color: var(--color-brand-action, #0073a8);
+}
+
+.k82-node-slot--filled .k82-node-badge {
+  border-color: var(--color-mastery-text, #047857);
+  background: var(--color-mastery-text, #047857);
+  color: #ffffff;
+}
+
+.k82-node-text {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.38;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.k82-node-placeholder {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.k82-stage-pool {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.k82-stage-tile {
+  display: flex;
+  align-items: center;
+  min-height: 62px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1.5px solid var(--color-ink-primary, #0e1a2b);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--color-border-subtle, #dce5ee);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
+}
+
+.k82-stage-tile:hover {
+  border-color: var(--color-brand-core, #009fe3);
+  background: var(--color-brand-soft, #ebf8fe);
+  color: var(--color-brand-action, #0073a8);
+  transform: translateY(-1px);
+}
+
+.k82-stage-tile:active {
+  transform: translateY(2px);
+}
+
+.k82-stage-tile--wrong {
+  border-color: var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
+  color: var(--color-accent-text, #b45309);
+  box-shadow: 0 3px 0 var(--color-accent-solid, #f59e0b);
+}
+
+/* ---------- S4: Compact Survey Scope Brief (Level 1 Hairline Artifact) ---------- */
+.k82-brief-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+}
+
+.k82-brief-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.k82-brief-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.k82-brief-value {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+/* ---------- Summary Card Bespoke SVG ---------- */
+.k82-summary-svg {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* ---------- Responsive (390px mobile) ---------- */
+@media (max-width: 720px) {
+  .k82-triage-grid,
+  .k82-nodes-grid,
+  .k82-stage-pool,
+  .k82-brief-list {
+    grid-template-columns: 1fr;
+  }
+
+  .k82-route-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .k82-node-slot {
+    min-height: 0;
+  }
+}

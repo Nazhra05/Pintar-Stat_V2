@@ -75,9 +75,35 @@ export function PustakaView({ cards, totalSteps, nextStep }: PustakaViewProps) {
   const [activeCard, setActiveCard] = useState<PustakaCardItem | null>(null);
   const [dataku] = useDataku();
 
+  const hasMetadata = Object.values(dataku.metadataVariabel).some(
+    (value) => value.trim().length > 0,
+  );
+  const metadataSummary = [
+    dataku.metadataVariabel.namaVariabel.trim(),
+    dataku.metadataVariabel.referensiWaktu.trim(),
+    dataku.metadataVariabel.tipeData.trim(),
+    dataku.metadataVariabel.aturanValidasi.trim(),
+    dataku.metadataVariabel.aksesUmum
+      ? `Akses Umum: ${dataku.metadataVariabel.aksesUmum}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const qualityItems = [
+    dataku.qualityCheck.akurasiChecked ? "Akurasi" : null,
+    dataku.qualityCheck.kelengkapanChecked ? "Kelengkapan" : null,
+    dataku.qualityCheck.kerahasiaanChecked ? "Kerahasiaan" : null,
+    dataku.qualityCheck.formatTerbukaChecked ? "Format Terbuka" : null,
+  ].filter((item): item is string => item !== null);
+  const hasQualityCheck = qualityItems.length > 0;
+
   const hasDataku =
     dataku.daftarDataFilled ||
-    Object.values(dataku.standarData).some((value) => value.trim().length > 0);
+    Object.values(dataku.standarData).some((value) => value.trim().length > 0) ||
+    hasMetadata ||
+    hasQualityCheck ||
+    dataku.packageSubmitted;
 
   const showFilters = cards.length > 8;
 
@@ -304,14 +330,46 @@ export function PustakaView({ cards, totalSteps, nextStep }: PustakaViewProps) {
                     <dd>{[dataku.standarData.ukuran, dataku.standarData.satuan].filter(Boolean).join(", ")}</dd>
                   </div>
                 ) : null}
+                {hasMetadata ? (
+                  <div className="bd-spec-card">
+                    <span className="bd-spec-num">05</span>
+                    <dt>Metadata Variabel</dt>
+                    <dd>{metadataSummary}</dd>
+                  </div>
+                ) : null}
+                {hasQualityCheck ? (
+                  <div className="bd-spec-card">
+                    <span className="bd-spec-num">06</span>
+                    <dt>Cek Kualitas Pra-Kirim</dt>
+                    <dd>
+                      {qualityItems.join(", ")} ({qualityItems.length}/4 dimensi diperiksa)
+                    </dd>
+                  </div>
+                ) : null}
+                {dataku.packageSubmitted ? (
+                  <div className="bd-spec-card">
+                    <span className="bd-spec-num">07</span>
+                    <dt>Paket Pengiriman</dt>
+                    <dd>Siap dan telah melewati pemeriksaan Walidata</dd>
+                  </div>
+                ) : null}
               </dl>
 
               <div className="ds-inline-links">
                 <Link className="bd-btn bd-btn--secondary" href={kelasHref(4)}>
                   Ubah Daftar Data →
                 </Link>
-                <Link className="bd-btn" href={kelasHref(5)}>
+                <Link className="bd-btn bd-btn--secondary" href={kelasHref(5)}>
                   Perbarui Standar Data →
+                </Link>
+                <Link className="bd-btn bd-btn--secondary" href={kelasHref(6)}>
+                  Perbarui Metadata →
+                </Link>
+                <Link className="bd-btn bd-btn--secondary" href={kelasHref(7)}>
+                  Cek Kualitas →
+                </Link>
+                <Link className="bd-btn" href={kelasHref(8)}>
+                  Kirim Paket →
                 </Link>
               </div>
             </>

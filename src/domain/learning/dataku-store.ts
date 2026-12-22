@@ -16,6 +16,21 @@ export interface StandarDataFields {
   readonly satuan: string;
 }
 
+export interface MetadataVariabelFields {
+  readonly namaVariabel: string;
+  readonly referensiWaktu: string;
+  readonly tipeData: string;
+  readonly aturanValidasi: string;
+  readonly aksesUmum: "Ya" | "Tidak" | "";
+}
+
+export interface QualityCheckState {
+  readonly akurasiChecked: boolean;
+  readonly kelengkapanChecked: boolean;
+  readonly kerahasiaanChecked: boolean;
+  readonly formatTerbukaChecked: boolean;
+}
+
 export interface DatakuState {
   readonly sector: DatakuSector;
   readonly name: string;
@@ -24,11 +39,20 @@ export interface DatakuState {
   readonly sampleUnit: string;
   readonly daftarDataFilled: boolean;
   readonly standarData: StandarDataFields;
+  readonly metadataVariabel: MetadataVariabelFields;
+  readonly qualityCheck: QualityCheckState;
+  readonly packageSubmitted: boolean;
 }
 
 export const DATAKU_STORAGE_KEY = "pintar-stat:dataku";
 
-export const DATAKU_SEEDS: Record<DatakuSector, Omit<DatakuState, "daftarDataFilled" | "standarData">> = {
+export const DATAKU_SEEDS: Record<
+  DatakuSector,
+  Omit<
+    DatakuState,
+    "daftarDataFilled" | "standarData" | "metadataVariabel" | "qualityCheck" | "packageSubmitted"
+  >
+> = {
   kesehatan: {
     sector: "kesehatan",
     name: "Jumlah Balita dengan Berat Badan Kurang per Kecamatan",
@@ -118,6 +142,51 @@ const SECTOR_STANDAR_PRESETS: Record<DatakuSector, StandarDataFields> = {
   },
 };
 
+const SECTOR_METADATA_PRESETS: Record<DatakuSector, MetadataVariabelFields> = {
+  kesehatan: {
+    namaVariabel: "jumlah_balita_bb_kurang",
+    referensiWaktu: "Bulan pelaporan",
+    tipeData: "Numerik (bilangan bulat)",
+    aturanValidasi: "Nilai >= 0, sel kosong wajib diberi catatan",
+    aksesUmum: "Ya",
+  },
+  pendidikan: {
+    namaVariabel: "jumlah_siswa_sd",
+    referensiWaktu: "Akhir semester",
+    tipeData: "Numerik (bilangan bulat)",
+    aturanValidasi: "Nilai >= 0, sel kosong wajib diberi catatan",
+    aksesUmum: "Ya",
+  },
+  sosial: {
+    namaVariabel: "jumlah_keluarga_penerima_pangan",
+    referensiWaktu: "Triwulan berjalan",
+    tipeData: "Numerik (bilangan bulat)",
+    aturanValidasi: "Nilai >= 0, mengikuti kode wilayah resmi",
+    aksesUmum: "Ya",
+  },
+  kependudukan: {
+    namaVariabel: "jumlah_penduduk_terdaftar",
+    referensiWaktu: "Akhir semester",
+    tipeData: "Numerik (bilangan bulat)",
+    aturanValidasi: "Nilai >= 0, tidak boleh duplikat NIK",
+    aksesUmum: "Ya",
+  },
+  pertanian: {
+    namaVariabel: "luas_panen_padi_sawah",
+    referensiWaktu: "Triwulan berjalan",
+    tipeData: "Numerik (desimal)",
+    aturanValidasi: "Nilai >= 0 dalam hektar, tidak termasuk gagal panen",
+    aksesUmum: "Ya",
+  },
+  pupr: {
+    namaVariabel: "panjang_jalan_rusak_ringan",
+    referensiWaktu: "Tahun berjalan",
+    tipeData: "Numerik (desimal)",
+    aturanValidasi: "Nilai >= 0, sel kosong wajib diberi catatan",
+    aksesUmum: "Ya",
+  },
+};
+
 export const EMPTY_STANDAR_DATA: StandarDataFields = {
   konsep: "",
   definisi: "",
@@ -126,11 +195,29 @@ export const EMPTY_STANDAR_DATA: StandarDataFields = {
   satuan: "",
 };
 
+export const EMPTY_METADATA_VARIABEL: MetadataVariabelFields = {
+  namaVariabel: "",
+  referensiWaktu: "",
+  tipeData: "",
+  aturanValidasi: "",
+  aksesUmum: "",
+};
+
+export const EMPTY_QUALITY_CHECK: QualityCheckState = {
+  akurasiChecked: false,
+  kelengkapanChecked: false,
+  kerahasiaanChecked: false,
+  formatTerbukaChecked: false,
+};
+
 export const DEFAULT_DATAKU: DatakuState = {
   ...DATAKU_SEEDS.kesehatan,
   schedule: "",
   daftarDataFilled: false,
   standarData: EMPTY_STANDAR_DATA,
+  metadataVariabel: EMPTY_METADATA_VARIABEL,
+  qualityCheck: EMPTY_QUALITY_CHECK,
+  packageSubmitted: false,
 };
 
 function isDatakuSector(value: unknown): value is DatakuSector {
@@ -152,6 +239,14 @@ export function getSectorStandarPresets(sector: DatakuSector): StandarDataFields
   return { ...SECTOR_STANDAR_PRESETS[sector] };
 }
 
+export function getSectorMetadataPresets(sector: DatakuSector): MetadataVariabelFields {
+  return { ...SECTOR_METADATA_PRESETS[sector] };
+}
+
+function readAksesUmum(value: unknown): MetadataVariabelFields["aksesUmum"] {
+  return value === "Ya" || value === "Tidak" ? value : "";
+}
+
 export function serializeDataku(state: DatakuState): string {
   return JSON.stringify(state);
 }
@@ -171,6 +266,16 @@ export function parseDataku(raw: string | null): DatakuState {
     const rawStandar =
       obj.standarData && typeof obj.standarData === "object" && !Array.isArray(obj.standarData)
         ? (obj.standarData as Record<string, unknown>)
+        : {};
+    const rawMetadata =
+      obj.metadataVariabel &&
+      typeof obj.metadataVariabel === "object" &&
+      !Array.isArray(obj.metadataVariabel)
+        ? (obj.metadataVariabel as Record<string, unknown>)
+        : {};
+    const rawQuality =
+      obj.qualityCheck && typeof obj.qualityCheck === "object" && !Array.isArray(obj.qualityCheck)
+        ? (obj.qualityCheck as Record<string, unknown>)
         : {};
 
     const sectorSeed = DATAKU_SEEDS[sector];
@@ -198,6 +303,26 @@ export function parseDataku(raw: string | null): DatakuState {
         ukuran: readStandarField(rawStandar.ukuran, DEFAULT_DATAKU.standarData.ukuran),
         satuan: readStandarField(rawStandar.satuan, DEFAULT_DATAKU.standarData.satuan),
       },
+      metadataVariabel: {
+        namaVariabel: readStandarField(rawMetadata.namaVariabel, EMPTY_METADATA_VARIABEL.namaVariabel),
+        referensiWaktu: readStandarField(
+          rawMetadata.referensiWaktu,
+          EMPTY_METADATA_VARIABEL.referensiWaktu
+        ),
+        tipeData: readStandarField(rawMetadata.tipeData, EMPTY_METADATA_VARIABEL.tipeData),
+        aturanValidasi: readStandarField(
+          rawMetadata.aturanValidasi,
+          EMPTY_METADATA_VARIABEL.aturanValidasi
+        ),
+        aksesUmum: readAksesUmum(rawMetadata.aksesUmum),
+      },
+      qualityCheck: {
+        akurasiChecked: rawQuality.akurasiChecked === true,
+        kelengkapanChecked: rawQuality.kelengkapanChecked === true,
+        kerahasiaanChecked: rawQuality.kerahasiaanChecked === true,
+        formatTerbukaChecked: rawQuality.formatTerbukaChecked === true,
+      },
+      packageSubmitted: obj.packageSubmitted === true,
     };
   } catch {
     return DEFAULT_DATAKU;

@@ -25,9 +25,9 @@ describe("kelas-meta helpers", () => {
     expect(kelasHref(4)).toBe("/belajar/kelas-4");
   });
 
-  it("returns metadata for Kelas 0 through 5 with all 23 steps covered", () => {
+  it("returns metadata for Kelas 0 through 8 with all 34 steps covered", () => {
     const collected: string[] = [];
-    for (let i = 0; i <= 5; i += 1) {
+    for (let i = 0; i <= 8; i += 1) {
       const meta = getKelasMeta(i);
       expect(meta).not.toBeNull();
       expect(meta!.position).toBe(i);
@@ -36,19 +36,29 @@ describe("kelas-meta helpers", () => {
       collected.push(...meta!.stepKeys);
     }
     expect(collected).toEqual(ALL_STEP_KEYS);
-    expect(getKelasMeta(6)).toBeNull();
+    expect(ALL_STEP_KEYS.length).toBe(34);
+    expect(getKelasMeta(9)).toBeNull();
     expect(getKelasMeta(-1)).toBeNull();
   });
 
-  it("creates valid StepKeys only for the 23 built steps", () => {
+  it("creates valid StepKeys only for the 34 built steps", () => {
     expect(makeStepKey(0, 1)).toBe("0.1");
     expect(makeStepKey(3, 3)).toBe("3.3");
     expect(makeStepKey(5, 4)).toBe("5.4");
+    expect(makeStepKey(6, 1)).toBe("6.1");
+    expect(makeStepKey(6, 3)).toBe("6.3");
+    expect(makeStepKey(6, 4)).toBeNull();
+    expect(makeStepKey(7, 1)).toBe("7.1");
+    expect(makeStepKey(7, 4)).toBe("7.4");
+    expect(makeStepKey(7, 5)).toBeNull();
+    expect(makeStepKey(8, 1)).toBe("8.1");
+    expect(makeStepKey(8, 4)).toBe("8.4");
+    expect(makeStepKey(8, 5)).toBeNull();
     expect(makeStepKey(3, 4)).toBeNull();
-    expect(makeStepKey(6, 1)).toBeNull();
+    expect(makeStepKey(9, 1)).toBeNull();
   });
 
-  it("maps all 23 seeded step titles back to their StepKey", () => {
+  it("maps all 34 seeded step titles back to their StepKey", () => {
     const cases: [string, string][] = [
       ["Data atau statistik?", "0.1"],
       ["Mengolah data jadi statistik", "0.2"],
@@ -73,6 +83,17 @@ describe("kelas-meta helpers", () => {
       ["Kelompok mengubah cerita", "5.2"],
       ["Kartu Standar Data Dataku", "5.3"],
       ["Menggabung dengan kode", "5.4"],
+      ["Tabel tanpa keterangan", "6.1"],
+      ["Tiga jenis keterangan", "6.2"],
+      ["Metadata variabel Dataku", "6.3"],
+      ["Wajar atau tidak", "7.1"],
+      ["Ada yang hilang", "7.2"],
+      ["Nama dan NIK tidak ikut terbit", "7.3"],
+      ["Format yang bisa dipakai", "7.4"],
+      ["Kirim paket Dataku", "8.1"],
+      ["Kalau OPD membuat survei", "8.2"],
+      ["Catat, bakukan, reviu, perbarui", "8.3"],
+      ["Peta besar", "8.4"],
     ];
 
     for (const [title, expected] of cases) {
@@ -81,10 +102,10 @@ describe("kelas-meta helpers", () => {
     expect(stepKeyByTitle("Judul tidak dikenal")).toBeNull();
   });
 
-  it("provides distinct visual themes and illustration paths for Kelas 0 through 5", () => {
+  it("provides distinct visual themes and illustration paths for Kelas 0 through 8", () => {
     const keys = new Set<string>();
     const accents = new Set<string>();
-    for (let i = 0; i <= 5; i += 1) {
+    for (let i = 0; i <= 8; i += 1) {
       const theme = getKelasTheme(i);
       expect(theme.accent).toMatch(/^#[0-9A-F]{6}$/);
       expect(theme.deep).toMatch(/^#[0-9A-F]{6}$/);
@@ -94,8 +115,8 @@ describe("kelas-meta helpers", () => {
       keys.add(theme.key);
       accents.add(theme.accent);
     }
-    expect(keys.size).toBe(6);
-    expect(accents.size).toBe(6);
+    expect(keys.size).toBe(9);
+    expect(accents.size).toBe(9);
     expect(getKelasTheme(99).key).toBe("sky");
   });
 });

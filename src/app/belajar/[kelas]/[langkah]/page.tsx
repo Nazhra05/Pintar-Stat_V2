@@ -23,6 +23,17 @@ import { Langkah51 } from "@/components/langkah/langkah-5-1";
 import { Langkah52 } from "@/components/langkah/langkah-5-2";
 import { Langkah53 } from "@/components/langkah/langkah-5-3";
 import { Langkah54 } from "@/components/langkah/langkah-5-4";
+import { Langkah61 } from "@/components/langkah/langkah-6-1";
+import { Langkah62 } from "@/components/langkah/langkah-6-2";
+import { Langkah63 } from "@/components/langkah/langkah-6-3";
+import { Langkah71 } from "@/components/langkah/langkah-7-1";
+import { Langkah72 } from "@/components/langkah/langkah-7-2";
+import { Langkah73 } from "@/components/langkah/langkah-7-3";
+import { Langkah74 } from "@/components/langkah/langkah-7-4";
+import { Langkah81 } from "@/components/langkah/langkah-8-1";
+import { Langkah82 } from "@/components/langkah/langkah-8-2";
+import { Langkah83 } from "@/components/langkah/langkah-8-3";
+import { Langkah84 } from "@/components/langkah/langkah-8-4";
 import { builtLangkah, langkahHref, parseLangkahSlug } from "@/domain/learning/langkah-catalog";
 import { db } from "@/infrastructure/db/client";
 import { getDevAccount } from "@/infrastructure/db/dev-account";
@@ -52,6 +63,17 @@ const PLAYERS = {
   "5.2": Langkah52,
   "5.3": Langkah53,
   "5.4": Langkah54,
+  "6.1": Langkah61,
+  "6.2": Langkah62,
+  "6.3": Langkah63,
+  "7.1": Langkah71,
+  "7.2": Langkah72,
+  "7.3": Langkah73,
+  "7.4": Langkah74,
+  "8.1": Langkah81,
+  "8.2": Langkah82,
+  "8.3": Langkah83,
+  "8.4": Langkah84,
 } as const;
 
 export default async function LangkahPage({

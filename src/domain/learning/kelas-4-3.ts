@@ -1,5 +1,7 @@
 import {
   DATAKU_SEEDS,
+  EMPTY_METADATA_VARIABEL,
+  EMPTY_QUALITY_CHECK,
   EMPTY_STANDAR_DATA,
   type DatakuSector,
   type DatakuState,
@@ -308,6 +310,9 @@ export function buildDatakuSelection(
     sampleUnit: seed.sampleUnit,
     daftarDataFilled: false,
     standarData: sectorChanged ? EMPTY_STANDAR_DATA : current.standarData,
+    metadataVariabel: sectorChanged ? EMPTY_METADATA_VARIABEL : current.metadataVariabel,
+    qualityCheck: sectorChanged ? EMPTY_QUALITY_CHECK : current.qualityCheck,
+    packageSubmitted: sectorChanged ? false : current.packageSubmitted,
   };
 }
 

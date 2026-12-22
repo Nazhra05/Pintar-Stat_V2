@@ -208,7 +208,7 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 ### D-32 Curriculum v2: data literacy first, then the agent's own job, personalized (Decided, 2026-12-17; replaces the structure of D-31 (2) to (4), keeps its "manipulate first, name later" pedagogy)
 - **Reason:** BPS staff told the owner that sectoral agents do not know that their work is statistics work and do not know basic terms such as Kompromin. BPS regency reports elsewhere show the same pattern, plus staff rotation. The D-31 curriculum and the `research/` modules (`MOD-00` to `MOD-06`) start at the BPS framework (GSBPM phases, Standar Data, ROMANTIK) and assume a literacy the agents lack. The owner also found the current sessions not visual or interactive enough, with no sense of statistics on screen.
 - **Decision:**
-  1. **Structure.** Two parts, 9 Kelas (0 to 8), 31 Langkah:
+  1. **Structure.** Two parts, 9 Kelas (0 to 8), 34 Langkah (corrected from 31; Part A 15 + Part B 19):
      - Part A "Kenal Data" (Kelas 0 to 3): records are data; tidy tables; summary numbers; presenting data.
      - Part B "Kerjaku sebagai Agen" (Kelas 4 to 8): role and yearly calendar; Standar Data; metadata; checks before sending; the yearly routine.
      GSBPM moves to an awareness Langkah at the end and no longer sets the Kelas order.
@@ -299,6 +299,6 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.
-- **Per-Langkah storyboards** for the 31 Langkah of curriculum v2 (`docs/curriculum-blueprint.md`, D-32): Part A (15 Langkah) approved in `docs/content/` (`C-02`); Part B follows in `C-03`.
+- **Per-Langkah storyboards** for the 34 Langkah of curriculum v2 (`docs/curriculum-blueprint.md`, D-32): Part A (15 Langkah) approved in `docs/content/` (`C-02`); Part B (19 Langkah) follows in `C-03`.
 - **Curriculum v2 open questions** (`docs/curriculum-blueprint.md` section 9): working answers adopted on 2026-12-17 from desk research and likely assumptions. Optional for BPS staff: a local Daftar Data calendar, the OPD Daftar Data list, and whether OPD enter data in e-Walidata themselves.
 - **Titles for Kelas 6 and 7** (Penjaga Jejak Data, Penjaga Mutu are provisional) and their emblems.

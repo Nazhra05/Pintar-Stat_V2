@@ -63,7 +63,7 @@ Status: `Planned` (not built yet) · `Met` (enforced in code, shown by the evide
 
 ## 7. Open questions
 1. **Test, certificate, and prizes** (parked; to be matured with the team and built as one feature). The test is needed because prizes go to agents with good results. A certificate is expected as an output, as in the earlier KAM practice. Starting material, not decisions: learning stays ungraded; a post-test per course uses short cases different from the sessions, is drawn at random from a larger bank, does not reveal the correct answers, and can be retried after a pause; a pass mark like the KAM (10 questions, at least 70).
-2. **Kelas content:** curriculum v2 (9 Kelas, 31 Langkah) is agreed (`docs/curriculum-blueprint.md`, D-32); per-Langkah storyboards remain to be authored, and the blueprint's open questions (section 9) have working answers that BPS staff may still correct.
+2. **Kelas content:** curriculum v2 (9 Kelas, 34 Langkah) is agreed (`docs/curriculum-blueprint.md`, D-32); per-Langkah storyboards remain to be authored, and the blueprint's open questions (section 9) have working answers that BPS staff may still correct.
 3. **Ranking weights** (BPS).
 
 ## 8. History

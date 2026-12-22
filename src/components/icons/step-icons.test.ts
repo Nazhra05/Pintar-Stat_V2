@@ -6,8 +6,8 @@ import { ALL_STEP_KEYS } from "@/domain/learning/kelas-meta";
 import { STEP_ICON_MANIFEST, StepIcon } from "./step-icons";
 
 describe("StepIcon registry and multi-color editorial 2.5D style contract", () => {
-  it("covers all 23 built Langkah with matching titles", () => {
-    expect(STEP_ICON_MANIFEST.length).toBe(23);
+  it("covers all 34 built Langkah with matching titles", () => {
+    expect(STEP_ICON_MANIFEST.length).toBe(34);
     const keys = STEP_ICON_MANIFEST.map((entry) => entry.key);
     expect(keys).toEqual(ALL_STEP_KEYS);
 
@@ -42,7 +42,7 @@ describe("StepIcon registry and multi-color editorial 2.5D style contract", () =
       rendered.add(html);
     }
 
-    expect(rendered.size).toBe(23);
+    expect(rendered.size).toBe(34);
   });
 
   it("renders a safe fallback SVG for unknown step keys", () => {
