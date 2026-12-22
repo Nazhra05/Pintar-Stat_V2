@@ -13,14 +13,16 @@ import {
   evaluateDiscoveryChoice,
   evaluateMissingLabelAttempt,
   evaluateStampPlacement,
+  getDiscoveryChoices,
+  getMissingLabelChoices,
   getStampMissFeedback,
   isStampBuilderComplete,
   type StampPlacementMap,
 } from "./kelas-3-3";
 
 describe("kelas-3-3 domain", () => {
-  it("defines a 5-screen arc with complete 3-row OPD tables", () => {
-    expect(TOTAL_SCREENS).toBe(5);
+  it("defines 4 interactive steps (summary tracked separately) and complete 3-row OPD tables", () => {
+    expect(TOTAL_SCREENS).toBe(4);
     expect(DISCOVERY_ROWS).toHaveLength(3);
     expect(STAMP_ROWS).toHaveLength(3);
     expect(MISSING_SOURCE_CASE.rows).toHaveLength(3);
@@ -30,10 +32,47 @@ describe("kelas-3-3 domain", () => {
     expect(STAMP_CHIPS).toHaveLength(4);
   });
 
+  it("uses neutral Screen 2 slot placeholders without metadata-name spoilers", () => {
+    for (const slot of STAMP_SLOTS) {
+      const lower = slot.placeholder.toLowerCase();
+      expect(lower).not.toContain("judul");
+      expect(lower).not.toContain("satuan");
+      expect(lower).not.toContain("tahun");
+      expect(lower).not.toContain("sumber");
+    }
+  });
+
   it("displays stamp chips out of slot order to avoid positional spoilers", () => {
     const slotOrder = STAMP_SLOTS.map((slot) => slot.id);
     expect(STAMP_DISPLAY_ORDER).not.toEqual(slotOrder);
     expect([...STAMP_DISPLAY_ORDER].sort()).toEqual([...slotOrder].sort());
+  });
+
+  it("shuffles S1/S3/S4 options deterministically and breaks 100% index-0 bias", () => {
+    const s1Choices = getDiscoveryChoices(0);
+    const s3Choices = getMissingLabelChoices(MISSING_SOURCE_CASE, 0);
+    const s4Choices = getMissingLabelChoices(MISSING_UNIT_CASE, 0);
+
+    expect(s1Choices).toHaveLength(2);
+    expect(s3Choices).toHaveLength(3);
+    expect(s4Choices).toHaveLength(3);
+
+    const allIndex0 = [
+      s1Choices[0]?.id === "incomplete",
+      s3Choices[0]?.id === MISSING_SOURCE_CASE.correctId,
+      s4Choices[0]?.id === MISSING_UNIT_CASE.correctId,
+    ];
+    expect(allIndex0.every(Boolean)).toBe(false);
+  });
+
+  it("rewrites S3 and S4 prompts so learners inspect the table instead of reading the answer", () => {
+    const s3Prompt = MISSING_SOURCE_CASE.prompt.toLowerCase();
+    expect(s3Prompt).not.toContain("asal data");
+    expect(s3Prompt).not.toContain("instansi");
+
+    const s4Prompt = MISSING_UNIT_CASE.prompt.toLowerCase();
+    expect(s4Prompt).not.toContain("ribu orang");
+    expect(s4Prompt).not.toContain("kali kunjungan");
   });
 
   it("accepts either choice in Screen 1 open discovery with calm info reveal naming 4 labels", () => {
@@ -49,7 +88,7 @@ describe("kelas-3-3 domain", () => {
     }
   });
 
-  it("evaluates Screen 2 direct_instant stamp placements immediately", () => {
+  it("evaluates Screen 2 direct_instant stamp placements with immediate first-miss feedback", () => {
     const hit = evaluateStampPlacement("judul", "judul");
     expect(hit.matched).toBe(true);
     expect(hit.feedbackLabel).toBe("Tepat!");
@@ -60,25 +99,17 @@ describe("kelas-3-3 domain", () => {
     const firstMiss = evaluateStampPlacement("tahun", "sumber", 1);
     expect(firstMiss.matched).toBe(false);
     expect(firstMiss.feedbackLabel).toBe("Belum tepat.");
-    expect(firstMiss.showWhy).toBe(false);
-    expect(firstMiss.whyText).toBeUndefined();
-
-    const secondMiss = evaluateStampPlacement("tahun", "sumber", 2);
-    expect(secondMiss.matched).toBe(false);
-    expect(secondMiss.feedbackLabel).toBe("Belum tepat.");
-    expect(secondMiss.showWhy).toBe(true);
-    expect(secondMiss.whyText).toBeTruthy();
+    expect(firstMiss.showWhy).toBe(true);
+    expect(firstMiss.whyText).toBeTruthy();
+    expect(firstMiss.whyText).not.toContain("topik utama");
   });
 
-  it("keeps Screen 2 2nd-miss hints non-spoiling for every stamp chip", () => {
+  it("keeps Screen 2 miss hints non-spoiling for every stamp chip", () => {
     for (const chip of STAMP_CHIPS) {
       const first = getStampMissFeedback(chip.id, 1);
-      expect(first.showWhy).toBe(false);
-
-      const second = getStampMissFeedback(chip.id, 2);
-      expect(second.showWhy).toBe(true);
-      expect(second.whyText).toBeTruthy();
-      expect(second.whyText!.toLowerCase()).not.toContain(chip.id);
+      expect(first.showWhy).toBe(true);
+      expect(first.whyText).toBeTruthy();
+      expect(first.whyText!.toLowerCase()).not.toContain(chip.id);
     }
   });
 
@@ -98,7 +129,7 @@ describe("kelas-3-3 domain", () => {
     expect(isStampBuilderComplete(complete)).toBe(true);
   });
 
-  it("locks choices on wrong attempts and unlocks Kenapa? on attempt 2+ for Screen 3 and 4", () => {
+  it("locks choices on wrong attempts and shows diagnostic feedback immediately on attempt #1 for Screen 3 and 4", () => {
     const cases = [
       { config: MISSING_SOURCE_CASE, wrongId: "satuan" as const, spoilerWord: "sumber" },
       { config: MISSING_UNIT_CASE, wrongId: "judul" as const, spoilerWord: "satuan" },
@@ -110,19 +141,11 @@ describe("kelas-3-3 domain", () => {
       expect(attempt1.locked).toBe(true);
       expect(attempt1.attempts).toBe(1);
       expect(attempt1.feedbackLabel).toBe("Belum tepat.");
-      expect(attempt1.showWhy).toBe(false);
-      expect(attempt1.whyText).toBeUndefined();
+      expect(attempt1.showWhy).toBe(true);
+      expect(attempt1.whyText).toBeTruthy();
+      expect(attempt1.whyText!.toLowerCase()).not.toContain(spoilerWord);
 
-      const attempt2 = evaluateMissingLabelAttempt(config, wrongId, 1);
-      expect(attempt2.isCorrect).toBe(false);
-      expect(attempt2.locked).toBe(true);
-      expect(attempt2.attempts).toBe(2);
-      expect(attempt2.feedbackLabel).toBe("Belum tepat.");
-      expect(attempt2.showWhy).toBe(true);
-      expect(attempt2.whyText).toBeTruthy();
-      expect(attempt2.whyText!.toLowerCase()).not.toContain(spoilerWord);
-
-      const solved = evaluateMissingLabelAttempt(config, config.correctId, 2);
+      const solved = evaluateMissingLabelAttempt(config, config.correctId, 1);
       expect(solved.isCorrect).toBe(true);
       expect(solved.locked).toBe(true);
       expect(solved.feedbackLabel).toBe("Tepat!");

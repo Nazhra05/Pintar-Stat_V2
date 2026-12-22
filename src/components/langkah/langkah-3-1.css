@@ -139,6 +139,13 @@
   color: var(--color-ink-secondary, #4a5b70);
 }
 
+.ila31-chart-source {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
 .ila31-svg-frame {
   width: 100%;
   height: auto;

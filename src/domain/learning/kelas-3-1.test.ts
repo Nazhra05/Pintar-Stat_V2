@@ -1,19 +1,28 @@
 import { describe, expect, it } from "vitest";
 import {
+  BUDGET_META,
   BUDGET_ROWS,
   CHART_QUESTIONS,
   EXPLORER_CHARTS,
   KELAS_3_1_TOTAL_STEPS,
   computePieArcs,
   evaluateChartChoice,
+  getChartChoiceOptions,
   isExplorerComplete,
   recordExplorerVisit,
 } from "./kelas-3-1";
 
 describe("kelas-3-1 domain", () => {
-  it("defines 4 active screens plus summary and 3 distinct chart explorer specs", () => {
+  it("defines 4 active screens plus summary and 3 distinct chart explorer specs with year and source", () => {
     expect(KELAS_3_1_TOTAL_STEPS).toBe(4);
     expect(EXPLORER_CHARTS.map((c) => c.kind)).toEqual(["bar", "line", "pie"]);
+
+    for (const chart of EXPLORER_CHARTS) {
+      expect(chart.year).toBeTruthy();
+      expect(chart.source).toBeTruthy();
+    }
+    expect(BUDGET_META.year).toBeTruthy();
+    expect(BUDGET_META.source).toBeTruthy();
 
     const barChart = EXPLORER_CHARTS.find((c) => c.kind === "bar");
     const lineChart = EXPLORER_CHARTS.find((c) => c.kind === "line");
@@ -23,6 +32,37 @@ describe("kelas-3-1 domain", () => {
     expect(lineChart?.points).toHaveLength(12);
     expect(pieChart?.points.reduce((sum, p) => sum + p.value, 0)).toBe(100);
     expect(BUDGET_ROWS.reduce((sum, r) => sum + r.percent, 0)).toBe(100);
+  });
+
+  it("removes verbatim S1 caption keyword leaks from S2-S4 question prompts", () => {
+    const trendPrompt = CHART_QUESTIONS.find((q) => q.id === "trend")?.prompt.toLowerCase() ?? "";
+    expect(trendPrompt).not.toContain("naik atau turun");
+    expect(trendPrompt).not.toContain("dari waktu ke waktu");
+
+    const regionsPrompt = CHART_QUESTIONS.find((q) => q.id === "regions")?.prompt.toLowerCase() ?? "";
+    expect(regionsPrompt).not.toContain("membandingkan");
+    expect(regionsPrompt).not.toContain("antar wilayah");
+
+    const budgetPrompt = CHART_QUESTIONS.find((q) => q.id === "budget")?.prompt.toLowerCase() ?? "";
+    expect(budgetPrompt).not.toContain("porsi");
+    expect(budgetPrompt).not.toContain("keseluruhan 100%");
+  });
+
+  it("shuffles chart choice options deterministically without keeping a single fixed order", () => {
+    const trendOpts = getChartChoiceOptions("trend", 0).map((o) => o.kind);
+    const regionsOpts = getChartChoiceOptions("regions", 0).map((o) => o.kind);
+    const budgetOpts = getChartChoiceOptions("budget", 0).map((o) => o.kind);
+
+    expect([...trendOpts].sort()).toEqual(["bar", "line", "pie"]);
+    expect([...regionsOpts].sort()).toEqual(["bar", "line", "pie"]);
+    expect([...budgetOpts].sort()).toEqual(["bar", "line", "pie"]);
+
+    const uniqueOrders = new Set([
+      trendOpts.join(","),
+      regionsOpts.join(","),
+      budgetOpts.join(","),
+    ]);
+    expect(uniqueOrders.size).toBeGreaterThan(1);
   });
 
   it("tracks visited chart types uniquely and unlocks only when all 3 are tried", () => {
@@ -43,14 +83,15 @@ describe("kelas-3-1 domain", () => {
     expect(isExplorerComplete(visited)).toBe(true);
   });
 
-  it("evaluates wrong attempt #1 as locked without Kenapa, then reveals Kenapa at attempt #2+", () => {
+  it("shows option-specific diagnostic feedback immediately on wrong attempt #1", () => {
     const first = evaluateChartChoice("trend", "bar", 0);
     expect(first.isRight).toBe(false);
     expect(first.attempts).toBe(1);
     expect(first.locked).toBe(true);
-    expect(first.showWhy).toBe(false);
-    expect(first.whyText).toBeUndefined();
+    expect(first.showWhy).toBe(true);
+    expect(first.whyText).toBeTruthy();
     expect(first.feedbackLabel).toBe("Belum tepat.");
+    expect(first.whyText?.toLowerCase()).not.toContain("grafik garis");
 
     const second = evaluateChartChoice("trend", "pie", first.attempts);
     expect(second.isRight).toBe(false);
@@ -58,6 +99,7 @@ describe("kelas-3-1 domain", () => {
     expect(second.locked).toBe(true);
     expect(second.showWhy).toBe(true);
     expect(second.whyText).toBeTruthy();
+    expect(second.whyText).not.toBe(first.whyText);
     expect(second.whyText?.toLowerCase()).not.toContain("grafik garis");
   });
 

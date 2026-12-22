@@ -62,15 +62,17 @@
 .ila32-y-axis {
   position: relative;
   height: 224px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-end;
-  padding-right: 8px;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--color-ink-secondary, #4a5b70);
   font-variant-numeric: tabular-nums;
+}
+
+.ila32-y-tick {
+  position: absolute;
+  right: 8px;
+  transform: translateY(-50%);
+  line-height: 1;
 }
 
 .ila32-plot-area {
@@ -122,13 +124,12 @@
 
 .ila32-bar-fill {
   width: 100%;
-  height: 100%;
+  min-height: 2px;
   border-radius: 10px 10px 0 0;
-  transform-origin: bottom center;
   background: var(--color-brand-core, #009fe3);
   border: 1.5px solid var(--color-brand-deep, #005a85);
   border-bottom: none;
-  will-change: transform;
+  will-change: height;
 }
 
 .ila32-bar-fill--secondary {
@@ -370,15 +371,29 @@
 
 .ila32-chart-card-head {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px 8px;
 }
 
 .ila32-chart-card-name {
   font-size: 15px;
   font-weight: 700;
   color: var(--color-ink-primary, #0e1a2b);
+}
+
+.ila32-chart-card-topic {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.ila32-chart-source {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-ink-secondary, #4a5b70);
 }
 
 .ila32-chart-svg {

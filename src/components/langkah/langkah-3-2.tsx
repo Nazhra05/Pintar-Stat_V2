@@ -18,9 +18,9 @@ import {
   SCREEN1_CHART_MAX,
   SCREEN1_DATA,
   SCREEN1_DONE_FEEDBACK,
+  SCREEN1_META,
   SCREEN1_PROMPT,
   SCREEN1_SNAP_BASELINES,
-  SCREEN2_CHARTS,
   SCREEN2_QUESTION,
   SCREEN3_CHART,
   SCREEN3_QUESTION,
@@ -31,8 +31,11 @@ import {
   clampBaseline,
   computeAxisTicks,
   computeBarHeightPercent,
+  computeSummaryBarRect,
   computeVisualRatio,
   evaluateChoice,
+  getScreen2Charts,
+  getShuffledOptions,
   isScreen1Complete,
   type AxisChartConfig,
   type ChoiceQuestion,
@@ -43,14 +46,14 @@ interface ChoiceScreenState {
   readonly selected: string | null;
   readonly status: "idle" | "wrong" | "right";
   readonly wrongAttempts: number;
-  readonly whyOpen: boolean;
+  readonly whyText: string;
 }
 
 const INITIAL_CHOICE_STATE: ChoiceScreenState = {
   selected: null,
   status: "idle",
   wrongAttempts: 0,
-  whyOpen: false,
+  whyText: "",
 };
 
 const SNAP_ORDER_LEFT_TO_RIGHT = [...SCREEN1_SNAP_BASELINES].sort((a, b) => a - b);
@@ -63,6 +66,7 @@ function AxisBarSvg({ chart }: { readonly chart: AxisChartConfig }) {
   const plotWidth = plotRight - plotLeft;
   const plotHeight = plotBottom - plotTop;
   const span = chart.max - chart.baseline;
+  const tickSuffix = chart.unit === "%" ? "%" : "";
 
   const barWidth = 64;
   const barGap = 44;
@@ -74,7 +78,7 @@ function AxisBarSvg({ chart }: { readonly chart: AxisChartConfig }) {
       className="ila32-chart-svg"
       viewBox="0 0 320 198"
       role="img"
-      aria-label={`${chart.caption}, sumbu tegak dimulai dari ${chart.baseline}${chart.unit} sampai ${chart.max}${chart.unit}: ${chart.bars
+      aria-label={`${chart.topicTitle ?? chart.caption} (${chart.year}), sumbu tegak dimulai dari ${chart.baseline}${chart.unit} sampai ${chart.max}${chart.unit}: ${chart.bars
         .map((bar) => `${bar.label} ${bar.value}${chart.unit}`)
         .join(", ")}`}
     >
@@ -100,8 +104,8 @@ function AxisBarSvg({ chart }: { readonly chart: AxisChartConfig }) {
               fill="#4A5B70"
               style={{ fontVariantNumeric: "tabular-nums" }}
             >
-              {tick}
-              {chart.unit}
+              {formatIdNumber(tick)}
+              {tickSuffix}
             </text>
           </g>
         );
@@ -138,12 +142,12 @@ function AxisBarSvg({ chart }: { readonly chart: AxisChartConfig }) {
               x={barX + barWidth / 2}
               y={barY - 8}
               textAnchor="middle"
-              fontSize="13"
+              fontSize="12.5"
               fontWeight="700"
               fill="#0E1A2B"
               style={{ fontVariantNumeric: "tabular-nums" }}
             >
-              {bar.value}
+              {formatIdNumber(bar.value)}
               {chart.unit}
             </text>
             <text
@@ -183,6 +187,11 @@ function AxisBarSvg({ chart }: { readonly chart: AxisChartConfig }) {
 }
 
 function SummaryAxisSvg() {
+  const cutBar92 = computeSummaryBarRect(92, 90, 100, 114, 68);
+  const cutBar96 = computeSummaryBarRect(96, 90, 100, 114, 68);
+  const fullBar92 = computeSummaryBarRect(92, 0, 100, 132, 54);
+  const fullBar96 = computeSummaryBarRect(96, 0, 100, 132, 54);
+
   return (
     <svg
       className="ila32-summary-svg"
@@ -245,7 +254,7 @@ function SummaryAxisSvg() {
           Sumbu 90%
         </text>
 
-        {/* Ticks and axes with cut-axis kink */}
+        {/* Ticks and axes with cut-axis kink (46px span: y=68 to y=114) */}
         <text x="58" y="72" textAnchor="end" fontSize="10" fontWeight="600" fill="#92400E" style={{ fontVariantNumeric: "tabular-nums" }}>
           100%
         </text>
@@ -263,13 +272,13 @@ function SummaryAxisSvg() {
         />
         <line x1="64" y1="114" x2="186" y2="114" stroke="#0E1A2B" strokeWidth="1.8" strokeLinecap="round" />
 
-        {/* Exaggerated 3x bars: 92% (20%) vs 96% (60%) */}
-        <rect x="86" y="102" width="28" height="12" rx="4" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.5" />
-        <rect x="136" y="78" width="28" height="36" rx="4" fill="#D97706" stroke="#0E1A2B" strokeWidth="1.5" />
-        <text x="100" y="97" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0E1A2B" style={{ fontVariantNumeric: "tabular-nums" }}>
+        {/* Exaggerated 3x bars scaled accurately on the 46px span: 92% (9.2px) vs 96% (27.6px) */}
+        <rect x="86" y={cutBar92.y} width="28" height={cutBar92.height} rx="3" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.5" />
+        <rect x="136" y={cutBar96.y} width="28" height={cutBar96.height} rx="4" fill="#D97706" stroke="#0E1A2B" strokeWidth="1.5" />
+        <text x="100" y={cutBar92.y - 5} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0E1A2B" style={{ fontVariantNumeric: "tabular-nums" }}>
           92%
         </text>
-        <text x="150" y="73" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0E1A2B" style={{ fontVariantNumeric: "tabular-nums" }}>
+        <text x="150" y={cutBar96.y - 5} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0E1A2B" style={{ fontVariantNumeric: "tabular-nums" }}>
           96%
         </text>
       </g>
@@ -334,12 +343,12 @@ function SummaryAxisSvg() {
         <line x1="270" y1="93" x2="394" y2="93" stroke="#DCE5EE" strokeWidth="1" strokeDasharray="3 3" />
 
         {/* Honest proportional bars: 92% vs 96% over full 78px range */}
-        <rect x="294" y="60" width="30" height="72" rx="5" fill="#009FE3" stroke="#0E1A2B" strokeWidth="1.5" />
-        <rect x="346" y="57" width="30" height="75" rx="5" fill="#0073A8" stroke="#0E1A2B" strokeWidth="1.5" />
-        <text x="309" y="54" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0E1A2B" style={{ fontVariantNumeric: "tabular-nums" }}>
+        <rect x="294" y={fullBar92.y} width="30" height={fullBar92.height} rx="5" fill="#009FE3" stroke="#0E1A2B" strokeWidth="1.5" />
+        <rect x="346" y={fullBar96.y} width="30" height={fullBar96.height} rx="5" fill="#0073A8" stroke="#0E1A2B" strokeWidth="1.5" />
+        <text x="309" y={fullBar92.y - 6} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0E1A2B" style={{ fontVariantNumeric: "tabular-nums" }}>
           92%
         </text>
-        <text x="361" y="51" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0E1A2B" style={{ fontVariantNumeric: "tabular-nums" }}>
+        <text x="361" y={fullBar96.y - 6} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0E1A2B" style={{ fontVariantNumeric: "tabular-nums" }}>
           96%
         </text>
 
@@ -367,11 +376,12 @@ export function Langkah32({
   readonly nextLabel: string;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [storedStep, setStoredStep] = useLessonStepPersistence(
+  const [storedStep, setStoredStep, clearStep] = useLessonStepPersistence(
     "kelas-3-2",
     TOTAL_INTERACTIVE_STEPS
   );
   const [isCompleteView, setIsCompleteView] = useState(false);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
 
   const [baseline, setBaseline] = useState(SCREEN1_BASELINE_START);
   const [s2, setS2] = useState<ChoiceScreenState>(INITIAL_CHOICE_STATE);
@@ -407,12 +417,13 @@ export function Langkah32({
     saveTriggeredRef.current = false;
     setSaveState("idle");
     setIsCompleteView(false);
+    setShuffleSeed((prev) => prev + 1);
     setBaseline(SCREEN1_BASELINE_START);
     setS2(INITIAL_CHOICE_STATE);
     setS3(INITIAL_CHOICE_STATE);
     setS4(INITIAL_CHOICE_STATE);
-    setStoredStep(0);
-  }, [setStoredStep]);
+    clearStep();
+  }, [clearStep]);
 
   const currentStep = isCompleteView ? TOTAL_INTERACTIVE_STEPS : storedStep;
   const screen1Done = isScreen1Complete(baseline);
@@ -423,6 +434,15 @@ export function Langkah32({
   const visualRatio = useMemo(
     () => computeVisualRatio(SCREEN1_DATA, baseline, SCREEN1_CHART_MAX),
     [baseline]
+  );
+  const screen2Charts = useMemo(() => getScreen2Charts(shuffleSeed), [shuffleSeed]);
+  const screen3Options = useMemo(
+    () => getShuffledOptions(SCREEN3_QUESTION.options, 3203 + shuffleSeed),
+    [shuffleSeed]
+  );
+  const screen4Options = useMemo(
+    () => getShuffledOptions(SCREEN4_QUESTION.options, 3204 + shuffleSeed),
+    [shuffleSeed]
   );
 
   const activeChoiceState =
@@ -457,7 +477,7 @@ export function Langkah32({
         ...activeChoiceState,
         status: result.status,
         wrongAttempts: result.nextWrongAttempts,
-        whyOpen: false,
+        whyText: result.whyText,
       });
       return;
     }
@@ -467,25 +487,17 @@ export function Langkah32({
         ...activeChoiceState,
         selected: null,
         status: "idle",
-        whyOpen: false,
+        whyText: "",
       });
       return;
     }
 
     if (currentStep === TOTAL_INTERACTIVE_STEPS - 1) {
       setIsCompleteView(true);
-      setStoredStep(TOTAL_INTERACTIVE_STEPS);
+      clearStep();
     } else {
       setStoredStep(currentStep + 1);
     }
-  };
-
-  const handleToggleWhy = () => {
-    if (!activeChoiceState || !setActiveChoiceState) return;
-    setActiveChoiceState({
-      ...activeChoiceState,
-      whyOpen: !activeChoiceState.whyOpen,
-    });
   };
 
   const handleBack = () => {
@@ -519,8 +531,8 @@ export function Langkah32({
         feedback = {
           kind: "wrong",
           label: "Belum tepat.",
-          showWhy: activeChoiceState.wrongAttempts >= 2,
-          whyText: activeQuestion.wrongWhy,
+          showWhy: true,
+          whyText: activeChoiceState.whyText || activeQuestion.wrongWhy,
         };
         primaryLabel = "Coba lagi";
         primaryDisabled = false;
@@ -549,8 +561,6 @@ export function Langkah32({
       canGoBack={!isCompleteView && currentStep > 0}
       onBack={handleBack}
       feedback={feedback}
-      whyOpen={activeChoiceState?.whyOpen ?? false}
-      onToggleWhy={handleToggleWhy}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
@@ -579,7 +589,9 @@ export function Langkah32({
       {!isCompleteView && currentStep === 0 ? (
         <section className="ila-card ila32-stretcher-card" aria-label="Simulasi titik awal sumbu grafik">
           <div className="ila32-chart-header">
-            <h2 className="ila32-chart-title">Cakupan Imunisasi (%)</h2>
+            <h2 className="ila32-chart-title">
+              {SCREEN1_META.title}, {SCREEN1_META.year}
+            </h2>
             <span
               className={`ila32-ratio-chip ${screen1Done ? "ila32-ratio-chip--honest" : ""}`}
               aria-live="polite"
@@ -590,9 +602,14 @@ export function Langkah32({
 
           <div className="ila32-plot-shell">
             <div className="ila32-y-axis" aria-hidden="true">
-              {liveTicks.map((tick) => (
-                <span key={tick}>{tick}%</span>
-              ))}
+              {liveTicks.map((tick) => {
+                const topPct = ((SCREEN1_CHART_MAX - tick) / (SCREEN1_CHART_MAX - baseline)) * 100;
+                return (
+                  <span key={tick} className="ila32-y-tick" style={{ top: `${topPct}%` }}>
+                    {tick}%
+                  </span>
+                );
+              })}
             </div>
 
             <div className="ila32-plot-area" role="img" aria-label={`Grafik batang imunisasi Sangir 92 persen dan Sungai Pagu 96 persen dengan titik awal sumbu ${baseline} persen`}>
@@ -610,15 +627,14 @@ export function Langkah32({
 
               <div className="ila32-bars-layer">
                 {SCREEN1_DATA.map((bar, idx) => {
-                  const heightScale =
-                    computeBarHeightPercent(bar.value, baseline, SCREEN1_CHART_MAX) / 100;
+                  const heightPct = computeBarHeightPercent(bar.value, baseline, SCREEN1_CHART_MAX);
                   return (
                     <div key={bar.id} className="ila32-bar-slot">
                       <div className="ila32-bar-track">
                         <motion.div
                           className={`ila32-bar-fill ${idx === 1 ? "ila32-bar-fill--secondary" : ""}`}
                           initial={false}
-                          animate={{ scaleY: heightScale }}
+                          animate={{ height: `${heightPct}%` }}
                           transition={resolveMotionTransition("springSnappy", prefersReduced)}
                         />
                       </div>
@@ -637,6 +653,8 @@ export function Langkah32({
               ))}
             </div>
           </div>
+
+          <p className="ila32-chart-source">Sumber: {SCREEN1_META.source}</p>
 
           <div className="ila32-control-box">
             <div className="ila32-control-header">
@@ -687,7 +705,7 @@ export function Langkah32({
           role="radiogroup"
           aria-label="Pilih grafik yang menyajikan perbandingan secara jujur"
         >
-          {SCREEN2_CHARTS.map((chart) => {
+          {screen2Charts.map((chart) => {
             const isSelected = s2.selected === chart.id;
             const stateClass =
               isSelected && s2.status === "right"
@@ -710,8 +728,12 @@ export function Langkah32({
               >
                 <div className="ila32-chart-card-head">
                   <span className="ila32-chart-card-name">{chart.caption}</span>
+                  <span className="ila32-chart-card-topic">
+                    {chart.topicTitle}, {chart.year}
+                  </span>
                 </div>
                 <AxisBarSvg chart={chart} />
+                <span className="ila32-chart-source">Sumber: {chart.source}</span>
               </button>
             );
           })}
@@ -722,11 +744,14 @@ export function Langkah32({
         <>
           <section className="ila-card ila32-single-chart-card" aria-label={SCREEN3_CHART.caption}>
             <div className="ila32-chart-header">
-              <h2 className="ila32-chart-title">{SCREEN3_CHART.caption}</h2>
+              <h2 className="ila32-chart-title">
+                {SCREEN3_CHART.caption}, {SCREEN3_CHART.year}
+              </h2>
             </div>
             <div className="ila32-single-chart-frame">
               <AxisBarSvg chart={SCREEN3_CHART} />
             </div>
+            <p className="ila32-chart-source">Sumber: {SCREEN3_CHART.source}</p>
           </section>
 
           <div
@@ -734,7 +759,7 @@ export function Langkah32({
             role="radiogroup"
             aria-label="Pilih kesimpulan keliru yang paling mungkin muncul"
           >
-            {SCREEN3_QUESTION.options.map((option) => {
+            {screen3Options.map((option) => {
               const isSelected = s3.selected === option.id;
               const stateClass =
                 isSelected && s3.status === "right"
@@ -767,19 +792,22 @@ export function Langkah32({
         <>
           <section className="ila-card ila32-single-chart-card" aria-label={SCREEN4_CHART.caption}>
             <div className="ila32-chart-header">
-              <h2 className="ila32-chart-title">{SCREEN4_CHART.caption}</h2>
+              <h2 className="ila32-chart-title">
+                {SCREEN4_CHART.caption}, {SCREEN4_CHART.year}
+              </h2>
             </div>
             <div className="ila32-single-chart-frame">
               <AxisBarSvg chart={SCREEN4_CHART} />
             </div>
+            <p className="ila32-chart-source">Sumber: {SCREEN4_CHART.source}</p>
           </section>
 
           <div
             className="ila-choice-list"
             role="radiogroup"
-            aria-label="Pilih perbaikan yang diperlukan pada grafik kelulusan siswa"
+            aria-label="Pilih penilaian atau perbaikan yang diperlukan pada grafik"
           >
-            {SCREEN4_QUESTION.options.map((option) => {
+            {screen4Options.map((option) => {
               const isSelected = s4.selected === option.id;
               const stateClass =
                 isSelected && s4.status === "right"

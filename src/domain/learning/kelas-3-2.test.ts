@@ -5,6 +5,7 @@ import {
   SCREEN1_BASELINE_START,
   SCREEN1_CHART_MAX,
   SCREEN1_DATA,
+  SCREEN1_META,
   SCREEN1_SNAP_BASELINES,
   SCREEN2_CHARTS,
   SCREEN2_QUESTION,
@@ -17,13 +18,16 @@ import {
   clampBaseline,
   computeAxisTicks,
   computeBarHeightPercent,
+  computeSummaryBarRect,
   computeVisualRatio,
   evaluateChoice,
+  getScreen2Charts,
+  getShuffledOptions,
   isScreen1Complete,
 } from "./kelas-3-2";
 
 describe("kelas-3-2 domain", () => {
-  it("defines 4 interactive steps and the immunization Screen 1 dataset", () => {
+  it("defines 4 interactive steps and the immunization Screen 1 dataset with year and source", () => {
     expect(TOTAL_INTERACTIVE_STEPS).toBe(4);
     expect(SCREEN1_BASELINE_MIN).toBe(0);
     expect(SCREEN1_BASELINE_MAX).toBe(90);
@@ -33,6 +37,19 @@ describe("kelas-3-2 domain", () => {
       ["Sangir", 92],
       ["Sungai Pagu", 96],
     ]);
+    expect(SCREEN1_META.year).toBeTruthy();
+    expect(SCREEN1_META.source).toBeTruthy();
+  });
+
+  it("scales SummaryAxisSvg left-frame 92% and 96% bars accurately across the 46px span", () => {
+    const bar92 = computeSummaryBarRect(92, 90, 100, 114, 68);
+    const bar96 = computeSummaryBarRect(96, 90, 100, 114, 68);
+
+    expect(bar92.height).toBeCloseTo(9.2, 4);
+    expect(bar92.y).toBeCloseTo(104.8, 4);
+    expect(bar96.height).toBeCloseTo(27.6, 4);
+    expect(bar96.y).toBeCloseTo(86.4, 4);
+    expect(bar96.height / bar92.height).toBeCloseTo(3, 4);
   });
 
   it("clamps baseline safely into [0, 90]", () => {
@@ -77,21 +94,37 @@ describe("kelas-3-2 domain", () => {
     expect(isScreen1Complete(-5)).toBe(true);
   });
 
-  it("configures Screen 2 side-by-side charts with identical 82% and 86% values", () => {
+  it("configures Screen 2 side-by-side charts with topic title, year, source, and deterministic shuffling", () => {
     expect(SCREEN2_CHARTS).toHaveLength(2);
     const [chartA, chartB] = SCREEN2_CHARTS;
     expect(chartA.baseline).toBe(80);
     expect(chartB.baseline).toBe(0);
+    expect(chartA.topicTitle).toBeTruthy();
+    expect(chartA.year).toBeTruthy();
+    expect(chartA.source).toBeTruthy();
+    expect(chartB.topicTitle).toBe(chartA.topicTitle);
     expect(chartA.bars.map((b) => [b.label, b.value])).toEqual(
       chartB.bars.map((b) => [b.label, b.value])
     );
     expect(chartA.bars.map((b) => b.value)).toEqual([82, 86]);
     expect(SCREEN2_QUESTION.correctOptionId).toBe(chartB.id);
+
+    const seenFirstIds = new Set([0, 1, 2, 3].map((seed) => getScreen2Charts(seed)[0]?.id));
+    expect(seenFirstIds.size).toBe(2);
   });
 
-  it("configures Screen 3 truncated chart and misled-leader question", () => {
+  it("configures Screen 3 truncated chart with poin persen explanation and plausible distractors", () => {
     expect(SCREEN3_CHART.baseline).toBe(80);
+    expect(SCREEN3_CHART.year).toBeTruthy();
+    expect(SCREEN3_CHART.source).toBeTruthy();
     expect(SCREEN3_CHART.bars.map((b) => b.value)).toEqual([82, 86]);
+    expect(SCREEN3_QUESTION.rightWhy).toContain("4 poin persen");
+    expect(SCREEN3_QUESTION.rightWhy).not.toContain("4 persen");
+
+    const labels = SCREEN3_QUESTION.options.map((opt) => opt.label.toLowerCase());
+    expect(labels.some((l) => l.includes("hilang dari tabel"))).toBe(false);
+    expect(labels.some((l) => l.includes("nilai 0"))).toBe(false);
+
     const correctOption = SCREEN3_QUESTION.options.find(
       (opt) => opt.id === SCREEN3_QUESTION.correctOptionId
     );
@@ -100,10 +133,22 @@ describe("kelas-3-2 domain", () => {
     );
   });
 
-  it("configures Screen 4 graduation rate transfer case", () => {
-    expect(SCREEN4_CHART.baseline).toBe(94);
-    expect(SCREEN4_CHART.bars.map((b) => b.value)).toEqual([95, 98]);
-    expect(computeVisualRatio(SCREEN4_CHART.bars, 94, SCREEN4_CHART.max)).toBeCloseTo(4, 2);
+  it("configures Screen 4 as a non-percentage variant with an honest-chart decoy distractor", () => {
+    expect(SCREEN4_CHART.unit.trim()).not.toBe("%");
+    expect(SCREEN4_CHART.baseline).toBeGreaterThan(0);
+    expect(SCREEN4_CHART.year).toBeTruthy();
+    expect(SCREEN4_CHART.source).toBeTruthy();
+    expect(
+      computeVisualRatio(SCREEN4_CHART.bars, SCREEN4_CHART.baseline, SCREEN4_CHART.max)
+    ).toBeGreaterThanOrEqual(3);
+
+    const hasHonestChartDecoy = SCREEN4_QUESTION.options.some(
+      (opt) =>
+        opt.id !== SCREEN4_QUESTION.correctOptionId &&
+        opt.label.toLowerCase().includes("sudah jujur")
+    );
+    expect(hasHonestChartDecoy).toBe(true);
+
     const correctOption = SCREEN4_QUESTION.options.find(
       (opt) => opt.id === SCREEN4_QUESTION.correctOptionId
     );
@@ -112,23 +157,34 @@ describe("kelas-3-2 domain", () => {
     );
   });
 
-  it("applies explicit_commit evaluation physics with delayed Kenapa? on wrong attempt #2+", () => {
+  it("shuffles S3/S4 options deterministically across seeds", () => {
+    const orders = new Set(
+      [0, 1, 2, 3].map((seed) =>
+        getShuffledOptions(SCREEN3_QUESTION.options, 3203 + seed)
+          .map((o) => o.id)
+          .join(",")
+      )
+    );
+    expect(orders.size).toBeGreaterThan(1);
+  });
+
+  it("shows option-specific diagnostic feedback immediately on wrong attempt #1 (including 2-option S2)", () => {
     const idle = evaluateChoice(SCREEN2_QUESTION, null, 0);
     expect(idle.status).toBe("idle");
     expect(idle.showWhy).toBe(false);
 
-    const wrongFirst = evaluateChoice(SCREEN2_QUESTION, "chart-a", 0);
-    expect(wrongFirst.status).toBe("wrong");
-    expect(wrongFirst.nextWrongAttempts).toBe(1);
-    expect(wrongFirst.feedbackLabel).toBe("Belum tepat.");
-    expect(wrongFirst.showWhy).toBe(false);
+    const wrongFirstS2 = evaluateChoice(SCREEN2_QUESTION, "chart-a", 0);
+    expect(wrongFirstS2.status).toBe("wrong");
+    expect(wrongFirstS2.nextWrongAttempts).toBe(1);
+    expect(wrongFirstS2.feedbackLabel).toBe("Belum tepat.");
+    expect(wrongFirstS2.showWhy).toBe(true);
+    expect(wrongFirstS2.whyText.length).toBeGreaterThan(10);
 
-    const wrongSecond = evaluateChoice(SCREEN2_QUESTION, "chart-a", wrongFirst.nextWrongAttempts);
-    expect(wrongSecond.status).toBe("wrong");
-    expect(wrongSecond.nextWrongAttempts).toBe(2);
-    expect(wrongSecond.feedbackLabel).toBe("Belum tepat.");
-    expect(wrongSecond.showWhy).toBe(true);
-    expect(wrongSecond.whyText.length).toBeGreaterThan(10);
+    const wrongS4OptA = evaluateChoice(SCREEN4_QUESTION, "already-honest", 0);
+    const wrongS4OptB = evaluateChoice(SCREEN4_QUESTION, "tighter-ticks", 0);
+    expect(wrongS4OptA.showWhy).toBe(true);
+    expect(wrongS4OptB.showWhy).toBe(true);
+    expect(wrongS4OptA.whyText).not.toBe(wrongS4OptB.whyText);
 
     const right = evaluateChoice(SCREEN2_QUESTION, "chart-b", 1);
     expect(right.status).toBe("right");

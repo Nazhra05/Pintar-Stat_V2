@@ -1,3 +1,5 @@
+import { shuffled } from "./practice-queue";
+
 export interface ChartBarDatum {
   readonly id: string;
   readonly label: string;
@@ -7,7 +9,10 @@ export interface ChartBarDatum {
 export interface AxisChartConfig {
   readonly id: string;
   readonly caption: string;
+  readonly topicTitle?: string;
   readonly unit: string;
+  readonly year: string;
+  readonly source: string;
   readonly baseline: number;
   readonly max: number;
   readonly ticks: readonly number[];
@@ -25,6 +30,7 @@ export interface ChoiceQuestion {
   readonly correctOptionId: string;
   readonly rightWhy: string;
   readonly wrongWhy: string;
+  readonly wrongWhyByOption?: Partial<Record<string, string>>;
 }
 
 export interface ChoiceEvalResult {
@@ -33,6 +39,11 @@ export interface ChoiceEvalResult {
   readonly feedbackLabel: string;
   readonly showWhy: boolean;
   readonly whyText: string;
+}
+
+export interface SummaryBarRect {
+  readonly y: number;
+  readonly height: number;
 }
 
 export const TOTAL_INTERACTIVE_STEPS = 4;
@@ -46,6 +57,12 @@ export const SCREEN1_BASELINE_START = 90;
 export const SCREEN1_SNAP_BASELINES: readonly number[] = [90, 50, 0];
 export const SCREEN1_CHART_MAX = 100;
 
+export const SCREEN1_META = {
+  title: "Cakupan Imunisasi (%)",
+  year: "2025",
+  source: "Dinas Kesehatan Solok Selatan",
+} as const;
+
 export const SCREEN1_DATA: readonly ChartBarDatum[] = [
   { id: "sangir", label: "Sangir", value: 92 },
   { id: "sungai-pagu", label: "Sungai Pagu", value: 96 },
@@ -58,7 +75,10 @@ export const SCREEN2_CHARTS: readonly AxisChartConfig[] = [
   {
     id: "chart-a",
     caption: "Grafik A",
+    topicTitle: "Cakupan Imunisasi Dasar (%)",
     unit: "%",
+    year: "2025",
+    source: "Dinas Kesehatan Solok Selatan",
     baseline: 80,
     max: 90,
     ticks: [80, 85, 90],
@@ -70,7 +90,10 @@ export const SCREEN2_CHARTS: readonly AxisChartConfig[] = [
   {
     id: "chart-b",
     caption: "Grafik B",
+    topicTitle: "Cakupan Imunisasi Dasar (%)",
     unit: "%",
+    year: "2025",
+    source: "Dinas Kesehatan Solok Selatan",
     baseline: 0,
     max: 100,
     ticks: [0, 50, 100],
@@ -90,15 +113,17 @@ export const SCREEN2_QUESTION: ChoiceQuestion = {
   ],
   correctOptionId: "chart-b",
   rightWhy:
-    "Grafik B memulai sumbu tegak dari 0%, sehingga tinggi batang 86% dan 82% sebanding dengan nilai sebenarnya.",
+    "Grafik dengan sumbu mulai 0% membuat tinggi batang 86% dan 82% sebanding dengan nilai sebenarnya.",
   wrongWhy:
-    "Periksa angka paling bawah pada sumbu tegak. Jika titik awalnya dipotong di atas nol, selisih tipis jadi tampak jauh lebih besar dari angkanya.",
+    "Periksa angka paling bawah pada sumbu tegak grafik ini. Karena titik awalnya dipotong di 80%, selisih tipis tampak jauh lebih besar dari angkanya.",
 };
 
 export const SCREEN3_CHART: AxisChartConfig = {
   id: "screen3-truncated",
   caption: "Capaian Cakupan Imunisasi (%)",
   unit: "%",
+  year: "2025",
+  source: "Dinas Kesehatan Solok Selatan",
   baseline: 80,
   max: 90,
   ticks: [80, 85, 90],
@@ -113,49 +138,57 @@ export const SCREEN3_QUESTION: ChoiceQuestion = {
     "Pimpinan hanya melihat sekilas grafik batang yang sumbu tegaknya dimulai dari 80 (bukan 0). Kesimpulan keliru apa yang paling mungkin muncul?",
   options: [
     {
-      id: "zero-value",
-      label: "Mengira kedua kecamatan punya nilai 0",
+      id: "target-met",
+      label: "Mengira Sungai Pagu sudah hampir mencapai 100% karena batangnya hampir penuh",
     },
     {
       id: "far-gap",
       label: "Mengira perbedaan antar kecamatan sangat jauh padahal tipis",
     },
     {
-      id: "missing-table",
-      label: "Mengira angkanya hilang dari tabel",
+      id: "tiny-sangir",
+      label: "Mengira cakupan Sangir sangat rendah di bawah separuh",
     },
   ],
   correctOptionId: "far-gap",
   rightWhy:
-    "Pada sumbu mulai 80, selisih 4 persen membuat batang Sungai Pagu tampak tiga kali lebih tinggi daripada Sangir sehingga pembaca mengira kesenjangannya sangat jauh.",
+    "Pada sumbu mulai 80, selisih 4 poin persen membuat batang Sungai Pagu tampak tiga kali lebih tinggi daripada Sangir sehingga pembaca mengira kesenjangannya sangat jauh.",
   wrongWhy:
-    "Bayangkan kesan mata saat melihat satu batang jauh lebih tinggi dari batang sebelahnya tanpa sempat membaca angka di sumbu tegak.",
+    "Bandingkan tinggi kedua batang satu sama lain. Karena bagian bawah sumbu dipotong di 80%, selisih kecil jadi tampak berlipat ganda.",
+  wrongWhyByOption: {
+    "target-met":
+      "Angka paling atas di sumbu tegak memang 90%, namun kekeliruan utama pada grafik terpotong adalah kesan seolah satu kecamatan jauh melampaui kecamatan pembandingnya.",
+    "tiny-sangir":
+      "Batang Sangir memang tampak pendek karena dipotong di 80%, tetapi kesan yang langsung menipu saat melihat kedua batang berdampingan adalah jarak antar keduanya tampak sangat lebar.",
+  },
 };
 
 export const SCREEN4_CHART: AxisChartConfig = {
-  id: "screen4-graduation",
-  caption: "Angka Kelulusan Siswa (%)",
-  unit: "%",
-  baseline: 94,
-  max: 100,
-  ticks: [94, 97, 100],
+  id: "screen4-rice-production",
+  caption: "Produksi Padi Kecamatan (ton)",
+  unit: " ton",
+  year: "2025",
+  source: "Dinas Pertanian Solok Selatan",
+  baseline: 400,
+  max: 440,
+  ticks: [400, 420, 440],
   bars: [
-    { id: "pauh-duo", label: "Pauh Duo", value: 95 },
-    { id: "sangir-jujuan", label: "Sangir Jujuan", value: 98 },
+    { id: "pauh-duo", label: "Pauh Duo", value: 408 },
+    { id: "sangir-jujuan", label: "Sangir Jujuan", value: 424 },
   ],
 };
 
 export const SCREEN4_QUESTION: ChoiceQuestion = {
   prompt:
-    "Satu kasus lagi dari angka kelulusan siswa. Apa yang perlu diperbaiki pada grafik ini sebelum masuk ke paparan pimpinan?",
+    "Satu kasus lagi dari produksi padi. Apakah grafik ini sudah layak masuk paparan pimpinan, atau ada yang perlu diperbaiki?",
   options: [
     {
-      id: "remove-labels",
-      label: "Hapus angka persen di atas batang",
+      id: "already-honest",
+      label: "Sudah jujur karena setiap batang mencantumkan angka dan satuan ton",
     },
     {
-      id: "raise-baseline",
-      label: "Naikkan titik awal sumbu menjadi 95%",
+      id: "tighter-ticks",
+      label: "Perkecil jarak angka sumbu menjadi tiap 5 ton agar lebih rinci",
     },
     {
       id: "start-at-zero",
@@ -164,9 +197,15 @@ export const SCREEN4_QUESTION: ChoiceQuestion = {
   ],
   correctOptionId: "start-at-zero",
   rightWhy:
-    "Menurunkan titik awal sumbu tegak ke 0% mengembalikan perbandingan visual yang jujur, karena selisih 95% dan 98% sebenarnya sangat tipis.",
+    "Aturan sumbu 0 berlaku juga untuk satuan ton. Menurunkan titik awal sumbu ke 0 mengembalikan perbandingan tinggi batang 408 ton dan 424 ton yang proporsional.",
   wrongWhy:
-    "Lihat kembali seberapa besar bagian batang yang terpotong di bawah angka 94%. Perbaikannya perlu membuat panjang batang sebanding dengan nilai aslinya.",
+    "Periksa angka paling bawah pada sumbu tegak. Karena dimulai dari 400 ton, batang 424 ton tampak tiga kali lebih tinggi daripada 408 ton.",
+  wrongWhyByOption: {
+    "already-honest":
+      "Label angka memang membantu, tetapi mata pimpinan tetap membaca tinggi batang lebih dulu. Dengan sumbu mulai 400, 424 ton tampak tiga kali tinggi 408 ton.",
+    "tighter-ticks":
+      "Mengubah kerapatan angka sumbu tidak mengubah tinggi batang. Selama titik awalnya masih di 400 ton, selisih 16 ton tetap terlihat berlipat ganda.",
+  },
 };
 
 export const SUMMARY_CONTENT = {
@@ -181,6 +220,44 @@ export const SUMMARY_CONTENT = {
   conceptNote:
     "Saat tadi kamu menggeser titik awal sumbu tegak dari 90% ke 0%, selisih semu langsung menghilang sehingga sumbu grafik mendukung interpretasi yang jujur.",
 } as const;
+
+function seededRandom(seed: number): () => number {
+  let s = (Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) >>> 0) || 1;
+  return () => {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    return ((s ^ (s >>> 15)) >>> 0) / 4294967296;
+  };
+}
+
+export function getShuffledOptions(
+  options: readonly ChoiceOption[],
+  seed: number
+): readonly ChoiceOption[] {
+  return shuffled(options, seededRandom(seed));
+}
+
+export function getScreen2Charts(seedOffset = 0): readonly AxisChartConfig[] {
+  const ordered = shuffled(SCREEN2_CHARTS, seededRandom(3211 + seedOffset * 97));
+  return ordered.map((chart, index) => ({
+    ...chart,
+    caption: index === 0 ? "Grafik A" : "Grafik B",
+  }));
+}
+
+export function computeSummaryBarRect(
+  value: number,
+  baseline: number,
+  max: number,
+  axisBottomY: number,
+  axisTopY: number
+): SummaryBarRect {
+  const axisSpan = axisBottomY - axisTopY;
+  const pct = computeBarHeightPercent(value, baseline, max);
+  const height = Number(((pct / 100) * axisSpan).toFixed(2));
+  const y = Number((axisBottomY - height).toFixed(2));
+  return { y, height };
+}
 
 export function clampBaseline(baseline: number): number {
   if (!Number.isFinite(baseline)) {
@@ -264,11 +341,13 @@ export function evaluateChoice(
   }
 
   const nextWrongAttempts = wrongAttempts + 1;
+  const diagnosticWhy =
+    question.wrongWhyByOption?.[selectedOptionId] ?? question.wrongWhy;
   return {
     status: "wrong",
     nextWrongAttempts,
     feedbackLabel: "Belum tepat.",
-    showWhy: nextWrongAttempts >= 2,
-    whyText: nextWrongAttempts >= 2 ? question.wrongWhy : "",
+    showWhy: true,
+    whyText: diagnosticWhy,
   };
 }

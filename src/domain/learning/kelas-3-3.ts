@@ -1,3 +1,5 @@
+import { shuffled } from "./practice-queue";
+
 /**
  * Domain model and evaluation logic for Kelas 3 Langkah 3.3:
  * "Judul, satuan, tahun, sumber" (Interpretabilitas Data).
@@ -5,7 +7,7 @@
  * Pure TypeScript with zero UI/framework imports.
  */
 
-export const TOTAL_SCREENS = 5;
+export const TOTAL_SCREENS = 4;
 
 export type DiscoveryChoiceId = "incomplete" | "clear";
 export type StampSlotId = "judul" | "satuan" | "tahun" | "sumber";
@@ -54,6 +56,7 @@ export interface MissingLabelChoice {
 }
 
 export interface MissingLabelCaseConfig {
+  readonly id: "missing-source" | "missing-unit";
   readonly prompt: string;
   readonly tableTitle: string;
   readonly valueColumnLabel: string;
@@ -63,6 +66,7 @@ export interface MissingLabelCaseConfig {
   readonly correctId: MissingLabelChoiceId;
   readonly whyOnRight: string;
   readonly whyOnMiss: string;
+  readonly wrongWhyByOption?: Partial<Record<MissingLabelChoiceId, string>>;
   readonly primaryCtaWhenSolved: string;
 }
 
@@ -125,10 +129,10 @@ export const STAMP_BUILDER_SUBPROMPT =
 export const STAMP_ROWS: readonly TableRowDatum[] = DISCOVERY_ROWS;
 
 export const STAMP_SLOTS: readonly StampSlotDef[] = [
-  { id: "judul", placeholder: "Judul", areaLabel: "Slot Judul tabel" },
-  { id: "satuan", placeholder: "Satuan", areaLabel: "Slot Satuan angka" },
-  { id: "tahun", placeholder: "Tahun", areaLabel: "Slot Tahun data" },
-  { id: "sumber", placeholder: "Sumber", areaLabel: "Slot Sumber instansi" },
+  { id: "judul", placeholder: "Keterangan 1", areaLabel: "Slot keterangan kepala kiri" },
+  { id: "satuan", placeholder: "Keterangan 2", areaLabel: "Slot keterangan tengah atas" },
+  { id: "tahun", placeholder: "Keterangan 3", areaLabel: "Slot keterangan kanan atas" },
+  { id: "sumber", placeholder: "Keterangan 4", areaLabel: "Slot keterangan bawah tabel" },
 ];
 
 export const STAMP_CHIPS: readonly StampChipDef[] = [
@@ -157,7 +161,7 @@ const STAMP_RIGHT_WHY: Readonly<Record<StampSlotId, string>> = {
     "Nama instansi menunjukkan penyusun data sehingga pembaca tahu ke mana harus mengonfirmasi.",
 };
 
-// Non-spoiling guidance unlocked only after the 2nd miss on the same stamp chip.
+// Non-spoiling guidance shown immediately on any mismatch.
 const STAMP_MISS_WHY: Readonly<Record<StampSlotId, string>> = {
   judul:
     "Frasa ini merangkum isi pokok seluruh baris tabel, bukan bentuk ukuran atau penanda waktu.",
@@ -166,14 +170,14 @@ const STAMP_MISS_WHY: Readonly<Record<StampSlotId, string>> = {
   tahun:
     "Angka empat digit ini menandai periode kapan data tersebut berlaku atau dicatat.",
   sumber:
-    "Nama instansi diletakkan di bagian bawah sebagai penanggung jawab data, bukan sebagai topik utama tabel.",
+    "Nama instansi ini adalah penanggung jawab penyusunan data yang diletakkan terpisah di bagian bawah tabel.",
 };
 
 export function getStampMissFeedback(
   chipId: StampSlotId,
   missCount: number
 ): StampPlacementEvaluation {
-  if (missCount >= 2) {
+  if (missCount >= 1) {
     return {
       matched: false,
       feedbackLabel: "Belum tepat.",
@@ -212,8 +216,9 @@ export function isStampBuilderComplete(placed: StampPlacementMap): boolean {
    Screen 3: Spot Missing Source (explicit_commit)
    -------------------------------------------------------------------------- */
 export const MISSING_SOURCE_CASE: MissingLabelCaseConfig = {
+  id: "missing-source",
   prompt:
-    "Pembaca ingin memastikan asal data jalan ini, tetapi tidak tahu instansi mana yang membuatnya. Keterangan apa yang masih kurang?",
+    "Periksa tabel panjang jalan berikut sebelum dikirim ke rapat pimpinan. Keterangan dasar apa yang masih hilang?",
   tableTitle: "Panjang Jalan Kabupaten (km), 2025",
   valueColumnLabel: "Panjang (km)",
   rows: [
@@ -231,16 +236,23 @@ export const MISSING_SOURCE_CASE: MissingLabelCaseConfig = {
   whyOnRight:
     "Judul (panjang jalan), satuan (km), dan tahun (2025) sudah tertera. Yang hilang adalah nama instansi penyusun atau sumber data.",
   whyOnMiss:
-    "Periksa lagi bagian atas tabel: topik jalan, ukuran kilometer, dan periode waktu sudah lengkap tertulis. Tanpa keterangan asal pembuat ini, pembaca tidak tahu instansi mana yang harus dihubungi saat memverifikasi angka.",
+    "Periksa bagian atas dan bawah tabel: topik jalan, ukuran kilometer, dan tahun sudah ada, tetapi bagian kaki tabel masih kosong.",
+  wrongWhyByOption: {
+    satuan:
+      "Satuan sudah tertulis jelas berupa (km) di judul dan kepala kolom. Periksa bagian bawah tabel yang masih belum terisi.",
+    tahun:
+      "Tahun sudah tertulis jelas (2025) di bagian kepala tabel. Periksa bagian lain yang belum mencantumkan keterangan.",
+  },
   primaryCtaWhenSolved: "Lanjut",
 };
 
 /* --------------------------------------------------------------------------
-   Screen 4: Transfer on Health Sector — Missing Unit (explicit_commit)
+   Screen 4: Transfer on Health Sector - Missing Unit (explicit_commit)
    -------------------------------------------------------------------------- */
 export const MISSING_UNIT_CASE: MissingLabelCaseConfig = {
+  id: "missing-unit",
   prompt:
-    "Satu kasus lagi dari kesehatan. Pembaca bingung apakah angka 1,4 berarti ribu orang atau kali kunjungan. Keterangan apa yang wajib ditambahkan?",
+    "Satu kasus lagi dari sektor kesehatan. Sebelum tabel ini dipakai sebagai bahan paparan, keterangan dasar apa yang belum tercantum?",
   tableTitle: "Kunjungan Puskesmas, 2025",
   valueColumnLabel: "Kunjungan",
   rows: [
@@ -256,11 +268,38 @@ export const MISSING_UNIT_CASE: MissingLabelCaseConfig = {
   ],
   correctId: "satuan",
   whyOnRight:
-    "Judul (Kunjungan Puskesmas), tahun (2025), dan sumber (Dinas Kesehatan Solok Selatan) sudah lengkap. Tanpa satuan, pembaca bisa salah paham besarannya sampai seribu kali lipat.",
+    "Judul (Kunjungan Puskesmas), tahun (2025), dan sumber (Dinas Kesehatan Solok Selatan) sudah lengkap. Tanpa satuan, pembaca bisa salah paham apakah angka 1,4 berarti ribu orang atau kali kunjungan.",
   whyOnMiss:
-    "Lihat bagian atas dan bawah tabel: topik kunjungan, tahun, dan instansi pembuat sudah tertulis jelas. Tanpa penjelasan ukuran angka, pembaca dapat salah menafsirkan skala kunjungan secara jauh.",
+    "Topik kunjungan, tahun 2025, dan instansi pembuat sudah tertulis. Yang belum ada adalah penjelas ukuran untuk angka desimal 1,4 dan 2,1.",
+  wrongWhyByOption: {
+    judul:
+      "Judul sudah tercantum di bagian atas tabel (Kunjungan Puskesmas). Periksa lagi apa yang hilang di dekat angka 1,4 dan 2,1.",
+    sumber:
+      "Nama instansi pembuat sudah tertulis lengkap di bagian bawah tabel (Dinas Kesehatan Solok Selatan). Periksa keterangan di kolom angkanya.",
+  },
   primaryCtaWhenSolved: "Lihat ringkasan",
 };
+
+function seededRandom(seed: number): () => number {
+  let s = (Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) >>> 0) || 1;
+  return () => {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    return ((s ^ (s >>> 15)) >>> 0) / 4294967296;
+  };
+}
+
+export function getDiscoveryChoices(seedOffset = 0): readonly DiscoveryChoice[] {
+  return shuffled(DISCOVERY_CHOICES, seededRandom(3301 + seedOffset));
+}
+
+export function getMissingLabelChoices(
+  config: MissingLabelCaseConfig,
+  seedOffset = 0
+): readonly MissingLabelChoice[] {
+  const baseSeed = config.id === "missing-source" ? 3307 : 3319;
+  return shuffled(config.choices, seededRandom(baseSeed + seedOffset));
+}
 
 export function evaluateMissingLabelAttempt(
   config: MissingLabelCaseConfig,
@@ -278,13 +317,14 @@ export function evaluateMissingLabelAttempt(
       whyText: config.whyOnRight,
     };
   }
+  const diagnosticWhy = config.wrongWhyByOption?.[selectedId] ?? config.whyOnMiss;
   return {
     isCorrect: false,
     locked: true,
     attempts,
     feedbackLabel: "Belum tepat.",
-    showWhy: attempts >= 2,
-    whyText: attempts >= 2 ? config.whyOnMiss : undefined,
+    showWhy: true,
+    whyText: diagnosticWhy,
   };
 }
 

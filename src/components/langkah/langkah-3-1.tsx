@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
@@ -12,13 +12,14 @@ import {
 } from "@/components/langkah/ila/ila-shell";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
+  BUDGET_META,
   BUDGET_ROWS,
-  CHART_CHOICE_OPTIONS,
   CHART_QUESTIONS,
   EXPLORER_CHARTS,
   KELAS_3_1_TOTAL_STEPS,
   computePieArcs,
   evaluateChartChoice,
+  getChartChoiceOptions,
   isExplorerComplete,
   recordExplorerVisit,
   type ChartKind,
@@ -34,7 +35,6 @@ interface QuestionUiState {
   readonly isRight: boolean;
   readonly showWhy: boolean;
   readonly whyText?: string;
-  readonly whyOpen: boolean;
   readonly feedbackLabel: string | null;
 }
 
@@ -45,7 +45,6 @@ const EMPTY_QUESTION_STATE: QuestionUiState = {
   isRight: false,
   showWhy: false,
   whyText: undefined,
-  whyOpen: false,
   feedbackLabel: null,
 };
 
@@ -92,18 +91,18 @@ function describeDonutSlice(
 
 function ExplorerBarSvg({ spec }: { readonly spec: ExplorerChartSpec }) {
   const maxVal = 45;
-  const chartLeft = 152;
-  const chartWidth = 348;
-  const rowHeight = 28;
+  const chartLeft = 166;
+  const chartWidth = 334;
+  const rowHeight = 30;
   const startY = 18;
   const ticks = [0, 15, 30, 45];
 
   return (
     <svg
       className="ila31-svg-frame"
-      viewBox="0 0 560 250"
+      viewBox="0 0 560 264"
       role="img"
-      aria-label={`Grafik batang ${spec.chartTitle}`}
+      aria-label={`Grafik batang ${spec.chartTitle} (${spec.year})`}
     >
       {ticks.map((tick) => {
         const x = chartLeft + (tick / maxVal) * chartWidth;
@@ -120,10 +119,10 @@ function ExplorerBarSvg({ spec }: { readonly spec: ExplorerChartSpec }) {
             />
             <text
               x={x}
-              y={startY + spec.points.length * rowHeight + 16}
+              y={startY + spec.points.length * rowHeight + 18}
               textAnchor="middle"
               fill="#4a5b70"
-              fontSize="12"
+              fontSize="14"
               fontWeight="600"
               style={{ fontVariantNumeric: "tabular-nums" }}
             >
@@ -141,10 +140,10 @@ function ExplorerBarSvg({ spec }: { readonly spec: ExplorerChartSpec }) {
           <g key={point.label}>
             <text
               x={chartLeft - 12}
-              y={y + 15}
+              y={y + 17}
               textAnchor="end"
               fill="#0e1a2b"
-              fontSize="12.5"
+              fontSize="14"
               fontWeight={isTop ? "700" : "500"}
             >
               {point.shortLabel ?? point.label}
@@ -153,15 +152,15 @@ function ExplorerBarSvg({ spec }: { readonly spec: ExplorerChartSpec }) {
               x={chartLeft}
               y={y + 3}
               width={barW}
-              height={18}
+              height={19}
               rx={5}
               fill={isTop ? "#0073a8" : "#009fe3"}
             />
             <text
               x={chartLeft + barW + 8}
-              y={y + 16}
+              y={y + 17}
               fill="#0e1a2b"
-              fontSize="12.5"
+              fontSize="14.5"
               fontWeight="700"
               style={{ fontVariantNumeric: "tabular-nums" }}
             >
@@ -176,9 +175,9 @@ function ExplorerBarSvg({ spec }: { readonly spec: ExplorerChartSpec }) {
 
 function ExplorerLineSvg({ spec }: { readonly spec: ExplorerChartSpec }) {
   const maxVal = 400;
-  const chartLeft = 48;
-  const chartRight = 532;
-  const chartTop = 24;
+  const chartLeft = 56;
+  const chartRight = 534;
+  const chartTop = 26;
   const chartBottom = 204;
   const chartWidth = chartRight - chartLeft;
   const chartHeight = chartBottom - chartTop;
@@ -204,9 +203,9 @@ function ExplorerLineSvg({ spec }: { readonly spec: ExplorerChartSpec }) {
   return (
     <svg
       className="ila31-svg-frame"
-      viewBox="0 0 560 250"
+      viewBox="0 0 560 256"
       role="img"
-      aria-label={`Grafik garis ${spec.chartTitle}`}
+      aria-label={`Grafik garis ${spec.chartTitle} (${spec.year})`}
     >
       {yTicks.map((tick) => {
         const y = chartBottom - (tick / maxVal) * chartHeight;
@@ -223,10 +222,10 @@ function ExplorerLineSvg({ spec }: { readonly spec: ExplorerChartSpec }) {
             />
             <text
               x={chartLeft - 10}
-              y={y + 4}
+              y={y + 5}
               textAnchor="end"
               fill="#4a5b70"
-              fontSize="11.5"
+              fontSize="14"
               fontWeight="600"
               style={{ fontVariantNumeric: "tabular-nums" }}
             >
@@ -265,7 +264,7 @@ function ExplorerLineSvg({ spec }: { readonly spec: ExplorerChartSpec }) {
                 y={pt.y - 12}
                 textAnchor={isFirst ? "start" : "end"}
                 fill="#0e1a2b"
-                fontSize="12"
+                fontSize="14.5"
                 fontWeight="700"
                 style={{ fontVariantNumeric: "tabular-nums" }}
               >
@@ -274,10 +273,10 @@ function ExplorerLineSvg({ spec }: { readonly spec: ExplorerChartSpec }) {
             ) : null}
             <text
               x={pt.x}
-              y={chartBottom + 20}
+              y={chartBottom + 22}
               textAnchor="middle"
               fill="#4a5b70"
-              fontSize="11.5"
+              fontSize="13.5"
               fontWeight="600"
             >
               {pt.label}
@@ -291,7 +290,7 @@ function ExplorerLineSvg({ spec }: { readonly spec: ExplorerChartSpec }) {
 
 function ExplorerPieSvg({ spec }: { readonly spec: ExplorerChartSpec }) {
   const arcs = computePieArcs(spec.points);
-  const cx = 158;
+  const cx = 148;
   const cy = 114;
   const outerR = 82;
   const innerR = 42;
@@ -301,7 +300,7 @@ function ExplorerPieSvg({ spec }: { readonly spec: ExplorerChartSpec }) {
       className="ila31-svg-frame"
       viewBox="0 0 560 228"
       role="img"
-      aria-label={`Grafik lingkaran ${spec.chartTitle}`}
+      aria-label={`Grafik lingkaran ${spec.chartTitle} (${spec.year})`}
     >
       {arcs.map((arc, idx) => (
         <path
@@ -323,10 +322,10 @@ function ExplorerPieSvg({ spec }: { readonly spec: ExplorerChartSpec }) {
       />
       <text
         x={cx}
-        y={cy - 2}
+        y={cy - 1}
         textAnchor="middle"
         fill="#0e1a2b"
-        fontSize="18"
+        fontSize="19"
         fontWeight="700"
         style={{ fontVariantNumeric: "tabular-nums" }}
       >
@@ -334,46 +333,46 @@ function ExplorerPieSvg({ spec }: { readonly spec: ExplorerChartSpec }) {
       </text>
       <text
         x={cx}
-        y={cy + 14}
+        y={cy + 16}
         textAnchor="middle"
         fill="#4a5b70"
-        fontSize="11"
+        fontSize="13"
         fontWeight="600"
       >
         Total
       </text>
 
       {spec.points.map((point, idx) => {
-        const y = 66 + idx * 42;
+        const y = 66 + idx * 44;
         return (
           <g key={point.label}>
             <rect
-              x={286}
-              y={y - 16}
-              width={236}
-              height={32}
+              x={276}
+              y={y - 18}
+              width={260}
+              height={36}
               rx={10}
               fill="#ffffff"
               stroke="#dce5ee"
               strokeWidth="1.3"
             />
             <rect
-              x={298}
+              x={290}
               y={y - 7}
               width={14}
               height={14}
               rx={4}
               fill={SLICE_COLORS[idx % SLICE_COLORS.length]}
             />
-            <text x={322} y={y + 4} fill="#0e1a2b" fontSize="13.5" fontWeight="600">
+            <text x={314} y={y + 5} fill="#0e1a2b" fontSize="15" fontWeight="600">
               {point.label}
             </text>
             <text
-              x={506}
-              y={y + 4}
+              x={522}
+              y={y + 5}
               textAnchor="end"
               fill="#0e1a2b"
-              fontSize="14"
+              fontSize="15.5"
               fontWeight="700"
               style={{ fontVariantNumeric: "tabular-nums" }}
             >
@@ -420,9 +419,9 @@ function MiniChartIcon({ kind }: { readonly kind: ChartKind }) {
   }
 
   const miniArcs = computePieArcs([
-    { label: "a", value: 55 },
-    { label: "b", value: 30 },
-    { label: "c", value: 15 },
+    { label: "a", value: 45 },
+    { label: "b", value: 35 },
+    { label: "c", value: 20 },
   ]);
 
   return (
@@ -557,8 +556,9 @@ export function Langkah31({
   readonly nextLabel: string;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep] = useLessonStepPersistence("kelas-3-1", KELAS_3_1_TOTAL_STEPS);
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-3-1", KELAS_3_1_TOTAL_STEPS);
   const [isSummary, setIsSummary] = useState(false);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
 
   const [activeChart, setActiveChart] = useState<ChartKind>("bar");
   const [visitedCharts, setVisitedCharts] = useState<readonly ChartKind[]>(["bar"]);
@@ -622,7 +622,7 @@ export function Langkah31({
     if (current.locked && current.isRight) {
       if (stepIndex === KELAS_3_1_TOTAL_STEPS - 1) {
         setIsSummary(true);
-        setStep(KELAS_3_1_TOTAL_STEPS);
+        clearStep();
       } else {
         setStep(stepIndex + 1);
       }
@@ -636,7 +636,6 @@ export function Langkah31({
           ...prev[questionId],
           selected: null,
           locked: false,
-          whyOpen: false,
           feedbackLabel: null,
         },
       }));
@@ -657,18 +656,7 @@ export function Langkah31({
         isRight: evaluation.isRight,
         showWhy: evaluation.showWhy,
         whyText: evaluation.whyText,
-        whyOpen: false,
         feedbackLabel: evaluation.feedbackLabel,
-      },
-    }));
-  }
-
-  function handleToggleWhy(questionId: ChartQuestionId) {
-    setQuestionStates((prev) => ({
-      ...prev,
-      [questionId]: {
-        ...prev[questionId],
-        whyOpen: !prev[questionId].whyOpen,
       },
     }));
   }
@@ -679,13 +667,19 @@ export function Langkah31({
     setQuestionStates(createInitialQuestionStates());
     setSaveState("idle");
     saveAttemptedRef.current = false;
+    setShuffleSeed((prev) => prev + 1);
     setIsSummary(false);
-    setStep(0);
+    clearStep();
   }
 
   const activeExplorerSpec =
     EXPLORER_CHARTS.find((spec) => spec.kind === activeChart) ?? EXPLORER_CHARTS[0]!;
   const explorerComplete = isExplorerComplete(visitedCharts);
+  const currentQuestion = CHART_QUESTIONS[step - 1] ?? CHART_QUESTIONS[0]!;
+  const shuffledOptions = useMemo(
+    () => getChartChoiceOptions(currentQuestion.id, shuffleSeed),
+    [currentQuestion.id, shuffleSeed]
+  );
 
   if (isSummary) {
     return (
@@ -779,7 +773,9 @@ export function Langkah31({
             transition={resolveMotionTransition("springSnappy", prefersReduced)}
           >
             <div className="ila31-chart-header">
-              <h2 className="ila31-chart-title">{activeExplorerSpec.chartTitle}</h2>
+              <h2 className="ila31-chart-title">
+                {activeExplorerSpec.chartTitle}, {activeExplorerSpec.year}
+              </h2>
               <span className="ila31-chart-unit">Satuan: {activeExplorerSpec.unitLabel}</span>
             </div>
 
@@ -791,6 +787,7 @@ export function Langkah31({
               <ExplorerPieSvg spec={activeExplorerSpec} />
             )}
 
+            <p className="ila31-chart-source">Sumber: {activeExplorerSpec.source}</p>
             <p className="ila31-chart-caption">{activeExplorerSpec.caption}</p>
           </motion.div>
         </section>
@@ -798,7 +795,7 @@ export function Langkah31({
     );
   }
 
-  const question = CHART_QUESTIONS[step - 1] ?? CHART_QUESTIONS[0]!;
+  const question = currentQuestion;
   const qState = questionStates[question.id];
 
   const dockFeedback: IlaDockFeedback | null = qState.feedbackLabel
@@ -826,21 +823,24 @@ export function Langkah31({
       canGoBack
       onBack={() => setStep(step - 1)}
       feedback={dockFeedback}
-      whyOpen={qState.whyOpen}
-      onToggleWhy={() => handleToggleWhy(question.id)}
       primaryLabel={primaryLabel}
       primaryDisabled={!qState.locked && qState.selected === null}
       onPrimary={() => handleCheckOrAdvance(question.id, step)}
     >
       {question.id === "budget" ? (
         <section className="ila-card ila31-budget-card" aria-label="Komposisi anggaran">
-          <h2 className="ila31-budget-heading">Komposisi anggaran daerah</h2>
+          <div className="ila31-chart-header">
+            <h2 className="ila31-budget-heading">
+              {BUDGET_META.title}, {BUDGET_META.year}
+            </h2>
+            <span className="ila31-chart-unit">Satuan: {BUDGET_META.unit}</span>
+          </div>
           <div className="ila-table-wrap">
             <table className="ila31-budget-table">
               <thead>
                 <tr>
                   <th>Bidang</th>
-                  <th className="ila31-num">Porsi</th>
+                  <th className="ila31-num">Alokasi ({BUDGET_META.unit})</th>
                 </tr>
               </thead>
               <tbody>
@@ -857,6 +857,7 @@ export function Langkah31({
               </tbody>
             </table>
           </div>
+          <p className="ila31-chart-source">Sumber: {BUDGET_META.source}</p>
         </section>
       ) : null}
 
@@ -865,7 +866,7 @@ export function Langkah31({
         role="radiogroup"
         aria-label="Pilihan jenis grafik"
       >
-        {CHART_CHOICE_OPTIONS.map((option) => {
+        {shuffledOptions.map((option) => {
           const isSelected = qState.selected === option.kind;
           const isRightChoice = qState.locked && qState.isRight && isSelected;
           const isWrongChoice = qState.locked && !qState.isRight && isSelected;

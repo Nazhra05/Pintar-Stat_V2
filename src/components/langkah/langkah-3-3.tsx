@@ -12,7 +12,6 @@ import {
 } from "@/components/langkah/ila/ila-shell";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
-  DISCOVERY_CHOICES,
   DISCOVERY_PROMPT,
   DISCOVERY_ROWS,
   MISSING_SOURCE_CASE,
@@ -28,9 +27,12 @@ import {
   evaluateDiscoveryChoice,
   evaluateMissingLabelAttempt,
   evaluateStampPlacement,
+  getDiscoveryChoices,
+  getMissingLabelChoices,
   isStampBuilderComplete,
   type DiscoveryChoiceId,
   type MissingLabelCaseConfig,
+  type MissingLabelChoice,
   type MissingLabelChoiceId,
   type MissingLabelEvaluation,
   type StampPlacementMap,
@@ -110,21 +112,32 @@ function InterpretabilitySummarySvg() {
       <rect x="148" y="40" width="84" height="8" rx="4" fill="#009fe3" />
       <rect x="252" y="40" width="40" height="8" rx="4" fill="#0073a8" />
 
-      {/* Table grid lines */}
+      {/* Table column header row + 2 crisp data rows */}
+      <rect x="137" y="58" width="166" height="18" fill="#f7fafc" />
       <line x1="238" y1="58" x2="238" y2="112" stroke="#dce5ee" strokeWidth="1.4" />
-      <line x1="137" y1="76" x2="303" y2="76" stroke="#dce5ee" strokeWidth="1.4" />
+      <line x1="137" y1="76" x2="303" y2="76" stroke="#dce5ee" strokeWidth="1.6" />
       <line x1="137" y1="94" x2="303" y2="94" stroke="#dce5ee" strokeWidth="1.4" />
       <line x1="137" y1="112" x2="303" y2="112" stroke="#0e1a2b" strokeWidth="1.4" />
 
-      {/* 3 crisp data rows */}
-      <rect x="148" y="65" width="56" height="5" rx="2.5" fill="#4a5b70" opacity="0.55" />
-      <rect x="256" y="64" width="36" height="7" rx="3.5" fill="#f59e0b" opacity="0.72" />
+      {/* Column header labels (region col + highlighted column unit header) */}
+      <rect x="148" y="64" width="46" height="6" rx="3" fill="#4a5b70" opacity="0.65" />
+      <rect
+        x="248"
+        y="62"
+        width="44"
+        height="10"
+        rx="5"
+        fill="#fffbeb"
+        stroke="#f59e0b"
+        strokeWidth="1.3"
+      />
 
-      <rect x="148" y="83" width="66" height="5" rx="2.5" fill="#4a5b70" opacity="0.55" />
-      <rect x="262" y="83" width="30" height="5" rx="2.5" fill="#009fe3" opacity="0.55" />
+      {/* 2 data rows */}
+      <rect x="148" y="83" width="60" height="5" rx="2.5" fill="#4a5b70" opacity="0.55" />
+      <rect x="260" y="83" width="32" height="5" rx="2.5" fill="#009fe3" opacity="0.65" />
 
       <rect x="148" y="101" width="48" height="5" rx="2.5" fill="#4a5b70" opacity="0.55" />
-      <rect x="268" y="101" width="24" height="5" rx="2.5" fill="#009fe3" opacity="0.55" />
+      <rect x="266" y="101" width="26" height="5" rx="2.5" fill="#009fe3" opacity="0.65" />
 
       {/* Footer band */}
       <path
@@ -140,12 +153,12 @@ function InterpretabilitySummarySvg() {
       <g fill="none" stroke="#0e1a2b" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <path d="M104 42h38" />
         <path d="M336 42h-40" />
-        <path d="M336 88h-22l-8-14h-12" />
+        <path d="M336 88h-22l-8-21h-12" />
         <path d="M110 124h34" />
       </g>
       <circle cx="142" cy="42" r="3.5" fill="#009fe3" stroke="#0e1a2b" strokeWidth="1.4" />
       <circle cx="296" cy="42" r="3.5" fill="#009fe3" stroke="#0e1a2b" strokeWidth="1.4" />
-      <circle cx="294" cy="74" r="3.5" fill="#f59e0b" stroke="#0e1a2b" strokeWidth="1.4" />
+      <circle cx="294" cy="67" r="3.5" fill="#f59e0b" stroke="#0e1a2b" strokeWidth="1.4" />
       <circle cx="144" cy="124" r="3.5" fill="#f59e0b" stroke="#0e1a2b" strokeWidth="1.4" />
 
       {/* Callout pill: Judul (Top-Left) */}
@@ -211,17 +224,17 @@ function CaseTableCard({ config }: { readonly config: MissingLabelCaseConfig }) 
 }
 
 function MissingLabelChoices({
-  config,
+  choices,
   state,
   onSelect,
 }: {
-  readonly config: MissingLabelCaseConfig;
+  readonly choices: readonly MissingLabelChoice[];
   readonly state: MissingLabelScreenState;
   readonly onSelect: (id: MissingLabelChoiceId) => void;
 }) {
   return (
     <div className="ila-choice-list" role="radiogroup" aria-label="Pilih keterangan yang kurang">
-      {config.choices.map((choice) => {
+      {choices.map((choice) => {
         const isSelected = state.selectedId === choice.id;
         let toneClass = "";
         if (state.locked && state.lastEval && isSelected) {
@@ -260,7 +273,9 @@ export function Langkah33({
   readonly nextLabel: string;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep] = useLessonStepPersistence("kelas-3-3", TOTAL_SCREENS);
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-3-3", TOTAL_SCREENS);
+  const [showSummary, setShowSummary] = useState(false);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
 
   // Screen 1: open_discovery
   const [discoveryChoice, setDiscoveryChoice] = useState<DiscoveryChoiceId | null>(null);
@@ -279,8 +294,6 @@ export function Langkah33({
   const [case3State, setCase3State] = useState<MissingLabelScreenState>(INITIAL_CASE_STATE);
   const [case4State, setCase4State] = useState<MissingLabelScreenState>(INITIAL_CASE_STATE);
 
-  // Shared dock "Kenapa?" toggle & save state
-  const [whyOpen, setWhyOpen] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   const hasSavedRef = useRef(false);
@@ -289,11 +302,21 @@ export function Langkah33({
   const pulseTimerRef = useRef<number | null>(null);
   const reboundTimerRef = useRef<number | null>(null);
 
-  const isCompleteView = step === TOTAL_SCREENS - 1;
+  const isCompleteView = showSummary;
   const builderDone = isStampBuilderComplete(placedStamps);
   const placedCount = useMemo(
     () => STAMP_SLOTS.filter((slot) => placedStamps[slot.id] === slot.id).length,
     [placedStamps]
+  );
+
+  const discoveryChoices = useMemo(() => getDiscoveryChoices(shuffleSeed), [shuffleSeed]);
+  const case3Choices = useMemo(
+    () => getMissingLabelChoices(MISSING_SOURCE_CASE, shuffleSeed),
+    [shuffleSeed]
+  );
+  const case4Choices = useMemo(
+    () => getMissingLabelChoices(MISSING_UNIT_CASE, shuffleSeed),
+    [shuffleSeed]
   );
 
   const chipsById = useMemo(() => {
@@ -352,7 +375,6 @@ export function Langkah33({
 
   const goToStep = useCallback(
     (nextStep: number) => {
-      setWhyOpen(false);
       setSelectedChipId(null);
       setDragState(null);
       setHoveredSlotId(null);
@@ -361,8 +383,18 @@ export function Langkah33({
     [setStep]
   );
 
+  const handleOpenSummary = useCallback(() => {
+    setSelectedChipId(null);
+    setDragState(null);
+    setHoveredSlotId(null);
+    setShowSummary(true);
+    clearStep();
+  }, [clearStep]);
+
   const handleReplay = useCallback(() => {
     hasSavedRef.current = false;
+    setShowSummary(false);
+    setShuffleSeed((prev) => prev + 1);
     setDiscoveryChoice(null);
     setPlacedStamps({});
     setChipMisses({});
@@ -374,10 +406,9 @@ export function Langkah33({
     setReboundChipId(null);
     setCase3State(INITIAL_CASE_STATE);
     setCase4State(INITIAL_CASE_STATE);
-    setWhyOpen(false);
     setSaveState("idle");
-    setStep(0);
-  }, [setStep]);
+    clearStep();
+  }, [clearStep]);
 
   const handlePlaceStamp = useCallback(
     (slotId: StampSlotId, chipId: StampSlotId) => {
@@ -388,7 +419,6 @@ export function Langkah33({
       const evaluation = evaluateStampPlacement(slotId, chipId, nextMissCount);
 
       setSelectedChipId(null);
-      setWhyOpen(false);
 
       if (evaluation.matched) {
         setPlacedStamps((prev) => ({ ...prev, [slotId]: chipId }));
@@ -506,7 +536,7 @@ export function Langkah33({
     setSelectedChipId((prev) => (prev === chipId ? null : chipId));
   }, []);
 
-  const renderSlot = (slotId: StampSlotId, wide = false) => {
+  const renderSlot = (slotId: StampSlotId) => {
     const slot = slotsById[slotId];
     const isPlaced = placedStamps[slotId] === slotId;
 
@@ -520,7 +550,7 @@ export function Langkah33({
           transition={resolveMotionTransition("springSnappy", prefersReduced)}
           className={`ila33-slot--placed ${slotId === "sumber" ? "ila33-slot--placed-muted" : ""}`}
         >
-          {chipsById[slotId].label}
+          {slotId === "sumber" ? `Sumber: ${chipsById[slotId].label}` : chipsById[slotId].label}
         </motion.span>
       );
     }
@@ -531,7 +561,6 @@ export function Langkah33({
 
     const classes = [
       "ila33-slot",
-      wide ? "ila33-slot--wide" : "",
       isReady ? "ila33-slot--ready" : "",
       isDragOver ? "ila33-slot--drag-over" : "",
       isWrongPulse ? "ila33-slot--wrong-pulse" : "",
@@ -568,7 +597,7 @@ export function Langkah33({
   let primaryDisabled = false;
   let onPrimary: (() => void) | undefined;
 
-  if (step === 0) {
+  if (!isCompleteView && step === 0) {
     prompt = DISCOVERY_PROMPT;
     if (discoveryChoice) {
       const reveal = evaluateDiscoveryChoice(discoveryChoice);
@@ -582,14 +611,14 @@ export function Langkah33({
     primaryLabel = "Lanjut";
     primaryDisabled = discoveryChoice === null;
     onPrimary = () => goToStep(1);
-  } else if (step === 1) {
+  } else if (!isCompleteView && step === 1) {
     prompt = STAMP_BUILDER_PROMPT;
     subprompt = STAMP_BUILDER_SUBPROMPT;
     feedback = stampFeedback;
     primaryLabel = "Lanjut";
     primaryDisabled = !builderDone;
     onPrimary = () => goToStep(2);
-  } else if (step === 2) {
+  } else if (!isCompleteView && step === 2) {
     prompt = MISSING_SOURCE_CASE.prompt;
     if (case3State.locked && case3State.lastEval) {
       feedback = {
@@ -604,7 +633,6 @@ export function Langkah33({
       } else {
         primaryLabel = "Coba lagi";
         onPrimary = () => {
-          setWhyOpen(false);
           setCase3State((prev) => ({
             ...prev,
             selectedId: null,
@@ -623,7 +651,6 @@ export function Langkah33({
           case3State.selectedId,
           case3State.attempts
         );
-        setWhyOpen(false);
         setCase3State((prev) => ({
           ...prev,
           locked: result.locked,
@@ -632,7 +659,7 @@ export function Langkah33({
         }));
       };
     }
-  } else if (step === 3) {
+  } else if (!isCompleteView && step === 3) {
     prompt = MISSING_UNIT_CASE.prompt;
     if (case4State.locked && case4State.lastEval) {
       feedback = {
@@ -643,11 +670,10 @@ export function Langkah33({
       };
       if (case4State.lastEval.isCorrect) {
         primaryLabel = MISSING_UNIT_CASE.primaryCtaWhenSolved;
-        onPrimary = () => goToStep(4);
+        onPrimary = handleOpenSummary;
       } else {
         primaryLabel = "Coba lagi";
         onPrimary = () => {
-          setWhyOpen(false);
           setCase4State((prev) => ({
             ...prev,
             selectedId: null,
@@ -666,7 +692,6 @@ export function Langkah33({
           case4State.selectedId,
           case4State.attempts
         );
-        setWhyOpen(false);
         setCase4State((prev) => ({
           ...prev,
           locked: result.locked,
@@ -680,7 +705,7 @@ export function Langkah33({
   return (
     <IlaShell
       title={title}
-      currentStep={step}
+      currentStep={isCompleteView ? TOTAL_SCREENS : step}
       totalSteps={TOTAL_SCREENS}
       isCompleteView={isCompleteView}
       prompt={prompt}
@@ -688,13 +713,11 @@ export function Langkah33({
       canGoBack={step > 0 && !isCompleteView}
       onBack={() => goToStep(step - 1)}
       feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={() => setWhyOpen((open) => !open)}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
     >
-      {step === 0 ? (
+      {!isCompleteView && step === 0 ? (
         <div className="ila33-stack">
           <div className="ila33-table-card">
             <div className="ila-table-wrap">
@@ -712,7 +735,7 @@ export function Langkah33({
           </div>
 
           <div className="ila-choice-list" role="radiogroup" aria-label="Pendapat kamu">
-            {DISCOVERY_CHOICES.map((choice) => {
+            {discoveryChoices.map((choice) => {
               const selected = discoveryChoice === choice.id;
               return (
                 <button
@@ -721,7 +744,6 @@ export function Langkah33({
                   role="radio"
                   aria-checked={selected}
                   onClick={() => {
-                    setWhyOpen(false);
                     setDiscoveryChoice(choice.id);
                   }}
                   className={`ila-choice-card ${selected ? "ila-choice-card--selected" : ""}`}
@@ -734,11 +756,11 @@ export function Langkah33({
         </div>
       ) : null}
 
-      {step === 1 ? (
+      {!isCompleteView && step === 1 ? (
         <div className="ila33-stack">
           <div className="ila33-table-card">
             <div className="ila33-blueprint-header" aria-label="Baris kepala tabel">
-              {renderSlot("judul", true)}
+              {renderSlot("judul")}
               {renderSlot("satuan")}
               <span className="ila33-blueprint-sep" aria-hidden="true">
                 ,
@@ -765,9 +787,8 @@ export function Langkah33({
               </table>
             </div>
 
-            <div className="ila33-blueprint-footer" aria-label="Baris keterangan instansi">
-              <span className="ila33-footer-label">Sumber:</span>
-              {renderSlot("sumber", true)}
+            <div className="ila33-blueprint-footer" aria-label="Baris keterangan kaki tabel">
+              {renderSlot("sumber")}
             </div>
           </div>
 
@@ -832,11 +853,11 @@ export function Langkah33({
         </div>
       ) : null}
 
-      {step === 2 ? (
+      {!isCompleteView && step === 2 ? (
         <div className="ila33-stack">
           <CaseTableCard config={MISSING_SOURCE_CASE} />
           <MissingLabelChoices
-            config={MISSING_SOURCE_CASE}
+            choices={case3Choices}
             state={case3State}
             onSelect={(id) => {
               if (case3State.locked) return;
@@ -846,11 +867,11 @@ export function Langkah33({
         </div>
       ) : null}
 
-      {step === 3 ? (
+      {!isCompleteView && step === 3 ? (
         <div className="ila33-stack">
           <CaseTableCard config={MISSING_UNIT_CASE} />
           <MissingLabelChoices
-            config={MISSING_UNIT_CASE}
+            choices={case4Choices}
             state={case4State}
             onSelect={(id) => {
               if (case4State.locked) return;
