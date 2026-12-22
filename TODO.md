@@ -15,8 +15,6 @@ The only live work list. Decisions are in `DECISIONS.md`, session state in `HAND
 Review remediation tickets from the 2026-12-22 `independent-interactive-learning-reviewer` audit of Kelas 0 to 5 (baseline committed at `8f739fd`). Execute in 4 waves: Wave 1 (`R-02`) -> Wave 2 parallel (`R-07`, `R-03`) -> Wave 3 parallel (`R-08`, `R-05`) -> Wave 4 parallel (`R-04`, `R-06`).
 | # | Task | Owner | Why this order |
 |---|---|---|---|
-| 4 | R-08 (Kelas 5 Standar Data fidelity, join visualization, and mobile UX) | Claude | Fixes P0 5.3 preset/mobile spoiler and 5.4 broken join visual after `R-07` `dataku-store` handoff; parallelizable with `R-05` |
-| 5 | R-05 (Kelas 2 assessment integrity, spoiler removal, and visual math) | Claude | Removes 89% index-0 bias, pre-computed answers, and SVG math defects in Kelas 2 (disjoint from `R-08`; parallelizable in Wave 3) |
 | 6 | R-04 (Kelas 1 spoilers, feedback visibility, and transfer alignment) | Claude | Fixes 1.4 `MeanBeamVisual` spoiler, 1.1-1.3 spoilers, and 1.3 progress bug (disjoint from `R-06`; parallelizable in Wave 4) |
 | 7 | R-06 (Kelas 3 chart honesty, metadata consistency, and spoiler removal) | Claude | Fixes 3.3 index-0 bias/reload trap, 3.2 Summary scaling, and 3.1-3.2 metadata alignment (disjoint from `R-04`; parallelizable in Wave 4) |
 
@@ -46,10 +44,10 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 | R-02 | IlaShell feedback contract, persistence fallback, and Langkah 2.4 summary loop fix (`tickets/R-02.md`) | Claude | Done | - | Targeted Vitest unit tests (red-green) + `npm run type-check`, `lint`, `lint:oxlint` exit 0; Langkah 2.4 reaches `IlaSummaryCard` and saves completion |
 | R-03 | Kelas 0 spoilers, factual fix, prediction payoff, and terminology bridge (`tickets/R-03.md`) | Claude | Done | R-02 | Targeted `kelas-0-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 0.1 tint spoiler, 0.2 payoff, 0.3 term bridge, 0.4 `81% vs 84%` fixed |
 | R-04 | Kelas 1 spoilers, feedback visibility, and transfer alignment (`tickets/R-04.md`) | Claude | Ready | R-02 | Targeted `kelas-1-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 1.4 `MeanBeamVisual` spoiler, 1.2 S3 copy, 1.3 progress bar fixed |
-| R-05 | Kelas 2 assessment integrity, spoiler removal, and visual math (`tickets/R-05.md`) | Claude | Ready | R-02 | Targeted `kelas-2-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; options shuffled, pre-computed spoilers removed, 2.3/2.4 SVG fixed |
+| R-05 | Kelas 2 assessment integrity, spoiler removal, and visual math (`tickets/R-05.md`) | Claude | Done | R-02 | Targeted `kelas-2-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; options shuffled, pre-computed spoilers removed, 2.3/2.4 SVG fixed |
 | R-06 | Kelas 3 chart honesty, metadata consistency, and spoiler removal (`tickets/R-06.md`) | Claude | Ready | R-02 | Targeted `kelas-3-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 3.3 index-0 bias/reload trap, 3.2 scaling, 3.1-3.2 metadata fixed |
 | R-07 | Kelas 4 SDI accuracy, active discovery, and Dataku handoff fix (`tickets/R-07.md`) | Claude | Done | R-02 | Targeted `dataku-store` and `kelas-4-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 4.1 Perpres accuracy, 4.2 WCAG/overlap, 4.3-4.4 auto-pass fixed |
-| R-08 | Kelas 5 Standar Data fidelity, join visualization, and mobile UX (`tickets/R-08.md`) | Claude | Ready | R-02, R-07 | Targeted `kelas-5-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 5.3 preset/mobile spoiler, Ukuran vs Satuan, 5.4 broken join fixed |
+| R-08 | Kelas 5 Standar Data fidelity, join visualization, and mobile UX (`tickets/R-08.md`) | Claude | Done | R-02, R-07 | Targeted `kelas-5-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 5.3 preset/mobile spoiler, Ukuran vs Satuan, 5.4 broken join fixed |
 
 ## Inbox (not triaged; do not execute)
 - **Kelas 1 Langkah 1.3 and 1.4 still on legacy `LangkahFrame` (2026-12-21).** What: 0.1 to 0.4 and 1.1 to 1.2 now run on `IlaShell`/`IlaSummaryCard` under `D-38`, while 1.3 and 1.4 still use legacy `LangkahFrame`, `langkah.css`, and `useDropTargets`. Impact: visual and interaction inconsistency across Kelas 1. Decision needed: whether to rebuild 1.3 and 1.4 with `/interactive-learning-architect` next.
@@ -83,6 +81,8 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-22 · R-05 · Shuffled Kelas 2 options, removed pre-computed spoilers/strawmen, fixed 2.3 dots/slider/seesaw and 2.4 broken-axis/Summary SVG. · see git log
+- 2026-12-22 · R-08 · Removed 5.3 preset/1-char/mobile-2x spoilers, fixed Ukuran vs Satuan, rendered 10-row 5.4 outer join & mobile sync, fixed 5.1-5.2 feedback. · see git log
 - 2026-12-22 · R-03 · Removed Kelas 0 spoilers (0.1 tint, 0.4 S4), surfaced 0.2 payoff, added 0.3 official term bridge, fixed 0.4 `81% vs 84%`. · see git log
 - 2026-12-22 · R-07 · Fixed 4.1 Perpres 39/2019 roles & flow, 4.2 overlap/WCAG, 4.3-4.4 active triage & `dataku-store` empty-schedule handoff. · see git log
 - 2026-12-22 · R-02 · Hardened `IlaShell` feedback/info pill & persistence fallback (`createLessonStepStore`), fixed Langkah 2.4 summary loop. · see git log
