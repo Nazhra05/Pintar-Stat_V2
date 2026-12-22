@@ -6,16 +6,21 @@ Updated: 2026-12-22. `main` is pushed to `origin`; the `Execution order` in `TOD
 The Execution order in `TODO.md` is empty. Do not start new work on your own: report the state below in Bahasa Indonesia (max 10 lines) and ask which Inbox item, demo feedback, or next Kelas the owner wants.
 
 ## Current state (verified 2026-12-22)
-- **All 6 Kelas (23 Langkah, `0.1`-`5.4`) run on `IlaShell` / `IlaSummaryCard`** with all 7 review remediation tickets (`R-02` to `R-08`) `Done` and pushed (`docs/sessions/Session_2026-12-22_review-remediation-r02-r08.md`).
-- **App Shell visual redesign & editorial 2.5D illustration system completed and pushed (D-39):**
-  - `DESIGN.md` scoped strictly to the Langkah player; new `DESIGN-APP.md` covers App Shell pages with expanded 7-hue color identity anchored on Sky Azure `#009FE3`.
-  - Separated illustrations: 6 Class WebPs (`public/illustrations/kelas/kelas-0..5.webp`), 3 Editorial spot WebPs (`public/illustrations/editorial/`), and 23 redesigned 3-layer multi-color Langkah SVGs (`src/components/icons/`, `viewBox="0 0 128 128"`).
-  - Distinct Brilliant-inspired compositions implemented for `/beranda`, `/belajar`, `/belajar/[kelas]`, `/profil`, `/pustaka` (Aturan + Dataku), and `/peringkat`, with Desktop Left Rail (`236px`) and Mobile Bottom Bar.
-  - Deleted 12 orphaned legacy files (`langkah-frame`, `answer-result`, `finish-card`, `result-slot`, `use-drop-targets`, `drop-target*`, `langkah.css`, `motion-tokens`, `focus-header`, `greeting*`).
-  - Previously local landing, footer, `README.md`, `references/Asset Style References/`, and reviewer skill files are now committed on `main`.
-- **Verification (2026-12-22):** `npx vitest run src/domain src/components` 33/33 files (257/257 tests) passed; `npm run type-check`, `npm run lint`, `npm run lint:oxlint` (129 files, 0 warnings), and `npm run build` all exit 0 cleanly. DB integration suite (`npm test`) was intentionally skipped to keep dev DB at `course-done`.
-- **Live Microsoft Edge Visual QA (port 3000, read-only):** 22/22 captures (`1440x900` & `390x844`) across all App Shell routes, Pustaka Dataku tab, ILA (`0.1`), and Landing Page (`/`) returned HTTP 200 with 0 console/page errors, 0 broken images, and 0 horizontal overflow.
+- **All 9 Kelas (34 Langkah, `0.1`-`8.4`) of curriculum v2 are built on `IlaShell` / `IlaSummaryCard`:**
+  - Corrected curriculum total from 31 to 34 Langkah (15 Part A + 19 Part B) in `docs/curriculum-blueprint.md`, `TODO.md` (`C-03`), `AGENTS.md`, `PRD.md`, and `DECISIONS.md`.
+  - Extended `src/domain/learning/dataku-store.ts` with `metadataVariabel`, `qualityCheck`, `packageSubmitted`, and sector presets; updated `src/domain/learning/kelas-4-3.ts` and Pustaka Dataku tab (`01`-`07` cards + Kelas 6-8 links).
+  - Built Kelas 6 (`6.1`-`6.3`, Cyan `#22B8CF`), Kelas 7 (`7.1`-`7.4`, Plum `#A855F7`), and Kelas 8 (`8.1`-`8.4`, Cobalt `#2563EB`) with domain logic, red-green unit tests, `IlaShell` players, CSS, route wiring, and `seed-data.ts` (`9` courses, `34` steps).
+  - Assets updated: 9 Class WebPs (`public/illustrations/kelas/kelas-0..8.webp`; `kelas-7` generated via AI, `kelas-6` and `kelas-8` bespoke flat-vector 2.5D renders rasterized to `512x512` RGBA while AI image quota was exhausted), 3 Editorial spot WebPs, and 34 Langkah SVGs (`src/components/icons/`, `viewBox="0 0 128 128"`).
+- **Beranda (`/beranda`) redesigned to a Brilliant-inspired horizontal class carousel (UI-02):**
+  - Displays all 9 classes (`0`-`8`) with peeking adjacent cards (desktop & `390px` mobile), edge chevrons (disabled at limits), and pagination dots (`36-38px x 44px`).
+  - Removed suggested quick links, rank spotlight, all-classes grid, Gelar mentions, numeric progress counters, segmented pips, and pill eyebrows.
+  - Active cards jump directly to the furthest `current` step, done cards jump to the last built step, and locked cards render muted with zero `<Link>`/`href` bypass.
+  - Dynamic fixed bottom ambient gradient (`.bd-home-ambient`) smoothly crossfades to match the centered class's dominant glow color (or neutral slate `#94A3B8` when locked).
+- **App Shell visual redesign & earlier review remediation (R-02 to R-08, D-39):** remain pushed and documented in `docs/sessions/Session_2026-12-22_app-shell-redesign-and-illustrations.md` and `docs/sessions/Session_2026-12-22_review-remediation-r02-r08.md`.
+- **Verification (2026-12-22):** `npx vitest run src/domain src/components` 45/45 files (382/382 tests) passed; `npm run type-check`, `npm run lint`, `npm run lint:oxlint` (165 files, 0 warnings), `npm run build`, and `npm run db:seed course-done` (9 courses, 34 steps, 34 completions for Rahmi) all exit 0 cleanly. DB integration suite (`npm test`) was intentionally skipped to keep dev DB at `course-done`.
+- **Not yet checked in a live browser:** Kelas 6-8 players and the redesigned Beranda carousel were not visually driven in Microsoft Edge (owner dev server runs on port 3000; D-37 browser verification pitfall applies).
 
 ## Still open for the owner
-- Manual demo walkthrough / think-aloud with OPD sectoral agents on desktop and mobile (including an in-progress account to inspect active/locked step nodes and populated Dataku OPD specs).
+- Review Kelas 6-8 players and the Beranda horizontal carousel (ambient glow, card peek, progression jump) on desktop and mobile via port 3000.
+- Manual demo walkthrough / think-aloud with OPD sectoral agents (including an in-progress account to inspect active/locked carousel states and populated Dataku OPD specs).
 - Decide on Inbox hygiene items: minor dead exports/CSS notes from `R-02`-`R-08` reviews, stale `verify-pintar-stat` journeys, browser verification under D-37, and `db.integration.test.ts` 10-table count.
