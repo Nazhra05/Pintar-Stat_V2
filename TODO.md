@@ -15,7 +15,6 @@ The only live work list. Decisions are in `DECISIONS.md`, session state in `HAND
 Review remediation tickets from the 2026-12-22 `independent-interactive-learning-reviewer` audit of Kelas 0 to 5 (baseline committed at `8f739fd`). Execute in 4 waves: Wave 1 (`R-02`) -> Wave 2 parallel (`R-07`, `R-03`) -> Wave 3 parallel (`R-08`, `R-05`) -> Wave 4 parallel (`R-04`, `R-06`).
 | # | Task | Owner | Why this order |
 |---|---|---|---|
-| 1 | R-02 (IlaShell feedback contract, persistence fallback, and Langkah 2.4 summary loop fix) | Claude | Shared shell contract and P0 2.4 completion loop fix; must land before per-Kelas tickets |
 | 2 | R-07 (Kelas 4 SDI accuracy, active discovery, and Dataku handoff fix) | Claude | Fixes P0 Perpres 39/2019 accuracy and `dataku-store` handoff required before Kelas 5 (`R-08`); parallelizable with `R-03` |
 | 3 | R-03 (Kelas 0 spoilers, factual fix, prediction payoff, and terminology bridge) | Claude | Fixes P0/P1 foundation defects in Kelas 0 (disjoint from `R-07`; parallelizable in Wave 2) |
 | 4 | R-08 (Kelas 5 Standar Data fidelity, join visualization, and mobile UX) | Claude | Fixes P0 5.3 preset/mobile spoiler and 5.4 broken join visual after `R-07` `dataku-store` handoff; parallelizable with `R-05` |
@@ -46,7 +45,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 | L-30 | Build Langkah 1.4 "Tidak melapor bukan nol" | Claude | Ready | L-29 | Same as L-23 with `journeys/langkah-1-4.mjs` |
 | R-01 | Review and verify every built Langkah (0.1 to the last of Kelas 1) like the 0.1 review of 2026-12-18: `better-interface` (all seven domains) plus `emil-design-eng`, in the browser at both viewports; fix every HIGH and MEDIUM with a red then green journey check; LOW findings go to the Inbox | Claude | Ready | L-30 | One report per Langkah in `reports/`; no HIGH or MEDIUM left; all journeys, `npm test`, type-check, lint, build and `npm run test:e2e` (after build) pass |
 | C-03 | Write per-Langkah storyboards for Part B (Kelas 4 to 8, 16 Langkah) with the "Dataku" thread and sector packs | Claude | Planned | - | Same as C-02, plus one sector pack per agreed sector |
-| R-02 | IlaShell feedback contract, persistence fallback, and Langkah 2.4 summary loop fix (`tickets/R-02.md`) | Claude | Ready | - | Targeted Vitest unit tests (red-green) + `npm run type-check`, `lint`, `lint:oxlint` exit 0; Langkah 2.4 reaches `IlaSummaryCard` and saves completion |
+| R-02 | IlaShell feedback contract, persistence fallback, and Langkah 2.4 summary loop fix (`tickets/R-02.md`) | Claude | Done | - | Targeted Vitest unit tests (red-green) + `npm run type-check`, `lint`, `lint:oxlint` exit 0; Langkah 2.4 reaches `IlaSummaryCard` and saves completion |
 | R-03 | Kelas 0 spoilers, factual fix, prediction payoff, and terminology bridge (`tickets/R-03.md`) | Claude | Ready | R-02 | Targeted `kelas-0-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 0.1 tint spoiler, 0.2 payoff, 0.3 term bridge, 0.4 `81% vs 84%` fixed |
 | R-04 | Kelas 1 spoilers, feedback visibility, and transfer alignment (`tickets/R-04.md`) | Claude | Ready | R-02 | Targeted `kelas-1-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 1.4 `MeanBeamVisual` spoiler, 1.2 S3 copy, 1.3 progress bar fixed |
 | R-05 | Kelas 2 assessment integrity, spoiler removal, and visual math (`tickets/R-05.md`) | Claude | Ready | R-02 | Targeted `kelas-2-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; options shuffled, pre-computed spoilers removed, 2.3/2.4 SVG fixed |
@@ -86,6 +85,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-22 · R-02 · Hardened `IlaShell` feedback/info pill & persistence fallback (`createLessonStepStore`), fixed Langkah 2.4 summary loop. · see git log
 - 2026-12-21 · ILA-02 · Rebuilt Kelas 0 (0.1 to 0.4) in parallel under D-38 Source Isolation Gate; applied `/learn` skill update; deleted `kelas-0.*` and `sort-step.*`; seeded `course-done`. · see git log
 - 2026-12-21 · ILA-01 · Added `IlaShell`/`IlaSummaryCard`/`ila-motion.ts`, rebuilt Kelas 1.1 and 1.2 on official concepts (`Interoperabilitas Data`, `Standar Data: Ukuran dan Satuan`), updated skill (`3b17a64`). · see git log
 - 2026-12-19 · R-01 · Review of all eight Langkah (better-interface, Emil): every HIGH and MEDIUM fixed with red then green journey checks; build and E2E pass. · see git log
