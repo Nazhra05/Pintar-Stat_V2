@@ -1,0 +1,436 @@
+/* ==========================================================================
+   Kelas 3 Langkah 3.2 - Grafik yang Menipu
+   Scoped strictly under .ila32-* using :root Sky Azure tokens.
+   Zero red/rose error surfaces, zero diagonal patterns, >= 44px hit targets.
+   ========================================================================== */
+
+.ila32-stretcher-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ila32-chart-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.ila32-chart-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+  line-height: 1.3;
+}
+
+.ila32-ratio-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface-muted, #eef3f8);
+  color: var(--color-ink-primary, #0e1a2b);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.ila32-ratio-chip--honest {
+  border-color: var(--color-brand-border, #bae6fd);
+  background: var(--color-brand-soft, #ebf8fe);
+  color: var(--color-brand-action, #0073a8);
+}
+
+/* ---------- Live Stretcher Plot ---------- */
+.ila32-plot-shell {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+  padding: 18px 18px 14px 12px;
+  border-radius: 18px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface-muted, #eef3f8);
+}
+
+.ila32-y-axis {
+  position: relative;
+  height: 224px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding-right: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-ink-secondary, #4a5b70);
+  font-variant-numeric: tabular-nums;
+}
+
+.ila32-plot-area {
+  position: relative;
+  height: 224px;
+  border-left: 2px solid var(--color-ink-primary, #0e1a2b);
+  border-bottom: 2px solid var(--color-ink-primary, #0e1a2b);
+  background: var(--color-surface, #ffffff);
+  border-top-right-radius: 10px;
+  overflow: hidden;
+}
+
+.ila32-gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--color-border-subtle, #dce5ee);
+  pointer-events: none;
+}
+
+.ila32-bars-layer {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 24px;
+  padding: 0 28px;
+}
+
+.ila32-bar-slot {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.ila32-bar-track {
+  position: relative;
+  width: min(100%, 104px);
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.ila32-bar-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px 10px 0 0;
+  transform-origin: bottom center;
+  background: var(--color-brand-core, #009fe3);
+  border: 1.5px solid var(--color-brand-deep, #005a85);
+  border-bottom: none;
+  will-change: transform;
+}
+
+.ila32-bar-fill--secondary {
+  background: var(--color-brand-action, #0073a8);
+  border-color: var(--color-ink-primary, #0e1a2b);
+}
+
+.ila32-x-labels {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  padding: 6px 28px 0;
+  text-align: center;
+}
+
+.ila32-x-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.ila32-x-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-brand-action, #0073a8);
+  font-variant-numeric: tabular-nums;
+}
+
+.ila32-axis-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--color-ink-secondary, #4a5b70);
+  font-variant-numeric: tabular-nums;
+}
+
+.ila32-axis-caption strong {
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+/* ---------- Slider + Snap Controls ---------- */
+.ila32-control-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+}
+
+.ila32-control-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ila32-control-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.ila32-control-readout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: var(--color-brand-soft, #ebf8fe);
+  border: 1.5px solid var(--color-brand-border, #bae6fd);
+  color: var(--color-brand-action, #0073a8);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ila32-range-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ila32-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+}
+
+.ila32-range::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--color-surface-muted, #eef3f8);
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+}
+
+.ila32-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: var(--color-brand-action, #0073a8);
+  border: 3px solid var(--color-surface, #ffffff);
+  box-shadow:
+    0 2px 6px rgba(14, 26, 43, 0.24),
+    0 0 0 1.5px var(--color-brand-deep, #005a85);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.ila32-range::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+  background: var(--color-brand-deep, #005a85);
+}
+
+.ila32-range::-moz-range-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--color-surface-muted, #eef3f8);
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+}
+
+.ila32-range::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-brand-action, #0073a8);
+  border: 3px solid var(--color-surface, #ffffff);
+  box-shadow:
+    0 2px 6px rgba(14, 26, 43, 0.24),
+    0 0 0 1.5px var(--color-brand-deep, #005a85);
+}
+
+.ila32-snap-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ila32-snap-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--color-border-subtle, #dce5ee);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
+}
+
+.ila32-snap-btn:hover {
+  border-color: var(--color-brand-core, #009fe3);
+  background: var(--color-brand-soft, #ebf8fe);
+}
+
+.ila32-snap-btn--active {
+  border-color: var(--color-brand-action, #0073a8);
+  background: var(--color-brand-soft, #ebf8fe);
+  color: var(--color-brand-action, #0073a8);
+  box-shadow: 0 2px 0 var(--color-brand-action, #0073a8);
+}
+
+/* ---------- Screen 2 Side-by-Side SVG Chart Choice Cards ---------- */
+.ila32-chart-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ila32-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 16px;
+  border-radius: 20px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--color-border-subtle, #dce5ee);
+  transition: transform 110ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.ila32-chart-card:hover:not(:disabled) {
+  border-color: var(--color-brand-border, #bae6fd);
+  background: color-mix(in srgb, var(--color-brand-soft, #ebf8fe) 40%, #ffffff);
+  transform: translateY(-1px);
+}
+
+.ila32-chart-card--selected {
+  border-color: var(--color-brand-core, #009fe3);
+  background: var(--color-brand-soft, #ebf8fe);
+  box-shadow: 0 4px 0 var(--color-brand-action, #0073a8);
+}
+
+.ila32-chart-card--right {
+  border-color: var(--color-mastery-solid, #10b981);
+  background: var(--color-mastery-soft, #ecfdf5);
+  box-shadow: 0 4px 0 var(--color-mastery-solid, #10b981);
+}
+
+.ila32-chart-card--wrong {
+  border-color: var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
+  box-shadow: 0 4px 0 var(--color-accent-solid, #f59e0b);
+}
+
+.ila32-chart-card:disabled {
+  cursor: default;
+}
+
+.ila32-chart-card:disabled:not(.ila32-chart-card--selected):not(.ila32-chart-card--right):not(.ila32-chart-card--wrong) {
+  opacity: 0.65;
+}
+
+.ila32-chart-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ila32-chart-card-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.ila32-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.ila32-single-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ila32-single-chart-frame {
+  max-width: 440px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.ila32-summary-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* ---------- Responsive (390px mobile) ---------- */
+@media (max-width: 720px) {
+  .ila32-plot-shell {
+    grid-template-columns: 44px minmax(0, 1fr);
+    padding: 14px 12px 12px 8px;
+    gap: 8px;
+  }
+
+  .ila32-y-axis,
+  .ila32-plot-area {
+    height: 196px;
+  }
+
+  .ila32-bars-layer,
+  .ila32-x-labels {
+    gap: 16px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .ila32-chart-compare {
+    grid-template-columns: 1fr;
+  }
+
+  .ila32-axis-caption {
+    font-size: 12px;
+  }
+}

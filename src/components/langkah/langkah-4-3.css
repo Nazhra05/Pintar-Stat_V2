@@ -1,0 +1,477 @@
+/* ==========================================================================
+   Langkah 4.3: Pilih Dataku (Daftar Data)
+   All classes strictly prefixed with l43-.
+   ========================================================================== */
+
+/* ---------- Screen 1: OPD Desk Discovery ---------- */
+.l43-desk {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 22px;
+  border: 1.5px solid #cbd9e6;
+  background: linear-gradient(160deg, #f3f8fc 0%, #eaf2f8 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 6px 18px -10px rgba(14, 26, 43, 0.12);
+}
+
+.l43-desk-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.l43-desk-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #334e68;
+}
+
+.l43-desk-status {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0073a8;
+  font-variant-numeric: tabular-nums;
+}
+
+.l43-desk-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.l43-desk-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 92px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1.5px solid #d2dfe9;
+  background: #ffffff;
+  color: #0e1a2b;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #d2dfe9;
+  transition: transform 130ms ease, border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.l43-desk-item:hover {
+  transform: translateY(-2px);
+  border-color: #009fe3;
+  box-shadow: 0 5px 0 #bae6fd;
+}
+
+.l43-desk-item:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 #d2dfe9;
+}
+
+.l43-desk-item--note {
+  background: #fffdf5;
+  border-color: #f3dc9a;
+  box-shadow: 0 3px 0 #ecd07b;
+}
+
+.l43-desk-item--active {
+  border-color: #0073a8;
+  box-shadow: 0 3px 0 #0073a8;
+}
+
+.l43-desk-item--yes {
+  border-color: #10b981;
+  background: #ecfdf5;
+  box-shadow: 0 3px 0 #10b981;
+}
+
+.l43-desk-item--no {
+  border-color: #f59e0b;
+  background: #fffbeb;
+  box-shadow: 0 3px 0 #f59e0b;
+}
+
+.l43-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #eef6fc;
+  color: #0073a8;
+}
+
+.l43-desk-item--note .l43-item-icon {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.l43-desk-item--yes .l43-item-icon {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.l43-desk-item--no .l43-item-icon {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.l43-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.l43-item-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #0e1a2b;
+}
+
+.l43-item-subtitle {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #4a5b70;
+}
+
+.l43-item-tag {
+  margin-top: 4px;
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #eef3f8;
+  color: #4a5b70;
+}
+
+.l43-item-tag--yes {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.l43-item-tag--no {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.l43-inspect-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 15px 17px;
+  border-radius: 16px;
+  border: 1.5px solid #dce5ee;
+  background: #ffffff;
+}
+
+.l43-inspect-panel--yes {
+  border-color: #10b981;
+  background: #ecfdf5;
+}
+
+.l43-inspect-panel--no {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.l43-inspect-verdict {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0e1a2b;
+}
+
+.l43-inspect-panel--yes .l43-inspect-verdict {
+  color: #047857;
+}
+
+.l43-inspect-panel--no .l43-inspect-verdict {
+  color: #b45309;
+}
+
+.l43-inspect-copy {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #1e293b;
+}
+
+/* ---------- Screen 2 & 4: Scenario Choice Cards ---------- */
+.l43-scenario-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1.5px solid #bae6fd;
+  background: #ebf8fe;
+}
+
+.l43-scenario-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1.5px solid #bae6fd;
+  color: #0073a8;
+}
+
+.l43-scenario-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #0e1a2b;
+}
+
+.l43-option-detail {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #4a5b70;
+}
+
+.l43-option-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.l43-option-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: #eef3f8;
+  color: #334e68;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.ila-choice-card--selected .l43-option-key {
+  background: #0073a8;
+  color: #ffffff;
+}
+
+.ila-choice-card--right .l43-option-key {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.ila-choice-card--wrong .l43-option-key {
+  background: #f59e0b;
+  color: #ffffff;
+}
+
+.l43-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* ---------- Screen 3: Pilih Dataku Picker ---------- */
+.l43-picker-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.l43-sector-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.l43-sector-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  width: 100%;
+  min-height: 78px;
+  padding: 12px 13px;
+  border-radius: 15px;
+  border: 1.5px solid #dce5ee;
+  background: #ffffff;
+  color: #0e1a2b;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #dce5ee;
+  transition: transform 110ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.l43-sector-card:hover {
+  transform: translateY(-1px);
+  border-color: #7dd3fc;
+  background: #f7fcff;
+}
+
+.l43-sector-card--selected {
+  border-color: #009fe3;
+  background: #ebf8fe;
+  box-shadow: 0 3px 0 #0073a8;
+}
+
+.l43-sector-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0e1a2b;
+}
+
+.l43-sector-card--selected .l43-sector-name {
+  color: #005a85;
+}
+
+.l43-sector-sample {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #4a5b70;
+}
+
+.l43-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1.5px solid #0e1a2b;
+  background: #ffffff;
+  box-shadow: 4px 4px 0 #dce5ee;
+}
+
+.l43-preview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.l43-preview-heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0073a8;
+}
+
+.l43-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.l43-field-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334e68;
+}
+
+.l43-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fbfd;
+  color: #0e1a2b;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.l43-input:hover {
+  border-color: #7dd3fc;
+}
+
+.l43-input:focus {
+  outline: none;
+  border-color: #0073a8;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(0, 159, 227, 0.16);
+}
+
+.l43-input--warn {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.l43-field-hint {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b45309;
+}
+
+.l43-meta-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border-radius: 13px;
+  background: #f4f8fb;
+  border: 1px solid #dce5ee;
+}
+
+.l43-meta-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.l43-meta-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #4a5b70;
+}
+
+.l43-meta-value {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #0e1a2b;
+}
+
+/* ---------- Summary SVG wrapper ---------- */
+.l43-summary-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 180px;
+}
+
+/* ---------- Responsive (390px mobile) ---------- */
+@media (max-width: 720px) {
+  .l43-desk-grid,
+  .l43-picker-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .l43-sector-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .l43-preview-card {
+    box-shadow: 3px 3px 0 #dce5ee;
+  }
+}

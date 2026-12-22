@@ -1,0 +1,292 @@
+/* ==========================================================================
+   Kelas 2 Langkah 2.3 — Rata-rata, Median, dan Pencilan
+   Scoped under .ila23-* using :root Sky Azure tokens (D-38).
+   ========================================================================== */
+
+.ila23-beam-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ila23-readout-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ila23-stat-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ila23-stat-pill {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 132px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface-muted, #eef3f8);
+}
+
+.ila23-stat-pill--mean {
+  border-color: var(--color-brand-border, #bae6fd);
+  background: var(--color-brand-soft, #ebf8fe);
+}
+
+.ila23-stat-pill--median {
+  border-color: color-mix(in srgb, var(--color-accent-solid, #f59e0b) 45%, #ffffff);
+  background: var(--color-accent-soft, #fffbeb);
+}
+
+.ila23-stat-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.ila23-stat-pill--mean .ila23-stat-label {
+  color: var(--color-brand-action, #0073a8);
+}
+
+.ila23-stat-pill--median .ila23-stat-label {
+  color: var(--color-accent-text, #b45309);
+}
+
+.ila23-stat-value {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-ink-primary, #0e1a2b);
+  font-variant-numeric: tabular-nums;
+}
+
+.ila23-rt5-badge {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  margin-left: auto;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+}
+
+.ila23-rt5-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.ila23-rt5-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+  font-variant-numeric: tabular-nums;
+}
+
+.ila23-beam-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ila23-beam-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+/* Aligned so thumb tracks directly beneath the 5th dot (values 4..40 on 0..42 axis) */
+.ila23-slider-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.ila23-slider-aligned {
+  margin-left: calc(14.381% - 14px);
+  margin-right: calc(10.19% - 14px);
+}
+
+.ila23-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+  touch-action: pan-y;
+}
+
+.ila23-range::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--color-surface-muted, #eef3f8);
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+}
+
+.ila23-range::-moz-range-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--color-surface-muted, #eef3f8);
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+}
+
+.ila23-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -10.5px;
+  border-radius: 50%;
+  background: var(--color-brand-core, #009fe3);
+  border: 2.5px solid var(--color-ink-primary, #0e1a2b);
+  box-shadow: 0 3px 0 var(--color-brand-hover, #005a85);
+  transition: transform 120ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.ila23-range::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-brand-core, #009fe3);
+  border: 2.5px solid var(--color-ink-primary, #0e1a2b);
+  box-shadow: 0 3px 0 var(--color-brand-hover, #005a85);
+  transition: transform 120ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.ila23-range--outlier::-webkit-slider-thumb {
+  background: var(--color-accent-solid, #f59e0b);
+  box-shadow: 0 3px 0 var(--color-accent-text, #b45309);
+}
+
+.ila23-range--outlier::-moz-range-thumb {
+  background: var(--color-accent-solid, #f59e0b);
+  box-shadow: 0 3px 0 var(--color-accent-text, #b45309);
+}
+
+.ila23-range:active::-webkit-slider-thumb {
+  transform: scale(1.08);
+}
+
+.ila23-range:active::-moz-range-thumb {
+  transform: scale(1.08);
+}
+
+.ila23-range-bounds {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink-secondary, #4a5b70);
+  font-variant-numeric: tabular-nums;
+}
+
+.ila23-beam-caption {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+/* ---------- Screens 2-4: Dot Strip Card ---------- */
+.ila23-strip-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+
+.ila23-strip-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.ila23-strip-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.ila23-strip-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ila23-data-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface-muted, #eef3f8);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-ink-primary, #0e1a2b);
+  font-variant-numeric: tabular-nums;
+}
+
+.ila23-choice-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+
+.ila23-choice-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-ink-primary, #0e1a2b);
+  background: var(--color-brand-core, #009fe3);
+  flex-shrink: 0;
+}
+
+.ila23-choice-dot--amber {
+  background: var(--color-accent-solid, #f59e0b);
+}
+
+@media (max-width: 720px) {
+  .ila23-readout-row {
+    gap: 8px;
+  }
+
+  .ila23-stat-group {
+    flex: 1 1 100%;
+  }
+
+  .ila23-stat-pill {
+    flex: 1 1 calc(50% - 5px);
+    min-width: 0;
+  }
+
+  .ila23-rt5-badge {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-left: 0;
+    padding: 8px 14px;
+  }
+
+  .ila23-slider-aligned {
+    margin-left: 0;
+    margin-right: 0;
+  }
+}

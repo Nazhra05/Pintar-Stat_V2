@@ -42,7 +42,7 @@ describe("account and learning data foundation", () => {
     const first = await seedCoreData(db);
     const second = await seedCoreData(db);
     expect(second).toEqual(first);
-    expect(first).toMatchObject({ opds: 10, courses: 2, steps: 8 });
+    expect(first).toMatchObject({ opds: 10, courses: 6, steps: 23 });
     const [opd] = await db.select().from(opds).where(eq(opds.slug, "diskominfo-solsel"));
     const [rahmi] = await db.select().from(users).where(eq(users.email, DEV_USER.email));
     expect(rahmi.fullName).toBe("Rahmi");
@@ -87,7 +87,7 @@ describe("account and learning data foundation", () => {
 
     await seedDevProgress(db, "course-done");
     const done = await getLearnerProgress(db, id);
-    expect(done.title).toBe("Penjernih Data");
+    expect(done.title).toBe("Arsitek Data");
     expect(done.course).toBeNull();
 
     await seedDevProgress(db, "kelas-1");
@@ -113,6 +113,67 @@ describe("account and learning data foundation", () => {
       { position: 2, name: "Satuan yang sama" },
       { position: 3, name: "Satu nama untuk satu wilayah" },
       { position: 4, name: "Tidak melapor bukan nol" },
+    ]);
+  });
+
+  it("seeds Kelas 2 Angka Ringkasan and Kelas 3 Menyajikan Data in order", async () => {
+    await seedCoreData(db);
+    const [kelas2] = await db.select().from(courses).where(eq(courses.position, 2));
+    expect(kelas2).toMatchObject({ name: "Angka Ringkasan", title: "Detektif Data" });
+    const k2Steps = await db
+      .select({ position: courseSteps.position, name: courseSteps.name })
+      .from(courseSteps)
+      .where(eq(courseSteps.courseId, kelas2.id))
+      .orderBy(asc(courseSteps.position));
+    expect(k2Steps).toEqual([
+      { position: 1, name: "Total yang cocok" },
+      { position: 2, name: "Persen dari apa?" },
+      { position: 3, name: "Rata-rata atau median" },
+      { position: 4, name: "Naik berapa?" },
+    ]);
+
+    const [kelas3] = await db.select().from(courses).where(eq(courses.position, 3));
+    expect(kelas3).toMatchObject({ name: "Menyajikan Data", title: "Pencerita Data" });
+    const k3Steps = await db
+      .select({ position: courseSteps.position, name: courseSteps.name })
+      .from(courseSteps)
+      .where(eq(courseSteps.courseId, kelas3.id))
+      .orderBy(asc(courseSteps.position));
+    expect(k3Steps).toEqual([
+      { position: 1, name: "Grafik untuk pertanyaan" },
+      { position: 2, name: "Grafik yang menipu" },
+      { position: 3, name: "Judul, satuan, tahun, sumber" },
+    ]);
+  });
+
+  it("seeds Kelas 4 Peranmu di Satu Data and Kelas 5 Satu Arti untuk Satu Angka in order", async () => {
+    await seedCoreData(db);
+    const [kelas4] = await db.select().from(courses).where(eq(courses.position, 4));
+    expect(kelas4).toMatchObject({ name: "Peranmu di Satu Data", title: "Penerjemah Kebutuhan" });
+    const k4Steps = await db
+      .select({ position: courseSteps.position, name: courseSteps.name })
+      .from(courseSteps)
+      .where(eq(courseSteps.courseId, kelas4.id))
+      .orderBy(asc(courseSteps.position));
+    expect(k4Steps).toEqual([
+      { position: 1, name: "Dari mejamu ke portal" },
+      { position: 2, name: "Kalender setahun" },
+      { position: 3, name: "Pilih Dataku" },
+      { position: 4, name: "Isi satu baris Daftar Data" },
+    ]);
+
+    const [kelas5] = await db.select().from(courses).where(eq(courses.position, 5));
+    expect(kelas5).toMatchObject({ name: "Satu Arti untuk Satu Angka", title: "Arsitek Data" });
+    const k5Steps = await db
+      .select({ position: courseSteps.position, name: courseSteps.name })
+      .from(courseSteps)
+      .where(eq(courseSteps.courseId, kelas5.id))
+      .orderBy(asc(courseSteps.position));
+    expect(k5Steps).toEqual([
+      { position: 1, name: "Definisi mengubah angka" },
+      { position: 2, name: "Kelompok mengubah cerita" },
+      { position: 3, name: "Kartu Standar Data Dataku" },
+      { position: 4, name: "Menggabung dengan kode" },
     ]);
   });
 

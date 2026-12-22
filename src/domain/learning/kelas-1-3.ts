@@ -1,179 +1,329 @@
-// Content and checks for Kelas 1 Langkah 1.3 (docs/content/kelas-1/langkah-3.md). Numbers are illustrative.
-// Codes: Kepmendagri 100.1.1-6117 Tahun 2022, via docs/content/README.md shared rules.
+export type RegionCode =
+  | "13.11.01"
+  | "13.11.02"
+  | "13.11.03"
+  | "13.11.04"
+  | "13.11.06";
 
-export type Code = { code: string; name: string };
+export interface DiscoveryBar {
+  readonly id: string;
+  readonly label: string;
+  readonly value: number;
+  readonly group: "sangir" | "sungai-pagu";
+}
 
-export const CODES: Code[] = [
+export interface LessonChoice {
+  readonly id: string;
+  readonly label: string;
+}
+
+export interface CodeBucket {
+  readonly code: Exclude<RegionCode, "13.11.02">;
+  readonly name: string;
+}
+
+export interface MatcherEntry {
+  readonly id: string;
+  readonly rawLabel: string;
+  readonly count: number;
+  readonly targetCode: Exclude<RegionCode, "13.11.02">;
+  readonly whyRight: string;
+  readonly whyMiss: string;
+}
+
+export interface BaselineChartRow {
+  readonly code: RegionCode;
+  readonly name: string;
+  readonly value: number;
+}
+
+export interface LiveChartRow {
+  readonly code: RegionCode;
+  readonly name: string;
+  readonly value: number;
+  readonly baselineValue: number;
+  readonly addedValue: number;
+  readonly matchedCount: number;
+  readonly overtookBaseline: boolean;
+}
+
+export interface MatcherDropResult {
+  readonly correct: boolean;
+  readonly missCount: number;
+  readonly showWhy: boolean;
+  readonly whyText?: string;
+}
+
+export interface ExplicitChoiceResult {
+  readonly status: "right" | "wrong";
+  readonly attempts: number;
+  readonly showWhy: boolean;
+  readonly whyText?: string;
+}
+
+export interface MiniTableRow {
+  readonly name: string;
+  readonly value: number;
+}
+
+export interface TransferChoice {
+  readonly id: string;
+  readonly caption: string;
+  readonly headers: readonly [string, string];
+  readonly rows: readonly MiniTableRow[];
+}
+
+export const LESSON_TOTAL_STEPS = 4;
+
+// Screen 1: Open discovery (zero pre-highlights before Periksa)
+export const DISCOVERY_BARS: readonly DiscoveryBar[] = [
+  { id: "bar-sangir-title", label: "Sangir", value: 18, group: "sangir" },
+  { id: "bar-sangir-kec", label: "Kec. Sangir", value: 14, group: "sangir" },
+  { id: "bar-sangir-upper", label: "SANGIR", value: 15, group: "sangir" },
+  { id: "bar-sungai-pagu", label: "Sungai Pagu", value: 32, group: "sungai-pagu" },
+];
+
+export const DISCOVERY_REVEAL_TOTAL = 47;
+
+export const DISCOVERY_CHOICES: readonly LessonChoice[] = [
+  { id: "sungai-pagu-highest", label: "Sungai Pagu benar paling tinggi" },
+  {
+    id: "sangir-split",
+    label: "Penulisan nama Sangir tidak seragam sehingga terpecah",
+  },
+  { id: "unsorted", label: "Datanya belum diurutkan" },
+];
+
+export const DISCOVERY_INFO_LABEL =
+  "Tiga baris Sangir (18 + 14 + 15) sebenarnya berjumlah 47 penerima.";
+export const DISCOVERY_INFO_WHY =
+  "Karena ejaan dan huruf kapitalnya berbeda, aplikasi menganggap ketiganya tiga wilayah terpisah. Akibatnya Sungai Pagu (32) tampak paling tinggi padahal Sangir jauh lebih besar.";
+
+// Screen 2: Direct-instant code-tag matcher + live merging chart
+export const CODE_BUCKETS: readonly CodeBucket[] = [
   { code: "13.11.01", name: "Sangir" },
-  { code: "13.11.02", name: "Sungai Pagu" },
-  { code: "13.11.03", name: "Koto Parik Gadang Diateh" },
+  { code: "13.11.03", name: "Koto Parik G. D." },
   { code: "13.11.04", name: "Sangir Jujuan" },
-  { code: "13.11.05", name: "Sangir Batang Hari" },
   { code: "13.11.06", name: "Pauh Duo" },
-  { code: "13.11.07", name: "Sangir Balai Janggo" },
 ];
 
-export function nameOfCode(code: string): string {
-  return CODES.find((c) => c.code === code)!.name;
-}
-
-export type WrittenRow = { written: string; count: number; code: string };
-
-export const MAIN_TITLE = "Penerima bantuan sembako (keluarga), laporan operator, Desember";
-export const MAIN_HEAD = "Kecamatan";
-export const VALUE_HEAD = "Penerima";
-export const CODE_HEAD = "Kode";
-
-/** The sheet as the operator typed it (rows 2 to 7). */
-export const MAIN_ROWS: WrittenRow[] = [
-  { written: "Sangir", count: 120, code: "13.11.01" },
-  { written: "Sungai Pagu", count: 150, code: "13.11.02" },
-  { written: "Kec. Sangir", count: 85, code: "13.11.01" },
-  { written: "Pauh Duo", count: 90, code: "13.11.06" },
-  { written: "SANGIR", count: 40, code: "13.11.01" },
-  { written: "Sangir Jujuan", count: 70, code: "13.11.04" },
+export const MATCHER_BASELINE_ROWS: readonly BaselineChartRow[] = [
+  { code: "13.11.01", name: "Sangir", value: 18 },
+  { code: "13.11.02", name: "Sungai Pagu", value: 32 },
 ];
 
-export const MAIN_TOTAL = 555;
-
-/** The linked chart groups by the typed text: six bars, highest first. */
-export const CHART_ROWS: WrittenRow[] = [...MAIN_ROWS].sort((a, b) => b.count - a.count);
-
-/** Bars are drawn from 0 to the merged Sangir count in every state of the chart. */
-export const BAR_MAX = 245;
-
-export type MergedRow = { name: string; count: number };
-
-/** Groups rows that share a code and ranks them, highest first. */
-export function mergeByCode(rows: WrittenRow[]): MergedRow[] {
-  const sums = new Map<string, number>();
-  for (const r of rows) sums.set(r.code, (sums.get(r.code) ?? 0) + r.count);
-  return [...sums.entries()].map(([code, count]) => ({ name: nameOfCode(code), count })).sort((a, b) => b.count - a.count);
-}
-
-export const KASUS_13 = {
-  situation: "Grafik ini punya enam batang, dan kabupaten punya tujuh kecamatan.",
-  question: "Apakah keenam batang ini keenam kecamatan yang berbeda?",
-  choices: ["Ya, enam kecamatan berbeda", "Tidak, ada yang sama"],
-  answer: "Tidak, ada yang sama",
-  reveal:
-    "Tidak. Sangir muncul tiga kali: 'Sangir', 'Kec. Sangir' dan 'SANGIR'. Tabel tidak bisa menggabungkannya otomatis.",
-} as const;
-
-export type CobaItem = {
-  id: string;
-  written: string;
-  count: number;
-  code: string;
-  /** The reason behind the right code. A wrong code gets `wrongLine` instead, which never states the right code. */
-  line: string;
-};
-
-/** What a wrong code does to the count, without saying which code is right. */
-export function wrongLine(item: CobaItem): string {
-  const unit = TRANSFER_ITEMS.includes(item) ? "kasus" : "keluarga";
-  return `Kode itu milik kecamatan lain, jadi ${item.count} ${unit} ini masuk ke kecamatan yang salah.`;
-}
-
-export const COBA_QUESTION = "Beri tiap tulisan nama wilayahnya kode yang benar.";
-export const TRANSFER_CAPTION = "Satu lagi, dari kesehatan:";
-
-export const COBA_ITEMS: CobaItem[] = [
+export const MATCHER_ENTRIES: readonly MatcherEntry[] = [
   {
-    id: "sangir",
-    written: "Sangir",
-    count: 120,
-    code: "13.11.01",
-    line: "Sangir adalah 13.11.01. Kalau kodenya lain, 120 keluarga ini masuk ke kecamatan yang salah.",
+    id: "sangir-upper",
+    rawLabel: "SANGIR",
+    count: 15,
+    targetCode: "13.11.01",
+    whyRight:
+      "Teks huruf kapital penuh tetap merujuk ke kecamatan yang sama, sehingga Sangir langsung naik menjadi 33 dan melampaui Sungai Pagu.",
+    whyMiss:
+      "Abaikan perbedaan huruf besar atau kecil. Periksa nama inti wilayah yang tertulis pada kartu ini.",
   },
   {
-    id: "kec-sangir",
-    written: "Kec. Sangir",
-    count: 85,
-    code: "13.11.01",
-    line: "'Kec.' hanya awalan. Ini Sangir juga, jadi 85 keluarga ini harus ikut dihitung di 13.11.01.",
-  },
-  {
-    id: "sangir-caps",
-    written: "SANGIR",
-    count: 40,
-    code: "13.11.01",
-    line: "Huruf besar tidak mengubah tempatnya. Ini Sangir juga, 13.11.01, dan 40 keluarga ini ikut dihitung di sana.",
+    id: "sangir-kec",
+    rawLabel: "Kec. Sangir",
+    count: 14,
+    targetCode: "13.11.01",
+    whyRight:
+      "Tambahan awalan Kec. tidak mengubah identitas wilayahnya. Dengan satu kode resmi, total Sangir menyatu menjadi 47.",
+    whyMiss:
+      "Awalan Kec. hanya penanda tingkat wilayah, bukan nama kecamatan yang berbeda.",
   },
   {
     id: "sangir-jujuan",
-    written: "Sangir Jujuan",
-    count: 70,
-    code: "13.11.04",
-    line: "Sangir Jujuan kecamatan lain. Kalau diberi kode Sangir, 70 keluarganya terhitung di Sangir.",
+    rawLabel: "Sangir Jujuan",
+    count: 11,
+    targetCode: "13.11.04",
+    whyRight:
+      "Meski sama-sama memuat kata Sangir, Sangir Jujuan adalah kecamatan berbeda sehingga memakai kode referensi tersendiri.",
+    whyMiss:
+      "Hati-hati dengan nama yang mirip. Pastikan seluruh nama kecamatan cocok dengan label kartu ini.",
+  },
+  {
+    id: "kpgd-abbr",
+    rawLabel: "KPGD",
+    count: 9,
+    targetCode: "13.11.03",
+    whyRight:
+      "Singkatan bebas seperti KPGD langsung terbaca sebagai satu wilayah yang sama begitu dipasangkan ke kode resminya.",
+    whyMiss:
+      "Perhatikan huruf awal setiap kata pada singkatan tersebut lalu cocokkan dengan nama kecamatan.",
   },
   {
     id: "pauh-duo",
-    written: "Pauh Duo",
-    count: 90,
-    code: "13.11.06",
-    line: "Pauh Duo adalah 13.11.06. Kode lain memindahkan 90 keluarga ke kecamatan yang salah.",
-  },
-  {
-    id: "sungai-pagu",
-    written: "Sungai Pagu",
-    count: 150,
-    code: "13.11.02",
-    line: "Sungai Pagu adalah 13.11.02. Kode lain memindahkan 150 keluarga ke kecamatan yang salah.",
+    rawLabel: "Pauh Duo",
+    count: 12,
+    targetCode: "13.11.06",
+    whyRight:
+      "Nama yang sudah rapi tetap diberi kode resmi agar tidak pecah saat digabung dengan tabel dari OPD lain.",
+    whyMiss:
+      "Cari nama kecamatan yang sama persis dengan teks yang tampil pada kartu aktif.",
   },
 ];
 
-export const TRANSFER_TITLE = "Kasus diare menurut kecamatan";
-export const TRANSFER_VALUE_HEAD = "Kasus";
+const CHART_REGION_ORDER: readonly { readonly code: RegionCode; readonly name: string }[] = [
+  { code: "13.11.01", name: "Sangir" },
+  { code: "13.11.02", name: "Sungai Pagu" },
+  { code: "13.11.04", name: "Sangir Jujuan" },
+  { code: "13.11.03", name: "Koto Parik G. D." },
+  { code: "13.11.06", name: "Pauh Duo" },
+];
 
-/** The health table: always last, in this order. */
-export const TRANSFER_ITEMS: CobaItem[] = [
+export function computeLiveChartRows(matchedIds: readonly string[]): readonly LiveChartRow[] {
+  const matchedSet = new Set(matchedIds);
+  const baselineMap = new Map<RegionCode, number>();
+  for (const row of MATCHER_BASELINE_ROWS) {
+    baselineMap.set(row.code, row.value);
+  }
+  const sungaiBaseline = baselineMap.get("13.11.02") ?? 32;
+
+  return CHART_REGION_ORDER.map((region) => {
+    const baselineValue = baselineMap.get(region.code) ?? 0;
+    let addedValue = 0;
+    let matchedCount = 0;
+    for (const entry of MATCHER_ENTRIES) {
+      if (entry.targetCode === region.code && matchedSet.has(entry.id)) {
+        addedValue += entry.count;
+        matchedCount += 1;
+      }
+    }
+    const value = baselineValue + addedValue;
+    return {
+      code: region.code,
+      name: region.name,
+      value,
+      baselineValue,
+      addedValue,
+      matchedCount,
+      overtookBaseline: region.code === "13.11.01" && value > sungaiBaseline,
+    };
+  });
+}
+
+export function isMatcherComplete(matchedIds: readonly string[]): boolean {
+  const matchedSet = new Set(matchedIds);
+  return MATCHER_ENTRIES.every((entry) => matchedSet.has(entry.id));
+}
+
+export function evaluateMatcherDrop(
+  entryId: string,
+  bucketCode: Exclude<RegionCode, "13.11.02">,
+  wrongCounts: Readonly<Record<string, number>>
+): MatcherDropResult {
+  const entry = MATCHER_ENTRIES.find((item) => item.id === entryId);
+  if (!entry) {
+    return { correct: false, missCount: 0, showWhy: false };
+  }
+  if (entry.targetCode === bucketCode) {
+    return {
+      correct: true,
+      missCount: wrongCounts[entryId] ?? 0,
+      showWhy: true,
+      whyText: entry.whyRight,
+    };
+  }
+  const nextMissCount = (wrongCounts[entryId] ?? 0) + 1;
+  return {
+    correct: false,
+    missCount: nextMissCount,
+    showWhy: nextMissCount >= 2,
+    whyText: nextMissCount >= 2 ? entry.whyMiss : undefined,
+  };
+}
+
+// Screen 3: Misled-system consequence (explicit_commit)
+export const MISLED_OPD_A_ROWS: readonly MiniTableRow[] = [
+  { name: "Koto Parik Gadang Diateh", value: 14 },
+  { name: "Pauh Duo", value: 9 },
+];
+
+export const MISLED_OPD_B_ROWS: readonly MiniTableRow[] = [
+  { name: "KPGD", value: 11 },
+  { name: "Pauh Duo", value: 7 },
+];
+
+export const MISLED_CORRECT_ID = "split-two-rows";
+
+export const MISLED_CHOICES: readonly LessonChoice[] = [
+  { id: "auto-merge", label: "Otomatis dikenali sebagai wilayah yang sama" },
+  { id: MISLED_CORRECT_ID, label: "Terpecah menjadi dua baris terpisah" },
+  { id: "deleted", label: "Angkanya langsung terhapus" },
+];
+
+export const MISLED_WHY_RIGHT =
+  "Tanpa kode referensi, komputer hanya membandingkan rangkaian huruf. Teks lengkap dan singkatannya dibaca sebagai dua objek berbeda sehingga terpecah menjadi dua baris.";
+export const MISLED_WHY_WRONG =
+  "Komputer tidak menebak singkatan tanpa kode acuan dan tidak langsung menghapus baris yang berbeda. Pikirkan bagaimana pencocokan teks biasa memperlakukan dua ejaan yang tidak persis sama.";
+
+// Screen 4: Transfer on health sector (explicit_commit)
+export const TRANSFER_RAW_ROWS: readonly MiniTableRow[] = [
+  { name: "Sungai Pagu", value: 21 },
+  { name: "Kec. Sungai Pagu", value: 14 },
+  { name: "Pauh Duo", value: 18 },
+];
+
+export const TRANSFER_CORRECT_ID = "official-codes";
+
+export const TRANSFER_CHOICES: readonly TransferChoice[] = [
   {
-    id: "t-sungai-pagu",
-    written: "Kec. Sungai Pagu",
-    count: 22,
-    code: "13.11.02",
-    line: "'Kec.' hanya awalan. Ini Sungai Pagu, 13.11.02. Kode lain memindahkan 22 kasus ke kecamatan yang salah.",
+    id: "mixed-text",
+    caption: "Nama teks bebas",
+    headers: ["Wilayah", "Kasus"],
+    rows: [
+      { name: "Sungai Pagu", value: 21 },
+      { name: "Kec. Sungai Pagu", value: 14 },
+      { name: "Pauh Duo", value: 18 },
+    ],
   },
   {
-    id: "t-batang-hari",
-    written: "Sangir Batang Hari",
-    count: 17,
-    code: "13.11.05",
-    line: "Sangir Batang Hari adalah 13.11.05, bukan Sangir. Kode lain memindahkan 17 kasus ke kecamatan yang salah.",
+    id: "abbreviations",
+    caption: "Singkatan buatan sendiri",
+    headers: ["Wilayah", "Kasus"],
+    rows: [
+      { name: "S. Pagu", value: 35 },
+      { name: "PD", value: 18 },
+    ],
   },
   {
-    id: "t-pauh-duo",
-    written: "PAUH DUO",
-    count: 9,
-    code: "13.11.06",
-    line: "Huruf besar tidak mengubah tempatnya. Ini Pauh Duo, 13.11.06. Kode lain memindahkan 9 kasus ke kecamatan yang salah.",
+    id: TRANSFER_CORRECT_ID,
+    caption: "Kode wilayah resmi",
+    headers: ["Kode Wilayah", "Kasus"],
+    rows: [
+      { name: "13.11.02", value: 35 },
+      { name: "13.11.06", value: 18 },
+    ],
   },
 ];
 
-export const LIHAT = {
-  question: "Kalau tiga tulisan Sangir digabung, kecamatan mana yang paling banyak penerimanya?",
-  choices: ["Sungai Pagu, 150", "Sangir, 205", "Sangir, 245"],
-  answer: "Sangir, 245",
-  wrong: {
-    "Sungai Pagu, 150": "Itu peringkat tadi, saat Sangir terpecah menjadi tiga batang.",
-    "Sangir, 205": "Itu belum semua tulisan Sangir yang ada di tabel.",
-  } as Record<string, string>,
-  right: "Tepat! Jumlah seluruhnya tetap 555, tapi gambaran tiap kecamatan berubah total.",
-} as const;
+export const TRANSFER_WHY_RIGHT =
+  "Meskipun angkanya sama-sama dijumlahkan menjadi 35 dan 18, hanya kode wilayah resmi yang unik dan disepakati sehingga aman digabungkan dengan tabel OPD lain.";
+export const TRANSFER_WHY_WRONG =
+  "Jumlah yang tampak rapi belum cukup jika kuncinya masih bergantung pada kebiasaan menulis di satu unit kerja. Pilih susunan yang identitas wilayahnya unik dan diakui lintas OPD.";
 
-export type Term13 = "Kode referensi" | "Data induk";
-
-/** Namai: wording follows the card (modul-01:421, :425). `lead` ends before "disebut". */
-export const DEFINITIONS_13: { term: Term13; lead: string; mistake: string }[] = [
-  {
-    term: "Kode referensi",
-    lead: "Tanda berisi karakter yang menjadi rujukan identitas data yang unik, seperti 13.11.01 untuk Sangir",
-    mistake: "Itu data yang dipakai bersama, bukan tanda pengenalnya.",
-  },
-  {
-    term: "Data induk",
-    lead: "Data yang disepakati untuk dipakai bersama oleh instansi pemerintah, seperti peta dasar Rupa Bumi Indonesia",
-    mistake: "Itu tanda pengenal yang unik, bukan data yang dipakai bersama.",
-  },
-];
+export function evaluateExplicitChoice(
+  selectedId: string,
+  correctId: string,
+  previousAttempts: number,
+  whyWrongText: string,
+  whyRightText: string
+): ExplicitChoiceResult {
+  const attempts = previousAttempts + 1;
+  if (selectedId === correctId) {
+    return {
+      status: "right",
+      attempts,
+      showWhy: true,
+      whyText: whyRightText,
+    };
+  }
+  return {
+    status: "wrong",
+    attempts,
+    showWhy: attempts >= 2,
+    whyText: attempts >= 2 ? whyWrongText : undefined,
+  };
+}

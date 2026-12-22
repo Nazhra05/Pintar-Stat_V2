@@ -1,0 +1,838 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { completeLangkah } from "@/app/belajar/actions";
+import {
+  IlaShell,
+  IlaSummaryCard,
+  type IlaDockFeedback,
+} from "@/components/langkah/ila/ila-shell";
+import { getSectorStandarPresets, useDataku } from "@/domain/learning/dataku-store";
+import {
+  resolveErrorFeedbackAnimation,
+  resolveMotionTransition,
+} from "@/domain/learning/ila-motion";
+import {
+  COMPONENT_CHECK_SCENARIO,
+  LESSON_5_3_TOTAL_STEPS,
+  PRODUCER_ROLE_SCENARIO,
+  STANDAR_COMPONENTS,
+  SUMMARY_5_3,
+  areAllComponentsInspected,
+  evaluateComponentCheck,
+  evaluateProducerRole,
+  isStandarCardComplete,
+  type StandarComponentKey,
+} from "@/domain/learning/kelas-5-3";
+import "./langkah-5-3.css";
+
+interface FanWedgeAngles {
+  readonly id: StandarComponentKey;
+  readonly label: string;
+  readonly startDeg: number;
+  readonly endDeg: number;
+  readonly fill: string;
+  readonly badgeX: number;
+  readonly badgeY: number;
+  readonly badgeW: number;
+  readonly dotX: number;
+  readonly dotY: number;
+}
+
+const FAN_WEDGES: readonly FanWedgeAngles[] = [
+  {
+    id: "konsep",
+    label: "Konsep",
+    startDeg: 170,
+    endDeg: 141,
+    fill: "#ebf8fe",
+    badgeX: 68,
+    badgeY: 112,
+    badgeW: 78,
+    dotX: 125,
+    dotY: 98,
+  },
+  {
+    id: "definisi",
+    label: "Definisi",
+    startDeg: 137.5,
+    endDeg: 108.5,
+    fill: "#bae6fd",
+    badgeX: 116,
+    badgeY: 54,
+    badgeW: 76,
+    dotX: 162,
+    dotY: 58,
+  },
+  {
+    id: "klasifikasi",
+    label: "Klasifikasi",
+    startDeg: 105,
+    endDeg: 75,
+    fill: "#009fe3",
+    badgeX: 220,
+    badgeY: 18,
+    badgeW: 88,
+    dotX: 220,
+    dotY: 40,
+  },
+  {
+    id: "ukuran",
+    label: "Ukuran",
+    startDeg: 71.5,
+    endDeg: 42.5,
+    fill: "#bae6fd",
+    badgeX: 324,
+    badgeY: 54,
+    badgeW: 76,
+    dotX: 278,
+    dotY: 58,
+  },
+  {
+    id: "satuan",
+    label: "Satuan",
+    startDeg: 39,
+    endDeg: 10,
+    fill: "#fffbeb",
+    badgeX: 372,
+    badgeY: 112,
+    badgeW: 76,
+    dotX: 315,
+    dotY: 98,
+  },
+];
+
+function polarPoint(cx: number, cy: number, radius: number, angleDeg: number): [number, number] {
+  const rad = (angleDeg * Math.PI) / 180;
+  return [
+    Number((cx + radius * Math.cos(rad)).toFixed(2)),
+    Number((cy - radius * Math.sin(rad)).toFixed(2)),
+  ];
+}
+
+function describeFanWedge(
+  cx: number,
+  cy: number,
+  rInner: number,
+  rOuter: number,
+  startDeg: number,
+  endDeg: number
+): string {
+  const [ox1, oy1] = polarPoint(cx, cy, rOuter, startDeg);
+  const [ox2, oy2] = polarPoint(cx, cy, rOuter, endDeg);
+  const [ix2, iy2] = polarPoint(cx, cy, rInner, endDeg);
+  const [ix1, iy1] = polarPoint(cx, cy, rInner, startDeg);
+  return `M ${ox1} ${oy1} A ${rOuter} ${rOuter} 0 0 1 ${ox2} ${oy2} L ${ix2} ${iy2} A ${rInner} ${rInner} 0 0 0 ${ix1} ${iy1} Z`;
+}
+
+function StandarDataSummaryVisual() {
+  const cx = 220;
+  const cy = 142;
+  const rInner = 42;
+  const rOuter = 102;
+
+  return (
+    <svg
+      viewBox="0 0 440 164"
+      width="440"
+      height="164"
+      role="img"
+      aria-label="Lima komponen Standar Data Statistik mengelilingi lencana Dataku: Konsep, Definisi, Klasifikasi, Ukuran, dan Satuan"
+      style={{ width: "100%", height: "auto", display: "block" }}
+    >
+      {/* Subtle reference baseline arcs */}
+      <path
+        d={`M ${cx - 122} ${cy} A 122 122 0 0 1 ${cx + 122} ${cy}`}
+        fill="none"
+        stroke="#0e1a2b"
+        strokeOpacity="0.12"
+        strokeWidth="1.2"
+        strokeDasharray="4 6"
+      />
+      <circle cx="38" cy="30" r="3" fill="#009fe3" opacity="0.35" />
+      <circle cx="404" cy="34" r="3.5" fill="#f59e0b" opacity="0.55" />
+      <circle cx="52" cy="144" r="2.5" fill="#f59e0b" opacity="0.45" />
+      <circle cx="390" cy="144" r="2.5" fill="#009fe3" opacity="0.4" />
+
+      {/* Hard-offset ink depth silhouette for the 5-band fan */}
+      <g transform="translate(3 4)">
+        {FAN_WEDGES.map((wedge) => (
+          <path
+            key={`shadow-${wedge.id}`}
+            d={describeFanWedge(cx, cy, rInner, rOuter, wedge.startDeg, wedge.endDeg)}
+            fill="#0e1a2b"
+            fillOpacity="0.14"
+            stroke="#0e1a2b"
+            strokeOpacity="0.14"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+        ))}
+      </g>
+
+      {/* 5 radial fan wedges */}
+      {FAN_WEDGES.map((wedge) => (
+        <path
+          key={wedge.id}
+          d={describeFanWedge(cx, cy, rInner, rOuter, wedge.startDeg, wedge.endDeg)}
+          fill={wedge.fill}
+          stroke="#0e1a2b"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+      ))}
+
+      {/* Accent amber crest stripe along the outer rim of Satuan band */}
+      <path
+        d={describeFanWedge(cx, cy, 90, 102, 39, 10)}
+        fill="#f59e0b"
+        stroke="#0e1a2b"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+
+      {/* Callout connector lines and pill tags for the 5 components */}
+      {FAN_WEDGES.map((wedge) => {
+        const rx = wedge.badgeX - wedge.badgeW / 2;
+        const ry = wedge.badgeY - 12;
+        const isCenter = wedge.id === "klasifikasi";
+        return (
+          <g key={`badge-${wedge.id}`}>
+            <line
+              x1={wedge.dotX}
+              y1={wedge.dotY}
+              x2={wedge.badgeX}
+              y2={wedge.badgeY}
+              stroke="#0e1a2b"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            <circle
+              cx={wedge.dotX}
+              cy={wedge.dotY}
+              r="3"
+              fill={isCenter ? "#f59e0b" : "#0e1a2b"}
+            />
+            {/* Hard-offset pill shadow */}
+            <rect
+              x={rx + 2}
+              y={ry + 2.5}
+              width={wedge.badgeW}
+              height="24"
+              rx="12"
+              fill="#0e1a2b"
+              fillOpacity="0.18"
+            />
+            <rect
+              x={rx}
+              y={ry}
+              width={wedge.badgeW}
+              height="24"
+              rx="12"
+              fill={isCenter ? "#0073a8" : "#ffffff"}
+              stroke="#0e1a2b"
+              strokeWidth="1.8"
+            />
+            <text
+              x={wedge.badgeX}
+              y={wedge.badgeY + 4}
+              textAnchor="middle"
+              fontFamily="Poppins, system-ui, sans-serif"
+              fontSize="11.5"
+              fontWeight="700"
+              fill={isCenter ? "#ffffff" : "#0e1a2b"}
+            >
+              {wedge.label}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Central Dataku shield badge hard-offset shadow */}
+      <path
+        d="M 184 103 L 256 103 C 260 103 263 106 263 110 L 263 130 C 263 145 244 154 223 159 C 202 154 183 145 183 130 L 183 110 C 183 106 186 103 190 103 Z"
+        transform="translate(3 4)"
+        fill="#0e1a2b"
+        fillOpacity="0.22"
+      />
+      {/* Central Dataku shield badge */}
+      <path
+        d="M 181 100 L 259 100 C 263 100 266 103 266 107 L 266 127 C 266 142 245 151 220 156 C 195 151 174 142 174 127 L 174 107 C 174 103 177 100 181 100 Z"
+        fill="#ffffff"
+        stroke="#0e1a2b"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      {/* Shield crest bar */}
+      <path
+        d="M 192 108 L 248 108"
+        stroke="#009fe3"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <circle cx="220" cy="108" r="4" fill="#f59e0b" stroke="#0e1a2b" strokeWidth="1.4" />
+      <text
+        x="220"
+        y="134"
+        textAnchor="middle"
+        fontFamily="Poppins, system-ui, sans-serif"
+        fontSize="14.5"
+        fontWeight="700"
+        fill="#0e1a2b"
+      >
+        Dataku
+      </text>
+    </svg>
+  );
+}
+
+interface ExplicitCheckState {
+  selectedId: string | null;
+  attempts: number;
+  lockedWrong: boolean;
+  isRight: boolean;
+  whyOpen: boolean;
+}
+
+const INITIAL_CHECK_STATE: ExplicitCheckState = {
+  selectedId: null,
+  attempts: 0,
+  lockedWrong: false,
+  isRight: false,
+  whyOpen: false,
+};
+
+export function Langkah53({
+  title,
+  nextHref,
+  nextLabel,
+}: {
+  readonly title: string;
+  readonly nextHref: string;
+  readonly nextLabel: string;
+}) {
+  const prefersReduced = Boolean(useReducedMotion());
+  const [dataku, updateDataku] = useDataku();
+
+  const [step, setStep] = useState(0);
+  const [showSummary, setShowSummary] = useState(false);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+
+  // Screen 1 state: 5-component inspector
+  const [activeComponentId, setActiveComponentId] = useState<StandarComponentKey | null>(null);
+  const [openedComponents, setOpenedComponents] = useState<readonly StandarComponentKey[]>([]);
+
+  // Screen 3 and Screen 4 state
+  const [check3, setCheck3] = useState<ExplicitCheckState>(INITIAL_CHECK_STATE);
+  const [check4, setCheck4] = useState<ExplicitCheckState>(INITIAL_CHECK_STATE);
+
+  // Trigger completion save asynchronously when entering summary view (no sync setState in effect)
+  useEffect(() => {
+    if (!showSummary) return;
+    let cancelled = false;
+    completeLangkah(5, 3)
+      .then(() => {
+        if (!cancelled) setSaveState("saved");
+      })
+      .catch(() => {
+        if (!cancelled) setSaveState("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showSummary]);
+
+  const handleRetrySave = useCallback(() => {
+    setSaveState("saving");
+    completeLangkah(5, 3)
+      .then(() => setSaveState("saved"))
+      .catch(() => setSaveState("error"));
+  }, []);
+
+  const handleOpenComponent = useCallback((id: StandarComponentKey) => {
+    setActiveComponentId(id);
+    setOpenedComponents((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  }, []);
+
+  const handleFillPreset = useCallback(() => {
+    const preset = getSectorStandarPresets(dataku.sector);
+    updateDataku({
+      ...dataku,
+      standarData: preset,
+    });
+  }, [dataku, updateDataku]);
+
+  const handleFieldChange = useCallback(
+    (key: StandarComponentKey, value: string) => {
+      updateDataku({
+        ...dataku,
+        standarData: {
+          ...dataku.standarData,
+          [key]: value,
+        },
+      });
+    },
+    [dataku, updateDataku]
+  );
+
+  const handleReplay = useCallback(() => {
+    setShowSummary(false);
+    setStep(0);
+    setSaveState("idle");
+    setActiveComponentId(null);
+    setOpenedComponents([]);
+    setCheck3(INITIAL_CHECK_STATE);
+    setCheck4(INITIAL_CHECK_STATE);
+  }, []);
+
+  const allOpened = areAllComponentsInspected(openedComponents);
+  const cardComplete = isStandarCardComplete(dataku.standarData);
+  const activeComponent =
+    STANDAR_COMPONENTS.find((item) => item.id === activeComponentId) ?? null;
+
+  // Resolve dock state for current screen
+  let prompt = "";
+  let subprompt = "";
+  let primaryLabel = "Lanjut";
+  let primaryDisabled = false;
+  let feedback: IlaDockFeedback | null = null;
+  let whyOpen = false;
+  let onToggleWhy: (() => void) | undefined;
+  let onPrimary: (() => void) | undefined;
+
+  if (!showSummary) {
+    if (step === 0) {
+      prompt = "Kenali 5 komponen Standar Data Statistik";
+      subprompt =
+        "Klik kelima bagian kipas untuk membuka arti resmi dan contohnya dari data kesehatan atau jalan.";
+      primaryLabel = "Lanjut";
+      primaryDisabled = !allOpened;
+      onPrimary = () => setStep(1);
+    } else if (step === 1) {
+      prompt = "Susun kartu Standar Data untuk Dataku";
+      subprompt =
+        "Lengkapi kelima isian di bawah ini. Anda dapat mengisi contoh sektor lalu menyesuaikannya.";
+      primaryLabel = "Lanjut";
+      primaryDisabled = !cardComplete;
+      onPrimary = () => setStep(2);
+    } else if (step === 2) {
+      prompt = COMPONENT_CHECK_SCENARIO.prompt;
+      subprompt = "Pilih satu komponen yang paling tepat agar angka pada tabel punya arti pasti.";
+      const result = check3.selectedId ? evaluateComponentCheck(check3.selectedId) : null;
+      whyOpen = check3.whyOpen;
+      onToggleWhy = () => setCheck3((prev) => ({ ...prev, whyOpen: !prev.whyOpen }));
+
+      if (check3.isRight && result) {
+        feedback = {
+          kind: "right",
+          label: result.feedback,
+          showWhy: true,
+          whyText: result.whyText,
+        };
+        primaryLabel = "Lanjut";
+        primaryDisabled = false;
+        onPrimary = () => setStep(3);
+      } else if (check3.lockedWrong && result) {
+        feedback = {
+          kind: "wrong",
+          label: result.feedback,
+          showWhy: check3.attempts >= 2,
+          whyText: result.whyText,
+        };
+        primaryLabel = "Coba lagi";
+        primaryDisabled = false;
+        onPrimary = () =>
+          setCheck3((prev) => ({
+            ...prev,
+            selectedId: null,
+            lockedWrong: false,
+            whyOpen: false,
+          }));
+      } else {
+        primaryLabel = "Periksa";
+        primaryDisabled = check3.selectedId === null;
+        onPrimary = () => {
+          if (!check3.selectedId) return;
+          const evalResult = evaluateComponentCheck(check3.selectedId);
+          setCheck3((prev) => ({
+            ...prev,
+            attempts: prev.attempts + 1,
+            isRight: evalResult.correct,
+            lockedWrong: !evalResult.correct,
+            whyOpen: false,
+          }));
+        };
+      }
+    } else if (step === 3) {
+      prompt = PRODUCER_ROLE_SCENARIO.prompt;
+      subprompt = "Tentukan langkah sesuai peran Produsen Data dalam Satu Data Indonesia.";
+      const result = check4.selectedId ? evaluateProducerRole(check4.selectedId) : null;
+      whyOpen = check4.whyOpen;
+      onToggleWhy = () => setCheck4((prev) => ({ ...prev, whyOpen: !prev.whyOpen }));
+
+      if (check4.isRight && result) {
+        feedback = {
+          kind: "right",
+          label: result.feedback,
+          showWhy: true,
+          whyText: result.whyText,
+        };
+        primaryLabel = "Lihat ringkasan";
+        primaryDisabled = false;
+        onPrimary = () => setShowSummary(true);
+      } else if (check4.lockedWrong && result) {
+        feedback = {
+          kind: "wrong",
+          label: result.feedback,
+          showWhy: check4.attempts >= 2,
+          whyText: result.whyText,
+        };
+        primaryLabel = "Coba lagi";
+        primaryDisabled = false;
+        onPrimary = () =>
+          setCheck4((prev) => ({
+            ...prev,
+            selectedId: null,
+            lockedWrong: false,
+            whyOpen: false,
+          }));
+      } else {
+        primaryLabel = "Periksa";
+        primaryDisabled = check4.selectedId === null;
+        onPrimary = () => {
+          if (!check4.selectedId) return;
+          const evalResult = evaluateProducerRole(check4.selectedId);
+          setCheck4((prev) => ({
+            ...prev,
+            attempts: prev.attempts + 1,
+            isRight: evalResult.correct,
+            lockedWrong: !evalResult.correct,
+            whyOpen: false,
+          }));
+        };
+      }
+    }
+  }
+
+  return (
+    <IlaShell
+      title={title}
+      currentStep={step}
+      totalSteps={LESSON_5_3_TOTAL_STEPS}
+      isCompleteView={showSummary}
+      prompt={prompt}
+      subprompt={subprompt}
+      wide={step === 1}
+      canGoBack={!showSummary && step > 0}
+      onBack={() => setStep((prev) => Math.max(0, prev - 1))}
+      feedback={feedback}
+      whyOpen={whyOpen}
+      onToggleWhy={onToggleWhy}
+      primaryLabel={primaryLabel}
+      primaryDisabled={primaryDisabled}
+      onPrimary={onPrimary}
+    >
+      {showSummary ? (
+        <IlaSummaryCard
+          conceptTitle={SUMMARY_5_3.conceptTitle}
+          visual={<StandarDataSummaryVisual />}
+          ruleText={SUMMARY_5_3.ruleText}
+          conceptNote={SUMMARY_5_3.conceptNote}
+          saveState={saveState}
+          onRetrySave={handleRetrySave}
+          nextHref={nextHref}
+          nextLabel={nextLabel}
+          onReplay={handleReplay}
+        />
+      ) : null}
+
+      {!showSummary && step === 0 ? (
+        <section className="ila-card l53-inspector-card" aria-label="Inspektor 5 komponen Standar Data">
+          <div className="l53-fan-stage">
+            <svg
+              viewBox="0 0 360 128"
+              className="l53-fan-svg"
+              role="presentation"
+              aria-hidden="true"
+            >
+              {FAN_WEDGES.map((wedge) => {
+                const isActive = activeComponentId === wedge.id;
+                const isOpened = openedComponents.includes(wedge.id);
+                const fill = isActive
+                  ? "#009fe3"
+                  : isOpened
+                    ? "#ecfdf5"
+                    : "#ffffff";
+                const stroke = isActive
+                  ? "#005a85"
+                  : isOpened
+                    ? "#10b981"
+                    : "#cbd5e1";
+                return (
+                  <path
+                    key={`interactive-${wedge.id}`}
+                    d={describeFanWedge(180, 118, 36, 98, wedge.startDeg, wedge.endDeg)}
+                    fill={fill}
+                    stroke={stroke}
+                    strokeWidth={isActive ? "2.4" : "1.8"}
+                    strokeLinejoin="round"
+                    style={{ cursor: "pointer", transition: "fill 160ms ease, stroke 160ms ease" }}
+                    onClick={() => handleOpenComponent(wedge.id)}
+                  />
+                );
+              })}
+              <circle cx="180" cy="112" r="24" fill="#ffffff" stroke="#0e1a2b" strokeWidth="1.8" />
+              <circle cx="180" cy="112" r="7" fill={allOpened ? "#10b981" : "#f59e0b"} />
+            </svg>
+
+            <div className="l53-band-grid" role="tablist" aria-label="Pilih komponen Standar Data">
+              {STANDAR_COMPONENTS.map((component) => {
+                const isActive = activeComponentId === component.id;
+                const isOpened = openedComponents.includes(component.id);
+                const cls = [
+                  "l53-band-btn",
+                  isOpened ? "l53-band-btn--opened" : "",
+                  isActive ? "l53-band-btn--active" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                return (
+                  <button
+                    key={component.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={cls}
+                    onClick={() => handleOpenComponent(component.id)}
+                  >
+                    <span className="l53-band-dot" aria-hidden="true" />
+                    <span>{component.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <AnimatePresence mode="wait" initial={false}>
+            {activeComponent ? (
+              <motion.div
+                key={activeComponent.id}
+                className="l53-detail-panel"
+                role="tabpanel"
+                aria-label={`Penjelasan ${activeComponent.label}`}
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                transition={resolveMotionTransition("springSnappy", prefersReduced)}
+              >
+                <div className="l53-detail-head">
+                  <h2 className="l53-detail-title">{activeComponent.label}</h2>
+                </div>
+                <p className="l53-detail-meaning">{activeComponent.officialMeaning}</p>
+                <div className="l53-example-box">
+                  <span className="l53-example-label">{activeComponent.exampleLabel}</span>
+                  <span className="l53-example-value">{activeComponent.exampleValue}</span>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="empty-detail"
+                className="l53-detail-panel l53-detail-panel--empty"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={resolveMotionTransition("fastEase", prefersReduced)}
+              >
+                <p className="l53-detail-placeholder">
+                  Pilih salah satu komponen di atas untuk melihat artinya menurut Perpres 39/2019.
+                </p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </section>
+      ) : null}
+
+      {!showSummary && step === 1 ? (
+        <section className="ila-card l53-builder-card" aria-label="Formulir kartu Standar Data Dataku">
+          <div className="l53-dataku-banner">
+            <div className="l53-dataku-meta">
+              <h2 className="l53-dataku-name">{dataku.name}</h2>
+              <p className="l53-dataku-producer">{dataku.producer}</p>
+            </div>
+            <button
+              type="button"
+              className="l53-preset-btn"
+              onClick={handleFillPreset}
+            >
+              Isi contoh sektor
+            </button>
+          </div>
+
+          <div className="l53-fields-grid">
+            {STANDAR_COMPONENTS.map((component) => {
+              const value = dataku.standarData[component.id];
+              const isFilled = value.trim().length > 0;
+              const fieldId = `l53-field-${component.id}`;
+              const isFullWidth =
+                component.id === "konsep" ||
+                component.id === "definisi" ||
+                component.id === "klasifikasi";
+              return (
+                <div
+                  key={component.id}
+                  className={`l53-field ${isFullWidth ? "l53-field--full" : ""}`}
+                >
+                  <div className="l53-field-header">
+                    <label htmlFor={fieldId} className="l53-field-label">
+                      <span
+                        className={`l53-field-dot ${isFilled ? "l53-field-dot--filled" : ""}`}
+                        aria-hidden="true"
+                      />
+                      <span>{component.label}</span>
+                    </label>
+                  </div>
+                  {component.multiline ? (
+                    <textarea
+                      id={fieldId}
+                      className={`l53-field-textarea ${isFilled ? "l53-field-textarea--filled" : ""}`}
+                      value={value}
+                      placeholder={component.placeholder}
+                      onChange={(event) => handleFieldChange(component.id, event.target.value)}
+                    />
+                  ) : (
+                    <input
+                      id={fieldId}
+                      type="text"
+                      className={`l53-field-input ${isFilled ? "l53-field-input--filled" : ""}`}
+                      value={value}
+                      placeholder={component.placeholder}
+                      onChange={(event) => handleFieldChange(component.id, event.target.value)}
+                    />
+                  )}
+                  <p className="l53-field-hint">{component.shortHint}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {!showSummary && step === 2 ? (
+        <section className="ila-card l53-scenario-card" aria-label="Cek komponen yang hilang">
+          <p className="l53-scenario-copy">{COMPONENT_CHECK_SCENARIO.scenarioText}</p>
+
+          <div className="ila-table-wrap l53-mini-table-card">
+            <table className="ila-table">
+              <thead>
+                <tr>
+                  <th>{COMPONENT_CHECK_SCENARIO.tableHeader}</th>
+                  <th className="ila-num-col">{COMPONENT_CHECK_SCENARIO.tableValueHeader}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>{COMPONENT_CHECK_SCENARIO.tableRowLabel}</td>
+                  <td className="ila-num-col">
+                    <span className="l53-ambiguous-val">
+                      {COMPONENT_CHECK_SCENARIO.tableRowValue}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="ila-table-note">{COMPONENT_CHECK_SCENARIO.tableCaption}</p>
+
+          <div
+            className="l53-option-grid-5"
+            role="radiogroup"
+            aria-label="Pilih komponen Standar Data yang hilang"
+          >
+            {COMPONENT_CHECK_SCENARIO.options.map((option) => {
+              const isSelected = check3.selectedId === option.id;
+              const isRight = check3.isRight && isSelected;
+              const isWrong = check3.lockedWrong && isSelected;
+              const disabled = check3.isRight || check3.lockedWrong;
+              const cls = [
+                "ila-choice-card",
+                isRight
+                  ? "ila-choice-card--right"
+                  : isWrong
+                    ? "ila-choice-card--wrong"
+                    : isSelected
+                      ? "ila-choice-card--selected"
+                      : "",
+              ]
+                .filter(Boolean)
+                .join(" ");
+
+              return (
+                <motion.button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  disabled={disabled}
+                  className={cls}
+                  animate={isWrong ? resolveErrorFeedbackAnimation(prefersReduced) : undefined}
+                  onClick={() => setCheck3((prev) => ({ ...prev, selectedId: option.id }))}
+                >
+                  {option.label}
+                </motion.button>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {!showSummary && step === 3 ? (
+        <section className="ila-card l53-scenario-card" aria-label="Cek peran Produsen Data">
+          <div className="ila-card--inset">
+            <p className="l53-scenario-copy">{PRODUCER_ROLE_SCENARIO.scenarioText}</p>
+          </div>
+
+          <div
+            className="ila-choice-list"
+            role="radiogroup"
+            aria-label="Pilih tugas resmi Produsen Data"
+          >
+            {PRODUCER_ROLE_SCENARIO.options.map((option) => {
+              const isSelected = check4.selectedId === option.id;
+              const isRight = check4.isRight && isSelected;
+              const isWrong = check4.lockedWrong && isSelected;
+              const disabled = check4.isRight || check4.lockedWrong;
+              const cls = [
+                "ila-choice-card",
+                isRight
+                  ? "ila-choice-card--right"
+                  : isWrong
+                    ? "ila-choice-card--wrong"
+                    : isSelected
+                      ? "ila-choice-card--selected"
+                      : "",
+              ]
+                .filter(Boolean)
+                .join(" ");
+
+              return (
+                <motion.button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  disabled={disabled}
+                  className={cls}
+                  animate={isWrong ? resolveErrorFeedbackAnimation(prefersReduced) : undefined}
+                  onClick={() => setCheck4((prev) => ({ ...prev, selectedId: option.id }))}
+                >
+                  {option.label}
+                </motion.button>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+    </IlaShell>
+  );
+}

@@ -1,169 +1,394 @@
-// Content and checks for Kelas 1 Langkah 1.4 (docs/content/kelas-1/langkah-4.md). Numbers are illustrative.
+/**
+ * Domain model and pure state transitions for Kelas 1 Langkah 1.4:
+ * "Tidak melapor bukan nol" (Missing Value dan Kelengkapan Data).
+ *
+ * Grounded solely in official curriculum modul-02-kualitas-data.md
+ * (missing value, kelengkapan laporan, response rate).
+ */
 
-export type Unit = { name: string; ha: number | null; note?: string };
+export const TOTAL_LESSON_STEPS = 5;
 
-export const SHEET_TITLE = "Luas tanam padi menurut kecamatan, November (ha)";
-export const SHEET_HEADS = { unit: "Kecamatan", value: "Luas tanam (ha)", note: "Catatan" } as const;
+export type TriageBucket = "nol" | "kosong";
 
-/** The November sheet as the operator typed it: Sangir Batang Hari holds a 0 for a report that never came. */
-export const NOVEMBER: Unit[] = [
-  { name: "Sangir", ha: 410 },
-  { name: "Sangir Jujuan", ha: 220 },
-  { name: "Sangir Balai Janggo", ha: 180 },
-  { name: "Sangir Batang Hari", ha: 0 },
-  { name: "Sungai Pagu", ha: 520 },
-  { name: "Pauh Duo", ha: 300 },
-  { name: "Koto Parik Gadang Diateh", ha: 250 },
-];
-
-export const UNREPORTED = "Sangir Batang Hari";
-export const NOTE_UNREPORTED = "belum lapor";
-export const LATE_HA = 190;
-
-export type SheetStats = { total: number; average: number; reported: number; of: number };
-
-/** What `=SUM`, `=AVERAGE` and `=COUNT` over the value column give: an empty cell is skipped, a 0 is counted. */
-export function sheetStats(units: Unit[]): SheetStats {
-  const values = units.map((u) => u.ha).filter((v): v is number => v !== null);
-  const total = values.reduce((s, v) => s + v, 0);
-  return { total, average: total / values.length, reported: values.length, of: units.length };
+export interface DiscoveryRow {
+  readonly id: string;
+  readonly unit: string;
+  readonly recordedValue: number;
+  readonly didReport: boolean;
 }
 
-/** Indonesian number format: a dot for thousands, a comma for decimals. */
-export function formatId(n: number, decimals = 0): string {
-  const [int, frac] = n.toFixed(decimals).split(".");
-  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return frac ? `${grouped},${frac}` : grouped;
+export interface DiscoveryChoice {
+  readonly id: "lower" | "same" | "higher";
+  readonly label: string;
 }
 
-/** The sheet with Sangir Batang Hari emptied (and noted), or with its late report filled in. */
-export function novemberWith(batangHari: "zero" | "empty" | "late"): Unit[] {
-  return NOVEMBER.map((u) => {
-    if (u.name !== UNREPORTED) return u;
-    if (batangHari === "zero") return u;
-    if (batangHari === "empty") return { ...u, ha: null, note: NOTE_UNREPORTED };
-    return { ...u, ha: LATE_HA };
-  });
+export interface TriageCard {
+  readonly id: string;
+  readonly text: string;
+  readonly chipLabel: string;
+  readonly expected: TriageBucket;
+  readonly rightWhy: string;
+  readonly wrongWhyNoSpoiler: string;
 }
 
-export const KASUS_14 = {
-  situation: "Penyuluh Sangir Batang Hari belum mengirim laporan. Operator mengetik 0 supaya tabelnya penuh.",
-  question: "Apakah 0 itu berarti tidak ada sawah yang ditanam?",
-  choices: ["Ya, tidak ada yang tanam", "Belum tahu, laporannya belum masuk"],
-  answer: "Belum tahu, laporannya belum masuk",
-  reveal:
-    "Belum tahu. Penyuluhnya belum melapor, jadi 0 itu hanya tebakan operator. Rata-rata 268,6 dibagi 7 kecamatan, padahal baru 6 yang melapor.",
-} as const;
+export interface TriageState {
+  readonly placements: Readonly<Record<string, TriageBucket>>;
+  readonly attempts: Readonly<Record<string, number>>;
+}
 
-export type CobaChoice = "Ketik 0" | "Kosongkan, tulis alasannya di catatan";
-export const ZERO: CobaChoice = "Ketik 0";
-export const EMPTY: CobaChoice = "Kosongkan, tulis alasannya di catatan";
-export const COBA_CHOICES: CobaChoice[] = [ZERO, EMPTY];
+export interface MeanRow {
+  readonly id: string;
+  readonly unit: string;
+  readonly value: number | null;
+  readonly note?: string;
+}
 
-export type CobaCase = {
-  id: string;
-  unit: string;
-  situation: string;
-  answer: CobaChoice;
-  /** One line that serves as the reason for a right choice and as the consequence of a wrong one. */
-  line: string;
-};
+export interface MeanChoice {
+  readonly id: "10" | "7,5" | "30";
+  readonly label: string;
+}
 
-export const DECEMBER_TITLE = "Luas tanam padi menurut kecamatan, Desember (ha)";
+export interface TransferRow {
+  readonly school: string;
+  readonly display: string;
+  readonly isBlank?: boolean;
+  readonly hasNoteMark?: boolean;
+}
 
-export const COBA_CASES: CobaCase[] = [
+export interface TransferOption {
+  readonly id: "all-zero" | "accurate" | "all-blank";
+  readonly rows: readonly TransferRow[];
+  readonly footnote: string;
+  readonly isCorrect: boolean;
+}
+
+export type ExplicitCommitPhase = "idle" | "wrong_locked" | "right";
+
+export interface ExplicitCommitState {
+  readonly selectedId: string | null;
+  readonly phase: ExplicitCommitPhase;
+  readonly attempts: number;
+}
+
+export interface ReportedAverageResult {
+  readonly total: number;
+  readonly reportedCount: number;
+  readonly totalCount: number;
+  readonly average: number | null;
+}
+
+// Screen 1: open_discovery
+export const DISCOVERY_ROWS: readonly DiscoveryRow[] = [
+  { id: "sangir", unit: "Sangir", recordedValue: 6, didReport: true },
+  { id: "sungai-pagu", unit: "Sungai Pagu", recordedValue: 4, didReport: true },
+  { id: "pauh-duo", unit: "Pauh Duo", recordedValue: 5, didReport: true },
+  { id: "sangir-jujuan", unit: "Sangir Jujuan", recordedValue: 0, didReport: false },
   {
-    id: "sungai-pagu",
-    unit: "Sungai Pagu",
-    situation: "Laporan penyuluhnya belum sampai ke Dinas.",
-    answer: EMPTY,
-    line: "Dengan 0, tabel berkata Sungai Pagu tidak menanam, padahal belum ada yang tahu. Rata-rata juga ikut tertarik turun.",
-  },
-  {
-    id: "pauh-duo",
-    unit: "Pauh Duo",
-    situation: "Penyuluh melapor: tidak ada sawah yang ditanam padi bulan ini.",
-    answer: ZERO,
-    line: "Pauh Duo sudah melapor dan jawabannya nol. Dikosongkan, tabel berkata 'belum tahu', dan orang menagih laporan yang sudah ada.",
-  },
-  {
-    id: "sangir-jujuan",
-    unit: "Sangir Jujuan",
-    situation: "Penyuluh mengirim laporan, tetapi isian luas tanamnya tidak diisi dan tanpa keterangan.",
-    answer: EMPTY,
-    line: "Penyuluh tidak menulis angka, jadi tidak ada yang tahu luasnya. Mengetik 0 mengarang angka yang tidak pernah dilaporkan.",
-  },
-  {
-    id: "koto-parik",
-    unit: "Koto Parik Gadang Diateh",
-    situation: "Penyuluh melapor: sawah terendam banjir, tidak ada yang ditanam.",
-    answer: ZERO,
-    line: "Koto Parik Gadang Diateh sudah melapor nol karena banjir. Dikosongkan, angka nol itu hilang dari tabel.",
+    id: "sangir-batang-hari",
+    unit: "Sangir Batang Hari",
+    recordedValue: 0,
+    didReport: false,
   },
 ];
 
-export const COBA_QUESTION_PREFIX = "Sel luas tanam";
-export const TRANSFER_CAPTION = "Satu lagi, dari kesehatan:";
-export const TRANSFER_TITLE = "Jumlah persalinan di Puskesmas, bulan ini";
-export const TRANSFER_VALUE_HEAD = "Persalinan";
-
-/** The health case: always last, and the right answer is again 0. */
-export const TRANSFER_CASE: CobaCase = {
-  id: "puskesmas-pauh-duo",
-  unit: "Puskesmas Pauh Duo",
-  situation: "Puskesmas Pauh Duo melapor: tidak ada persalinan bulan ini.",
-  answer: ZERO,
-  line: "Puskesmas Pauh Duo sudah melapor nol persalinan. Dikosongkan, tabel menyebutnya belum lapor.",
-};
-
-export const cobaQuestion = (c: CobaCase) => `${COBA_QUESTION_PREFIX} ${c.unit} diisi apa?`;
-
-export type LihatBeat = {
-  question: string;
-  choices: string[];
-  answer: string;
-  wrong: Record<string, string>;
-};
-
-export const LIHAT_BEATS: LihatBeat[] = [
+export const DISCOVERY_CHOICES: readonly DiscoveryChoice[] = [
   {
-    question: "Sangir Batang Hari dikosongkan. Berapa rata-rata luas tanam per kecamatan yang sudah melapor?",
-    choices: ["268,6", "313,3", "376,0"],
-    answer: "313,3",
-    wrong: {
-      "268,6": "Itu rata-rata dengan 0 tadi, dibagi 7. Sekarang yang melapor hanya sebagian.",
-      "376,0": "Itu membagi dengan 5. Hitung lagi berapa kecamatan yang sudah melapor.",
+    id: "lower",
+    label: "Rata-rata terlihat lebih rendah dari kondisi nyata",
+  },
+  {
+    id: "same",
+    label: "Rata-rata tidak berubah sama sekali",
+  },
+  {
+    id: "higher",
+    label: "Rata-rata terlihat lebih tinggi",
+  },
+];
+
+export const DISCOVERY_TYPED_ZERO_AVG = 3;
+export const DISCOVERY_REPORTED_ONLY_AVG = 5;
+
+export function computeReportedAverage(
+  values: readonly (number | null)[]
+): ReportedAverageResult {
+  let total = 0;
+  let reportedCount = 0;
+
+  for (const value of values) {
+    if (value !== null) {
+      total += value;
+      reportedCount += 1;
+    }
+  }
+
+  return {
+    total,
+    reportedCount,
+    totalCount: values.length,
+    average: reportedCount > 0 ? total / reportedCount : null,
+  };
+}
+
+export function evaluateDiscoveryChoice(choiceId: string): {
+  readonly choiceId: string;
+  readonly feedbackLabel: string;
+} {
+  const lead =
+    choiceId === "lower"
+      ? "Tepat sekali."
+      : "Justru terlihat lebih rendah.";
+
+  return {
+    choiceId,
+    feedbackLabel: `${lead} Angka 0 ikut menjadi pembagi: 15 dibagi 5 = 3,0, padahal yang melapor hanya 3 kecamatan (15 dibagi 3 = 5,0).`,
+  };
+}
+
+// Screen 2: direct_instant triage (non-alternating: kosong, nol, nol, kosong)
+export const TRIAGE_CARDS: readonly TriageCard[] = [
+  {
+    id: "kecamatan-belum-kirim",
+    text: "Kecamatan belum mengirim laporan sampai batas waktu",
+    chipLabel: "Kecamatan belum melapor",
+    expected: "kosong",
+    rightWhy:
+      "Belum ada laporan bukan berarti kejadiannya nol. Biarkan kosong agar pembagi rata-rata tetap jujur.",
+    wrongWhyNoSpoiler:
+      "Bedakan apakah unit sudah memastikan tidak ada kejadian, atau datanya memang belum diterima.",
+  },
+  {
+    id: "puskesmas-dbd-nol",
+    text: "Puskesmas melapor resmi: tidak ada kasus DBD bulan ini",
+    chipLabel: "Puskesmas: 0 kasus DBD",
+    expected: "nol",
+    rightWhy:
+      "Laporan resmi memastikan tidak ada kasus. Angka 0 di sini adalah fakta lapangan, bukan data hilang.",
+    wrongWhyNoSpoiler:
+      "Unit ini sudah mengirim konfirmasi resmi mengenai kondisi lapangan bulan ini.",
+  },
+  {
+    id: "bpbd-longsor-nol",
+    text: "BPBD melapor resmi: tidak ada kejadian longsor minggu ini",
+    chipLabel: "BPBD: 0 kejadian longsor",
+    expected: "nol",
+    rightWhy:
+      "Kejadian nol yang dikonfirmasi resmi dicatat 0 agar tetap ikut dihitung sebagai bukti pemantauan.",
+    wrongWhyNoSpoiler:
+      "Periksa apakah laporan minggu ini sudah diterima dan dikonfirmasi resmi oleh unit.",
+  },
+  {
+    id: "file-laporan-rusak",
+    text: "File laporan diterima tetapi rusak dan tidak bisa dibuka",
+    chipLabel: "File laporan rusak",
+    expected: "kosong",
+    rightWhy:
+      "File yang tidak terbaca belum memberi angka apa pun. Biarkan kosong sambil meminta kirim ulang.",
+    wrongWhyNoSpoiler:
+      "Tanyakan apakah kita sudah mengetahui jumlah kejadian sebenarnya dari file tersebut.",
+  },
+];
+
+export function createInitialTriageState(): TriageState {
+  return {
+    placements: {},
+    attempts: {},
+  };
+}
+
+export function attemptTriagePlacement(
+  state: TriageState,
+  cardId: string,
+  bucket: TriageBucket
+): {
+  readonly nextState: TriageState;
+  readonly result: "right" | "wrong";
+  readonly showWhy: boolean;
+  readonly whyText?: string;
+} {
+  const card = TRIAGE_CARDS.find((item) => item.id === cardId);
+  if (!card) {
+    return {
+      nextState: state,
+      result: "wrong",
+      showWhy: false,
+    };
+  }
+
+  const nextAttempts = (state.attempts[cardId] ?? 0) + 1;
+  const attemptsMap = { ...state.attempts, [cardId]: nextAttempts };
+
+  if (card.expected === bucket) {
+    return {
+      nextState: {
+        placements: { ...state.placements, [cardId]: bucket },
+        attempts: attemptsMap,
+      },
+      result: "right",
+      showWhy: true,
+      whyText: card.rightWhy,
+    };
+  }
+
+  return {
+    nextState: {
+      placements: state.placements,
+      attempts: attemptsMap,
     },
+    result: "wrong",
+    showWhy: nextAttempts >= 2,
+    whyText: nextAttempts >= 2 ? card.wrongWhyNoSpoiler : undefined,
+  };
+}
+
+export function isTriageComplete(state: TriageState): boolean {
+  return TRIAGE_CARDS.every((card) => state.placements[card.id] === card.expected);
+}
+
+// Screen 3: explicit_commit live mean comparison
+export const MEAN_ROWS: readonly MeanRow[] = [
+  { id: "sangir", unit: "Sangir", value: 12 },
+  { id: "sungai-pagu", unit: "Sungai Pagu", value: 8 },
+  { id: "pauh-duo", unit: "Pauh Duo", value: 10 },
+  { id: "sangir-jujuan", unit: "Sangir Jujuan", value: null, note: "belum lapor" },
+];
+
+export const MEAN_CHOICES: readonly MeanChoice[] = [
+  { id: "10", label: "10" },
+  { id: "7,5", label: "7,5" },
+  { id: "30", label: "30" },
+];
+
+export const MEAN_REPORTED_COUNT = 3;
+export const MEAN_TOTAL_COUNT = 4;
+export const MEAN_CORRECT_ID = "10";
+export const MEAN_CORRECT_VALUE = 10;
+export const MEAN_ZERO_FILLED_VALUE = 7.5;
+
+export const MEAN_WRONG_WHY =
+  "Jika pembagi tetap 4, kecamatan yang belum melapor ikut dianggap nol. Hitung rata-rata hanya dari unit yang sudah melapor.";
+export const MEAN_RIGHT_WHY =
+  "Jumlah 12 + 8 + 10 = 30 dibagi 3 kecamatan pelapor menghasilkan 10. Sangir Jujuan tetap kosong sampai laporannya masuk.";
+
+// Screen 4: explicit_commit transfer (education sector)
+export const TRANSFER_BRIEF_ROWS = [
+  { school: "Sekolah A", report: "Melaporkan resmi tidak ada meja rusak" },
+  { school: "Sekolah B", report: "Melaporkan 6 meja rusak" },
+  { school: "Sekolah C", report: "Belum mengirim laporan" },
+  { school: "Sekolah D", report: "Melaporkan 4 meja rusak" },
+] as const;
+
+export const TRANSFER_OPTIONS: readonly TransferOption[] = [
+  {
+    id: "all-zero",
+    rows: [
+      { school: "Sekolah A", display: "0" },
+      { school: "Sekolah B", display: "6" },
+      { school: "Sekolah C", display: "0" },
+      { school: "Sekolah D", display: "4" },
+    ],
+    footnote: "4 unit terisi angka",
+    isCorrect: false,
   },
   {
-    question: "Setelah angka itu diisi, berapa total luas tanam?",
-    choices: ["1.880", "2.070", "2.260"],
-    answer: "2.070",
-    wrong: {
-      "1.880": "Itu total saat 0 masih dihitung.",
-      "2.260": "Itu menjumlah 190 dua kali.",
+    id: "accurate",
+    rows: [
+      { school: "Sekolah A", display: "0" },
+      { school: "Sekolah B", display: "6" },
+      { school: "Sekolah C", display: "kosong", isBlank: true, hasNoteMark: true },
+      { school: "Sekolah D", display: "4" },
+    ],
+    footnote: "*Belum melapor",
+    isCorrect: true,
+  },
+  {
+    id: "all-blank",
+    rows: [
+      { school: "Sekolah A", display: "kosong", isBlank: true },
+      { school: "Sekolah B", display: "6" },
+      { school: "Sekolah C", display: "kosong", isBlank: true },
+      { school: "Sekolah D", display: "4" },
+    ],
+    footnote: "2 unit terisi angka",
+    isCorrect: false,
+  },
+];
+
+export const TRANSFER_CORRECT_ID = "accurate";
+export const TRANSFER_WRONG_WHY =
+  "Bedakan sekolah yang sudah melapor resmi tanpa kerusakan dengan sekolah yang sama sekali belum mengirim laporan.";
+export const TRANSFER_RIGHT_WHY =
+  "Sekolah A sudah melapor resmi sehingga diisi 0. Sekolah C belum melapor sehingga dibiarkan kosong dengan catatan agar kelengkapan laporan tetap jelas.";
+
+// Shared explicit_commit FSM
+export function createInitialExplicitCommitState(): ExplicitCommitState {
+  return {
+    selectedId: null,
+    phase: "idle",
+    attempts: 0,
+  };
+}
+
+export function selectExplicitOption(
+  state: ExplicitCommitState,
+  optionId: string
+): ExplicitCommitState {
+  if (state.phase !== "idle") {
+    return state;
+  }
+  return {
+    ...state,
+    selectedId: optionId,
+  };
+}
+
+export function commitExplicitAnswer(
+  state: ExplicitCommitState,
+  correctOptionId: string,
+  wrongWhyText: string
+): {
+  readonly nextState: ExplicitCommitState;
+  readonly result: "right" | "wrong";
+  readonly showWhy: boolean;
+  readonly whyText?: string;
+} {
+  if (!state.selectedId) {
+    return {
+      nextState: state,
+      result: "wrong",
+      showWhy: false,
+    };
+  }
+
+  const nextAttempts = state.attempts + 1;
+  if (state.selectedId === correctOptionId) {
+    return {
+      nextState: {
+        ...state,
+        phase: "right",
+        attempts: nextAttempts,
+      },
+      result: "right",
+      showWhy: true,
+    };
+  }
+
+  return {
+    nextState: {
+      ...state,
+      phase: "wrong_locked",
+      attempts: nextAttempts,
     },
-  },
-];
+    result: "wrong",
+    showWhy: nextAttempts >= 2,
+    whyText: nextAttempts >= 2 ? wrongWhyText : undefined,
+  };
+}
 
-export const SLIP = "Sangir Batang Hari, November: 190 ha.";
-export const LIHAT_RIGHT_1 =
-  "Tepat! Angka 0 berkata 'tidak ada yang tanam'. Sel kosong berkata 'belum tahu'. Itu dua hal berbeda.";
-export const LIHAT_RIGHT_2 = "Tepat!";
-export const LATE_LINE = "Dengan 0 tadi, total kurang 190 ha.";
-
-export type Term14 = "Missing value" | "Response rate";
-
-/** Namai: `lead` ends before "disebut". The wording is the project's (modul-02:291, :579). */
-export const DEFINITIONS_14: { term: Term14; lead: string; mistake: string }[] = [
-  {
-    term: "Missing value",
-    lead: "Nilai yang tidak ada untuk suatu unit karena laporannya belum masuk, dan tidak boleh diganti 0",
-    mistake: "Itu menghitung unit yang melapor, bukan nilai yang kosong.",
-  },
-  {
-    term: "Response rate",
-    lead: "Perbandingan unit yang sudah menyampaikan data dengan seluruh unit yang diminta, misalnya 6 dari 7",
-    mistake: "Itu nilai yang kosong untuk satu unit, bukan perbandingan unit yang melapor.",
-  },
-];
+export function retryExplicitCommit(state: ExplicitCommitState): ExplicitCommitState {
+  return {
+    selectedId: null,
+    phase: "idle",
+    attempts: state.attempts,
+  };
+}

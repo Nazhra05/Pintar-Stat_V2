@@ -1,0 +1,542 @@
+/* ==========================================================================
+   Langkah 4.2: Empat Tahapan Satu Data Indonesia (all classes prefixed l42-)
+   Colors strictly follow Sky Azure + Warm Amber + Soft Emerald palette.
+   No red error chrome, no hatching, no forbidden tokens.
+   ========================================================================== */
+
+/* ---------- Screen 1: 12-Month Horizontal Timeline Discovery ---------- */
+.l42-timeline-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.l42-timeline-scroll {
+  width: 100%;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.l42-timeline-grid {
+  min-width: 660px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.l42-month-header {
+  display: grid;
+  grid-template-columns: 152px repeat(13, minmax(0, 1fr));
+  align-items: center;
+  gap: 3px;
+}
+
+.l42-month-header-spacer {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--color-ink-secondary, #4a5b70);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding-left: 4px;
+}
+
+.l42-month-tick {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  padding: 5px 2px;
+  border-radius: 8px;
+  color: var(--color-ink-secondary, #4a5b70);
+  font-variant-numeric: tabular-nums;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.l42-month-tick--active {
+  background: var(--color-brand-soft, #ebf8fe);
+  color: var(--color-brand-action, #0073a8);
+  font-weight: 700;
+}
+
+.l42-month-tick--overlap {
+  box-shadow: inset 0 -2px 0 var(--color-accent-solid, #f59e0b);
+}
+
+.l42-stage-row {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  align-items: center;
+  gap: 3px;
+}
+
+.l42-stage-name-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-ink-primary, #0e1a2b);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.l42-stage-name-btn:hover {
+  background: var(--color-surface-muted, #eef3f8);
+}
+
+.l42-stage-name-btn--active {
+  background: var(--color-brand-soft, #ebf8fe);
+  border-color: var(--color-brand-core, #009fe3);
+  color: var(--color-brand-action, #0073a8);
+  font-weight: 700;
+}
+
+.l42-stage-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1.5px solid var(--color-ink-primary, #0e1a2b);
+}
+
+.l42-stage-dot--perencanaan {
+  background: #009fe3;
+}
+
+.l42-stage-dot--pengumpulan {
+  background: #0073a8;
+}
+
+.l42-stage-dot--pemeriksaan {
+  background: #f59e0b;
+}
+
+.l42-stage-dot--penyebarluasan {
+  background: #10b981;
+}
+
+.l42-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px 0;
+  min-height: 44px;
+  align-items: center;
+  border-radius: 12px;
+  background: #f2f6fa;
+}
+
+.l42-bar-btn {
+  position: relative;
+  height: 32px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: transform 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
+}
+
+.l42-bar-btn:hover {
+  transform: translateY(-1px);
+}
+
+.l42-bar-btn--dim {
+  opacity: 0.62;
+}
+
+.l42-bar-btn--active {
+  opacity: 1;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 rgba(14, 26, 43, 0.22);
+}
+
+.l42-bar-btn--perencanaan {
+  background: #ebf8fe;
+  border-color: #009fe3;
+  color: #005a85;
+}
+
+.l42-bar-btn--perencanaan.l42-bar-btn--active {
+  background: #009fe3;
+  border-color: #005a85;
+  color: #ffffff;
+}
+
+.l42-bar-btn--pengumpulan {
+  background: #e0f2fe;
+  border-color: #0073a8;
+  color: #004c70;
+}
+
+.l42-bar-btn--pengumpulan.l42-bar-btn--active {
+  background: #0073a8;
+  border-color: #004463;
+  color: #ffffff;
+}
+
+.l42-bar-btn--pemeriksaan {
+  background: #fffbeb;
+  border-color: #f59e0b;
+  color: #b45309;
+}
+
+.l42-bar-btn--pemeriksaan.l42-bar-btn--active {
+  background: #f59e0b;
+  border-color: #b45309;
+  color: #0e1a2b;
+}
+
+.l42-bar-btn--penyebarluasan {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #047857;
+}
+
+.l42-bar-btn--penyebarluasan.l42-bar-btn--active {
+  background: #10b981;
+  border-color: #047857;
+  color: #ffffff;
+}
+
+.l42-sk-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0e1a2b;
+  border: 1px solid #0e1a2b;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  flex-shrink: 0;
+}
+
+.l42-timeline-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 12px;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.l42-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.l42-legend-swatch {
+  width: 14px;
+  height: 3px;
+  border-radius: 999px;
+  background: #f59e0b;
+}
+
+.l42-detail-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1.5px solid var(--color-brand-border, #bae6fd);
+  background: var(--color-brand-soft, #ebf8fe);
+  color: var(--color-ink-primary, #0e1a2b);
+  min-height: 102px;
+}
+
+.l42-detail-box--empty {
+  border-color: var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface-muted, #eef3f8);
+  color: var(--color-ink-secondary, #4a5b70);
+  justify-content: center;
+}
+
+.l42-detail-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.l42-detail-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.l42-detail-window {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-brand-action, #0073a8);
+  font-variant-numeric: tabular-nums;
+}
+
+.l42-detail-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.l42-detail-meta {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.l42-explore-status {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-ink-secondary, #4a5b70);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Screen 2: Calendar Timeline Placer (Direct Instant) ---------- */
+.l42-placer-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.l42-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.l42-pool-empty {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--color-mastery-soft, #ecfdf5);
+  border: 1.5px solid var(--color-mastery-solid, #10b981);
+  color: var(--color-mastery-text, #047857);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.l42-stage-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--color-border-subtle, #dce5ee);
+  transition: transform 110ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.l42-stage-chip:hover {
+  border-color: var(--color-brand-core, #009fe3);
+  background: #f3fafe;
+  transform: translateY(-1px);
+}
+
+.l42-stage-chip--selected {
+  border-color: var(--color-brand-action, #0073a8);
+  background: var(--color-brand-soft, #ebf8fe);
+  color: var(--color-brand-action, #0073a8);
+  box-shadow: 0 3px 0 var(--color-brand-action, #0073a8);
+  transform: translateY(-1px);
+}
+
+.l42-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.l42-slot-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 98px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 2px dashed var(--color-border-subtle, #cbd5e1);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
+}
+
+.l42-slot-card:hover:not(:disabled) {
+  border-color: var(--color-brand-core, #009fe3);
+  background: #f4fbff;
+}
+
+.l42-slot-card--ready {
+  border-style: dashed;
+  border-color: var(--color-brand-core, #009fe3);
+  background: #f8fcff;
+}
+
+.l42-slot-card--matched {
+  border-style: solid;
+  border-color: var(--color-mastery-solid, #10b981);
+  background: var(--color-mastery-soft, #ecfdf5);
+  cursor: default;
+}
+
+.l42-slot-card--wrong {
+  border-style: solid;
+  border-color: var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
+}
+
+.l42-slot-window {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--color-ink-secondary, #4a5b70);
+  font-variant-numeric: tabular-nums;
+}
+
+.l42-slot-card--matched .l42-slot-window {
+  color: var(--color-mastery-text, #047857);
+}
+
+.l42-slot-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.l42-slot-placeholder {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-secondary, #64748b);
+}
+
+/* ---------- Screen 3: November Calendar Tear-Off Visual ---------- */
+.l42-scenario-strip {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.l42-cal-tile {
+  width: 78px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  border: 2px solid #0e1a2b;
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: 3px 3px 0 #dce5ee;
+  text-align: center;
+}
+
+.l42-cal-tile-top {
+  padding: 5px 8px;
+  background: #0073a8;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.l42-cal-tile-body {
+  padding: 10px 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0e1a2b;
+}
+
+.l42-scenario-note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.l42-option-title {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.l42-option-detail {
+  font-size: 12.5px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+/* ---------- Screen 4: Bypassed Examination Schematic ---------- */
+.l42-skip-diagram {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 0;
+}
+
+.l42-skip-svg {
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  display: block;
+}
+
+/* ---------- Summary SVG ---------- */
+.l42-summary-svg {
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+@media (max-width: 720px) {
+  .l42-slot-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .l42-scenario-strip {
+    align-items: flex-start;
+  }
+
+  .l42-timeline-grid {
+    min-width: 600px;
+  }
+
+  .l42-month-header {
+    grid-template-columns: 132px repeat(13, minmax(0, 1fr));
+  }
+
+  .l42-stage-row {
+    grid-template-columns: 132px minmax(0, 1fr);
+  }
+}

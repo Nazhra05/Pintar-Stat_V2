@@ -1,435 +1,1028 @@
 "use client";
 
-import { motion } from "motion/react";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { completeLangkah } from "@/app/belajar/actions";
 import {
-  BAR_MAX,
-  CHART_ROWS,
-  CODES,
-  CODE_HEAD,
-  COBA_ITEMS,
-  COBA_QUESTION,
-  DEFINITIONS_13,
-  KASUS_13,
-  LIHAT,
-  MAIN_HEAD,
-  MAIN_ROWS,
-  MAIN_TITLE,
-  MAIN_TOTAL,
-  TRANSFER_CAPTION,
-  TRANSFER_ITEMS,
-  TRANSFER_TITLE,
-  TRANSFER_VALUE_HEAD,
-  VALUE_HEAD,
-  mergeByCode,
-  wrongLine,
-  type CobaItem,
-  type Term13,
+  IlaShell,
+  IlaSummaryCard,
+  formatIdNumber,
+  useLessonStepPersistence,
+  type IlaDockFeedback,
+} from "@/components/langkah/ila/ila-shell";
+import { resolveMotionTransition } from "@/domain/learning/ila-motion";
+import {
+  CODE_BUCKETS,
+  DISCOVERY_BARS,
+  DISCOVERY_CHOICES,
+  DISCOVERY_INFO_LABEL,
+  DISCOVERY_INFO_WHY,
+  DISCOVERY_REVEAL_TOTAL,
+  LESSON_TOTAL_STEPS,
+  MATCHER_ENTRIES,
+  MISLED_CHOICES,
+  MISLED_CORRECT_ID,
+  MISLED_OPD_A_ROWS,
+  MISLED_OPD_B_ROWS,
+  MISLED_WHY_RIGHT,
+  MISLED_WHY_WRONG,
+  TRANSFER_CHOICES,
+  TRANSFER_CORRECT_ID,
+  TRANSFER_RAW_ROWS,
+  TRANSFER_WHY_RIGHT,
+  TRANSFER_WHY_WRONG,
+  computeLiveChartRows,
+  evaluateExplicitChoice,
+  evaluateMatcherDrop,
+  isMatcherComplete,
+  type CodeBucket,
+  type ExplicitChoiceResult,
+  type RegionCode,
 } from "@/domain/learning/kelas-1-3";
-import { builtLangkah } from "@/domain/learning/langkah-catalog";
-import { practiceOrder, requeueFirst, shuffled } from "@/domain/learning/practice-queue";
-import { AnswerResult } from "./answer-result";
-import { ResultSlot } from "./result-slot";
-import { FinishSummary, useFinishLangkah } from "./finish-card";
-import { Feedback, LangkahFrame, SampleNote, type LangkahPlayerProps } from "./langkah-frame";
-import { useDropTargets } from "./use-drop-targets";
 import "./langkah-1-3.css";
 
-const TERMS = DEFINITIONS_13.map((d) => d.term);
-
-type SheetRow = { written: string; count: number; code?: string; current?: boolean };
-
-/** A plain HTML table. The Kode column appears when `showCode` is set; an empty code stays blank. */
-function Sheet({
-  title,
-  valueHead,
-  rows,
-  total,
-  showCode,
-}: {
-  title: string;
-  valueHead: string;
-  rows: SheetRow[];
-  total?: number;
-  showCode?: boolean;
-}) {
-  return (
-    <div className="lk13-sheetwrap lk13-late">
-      <table className="lk13-sheet lk-material">
-        <caption className="lk13-title">{title}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{MAIN_HEAD}</th>
-            <th scope="col" className="lk13-value">
-              {valueHead}
-            </th>
-            {showCode ? (
-              <th scope="col" className="lk13-codecol">
-                {CODE_HEAD}
-              </th>
-            ) : null}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.written} data-current={r.current || undefined}>
-              <th scope="row">{r.written}</th>
-              <td className="lk13-value">{r.count}</td>
-              {showCode ? <td className="lk13-codecol">{r.code ?? ""}</td> : null}
-            </tr>
-          ))}
-        </tbody>
-        {total !== undefined ? (
-          <tfoot>
-            <tr>
-              <th scope="row">Total</th>
-              <td className="lk13-value" data-total>
-                {total}
-              </td>
-              {showCode ? <td className="lk13-codecol" /> : null}
-            </tr>
-          </tfoot>
-        ) : null}
-      </table>
-      <SampleNote />
-    </div>
-  );
+interface Langkah13Props {
+  readonly title: string;
+  readonly nextHref: string;
+  readonly nextLabel: string;
 }
 
-/** Plain HTML bars from 0 to the merged Sangir count. Rows that keep their label slide to their new place. */
-function Chart({ rows }: { rows: { label: string; count: number }[] }) {
+const DISCOVERY_MAX = 36;
+const LIVE_CHART_MAX = 50;
+const LIVE_BAR_X = 112;
+const LIVE_BAR_WIDTH = 218;
+const SUNGAI_PAGU_REF_X = LIVE_BAR_X + (32 / LIVE_CHART_MAX) * LIVE_BAR_WIDTH;
+
+function SummaryConvergenceSvg() {
   return (
-    <div className="lk13-chartwrap">
-      <figure className="lk13-chart lk-material">
-        <figcaption className="lk13-title">Penerima menurut kecamatan</figcaption>
-        <ul className="lk13-bars" aria-label="Grafik batang">
-          {rows.map((r) => (
-            <motion.li key={r.label} layout="position" transition={{ duration: 0.4, ease: [0.2, 0, 0, 1] }} className="lk13-barrow">
-              <span className="lk13-name">{r.label}</span>
-              <span className="lk13-track">
-                <span className="lk13-bar" style={{ width: `${(r.count / BAR_MAX) * 100}%` }} />
-              </span>
-              <span className="lk13-num">{r.count}</span>
-            </motion.li>
-          ))}
-        </ul>
-      </figure>
-      <SampleNote />
-    </div>
-  );
-}
-
-export function Langkah13({ title, nextHref, nextLabel }: LangkahPlayerProps) {
-  const [screen, setScreen] = useState(1);
-  const [kasusPick, setKasusPick] = useState<string | null>(null);
-
-  // Coba: the six written names in a shuffled order, then the health table in its fixed order.
-  // A missed name returns once: a main name before the health table, a health name at the end of it.
-  const [queue, setQueue] = useState<CobaItem[]>(() =>
-    practiceOrder([...COBA_ITEMS, ...TRANSFER_ITEMS], (i) => i.code, Math.random, TRANSFER_ITEMS),
-  );
-  const [sentBack, setSentBack] = useState<string[]>([]);
-  const [solved, setSolved] = useState<Record<string, string>>({});
-  const [attempt, setAttempt] = useState(0);
-  const [choice, setChoice] = useState<string | null>(null);
-  const item = queue[0];
-
-  // Lihat: one question, wrong choices stay marked.
-  const [lihatDone, setLihatDone] = useState(false);
-  const [lihatPick, setLihatPick] = useState<string[]>([]);
-  const [lihatMiss, setLihatMiss] = useState<{ choice: string; n: number } | null>(null);
-  const lihatOptions = useMemo(() => shuffled(LIHAT.choices), []);
-
-  // Namai: definitions are named one at a time, in a fresh order each visit.
-  const [defOrder] = useState(() => (Math.random() < 0.5 ? [0, 1] : [1, 0]));
-  const [defNamed, setDefNamed] = useState<number[]>([]);
-  const [defMiss, setDefMiss] = useState<{ def: number; n: number } | null>(null);
-  // A named definition stays on screen until "Berikutnya", so the learner has time to read it.
-  const [defPause, setDefPause] = useState<number | null>(null);
-  const blank = useDropTargets<"blank">();
-
-  const finishing = useFinishLangkah(1, 3, nextHref, nextLabel);
-  const base = { title } as const;
-  const goTo = (n: number) => () => setScreen(n);
-
-  if (screen === 1) {
-    return (
-      <LangkahFrame
-        {...base}
-        screen={1}
-        pandu={KASUS_13.question}
-        action={{ label: "Lanjut", onClick: goTo(2), disabled: kasusPick === null }}
-      >
-        <div className="lk13-board lk13-board--kasus">
-          <Sheet title={MAIN_TITLE} valueHead={VALUE_HEAD} rows={MAIN_ROWS} total={MAIN_TOTAL} />
-          <p className="lk13-situation lk-material">{KASUS_13.situation}</p>
-          <Chart rows={CHART_ROWS.map((r) => ({ label: r.written, count: r.count }))} />
-          <div className="lk13-choices">
-            {KASUS_13.choices.map((o) => (
-              <button
-                key={o}
-                type="button"
-                className="lk13-opt lk-choice"
-                data-state={kasusPick === o ? (o === KASUS_13.answer ? "right" : "wrong") : undefined}
-                aria-disabled={kasusPick !== null || undefined}
-                onClick={() => kasusPick === null && setKasusPick(o)}
-              >
-                {o}
-              </button>
-            ))}
-          </div>
-          <ResultSlot signal={kasusPick}>
-            {kasusPick !== null ? (
-              <Feedback tone={kasusPick === KASUS_13.answer ? "right" : "hint"} live={false}>
-                {KASUS_13.reveal}
-              </Feedback>
-            ) : null}
-          </ResultSlot>
-        </div>
-      </LangkahFrame>
-    );
-  }
-
-  if (screen === 2) {
-    const isTransfer = TRANSFER_ITEMS.includes(item);
-    const answered = choice !== null;
-    const right = choice === item.code;
-    const returns = answered && !right && !sentBack.includes(item.id);
-    const last = queue.length === 1;
-    const sheetRows: SheetRow[] = (isTransfer ? TRANSFER_ITEMS : MAIN_ROWS.map((r) => COBA_ITEMS.find((i) => i.written === r.written)!)).map(
-      (i) => ({ written: i.written, count: i.count, code: solved[i.id], current: i.id === item.id }),
-    );
-
-    function pick(code: string) {
-      if (answered) return;
-      setChoice(code);
-      if (code === item.code) setSolved((s) => ({ ...s, [item.id]: code }));
-    }
-
-    function next() {
-      if (returns) {
-        setQueue(isTransfer ? [...queue.slice(1), item] : requeueFirst(queue, TRANSFER_ITEMS));
-        setSentBack((s) => [...s, item.id]);
-      } else if (!last) setQueue(queue.slice(1));
-      else setScreen(3);
-      setAttempt((n) => n + 1);
-      setChoice(null);
-      window.scrollTo({ top: 0 });
-    }
-
-    return (
-      <LangkahFrame
-        {...base}
-        screen={2}
-        wide
-        pandu={isTransfer ? `${TRANSFER_CAPTION} ${COBA_QUESTION}` : COBA_QUESTION}
-        action={{ label: last && !returns ? "Lanjut" : "Berikutnya", onClick: next, disabled: !answered }}
-        back={goTo(1)}
-      >
-        <div className="lk13-board lk13-board--coba">
-          <p className="lk13-item lk-material">
-            <span className="lk13-item-name">{item.written}</span> <span className="lk13-item-count">({item.count})</span>
-          </p>
-          <div className="lk13-codes">
-            {CODES.map((c) => (
-              <button
-                key={`${item.id}-${c.code}`}
-                type="button"
-                className="lk13-code lk-choice"
-                data-state={choice === c.code ? (right ? "right" : "wrong") : undefined}
-                // aria-disabled, not disabled: an answered code keeps keyboard focus; pick() ignores it.
-                aria-disabled={answered || undefined}
-                onClick={() => pick(c.code)}
-              >
-                <span className="lk13-code-num">{c.code}</span> <span className="lk13-code-name">{c.name}</span>
-              </button>
-            ))}
-          </div>
-          <ResultSlot signal={answered ? `${item.id}-${attempt}` : null}>
-            {answered ? (
-              <AnswerResult
-                key={`${item.id}-${attempt}`}
-                tone={right ? "right" : "wrong"}
-                text={right ? "Tepat!" : returns ? "Belum tepat. Soal ini muncul sekali lagi nanti." : "Belum tepat."}
-                reason={right ? item.line : wrongLine(item)}
-              />
-            ) : null}
-          </ResultSlot>
-          <Sheet
-            key={isTransfer ? "transfer" : "main"}
-            title={isTransfer ? TRANSFER_TITLE : MAIN_TITLE}
-            valueHead={isTransfer ? TRANSFER_VALUE_HEAD : VALUE_HEAD}
-            rows={sheetRows}
-            total={isTransfer ? undefined : MAIN_TOTAL}
-            showCode
-          />
-        </div>
-      </LangkahFrame>
-    );
-  }
-
-  if (screen === 3) {
-    const chartRows = lihatDone
-      ? mergeByCode(MAIN_ROWS).map((r) => ({ label: r.name, count: r.count }))
-      : CHART_ROWS.map((r) => ({ label: r.written, count: r.count }));
-    function pickLihat(c: string) {
-      if (lihatDone) return;
-      if (c === LIHAT.answer) setLihatDone(true);
-      else {
-        setLihatPick((p) => (p.includes(c) ? p : [...p, c]));
-        setLihatMiss((m) => ({ choice: c, n: (m?.n ?? 0) + 1 }));
-      }
-    }
-    return (
-      <LangkahFrame
-        {...base}
-        screen={3}
-        wide
-        pandu={LIHAT.question}
-        action={{ label: "Lanjut", onClick: goTo(4), disabled: !lihatDone }}
-        back={goTo(2)}
-      >
-        <div className="lk13-board lk13-board--lihat">
-          <Sheet
-            title={MAIN_TITLE}
-            valueHead={VALUE_HEAD}
-            rows={MAIN_ROWS.map((r) => ({ written: r.written, count: r.count, code: r.code }))}
-            total={MAIN_TOTAL}
-            showCode
-          />
-          <Chart rows={chartRows} />
-          <div className="lk13-choices">
-            {lihatOptions.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className="lk13-opt lk-choice"
-                data-state={lihatDone && c === LIHAT.answer ? "right" : lihatPick.includes(c) ? "wrong" : undefined}
-                aria-disabled={lihatDone || undefined}
-                onClick={() => pickLihat(c)}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-          <ResultSlot signal={lihatDone ? "right" : lihatMiss ? `miss-${lihatMiss.n}` : null}>
-            {lihatDone ? (
-              <AnswerResult key="right" tone="right" text={LIHAT.right} />
-            ) : lihatMiss ? (
-              <AnswerResult
-                key={lihatMiss.n}
-                tone="wrong"
-                text="Belum tepat. Coba lagi."
-                reason={LIHAT.wrong[lihatMiss.choice]}
-              />
-            ) : null}
-          </ResultSlot>
-        </div>
-      </LangkahFrame>
-    );
-  }
-
-  if (screen === 4) {
-    const open = defPause ?? defOrder.find((d) => !defNamed.includes(d));
-    const allNamed = open === undefined;
-    const lastDef = defNamed.length === DEFINITIONS_13.length;
-    function nameDef(def: number, term: Term13) {
-      // A drag that ends on the blank can also fire a click; answer each definition once.
-      if (defNamed.includes(def)) return;
-      if (DEFINITIONS_13[def].term === term) {
-        setDefNamed((n) => (n.includes(def) ? n : [...n, def]));
-        setDefPause(def);
-        setDefMiss(null);
-      } else {
-        setDefMiss((m) => ({ def, n: (m?.n ?? 0) + 1 }));
-      }
-    }
-    return (
-      <LangkahFrame
-        {...base}
-        screen={4}
-        wide={allNamed}
-        pandu={allNamed ? "Dua istilah ini yang baru kamu kenali." : "Seret istilah yang pas ke titik-titik."}
-        action={
-          defPause !== null
-            ? { label: lastDef ? "Lihat ringkasan" : "Berikutnya", onClick: () => setDefPause(null) }
-            : { label: "Lanjut", onClick: goTo(5), disabled: !allNamed }
-        }
-        back={goTo(3)}
-      >
-        {allNamed ? (
-          <div className="lk13-terms">
-            {DEFINITIONS_13.map((d) => (
-              <article key={d.term} className="lk13-term lk-material">
-                <h2 className="lk13-term-name">{d.term}</h2>
-                <p className="lk13-term-def">{d.lead}.</p>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <>
-            <p className="lk13-def lk-material">
-              {DEFINITIONS_13[open].lead}, <span className="lk13-def-join">disebut</span>{" "}
-              <span
-                ref={blank.target("blank")}
-                className="lk-blank"
-                data-over={blank.over === "blank" || undefined}
-                data-state={defPause === open ? "right" : undefined}
-              >
-                {defPause === open ? DEFINITIONS_13[open].term : "........"}
-              </span>
-              .
-            </p>
-            <div className="lk13-pills">
-              {TERMS.map((term) => (
-                <motion.button
-                  key={`${open}-${term}`}
-                  type="button"
-                  className="lk13-pill lk-object"
-                  // aria-disabled keeps keyboard focus on the pressed pill; nameDef() ignores a named definition.
-                  aria-disabled={defPause !== null || undefined}
-                  drag={defPause === null}
-                  dragSnapToOrigin
-                  dragMomentum={false}
-                  whileDrag={{ boxShadow: "0 8px 0 #0d2b45" }}
-                  onDrag={(e) => blank.track(e.target as Element)}
-                  onDragEnd={(e) => {
-                    if (blank.release(e.target as Element) === "blank") nameDef(open, term);
-                  }}
-                  onClick={() => nameDef(open, term)}
-                >
-                  {term}
-                </motion.button>
-              ))}
-            </div>
-            <ResultSlot signal={defMiss?.def === open ? `miss-${defMiss.n}` : defPause === open ? `named-${open}` : null}>
-              {defMiss?.def === open ? (
-                <AnswerResult
-                  key={defMiss.n}
-                  tone="wrong"
-                  text="Belum tepat. Coba lagi."
-                  reason={DEFINITIONS_13[open].mistake}
-                />
-              ) : defPause === open ? (
-                <Feedback tone="right" live={false}>{`Tepat! Ini definisi ${DEFINITIONS_13[open].term}.`}</Feedback>
-              ) : null}
-            </ResultSlot>
-          </>
-        )}
-      </LangkahFrame>
-    );
-  }
-
-  const takeaway = builtLangkah(1, 3)!.takeaway;
-  return (
-    <LangkahFrame
-      {...base}
-      screen={5}
-      pandu="Ringkasannya sudah siap disimpan."
-      action={finishing.action}
-      back={finishing.saved ? undefined : goTo(4)}
+    <svg
+      className="ila13-summary-svg"
+      viewBox="0 0 440 164"
+      role="img"
+      aria-label="Tiga ejaan Sangir menyatu ke satu kode referensi 13.11.01 dan menghasilkan total 47"
     >
-      <FinishSummary takeaway={takeaway} saved={finishing.saved} failed={finishing.failed} />
-    </LangkahFrame>
+      {/* Subtle geometric accents */}
+      <circle cx="42" cy="122" r="5" fill="#f59e0b" />
+      <circle cx="404" cy="40" r="4" fill="#bae6fd" />
+      <rect
+        x="388"
+        y="112"
+        width="10"
+        height="10"
+        rx="2.5"
+        transform="rotate(18 393 117)"
+        fill="none"
+        stroke="#009fe3"
+        strokeWidth="1.8"
+      />
+
+      {/* Converging vertical ink connectors */}
+      <path
+        d="M84 44 C84 68, 178 62, 198 78"
+        fill="none"
+        stroke="#0e1a2b"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M220 46 L220 74"
+        fill="none"
+        stroke="#0e1a2b"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M356 44 C356 68, 262 62, 242 78"
+        fill="none"
+        stroke="#0e1a2b"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+
+      {/* Stem from badge into unified bar */}
+      <path
+        d="M220 108 L220 123"
+        fill="none"
+        stroke="#0e1a2b"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <circle cx="220" cy="123" r="3" fill="#0e1a2b" />
+
+      {/* Tag 1: Sangir (tilted slightly left) */}
+      <g transform="translate(84 26) rotate(-5)">
+        <rect x="-41" y="-13" width="88" height="30" rx="10" fill="#0e1a2b" opacity="0.14" />
+        <rect
+          x="-44"
+          y="-16"
+          width="88"
+          height="30"
+          rx="10"
+          fill="#fffbeb"
+          stroke="#0e1a2b"
+          strokeWidth="1.8"
+        />
+        <text
+          x="0"
+          y="4"
+          textAnchor="middle"
+          fill="#0e1a2b"
+          fontSize="12.5"
+          fontWeight="700"
+        >
+          Sangir
+        </text>
+      </g>
+
+      {/* Tag 2: Kec. Sangir (center) */}
+      <g transform="translate(220 30)">
+        <rect x="-51" y="-13" width="108" height="30" rx="10" fill="#0e1a2b" opacity="0.14" />
+        <rect
+          x="-54"
+          y="-16"
+          width="108"
+          height="30"
+          rx="10"
+          fill="#fffbeb"
+          stroke="#0e1a2b"
+          strokeWidth="1.8"
+        />
+        <text
+          x="0"
+          y="4"
+          textAnchor="middle"
+          fill="#0e1a2b"
+          fontSize="12.5"
+          fontWeight="700"
+        >
+          Kec. Sangir
+        </text>
+      </g>
+
+      {/* Tag 3: SANGIR (tilted slightly right) */}
+      <g transform="translate(356 26) rotate(5)">
+        <rect x="-43" y="-13" width="92" height="30" rx="10" fill="#0e1a2b" opacity="0.14" />
+        <rect
+          x="-46"
+          y="-16"
+          width="92"
+          height="30"
+          rx="10"
+          fill="#fffbeb"
+          stroke="#0e1a2b"
+          strokeWidth="1.8"
+        />
+        <text
+          x="0"
+          y="4"
+          textAnchor="middle"
+          fill="#0e1a2b"
+          fontSize="12.5"
+          fontWeight="700"
+        >
+          SANGIR
+        </text>
+      </g>
+
+      {/* Unified Sky Azure Reference Code Badge */}
+      <g transform="translate(220 91)">
+        <rect x="-61" y="-14" width="128" height="34" rx="12" fill="#0e1a2b" />
+        <rect
+          x="-64"
+          y="-17"
+          width="128"
+          height="34"
+          rx="12"
+          fill="#009fe3"
+          stroke="#0e1a2b"
+          strokeWidth="1.8"
+        />
+        <text
+          x="0"
+          y="5"
+          textAnchor="middle"
+          fill="#0e1a2b"
+          fontSize="15"
+          fontWeight="800"
+          style={{ fontVariantNumeric: "tabular-nums" }}
+        >
+          13.11.01
+        </text>
+      </g>
+
+      {/* Unified bottom bar anchored to baseline */}
+      <line
+        x1="92"
+        y1="154"
+        x2="348"
+        y2="154"
+        stroke="#0e1a2b"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <rect x="103" y="129" width="234" height="25" rx="8" fill="#0e1a2b" opacity="0.12" />
+      <rect
+        x="100"
+        y="126"
+        width="234"
+        height="26"
+        rx="8"
+        fill="#ebf8fe"
+        stroke="#0e1a2b"
+        strokeWidth="1.8"
+      />
+      <rect
+        x="102"
+        y="128"
+        width="196"
+        height="22"
+        rx="6"
+        fill="#009fe3"
+      />
+      <rect x="298" y="128" width="10" height="22" rx="3" fill="#f59e0b" />
+      <text
+        x="322"
+        y="144"
+        textAnchor="end"
+        fill="#0e1a2b"
+        fontSize="13.5"
+        fontWeight="800"
+        style={{ fontVariantNumeric: "tabular-nums" }}
+      >
+        47
+      </text>
+    </svg>
+  );
+}
+
+export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
+  const prefersReduced = Boolean(useReducedMotion());
+  const [step, setStep] = useLessonStepPersistence("kelas-1-3", LESSON_TOTAL_STEPS);
+  const [isCompleteView, setIsCompleteView] = useState(false);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const saveAttemptedRef = useRef(false);
+
+  // Shared dock disclosure state
+  const [whyOpen, setWhyOpen] = useState(false);
+
+  // Screen 1: Open discovery state
+  const [discoveryChoice, setDiscoveryChoice] = useState<string | null>(null);
+  const [discoveryRevealed, setDiscoveryRevealed] = useState(false);
+
+  // Screen 2: Direct-instant code matcher state
+  const [matchedIds, setMatchedIds] = useState<string[]>([]);
+  const [wrongCounts, setWrongCounts] = useState<Record<string, number>>({});
+  const [matcherFeedback, setMatcherFeedback] = useState<IlaDockFeedback | null>(null);
+  const [dragOverCode, setDragOverCode] = useState<CodeBucket["code"] | null>(null);
+  const [flashBucket, setFlashBucket] = useState<{
+    readonly code: CodeBucket["code"];
+    readonly tone: "right" | "wrong";
+  } | null>(null);
+  const [glideToken, setGlideToken] = useState(0);
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Screen 3: Misled-system consequence state
+  const [misledChoice, setMisledChoice] = useState<string | null>(null);
+  const [misledAttempts, setMisledAttempts] = useState(0);
+  const [misledResult, setMisledResult] = useState<ExplicitChoiceResult | null>(null);
+
+  // Screen 4: Transfer health-sector state
+  const [transferChoice, setTransferChoice] = useState<string | null>(null);
+  const [transferAttempts, setTransferAttempts] = useState(0);
+  const [transferResult, setTransferResult] = useState<ExplicitChoiceResult | null>(null);
+
+  // Cleanup flash timer on unmount
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current !== null) {
+        clearTimeout(flashTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Persist completion once asynchronously on entering the summary card
+  useEffect(() => {
+    if (!isCompleteView || saveAttemptedRef.current) return;
+    saveAttemptedRef.current = true;
+    completeLangkah(1, 3)
+      .then(() => {
+        setSaveState("saved");
+      })
+      .catch(() => {
+        setSaveState("error");
+      });
+  }, [isCompleteView]);
+
+  const handleRetrySave = useCallback(() => {
+    setSaveState("saving");
+    completeLangkah(1, 3)
+      .then(() => {
+        setSaveState("saved");
+      })
+      .catch(() => {
+        setSaveState("error");
+      });
+  }, []);
+
+  const liveChartRows = useMemo(() => computeLiveChartRows(matchedIds), [matchedIds]);
+  const matcherComplete = useMemo(() => isMatcherComplete(matchedIds), [matchedIds]);
+  const activeEntry = useMemo(
+    () => MATCHER_ENTRIES.find((entry) => !matchedIds.includes(entry.id)) ?? null,
+    [matchedIds]
+  );
+
+  const bucketMatchedCounts = useMemo(() => {
+    const counts: Partial<Record<RegionCode, number>> = {};
+    for (const entry of MATCHER_ENTRIES) {
+      if (matchedIds.includes(entry.id)) {
+        counts[entry.targetCode] = (counts[entry.targetCode] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }, [matchedIds]);
+
+  const triggerBucketFlash = useCallback((code: CodeBucket["code"], tone: "right" | "wrong") => {
+    if (flashTimerRef.current !== null) {
+      clearTimeout(flashTimerRef.current);
+    }
+    setFlashBucket({ code, tone });
+    flashTimerRef.current = setTimeout(() => {
+      setFlashBucket(null);
+    }, 360);
+  }, []);
+
+  const handleMatcherAssign = useCallback(
+    (bucketCode: CodeBucket["code"]) => {
+      if (!activeEntry) return;
+      const result = evaluateMatcherDrop(activeEntry.id, bucketCode, wrongCounts);
+      setWhyOpen(false);
+      setDragOverCode(null);
+
+      if (result.correct) {
+        setMatchedIds((prev) => (prev.includes(activeEntry.id) ? prev : [...prev, activeEntry.id]));
+        setMatcherFeedback({
+          kind: "right",
+          label: "Tepat!",
+          showWhy: true,
+          whyText: result.whyText,
+        });
+        triggerBucketFlash(bucketCode, "right");
+      } else {
+        setWrongCounts((prev) => ({
+          ...prev,
+          [activeEntry.id]: result.missCount,
+        }));
+        setMatcherFeedback({
+          kind: "wrong",
+          label: "Belum tepat.",
+          showWhy: result.showWhy,
+          whyText: result.whyText,
+        });
+        setGlideToken((prev) => prev + 1);
+        triggerBucketFlash(bucketCode, "wrong");
+      }
+    },
+    [activeEntry, wrongCounts, triggerBucketFlash]
+  );
+
+  const handleBack = useCallback(() => {
+    setWhyOpen(false);
+    setStep(Math.max(0, step - 1));
+  }, [step, setStep]);
+
+  const handleReplay = useCallback(() => {
+    setIsCompleteView(false);
+    setSaveState("idle");
+    saveAttemptedRef.current = false;
+    setWhyOpen(false);
+    setDiscoveryChoice(null);
+    setDiscoveryRevealed(false);
+    setMatchedIds([]);
+    setWrongCounts({});
+    setMatcherFeedback(null);
+    setDragOverCode(null);
+    setFlashBucket(null);
+    setGlideToken(0);
+    setMisledChoice(null);
+    setMisledAttempts(0);
+    setMisledResult(null);
+    setTransferChoice(null);
+    setTransferAttempts(0);
+    setTransferResult(null);
+    setStep(0);
+  }, [setStep]);
+
+  // Screen-scoped prompt, feedback, and primary dock action
+  let prompt = "";
+  let subprompt: string | undefined;
+  let wide = false;
+  let feedback: IlaDockFeedback | null = null;
+  let primaryLabel = "Lanjut";
+  let primaryDisabled = false;
+  let onPrimary: () => void = () => {};
+
+  if (step === 0) {
+    prompt =
+      "Menurut grafik ini, kecamatan mana yang tampak menerima bantuan paling banyak? Mengapa grafik ini bisa menipu?";
+    if (discoveryRevealed) {
+      feedback = {
+        kind: "info",
+        label: DISCOVERY_INFO_LABEL,
+        showWhy: true,
+        whyText: DISCOVERY_INFO_WHY,
+      };
+      primaryLabel = "Lanjut";
+      primaryDisabled = false;
+      onPrimary = () => {
+        setWhyOpen(false);
+        setStep(1);
+      };
+    } else {
+      primaryLabel = "Periksa";
+      primaryDisabled = discoveryChoice === null;
+      onPrimary = () => {
+        if (!discoveryChoice) return;
+        setDiscoveryRevealed(true);
+        setWhyOpen(false);
+      };
+    }
+  } else if (step === 1) {
+    wide = true;
+    prompt = "Seret atau ketuk kode wilayah resmi untuk setiap catatan masuk.";
+    subprompt = "Perhatikan bagaimana grafik berubah begitu ejaan yang berbeda diberi kode yang sama.";
+    feedback = matcherFeedback;
+    primaryLabel = "Lanjut";
+    primaryDisabled = !matcherComplete;
+    onPrimary = () => {
+      if (!matcherComplete) return;
+      setWhyOpen(false);
+      setStep(2);
+    };
+  } else if (step === 2) {
+    prompt =
+      "Komputer menggabungkan dua tabel OPD secara otomatis hanya berdasarkan teks nama wilayah (tanpa kode). Apa yang terjadi pada data Koto Parik Gadang Diateh?";
+    if (misledResult) {
+      feedback =
+        misledResult.status === "right"
+          ? {
+              kind: "right",
+              label: "Tepat!",
+              showWhy: true,
+              whyText: misledResult.whyText,
+            }
+          : {
+              kind: "wrong",
+              label: "Belum tepat.",
+              showWhy: misledResult.showWhy,
+              whyText: misledResult.whyText,
+            };
+      if (misledResult.status === "right") {
+        primaryLabel = "Lanjut";
+        primaryDisabled = false;
+        onPrimary = () => {
+          setWhyOpen(false);
+          setStep(3);
+        };
+      } else {
+        primaryLabel = "Coba lagi";
+        primaryDisabled = false;
+        onPrimary = () => {
+          setWhyOpen(false);
+          setMisledResult(null);
+          setMisledChoice(null);
+        };
+      }
+    } else {
+      primaryLabel = "Periksa";
+      primaryDisabled = misledChoice === null;
+      onPrimary = () => {
+        if (!misledChoice) return;
+        const result = evaluateExplicitChoice(
+          misledChoice,
+          MISLED_CORRECT_ID,
+          misledAttempts,
+          MISLED_WHY_WRONG,
+          MISLED_WHY_RIGHT
+        );
+        setMisledAttempts(result.attempts);
+        setMisledResult(result);
+        setWhyOpen(false);
+      };
+    }
+  } else {
+    wide = true;
+    prompt =
+      "Satu kasus lagi dari data Puskesmas. Susunan tabel mana yang aman untuk digabungkan dengan data OPD lain?";
+    if (transferResult) {
+      feedback =
+        transferResult.status === "right"
+          ? {
+              kind: "right",
+              label: "Tepat!",
+              showWhy: true,
+              whyText: transferResult.whyText,
+            }
+          : {
+              kind: "wrong",
+              label: "Belum tepat.",
+              showWhy: transferResult.showWhy,
+              whyText: transferResult.whyText,
+            };
+      if (transferResult.status === "right") {
+        primaryLabel = "Lihat ringkasan";
+        primaryDisabled = false;
+        onPrimary = () => {
+          setWhyOpen(false);
+          setIsCompleteView(true);
+        };
+      } else {
+        primaryLabel = "Coba lagi";
+        primaryDisabled = false;
+        onPrimary = () => {
+          setWhyOpen(false);
+          setTransferResult(null);
+          setTransferChoice(null);
+        };
+      }
+    } else {
+      primaryLabel = "Periksa";
+      primaryDisabled = transferChoice === null;
+      onPrimary = () => {
+        if (!transferChoice) return;
+        const result = evaluateExplicitChoice(
+          transferChoice,
+          TRANSFER_CORRECT_ID,
+          transferAttempts,
+          TRANSFER_WHY_WRONG,
+          TRANSFER_WHY_RIGHT
+        );
+        setTransferAttempts(result.attempts);
+        setTransferResult(result);
+        setWhyOpen(false);
+      };
+    }
+  }
+
+  return (
+    <IlaShell
+      title={title}
+      currentStep={step}
+      totalSteps={LESSON_TOTAL_STEPS}
+      isCompleteView={isCompleteView}
+      prompt={prompt}
+      subprompt={subprompt}
+      wide={wide}
+      canGoBack={step > 0 && !isCompleteView}
+      onBack={handleBack}
+      feedback={feedback}
+      whyOpen={whyOpen}
+      onToggleWhy={() => setWhyOpen((open) => !open)}
+      primaryLabel={primaryLabel}
+      primaryDisabled={primaryDisabled}
+      onPrimary={onPrimary}
+    >
+      {isCompleteView ? (
+        <IlaSummaryCard
+          conceptTitle="Kode Referensi dan Data Induk"
+          visual={<SummaryConvergenceSvg />}
+          ruleText="Gunakan kode referensi resmi agar satu wilayah selalu dikenali sebagai satu identitas yang sama."
+          conceptNote={
+            <>
+              Tadi kamu menyatukan ejaan berbeda ke satu kode wilayah resmi. Dalam Satu Data
+              Indonesia, tanda unik itu disebut <strong>kode referensi</strong> yang merujuk pada{" "}
+              <strong>data induk</strong> wilayah yang disepakati bersama.
+            </>
+          }
+          saveState={saveState}
+          onRetrySave={handleRetrySave}
+          nextHref={nextHref}
+          nextLabel={nextLabel}
+          onReplay={handleReplay}
+        />
+      ) : step === 0 ? (
+        <>
+          <section className="ila-card ila13-chart-card" aria-label="Grafik penerima bantuan">
+            <div className="ila13-chart-header">
+              <h2 className="ila13-chart-title">Rekap Penerima Bantuan per Kecamatan</h2>
+              <span className="ila13-chart-unit">Jumlah orang</span>
+            </div>
+
+            <div className="ila13-bar-list">
+              {DISCOVERY_BARS.map((bar) => {
+                const ratio = bar.value / DISCOVERY_MAX;
+                const fillClass = discoveryRevealed
+                  ? bar.group === "sangir"
+                    ? "ila13-bar-fill ila13-bar-fill--reveal-sangir"
+                    : "ila13-bar-fill ila13-bar-fill--reveal-pagu"
+                  : "ila13-bar-fill";
+                return (
+                  <div key={bar.id} className="ila13-bar-row">
+                    <span className="ila13-bar-label">{bar.label}</span>
+                    <div className="ila13-bar-track">
+                      <motion.div
+                        className={fillClass}
+                        initial={prefersReduced ? false : { scaleX: 0 }}
+                        animate={{ scaleX: ratio }}
+                        transition={resolveMotionTransition("springLayout", prefersReduced)}
+                      />
+                    </div>
+                    <span className="ila13-bar-value">{formatIdNumber(bar.value)}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {discoveryRevealed ? (
+              <motion.div
+                className="ila13-reveal-strip"
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={resolveMotionTransition("springSnappy", prefersReduced)}
+              >
+                <span>Jika ketiga penulisan Sangir digabung:</span>
+                <span className="ila13-reveal-math">
+                  18 + 14 + 15 = {formatIdNumber(DISCOVERY_REVEAL_TOTAL)}
+                </span>
+              </motion.div>
+            ) : null}
+          </section>
+
+          <div className="ila-choice-list" role="radiogroup" aria-label="Pilih alasan yang paling sesuai">
+            {DISCOVERY_CHOICES.map((choice) => {
+              const selected = discoveryChoice === choice.id;
+              return (
+                <button
+                  key={choice.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  disabled={discoveryRevealed}
+                  onClick={() => setDiscoveryChoice(choice.id)}
+                  className={`ila-choice-card ${selected ? "ila-choice-card--selected" : ""}`}
+                >
+                  {choice.label}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      ) : step === 1 ? (
+        <div className="ila13-matcher-grid">
+          <div className="ila13-matcher-left">
+            <div className={`ila13-tray ${matcherComplete ? "ila13-tray--done" : ""}`}>
+              {activeEntry ? (
+                <>
+                  <span className="ila13-tray-label">
+                    Catatan masuk berikut ({formatIdNumber(matchedIds.length + 1)} dari{" "}
+                    {formatIdNumber(MATCHER_ENTRIES.length)})
+                  </span>
+                  <motion.div
+                    key={`${activeEntry.id}-${glideToken}`}
+                    initial={
+                      prefersReduced
+                        ? { opacity: 0.7 }
+                        : glideToken > 0 && (wrongCounts[activeEntry.id] ?? 0) > 0
+                          ? { y: 18, scale: 0.96, opacity: 0.92 }
+                          : { opacity: 0, y: 10, scale: 0.96 }
+                    }
+                    animate={{ y: 0, scale: 1, opacity: 1 }}
+                    transition={resolveMotionTransition("springSnappy", prefersReduced)}
+                  >
+                    <div
+                      className={`ila13-chip ${
+                        (wrongCounts[activeEntry.id] ?? 0) > 0 && flashBucket?.tone === "wrong"
+                          ? "ila13-chip--wrong"
+                          : ""
+                      }`}
+                      draggable
+                      onDragStart={(event) => {
+                        event.dataTransfer.setData("text/plain", activeEntry.id);
+                      }}
+                    >
+                      <span>{activeEntry.rawLabel}</span>
+                      <span className="ila13-chip-count">+{formatIdNumber(activeEntry.count)}</span>
+                    </div>
+                  </motion.div>
+                </>
+              ) : (
+                <span className="ila13-tray-done-text">
+                  Semua catatan sudah terpasang ke kode wilayah resmi.
+                </span>
+              )}
+            </div>
+
+            <div className="ila13-bucket-grid" role="group" aria-label="Pilih kode wilayah resmi">
+              {CODE_BUCKETS.map((bucket) => {
+                const isOver = dragOverCode === bucket.code;
+                const isFlashing = flashBucket?.code === bucket.code;
+                const matchedHere = bucketMatchedCounts[bucket.code] ?? 0;
+                const cls = [
+                  "ila13-bucket",
+                  isOver ? "ila13-bucket--over" : "",
+                  isFlashing && flashBucket.tone === "right" ? "ila13-bucket--flash-right" : "",
+                  isFlashing && flashBucket.tone === "wrong" ? "ila13-bucket--flash-wrong" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+
+                return (
+                  <button
+                    key={bucket.code}
+                    type="button"
+                    disabled={matcherComplete}
+                    onClick={() => handleMatcherAssign(bucket.code)}
+                    onDragOver={(event) => {
+                      event.preventDefault();
+                      if (dragOverCode !== bucket.code) {
+                        setDragOverCode(bucket.code);
+                      }
+                    }}
+                    onDragLeave={() => {
+                      setDragOverCode((prev) => (prev === bucket.code ? null : prev));
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      handleMatcherAssign(bucket.code);
+                    }}
+                    className={cls}
+                    aria-label={`${bucket.code} ${bucket.name}`}
+                  >
+                    <div className="ila13-bucket-top">
+                      <span className="ila13-bucket-code">{bucket.code}</span>
+                      {matchedHere > 0 ? (
+                        <span className="ila13-bucket-badge">+{formatIdNumber(matchedHere)}</span>
+                      ) : null}
+                    </div>
+                    <span className="ila13-bucket-name">{bucket.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <section className="ila-card ila13-live-chart-wrap" aria-label="Grafik gabungan langsung">
+            <div className="ila13-chart-header">
+              <h2 className="ila13-chart-title">Grafik Langsung per Kode Wilayah</h2>
+              <span className="ila13-chart-unit">Total penerima</span>
+            </div>
+
+            <svg
+              className="ila13-live-svg"
+              viewBox="0 0 380 226"
+              role="img"
+              aria-label="Grafik batang langsung yang menggabungkan penerima bantuan ke kode wilayah resmi"
+            >
+              {/* Baseline reference line at Sungai Pagu 32 */}
+              <line
+                x1={SUNGAI_PAGU_REF_X}
+                y1="14"
+                x2={SUNGAI_PAGU_REF_X}
+                y2="206"
+                stroke="#7b8ca0"
+                strokeWidth="1.2"
+                strokeDasharray="4 4"
+              />
+              <text
+                x={SUNGAI_PAGU_REF_X}
+                y="219"
+                textAnchor="middle"
+                fill="#4a5b70"
+                fontSize="10.5"
+                fontWeight="600"
+                style={{ fontVariantNumeric: "tabular-nums" }}
+              >
+                Acuan 32
+              </text>
+
+              {liveChartRows.map((row, index) => {
+                const y = 20 + index * 38;
+                const barH = 22;
+                const valueRatio = Math.min(1, row.value / LIVE_CHART_MAX);
+                const barWidth = valueRatio * LIVE_BAR_WIDTH;
+                const fill = row.overtookBaseline
+                  ? "#0073a8"
+                  : row.value > 0
+                    ? "#009fe3"
+                    : "#dce5ee";
+
+                return (
+                  <g key={row.code}>
+                    <text
+                      x="0"
+                      y={y + 15}
+                      fill="#0e1a2b"
+                      fontSize="11.5"
+                      fontWeight={row.overtookBaseline ? "700" : "600"}
+                    >
+                      {row.name}
+                    </text>
+
+                    <rect
+                      x={LIVE_BAR_X}
+                      y={y}
+                      width={LIVE_BAR_WIDTH}
+                      height={barH}
+                      rx="6"
+                      fill="#eef3f8"
+                    />
+
+                    <motion.rect
+                      x={LIVE_BAR_X}
+                      y={y}
+                      width={LIVE_BAR_WIDTH}
+                      height={barH}
+                      rx="6"
+                      fill={fill}
+                      style={{ transformOrigin: `${LIVE_BAR_X}px ${y + barH / 2}px` }}
+                      initial={false}
+                      animate={{ scaleX: valueRatio }}
+                      transition={resolveMotionTransition("springSnappy", prefersReduced)}
+                    />
+
+                    <motion.g
+                      initial={false}
+                      animate={{ x: barWidth }}
+                      transition={resolveMotionTransition("springSnappy", prefersReduced)}
+                    >
+                      <text
+                        x={LIVE_BAR_X + 8}
+                        y={y + 15}
+                        fill={row.overtookBaseline ? "#0073a8" : "#0e1a2b"}
+                        fontSize="12"
+                        fontWeight="700"
+                        style={{ fontVariantNumeric: "tabular-nums" }}
+                      >
+                        {formatIdNumber(row.value)}
+                      </text>
+                    </motion.g>
+                  </g>
+                );
+              })}
+            </svg>
+
+            <p className="ila13-chart-caption">
+              Data awal yang sudah berkode: Sangir 18 dan Sungai Pagu 32.
+            </p>
+
+            {matchedIds.length > 0 ? (
+              <div className="ila13-matched-strip" aria-label="Catatan yang sudah masuk">
+                {MATCHER_ENTRIES.filter((entry) => matchedIds.includes(entry.id)).map((entry) => (
+                  <span key={entry.id} className="ila13-matched-pill">
+                    {entry.rawLabel} = {entry.targetCode}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </section>
+        </div>
+      ) : step === 2 ? (
+        <>
+          <div className="ila13-pair-grid">
+            <section className="ila13-opd-card" aria-label="Tabel OPD A">
+              <h2 className="ila13-opd-heading">Tabel OPD A</h2>
+              <div className="ila-table-wrap">
+                <table className="ila-table">
+                  <thead>
+                    <tr>
+                      <th>Nama Wilayah</th>
+                      <th className="ila-num-col">Jumlah</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {MISLED_OPD_A_ROWS.map((row) => (
+                      <tr key={row.name}>
+                        <td>{row.name}</td>
+                        <td className="ila-num-col">{formatIdNumber(row.value)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section className="ila13-opd-card" aria-label="Tabel OPD B">
+              <h2 className="ila13-opd-heading">Tabel OPD B</h2>
+              <div className="ila-table-wrap">
+                <table className="ila-table">
+                  <thead>
+                    <tr>
+                      <th>Nama Wilayah</th>
+                      <th className="ila-num-col">Jumlah</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {MISLED_OPD_B_ROWS.map((row) => (
+                      <tr key={row.name}>
+                        <td>{row.name}</td>
+                        <td className="ila-num-col">{formatIdNumber(row.value)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <div className="ila-choice-list" role="radiogroup" aria-label="Pilih dampak penggabungan">
+            {MISLED_CHOICES.map((choice) => {
+              const selected = misledChoice === choice.id;
+              const isLocked = misledResult !== null;
+              const toneClass =
+                isLocked && selected
+                  ? misledResult.status === "right"
+                    ? "ila-choice-card--right"
+                    : "ila-choice-card--wrong"
+                  : selected
+                    ? "ila-choice-card--selected"
+                    : "";
+
+              return (
+                <button
+                  key={choice.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  disabled={isLocked}
+                  onClick={() => setMisledChoice(choice.id)}
+                  className={`ila-choice-card ${toneClass}`}
+                >
+                  {choice.label}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <>
+          <section className="ila-card ila13-raw-box" aria-label="Rekap mentah Puskesmas">
+            <h2 className="ila13-raw-heading">Rekap Mentah dari Puskesmas</h2>
+            <div className="ila-table-wrap">
+              <table className="ila-table">
+                <thead>
+                  <tr>
+                    <th>Wilayah</th>
+                    <th className="ila-num-col">Kasus</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {TRANSFER_RAW_ROWS.map((row) => (
+                    <tr key={row.name}>
+                      <td>{row.name}</td>
+                      <td className="ila-num-col">{formatIdNumber(row.value)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <div className="ila-choice-grid" role="radiogroup" aria-label="Pilih susunan tabel yang aman">
+            {TRANSFER_CHOICES.map((option) => {
+              const selected = transferChoice === option.id;
+              const isLocked = transferResult !== null;
+              const toneClass =
+                isLocked && selected
+                  ? transferResult.status === "right"
+                    ? "ila-choice-card--right"
+                    : "ila-choice-card--wrong"
+                  : selected
+                    ? "ila-choice-card--selected"
+                    : "";
+
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  disabled={isLocked}
+                  onClick={() => setTransferChoice(option.id)}
+                  className={`ila-choice-card ${toneClass}`}
+                  style={{ justifyContent: "flex-start" }}
+                >
+                  <span className="ila13-preview-caption">{option.caption}</span>
+                  <table className="ila-mini-table">
+                    <thead className="ila13-mini-head">
+                      <tr>
+                        <th scope="col">{option.headers[0]}</th>
+                        <th scope="col">{option.headers[1]}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {option.rows.map((row) => (
+                        <tr key={row.name}>
+                          <td>{row.name}</td>
+                          <td>{formatIdNumber(row.value)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </IlaShell>
   );
 }

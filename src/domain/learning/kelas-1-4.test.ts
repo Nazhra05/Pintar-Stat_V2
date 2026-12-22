@@ -1,60 +1,155 @@
 import { describe, expect, it } from "vitest";
 import {
-  COBA_CASES,
-  DEFINITIONS_14,
-  EMPTY,
-  LIHAT_BEATS,
-  NOVEMBER,
-  TRANSFER_CASE,
-  ZERO,
-  formatId,
-  novemberWith,
-  sheetStats,
+  DISCOVERY_CHOICES,
+  DISCOVERY_ROWS,
+  MEAN_CHOICES,
+  MEAN_CORRECT_VALUE,
+  MEAN_REPORTED_COUNT,
+  MEAN_ROWS,
+  MEAN_TOTAL_COUNT,
+  MEAN_ZERO_FILLED_VALUE,
+  TOTAL_LESSON_STEPS,
+  TRANSFER_OPTIONS,
+  TRIAGE_CARDS,
+  attemptTriagePlacement,
+  commitExplicitAnswer,
+  computeReportedAverage,
+  createInitialExplicitCommitState,
+  createInitialTriageState,
+  evaluateDiscoveryChoice,
+  isTriageComplete,
+  retryExplicitCommit,
+  selectExplicitOption,
 } from "@/domain/learning/kelas-1-4";
 
-describe("Langkah 1.4 data", () => {
-  it("counts the typed 0 as a report: 1.880 over 7 kecamatan is 268,6", () => {
-    const s = sheetStats(NOVEMBER);
-    expect([s.total, s.reported, s.of]).toEqual([1880, 7, 7]);
-    expect(formatId(s.average, 1)).toBe("268,6");
+describe("kelas-1-4 domain", () => {
+  it("defines a 5-screen lesson arc with official non-spoiler data", () => {
+    expect(TOTAL_LESSON_STEPS).toBe(5);
+    expect(DISCOVERY_ROWS).toHaveLength(5);
+    expect(DISCOVERY_CHOICES).toHaveLength(3);
+    expect(TRIAGE_CARDS.map((card) => card.expected)).toEqual([
+      "kosong",
+      "nol",
+      "nol",
+      "kosong",
+    ]);
+    expect(MEAN_ROWS).toHaveLength(4);
+    expect(MEAN_REPORTED_COUNT).toBe(3);
+    expect(MEAN_TOTAL_COUNT).toBe(4);
+    expect(MEAN_CORRECT_VALUE).toBe(10);
+    expect(MEAN_ZERO_FILLED_VALUE).toBe(7.5);
+    expect(MEAN_CHOICES.map((c) => c.id)).toEqual(["10", "7,5", "30"]);
+    expect(TRANSFER_OPTIONS.filter((opt) => opt.isCorrect)).toHaveLength(1);
+    expect(TRANSFER_OPTIONS.find((opt) => opt.isCorrect)?.id).toBe("accurate");
   });
 
-  it("skips the emptied cell: the total stays 1.880 and the average is 313,3 over 6", () => {
-    const s = sheetStats(novemberWith("empty"));
-    expect([s.total, s.reported, s.of]).toEqual([1880, 6, 7]);
-    expect(formatId(s.average, 1)).toBe("313,3");
+  it("computes reported-only average without treating null as zero", () => {
+    expect(computeReportedAverage([6, 4, 5, null, null])).toEqual({
+      total: 15,
+      reportedCount: 3,
+      totalCount: 5,
+      average: 5,
+    });
+    expect(computeReportedAverage([6, 4, 5, 0, 0])).toEqual({
+      total: 15,
+      reportedCount: 5,
+      totalCount: 5,
+      average: 3,
+    });
+    expect(computeReportedAverage([12, 8, 10, null])).toEqual({
+      total: 30,
+      reportedCount: 3,
+      totalCount: 4,
+      average: 10,
+    });
+    expect(computeReportedAverage([12, 8, 10, 0])).toEqual({
+      total: 30,
+      reportedCount: 4,
+      totalCount: 4,
+      average: 7.5,
+    });
+    expect(computeReportedAverage([null, null])).toEqual({
+      total: 0,
+      reportedCount: 0,
+      totalCount: 2,
+      average: null,
+    });
   });
 
-  it("adds the late report of 190 ha: total 2.070, average 295,7 over 7", () => {
-    const s = sheetStats(novemberWith("late"));
-    expect([s.total, s.reported, s.of]).toEqual([2070, 7, 7]);
-    expect(formatId(s.average, 1)).toBe("295,7");
-  });
-
-  it("formats with a dot for thousands and a comma for decimals", () => {
-    expect(formatId(2070)).toBe("2.070");
-    expect(formatId(376, 1)).toBe("376,0");
-    expect(formatId(190)).toBe("190");
-  });
-
-  it("makes the Lihat answers follow from the data", () => {
-    const [b1, b2] = LIHAT_BEATS;
-    expect(b1.answer).toBe(formatId(sheetStats(novemberWith("empty")).average, 1));
-    expect(b1.choices).toContain(formatId(1880 / 5, 1));
-    expect(b2.answer).toBe(formatId(sheetStats(novemberWith("late")).total));
-    expect(b2.choices).toContain(formatId(1880 + 190 * 2));
-    for (const b of LIHAT_BEATS) {
-      expect(Object.keys(b.wrong).sort()).toEqual(b.choices.filter((c) => c !== b.answer).sort());
+  it("accepts every discovery choice and explains both 3,0 and 5,0 averages", () => {
+    for (const choice of DISCOVERY_CHOICES) {
+      const result = evaluateDiscoveryChoice(choice.id);
+      expect(result.choiceId).toBe(choice.id);
+      expect(result.feedbackLabel).toContain("3,0");
+      expect(result.feedbackLabel).toContain("5,0");
+      expect(result.feedbackLabel).toContain("3 kecamatan");
     }
   });
 
-  it("has two blank cases and two true zeros, then a true-zero transfer case", () => {
-    expect(COBA_CASES.filter((c) => c.answer === EMPTY)).toHaveLength(2);
-    expect(COBA_CASES.filter((c) => c.answer === ZERO)).toHaveLength(2);
-    expect(TRANSFER_CASE.answer).toBe(ZERO);
+  it("runs direct_instant triage with delayed Kenapa after second miss and unlocks on 4 placements", () => {
+    let state = createInitialTriageState();
+    expect(isTriageComplete(state)).toBe(false);
+
+    const firstCard = TRIAGE_CARDS[0];
+    const miss1 = attemptTriagePlacement(state, firstCard.id, "nol");
+    expect(miss1.result).toBe("wrong");
+    expect(miss1.showWhy).toBe(false);
+    expect(miss1.nextState.placements[firstCard.id]).toBeUndefined();
+    expect(miss1.nextState.attempts[firstCard.id]).toBe(1);
+
+    const miss2 = attemptTriagePlacement(miss1.nextState, firstCard.id, "nol");
+    expect(miss2.result).toBe("wrong");
+    expect(miss2.showWhy).toBe(true);
+    expect(miss2.whyText).toBe(firstCard.wrongWhyNoSpoiler);
+    expect(miss2.nextState.attempts[firstCard.id]).toBe(2);
+
+    state = miss2.nextState;
+    for (const card of TRIAGE_CARDS) {
+      const hit = attemptTriagePlacement(state, card.id, card.expected);
+      expect(hit.result).toBe("right");
+      expect(hit.showWhy).toBe(true);
+      expect(hit.whyText).toBe(card.rightWhy);
+      state = hit.nextState;
+    }
+
+    expect(isTriageComplete(state)).toBe(true);
   });
 
-  it("does not put its own answer term in a definition", () => {
-    for (const d of DEFINITIONS_14) expect(d.lead.toLowerCase()).not.toContain(d.term.toLowerCase());
+  it("enforces explicit_commit lock on wrong, retry keeping attempt count, and Kenapa on 2nd miss", () => {
+    let state = createInitialExplicitCommitState();
+    expect(commitExplicitAnswer(state, "10", "Hint")).toMatchObject({
+      result: "wrong",
+      showWhy: false,
+    });
+
+    state = selectExplicitOption(state, "7,5");
+    const firstCommit = commitExplicitAnswer(state, "10", "Consequence note");
+    expect(firstCommit.result).toBe("wrong");
+    expect(firstCommit.showWhy).toBe(false);
+    expect(firstCommit.nextState.phase).toBe("wrong_locked");
+    expect(firstCommit.nextState.attempts).toBe(1);
+
+    // Selection is ignored while locked.
+    expect(selectExplicitOption(firstCommit.nextState, "10").selectedId).toBe("7,5");
+
+    const retried = retryExplicitCommit(firstCommit.nextState);
+    expect(retried.phase).toBe("idle");
+    expect(retried.selectedId).toBeNull();
+    expect(retried.attempts).toBe(1);
+
+    const secondTry = selectExplicitOption(retried, "30");
+    const secondCommit = commitExplicitAnswer(secondTry, "10", "Consequence note");
+    expect(secondCommit.result).toBe("wrong");
+    expect(secondCommit.showWhy).toBe(true);
+    expect(secondCommit.whyText).toBe("Consequence note");
+    expect(secondCommit.nextState.phase).toBe("wrong_locked");
+    expect(secondCommit.nextState.attempts).toBe(2);
+
+    const retryAgain = retryExplicitCommit(secondCommit.nextState);
+    const rightTry = selectExplicitOption(retryAgain, "10");
+    const rightCommit = commitExplicitAnswer(rightTry, "10", "Consequence note");
+    expect(rightCommit.result).toBe("right");
+    expect(rightCommit.showWhy).toBe(true);
+    expect(rightCommit.nextState.phase).toBe("right");
   });
 });

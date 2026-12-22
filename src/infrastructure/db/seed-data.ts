@@ -41,6 +41,49 @@ const COURSES = [
       "Tidak melapor bukan nol",
     ],
   },
+  {
+    position: 2,
+    name: "Angka Ringkasan",
+    title: "Detektif Data",
+    steps: [
+      "Total yang cocok",
+      "Persen dari apa?",
+      "Rata-rata atau median",
+      "Naik berapa?",
+    ],
+  },
+  {
+    position: 3,
+    name: "Menyajikan Data",
+    title: "Pencerita Data",
+    steps: [
+      "Grafik untuk pertanyaan",
+      "Grafik yang menipu",
+      "Judul, satuan, tahun, sumber",
+    ],
+  },
+  {
+    position: 4,
+    name: "Peranmu di Satu Data",
+    title: "Penerjemah Kebutuhan",
+    steps: [
+      "Dari mejamu ke portal",
+      "Kalender setahun",
+      "Pilih Dataku",
+      "Isi satu baris Daftar Data",
+    ],
+  },
+  {
+    position: 5,
+    name: "Satu Arti untuk Satu Angka",
+    title: "Arsitek Data",
+    steps: [
+      "Definisi mengubah angka",
+      "Kelompok mengubah cerita",
+      "Kartu Standar Data Dataku",
+      "Menggabung dengan kode",
+    ],
+  },
 ] as const;
 
 // Provisional dummy data (D-23). `done` = number of steps the fictional agent completed.

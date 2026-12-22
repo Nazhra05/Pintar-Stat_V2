@@ -1,0 +1,379 @@
+/* Scoped styles for Langkah 4.1 (Penyelenggara Satu Data Indonesia).
+   All classes use the l41- prefix to avoid collisions. */
+
+.l41-sim-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.l41-pathway {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.l41-pathway-rail {
+  position: absolute;
+  top: 34px;
+  left: 12%;
+  right: 12%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-surface-muted, #eef3f8);
+  border: 1px solid var(--color-border-subtle, #dce5ee);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.l41-pathway-rail-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--color-brand-core, #009fe3);
+  border-radius: 999px;
+  transform-origin: left center;
+}
+
+.l41-stop-btn {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 14px 10px;
+  min-height: 118px;
+  border-radius: 18px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--color-border-subtle, #dce5ee);
+  transition:
+    transform 120ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.l41-stop-btn:hover {
+  border-color: var(--color-brand-core, #009fe3);
+  background: var(--color-brand-soft, #ebf8fe);
+  transform: translateY(-2px);
+}
+
+.l41-stop-btn--visited {
+  border-color: var(--color-brand-core, #009fe3);
+  background: color-mix(in srgb, var(--color-brand-soft, #ebf8fe) 65%, #ffffff);
+  box-shadow: 0 3px 0 var(--color-brand-border, #bae6fd);
+}
+
+.l41-stop-btn--active {
+  border-color: var(--color-brand-action, #0073a8);
+  background: var(--color-brand-soft, #ebf8fe);
+  box-shadow: 0 4px 0 var(--color-brand-action, #0073a8);
+}
+
+.l41-stop-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface-muted, #eef3f8);
+  color: var(--color-ink-primary, #0e1a2b);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.l41-stop-btn--visited .l41-stop-icon {
+  background: var(--color-surface, #ffffff);
+  border-color: var(--color-brand-core, #009fe3);
+  color: var(--color-brand-action, #0073a8);
+}
+
+.l41-stop-btn--active .l41-stop-icon {
+  background: var(--color-brand-action, #0073a8);
+  border-color: var(--color-brand-deep, #005a85);
+  color: #ffffff;
+}
+
+.l41-stop-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.l41-stop-actor {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.l41-stop-detail {
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1.5px solid var(--color-brand-border, #bae6fd);
+  background: var(--color-brand-soft, #ebf8fe);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.l41-stop-detail--idle {
+  border-color: var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface-muted, #eef3f8);
+}
+
+.l41-stop-detail-heading {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.l41-stop-detail-action {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--color-brand-action, #0073a8);
+}
+
+.l41-stop-detail-copy {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+/* ---------- Screen 2: Role-Duty Matcher ---------- */
+.l41-duty-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.l41-tray-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.l41-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.l41-duty-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--color-border-subtle, #dce5ee);
+  transition:
+    transform 110ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.l41-duty-chip:hover {
+  border-color: var(--color-brand-core, #009fe3);
+  background: color-mix(in srgb, var(--color-brand-soft, #ebf8fe) 55%, #ffffff);
+  transform: translateY(-1px);
+}
+
+.l41-duty-chip--selected {
+  border-color: var(--color-brand-action, #0073a8);
+  background: var(--color-brand-soft, #ebf8fe);
+  color: var(--color-brand-action, #0073a8);
+  box-shadow: 0 3px 0 var(--color-brand-action, #0073a8);
+}
+
+.l41-duty-chip--missed {
+  border-color: var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
+  color: var(--color-accent-text, #b45309);
+  box-shadow: 0 3px 0 var(--color-accent-solid, #f59e0b);
+}
+
+.l41-role-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.l41-role-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-height: 168px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--color-border-subtle, #dce5ee);
+  transition:
+    transform 110ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.l41-role-card:hover {
+  border-color: var(--color-brand-core, #009fe3);
+  transform: translateY(-1px);
+}
+
+.l41-role-card--target {
+  border-style: dashed;
+  border-color: var(--color-brand-core, #009fe3);
+  background: color-mix(in srgb, var(--color-brand-soft, #ebf8fe) 50%, #ffffff);
+}
+
+.l41-role-card--full {
+  border-color: var(--color-mastery-solid, #10b981);
+  background: color-mix(in srgb, var(--color-mastery-soft, #ecfdf5) 55%, #ffffff);
+  box-shadow: 0 3px 0 var(--color-mastery-solid, #10b981);
+}
+
+.l41-role-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-surface-muted, #eef3f8);
+}
+
+.l41-role-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.l41-role-actor {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.l41-role-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.l41-placed-chip {
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--color-mastery-solid, #10b981);
+  background: var(--color-mastery-soft, #ecfdf5);
+  color: var(--color-mastery-text, #047857);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.l41-slot-placeholder {
+  font-size: 12.5px;
+  color: var(--color-ink-secondary, #4a5b70);
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px dashed var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface-muted, #eef3f8);
+}
+
+.l41-tray-done {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-mastery-solid, #10b981);
+  background: var(--color-mastery-soft, #ecfdf5);
+  color: var(--color-mastery-text, #047857);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* ---------- Screens 3 & 4: Scenario Table Card ---------- */
+.l41-scenario-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.l41-scenario-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.l41-missing-cell {
+  color: var(--color-accent-text, #b45309);
+  font-weight: 700;
+  background: var(--color-accent-soft, #fffbeb);
+}
+
+.l41-meta-warning {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
+  color: var(--color-accent-text, #b45309);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.l41-template-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--color-brand-border, #bae6fd);
+  background: var(--color-brand-soft, #ebf8fe);
+  color: var(--color-ink-primary, #0e1a2b);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* ---------- Responsive (mobile 390px) ---------- */
+@media (max-width: 720px) {
+  .l41-pathway {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .l41-pathway-rail {
+    display: none;
+  }
+
+  .l41-role-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .l41-role-card {
+    min-height: 0;
+  }
+}

@@ -56,7 +56,112 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     takeaway: {
       title: "Tidak melapor bukan nol",
       rule: "Sel yang belum ada laporannya dikosongkan dan alasannya ditulis di catatan. Angka 0 hanya untuk unit yang melapor nol. Sebutkan juga berapa unit yang sudah melapor.",
-      learned: "missing value dan response rate.",
+      learned: "missing value dan kelengkapan data.",
+    },
+  },
+  "2.1": {
+    takeaway: {
+      title: "Total yang cocok",
+      rule: "Jumlah mendatar dan menurun wajib cocok sebelum data dikirim ke walidata.",
+      learned: "konsistensi data.",
+    },
+  },
+  "2.2": {
+    takeaway: {
+      title: "Persen dari apa?",
+      rule: "Selalu sebutkan angka pembandingnya saat memakai persentase agar maknanya tidak menyesatkan.",
+      learned: "persentase dan penyebut.",
+    },
+  },
+  "2.3": {
+    takeaway: {
+      title: "Rata-rata atau median",
+      rule: "Pakai median saat ada satu angka ekstrem; rata-rata tetap adil bila datanya merata.",
+      learned: "rata-rata, median, dan pencilan.",
+    },
+  },
+  "2.4": {
+    takeaway: {
+      title: "Naik berapa?",
+      rule: "Cantumkan selisih jumlah sekaligus persentase pertumbuhannya agar perbandingan adil.",
+      learned: "perubahan dan pertumbuhan.",
+    },
+  },
+  "3.1": {
+    takeaway: {
+      title: "Grafik untuk pertanyaan",
+      rule: "Pilih grafik batang untuk membandingkan wilayah, garis untuk tren waktu, dan lingkaran untuk porsi 100%.",
+      learned: "jenis grafik.",
+    },
+  },
+  "3.2": {
+    takeaway: {
+      title: "Grafik yang menipu",
+      rule: "Mulai sumbu tegak grafik batang dari 0 agar perbandingan tinggi batang tetap jujur.",
+      learned: "sumbu dan interpretasi grafik.",
+    },
+  },
+  "3.3": {
+    takeaway: {
+      title: "Judul, satuan, tahun, sumber",
+      rule: "Lengkapi setiap tabel dengan judul, satuan, tahun, dan sumber agar langsung dipahami pembaca baru.",
+      learned: "interpretabilitas data.",
+    },
+  },
+  "4.1": {
+    takeaway: {
+      title: "Penyelenggara Satu Data Indonesia",
+      rule: "Produsen Data menghasilkan data dan metadata, Walidata memeriksa dan menyebarluaskan di Portal SDI, Pembina Data menetapkan standar dan membina.",
+      learned: "peran Produsen Data, Walidata, dan Pembina Data di daerah.",
+    },
+  },
+  "4.2": {
+    takeaway: {
+      title: "Empat Tahapan Satu Data Indonesia",
+      rule: "Perencanaan (Okt sampai Jan), Pengumpulan (Feb sampai Jun), Pemeriksaan (Jun sampai Jul), dan Penyebarluasan (Jun sampai Okt).",
+      learned: "kalender tahunan penyelenggaraan Satu Data Indonesia.",
+    },
+  },
+  "4.3": {
+    takeaway: {
+      title: "Daftar Data",
+      rule: "Daftar Data memuat data yang dihasilkan unit kerja sesuai tugas dan fungsinya untuk dikumpulkan pada tahun berikutnya.",
+      learned: "cara memilih data resmi untuk Daftar Data daerah.",
+    },
+  },
+  "4.4": {
+    takeaway: {
+      title: "Format Daftar Data",
+      rule: "Setiap baris Daftar Data minimal memuat nama data, Produsen Data, dan jadwal rilis atau pemutakhiran.",
+      learned: "atribut minimal satu baris Daftar Data.",
+    },
+  },
+  "5.1": {
+    takeaway: {
+      title: "Definisi dalam Standar Data",
+      rule: "Definisi memberi batas jelas cakupan data sehingga angka dari catatan yang sama punya arti yang sama.",
+      learned: "pengaruh definisi terhadap angka dan perbandingan lintas OPD.",
+    },
+  },
+  "5.2": {
+    takeaway: {
+      title: "Klasifikasi dalam Standar Data",
+      rule: "Klasifikasi mengelompokkan data secara sistematis dengan kriteria baku agar pola penting terlihat dan tabel bisa digabung.",
+      learned: "cara pengelompokan usia dan kondisi memengaruhi cerita data.",
+    },
+  },
+  "5.3": {
+    takeaway: {
+      title: "Standar Data Statistik",
+      rule: "Standar Data terdiri atas lima komponen: konsep, definisi, klasifikasi, ukuran, dan satuan.",
+      learned: "lima komponen Standar Data Statistik sesuai Perpres 39 Tahun 2019.",
+    },
+  },
+  "5.4": {
+    takeaway: {
+      title: "Penggabungan dengan Kode Referensi",
+      rule: "Gunakan kode referensi unik seperti kode wilayah 13.11.xx atau NIK agar tabel lintas OPD bisa digabung tanpa salah cocok.",
+      learned: "penggabungan data memakai kode referensi dan data induk.",
     },
   },
 };

@@ -1,0 +1,321 @@
+/* ==========================================================================
+   Kelas 2 Langkah 2.4 - Perubahan dan Pertumbuhan
+   Scoped strictly under .ila24-* using :root Sky Azure tokens.
+   ========================================================================== */
+
+.ila24-explorer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ila24-explorer-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ila24-mode-toggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 5px;
+  border-radius: 16px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface-muted, #eef3f8);
+}
+
+.ila24-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 148px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--color-ink-secondary, #4a5b70);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 100ms ease;
+}
+
+.ila24-mode-btn:hover:not(.ila24-mode-btn--active) {
+  color: var(--color-ink-primary, #0e1a2b);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.ila24-mode-btn:active {
+  transform: scale(0.985);
+}
+
+.ila24-mode-btn--active {
+  background: var(--color-surface, #ffffff);
+  border-color: var(--color-brand-core, #009fe3);
+  color: var(--color-brand-action, #0073a8);
+  box-shadow: 0 3px 0 var(--color-brand-border, #bae6fd);
+}
+
+.ila24-viewed-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 1.8px solid #9bb0c5;
+  background: transparent;
+  flex-shrink: 0;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.ila24-viewed-dot--done {
+  border-color: var(--color-brand-core, #009fe3);
+  background: var(--color-brand-core, #009fe3);
+}
+
+.ila24-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ila24-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ila24-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.ila24-swatch--sky {
+  background: var(--color-brand-core, #009fe3);
+}
+
+.ila24-swatch--amber {
+  background: var(--color-accent-solid, #f59e0b);
+}
+
+.ila24-chart-frame {
+  border-radius: 18px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: linear-gradient(180deg, #fafdff 0%, #f4f8fc 100%);
+  padding: 14px 12px 10px;
+  overflow: hidden;
+}
+
+.ila24-slope-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.ila24-svg-axis-label {
+  fill: var(--color-ink-secondary, #4a5b70);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ila24-svg-sub-label {
+  fill: var(--color-ink-secondary, #4a5b70);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ila24-svg-value {
+  fill: var(--color-ink-primary, #0e1a2b);
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ila24-svg-badge-text-sky {
+  fill: var(--color-brand-action, #0073a8);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ila24-svg-badge-text-amber {
+  fill: var(--color-accent-text, #b45309);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ila24-insight-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.ila24-reveal-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-mastery-solid, #10b981);
+  background: var(--color-mastery-soft, #ecfdf5);
+}
+
+.ila24-reveal-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.ila24-reveal-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.ila24-reveal-track {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  overflow: hidden;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.ila24-reveal-fill {
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+}
+
+.ila24-reveal-fill--sky {
+  background: var(--color-brand-core, #009fe3);
+}
+
+.ila24-reveal-fill--amber {
+  background: var(--color-accent-solid, #f59e0b);
+}
+
+.ila24-reveal-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-mastery-text, #047857);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ila24-harvest-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 18px;
+  align-items: center;
+}
+
+.ila24-harvest-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ila24-harvest-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.ila24-stat-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ila24-stat-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface-muted, #eef3f8);
+}
+
+.ila24-stat-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.ila24-stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.ila24-harvest-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ila24-summary-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 720px) {
+  .ila24-mode-toggle {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ila24-mode-btn {
+    min-width: 0;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .ila24-harvest-card {
+    grid-template-columns: 1fr;
+  }
+
+  .ila24-reveal-row {
+    grid-template-columns: 78px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+}

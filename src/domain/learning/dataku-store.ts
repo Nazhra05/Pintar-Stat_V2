@@ -1,0 +1,259 @@
+import { useCallback, useSyncExternalStore } from "react";
+
+export type DatakuSector =
+  | "kesehatan"
+  | "pendidikan"
+  | "sosial"
+  | "kependudukan"
+  | "pertanian"
+  | "pupr";
+
+export interface StandarDataFields {
+  readonly konsep: string;
+  readonly definisi: string;
+  readonly klasifikasi: string;
+  readonly ukuran: string;
+  readonly satuan: string;
+}
+
+export interface DatakuState {
+  readonly sector: DatakuSector;
+  readonly name: string;
+  readonly producer: string;
+  readonly schedule: string;
+  readonly sampleUnit: string;
+  readonly daftarDataFilled: boolean;
+  readonly standarData: StandarDataFields;
+}
+
+export const DATAKU_STORAGE_KEY = "pintar-stat:dataku";
+
+export const DATAKU_SEEDS: Record<DatakuSector, Omit<DatakuState, "daftarDataFilled" | "standarData">> = {
+  kesehatan: {
+    sector: "kesehatan",
+    name: "Jumlah Balita dengan Berat Badan Kurang per Kecamatan",
+    producer: "Dinas Kesehatan Kabupaten Solok Selatan",
+    schedule: "Bulanan",
+    sampleUnit: "anak",
+  },
+  pendidikan: {
+    sector: "pendidikan",
+    name: "Jumlah Siswa SD per Kecamatan",
+    producer: "Dinas Pendidikan Kabupaten Solok Selatan",
+    schedule: "Semesteran",
+    sampleUnit: "siswa",
+  },
+  sosial: {
+    sector: "sosial",
+    name: "Jumlah Keluarga Penerima Bantuan Pangan per Kecamatan",
+    producer: "Dinas Sosial Kabupaten Solok Selatan",
+    schedule: "Triwulanan",
+    sampleUnit: "keluarga",
+  },
+  kependudukan: {
+    sector: "kependudukan",
+    name: "Jumlah Penduduk per Kecamatan",
+    producer: "Dinas Kependudukan dan Pencatatan Sipil Kabupaten Solok Selatan",
+    schedule: "Semesteran",
+    sampleUnit: "jiwa",
+  },
+  pertanian: {
+    sector: "pertanian",
+    name: "Luas Panen Padi Sawah per Kecamatan",
+    producer: "Dinas Pertanian Kabupaten Solok Selatan",
+    schedule: "Triwulanan",
+    sampleUnit: "hektar",
+  },
+  pupr: {
+    sector: "pupr",
+    name: "Panjang Jalan Rusak Ringan per Kecamatan",
+    producer: "Dinas Pekerjaan Umum dan Penataan Ruang Kabupaten Solok Selatan",
+    schedule: "Tahunan",
+    sampleUnit: "km",
+  },
+};
+
+const SECTOR_STANDAR_PRESETS: Record<DatakuSector, StandarDataFields> = {
+  kesehatan: {
+    konsep: "Balita dengan berat badan kurang",
+    definisi: "Anak usia 0 sampai 59 bulan dengan berat badan menurut umur di bawah ambang standar gizi pada bulan pelaporan.",
+    klasifikasi: "Kelompok umur: 0-11 bulan, 12-23 bulan, 24-59 bulan",
+    ukuran: "Jumlah",
+    satuan: "anak",
+  },
+  pendidikan: {
+    konsep: "Siswa Sekolah Dasar",
+    definisi: "Peserta didik aktif yang terdaftar pada satuan pendidikan SD negeri maupun swasta pada awal semester berjalan.",
+    klasifikasi: "Status sekolah: Negeri, Swasta",
+    ukuran: "Jumlah",
+    satuan: "siswa",
+  },
+  sosial: {
+    konsep: "Keluarga penerima bantuan pangan",
+    definisi: "Keluarga yang tercatat menerima penyaluran bantuan pangan daerah sesuai daftar penetapan triwulan berjalan.",
+    klasifikasi: "Jenis bantuan: Beras, Paket Pangan Pokok",
+    ukuran: "Jumlah",
+    satuan: "keluarga",
+  },
+  kependudukan: {
+    konsep: "Penduduk terdaftar",
+    definisi: "Setiap orang yang tercatat memiliki dokumen kependudukan dan berdomisili di wilayah Solok Selatan pada akhir semester.",
+    klasifikasi: "Jenis kelamin: Laki-laki, Perempuan",
+    ukuran: "Jumlah",
+    satuan: "jiwa",
+  },
+  pertanian: {
+    konsep: "Luas panen padi sawah",
+    definisi: "Luas lahan sawah yang padinya telah dipanen habis dalam periode pelaporan, tidak termasuk lahan yang gagal panen.",
+    klasifikasi: "Jenis lahan: Irigasi, Tadah Hujan",
+    ukuran: "Luas",
+    satuan: "hektar",
+  },
+  pupr: {
+    konsep: "Jalan rusak ringan",
+    definisi: "Ruas jalan kewenangan kabupaten dengan kerusakan permukaan ringan namun masih dapat dilalui kendaraan roda empat.",
+    klasifikasi: "Kondisi jalan: Baik, Sedang, Rusak Ringan, Rusak Berat",
+    ukuran: "Panjang",
+    satuan: "km",
+  },
+};
+
+export const EMPTY_STANDAR_DATA: StandarDataFields = {
+  konsep: "",
+  definisi: "",
+  klasifikasi: "",
+  ukuran: "",
+  satuan: "",
+};
+
+export const DEFAULT_DATAKU: DatakuState = {
+  ...DATAKU_SEEDS.kesehatan,
+  daftarDataFilled: false,
+  standarData: EMPTY_STANDAR_DATA,
+};
+
+function isDatakuSector(value: unknown): value is DatakuSector {
+  return (
+    typeof value === "string" &&
+    Object.prototype.hasOwnProperty.call(DATAKU_SEEDS, value)
+  );
+}
+
+function readString(value: unknown, fallback: string): string {
+  return typeof value === "string" && value.trim().length > 0 ? value : fallback;
+}
+
+function readStandarField(value: unknown, fallback: string): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+export function getSectorStandarPresets(sector: DatakuSector): StandarDataFields {
+  return { ...SECTOR_STANDAR_PRESETS[sector] };
+}
+
+export function serializeDataku(state: DatakuState): string {
+  return JSON.stringify(state);
+}
+
+export function parseDataku(raw: string | null): DatakuState {
+  if (!raw) return DEFAULT_DATAKU;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return DEFAULT_DATAKU;
+    }
+    const obj = parsed as Record<string, unknown>;
+    const sector = isDatakuSector(obj.sector) ? obj.sector : null;
+    if (!sector) {
+      return DEFAULT_DATAKU;
+    }
+    const rawStandar =
+      obj.standarData && typeof obj.standarData === "object" && !Array.isArray(obj.standarData)
+        ? (obj.standarData as Record<string, unknown>)
+        : {};
+
+    return {
+      sector,
+      name: readString(obj.name, DEFAULT_DATAKU.name),
+      producer: readString(obj.producer, DEFAULT_DATAKU.producer),
+      schedule: readString(obj.schedule, DEFAULT_DATAKU.schedule),
+      sampleUnit: readString(obj.sampleUnit, DEFAULT_DATAKU.sampleUnit),
+      daftarDataFilled: obj.daftarDataFilled === true,
+      standarData: {
+        konsep: readStandarField(rawStandar.konsep, DEFAULT_DATAKU.standarData.konsep),
+        definisi: readStandarField(rawStandar.definisi, DEFAULT_DATAKU.standarData.definisi),
+        klasifikasi: readStandarField(
+          rawStandar.klasifikasi,
+          DEFAULT_DATAKU.standarData.klasifikasi
+        ),
+        ukuran: readStandarField(rawStandar.ukuran, DEFAULT_DATAKU.standarData.ukuran),
+        satuan: readStandarField(rawStandar.satuan, DEFAULT_DATAKU.standarData.satuan),
+      },
+    };
+  } catch {
+    return DEFAULT_DATAKU;
+  }
+}
+
+let cachedRaw: string | null | undefined;
+let cachedSnapshot: DatakuState = DEFAULT_DATAKU;
+const datakuListeners = new Set<() => void>();
+
+function readRawFromStorage(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(DATAKU_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function readDataku(): DatakuState {
+  const raw = readRawFromStorage();
+  if (raw !== cachedRaw) {
+    cachedRaw = raw;
+    cachedSnapshot = parseDataku(raw);
+  }
+  return cachedSnapshot;
+}
+
+export function writeDataku(next: DatakuState): void {
+  const raw = serializeDataku(next);
+  cachedRaw = raw;
+  cachedSnapshot = next;
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(DATAKU_STORAGE_KEY, raw);
+    } catch {
+      // Ignore storage quota or private-mode errors.
+    }
+  }
+  datakuListeners.forEach((listener) => listener());
+}
+
+function subscribeDataku(callback: () => void) {
+  datakuListeners.add(callback);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === DATAKU_STORAGE_KEY) {
+      cachedRaw = undefined;
+      callback();
+    }
+  };
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", onStorage);
+  }
+  return () => {
+    datakuListeners.delete(callback);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", onStorage);
+    }
+  };
+}
+
+export function useDataku(): readonly [DatakuState, (next: DatakuState) => void] {
+  const state = useSyncExternalStore(subscribeDataku, readDataku, () => DEFAULT_DATAKU);
+  const update = useCallback((next: DatakuState) => {
+    writeDataku(next);
+  }, []);
+  return [state, update] as const;
+}
