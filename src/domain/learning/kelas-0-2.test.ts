@@ -13,6 +13,7 @@ import {
   evaluateTransferCount,
   getInitialGroupingState,
   getTransferExpectedCount,
+  getTransferWrongWhy,
 } from "./kelas-0-2";
 
 describe("kelas-0-2 domain data integrity", () => {
@@ -129,48 +130,47 @@ describe("direct_instant grouping evaluation", () => {
 });
 
 describe("explicit_commit scale compression & transfer checks", () => {
-  it("evaluates scale compression with delayed why on wrong attempt #2+", () => {
+  it("evaluates scale compression and surfaces why on first wrong attempt", () => {
     const wrong1 = evaluateScaleChoice("360-rows", 0);
     expect(wrong1).toEqual({
       correct: false,
       wrongAttempts: 1,
-      showWhy: false,
-      locked: true,
-    });
-
-    const wrong2 = evaluateScaleChoice("360-rows", wrong1.wrongAttempts);
-    expect(wrong2).toEqual({
-      correct: false,
-      wrongAttempts: 2,
       showWhy: true,
       locked: true,
     });
 
-    const right = evaluateScaleChoice("three-rows", wrong2.wrongAttempts);
+    const right = evaluateScaleChoice("three-rows", wrong1.wrongAttempts);
     expect(right).toEqual({
       correct: true,
-      wrongAttempts: 2,
+      wrongAttempts: 1,
       showWhy: true,
       locked: true,
     });
   });
 
-  it("evaluates transfer fertilizer count with delayed why on wrong attempt #2+", () => {
-    const wrong1 = evaluateTransferCount(2, 0);
-    expect(wrong1).toEqual({
+  it("evaluates transfer fertilizer count on first miss with distractor-aware feedback", () => {
+    const wrong0 = evaluateTransferCount(0, 0);
+    expect(wrong0).toEqual({
       correct: false,
       wrongAttempts: 1,
-      showWhy: false,
+      showWhy: true,
       locked: true,
     });
 
-    const wrong2 = evaluateTransferCount(4, wrong1.wrongAttempts);
+    const wrong2 = evaluateTransferCount(2, wrong0.wrongAttempts);
     expect(wrong2).toEqual({
       correct: false,
       wrongAttempts: 2,
       showWhy: true,
       locked: true,
     });
+
+    const why0 = getTransferWrongWhy(0);
+    const why2 = getTransferWrongWhy(2);
+    const why6 = getTransferWrongWhy(6);
+    expect(why0).not.toBe(why2);
+    expect(why2).not.toBe(why6);
+    expect(why6).toContain("6");
 
     const right = evaluateTransferCount(3, wrong2.wrongAttempts);
     expect(right).toEqual({

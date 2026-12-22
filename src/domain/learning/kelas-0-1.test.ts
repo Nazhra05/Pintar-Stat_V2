@@ -11,6 +11,7 @@ import {
   createInitialTriageState,
   evaluateDiscoveryChoice,
   evaluateTriageDrop,
+  getActiveTriageCard,
   isTriageComplete,
   retryTransfer,
   selectTransferChoice,
@@ -91,48 +92,50 @@ describe("screen 1 open_discovery", () => {
 });
 
 describe("screen 2 direct_instant triage", () => {
-  it("keeps card active on wrong drop and unlocks Kenapa only on 2nd miss of that card", () => {
+  it("requeues missed card to the back of the queue and shows item-specific why on first miss", () => {
     const firstCard = TRIAGE_CARDS[0];
+    const secondCard = TRIAGE_CARDS[1];
     expect(firstCard.bucket).toBe("ringkasan");
 
     const miss1 = evaluateTriageDrop(INITIAL_TRIAGE_STATE, "mentah");
-    expect(miss1.activeIndex).toBe(0);
     expect(miss1.placed.mentah).toHaveLength(0);
     expect(miss1.placed.ringkasan).toHaveLength(0);
     expect(miss1.missesByCard[firstCard.id]).toBe(1);
     expect(miss1.feedback?.kind).toBe("wrong");
     expect(miss1.feedback?.label).toBe("Belum tepat.");
-    expect(miss1.feedback?.showWhy).toBe(false);
+    expect(miss1.feedback?.showWhy).toBe(true);
+    expect(miss1.feedback?.whyText).toBe(firstCard.wrongWhyNoSpoiler);
 
-    const miss2 = evaluateTriageDrop(miss1, "mentah");
-    expect(miss2.activeIndex).toBe(0);
-    expect(miss2.missesByCard[firstCard.id]).toBe(2);
-    expect(miss2.feedback?.kind).toBe("wrong");
-    expect(miss2.feedback?.showWhy).toBe(true);
-    expect(miss2.feedback?.whyText).toBe(firstCard.wrongWhyNoSpoiler);
+    // Requeued: active card advances to secondCard, firstCard moves to back of queue
+    expect(getActiveTriageCard(miss1)?.id).toBe(secondCard.id);
+    expect(miss1.queue[miss1.queue.length - 1]).toBe(firstCard.id);
   });
 
-  it("places card immediately on right drop, advances index, and isolates miss counts per card", () => {
+  it("places card immediately on right drop, advances queue, and tracks miss counts per card", () => {
     const card0 = TRIAGE_CARDS[0];
     const card1 = TRIAGE_CARDS[1];
 
+    // Miss card0 once -> requeued to end, card1 becomes active
     let state = evaluateTriageDrop(createInitialTriageState(), "mentah");
-    state = evaluateTriageDrop(state, "mentah");
-    expect(state.feedback?.showWhy).toBe(true);
+    expect(getActiveTriageCard(state)?.id).toBe(card1.id);
+
+    // Place remaining cards 1..5 accurately
+    for (let i = 1; i < TRIAGE_CARDS.length; i += 1) {
+      const card = TRIAGE_CARDS[i];
+      state = evaluateTriageDrop(state, card.bucket);
+    }
+
+    // Now requeued card0 is back at front of queue
+    expect(isTriageComplete(state)).toBe(false);
+    expect(getActiveTriageCard(state)?.id).toBe(card0.id);
 
     state = evaluateTriageDrop(state, card0.bucket);
-    expect(state.activeIndex).toBe(1);
-    expect(state.placed.ringkasan).toEqual([card0.id]);
+    expect(isTriageComplete(state)).toBe(true);
+    expect(state.placed.ringkasan).toContain(card0.id);
     expect(state.feedback?.kind).toBe("right");
     expect(state.feedback?.label).toBe("Tepat!");
     expect(state.feedback?.showWhy).toBe(true);
     expect(state.feedback?.whyText).toBe(card0.rightWhy);
-
-    // Miss on card 1 starts at 1, so Kenapa stays hidden
-    state = evaluateTriageDrop(state, "ringkasan");
-    expect(state.activeIndex).toBe(1);
-    expect(state.missesByCard[card1.id]).toBe(1);
-    expect(state.feedback?.showWhy).toBe(false);
   });
 
   it("completes cleanly when all 6 cards are sorted and ignores extra drops", () => {
@@ -156,7 +159,7 @@ describe("screen 3 explicit_commit transfer", () => {
     expect(result).toBe(INITIAL_TRANSFER_STATE);
   });
 
-  it("locks on wrong attempt #1 without Kenapa, unlocks on retry, shows Kenapa on attempt #2+", () => {
+  it("locks on wrong attempt #1 and shows diagnostic why immediately on first miss", () => {
     const pickedWrong = selectTransferChoice(INITIAL_TRANSFER_STATE, "ringkasan");
     const wrong1 = submitTransfer(pickedWrong);
 
@@ -165,7 +168,8 @@ describe("screen 3 explicit_commit transfer", () => {
     expect(wrong1.attempts).toBe(1);
     expect(wrong1.feedback?.kind).toBe("wrong");
     expect(wrong1.feedback?.label).toBe("Belum tepat.");
-    expect(wrong1.feedback?.showWhy).toBe(false);
+    expect(wrong1.feedback?.showWhy).toBe(true);
+    expect(wrong1.feedback?.whyText).toBeTruthy();
 
     // Changing selection while locked is ignored
     expect(selectTransferChoice(wrong1, "mentah")).toBe(wrong1);
@@ -176,15 +180,7 @@ describe("screen 3 explicit_commit transfer", () => {
     expect(retried.attempts).toBe(1);
     expect(retried.feedback).toBeNull();
 
-    const wrong2 = submitTransfer(selectTransferChoice(retried, "ringkasan"));
-    expect(wrong2.locked).toBe(true);
-    expect(wrong2.attempts).toBe(2);
-    expect(wrong2.feedback?.kind).toBe("wrong");
-    expect(wrong2.feedback?.showWhy).toBe(true);
-    expect(wrong2.feedback?.whyText).toBeTruthy();
-
-    const retried2 = retryTransfer(wrong2);
-    const right = submitTransfer(selectTransferChoice(retried2, "mentah"));
+    const right = submitTransfer(selectTransferChoice(retried, "mentah"));
     expect(right.solved).toBe(true);
     expect(right.locked).toBe(true);
     expect(right.feedback?.kind).toBe("right");

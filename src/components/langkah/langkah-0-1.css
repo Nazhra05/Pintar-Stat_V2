@@ -252,15 +252,13 @@
 .ila01-preview-hero {
   align-items: center;
   gap: 2px;
-  background: #ebf8fe;
-  border-color: #bae6fd;
 }
 
 .ila01-hero-num {
   font-size: 2.35rem;
   font-weight: 800;
   line-height: 1.05;
-  color: #0073a8;
+  color: #0e1a2b;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
@@ -268,7 +266,7 @@
 .ila01-hero-unit {
   font-size: 0.9rem;
   font-weight: 700;
-  color: #005a85;
+  color: #4a5b70;
 }
 
 .ila01-preview-weights {
@@ -332,15 +330,11 @@
 .ila01-preview-map {
   padding: 8px;
   align-items: center;
-  background: #ebf8fe;
-  border-color: #bae6fd;
 }
 
 .ila01-preview-stat {
   align-items: center;
   gap: 10px;
-  background: #ebf8fe;
-  border-color: #bae6fd;
 }
 
 .ila01-stat-line {
@@ -355,7 +349,7 @@
   height: 10px;
   border-radius: 999px;
   background: #ffffff;
-  border: 1.5px solid #bae6fd;
+  border: 1.5px solid #dce5ee;
   overflow: hidden;
   padding: 1px;
 }
@@ -364,13 +358,11 @@
   width: 62%;
   height: 100%;
   border-radius: 999px;
-  background: #009fe3;
+  background: #4a5b70;
 }
 
 .ila01-preview-form {
   gap: 7px;
-  background: #ffffff;
-  border-color: #dce5ee;
 }
 
 .ila01-form-field {

@@ -9,6 +9,43 @@
   gap: 16px;
 }
 
+.ila03-case-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-canvas);
+}
+
+.ila03-case-sector {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-brand-deep);
+}
+
+.ila03-term-bridge {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ila03-term-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-brand-border);
+  background: var(--color-brand-soft);
+  color: var(--color-ink-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
 .ila03-sim-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(136px, 0.72fr);

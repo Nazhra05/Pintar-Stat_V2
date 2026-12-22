@@ -234,7 +234,7 @@ export function evaluateScaleChoice(
   return {
     correct: false,
     wrongAttempts,
-    showWhy: wrongAttempts >= 2,
+    showWhy: true,
     locked: true,
   };
 }
@@ -257,9 +257,22 @@ export function evaluateTransferCount(
   return {
     correct: false,
     wrongAttempts,
-    showWhy: wrongAttempts >= 2,
+    showWhy: true,
     locked: true,
   };
+}
+
+export function getTransferWrongWhy(selectedCount: number): string {
+  if (selectedCount === 0) {
+    return "Kamu belum mengubah angka penghitung dari 0. Hitung kembali baris yang berasal dari Pauh Duo pada daftar di atas.";
+  }
+  if (selectedCount === 2) {
+    return "Masih ada satu pengajuan Pauh Duo yang terlewat. Periksa seluruh 6 baris dari atas sampai bawah.";
+  }
+  if (selectedCount === 6) {
+    return "Angka 6 adalah jumlah seluruh pengajuan dari semua kecamatan, bukan khusus Pauh Duo saja.";
+  }
+  return TRANSFER_WHY_WRONG;
 }
 
 export const SCALE_WHY_WRONG =

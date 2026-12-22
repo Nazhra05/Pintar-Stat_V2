@@ -49,7 +49,7 @@ export const COLLECTION_METHODS: readonly MethodOption[] = [
     label: "Datangi semua",
     officialName: "Sensus",
     explorerCaption:
-      "Seluruh 36 rumah tangga dicatat satu per satu untuk memperoleh gambaran lengkap tanpa ada yang terlewat.",
+      "Setiap rumah tangga di wilayah ini didatangi satu per satu agar seluruh warga tercatat.",
     counterLabel: "rumah tangga didatangi",
   },
   {
@@ -65,10 +65,15 @@ export const COLLECTION_METHODS: readonly MethodOption[] = [
     label: "Ambil dari arsip",
     officialName: "Kompromin",
     explorerCaption:
-      "Seluruh 36 catatan sudah tersimpan di buku layanan sehingga langsung dihimpun menjadi rekap.",
-    counterLabel: "catatan dari arsip",
+      "Berkas yang sudah masuk di register layanan langsung dihimpun menjadi rekap. Cepat untuk data rutin, tetapi hanya mencakup yang tercatat di layanan tersebut.",
+    counterLabel: "berkas di arsip layanan",
   },
 ];
+
+export function getMethodBridgeLabel(officialName: string): string {
+  const match = COLLECTION_METHODS.find((item) => item.officialName === officialName);
+  return match ? `${match.officialName} (${match.label})` : officialName;
+}
 
 export const METHOD_ROLE_TABLE: readonly RoleEntry[] = [
   { method: "Sensus", users: "BPS" },
@@ -81,16 +86,16 @@ export const LESSON_03_CASES: readonly CasePrompt[] = [
     id: "case-1",
     sector: "Ketenagakerjaan",
     prompt:
-      "BPS perlu mengetahui jumlah seluruh warga usia kerja di Kabupaten Solok Selatan secara lengkap, tanpa satu rumah tangga pun terlewat. Cara mana yang paling tepat?",
+      "BPS perlu mengetahui jumlah seluruh warga usia kerja di Kabupaten Solok Selatan secara menyeluruh untuk setiap rumah tangga. Cara mana yang paling tepat?",
     answer: "all",
     rightWhy:
-      "Kebutuhan datanya lengkap hingga setiap rumah tangga tanpa terlewat, sehingga pencacahan menyeluruh oleh BPS menjadi pilihan yang sesuai.",
+      "Kebutuhan datanya menyeluruh hingga setiap rumah tangga, sehingga pencacahan lengkap oleh BPS menjadi pilihan yang sesuai.",
     wrongWhy: {
       all: "",
       sample:
-        "Menanya sebagian rumah tangga hanya menghasilkan perkiraan, sedangkan kebutuhan ini menuntut seluruh rumah tangga tercatat tanpa ada yang terlewat.",
+        "Menanya sebagian rumah tangga hanya menghasilkan perkiraan, sedangkan kebutuhan ini menuntut seluruh rumah tangga tercatat lengkap.",
       records:
-        "Catatan administrasi layanan tidak selalu mencakup seluruh warga usia kerja di setiap rumah tangga, sehingga masih berisiko ada yang terlewat.",
+        "Catatan administrasi layanan tidak selalu mencakup seluruh warga usia kerja di setiap rumah tangga, sehingga masih berisiko ada yang luput.",
     },
     primaryNextLabel: "Lanjut",
   },
@@ -114,10 +119,10 @@ export const LESSON_03_CASES: readonly CasePrompt[] = [
     id: "case-3",
     sector: "Kependudukan",
     prompt:
-      "Dinas Kependudukan butuh jumlah akta kelahiran yang terbit bulan ini. Setiap kecamatan sudah mencatat setiap penerbitan di buku layanan. Cara mana yang paling tepat?",
+      "Dinas Kependudukan butuh jumlah akta kelahiran yang terbit bulan ini. Setiap kecamatan sudah mencatat setiap penerbitan pada register loket harian. Cara mana yang paling tepat?",
     answer: "records",
     rightWhy:
-      "Setiap penerbitan sudah terekam rapi di buku layanan kecamatan, sehingga tinggal dihimpun menjadi data bulanan.",
+      "Setiap penerbitan sudah terekam rapi pada register loket kecamatan, sehingga tinggal dihimpun menjadi data bulanan.",
     wrongWhy: {
       all: "Mendatangi seluruh rumah tangga lagi akan mengulang pekerjaan padahal tiap penerbitan sudah tercatat di kantor kecamatan.",
       sample:
@@ -214,7 +219,7 @@ export function retryCase(state: CaseState): CaseState {
 }
 
 export function shouldShowWhyButton(state: CaseState): boolean {
-  return state.status === "right" || (state.status === "wrong" && state.attempts >= 2);
+  return state.status === "right" || state.status === "wrong";
 }
 
 export function getCaseWhyText(state: CaseState, caseItem: CasePrompt): string | null {

@@ -37,13 +37,13 @@ import {
 import "./langkah-0-1.css";
 
 const TEMP_BAR_WIDTHS: Record<string, string> = {
-  "3,9°C": "42%",
-  "4,0°C": "49%",
-  "4,1°C": "56%",
-  "4,2°C": "63%",
-  "4,3°C": "70%",
-  "4,4°C": "77%",
-  "4,5°C": "84%",
+  "3,9°C": "78%",
+  "4,0°C": "80%",
+  "4,1°C": "82%",
+  "4,2°C": "84%",
+  "4,3°C": "86%",
+  "4,4°C": "88%",
+  "4,5°C": "90%",
 };
 
 const WEIGHT_PREVIEW_ROWS = [
@@ -125,7 +125,7 @@ function TriageCardPreview({ card }: { readonly card: TriageCard }) {
               height="80"
               rx="12"
               fill="#FFFFFF"
-              stroke="#BAE6FD"
+              stroke="#DCE5EE"
               strokeWidth="1.5"
             />
             <path
@@ -137,7 +137,7 @@ function TriageCardPreview({ card }: { readonly card: TriageCard }) {
             />
             <path
               d="M112 36 L166 16 L214 34 L202 70 L146 78 L98 66 Z"
-              fill="#EBF8FE"
+              fill="#F7FAFC"
               stroke="#0E1A2B"
               strokeWidth="1.4"
               strokeLinejoin="round"
@@ -341,7 +341,8 @@ export function Langkah01({
   readonly nextLabel: string;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep] = useLessonStepPersistence(LESSON_STORAGE_ID, TOTAL_STEPS);
+  const [step, setStep, clearStep] = useLessonStepPersistence(LESSON_STORAGE_ID, TOTAL_STEPS);
+  const [isCompleteView, setIsCompleteView] = useState(false);
 
   // Screen 1 state
   const [discoveryChoice, setDiscoveryChoice] = useState<DiscoveryChoiceId | null>(null);
@@ -350,7 +351,6 @@ export function Langkah01({
   // Screen 2 state (direct_instant)
   const [triage, setTriage] = useState(INITIAL_TRIAGE_STATE);
   const [hoverBucket, setHoverBucket] = useState<BucketId | null>(null);
-  const [whyOpen, setWhyOpen] = useState(false);
 
   // Screen 3 state (explicit_commit)
   const [transfer, setTransfer] = useState(INITIAL_TRANSFER_STATE);
@@ -361,8 +361,6 @@ export function Langkah01({
 
   const mentahBucketRef = useRef<HTMLButtonElement | null>(null);
   const ringkasanBucketRef = useRef<HTMLButtonElement | null>(null);
-
-  const isCompleteView = step === TOTAL_STEPS - 1;
 
   useEffect(() => {
     if (!isCompleteView || savedOnceRef.current) return;
@@ -402,9 +400,9 @@ export function Langkah01({
     setTriage(createInitialTriageState());
     setHoverBucket(null);
     setTransfer(INITIAL_TRANSFER_STATE);
-    setWhyOpen(false);
-    setStep(0);
-  }, [setStep]);
+    setIsCompleteView(false);
+    clearStep();
+  }, [clearStep]);
 
   const detectBucketAtPoint = useCallback((x: number, y: number): BucketId | null => {
     const mentahRect = mentahBucketRef.current?.getBoundingClientRect();
@@ -418,7 +416,6 @@ export function Langkah01({
 
   const handleTriageDrop = useCallback((bucket: BucketId) => {
     setHoverBucket(null);
-    setWhyOpen(false);
     setTriage((prev) => evaluateTriageDrop(prev, bucket));
   }, []);
 
@@ -441,13 +438,13 @@ export function Langkah01({
   );
 
   const goBack = useCallback(() => {
-    setWhyOpen(false);
     setHoverBucket(null);
     setStep(Math.max(0, step - 1));
   }, [setStep, step]);
 
   const activeCard = getActiveTriageCard(triage);
   const triageDone = isTriageComplete(triage);
+  const placedCount = triage.placed.mentah.length + triage.placed.ringkasan.length;
 
   const cardById = new Map(TRIAGE_CARDS.map((card) => [card.id, card]));
 
@@ -459,7 +456,7 @@ export function Langkah01({
   let primaryDisabled = false;
   let onPrimary: (() => void) | undefined;
 
-  if (step === 0) {
+  if (!isCompleteView && step === 0) {
     prompt = "Dari daftar harian ini, bisakah kamu langsung tahu total izin usaha bulan ini dalam sekali lihat?";
     feedback = toDockFeedback(discoveryFeedback);
     if (!discoveryFeedback) {
@@ -468,49 +465,44 @@ export function Langkah01({
       onPrimary = () => {
         if (!discoveryChoice) return;
         setDiscoveryFeedback(evaluateDiscoveryChoice(discoveryChoice));
-        setWhyOpen(true);
       };
     } else {
       primaryLabel = "Lanjut";
       primaryDisabled = false;
       onPrimary = () => {
-        setWhyOpen(false);
         setStep(1);
       };
     }
-  } else if (step === 1) {
+  } else if (!isCompleteView && step === 1) {
     prompt = "Pilah setiap kartu ke kelompok yang tepat";
     subprompt = "Geser kartu ke salah satu kotak, atau langsung ketuk kotaknya.";
     feedback = toDockFeedback(triage.feedback);
     primaryLabel = "Lanjut";
     primaryDisabled = !triageDone;
     onPrimary = () => {
-      setWhyOpen(false);
       setStep(2);
     };
-  } else if (step === 2) {
-    prompt = "Catatan suhu harian ini memuat angka tiap hari. Termasuk catatan mentah atau ringkasan?";
+  } else if (!isCompleteView && step === 2) {
+    prompt = "Rekaman suhu gudang vaksin ini memuat angka tiap hari. Termasuk catatan mentah atau ringkasan?";
     feedback = toDockFeedback(transfer.feedback);
     if (transfer.solved) {
       primaryLabel = "Lihat ringkasan";
       primaryDisabled = false;
       onPrimary = () => {
-        setWhyOpen(false);
         setSaveState("saving");
-        setStep(3);
+        clearStep();
+        setIsCompleteView(true);
       };
     } else if (transfer.locked) {
       primaryLabel = "Coba lagi";
       primaryDisabled = false;
       onPrimary = () => {
-        setWhyOpen(false);
         setTransfer((prev) => retryTransfer(prev));
       };
     } else {
       primaryLabel = "Periksa";
       primaryDisabled = transfer.selected === null;
       onPrimary = () => {
-        setWhyOpen(false);
         setTransfer((prev) => submitTransfer(prev));
       };
     }
@@ -519,7 +511,7 @@ export function Langkah01({
   return (
     <IlaShell
       title={title}
-      currentStep={step}
+      currentStep={isCompleteView ? TOTAL_STEPS - 1 : step}
       totalSteps={TOTAL_STEPS}
       isCompleteView={isCompleteView}
       prompt={prompt}
@@ -527,13 +519,11 @@ export function Langkah01({
       canGoBack={step > 0 && !isCompleteView}
       onBack={goBack}
       feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={() => setWhyOpen((open) => !open)}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
     >
-      {step === 0 ? (
+      {!isCompleteView && step === 0 ? (
         <div className="ila01-screen">
           <section className="ila01-card" aria-label="Catatan harian loket perizinan usaha">
             <div className="ila01-card-head">
@@ -585,13 +575,13 @@ export function Langkah01({
         </div>
       ) : null}
 
-      {step === 1 ? (
+      {!isCompleteView && step === 1 ? (
         <div className="ila01-screen">
           <div className="ila01-deck-meta">
             <span className="ila01-deck-count">
               {triageDone
                 ? `${TRIAGE_CARDS.length} dari ${TRIAGE_CARDS.length} kartu terpilah`
-                : `Kartu ${triage.activeIndex + 1} dari ${TRIAGE_CARDS.length}`}
+                : `Terpilah ${placedCount} dari ${TRIAGE_CARDS.length} kartu`}
             </span>
           </div>
 
@@ -610,10 +600,10 @@ export function Langkah01({
               </motion.div>
             ) : (
               <>
-                {triage.activeIndex + 2 < TRIAGE_CARDS.length ? (
+                {triage.queue.length > 2 ? (
                   <div className="ila01-deck-ghost ila01-deck-ghost--back" aria-hidden="true" />
                 ) : null}
-                {triage.activeIndex + 1 < TRIAGE_CARDS.length ? (
+                {triage.queue.length > 1 ? (
                   <div className="ila01-deck-ghost" aria-hidden="true" />
                 ) : null}
 
@@ -720,9 +710,9 @@ export function Langkah01({
         </div>
       ) : null}
 
-      {step === 2 ? (
+      {!isCompleteView && step === 2 ? (
         <div className="ila01-screen">
-          <section className="ila01-card" aria-label="Catatan suhu harian gudang vaksin">
+          <section className="ila01-card" aria-label="Rekaman suhu harian gudang vaksin">
             <div className="ila01-card-head">
               <span className="ila01-card-icon" aria-hidden="true">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -737,7 +727,7 @@ export function Langkah01({
               </span>
               <div>
                 <h2 className="ila01-card-title">
-                  Catatan suhu harian gudang vaksin selama 7 hari: 4,2°C; 4,5°C; 3,9°C; 4,1°C...
+                  Rekaman suhu gudang vaksin selama 7 hari: 4,2°C; 4,5°C; 3,9°C; 4,1°C...
                 </h2>
                 <p className="ila01-card-subtitle">Rekaman pengukuran suhu harian berturut-turut</p>
               </div>

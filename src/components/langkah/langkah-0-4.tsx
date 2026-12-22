@@ -26,7 +26,6 @@ import {
   selectOption04,
   submitCommit04,
   submitDiscovery04,
-  toggleWhy04,
   type BarDecisionScreen,
   type HandoverStop,
   type ScreenState04,
@@ -369,10 +368,68 @@ function BarDecisionBoard({
   readonly prefersReduced: boolean;
 }) {
   const locked = state.status !== "idle";
+  const hasCandidates = Boolean(screen.candidates);
   const shakeAnim =
     state.status === "wrong"
       ? resolveErrorFeedbackAnimation(prefersReduced)
       : undefined;
+
+  const renderBarRows = () =>
+    screen.bars.map((bar) => {
+      const isSelected = state.selectedId === bar.id;
+      const isWinner = bar.id === screen.correctId;
+      const ratio = Math.max(0.06, Math.min(1, bar.value / screen.maxValue));
+
+      let toneClass = "";
+      if (state.status === "info" && isWinner) {
+        toneClass = "ila04-bar-row--info";
+      } else if (state.status === "right" && isSelected) {
+        toneClass = "ila04-bar-row--right";
+      } else if (state.status === "wrong" && isSelected) {
+        toneClass = "ila04-bar-row--wrong";
+      } else if (state.status === "idle" && isSelected) {
+        toneClass = "ila04-bar-row--selected";
+      } else if (locked) {
+        toneClass = "ila04-bar-row--muted";
+      }
+
+      const content = (
+        <>
+          <span className="ila04-bar-label">{bar.label}</span>
+          <span className="ila04-bar-track" aria-hidden="true">
+            <motion.span
+              className="ila04-bar-fill"
+              initial={prefersReduced ? { scaleX: ratio } : { scaleX: 0 }}
+              animate={{ scaleX: ratio }}
+              transition={resolveMotionTransition("springLayout", prefersReduced)}
+            />
+          </span>
+          <span className="ila04-bar-value">{formatBarValue(bar)}</span>
+        </>
+      );
+
+      if (hasCandidates) {
+        return (
+          <div key={bar.id} className={`ila04-bar-row ila04-bar-row--static ${toneClass}`}>
+            {content}
+          </div>
+        );
+      }
+
+      return (
+        <button
+          key={bar.id}
+          type="button"
+          role="radio"
+          aria-checked={isSelected}
+          disabled={locked}
+          onClick={() => onSelect(bar.id)}
+          className={`ila04-bar-row ${toneClass}`}
+        >
+          {content}
+        </button>
+      );
+    });
 
   return (
     <div className="ila04-stage">
@@ -406,49 +463,13 @@ function BarDecisionBoard({
           <h2 className="ila04-board-title">{screen.tableTitle}</h2>
         </div>
 
-        <div className="ila04-bars" role="radiogroup" aria-label={screen.tableTitle}>
-          {screen.bars.map((bar) => {
-            const isSelected = state.selectedId === bar.id;
-            const isWinner = bar.id === screen.correctId;
-            const ratio = Math.max(0.06, Math.min(1, bar.value / screen.maxValue));
-
-            let toneClass = "";
-            if (state.status === "info" && isWinner) {
-              toneClass = "ila04-bar-row--info";
-            } else if (state.status === "right" && isSelected) {
-              toneClass = "ila04-bar-row--right";
-            } else if (state.status === "wrong" && isSelected) {
-              toneClass = "ila04-bar-row--wrong";
-            } else if (state.status === "idle" && isSelected) {
-              toneClass = "ila04-bar-row--selected";
-            } else if (locked) {
-              toneClass = "ila04-bar-row--muted";
-            }
-
-            return (
-              <button
-                key={bar.id}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                disabled={locked}
-                onClick={() => onSelect(bar.id)}
-                className={`ila04-bar-row ${toneClass}`}
-              >
-                <span className="ila04-bar-label">{bar.label}</span>
-                <span className="ila04-bar-track" aria-hidden="true">
-                  <motion.span
-                    className="ila04-bar-fill"
-                    initial={prefersReduced ? { scaleX: ratio } : { scaleX: 0 }}
-                    animate={{ scaleX: ratio }}
-                    transition={resolveMotionTransition("springLayout", prefersReduced)}
-                  />
-                </span>
-                <span className="ila04-bar-value">{formatBarValue(bar)}</span>
-              </button>
-            );
-          })}
-        </div>
+        {hasCandidates ? (
+          <div className="ila04-bars">{renderBarRows()}</div>
+        ) : (
+          <div className="ila04-bars" role="radiogroup" aria-label={screen.tableTitle}>
+            {renderBarRows()}
+          </div>
+        )}
       </motion.section>
 
       {screen.candidates ? (
@@ -586,7 +607,7 @@ function HandoverFlowBoard({
 
 export function Langkah04({ title, nextHref, nextLabel }: Langkah04Props) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep] = useLessonStepPersistence("kelas-0-4", TOTAL_STEPS_0_4);
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-0-4", TOTAL_STEPS_0_4);
   const [isCompleteView, setIsCompleteView] = useState(false);
   const [screenStates, setScreenStates] = useState<ScreenState04[]>(
     createInitialStates
@@ -631,10 +652,6 @@ export function Langkah04({ title, nextHref, nextLabel }: Langkah04Props) {
     updateCurrentState((prev) => selectOption04(prev, id));
   }
 
-  function handleToggleWhy() {
-    updateCurrentState(toggleWhy04);
-  }
-
   function handleBack() {
     if (step > 0) {
       setStep(step - 1);
@@ -660,8 +677,8 @@ export function Langkah04({ title, nextHref, nextLabel }: Langkah04Props) {
     }
 
     if (isHandover) {
+      clearStep();
       setIsCompleteView(true);
-      setStep(TOTAL_STEPS_0_4);
       return;
     }
 
@@ -684,7 +701,7 @@ export function Langkah04({ title, nextHref, nextLabel }: Langkah04Props) {
     setSaveState("idle");
     setScreenStates(createInitialStates());
     setIsCompleteView(false);
-    setStep(0);
+    clearStep();
   }
 
   let primaryLabel = "Periksa";
@@ -711,8 +728,6 @@ export function Langkah04({ title, nextHref, nextLabel }: Langkah04Props) {
       canGoBack={!isCompleteView && step > 0}
       onBack={handleBack}
       feedback={feedback}
-      whyOpen={currentState.whyOpen}
-      onToggleWhy={handleToggleWhy}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={handlePrimary}

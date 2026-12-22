@@ -10,6 +10,7 @@ import {
   createInitialExplorerState,
   exploreMethod,
   getCaseWhyText,
+  getMethodBridgeLabel,
   getMethodCounterValue,
   isDotActive,
   isExplorerReady,
@@ -56,7 +57,14 @@ describe("kelas-0-3 domain", () => {
     ]);
     expect(LESSON_03_CASES[3].showsRoleTable).toBe(true);
     expect(LESSON_03_CASES[3].primaryNextLabel).toBe("Lihat ringkasan");
-    expect(LESSON_03_CASES[0].prompt).not.toMatch(/datangi semua/i);
+    expect(LESSON_03_CASES[0].prompt).not.toMatch(/datangi semua|tanpa.*terlewat/i);
+    expect(LESSON_03_CASES[2].prompt).not.toMatch(/di buku layanan/i);
+    expect(COLLECTION_METHODS[2].explorerCaption).not.toContain("Seluruh 36 catatan");
+
+    // Bridges informal labels to official terms in role table and summary
+    expect(getMethodBridgeLabel("Sensus")).toBe("Sensus (Datangi semua)");
+    expect(getMethodBridgeLabel("Survei")).toBe("Survei (Tanya sebagian)");
+    expect(getMethodBridgeLabel("Kompromin")).toBe("Kompromin (Ambil dari arsip)");
   });
 
   it("unlocks the explorer only after all three methods have been tapped", () => {
@@ -93,7 +101,7 @@ describe("kelas-0-3 domain", () => {
     }
   });
 
-  it("locks choices on wrong commit and unlocks Kenapa only from attempt #2 onward", () => {
+  it("locks choices on wrong commit and shows distractor-specific why on attempt #1", () => {
     const caseOne = LESSON_03_CASES[0];
     let state = createInitialCaseState();
 
@@ -102,46 +110,42 @@ describe("kelas-0-3 domain", () => {
     expect(state.status).toBe("idle");
     expect(state.attempts).toBe(0);
 
-    // Wrong attempt #1
+    // Wrong attempt #1 immediately unlocks distractor-specific why
     state = selectCaseMethod(state, "sample");
     state = submitCaseAnswer(state, caseOne);
     expect(state.status).toBe("wrong");
     expect(state.attempts).toBe(1);
     expect(state.checkedMethod).toBe("sample");
-    expect(shouldShowWhyButton(state)).toBe(false);
-    expect(getCaseWhyText(state, caseOne)).toBeNull();
+    expect(shouldShowWhyButton(state)).toBe(true);
+    const firstWrongWhy = getCaseWhyText(state, caseOne);
+    expect(firstWrongWhy).toBe(caseOne.wrongWhy.sample);
+    expect(firstWrongWhy).not.toMatch(/datangi semua|sensus/i);
 
     // Locked while wrong.
     const ignoredChange = selectCaseMethod(state, "all");
     expect(ignoredChange.selected).toBe("sample");
 
-    // Cannot toggle why before attempt #2.
-    expect(toggleCaseWhy(state, caseOne).whyOpen).toBe(false);
+    state = toggleCaseWhy(state, caseOne);
+    expect(state.whyOpen).toBe(true);
 
     // Retry keeps attempt count and clears current selection.
     state = retryCase(state);
     expect(state.status).toBe("idle");
     expect(state.selected).toBeNull();
     expect(state.attempts).toBe(1);
+    expect(state.whyOpen).toBe(false);
 
-    // Wrong attempt #2
+    // Wrong attempt #2 shows its own distractor-specific why
     state = selectCaseMethod(state, "records");
     state = submitCaseAnswer(state, caseOne);
     expect(state.status).toBe("wrong");
     expect(state.attempts).toBe(2);
     expect(state.checkedMethod).toBe("records");
     expect(shouldShowWhyButton(state)).toBe(true);
-
-    const whyText = getCaseWhyText(state, caseOne);
-    expect(whyText).toBeTruthy();
-    expect(whyText).not.toMatch(/datangi semua|sensus/i);
-
-    state = toggleCaseWhy(state, caseOne);
-    expect(state.whyOpen).toBe(true);
+    expect(getCaseWhyText(state, caseOne)).toBe(caseOne.wrongWhy.records);
 
     // Retry then right answer.
     state = retryCase(state);
-    expect(state.whyOpen).toBe(false);
     state = selectCaseMethod(state, "all");
     state = submitCaseAnswer(state, caseOne);
     expect(state.status).toBe("right");

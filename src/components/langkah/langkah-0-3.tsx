@@ -20,6 +20,7 @@ import {
   createInitialExplorerState,
   exploreMethod,
   getCaseWhyText,
+  getMethodBridgeLabel,
   getMethodCounterValue,
   isDotActive,
   isExplorerReady,
@@ -27,11 +28,12 @@ import {
   selectCaseMethod,
   shouldShowWhyButton,
   submitCaseAnswer,
-  toggleCaseWhy,
   type CaseState,
   type CollectionMethod,
   type ExplorerState,
+  type MethodOption,
 } from "@/domain/learning/kelas-0-3";
+import { shuffled } from "@/domain/learning/practice-queue";
 import "./langkah-0-3.css";
 
 const GRID_COLS = 6;
@@ -49,6 +51,20 @@ const DOT_COORDS = Array.from({ length: TOTAL_HOUSEHOLDS }, (_, index) => {
     cy: GRID_DOT_Y_START + row * GRID_ROW_GAP,
   };
 });
+
+function createSeededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+}
+
+function createInitialCaseOrders(): readonly (readonly MethodOption[])[] {
+  return LESSON_03_CASES.map((_, idx) =>
+    shuffled(COLLECTION_METHODS, createSeededRandom(idx + 17))
+  );
+}
 
 function createInitialCases(): readonly CaseState[] {
   return LESSON_03_CASES.map(() => createInitialCaseState());
@@ -79,7 +95,9 @@ function PopulationGridStage({
           : "";
 
   const ariaSummary = activeOption
-    ? `Simulasi 36 rumah tangga: ${counterValue} ${activeOption.counterLabel}.`
+    ? isRecords
+      ? `Simulasi arsip layanan: ${counterValue} ${activeOption.counterLabel}.`
+      : `Simulasi 36 rumah tangga: ${counterValue} ${activeOption.counterLabel}.`
     : "Simulasi 36 rumah tangga dalam keadaan netral.";
 
   return (
@@ -110,18 +128,14 @@ function PopulationGridStage({
               ? "#009FE3"
               : isSample && active
                 ? "#F59E0B"
-                : isRecords
-                  ? "#BAE6FD"
-                  : "#CBD5E1";
+                : "#CBD5E1";
             const dotStroke = isAll
               ? "#005A85"
               : isSample && active
                 ? "#0E1A2B"
-                : isRecords
-                  ? "#7DD3FC"
-                  : "#94A3B8";
+                : "#94A3B8";
             const dotOpacity =
-              method === null ? 0.85 : isSample ? (active ? 1 : 0.32) : isRecords ? 0.55 : 1;
+              method === null ? 0.85 : isSample ? (active ? 1 : 0.32) : isRecords ? 0.35 : 1;
 
             return (
               <g key={index}>
@@ -282,7 +296,9 @@ function PopulationGridStage({
       <div className={`ila03-counter-panel ${panelTone}`} aria-live="polite">
         <div className="ila03-counter-value">
           <span className="ila03-counter-num">{counterValue}</span>
-          <span className="ila03-counter-total">/ {TOTAL_HOUSEHOLDS}</span>
+          {!isRecords ? (
+            <span className="ila03-counter-total">/ {TOTAL_HOUSEHOLDS}</span>
+          ) : null}
         </div>
         <p className="ila03-counter-label">
           {activeOption ? activeOption.counterLabel : "Pilih cara untuk melihat"}
@@ -473,10 +489,16 @@ export function Langkah03({
   readonly nextLabel: string;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep] = useLessonStepPersistence("kelas-0-3", LESSON_03_TOTAL_STEPS);
+  const [step, setStep, clearStep] = useLessonStepPersistence(
+    "kelas-0-3",
+    LESSON_03_TOTAL_STEPS
+  );
   const [isCompleteView, setIsCompleteView] = useState(false);
   const [explorer, setExplorer] = useState<ExplorerState>(createInitialExplorerState);
   const [cases, setCases] = useState<readonly CaseState[]>(createInitialCases);
+  const [caseMethodOrders, setCaseMethodOrders] = useState<
+    readonly (readonly MethodOption[])[]
+  >(createInitialCaseOrders);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveTriggeredRef = useRef(false);
 
@@ -508,14 +530,17 @@ export function Langkah03({
     setSaveState("idle");
     setExplorer(createInitialExplorerState());
     setCases(createInitialCases());
+    setCaseMethodOrders(LESSON_03_CASES.map(() => shuffled(COLLECTION_METHODS)));
     setIsCompleteView(false);
-    setStep(0);
+    clearStep();
   };
 
   const isExplorerScreen = !isCompleteView && step === 0;
   const caseIndex = step - 1;
   const activeCase = !isCompleteView && caseIndex >= 0 ? LESSON_03_CASES[caseIndex] : null;
   const activeCaseState = activeCase ? cases[caseIndex] : null;
+  const activeCaseMethods =
+    caseIndex >= 0 ? (caseMethodOrders[caseIndex] ?? COLLECTION_METHODS) : COLLECTION_METHODS;
 
   const updateCaseAt = (index: number, updater: (current: CaseState) => CaseState) => {
     setCases((prev) => prev.map((item, idx) => (idx === index ? updater(item) : item)));
@@ -523,8 +548,6 @@ export function Langkah03({
 
   let prompt = "Bagaimana cara mendapatkan data dari 36 rumah tangga di satu nagari?";
   let feedback: IlaDockFeedback | null = null;
-  let whyOpen = false;
-  let onToggleWhy: (() => void) | undefined;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
   let onPrimary: (() => void) | undefined;
@@ -540,11 +563,13 @@ export function Langkah03({
         }
       : null;
     onPrimary = () => {
-      if (ready) setStep(1);
+      if (ready) {
+        setCaseMethodOrders(LESSON_03_CASES.map(() => shuffled(COLLECTION_METHODS)));
+        setStep(1);
+      }
     };
   } else if (activeCase && activeCaseState) {
     prompt = activeCase.prompt;
-    whyOpen = activeCaseState.whyOpen;
 
     if (activeCaseState.status === "idle") {
       primaryLabel = "Periksa";
@@ -564,9 +589,6 @@ export function Langkah03({
         showWhy,
         whyText,
       };
-      onToggleWhy = showWhy
-        ? () => updateCaseAt(caseIndex, (current) => toggleCaseWhy(current, activeCase))
-        : undefined;
       onPrimary = () => {
         updateCaseAt(caseIndex, (current) => retryCase(current));
       };
@@ -580,12 +602,11 @@ export function Langkah03({
         showWhy: true,
         whyText,
       };
-      onToggleWhy = () =>
-        updateCaseAt(caseIndex, (current) => toggleCaseWhy(current, activeCase));
       onPrimary = () => {
         if (step < LESSON_03_TOTAL_STEPS - 1) {
           setStep(step + 1);
         } else {
+          clearStep();
           setIsCompleteView(true);
         }
       };
@@ -606,8 +627,6 @@ export function Langkah03({
       canGoBack={!isCompleteView && step > 0}
       onBack={() => setStep(Math.max(0, step - 1))}
       feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={onToggleWhy}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
@@ -619,8 +638,15 @@ export function Langkah03({
           ruleText="Kebutuhan kelengkapan, waktu, dan arsip yang tersedia menentukan apakah data dikumpulkan lewat sensus, survei, atau kompromin."
           conceptNote={
             <>
-              Rekap bulanan yang rutin disusun OPD dari buku layanan atau laporan masuk termasuk{" "}
-              <strong>Kompromin</strong> (Kompilasi Produk Administrasi).
+              Rekap bulanan yang rutin disusun OPD dari register layanan atau laporan masuk
+              termasuk <strong>Kompromin</strong> (Kompilasi Produk Administrasi).
+              <div className="ila03-term-bridge" aria-label="Padanan istilah resmi">
+                {COLLECTION_METHODS.map((item) => (
+                  <span key={item.id} className="ila03-term-pill">
+                    {item.label} = {item.officialName}
+                  </span>
+                ))}
+              </div>
             </>
           }
           saveState={saveState}
@@ -670,13 +696,19 @@ export function Langkah03({
         </section>
       ) : activeCase && activeCaseState ? (
         <section className="ila-card ila03-stage" aria-label={`Kasus ${activeCase.sector}`}>
-          <PopulationGridStage
-            method={activeCaseState.status === "idle" ? null : activeCaseState.checkedMethod}
-            prefersReduced={prefersReduced}
-          />
+          {activeCase.id === "case-1" ? (
+            <PopulationGridStage
+              method={activeCaseState.status === "idle" ? null : activeCaseState.checkedMethod}
+              prefersReduced={prefersReduced}
+            />
+          ) : (
+            <div className="ila03-case-context">
+              <span className="ila03-case-sector">Sektor {activeCase.sector}</span>
+            </div>
+          )}
 
           <div className="ila03-methods" role="group" aria-label="Pilih cara yang paling tepat">
-            {COLLECTION_METHODS.map((option) => {
+            {activeCaseMethods.map((option) => {
               const isSelected = activeCaseState.selected === option.id;
               const isLocked = activeCaseState.status !== "idle";
               const isWrongChoice = activeCaseState.status === "wrong" && isSelected;
@@ -719,14 +751,14 @@ export function Langkah03({
               <table className="ila03-role-table">
                 <thead>
                   <tr>
-                    <th scope="col">Cara resmi</th>
+                    <th scope="col">Istilah resmi (padanan)</th>
                     <th scope="col">Penyelenggara</th>
                   </tr>
                 </thead>
                 <tbody>
                   {METHOD_ROLE_TABLE.map((entry) => (
                     <tr key={entry.method}>
-                      <td>{entry.method}</td>
+                      <td>{getMethodBridgeLabel(entry.method)}</td>
                       <td>{entry.users}</td>
                     </tr>
                   ))}

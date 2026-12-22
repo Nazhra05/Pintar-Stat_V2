@@ -30,13 +30,13 @@ import {
   TRANSFER_MAX_COUNT,
   TRANSFER_MIN_COUNT,
   TRANSFER_WHY_RIGHT,
-  TRANSFER_WHY_WRONG,
   applyGroupingChoice,
   buildGroupingWhyText,
   evaluateScaleChoice,
   evaluateTransferCount,
   getInitialGroupingState,
   getKecamatanLabel,
+  getTransferWrongWhy,
   type GroupingState,
   type KecamatanId,
   type ScaleChoiceId,
@@ -516,9 +516,11 @@ function TickIcon() {
 
 export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep] = useLessonStepPersistence(LESSON_ID, TOTAL_INTERACTIVE_STEPS);
+  const [step, setStep, clearStep] = useLessonStepPersistence(
+    LESSON_ID,
+    TOTAL_INTERACTIVE_STEPS
+  );
   const [showSummary, setShowSummary] = useState(false);
-  const [whyOpen, setWhyOpen] = useState(false);
 
   // Screen 1: open_discovery prediction
   const [prediction, setPrediction] = useState<KecamatanId | null>(null);
@@ -602,7 +604,6 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
     if (result.outcome === "idle") return;
 
     setGrouping(result.state);
-    setWhyOpen(false);
     triggerBucketFlash(targetId, result.outcome);
     setGroupingFeedback({
       outcome: result.outcome,
@@ -651,20 +652,18 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
 
   const handleScaleCheckOrRetry = () => {
     if (scaleFeedback?.outcome === "right") {
-      setWhyOpen(false);
       setStep(3);
       return;
     }
     if (scaleFeedback?.outcome === "wrong") {
       setScaleFeedback(null);
-      setWhyOpen(false);
+      setScaleChoice(null);
       return;
     }
     if (!scaleChoice) return;
 
     const evaluated = evaluateScaleChoice(scaleChoice, scaleAttempts);
     setScaleAttempts(evaluated.wrongAttempts);
-    setWhyOpen(false);
     setScaleFeedback({
       outcome: evaluated.correct ? "right" : "wrong",
       showWhy: evaluated.showWhy,
@@ -674,20 +673,17 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
 
   const handleTransferCheckOrRetry = () => {
     if (transferFeedback?.outcome === "right") {
-      setWhyOpen(false);
-      setStep(0);
+      clearStep();
       setShowSummary(true);
       return;
     }
     if (transferFeedback?.outcome === "wrong") {
       setTransferFeedback(null);
-      setWhyOpen(false);
       return;
     }
 
     const evaluated = evaluateTransferCount(transferCount, transferAttempts);
     setTransferAttempts(evaluated.wrongAttempts);
-    setWhyOpen(false);
     setTransferFeedback({
       outcome: evaluated.correct ? "right" : "wrong",
       showWhy: evaluated.showWhy,
@@ -697,7 +693,6 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
 
   const handleBack = () => {
     if (step <= 0) return;
-    setWhyOpen(false);
     setStep(step - 1);
   };
 
@@ -709,7 +704,6 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
     savedOnceRef.current = false;
     setSaveState("idle");
     setShowSummary(false);
-    setWhyOpen(false);
     setPrediction(null);
     setGrouping(getInitialGroupingState());
     setGroupingFeedback(null);
@@ -722,7 +716,7 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
     setTransferCount(0);
     setTransferAttempts(0);
     setTransferFeedback(null);
-    setStep(0);
+    clearStep();
   };
 
   const activeSlip =
@@ -744,7 +738,6 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
       primaryLabel = "Lanjut";
       primaryDisabled = prediction === null;
       onPrimary = () => {
-        setWhyOpen(false);
         setStep(1);
       };
       if (prediction !== null) {
@@ -758,7 +751,6 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
       primaryLabel = "Lanjut";
       primaryDisabled = !grouping.completed;
       onPrimary = () => {
-        setWhyOpen(false);
         setStep(2);
       };
       if (groupingFeedback) {
@@ -810,7 +802,7 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
           kind: "wrong",
           label: "Belum tepat.",
           showWhy: transferFeedback.showWhy,
-          whyText: TRANSFER_WHY_WRONG,
+          whyText: getTransferWrongWhy(transferCount),
         };
       } else {
         primaryLabel = "Periksa";
@@ -829,8 +821,6 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
       canGoBack={!showSummary && step > 0}
       onBack={handleBack}
       feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={() => setWhyOpen((open) => !open)}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
@@ -840,7 +830,7 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
           conceptTitle="Pengolahan Data"
           visual={<FunnelSummarySvg />}
           ruleText="Pengolahan data meringkas banyak catatan mentah per kelompok menjadi angka statistik."
-          conceptNote="Dengan mengelompokkan laporan irigasi dan pengajuan pupuk tadi, kamu telah menjalankan pengolahan data untuk menghasilkan statistik yang ringkas dan siap dibaca."
+          conceptNote="Tadi kamu mengelompokkan laporan irigasi per kecamatan, melihat 360 catatan diringkas menjadi 3 baris rekap, dan menghitung pengajuan pupuk untuk Pauh Duo. Itulah pengolahan data menjadi statistik yang siap dibaca."
           saveState={saveState}
           onRetrySave={handleRetrySave}
           nextHref={nextHref}
@@ -925,11 +915,13 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
                       <span className="ila02-grip" aria-hidden="true">
                         <GripIcon />
                       </span>
-                      <span className="ila02-slip-text">{activeSlip.item}</span>
+                      <div className="ila02-slip-body">
+                        <span className="ila02-slip-text">{activeSlip.item}</span>
+                        <span className="ila02-slip-meta">
+                          Kecamatan: {getKecamatanLabel(activeSlip.kecamatanId)}
+                        </span>
+                      </div>
                     </div>
-                    <span className="ila02-slip-kecamatan">
-                      {getKecamatanLabel(activeSlip.kecamatanId)}
-                    </span>
                   </motion.div>
                 ) : (
                   <motion.div
@@ -1123,6 +1115,9 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
         <div className="ila02-stack">
           <section className="ila02-card" aria-label="Pengajuan bantuan pupuk minggu ini">
             <h2 className="ila02-card-title">Pengajuan bantuan pupuk minggu ini</h2>
+            <p className="ila02-scratch-hint">
+              Boleh tandai baris Pauh Duo sebagai alat bantu hitung (opsional), lalu atur jumlahnya di bawah.
+            </p>
             <div className="ila02-scratch-list">
               {FERTILIZER_REQUESTS.map((record) => {
                 const marked = Boolean(markedRows[record.id]);
@@ -1130,6 +1125,7 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
                   <button
                     key={record.id}
                     type="button"
+                    disabled={Boolean(transferFeedback?.locked)}
                     aria-pressed={marked}
                     onClick={() =>
                       setMarkedRows((prev) => ({ ...prev, [record.id]: !prev[record.id] }))

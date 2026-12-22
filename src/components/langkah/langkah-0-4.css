@@ -114,7 +114,19 @@
   cursor: default;
 }
 
-.ila04-bar-row:disabled.ila04-bar-row--muted {
+.ila04-bar-row--static {
+  cursor: default;
+  box-shadow: none;
+}
+
+.ila04-bar-row--static:hover:not(:disabled) {
+  border-color: var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+  transform: none;
+}
+
+.ila04-bar-row:disabled.ila04-bar-row--muted,
+.ila04-bar-row--static.ila04-bar-row--muted {
   opacity: 0.72;
 }
 

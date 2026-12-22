@@ -1,3 +1,5 @@
+import { requeueFirst } from "./practice-queue";
+
 export const TOTAL_STEPS = 4;
 export const LESSON_STORAGE_ID = "kelas-0-1";
 
@@ -149,7 +151,7 @@ export const TRIAGE_CARDS: readonly TriageCard[] = [
 ];
 
 export interface TriageState {
-  readonly activeIndex: number;
+  readonly queue: readonly string[];
   readonly placed: {
     readonly mentah: readonly string[];
     readonly ringkasan: readonly string[];
@@ -161,7 +163,7 @@ export interface TriageState {
 
 export function createInitialTriageState(): TriageState {
   return {
-    activeIndex: 0,
+    queue: TRIAGE_CARDS.map((card) => card.id),
     placed: {
       mentah: [],
       ringkasan: [],
@@ -175,11 +177,13 @@ export function createInitialTriageState(): TriageState {
 export const INITIAL_TRIAGE_STATE: TriageState = createInitialTriageState();
 
 export function isTriageComplete(state: TriageState): boolean {
-  return state.activeIndex >= TRIAGE_CARDS.length;
+  return state.queue.length === 0;
 }
 
 export function getActiveTriageCard(state: TriageState): TriageCard | null {
-  return TRIAGE_CARDS[state.activeIndex] ?? null;
+  const activeId = state.queue[0];
+  if (!activeId) return null;
+  return TRIAGE_CARDS.find((card) => card.id === activeId) ?? null;
 }
 
 export function evaluateTriageDrop(state: TriageState, bucket: BucketId): TriageState {
@@ -191,7 +195,7 @@ export function evaluateTriageDrop(state: TriageState, bucket: BucketId): Triage
   if (card.bucket === bucket) {
     return {
       ...state,
-      activeIndex: state.activeIndex + 1,
+      queue: state.queue.slice(1),
       placed: {
         mentah: bucket === "mentah" ? [...state.placed.mentah, card.id] : state.placed.mentah,
         ringkasan:
@@ -209,6 +213,7 @@ export function evaluateTriageDrop(state: TriageState, bucket: BucketId): Triage
   const nextMissCount = (state.missesByCard[card.id] ?? 0) + 1;
   return {
     ...state,
+    queue: requeueFirst([...state.queue]),
     missesByCard: {
       ...state.missesByCard,
       [card.id]: nextMissCount,
@@ -216,7 +221,7 @@ export function evaluateTriageDrop(state: TriageState, bucket: BucketId): Triage
     feedback: {
       kind: "wrong",
       label: "Belum tepat.",
-      showWhy: nextMissCount >= 2,
+      showWhy: true,
       whyText: card.wrongWhyNoSpoiler,
     },
     wrongAttemptTick: state.wrongAttemptTick + 1,
@@ -304,7 +309,7 @@ export function submitTransfer(state: TransferState): TransferState {
     feedback: {
       kind: "wrong",
       label: "Belum tepat.",
-      showWhy: nextAttempts >= 2,
+      showWhy: true,
       whyText: TRANSFER_WRONG_WHY_NO_SPOILER,
     },
   };

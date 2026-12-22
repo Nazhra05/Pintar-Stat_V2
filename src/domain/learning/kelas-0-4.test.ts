@@ -37,7 +37,18 @@ describe("kelas-0-4 domain data integrity", () => {
       expect(screen.prompt.toLowerCase()).toContain("tidak tahu angka aslinya");
       expect(screen.prompt.toLowerCase()).toMatch(/hanya melihat tabel (di bawah )?ini/);
     }
-    expect(SCREEN_5_PROMPT.toLowerCase()).toContain("hanya menerima tabel rekap");
+    expect(SCREEN_5_PROMPT.toLowerCase()).not.toContain("walidata");
+    expect(SCREEN_5_PROMPT.toLowerCase()).not.toContain("pimpinan");
+    const opdStop = HANDOVER_STOPS.find((stop) => stop.id === HANDOVER_CORRECT_ID);
+    expect(opdStop?.title.toLowerCase()).not.toContain("kamu");
+    expect(opdStop?.title.toLowerCase()).not.toContain("produsen data");
+  });
+
+  it("keeps Step 2 Sungai Pagu 81% comparison factually accurate against Sangir 84%", () => {
+    const step2Why = BAR_DECISION_SCREENS_0_4[2].rightWhyText;
+    expect(step2Why.toLowerCase()).not.toContain("lebih tinggi daripada kecamatan lain");
+    expect(step2Why).toContain("84%");
+    expect(step2Why).toContain("64%");
   });
 
   it("covers the expected correct answers for screens 1 through 5", () => {
@@ -55,14 +66,14 @@ describe("kelas-0-4 domain data integrity", () => {
     }
   });
 
-  it("uses official Statistik Sektoral title and pemanfaatan data keywords in summary", () => {
+  it("uses official Statistik Sektoral title and scoped pemanfaatan data keywords in summary", () => {
     expect(SUMMARY_0_4.conceptTitle).toBe("Statistik Sektoral");
     const note = SUMMARY_0_4.conceptNote.toLowerCase();
     expect(note).toContain("statistik sektoral");
     expect(note).toContain("perencanaan");
-    expect(note).toContain("monitoring");
-    expect(note).toContain("evaluasi");
     expect(note).toContain("kebijakan");
+    expect(note).not.toContain("monitoring");
+    expect(note).not.toContain("evaluasi");
   });
 });
 
@@ -83,7 +94,7 @@ describe("kelas-0-4 interaction state machine", () => {
     expect(getDiscoveryFeedbackText("sangir-jujuan")).toContain("64%");
   });
 
-  it("locks choices on wrong commit and unlocks Kenapa? only on attempt 2+", () => {
+  it("locks choices on wrong commit and shows diagnostic why on attempt #1", () => {
     const correctId = BAR_DECISION_SCREENS_0_4[1].correctId;
     const s0 = selectOption04(createInitialScreenState(), "sangir-jujuan");
 
@@ -95,7 +106,8 @@ describe("kelas-0-4 interaction state machine", () => {
     const fb1 = getDockFeedback04(1, wrong1);
     expect(fb1?.kind).toBe("wrong");
     expect(fb1?.label).toBe("Belum tepat.");
-    expect(fb1?.showWhy).toBe(false);
+    expect(fb1?.showWhy).toBe(true);
+    expect(fb1?.whyText?.toLowerCase()).not.toContain("koto parik");
 
     const retried = retryScreen04(wrong1);
     expect(retried.status).toBe("idle");

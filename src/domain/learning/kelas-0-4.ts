@@ -124,7 +124,7 @@ export const BAR_DECISION_SCREENS_0_4: readonly BarDecisionScreen[] = [
       { id: "koto-parik", label: "Koto Parik G. D." },
     ],
     rightWhyText:
-      "Meskipun angka Sungai Pagu turun di tabel (dari 89% menjadi 81%), nilainya masih lebih tinggi daripada kecamatan lain. Sangir Jujuan (64%) tetap yang paling rendah di tabel pimpinan.",
+      "Meskipun angka Sungai Pagu turun di tabel (dari 89% menjadi 81%, bahkan di bawah Sangir 84%), nilainya masih jauh di atas Sangir Jujuan (64%) yang tetap paling rendah di tabel pimpinan.",
     wrongWhyText:
       "Tidak setiap salah ketik mengubah pilihan akhir. Perhatikan apakah angka 81% yang terketik itu menjadi nilai terkecil di tabel yang dilihat pimpinan.",
   },
@@ -165,8 +165,8 @@ export const HANDOVER_STOPS: readonly HandoverStop[] = [
   },
   {
     id: "opd",
-    title: "Kamu, di OPD (Produsen Data)",
-    roleLine: "Mengolah catatan asli menjadi tabel rekap",
+    title: "Pengolah data di OPD",
+    roleLine: "Menyusun tabel rekap dari catatan lapangan",
   },
   {
     id: "walidata",
@@ -183,7 +183,7 @@ export const HANDOVER_STOPS: readonly HandoverStop[] = [
 export const HANDOVER_CORRECT_ID = "opd";
 
 export const SCREEN_5_PROMPT =
-  "Pimpinan dan walidata hanya menerima tabel rekap, bukan catatan mentah di lapangan. Di tahap mana salah ketik masih bisa dicocokkan langsung dengan catatan asli?";
+  "Di tahap mana salah ketik pada tabel rekap masih dapat dicocokkan langsung dengan catatan asli dari lapangan?";
 
 export const SCREEN_5_RIGHT_WHY =
   "Sebagai Produsen Data di OPD, kamu memegang catatan mentah dari lapangan sekaligus menyusun tabel rekap. Begitu tabel dikirim ke walidata atau pimpinan, catatan asli tidak ikut terbawa.";
@@ -196,7 +196,7 @@ export const SUMMARY_0_4 = {
   ruleText:
     "Satu salah ketik pada tabel rekap dapat menggeser prioritas keputusan pimpinan.",
   conceptNote:
-    "Data yang kamu hasilkan di OPD adalah statistik sektoral yang dipakai instansi untuk perencanaan, monitoring, evaluasi, dan penyusunan kebijakan.",
+    "Data yang kamu hasilkan di OPD adalah statistik sektoral yang dipakai pimpinan daerah untuk menentukan prioritas kebijakan dan perencanaan pembangunan.",
 } as const;
 
 export function formatBarValue(bar: BarDatum): string {
@@ -325,7 +325,7 @@ export function getDockFeedback04(
   return {
     kind: "wrong",
     label: "Belum tepat.",
-    showWhy: state.wrongAttempts >= 2,
+    showWhy: true,
     whyText: wrongWhy,
   };
 }
