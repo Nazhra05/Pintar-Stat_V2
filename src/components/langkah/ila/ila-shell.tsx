@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
+import { StepIcon } from "@/components/icons/step-icons";
+import { stepKeyByTitle, type StepKey } from "@/domain/learning/kelas-meta";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import "./ila-shell.css";
 
@@ -15,6 +17,7 @@ export interface IlaDockFeedback {
 
 export interface IlaShellProps {
   readonly title: string;
+  readonly stepId?: StepKey;
   readonly currentStep: number;
   readonly totalSteps: number;
   readonly isCompleteView?: boolean;
@@ -78,6 +81,7 @@ export function resolveDockFeedback(
 
 export function IlaShell({
   title,
+  stepId,
   currentStep,
   totalSteps,
   isCompleteView = false,
@@ -98,6 +102,7 @@ export function IlaShell({
   const prefersReduced = Boolean(useReducedMotion());
   const progressRatio = isCompleteView ? 1 : Math.min(1, (currentStep + 1) / totalSteps);
   const resolvedFeedback = resolveDockFeedback(feedback, whyOpen, Boolean(onToggleWhy));
+  const resolvedStepKey = stepId ?? stepKeyByTitle(title);
 
   const dockTone =
     feedback?.kind === "wrong"
@@ -166,10 +171,22 @@ export function IlaShell({
 
         <main className={`ila-main ${wide ? "ila-main--wide" : ""}`}>
           {!isCompleteView && (prompt || subprompt) ? (
-            <div className="ila-prompt-block">
-              {prompt ? <h1 className="ila-prompt">{prompt}</h1> : null}
-              {subprompt ? <p className="ila-subprompt">{subprompt}</p> : null}
-            </div>
+            currentStep === 0 && resolvedStepKey ? (
+              <div className="ila-prompt-block ila-prompt-block--with-icon">
+                <span className="ila-prompt-icon" aria-hidden="true">
+                  <StepIcon stepKey={resolvedStepKey} size={72} className="ila-prompt-svg" />
+                </span>
+                <div className="ila-prompt-copy">
+                  {prompt ? <h1 className="ila-prompt">{prompt}</h1> : null}
+                  {subprompt ? <p className="ila-subprompt">{subprompt}</p> : null}
+                </div>
+              </div>
+            ) : (
+              <div className="ila-prompt-block">
+                {prompt ? <h1 className="ila-prompt">{prompt}</h1> : null}
+                {subprompt ? <p className="ila-subprompt">{subprompt}</p> : null}
+              </div>
+            )
           ) : null}
 
           <AnimatePresence mode="wait" initial={false}>

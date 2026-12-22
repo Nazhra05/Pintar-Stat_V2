@@ -6,31 +6,25 @@
 
 .ila01-card {
   background: #ffffff;
-  border: 1.5px solid #dce5ee;
-  border-radius: 20px;
-  box-shadow: 0 3px 0 #dce5ee;
-  padding: 18px 20px;
+  border: 1px solid #dce5ee;
+  border-radius: 14px;
+  padding: 16px 18px;
 }
 
 .ila01-card-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding-bottom: 12px;
-  margin-bottom: 12px;
-  border-bottom: 1.5px solid #eef3f8;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #eef3f8;
 }
 
 .ila01-card-icon {
-  width: 38px;
-  height: 38px;
   flex-shrink: 0;
-  border-radius: 12px;
-  background: #ebf8fe;
-  border: 1.5px solid #bae6fd;
   color: #0073a8;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
 }
 
 .ila01-card-title {
@@ -240,8 +234,8 @@
 /* Card previews */
 .ila01-preview-box {
   background: #f7fafc;
-  border: 1.5px solid #dce5ee;
-  border-radius: 14px;
+  border: 0;
+  border-radius: 12px;
   padding: 12px 14px;
   min-height: 102px;
   display: flex;

@@ -2,6 +2,8 @@ export const NAV_ITEMS = [
   { key: "beranda", label: "Beranda", href: "/beranda" },
   { key: "belajar", label: "Belajar", href: "/belajar" },
   { key: "pustaka", label: "Pustaka", href: "/pustaka" },
+  { key: "peringkat", label: "Peringkat", href: "/peringkat" },
+  { key: "profil", label: "Profil", href: "/profil" },
 ] as const;
 
 export type NavItem = (typeof NAV_ITEMS)[number];

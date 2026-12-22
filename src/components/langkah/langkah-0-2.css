@@ -5,11 +5,11 @@
 }
 
 .ila02-card {
-  background: var(--color-surface, #ffffff);
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  border-radius: 18px;
-  padding: 18px;
-  box-shadow: 0 2px 0 rgba(14, 26, 43, 0.04);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 4px 0;
+  box-shadow: none;
 }
 
 .ila02-card-title {

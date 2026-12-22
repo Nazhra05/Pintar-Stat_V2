@@ -28,7 +28,7 @@
   z-index: 30;
   background: color-mix(in srgb, var(--color-surface, #ffffff) 94%, transparent);
   backdrop-filter: blur(8px);
-  border-bottom: 1.5px solid var(--color-border-subtle, #dce5ee);
+  border-bottom: 1px solid var(--color-border-subtle, #dce5ee);
 }
 
 .ila-topbar-inner {
@@ -137,10 +137,10 @@
   width: 100%;
   max-width: 760px;
   margin: 0 auto;
-  padding: 28px 18px 136px;
+  padding: 28px 20px 128px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
 }
 
 .ila-main--wide {
@@ -150,14 +150,34 @@
 .ila-prompt-block {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+}
+
+.ila-prompt-block--with-icon {
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+}
+
+.ila-prompt-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ila-prompt-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
 }
 
 .ila-prompt {
   margin: 0;
-  font-size: clamp(20px, 3vw, 25px);
+  font-size: clamp(19px, 2.5vw, 23px);
   font-weight: 700;
-  line-height: 1.38;
+  line-height: 1.35;
   letter-spacing: -0.02em;
   color: var(--color-ink-primary, #0e1a2b);
   text-wrap: balance;
@@ -170,21 +190,20 @@
   color: var(--color-ink-secondary, #4a5b70);
 }
 
-/* ---------- Soft Tactile Bento Cards ---------- */
+/* ---------- Open-Canvas Content Stage (Level 0 by default) ---------- */
 .ila-card {
-  background: var(--color-surface, #ffffff);
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  border-radius: 22px;
-  box-shadow:
-    0 4px 16px -4px rgba(14, 26, 43, 0.06),
-    0 1px 3px rgba(14, 26, 43, 0.04);
-  padding: 20px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 4px 0;
+  overflow-wrap: break-word;
 }
 
 .ila-card--inset {
   background: var(--color-surface-muted, #eef3f8);
-  border-radius: 16px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  border-radius: 14px;
+  border: 1px solid var(--color-border-subtle, #dce5ee);
   padding: 14px 16px;
 }
 
@@ -198,9 +217,11 @@
 /* ---------- Data Table & Neutral Selectable Cells ---------- */
 .ila-table-wrap {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
-  border-radius: 16px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  -webkit-overflow-scrolling: touch;
+  border-radius: 14px;
+  border: 1px solid var(--color-border-subtle, #dce5ee);
   background: var(--color-surface, #ffffff);
 }
 
@@ -352,6 +373,11 @@
   transform: translateY(-1px);
 }
 
+.ila-choice-card:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--color-border-subtle, #dce5ee);
+}
+
 .ila-choice-card[aria-checked="true"],
 .ila-choice-card--selected {
   border-color: var(--color-brand-core, #009fe3);
@@ -444,13 +470,26 @@
 }
 
 .ila-why-panel {
-  padding: 10px 14px;
+  padding: 11px 14px;
   border-radius: 12px;
   background: var(--color-surface, #ffffff);
   border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  border-left-width: 4px;
   font-size: 13.5px;
   line-height: 1.55;
   color: var(--color-ink-primary, #0e1a2b);
+}
+
+.ila-dock--right .ila-why-panel {
+  border-left-color: var(--color-mastery-solid, #10b981);
+}
+
+.ila-dock--wrong .ila-why-panel {
+  border-left-color: var(--color-accent-solid, #f59e0b);
+}
+
+.ila-dock--info .ila-why-panel {
+  border-left-color: var(--color-brand-core, #009fe3);
 }
 
 .ila-dock-bar {
@@ -587,28 +626,26 @@
   cursor: pointer;
 }
 
-/* ---------- Compact Editorial Summary Flashcard ---------- */
+/* ---------- Compact Editorial Summary Flashcard (Single Level 2 Focus) ---------- */
 .ila-summary {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   max-width: 560px;
   width: 100%;
   margin: 0 auto;
-  padding: 22px;
+  padding: 26px;
   border-radius: 24px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  box-shadow:
-    0 14px 30px -14px rgba(14, 26, 43, 0.14),
-    0 2px 6px rgba(14, 26, 43, 0.04);
+  background: var(--color-surface, #ffffff);
+  border: 2px solid var(--color-ink-primary, #0e1a2b);
+  box-shadow: 0 5px 0 var(--color-ink-primary, #0e1a2b);
 }
 
 .ila-summary-art {
   position: relative;
-  border-radius: 18px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  background: linear-gradient(155deg, #ebf8fe 0%, #f7fafc 58%, #ffffff 100%);
-  padding: 12px;
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
   overflow: hidden;
 }
 
@@ -622,10 +659,11 @@
 }
 
 .ila-summary-rule-box {
-  padding: 12px 14px;
-  border-radius: 14px;
+  padding: 12px 16px;
+  border: 0;
+  border-left: 3.5px solid var(--color-brand-core, #009fe3);
+  border-radius: 0 12px 12px 0;
   background: var(--color-brand-soft, #ebf8fe);
-  border: 1.5px solid var(--color-brand-border, #bae6fd);
 }
 
 .ila-summary-rule {
@@ -683,9 +721,17 @@
     gap: 16px;
   }
 
+  .ila-prompt-block--with-icon {
+    gap: 14px;
+  }
+
+  .ila-prompt-svg {
+    width: 68px;
+    height: 68px;
+  }
+
   .ila-card {
-    padding: 16px;
-    border-radius: 18px;
+    padding: 2px 0;
   }
 
   .ila-stage-grid,

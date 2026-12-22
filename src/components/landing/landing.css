@@ -1,11 +1,11 @@
-/* Landing Page (/): Stormlikes-mapped Mode A layout with alternating surface rhythm */
+/* Landing Page (/): Cohesive Studio-Illustrated Sky Azure (#009FE3) Design */
 
 .ps-landing-screen {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background: var(--bg-canvas);
-  color: var(--ink);
+  background: var(--color-surface);
+  color: var(--color-ink-primary);
 }
 
 .ps-landing-main {
@@ -13,390 +13,644 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 64px;
-  padding: 16px 24px 64px;
 }
 
 .ps-landing-container {
-  max-width: 1240px;
+  max-width: 1120px;
   width: 100%;
   margin: 0 auto;
+  padding: 0 24px;
   min-width: 0;
 }
 
-/* ---------- Section 1: Hero Stage ---------- */
-.ps-landing-hero-stage {
-  background: var(--bg-stage);
-  border-radius: 52px;
-  padding: 48px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 36px;
+/* ---------- Section 1: Vertically Balanced Full-Bleed Hero Band ---------- */
+.ps-hero-band {
+  position: relative;
+  width: 100%;
+  height: clamp(500px, 41vw, 590px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* Matches pintar_stat_hero_pandu_final_1797822942331.jpg edge hexes exactly */
+  background:
+    radial-gradient(circle at 90% 10%, #cdeafa 0%, rgba(205, 234, 250, 0) 48%),
+    linear-gradient(180deg, #eef7fe 0%, #edf8fe 52%, #d3eefc 84%, #c4e7fa 100%);
+  overflow: hidden;
+}
+
+/* Full-width anchor so the artwork stays balanced beside the left copy */
+.ps-hero-art-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+/* Scaled generously with taller hero band; destar hat has room above while head aligns with H1 */
+.ps-hero-art-img {
+  position: absolute;
+  top: -6%;
+  right: 0;
+  height: 112%;
+  width: auto;
+  max-width: none;
+  display: block;
+  object-fit: contain;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 26%, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 26%, #000 100%);
+}
+
+.ps-hero-grid {
+  position: relative;
+  z-index: 3;
+  display: flex;
   align-items: center;
+  height: 100%;
+  padding-top: 62px;
+  padding-bottom: 36px;
 }
 
 .ps-hero-copy {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 18px;
+  gap: 20px;
+  max-width: min(580px, 50%);
   min-width: 0;
+  padding: 0;
+}
+
+.ps-hero-title-wrap {
+  position: relative;
+  max-width: 100%;
 }
 
 .ps-hero-h1 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(38px, 4.4vw, 56px);
-  font-weight: 400;
-  line-height: 1.02;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  color: var(--ink);
-  text-wrap: balance;
+  font-family: var(--font-body);
+  font-size: clamp(42px, 4.9vw, 66px);
+  font-weight: 700;
+  line-height: 1.07;
+  letter-spacing: -0.028em;
+  color: var(--color-ink-primary);
+}
+
+.ps-hero-line1 {
+  position: relative;
+  display: inline-block;
+}
+
+.ps-hero-burst {
+  position: absolute;
+  top: -18px;
+  right: -38px;
+  width: 36px;
+  height: 36px;
+  pointer-events: none;
 }
 
 .ps-hero-subtitle {
   margin: 0;
-  max-width: 48ch;
+  max-width: 40ch;
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: clamp(16.5px, 1.32vw, 19px);
   font-weight: 400;
-  line-height: 1.62;
-  color: var(--ink-secondary);
+  line-height: 1.56;
+  color: var(--color-ink-secondary);
 }
 
 .ps-hero-cta-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 18px;
   margin-top: 4px;
 }
 
-.ps-hero-visual {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
-.ps-hero-pod {
-  position: relative;
-  display: flex;
-  flex-direction: column;
+.ps-hero-more {
+  display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
-  min-height: 360px;
-  padding: 20px 20px 0;
-  border-radius: var(--r-xl);
-  border: var(--border-ink);
-  box-shadow: var(--shadow-ink-md);
-  background: var(--accent-sky);
-  overflow: hidden;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-brand-action);
+  transition: color 150ms var(--ease), transform 150ms var(--ease-out);
 }
 
-.ps-hero-pod-img {
-  width: min(300px, 85%);
-  height: auto;
-  object-fit: contain;
+@media (hover: hover) and (pointer: fine) {
+  .ps-hero-more:hover {
+    color: var(--color-brand-deep);
+    transform: translateY(1px);
+  }
+}
+
+/* Foreground wave masks Pandu's lower waist and blends seamlessly into the white section below */
+.ps-hero-fg-wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  z-index: 2;
   display: block;
-  user-select: none;
+  width: 100%;
+  height: clamp(76px, 8.5vw, 118px);
+  pointer-events: none;
 }
 
-.ps-hero-float-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+/* ---------- Shared Section Styling ---------- */
+.ps-landing-section {
+  padding: 50px 0;
+  background: var(--color-surface);
 }
 
-.ps-hero-float-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  border: var(--border-ink);
-  box-shadow: var(--shadow-ink-sm);
-  background: var(--bg-card);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.3;
+.ps-landing-section--tight {
+  padding: 36px 0 48px;
 }
 
-.ps-hero-float-badge {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 1.5px solid var(--ink);
-  background: var(--bg-card);
-  flex-shrink: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink);
+.ps-landing-section--faq {
+  padding: 16px 0 40px;
 }
 
-/* ---------- Shared Section Header ---------- */
+.ps-landing-section--cta {
+  padding: 8px 0 58px;
+}
+
 .ps-section-head {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .ps-section-head--center {
   align-items: center;
   text-align: center;
-  max-width: 680px;
-  margin: 0 auto 32px;
+  max-width: 620px;
+  margin: 0 auto 30px;
 }
 
 .ps-section-h2 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(30px, 3.4vw, 42px);
-  font-weight: 400;
-  line-height: 1.06;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--color-ink-primary);
   text-wrap: balance;
 }
 
 .ps-section-intro {
   margin: 0;
-  font-size: 15px;
-  line-height: 1.62;
-  color: var(--ink-secondary);
-  max-width: 56ch;
+  font-size: 15.5px;
+  line-height: 1.58;
+  color: var(--color-ink-secondary);
 }
 
-/* ---------- Section 2: 4-Step Learning Flow (.block--steps) ---------- */
-.ps-steps-stage {
+/* ---------- Section 2: Kenapa Pintar-Stat? (3 Soft Pastel Rounded Cards) ---------- */
+.ps-why-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  gap: 36px;
-  align-items: start;
-}
-
-.ps-steps-left {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-  min-width: 0;
-}
-
-.ps-steps-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  min-width: 0;
-}
-
-.ps-step-card-title {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--ink);
-}
-
-.ps-step-card-desc {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.56;
-  color: var(--ink-secondary);
-}
-
-/* ---------- FAQ ---------- */
-.ps-faq-wrap {
-  max-width: 860px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
 }
 
-.ps-faq-list {
-  margin: 0;
+.ps-why-card {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px 22px;
+  border-radius: 20px;
+  border: 0;
+  box-shadow: none;
+  transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ps-why-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -10px rgba(14, 26, 43, 0.12);
+  }
+}
+
+.ps-why-card--sky {
+  background: #f1f8fe;
+}
+
+.ps-why-card--amber {
+  background: #fff7e8;
+}
+
+.ps-why-card--emerald {
+  background: #eefbf4;
+}
+
+.ps-why-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+}
+
+.ps-why-card--sky .ps-why-icon {
+  background: #dceffe;
+}
+
+.ps-why-card--amber .ps-why-icon {
+  background: #fcebc4;
+}
+
+.ps-why-card--emerald .ps-why-icon {
+  background: #d3f3e1;
+}
+
+.ps-why-copy {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ps-why-title {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-ink-primary);
+}
+
+.ps-why-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.56;
+  color: var(--color-ink-secondary);
+}
+
+/* ---------- Section 3: Cara Mulai (Borderless Studio Illustrations on Pure White) ---------- */
+.ps-start-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.ps-start-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ps-start-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  max-width: 280px;
+}
+
+.ps-start-badge {
+  position: relative;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-brand-action);
+  color: var(--white);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 10px -2px rgba(0, 115, 168, 0.35);
+}
+
+.ps-start-art {
+  width: 204px;
+  height: 148px;
+  display: grid;
+  place-items: center;
+  margin-top: -12px;
+}
+
+/* Pure #FFFFFF backing blends seamlessly onto the pure white page */
+.ps-step-illus-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  mix-blend-mode: multiply;
+  user-select: none;
+}
+
+.ps-start-title {
+  margin: 2px 0 0;
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-ink-primary);
+}
+
+.ps-start-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-ink-secondary);
+}
+
+.ps-start-arrow {
+  position: absolute;
+  right: -22px;
+  top: 86px;
+  font-size: 24px;
+  font-weight: 600;
+  color: #5db6e4;
+  pointer-events: none;
+}
+
+/* ---------- Section 4: Compact Hairline FAQ Accordion ---------- */
+.ps-faq-wrap {
+  max-width: 780px;
+}
+
+.ps-faq-heading {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-ink-primary);
+}
+
+.ps-faq-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .ps-faq-item {
-  background: var(--bg-stage);
-  border-radius: var(--r-lg);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .ps-faq-question {
-  margin: 0;
-  padding: 18px 24px 6px;
-  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 4px;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 1.4;
-  color: var(--ink);
+  color: var(--color-ink-primary);
+  cursor: pointer;
+  list-style: none;
+}
+
+.ps-faq-question::-webkit-details-marker {
+  display: none;
+}
+
+.ps-faq-question::after {
+  content: "+";
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--color-brand-action);
+  flex-shrink: 0;
+}
+
+.ps-faq-item[open] > .ps-faq-question::after {
+  content: "−";
 }
 
 .ps-faq-answer {
   margin: 0;
-  padding: 0 24px 20px;
-  font-size: 16px;
-  line-height: 1.62;
-  color: var(--ink-secondary);
+  padding: 0 4px 14px;
+  font-size: 14.5px;
+  line-height: 1.58;
+  color: var(--color-ink-secondary);
 }
 
-/* ---------- Section 6: Final CTA Callout Banner ---------- */
+/* ---------- Section 5: Studio-Illustrated Full-Bleed Blue Banner CTA ---------- */
 .ps-final-cta {
-  background: var(--bg-stage);
-  border: var(--border-ink);
-  box-shadow: var(--shadow-ink-md);
-  border-radius: var(--r-stage);
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  background: linear-gradient(108deg, #00629f 0%, #017fbc 66%, #0b9ad0 100%);
+  box-shadow: 0 18px 36px -14px rgba(0, 115, 168, 0.36);
   padding: 40px 44px;
+  min-height: 212px;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+}
+
+/* Displays the full cropped artwork height with ZERO cropping of plane, bars, or sparkles */
+.ps-final-cta-art-img {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 0;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 32%, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 32%, #000 100%);
 }
 
 .ps-final-cta-copy {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
   max-width: 600px;
 }
 
 .ps-final-cta-title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(28px, 3.2vw, 38px);
-  font-weight: 400;
-  line-height: 1.06;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--white);
 }
 
 .ps-final-cta-desc {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.55;
-  color: var(--ink);
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.94);
 }
 
-.ps-final-cta-actions {
-  display: flex;
-  flex-wrap: wrap;
+.ps-cta-white-btn {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  min-height: 46px;
+  padding: 0 26px;
+  border-radius: var(--r-pill);
+  background: var(--white);
+  color: var(--color-brand-action);
+  font-size: 14.5px;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(14, 26, 43, 0.14);
+  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ps-cta-white-btn:hover {
+    background: var(--color-brand-soft);
+    transform: translateY(-1px);
+  }
+}
+
+.ps-cta-white-btn:active {
+  transform: translateY(1px);
+}
+
+/* Keep artwork blending seamlessly on wide (> 1560px) monitors without a hard right cutoff */
+@media (min-width: 1560px) {
+  .ps-hero-art-layer {
+    max-width: 1560px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+
+  .ps-hero-art-img {
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 24%, #000 84%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 24%, #000 84%, transparent 100%);
+  }
 }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 1080px) {
-  .ps-landing-hero-stage {
-    border-radius: 32px;
-    padding: 36px;
+@media (max-width: 1020px) {
+  .ps-hero-band {
+    height: auto;
+    min-height: 0;
+  }
+
+  .ps-hero-art-layer {
+    position: relative;
+    order: 2;
+    height: 360px;
+    margin-top: -10px;
+    margin-bottom: 0;
+    overflow: hidden;
+  }
+
+  .ps-hero-art-img {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 78% 22%;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .ps-hero-fg-wave {
+    height: 62px;
+  }
+
+  .ps-hero-grid {
+    order: 1;
+    height: auto;
+    padding-top: 28px;
+    padding-bottom: 8px;
+  }
+
+  .ps-hero-copy {
+    max-width: 560px;
+    padding: 0 0 12px;
+  }
+
+  .ps-hero-burst {
+    display: none;
+  }
+
+  .ps-why-grid,
+  .ps-start-flow {
     grid-template-columns: 1fr;
   }
 
-  .ps-steps-stage {
-    grid-template-columns: 1fr;
+  .ps-start-arrow {
+    display: none;
   }
 }
 
 @media (max-width: 760px) {
-  .ps-landing-main {
-    gap: 44px;
-    padding: 10px 16px 48px;
-  }
-
-  .ps-landing-hero-stage {
-    border-radius: 24px;
-    padding: 22px 20px;
-    gap: 24px;
+  .ps-landing-container {
+    padding: 0 16px;
   }
 
   .ps-hero-subtitle {
-    font-size: 14.5px;
+    font-size: 15px;
   }
 
   .ps-hero-cta-row {
     width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
   }
 
   .ps-hero-cta-row .ps-btn {
     width: 100%;
   }
 
-  .ps-hero-pod {
-    min-height: 240px;
-    padding: 16px 16px 0;
+  .ps-hero-more {
+    justify-content: center;
   }
 
-  .ps-hero-pod-img {
-    width: min(210px, 75%);
+  .ps-hero-art-layer {
+    height: 290px;
   }
 
-  .ps-hero-float-row {
-    grid-template-columns: 1fr;
+  .ps-hero-art-img {
+    object-position: 72% 22%;
   }
 
-  .ps-steps-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .ps-faq-question {
-    padding: 16px 18px 6px;
-  }
-
-  .ps-faq-answer {
-    padding: 0 18px 18px;
+  .ps-landing-section {
+    padding: 36px 0;
   }
 
   .ps-final-cta {
-    border-radius: var(--r-lg);
-    padding: 26px 20px;
+    padding: 28px 22px 176px;
+    align-items: flex-start;
   }
 
-  .ps-final-cta-actions,
-  .ps-final-cta-actions .ps-btn {
+  .ps-final-cta-art-img {
+    top: auto;
+    bottom: 0;
+    right: -10px;
+    height: 170px;
+    width: auto;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22%, #000 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 22%, #000 100%);
+  }
+
+  .ps-cta-white-btn {
     width: 100%;
   }
 }
 
-/* Progressive G2 Squircle Enhancement (~1.5x optical compensation inside @supports only) */
+/* Progressive G2 Squircle Enhancement inside @supports only (not on wide clipped banner) */
 @supports (corner-shape: squircle) {
-  .ps-landing-hero-stage,
-
-  .ps-hero-pod,
-
-  .ps-hero-float-card,
-
-  .ps-faq-item,
-
-  .ps-final-cta {
+  .ps-why-card {
     corner-shape: squircle;
-  }
-
-  .ps-landing-hero-stage {
-    border-radius: 76px;
-  }
-
-  @media (max-width: 1080px) {
-    .ps-landing-hero-stage {
-      border-radius: 48px;
-    }
-  }
-
-  @media (max-width: 760px) {
-    .ps-landing-hero-stage {
-      border-radius: 36px;
-    }
   }
 }

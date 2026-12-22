@@ -1,28 +1,29 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { greetingOf, greetingStateOf } from "@/domain/beranda/greeting";
-import { builtLangkah, langkahHref } from "@/domain/learning/langkah-catalog";
-import type { CourseOverview, LearnerPath, PathStepStatus } from "@/domain/learning/learner-path";
+import { ClassIllustration, EditorialIllustration } from "@/components/icons/class-illustration";
+import { StepIcon } from "@/components/icons/step-icons";
 import { BottomBar } from "@/components/shell/bottom-bar";
 import { shortOpdName } from "@/components/shell/nav-items";
 import { Navbar } from "@/components/shell/navbar";
+import { getKelasTheme, kelasHref, makeStepKey } from "@/domain/learning/kelas-meta";
+import { builtLangkah, langkahHref } from "@/domain/learning/langkah-catalog";
+import type { CourseOverview, LearnerPath } from "@/domain/learning/learner-path";
+import { Belajar } from "./kelas-views";
 import "./beranda.css";
 
-type Steps = CourseOverview[number]["steps"];
+export { Belajar };
 
 export function AppScreen({
-  fullName,
-  opdName,
   children,
 }: {
-  fullName: string;
-  opdName: string;
+  fullName?: string;
+  opdName?: string;
   children: ReactNode;
 }) {
   return (
     <div className="screen">
       <div className="app-frame">
-        <Navbar fullName={fullName} opdName={opdName} />
+        <Navbar />
         <main className="board-panel">
           <div className="bd-page">{children}</div>
         </main>
@@ -32,251 +33,245 @@ export function AppScreen({
   );
 }
 
-function CheckIcon() {
+function LockUtilityIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function PlayIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
-    </svg>
-  );
-}
-
-function LockIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <rect x="5" y="11" width="14" height="9" rx="2.5" stroke="currentColor" strokeWidth="2.2" />
       <path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
   );
 }
 
-const STATUS_LABEL: Record<PathStepStatus, string> = {
-  done: "selesai",
-  current: "sedang berjalan",
-  upcoming: "belum dibuka",
-};
-
-const STATUS_ICON: Record<PathStepStatus, ReactNode> = {
-  done: <CheckIcon />,
-  current: <PlayIcon />,
-  upcoming: <LockIcon />,
-};
-
-// Gentle sine wave: each node sits a few pixels above or below the centre line.
-function waveOffset(index: number) {
-  return Math.round(Math.sin(index * 1.15) * 14);
+function CheckUtilityIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
 }
 
-function LangkahPath({ steps }: { steps: Steps }) {
-  const points = steps.map((_, i) => `${((i + 0.5) / steps.length) * 100},${30 + waveOffset(i)}`);
-  return (
-    <div className="bd-path">
-      <svg className="bd-path-line" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">
-        <polyline points={points.join(" ")} fill="none" vectorEffect="non-scaling-stroke" />
-      </svg>
-      <ol className="bd-path-nodes">
-        {steps.map((s, i) => (
-          <li
-            key={s.position}
-            className={`bd-node bd-node--${s.status}`}
-            style={{ "--dy": `${waveOffset(i)}px`, "--i": i } as CSSProperties}
-          >
-            <span className="bd-node-dot">{STATUS_ICON[s.status]}</span>
-            <span className="bd-sr">
-              {s.name}, {STATUS_LABEL[s.status]}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
+function themeVars(position: number): CSSProperties {
+  const t = getKelasTheme(position);
+  return {
+    "--kelas-accent": t.accent,
+    "--kelas-deep": t.deep,
+    "--kelas-soft": t.soft,
+    "--kelas-border": t.border,
+  } as CSSProperties;
 }
 
 export function Beranda({
-  fullName,
   opdName,
   path,
+  overview,
   rank,
-  period,
-  now,
 }: {
-  fullName: string;
-  opdName: string;
-  path: LearnerPath;
-  rank: { rank: number; total: number };
-  period: { monthName: string; daysLeft: number };
-  now: Date;
+  readonly opdName: string;
+  readonly path: LearnerPath;
+  readonly overview: CourseOverview;
+  readonly rank: { readonly rank: number; readonly total: number };
 }) {
-  const state = greetingStateOf(path, now);
   const kelas = path.course ?? path.completedCourse;
-  const greeting = greetingOf(state, fullName, path.title);
   const current = kelas?.steps.find((s) => s.status === "current");
+  const isAllDone = !current && Boolean(kelas);
+
+  const totalSteps = overview.reduce((sum, c) => sum + c.steps.length, 0);
+  const totalDone = overview.reduce(
+    (sum, c) => sum + c.steps.filter((s) => s.status === "done").length,
+    0,
+  );
+  const hasStarted = totalDone > 0;
+  const currentStepKey =
+    kelas && current ? makeStepKey(kelas.position, current.position) : null;
+
+  const heroStyle: CSSProperties = isAllDone
+    ? ({
+        "--kelas-accent": "#6758E8",
+        "--kelas-deep": "#4C3EC4",
+        "--kelas-soft": "#F0EEFE",
+        "--kelas-border": "#C7C0FA",
+      } as CSSProperties)
+    : themeVars(kelas?.position ?? 0);
 
   return (
-    <div className="bd-home">
-      <header className="bd-greeting">
-        <h1 className="bd-h1">{greeting.heading}</h1>
-        <p className="bd-lead">{greeting.body}</p>
-        {path.title ? <span className="bd-badge">{path.title}</span> : null}
-      </header>
-
-      <section className="bd-card bd-path-card" aria-label="Jalur belajarmu">
-        {kelas ? (
-          <>
-            <h2 className="bd-card-title">{kelas.name}</h2>
-            <LangkahPath steps={kelas.steps} />
-            {current ? (
-              <div className="bd-current">
-                <div>
-                  <p className="bd-current-name">{current.name}</p>
-                </div>
-                {builtLangkah(kelas.position, current.position) ? (
-                  <Link className="bd-btn" href={langkahHref(kelas.position, current.position)}>
-                    Lanjutkan
-                  </Link>
-                ) : (
-                  <span className="bd-chip bd-chip--soon">Segera hadir</span>
-                )}
-              </div>
-            ) : (
-              <p className="bd-current-name">
-                Kelas berikutnya sedang disiapkan. Sambil menunggu, buka lagi kartumu di Pustaka.
-              </p>
-            )}
-          </>
-        ) : (
-          <p className="bd-current-name">Belum ada Kelas yang tersedia.</p>
-        )}
-      </section>
-
-      <aside className="bd-card bd-opd" aria-label="Posisi OPD">
-        <h2 className="bd-card-title">{shortOpdName(opdName)}</h2>
-        <p className="bd-opd-rank">
-          Peringkat {rank.rank} dari {rank.total}
-        </p>
-        <p className="bd-muted">
-          Periode {period.monthName}: {period.daysLeft} hari lagi
-        </p>
-      </aside>
-    </div>
-  );
-}
-
-function StepRow({ kelas, step }: { kelas: number; step: Steps[number] }) {
-  const built = builtLangkah(kelas, step.position) !== null;
-  const body = (
-    <>
-      <span className={`bd-step-mark bd-step-mark--${step.status}`} aria-hidden="true">
-        {STATUS_ICON[step.status]}
-      </span>
-      <span className="bd-step-text">
-        <span className="bd-step-name">{step.name}</span>
-      </span>
-    </>
-  );
-
-  if (!built) {
-    return (
-      <li className="bd-step bd-step--static">
-        {body}
-        <span className="bd-chip bd-chip--soon">Segera hadir</span>
-      </li>
-    );
-  }
-  if (step.status === "upcoming") {
-    return (
-      <li className="bd-step bd-step--static">
-        {body}
-        <span className="bd-chip bd-chip--locked">Terkunci</span>
-      </li>
-    );
-  }
-  return (
-    <li>
-      <Link className="bd-step" href={langkahHref(kelas, step.position)}>
-        {body}
-        <span className={`bd-chip ${step.status === "current" ? "bd-chip--current" : "bd-chip--done"}`}>
-          {step.status === "current" ? "Lanjutkan" : "Selesai"}
-        </span>
-      </Link>
-    </li>
-  );
-}
-
-export function Belajar({ overview }: { overview: CourseOverview }) {
-  return (
-    <div className="bd-stack">
-      <header>
-        <h1 className="bd-h1">Belajar</h1>
-        <p className="bd-lead">Satu Langkah, 2 sampai 4 menit. Ulangi kapan saja tanpa nilai.</p>
-      </header>
-      {overview.map((kelas) => (
-        <section key={kelas.position} className="bd-card" aria-labelledby={`kelas-${kelas.position}`}>
-          <div className="bd-kelas-head">
-            <h2 className="bd-h2" id={`kelas-${kelas.position}`}>
-              {kelas.name}
-            </h2>
-            <span className="bd-badge">Gelar: {kelas.title}</span>
+    <div className="bd-stack-xl">
+      {/* 1. Color-Blocked Editorial Learning Hero */}
+      {kelas ? (
+        <section className="bd-home-hero" style={heroStyle} aria-label="Lanjutkan belajar">
+          <div className="bd-home-hero-copy">
+            <span className="bd-subject-chip">
+              {current ? kelas.name : "Semua Kelas Selesai"}
+            </span>
+            <h1 className="bd-home-hero-title">
+              {current ? current.name : "Semua Kelas Tuntas!"}
+            </h1>
+            <p className="bd-home-hero-meta">
+              {current
+                ? `Langkah ${current.position} dari ${kelas.steps.length}`
+                : `${totalDone}/${totalSteps} Langkah selesai${path.title ? ` · Gelar ${path.title}` : ""}`}
+            </p>
+            <div className="bd-home-hero-actions">
+              {current && builtLangkah(kelas.position, current.position) ? (
+                <Link
+                  className="bd-btn"
+                  href={langkahHref(kelas.position, current.position)}
+                >
+                  {hasStarted ? "Lanjutkan Belajar →" : "Mulai Belajar →"}
+                </Link>
+              ) : (
+                <Link className="bd-btn" href="/pustaka">
+                  Buka Pustaka →
+                </Link>
+              )}
+              {isAllDone ? (
+                <Link className="bd-btn bd-btn--secondary" href="/belajar">
+                  Ulangi Kelas
+                </Link>
+              ) : null}
+            </div>
           </div>
-          <ul className="bd-steps">
-            {kelas.steps.map((s) => (
-              <StepRow key={s.position} kelas={kelas.position} step={s} />
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
-  );
-}
 
-export function Pustaka({ overview }: { overview: CourseOverview }) {
-  const cards = overview.flatMap((kelas) =>
-    kelas.steps.flatMap((s) => {
-      const built = s.status === "done" ? builtLangkah(kelas.position, s.position) : null;
-      return built ? [{ kelas: kelas.position, langkah: s.position, ...built.takeaway }] : [];
-    }),
-  );
-  const next = overview
-    .flatMap((k) => k.steps.map((s) => ({ kelas: k.position, ...s })))
-    .find((s) => s.status === "current" && builtLangkah(s.kelas, s.position));
-
-  return (
-    <div className="bd-stack">
-      <header>
-        <h1 className="bd-h1">Pustaka</h1>
-        <p className="bd-lead">Kartu ringkas dari Langkah yang sudah kamu selesaikan, untuk dibuka lagi saat bekerja.</p>
-      </header>
-      {cards.length === 0 ? (
-        <section className="bd-card bd-empty">
-          <h2 className="bd-h2">Belum ada kartu</h2>
-          <p className="bd-lead">
-            Setiap Langkah yang selesai menyimpan satu kartu berisi aturan inti. Selesaikan Langkah pertamamu untuk mengisi Pustaka.
-          </p>
-          <Link className="bd-btn" href={next ? langkahHref(next.kelas, next.position) : "/belajar"}>
-            {next ? `Mulai: ${next.name}` : "Buka Belajar"}
-          </Link>
+          <div className="bd-home-hero-stage" aria-hidden="true">
+            <div className="bd-home-hero-aura" />
+            {isAllDone ? (
+              <EditorialIllustration
+                name="beranda-complete"
+                size={212}
+                className="bd-editorial-hero-img"
+              />
+            ) : (
+              <StepIcon
+                stepKey={currentStepKey ?? "0.1"}
+                size={168}
+                className="bd-step-hero-svg"
+              />
+            )}
+          </div>
         </section>
       ) : (
-        <ul className="bd-cards">
-          {cards.map((c) => (
-            <li key={`${c.kelas}.${c.langkah}`} className="bd-card bd-takeaway">
-              <h2 className="bd-h2">{c.title}</h2>
-              <p className="bd-rule">{c.rule}</p>
-              <p className="bd-muted">Kamu baru belajar: {c.learned}</p>
-              <Link className="bd-link" href={langkahHref(c.kelas, c.langkah)}>
-                Buka lagi: {c.title}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <section className="bd-home-hero" style={heroStyle}>
+          <h1 className="bd-home-hero-title">Belum ada Kelas yang tersedia.</h1>
+        </section>
       )}
+
+      {/* 2. Progress Pulse Band (Real Multi-Color Curriculum Journey + Rank Spotlight) */}
+      <section className="bd-pulse-band" aria-label="Ringkasan perjalanan belajar">
+        <div className="bd-pulse-journey">
+          <div className="bd-pulse-head">
+            <div>
+              <span className="bd-pulse-kicker">Perjalanan Kurikulum</span>
+              <div className="bd-pulse-stat">
+                <strong>{totalDone}/{totalSteps}</strong> Langkah tuntas
+              </div>
+            </div>
+            {path.title ? (
+              <span className="bd-gelar-pill">{path.title}</span>
+            ) : null}
+          </div>
+
+          <div className="bd-rainbow-track" aria-hidden="true">
+            {overview.map((course) => {
+              const t = getKelasTheme(course.position);
+              const done = course.steps.filter((s) => s.status === "done").length;
+              const pct = course.steps.length > 0 ? Math.round((done / course.steps.length) * 100) : 0;
+              return (
+                <span
+                  key={course.position}
+                  className="bd-rainbow-seg"
+                  style={{ flex: course.steps.length }}
+                  title={`${course.name}: ${done}/${course.steps.length}`}
+                >
+                  <span
+                    className="bd-rainbow-fill"
+                    style={{ width: `${pct}%`, background: t.accent }}
+                  />
+                </span>
+              );
+            })}
+          </div>
+        </div>
+
+        <Link className="bd-pulse-rank" href="/peringkat">
+          <span className="bd-pulse-rank-num">#{rank.rank}/{rank.total}</span>
+          <span className="bd-pulse-rank-copy">
+            <span className="bd-pulse-rank-kicker">Peringkat OPD</span>
+            <span className="bd-pulse-rank-opd">{shortOpdName(opdName)}</span>
+          </span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m9 6 6 6-6 6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </Link>
+      </section>
+
+      {/* 3. Illustrated Class Showcase (2-Column Color-Tinted Subject Grid) */}
+      <section className="bd-section" aria-labelledby="jelajahi-kelas-heading">
+        <div className="bd-section-bar">
+          <h2 className="bd-section-title" id="jelajahi-kelas-heading">
+            Jelajahi Kelas
+          </h2>
+          <Link className="bd-quiet-link" href="/belajar">
+            Lihat Katalog →
+          </Link>
+        </div>
+
+        <div className="bd-home-class-grid">
+          {overview.map((course) => {
+            const done = course.steps.filter((s) => s.status === "done").length;
+            const total = course.steps.length;
+            const allDone = total > 0 && done === total;
+            const isLocked = done === 0 && !course.steps.some((s) => s.status === "current");
+
+            return (
+              <Link
+                key={course.position}
+                href={kelasHref(course.position)}
+                style={themeVars(course.position)}
+                className={`bd-home-class-tile ${isLocked ? "bd-home-class-tile--locked" : ""}`}
+              >
+                <span className="bd-home-class-art" aria-hidden="true">
+                  <ClassIllustration
+                    position={course.position}
+                    size={96}
+                    muted={isLocked}
+                    className="bd-class-art-img"
+                  />
+                </span>
+
+                <span className="bd-home-class-body">
+                  <span className="bd-home-class-gelar">{course.title}</span>
+                  <span className="bd-home-class-name">{course.name}</span>
+
+                  <span className="bd-pip-row">
+                    <span className="bd-pip-track" aria-hidden="true">
+                      {course.steps.map((step) => (
+                        <span
+                          key={step.position}
+                          className={`bd-pip ${step.status === "done" ? "bd-pip--done" : step.status === "current" ? "bd-pip--current" : ""}`}
+                        />
+                      ))}
+                    </span>
+                    <span className="bd-pip-count">
+                      {allDone ? (
+                        <span className="bd-done-inline">
+                          <CheckUtilityIcon />
+                          {done}/{total}
+                        </span>
+                      ) : isLocked ? (
+                        <span className="bd-lock-inline">
+                          <LockUtilityIcon />
+                          {done}/{total}
+                        </span>
+                      ) : (
+                        `${done}/${total}`
+                      )}
+                    </span>
+                  </span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }

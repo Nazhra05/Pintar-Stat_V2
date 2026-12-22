@@ -57,15 +57,15 @@ test("Landing Page (/) loads HTTP 200, loads BPS characters, shows the FAQ, prev
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "BELAJAR DATA DARI PEKERJAANMU SENDIRI",
+      name: "Belajar Statistik Jadi Lebih Seru!",
     }),
   ).toBeVisible();
   await expect(
     page.locator(".ps-hero-cta-row .ps-btn").first(),
   ).toBeVisible();
 
-  // Verify every BPS character image loads cleanly (naturalWidth > 0)
-  const karakterImages = page.locator('img[src^="/karakter/"]');
+  // Verify the hero Pandu illustration loads cleanly (naturalWidth > 0)
+  const karakterImages = page.locator("img.ps-hero-art-img");
   const imgCount = await karakterImages.count();
   expect(imgCount).toBeGreaterThanOrEqual(1);
   for (let i = 0; i < imgCount; i += 1) {

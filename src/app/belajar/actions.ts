@@ -20,4 +20,6 @@ export async function completeLangkah(kelas: number, langkah: number) {
   revalidatePath("/beranda");
   revalidatePath("/belajar");
   revalidatePath("/pustaka");
+  revalidatePath("/peringkat");
+  revalidatePath("/profil");
 }

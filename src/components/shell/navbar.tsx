@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import { initialsOf, NAV_ITEMS, type NavKey, shortOpdName } from "./nav-items";
+import { NAV_ITEMS, type NavKey } from "./nav-items";
 
 export function isNavHrefActive(pathname: string | null, href: string): boolean {
   if (!pathname) return false;
@@ -65,39 +65,75 @@ export function RailIcon({
       </svg>
     );
   }
+  if (kind === "pustaka") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M7 3.8h10a1.4 1.4 0 0 1 1.4 1.4v15l-6.4-4-6.4 4v-15A1.4 1.4 0 0 1 7 3.8Z"
+          fill={active ? "currentColor" : "none"}
+          stroke="currentColor"
+          strokeWidth={1.9}
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  if (kind === "peringkat") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M8 4.5h8v5a4 4 0 0 1-8 0v-5Z"
+          fill={active ? "currentColor" : "none"}
+          stroke="currentColor"
+          strokeWidth={1.9}
+          strokeLinejoin="round"
+        />
+        <path
+          d="M8 6.5H5.2a1.8 1.8 0 0 0 0 3.6H8M16 6.5h2.8a1.8 1.8 0 0 1 0 3.6H16M12 13.5v4M9 19.5h6"
+          stroke="currentColor"
+          strokeWidth={1.9}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M7 3.8h10a1.4 1.4 0 0 1 1.4 1.4v15l-6.4-4-6.4 4v-15A1.4 1.4 0 0 1 7 3.8Z"
+      <circle
+        cx="12"
+        cy="8.2"
+        r="3.6"
         fill={active ? "currentColor" : "none"}
         stroke="currentColor"
         strokeWidth={1.9}
+      />
+      <path
+        d="M5 19.2c.6-3.4 3.4-5.4 7-5.4s6.4 2 7 5.4"
+        fill={active ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth={1.9}
+        strokeLinecap="round"
         strokeLinejoin="round"
       />
     </svg>
   );
 }
 
-export interface NavbarProps {
-  fullName: string;
-  opdName: string;
-}
-
-// Mode B: Floating pill App Workspace Navbar with offline status pill.
-export function Navbar({ fullName, opdName }: NavbarProps) {
+// Open-canvas App Shell navigation: Desktop Left Rail + Mobile Minimal Header.
+export function Navbar() {
   const pathname = usePathname();
   const isOffline = useSyncExternalStore(
     subscribeOnlineStatus,
     getIsOfflineSnapshot,
     getIsOfflineServerSnapshot,
   );
-  const shortOpd = shortOpdName(opdName);
 
   return (
-    <header className="topbar" aria-label="Navigasi utama">
-      <div className="topbar-inner">
+    <>
+      <aside className="app-rail" aria-label="Navigasi utama">
         <Link
-          className="topbar-brand"
+          className="app-rail-brand"
           href="/beranda"
           aria-label="Beranda PINTAR-STAT BPS Kabupaten Solok Selatan"
           title="Kembali ke Beranda"
@@ -113,53 +149,69 @@ export function Navbar({ fullName, opdName }: NavbarProps) {
           />
         </Link>
 
-        <nav className="topbar-nav" aria-label="Menu utama">
+        <nav className="app-rail-nav" aria-label="Menu utama">
           {NAV_ITEMS.map((item) => {
             const active = isNavHrefActive(pathname, item.href);
             return (
               <Link
                 key={item.key}
-                className="topbar-link"
+                className="app-rail-link"
                 href={item.href}
                 aria-current={active ? "page" : undefined}
               >
-                <RailIcon kind={item.key} active={active} size={16} />
+                <RailIcon kind={item.key} active={active} size={20} />
                 <span>{item.label}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="topbar-actions">
-          {isOffline ? (
+        {isOffline ? (
+          <div className="app-rail-foot">
             <span className="topbar-offline-pill" role="status" aria-live="polite">
               <span className="topbar-offline-dot" aria-hidden="true" />
               Mode Luring
             </span>
-          ) : null}
+          </div>
+        ) : null}
+      </aside>
 
-          <span className="topbar-opd-pill" title={opdName}>
-            {shortOpd}
-          </span>
+      <header className="app-mobile-bar" aria-label="Header aplikasi">
+        <Link
+          className="topbar-brand"
+          href="/beranda"
+          aria-label="Beranda PINTAR-STAT BPS Kabupaten Solok Selatan"
+        >
+          <Image
+            className="topbar-brand-logo"
+            src="/brand/pintar-stat-logo.png"
+            alt=""
+            width={398}
+            height={120}
+            priority
+            unoptimized
+          />
+        </Link>
 
-          <span className="topbar-avatar" title={`${fullName} (${shortOpd})`}>
-            <span className="topbar-avatar-badge" aria-hidden="true">
-              {initialsOf(fullName)}
-            </span>
-            <span className="topbar-avatar-label">{fullName}</span>
+        {isOffline ? (
+          <span className="topbar-offline-pill" role="status" aria-live="polite">
+            <span className="topbar-offline-dot" aria-hidden="true" />
+            Mode Luring
           </span>
-        </div>
-      </div>
-    </header>
+        ) : null}
+      </header>
+    </>
   );
 }
 
 const LANDING_ANCHORS = [
-  { label: "Cara Kerja", href: "#cara-kerja" },
-  { label: "Tanya Jawab", href: "#tanya-jawab" },
+  { label: "Beranda", href: "#beranda", active: true },
+  { label: "Belajar", href: "/belajar", active: false },
+  { label: "Fitur", href: "#kenapa", active: false },
+  { label: "Tanya Jawab", href: "#tanya-jawab", active: false },
 ] as const;
 
-// Mode A: Public / First-Time Entry Landing Navbar.
+// Mode A: Airy light landing navbar matching the reference layout.
 export function LandingNavbar() {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -179,27 +231,38 @@ export function LandingNavbar() {
         </Link>
 
         <nav className="ps-landing-links" aria-label="Bagian halaman utama">
-          {LANDING_ANCHORS.map((item) => (
-            <a key={item.href} className="ps-landing-link" href={item.href}>
-              {item.label}
-            </a>
-          ))}
+          {LANDING_ANCHORS.map((item) =>
+            item.href.startsWith("/") ? (
+              <Link key={item.href} className="ps-landing-link" href={item.href}>
+                {item.label}
+              </Link>
+            ) : (
+              <a
+                key={item.href}
+                className={`ps-landing-link${item.active ? " ps-landing-link--active" : ""}`}
+                href={item.href}
+                aria-current={item.active ? "page" : undefined}
+              >
+                {item.label}
+              </a>
+            ),
+          )}
         </nav>
 
         <div className="ps-landing-actions">
-          <Link className="ps-btn ps-btn--sm" href="/beranda">
+          <Link className="ps-btn ps-btn--sm ps-btn--flat-pill" href="/beranda">
             Mulai Belajar
             <span className="ps-btn-arrow" aria-hidden="true">
-              ↗
+              →
             </span>
           </Link>
         </div>
 
         <div className="ps-landing-mobile-controls">
-          <Link className="ps-btn ps-btn--sm" href="/beranda">
+          <Link className="ps-btn ps-btn--sm ps-btn--flat-pill" href="/beranda">
             Mulai
             <span className="ps-btn-arrow" aria-hidden="true">
-              ↗
+              →
             </span>
           </Link>
           <button
@@ -237,16 +300,27 @@ export function LandingNavbar() {
           className="ps-landing-sheet"
           aria-label="Menu seluler halaman utama"
         >
-          {LANDING_ANCHORS.map((item) => (
-            <a
-              key={item.href}
-              className="ps-landing-sheet-link"
-              href={item.href}
-              onClick={() => setMenuOpen(false)}
-            >
-              <span>{item.label}</span>
-            </a>
-          ))}
+          {LANDING_ANCHORS.map((item) =>
+            item.href.startsWith("/") ? (
+              <Link
+                key={item.href}
+                className="ps-landing-sheet-link"
+                href={item.href}
+                onClick={() => setMenuOpen(false)}
+              >
+                <span>{item.label}</span>
+              </Link>
+            ) : (
+              <a
+                key={item.href}
+                className="ps-landing-sheet-link"
+                href={item.href}
+                onClick={() => setMenuOpen(false)}
+              >
+                <span>{item.label}</span>
+              </a>
+            ),
+          )}
         </nav>
       ) : null}
     </header>
