@@ -12,11 +12,9 @@ The only live work list. Decisions are in `DECISIONS.md`, session state in `HAND
 7. **Ticket execution** follows `WORKFLOW.md`. Tasks run by worker/tester get `tickets/<ID>.md` from `tickets/_TEMPLATE.md`; this board stays the only list.
 
 ## Execution order
-Review remediation tickets from the 2026-12-22 `independent-interactive-learning-reviewer` audit of Kelas 0 to 5 (baseline committed at `8f739fd`). Execute in 4 waves: Wave 1 (`R-02`) -> Wave 2 parallel (`R-07`, `R-03`) -> Wave 3 parallel (`R-08`, `R-05`) -> Wave 4 parallel (`R-04`, `R-06`).
+Empty. All 7 review remediation tickets (`R-02` to `R-08`) finished on 2026-12-22; owner to review and demo.
 | # | Task | Owner | Why this order |
 |---|---|---|---|
-| 6 | R-04 (Kelas 1 spoilers, feedback visibility, and transfer alignment) | Claude | Fixes 1.4 `MeanBeamVisual` spoiler, 1.1-1.3 spoilers, and 1.3 progress bug (disjoint from `R-06`; parallelizable in Wave 4) |
-| 7 | R-06 (Kelas 3 chart honesty, metadata consistency, and spoiler removal) | Claude | Fixes 3.3 index-0 bias/reload trap, 3.2 Summary scaling, and 3.1-3.2 metadata alignment (disjoint from `R-04`; parallelizable in Wave 4) |
 
 ## Tasks
 Group by track when the board grows (for example Security, Tests, Product, Hygiene, Deploy). ID prefix = track letter.
@@ -43,14 +41,15 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 | C-03 | Write per-Langkah storyboards for Part B (Kelas 4 to 8, 16 Langkah) with the "Dataku" thread and sector packs | Claude | Planned | - | Same as C-02, plus one sector pack per agreed sector |
 | R-02 | IlaShell feedback contract, persistence fallback, and Langkah 2.4 summary loop fix (`tickets/R-02.md`) | Claude | Done | - | Targeted Vitest unit tests (red-green) + `npm run type-check`, `lint`, `lint:oxlint` exit 0; Langkah 2.4 reaches `IlaSummaryCard` and saves completion |
 | R-03 | Kelas 0 spoilers, factual fix, prediction payoff, and terminology bridge (`tickets/R-03.md`) | Claude | Done | R-02 | Targeted `kelas-0-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 0.1 tint spoiler, 0.2 payoff, 0.3 term bridge, 0.4 `81% vs 84%` fixed |
-| R-04 | Kelas 1 spoilers, feedback visibility, and transfer alignment (`tickets/R-04.md`) | Claude | Ready | R-02 | Targeted `kelas-1-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 1.4 `MeanBeamVisual` spoiler, 1.2 S3 copy, 1.3 progress bar fixed |
+| R-04 | Kelas 1 spoilers, feedback visibility, and transfer alignment (`tickets/R-04.md`) | Claude | Done | R-02 | Targeted `kelas-1-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 1.4 `MeanBeamVisual` spoiler, 1.2 S3 copy, 1.3 progress bar fixed |
 | R-05 | Kelas 2 assessment integrity, spoiler removal, and visual math (`tickets/R-05.md`) | Claude | Done | R-02 | Targeted `kelas-2-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; options shuffled, pre-computed spoilers removed, 2.3/2.4 SVG fixed |
-| R-06 | Kelas 3 chart honesty, metadata consistency, and spoiler removal (`tickets/R-06.md`) | Claude | Ready | R-02 | Targeted `kelas-3-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 3.3 index-0 bias/reload trap, 3.2 scaling, 3.1-3.2 metadata fixed |
+| R-06 | Kelas 3 chart honesty, metadata consistency, and spoiler removal (`tickets/R-06.md`) | Claude | Done | R-02 | Targeted `kelas-3-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 3.3 index-0 bias/reload trap, 3.2 scaling, 3.1-3.2 metadata fixed |
 | R-07 | Kelas 4 SDI accuracy, active discovery, and Dataku handoff fix (`tickets/R-07.md`) | Claude | Done | R-02 | Targeted `dataku-store` and `kelas-4-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 4.1 Perpres accuracy, 4.2 WCAG/overlap, 4.3-4.4 auto-pass fixed |
 | R-08 | Kelas 5 Standar Data fidelity, join visualization, and mobile UX (`tickets/R-08.md`) | Claude | Done | R-02, R-07 | Targeted `kelas-5-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 5.3 preset/mobile spoiler, Ukuran vs Satuan, 5.4 broken join fixed |
 
 ## Inbox (not triaged; do not execute)
-- **Kelas 1 Langkah 1.3 and 1.4 still on legacy `LangkahFrame` (2026-12-21).** What: 0.1 to 0.4 and 1.1 to 1.2 now run on `IlaShell`/`IlaSummaryCard` under `D-38`, while 1.3 and 1.4 still use legacy `LangkahFrame`, `langkah.css`, and `useDropTargets`. Impact: visual and interaction inconsistency across Kelas 1. Decision needed: whether to rebuild 1.3 and 1.4 with `/interactive-learning-architect` next.
+- **Minor non-blocking cleanup notes from R-02 to R-08 reviews (2026-12-22).** What: `kelas-0-3.ts` (`toggleCaseWhy`), `kelas-0-4.ts` (`toggleWhy04`), `kelas-2-4.ts` (`toggleChoiceWhy`), `kelas-1-4.ts` (`DISCOVERY_TYPED_ZERO_AVG`, `DISCOVERY_REPORTED_ONLY_AVG`), and `langkah-4-1.css` (`.l41-role-card--full`) retain unused exports/selectors; `langkah-4-1.tsx:539` animates `scaleX` on a vertical mobile rail (`<720px`); `kelas-1-1.test.ts:92-93` only asserts `toHaveLength(3)` on `shuffled(...)`. Impact: low/hygiene only.
+- **Kelas 1 Langkah 1.3 and 1.4 still on legacy `LangkahFrame` (2026-12-21).** What: superseded by baseline commit `8f739fd` (all 23 Langkah now run on `IlaShell`/`IlaSummaryCard`). Keep for history until owner closes.
 - **`verify-pintar-stat` journeys for 0.1-0.4, 1.1, and 1.2 are stale after ILA rebuild (2026-12-21).** What: rebuilt Langkah changed DOM, copy, and evaluation modes (`direct_instant` in 0.1-0.2, unambiguous misled-leader board in 0.4). Impact: journeys will fail until refreshed once browser verification under D-37 is decided.
 - **Browser verification under D-37 (2026-12-21).** What: all work is now on `main` in the primary checkout, but `verify-pintar-stat` refuses the primary checkout (`control.mjs` line 135) and `npm run test:e2e` starts a second `next dev` there, which Next.js 16 blocks while the owner's port 3000 server runs (lock at `<distDir>/dev/lock`). Options: (a) a separate `distDir` for the port 3100 server (changes `next.config.ts`, `control.mjs`, `playwright.config.ts`; check that `next-env.d.ts` and `tsconfig.json` stay on `.next`), (b) the owner stops port 3000 during verification (still needs the `control.mjs` refusal changed), (c) verify after commit in a disposable worktree of `HEAD`. Impact: until decided, UI changes are reported as not checked in a browser. Decision needed.
 - **Proposed: shared Namai, table and bar-chart blocks (R-01 X2, 2026-12-19).** What: the Namai block (definition, pills, term cards, drag) is copied in 0.1, 0.4 and 1.1 to 1.4; the data table CSS in 1.1 to 1.4; the bar chart CSS and component in 1.1 to 1.3; literal `#0d2b45` in `whileDrag` several times. Locations in `reports/2026-12-19-langkah-1-*-interface-review.md` (cross-Langkah section) and `reports/2026-12-19-langkah-0-1-interface-review.md`. Impact: no learner-visible change; every next Langkah copies them again. Needs no owner decision; a refactor ticket with all eight journeys as the proof.
@@ -81,6 +80,8 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-22 · R-06 · Fixed 3.1 `[45,35,20]` icon & metadata, 3.2 `46px` Summary SVG & decoy, 3.3 neutral slots/index-0/reload trap. · see git log
+- 2026-12-22 · R-04 · Removed 1.4 `MeanBeamVisual` & 1.1 S3 spoilers, fixed 1.2 S3 copy & 1.3 progress bar, added first-miss feedback & requeue. · see git log
 - 2026-12-22 · R-05 · Shuffled Kelas 2 options, removed pre-computed spoilers/strawmen, fixed 2.3 dots/slider/seesaw and 2.4 broken-axis/Summary SVG. · see git log
 - 2026-12-22 · R-08 · Removed 5.3 preset/1-char/mobile-2x spoilers, fixed Ukuran vs Satuan, rendered 10-row 5.4 outer join & mobile sync, fixed 5.1-5.2 feedback. · see git log
 - 2026-12-22 · R-03 · Removed Kelas 0 spoilers (0.1 tint, 0.4 S4), surfaced 0.2 payoff, added 0.3 official term bridge, fixed 0.4 `81% vs 84%`. · see git log
@@ -92,11 +93,4 @@ Newest first: date, ID, one line, commit.
 - 2026-12-19 · L-30 · Langkah 1.4 "Tidak melapor bukan nol" built; all of Kelas 0 and Kelas 1 now built. · see git log
 - 2026-12-18 · L-29 · Langkah 1.3 "Satu nama untuk satu wilayah" built; Namai definition no longer contains its answer. · see git log
 - 2026-12-18 · L-28 · Langkah 1.2 "Satuan yang sama" built; `shuffled` moved to `practice-queue.ts`. · see git log
-- 2026-12-18 · L-27 · Langkah 1.1 "Satu sel, satu nilai" built; `ResultSlot` is now a shared block; gate journey asserts links instead of "Segera hadir". · see git log
-- 2026-12-18 · L-26 · Kelas 1 "Tabel yang Rapi" seeded behind the Kelas 0 gate (red first, mutation checked); seed state `kelas-1`; `course-done` now means all 8 Langkah. · see git log
-- 2026-12-18 · L-25 · Langkah 0.4 built (Predict: does a typo move the decision?), in the catalog, "Segera hadir" gone; new seed state `step-4`; journey red before, green at both viewports. · see git log
-- 2026-12-18 · L-24 · Langkah 0.3 rebuilt on the 0.1 pattern; `FinishCard`, the dock `feedback` prop, `retry-feedback.ts` and `thinking.webp` deleted; 0.1 to 0.3 journeys pass. · see git log
-- 2026-12-18 · L-23 · Langkah 0.2 rebuilt on the 0.1 pattern (typed counts, results in the result slot, Selesai in the dock); journey red on the old screen, green at both viewports. · see git log
-- 2026-12-18 · C-05 · Kelas 1 audited (1.1 to 1.4): every commanded or click-through screen became a judged case with a transfer item; list stays four Langkah. · see git log
-- 2026-12-18 · C-04 · Langkah 0.4 audited: mechanic is now Predict (does a typo move the decision?), four cases incl. a transfer case; card approved by router under D-36. · see git log
 - Older entries: `docs/DONE_ARCHIVE.md`.
