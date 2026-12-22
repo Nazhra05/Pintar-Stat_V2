@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   POSYANDU_ROWS,
   SD_ROWS,
+  SPLIT_CHOICE_OPTIONS,
   evaluateStep11Screen1,
   evaluateStep11Screen2,
   evaluateStep11Screen3,
@@ -9,6 +10,7 @@ import {
   projectSdTable,
   projectSplitChart,
 } from "@/domain/learning/kelas-1-1";
+import { shuffled } from "@/domain/learning/practice-queue";
 
 describe("Langkah 1.1 domain logic", () => {
   it("projects SD table before and after cleaning text cells", () => {
@@ -77,5 +79,17 @@ describe("Langkah 1.1 domain logic", () => {
 
     const wrongMissed = evaluateStep11Screen3(["sungai-pagu"]);
     expect(wrongMissed.correct).toBe(false);
+    expect(wrongMissed.whyText.length).toBeGreaterThan(10);
+    expect(wrongMissed.whyText).not.toMatch(/pauh duo/i);
+  });
+
+  it("provides diagnostic first-miss feedback for all Screen 2 choices and supports deterministic shuffling", () => {
+    expect(SPLIT_CHOICE_OPTIONS).toHaveLength(3);
+    for (const opt of SPLIT_CHOICE_OPTIONS) {
+      const res = evaluateStep11Screen2(opt.id);
+      expect(res.whyText.length).toBeGreaterThan(10);
+    }
+    const order = shuffled(SPLIT_CHOICE_OPTIONS, () => 0.25);
+    expect(order).toHaveLength(3);
   });
 });

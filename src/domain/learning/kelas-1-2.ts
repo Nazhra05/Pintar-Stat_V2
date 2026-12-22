@@ -126,7 +126,7 @@ export function evaluateStep12Screen3(choiceId: Screen3ChoiceId): UnitEvalResult
   return {
     correct: false,
     whyText:
-      "Mengubahnya menjadi 0,0008 membuat panjang jalan itu seolah kurang dari satu meter sehingga hilang dari grafik.",
+      "Mengubahnya menjadi 0,0008 berarti membagi lagi nilai yang sudah dalam kilometer, sehingga panjang jalan itu terbaca kurang dari satu meter (0,8 meter) dan tidak sesuai catatan lapangan.",
   };
 }
 
@@ -150,7 +150,7 @@ export function evaluateStep12Screen4(choiceId: Screen4ChoiceId): UnitEvalResult
     return {
       correct: false,
       whyText:
-        "Jika hanya judul yang diganti, Sangir akan terbaca 118.400 km — jauh melebihi panjang jalan yang masuk akal di satu kabupaten.",
+        "Jika hanya judul yang diganti, Sangir akan terbaca 118.400 km, jauh melebihi panjang jalan yang masuk akal di satu kabupaten.",
     };
   }
   return {

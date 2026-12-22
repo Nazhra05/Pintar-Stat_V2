@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
@@ -33,6 +33,7 @@ import {
   type Screen5ChoiceId,
   type UnitBarRow,
 } from "@/domain/learning/kelas-1-2";
+import { shuffled } from "@/domain/learning/practice-queue";
 
 export interface Langkah12Props {
   readonly title: string;
@@ -44,14 +45,24 @@ const TOTAL_STEPS = 6;
 
 type CheckStatus = "idle" | "wrong" | "right";
 
+function seededRandom(seed: number): () => number {
+  let state = (seed >>> 0) || 1;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
 function CleanUnitBarChart({
   rows,
   maxValue,
   unitSuffix,
+  highlightFocus = true,
 }: {
   readonly rows: readonly UnitBarRow[];
   readonly maxValue: number;
   readonly unitSuffix?: string;
+  readonly highlightFocus?: boolean;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
   const safeMax = Math.max(maxValue, 0.001);
@@ -68,13 +79,14 @@ function CleanUnitBarChart({
       {rows.map((row, idx) => {
         const y = 8 + idx * 38;
         const ratio = Math.max(0.015, Math.min(1, row.value / safeMax));
+        const isFocused = highlightFocus && Boolean(row.focus);
         return (
           <g key={row.id} transform={`translate(0, ${y})`}>
             <text
               x="0"
               y="18"
               fontSize="12"
-              fontWeight={row.focus ? "700" : "600"}
+              fontWeight={isFocused ? "700" : "600"}
               fill="var(--color-ink-primary, #0e1a2b)"
             >
               {row.region.length > 18 ? `${row.region.slice(0, 17)}…` : row.region}
@@ -94,7 +106,7 @@ function CleanUnitBarChart({
               height="18"
               rx="6"
               fill={
-                row.focus
+                isFocused
                   ? "var(--color-brand-action, #0073a8)"
                   : "var(--color-brand-core, #009fe3)"
               }
@@ -122,7 +134,29 @@ function CleanUnitBarChart({
 }
 
 export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
-  const [step, setStep] = useLessonStepPersistence("kelas-1-langkah-2", TOTAL_STEPS);
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-1-2", TOTAL_STEPS);
+  const [isCompleteView, setIsCompleteView] = useState(false);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
+
+  const activeStep = Math.min(step, 4);
+
+  // Shuffled option orders (SSR-safe deterministic seed, rotated on replay)
+  const s2Options = useMemo(
+    () => shuffled(SCREEN_2_OPTIONS, seededRandom(1202 + shuffleSeed)),
+    [shuffleSeed]
+  );
+  const s3Options = useMemo(
+    () => shuffled(SCREEN_3_OPTIONS, seededRandom(1203 + shuffleSeed)),
+    [shuffleSeed]
+  );
+  const s4Options = useMemo(
+    () => shuffled(SCREEN_4_OPTIONS, seededRandom(1204 + shuffleSeed)),
+    [shuffleSeed]
+  );
+  const s5Options = useMemo(
+    () => shuffled(SCREEN_5_OPTIONS, seededRandom(1205 + shuffleSeed)),
+    [shuffleSeed]
+  );
 
   // Screen 1: open prediction (any choice accepted)
   const [s1Choice, setS1Choice] = useState<Screen1ChoiceId | null>(null);
@@ -131,30 +165,22 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
   // Screen 2: fix Pauh Duo (km inside m column)
   const [s2Choice, setS2Choice] = useState<Screen2ChoiceId | null>(null);
   const [s2Status, setS2Status] = useState<CheckStatus>("idle");
-  const [s2Attempts, setS2Attempts] = useState(0);
   const [s2Why, setS2Why] = useState("");
-  const [s2WhyOpen, setS2WhyOpen] = useState(false);
 
   // Screen 3: healthy trap (already matching km)
   const [s3Choice, setS3Choice] = useState<Screen3ChoiceId | null>(null);
   const [s3Status, setS3Status] = useState<CheckStatus>("idle");
-  const [s3Attempts, setS3Attempts] = useState(0);
   const [s3Why, setS3Why] = useState("");
-  const [s3WhyOpen, setS3WhyOpen] = useState(false);
 
   // Screen 4: changing column unit touches every row
   const [s4Choice, setS4Choice] = useState<Screen4ChoiceId | null>(null);
   const [s4Status, setS4Status] = useState<CheckStatus>("idle");
-  const [s4Attempts, setS4Attempts] = useState(0);
   const [s4Why, setS4Why] = useState("");
-  const [s4WhyOpen, setS4WhyOpen] = useState(false);
 
   // Screen 5: transfer (Puskesmas distance)
   const [s5Choice, setS5Choice] = useState<Screen5ChoiceId | null>(null);
   const [s5Status, setS5Status] = useState<CheckStatus>("idle");
-  const [s5Attempts, setS5Attempts] = useState(0);
   const [s5Why, setS5Why] = useState("");
-  const [s5WhyOpen, setS5WhyOpen] = useState(false);
 
   // Persistence on final summary card
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -171,41 +197,35 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
   };
 
   useEffect(() => {
-    if (step !== TOTAL_STEPS - 1 || savedOnceRef.current) return;
+    if (!isCompleteView || savedOnceRef.current) return;
     savedOnceRef.current = true;
     void persistCompletion();
-  }, [step]);
+  }, [isCompleteView]);
 
   const handleReplay = () => {
     savedOnceRef.current = false;
     setSaveState("idle");
+    setIsCompleteView(false);
+    setShuffleSeed((s) => s + 1);
     setS1Choice(null);
     setS1Revealed(false);
     setS2Choice(null);
     setS2Status("idle");
-    setS2Attempts(0);
     setS2Why("");
-    setS2WhyOpen(false);
     setS3Choice(null);
     setS3Status("idle");
-    setS3Attempts(0);
     setS3Why("");
-    setS3WhyOpen(false);
     setS4Choice(null);
     setS4Status("idle");
-    setS4Attempts(0);
     setS4Why("");
-    setS4WhyOpen(false);
     setS5Choice(null);
     setS5Status("idle");
-    setS5Attempts(0);
     setS5Why("");
-    setS5WhyOpen(false);
-    setStep(0);
+    clearStep();
   };
 
   // ---------- Screen 6: Summary Flashcard ----------
-  if (step >= TOTAL_STEPS - 1) {
+  if (isCompleteView) {
     return (
       <IlaShell
         title={title}
@@ -313,13 +333,11 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
   let subprompt: string | undefined;
   let wide = false;
   let feedback: IlaDockFeedback | null = null;
-  let whyOpen = false;
-  let onToggleWhy: (() => void) | undefined;
   let primaryLabel = "Periksa";
   let primaryDisabled = false;
   let onPrimary = () => {};
 
-  if (step === 0) {
+  if (activeStep === 0) {
     prompt = "Menurut grafik ini, Pauh Duo hampir tidak punya jalan kabupaten yang baik. Apa penyebab yang paling mungkin?";
     wide = true;
     if (s1Revealed && s1Choice) {
@@ -334,19 +352,17 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
       primaryDisabled = !s1Choice;
       onPrimary = () => setS1Revealed(true);
     }
-  } else if (step === 1) {
+  } else if (activeStep === 1) {
     prompt = "Kolom ini memakai satuan meter. Berapa nilai yang tepat untuk baris Pauh Duo?";
     subprompt = "Catatan petugas lapangan menyebutkan panjang jalan Pauh Duo adalah 52,6 km.";
     wide = true;
-    whyOpen = s2WhyOpen;
-    onToggleWhy = () => setS2WhyOpen((v) => !v);
 
     if (s2Status === "wrong") {
-      feedback = { kind: "wrong", label: "Belum tepat.", showWhy: s2Attempts >= 2, whyText: s2Why };
+      feedback = { kind: "wrong", label: "Belum tepat.", showWhy: true, whyText: s2Why };
       primaryLabel = "Coba lagi";
       onPrimary = () => {
+        setS2Choice(null);
         setS2Status("idle");
-        setS2WhyOpen(false);
       };
     } else if (s2Status === "right") {
       feedback = { kind: "right", label: "Tepat!", showWhy: true, whyText: s2Why };
@@ -359,28 +375,19 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
         if (!s2Choice) return;
         const res = evaluateStep12Screen2(s2Choice);
         setS2Why(res.whyText);
-        if (res.correct) {
-          setS2Status("right");
-          setS2WhyOpen(false);
-        } else {
-          setS2Attempts((a) => a + 1);
-          setS2Status("wrong");
-          setS2WhyOpen(false);
-        }
+        setS2Status(res.correct ? "right" : "wrong");
       };
     }
-  } else if (step === 2) {
+  } else if (activeStep === 2) {
     prompt = "Lihat baris Sangir Balai Janggo yang nilainya kecil dibanding kecamatan lain. Apakah nilainya perlu diubah?";
     subprompt = "Catatan petugas lapangan: panjang jalan rusak ringan Sangir Balai Janggo adalah 0,8 km.";
-    whyOpen = s3WhyOpen;
-    onToggleWhy = () => setS3WhyOpen((v) => !v);
 
     if (s3Status === "wrong") {
-      feedback = { kind: "wrong", label: "Belum tepat.", showWhy: s3Attempts >= 2, whyText: s3Why };
+      feedback = { kind: "wrong", label: "Belum tepat.", showWhy: true, whyText: s3Why };
       primaryLabel = "Coba lagi";
       onPrimary = () => {
+        setS3Choice(null);
         setS3Status("idle");
-        setS3WhyOpen(false);
       };
     } else if (s3Status === "right") {
       feedback = { kind: "right", label: "Tepat!", showWhy: true, whyText: s3Why };
@@ -393,28 +400,19 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
         if (!s3Choice) return;
         const res = evaluateStep12Screen3(s3Choice);
         setS3Why(res.whyText);
-        if (res.correct) {
-          setS3Status("right");
-          setS3WhyOpen(false);
-        } else {
-          setS3Attempts((a) => a + 1);
-          setS3Status("wrong");
-          setS3WhyOpen(false);
-        }
+        setS3Status(res.correct ? "right" : "wrong");
       };
     }
-  } else if (step === 3) {
+  } else if (activeStep === 3) {
     prompt = "Jika pimpinan meminta tabel jalan baik tadi ditampilkan dalam kilometer, apa yang harus diubah?";
     wide = true;
-    whyOpen = s4WhyOpen;
-    onToggleWhy = () => setS4WhyOpen((v) => !v);
 
     if (s4Status === "wrong") {
-      feedback = { kind: "wrong", label: "Belum tepat.", showWhy: s4Attempts >= 2, whyText: s4Why };
+      feedback = { kind: "wrong", label: "Belum tepat.", showWhy: true, whyText: s4Why };
       primaryLabel = "Coba lagi";
       onPrimary = () => {
+        setS4Choice(null);
         setS4Status("idle");
-        setS4WhyOpen(false);
       };
     } else if (s4Status === "right") {
       feedback = { kind: "right", label: "Tepat!", showWhy: true, whyText: s4Why };
@@ -427,34 +425,29 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
         if (!s4Choice) return;
         const res = evaluateStep12Screen4(s4Choice);
         setS4Why(res.whyText);
-        if (res.correct) {
-          setS4Status("right");
-          setS4WhyOpen(false);
-        } else {
-          setS4Attempts((a) => a + 1);
-          setS4Status("wrong");
-          setS4WhyOpen(false);
-        }
+        setS4Status(res.correct ? "right" : "wrong");
       };
     }
   } else {
     prompt = "Satu kasus lagi dari data kesehatan. Berapa nilai yang tepat untuk baris Pauh Duo di kolom kilometer ini?";
     subprompt = "Catatan petugas lapangan menyebutkan jarak rata-rata rumah ke Puskesmas Pauh Duo adalah 850 m.";
     wide = true;
-    whyOpen = s5WhyOpen;
-    onToggleWhy = () => setS5WhyOpen((v) => !v);
 
     if (s5Status === "wrong") {
-      feedback = { kind: "wrong", label: "Belum tepat.", showWhy: s5Attempts >= 2, whyText: s5Why };
+      feedback = { kind: "wrong", label: "Belum tepat.", showWhy: true, whyText: s5Why };
       primaryLabel = "Coba lagi";
       onPrimary = () => {
+        setS5Choice(null);
         setS5Status("idle");
-        setS5WhyOpen(false);
       };
     } else if (s5Status === "right") {
       feedback = { kind: "right", label: "Tepat!", showWhy: true, whyText: s5Why };
       primaryLabel = "Lihat ringkasan";
-      onPrimary = () => setStep(5);
+      onPrimary = () => {
+        setSaveState("saving");
+        clearStep();
+        setIsCompleteView(true);
+      };
     } else {
       primaryLabel = "Periksa";
       primaryDisabled = !s5Choice;
@@ -462,14 +455,7 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
         if (!s5Choice) return;
         const res = evaluateStep12Screen5(s5Choice);
         setS5Why(res.whyText);
-        if (res.correct) {
-          setS5Status("right");
-          setS5WhyOpen(false);
-        } else {
-          setS5Attempts((a) => a + 1);
-          setS5Status("wrong");
-          setS5WhyOpen(false);
-        }
+        setS5Status(res.correct ? "right" : "wrong");
       };
     }
   }
@@ -477,22 +463,20 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
   return (
     <IlaShell
       title={title}
-      currentStep={step}
+      currentStep={activeStep}
       totalSteps={TOTAL_STEPS}
       prompt={prompt}
       subprompt={subprompt}
       wide={wide}
-      canGoBack={step > 0}
-      onBack={() => setStep(Math.max(0, step - 1))}
+      canGoBack={activeStep > 0}
+      onBack={() => setStep(Math.max(0, activeStep - 1))}
       feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={onToggleWhy}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
     >
       {/* Screen 1: Discovery chart */}
-      {step === 0 ? (() => {
+      {activeStep === 0 ? (() => {
         const proj = projectRoadChart(false);
         return (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -549,7 +533,7 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
       })() : null}
 
       {/* Screen 2: Fix Pauh Duo in meter column */}
-      {step === 1 ? (() => {
+      {activeStep === 1 ? (() => {
         const proj = projectRoadChart(s2Status === "right");
         const locked = s2Status !== "idle";
         return (
@@ -587,7 +571,7 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
             </div>
 
             <div className="ila-choice-grid" role="radiogroup" aria-label="Pilih nilai yang benar untuk Pauh Duo dalam meter">
-              {SCREEN_2_OPTIONS.map((opt) => {
+              {s2Options.map((opt) => {
                 const isSelected = s2Choice === opt.id;
                 let cls = "ila-choice-card";
                 if (s2Status === "right" && isSelected) cls += " ila-choice-card--right";
@@ -614,7 +598,7 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
       })() : null}
 
       {/* Screen 3: Healthy trap (already km) */}
-      {step === 2 ? (() => {
+      {activeStep === 2 ? (() => {
         const locked = s3Status !== "idle";
         return (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -641,7 +625,7 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
             </div>
 
             <div className="ila-choice-list" role="radiogroup" aria-label="Pilih keputusan untuk nilai Sangir Balai Janggo">
-              {SCREEN_3_OPTIONS.map((opt) => {
+              {s3Options.map((opt) => {
                 const isSelected = s3Choice === opt.id;
                 let cls = "ila-choice-card";
                 if (s3Status === "right" && isSelected) cls += " ila-choice-card--right";
@@ -667,7 +651,7 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
       })() : null}
 
       {/* Screen 4: Changing column unit touches every row */}
-      {step === 3 ? (() => {
+      {activeStep === 3 ? (() => {
         const inKm = s4Status === "right";
         const proj = projectRoadUnitView(inKm);
         const locked = s4Status !== "idle";
@@ -712,7 +696,7 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
             </div>
 
             <div className="ila-choice-list" role="radiogroup" aria-label="Pilih apa yang harus diubah">
-              {SCREEN_4_OPTIONS.map((opt) => {
+              {s4Options.map((opt) => {
                 const isSelected = s4Choice === opt.id;
                 let cls = "ila-choice-card";
                 if (s4Status === "right" && isSelected) cls += " ila-choice-card--right";
@@ -738,9 +722,10 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
       })() : null}
 
       {/* Screen 5: Health transfer (Puskesmas distance) */}
-      {step === 4 ? (() => {
+      {activeStep === 4 ? (() => {
         const proj = projectPuskesmasChart(s5Status === "right");
         const locked = s5Status !== "idle";
+        const revealFocus = s5Status === "right";
         return (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div className="ila-stage-grid">
@@ -755,7 +740,7 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
                     </thead>
                     <tbody>
                       {proj.rows.map((r) => (
-                        <tr key={r.id} className={r.focus ? "ila-row-focus" : undefined}>
+                        <tr key={r.id} className={revealFocus && r.focus ? "ila-row-focus" : undefined}>
                           <td>{r.region}</td>
                           <td className="ila-num-col ila-metric">{formatIdNumber(r.value)}</td>
                         </tr>
@@ -767,12 +752,17 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
               </div>
               <div className="ila-card" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 10 }}>
                 <strong style={{ fontSize: 14 }}>Grafik jarak ke Puskesmas</strong>
-                <CleanUnitBarChart rows={proj.rows} maxValue={proj.maxValue} unitSuffix="km" />
+                <CleanUnitBarChart
+                  rows={proj.rows}
+                  maxValue={proj.maxValue}
+                  unitSuffix="km"
+                  highlightFocus={revealFocus}
+                />
               </div>
             </div>
 
             <div className="ila-choice-grid" role="radiogroup" aria-label="Pilih nilai yang benar untuk Pauh Duo dalam km">
-              {SCREEN_5_OPTIONS.map((opt) => {
+              {s5Options.map((opt) => {
                 const isSelected = s5Choice === opt.id;
                 let cls = "ila-choice-card";
                 if (s5Status === "right" && isSelected) cls += " ila-choice-card--right";

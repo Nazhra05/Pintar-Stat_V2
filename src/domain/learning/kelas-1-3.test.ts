@@ -4,6 +4,7 @@ import {
   DISCOVERY_BARS,
   DISCOVERY_CHOICES,
   DISCOVERY_REVEAL_TOTAL,
+  LESSON_TOTAL_STEPS,
   MATCHER_BASELINE_ROWS,
   MATCHER_ENTRIES,
   MISLED_CHOICES,
@@ -14,8 +15,12 @@ import {
   computeLiveChartRows,
   evaluateExplicitChoice,
   evaluateMatcherDrop,
+  evaluateStep13Discovery,
+  evaluateStep13Misled,
+  evaluateStep13Transfer,
   isMatcherComplete,
 } from "./kelas-1-3";
+import { requeueFirst } from "./practice-queue";
 
 describe("kelas-1-3 data integrity", () => {
   it("models three fragmented Sangir rows totaling 47 alongside Sungai Pagu 32", () => {
@@ -63,6 +68,29 @@ describe("kelas-1-3 data integrity", () => {
     expect(TRANSFER_RAW_ROWS).toHaveLength(3);
     expect(TRANSFER_CHOICES).toHaveLength(3);
     expect(TRANSFER_CHOICES.some((c) => c.id === TRANSFER_CORRECT_ID)).toBe(true);
+    expect(LESSON_TOTAL_STEPS).toBe(5);
+    for (const choice of TRANSFER_CHOICES) {
+      expect(choice.caption).not.toMatch(/buatan sendiri|resmi/i);
+    }
+  });
+
+  it("acknowledges each Screen 1 hypothesis explicitly", () => {
+    const rightHyp = evaluateStep13Discovery("sangir-split");
+    expect(rightHyp.label).toMatch(/tepat/i);
+    expect(rightHyp.label).toContain("47");
+
+    const wrongHighest = evaluateStep13Discovery("sungai-pagu-highest");
+    expect(wrongHighest.label).not.toMatch(/tepat!/i);
+    expect(wrongHighest.label).toContain("Sungai Pagu");
+
+    const wrongOrder = evaluateStep13Discovery("unsorted");
+    expect(wrongOrder.label).toMatch(/urutan/i);
+  });
+
+  it("requeues missed matcher entries without losing them", () => {
+    const reordered = requeueFirst([...MATCHER_ENTRIES]);
+    expect(reordered[0]?.id).toBe(MATCHER_ENTRIES[1]?.id);
+    expect(reordered[reordered.length - 1]?.id).toBe(MATCHER_ENTRIES[0]?.id);
   });
 });
 
@@ -126,27 +154,31 @@ describe("evaluateMatcherDrop", () => {
 });
 
 describe("evaluateExplicitChoice", () => {
-  it("delays why text until the second wrong attempt and shows it when right", () => {
+  it("shows option-specific diagnostic feedback on the very first wrong attempt and when right", () => {
     const firstWrong = evaluateExplicitChoice("auto-merge", MISLED_CORRECT_ID, 0, "hint", "ok");
     expect(firstWrong).toEqual({
       status: "wrong",
       attempts: 1,
-      showWhy: false,
-      whyText: undefined,
-    });
-
-    const secondWrong = evaluateExplicitChoice("deleted", MISLED_CORRECT_ID, 1, "hint", "ok");
-    expect(secondWrong).toEqual({
-      status: "wrong",
-      attempts: 2,
       showWhy: true,
       whyText: "hint",
     });
 
-    const right = evaluateExplicitChoice(MISLED_CORRECT_ID, MISLED_CORRECT_ID, 2, "hint", "ok");
+    const misledWrongA = evaluateStep13Misled("auto-merge", 0);
+    const misledWrongB = evaluateStep13Misled("deleted", 0);
+    expect(misledWrongA.showWhy).toBe(true);
+    expect(misledWrongB.showWhy).toBe(true);
+    expect(misledWrongA.whyText).not.toBe(misledWrongB.whyText);
+
+    const transferWrongA = evaluateStep13Transfer("mixed-text", 0);
+    const transferWrongB = evaluateStep13Transfer("abbreviations", 0);
+    expect(transferWrongA.showWhy).toBe(true);
+    expect(transferWrongB.showWhy).toBe(true);
+    expect(transferWrongA.whyText).not.toBe(transferWrongB.whyText);
+
+    const right = evaluateExplicitChoice(MISLED_CORRECT_ID, MISLED_CORRECT_ID, 1, "hint", "ok");
     expect(right).toEqual({
       status: "right",
-      attempts: 3,
+      attempts: 2,
       showWhy: true,
       whyText: "ok",
     });

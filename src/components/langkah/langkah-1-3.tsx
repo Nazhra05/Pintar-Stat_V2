@@ -15,30 +15,26 @@ import {
   CODE_BUCKETS,
   DISCOVERY_BARS,
   DISCOVERY_CHOICES,
-  DISCOVERY_INFO_LABEL,
-  DISCOVERY_INFO_WHY,
   DISCOVERY_REVEAL_TOTAL,
   LESSON_TOTAL_STEPS,
   MATCHER_ENTRIES,
   MISLED_CHOICES,
-  MISLED_CORRECT_ID,
   MISLED_OPD_A_ROWS,
   MISLED_OPD_B_ROWS,
-  MISLED_WHY_RIGHT,
-  MISLED_WHY_WRONG,
   TRANSFER_CHOICES,
-  TRANSFER_CORRECT_ID,
   TRANSFER_RAW_ROWS,
-  TRANSFER_WHY_RIGHT,
-  TRANSFER_WHY_WRONG,
   computeLiveChartRows,
-  evaluateExplicitChoice,
   evaluateMatcherDrop,
+  evaluateStep13Discovery,
+  evaluateStep13Misled,
+  evaluateStep13Transfer,
   isMatcherComplete,
   type CodeBucket,
   type ExplicitChoiceResult,
+  type MatcherEntry,
   type RegionCode,
 } from "@/domain/learning/kelas-1-3";
+import { requeueFirst, shuffled } from "@/domain/learning/practice-queue";
 import "./langkah-1-3.css";
 
 interface Langkah13Props {
@@ -52,6 +48,14 @@ const LIVE_CHART_MAX = 50;
 const LIVE_BAR_X = 112;
 const LIVE_BAR_WIDTH = 218;
 const SUNGAI_PAGU_REF_X = LIVE_BAR_X + (32 / LIVE_CHART_MAX) * LIVE_BAR_WIDTH;
+
+function seededRandom(seed: number): () => number {
+  let state = (seed >>> 0) || 1;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
 
 function SummaryConvergenceSvg() {
   return (
@@ -257,19 +261,22 @@ function SummaryConvergenceSvg() {
 
 export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep] = useLessonStepPersistence("kelas-1-3", LESSON_TOTAL_STEPS);
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-1-3", LESSON_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [shuffleSeed, setShuffleSeed] = useState(0);
   const saveAttemptedRef = useRef(false);
 
-  // Shared dock disclosure state
-  const [whyOpen, setWhyOpen] = useState(false);
+  const activeStep = Math.min(step, 3);
 
   // Screen 1: Open discovery state
   const [discoveryChoice, setDiscoveryChoice] = useState<string | null>(null);
   const [discoveryRevealed, setDiscoveryRevealed] = useState(false);
 
-  // Screen 2: Direct-instant code matcher state
+  // Screen 2: Direct-instant code matcher state with requeue on miss
+  const [matcherQueue, setMatcherQueue] = useState<readonly MatcherEntry[]>(() => [
+    ...MATCHER_ENTRIES,
+  ]);
   const [matchedIds, setMatchedIds] = useState<string[]>([]);
   const [wrongCounts, setWrongCounts] = useState<Record<string, number>>({});
   const [matcherFeedback, setMatcherFeedback] = useState<IlaDockFeedback | null>(null);
@@ -281,12 +288,20 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
   const [glideToken, setGlideToken] = useState(0);
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Screen 3: Misled-system consequence state
+  // Screen 3: Misled-system consequence state (shuffled options)
+  const misledChoices = useMemo(
+    () => shuffled(MISLED_CHOICES, seededRandom(1303 + shuffleSeed)),
+    [shuffleSeed]
+  );
   const [misledChoice, setMisledChoice] = useState<string | null>(null);
   const [misledAttempts, setMisledAttempts] = useState(0);
   const [misledResult, setMisledResult] = useState<ExplicitChoiceResult | null>(null);
 
-  // Screen 4: Transfer health-sector state
+  // Screen 4: Transfer health-sector state (shuffled options)
+  const transferChoices = useMemo(
+    () => shuffled(TRANSFER_CHOICES, seededRandom(1304 + shuffleSeed)),
+    [shuffleSeed]
+  );
   const [transferChoice, setTransferChoice] = useState<string | null>(null);
   const [transferAttempts, setTransferAttempts] = useState(0);
   const [transferResult, setTransferResult] = useState<ExplicitChoiceResult | null>(null);
@@ -304,6 +319,7 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
   useEffect(() => {
     if (!isCompleteView || saveAttemptedRef.current) return;
     saveAttemptedRef.current = true;
+    setSaveState("saving");
     completeLangkah(1, 3)
       .then(() => {
         setSaveState("saved");
@@ -326,10 +342,7 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
 
   const liveChartRows = useMemo(() => computeLiveChartRows(matchedIds), [matchedIds]);
   const matcherComplete = useMemo(() => isMatcherComplete(matchedIds), [matchedIds]);
-  const activeEntry = useMemo(
-    () => MATCHER_ENTRIES.find((entry) => !matchedIds.includes(entry.id)) ?? null,
-    [matchedIds]
-  );
+  const activeEntry = matcherQueue[0] ?? null;
 
   const bucketMatchedCounts = useMemo(() => {
     const counts: Partial<Record<RegionCode, number>> = {};
@@ -355,11 +368,11 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
     (bucketCode: CodeBucket["code"]) => {
       if (!activeEntry) return;
       const result = evaluateMatcherDrop(activeEntry.id, bucketCode, wrongCounts);
-      setWhyOpen(false);
       setDragOverCode(null);
 
       if (result.correct) {
         setMatchedIds((prev) => (prev.includes(activeEntry.id) ? prev : [...prev, activeEntry.id]));
+        setMatcherQueue((prev) => prev.slice(1));
         setMatcherFeedback({
           kind: "right",
           label: "Tepat!",
@@ -372,6 +385,7 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
           ...prev,
           [activeEntry.id]: result.missCount,
         }));
+        setMatcherQueue((prev) => requeueFirst([...prev]));
         setMatcherFeedback({
           kind: "wrong",
           label: "Belum tepat.",
@@ -386,17 +400,17 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
   );
 
   const handleBack = useCallback(() => {
-    setWhyOpen(false);
-    setStep(Math.max(0, step - 1));
-  }, [step, setStep]);
+    setStep(Math.max(0, activeStep - 1));
+  }, [activeStep, setStep]);
 
   const handleReplay = useCallback(() => {
     setIsCompleteView(false);
     setSaveState("idle");
     saveAttemptedRef.current = false;
-    setWhyOpen(false);
+    setShuffleSeed((s) => s + 1);
     setDiscoveryChoice(null);
     setDiscoveryRevealed(false);
+    setMatcherQueue([...MATCHER_ENTRIES]);
     setMatchedIds([]);
     setWrongCounts({});
     setMatcherFeedback(null);
@@ -409,8 +423,8 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
     setTransferChoice(null);
     setTransferAttempts(0);
     setTransferResult(null);
-    setStep(0);
-  }, [setStep]);
+    clearStep();
+  }, [clearStep]);
 
   // Screen-scoped prompt, feedback, and primary dock action
   let prompt = "";
@@ -421,20 +435,20 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
   let primaryDisabled = false;
   let onPrimary: () => void = () => {};
 
-  if (step === 0) {
+  if (activeStep === 0) {
     prompt =
       "Menurut grafik ini, kecamatan mana yang tampak menerima bantuan paling banyak? Mengapa grafik ini bisa menipu?";
-    if (discoveryRevealed) {
+    if (discoveryRevealed && discoveryChoice) {
+      const discoveryRes = evaluateStep13Discovery(discoveryChoice);
       feedback = {
         kind: "info",
-        label: DISCOVERY_INFO_LABEL,
+        label: discoveryRes.label,
         showWhy: true,
-        whyText: DISCOVERY_INFO_WHY,
+        whyText: discoveryRes.whyText,
       };
       primaryLabel = "Lanjut";
       primaryDisabled = false;
       onPrimary = () => {
-        setWhyOpen(false);
         setStep(1);
       };
     } else {
@@ -443,10 +457,9 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
       onPrimary = () => {
         if (!discoveryChoice) return;
         setDiscoveryRevealed(true);
-        setWhyOpen(false);
       };
     }
-  } else if (step === 1) {
+  } else if (activeStep === 1) {
     wide = true;
     prompt = "Seret atau ketuk kode wilayah resmi untuk setiap catatan masuk.";
     subprompt = "Perhatikan bagaimana grafik berubah begitu ejaan yang berbeda diberi kode yang sama.";
@@ -455,10 +468,9 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
     primaryDisabled = !matcherComplete;
     onPrimary = () => {
       if (!matcherComplete) return;
-      setWhyOpen(false);
       setStep(2);
     };
-  } else if (step === 2) {
+  } else if (activeStep === 2) {
     prompt =
       "Komputer menggabungkan dua tabel OPD secara otomatis hanya berdasarkan teks nama wilayah (tanpa kode). Apa yang terjadi pada data Koto Parik Gadang Diateh?";
     if (misledResult) {
@@ -480,14 +492,12 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
         primaryLabel = "Lanjut";
         primaryDisabled = false;
         onPrimary = () => {
-          setWhyOpen(false);
           setStep(3);
         };
       } else {
         primaryLabel = "Coba lagi";
         primaryDisabled = false;
         onPrimary = () => {
-          setWhyOpen(false);
           setMisledResult(null);
           setMisledChoice(null);
         };
@@ -497,16 +507,9 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
       primaryDisabled = misledChoice === null;
       onPrimary = () => {
         if (!misledChoice) return;
-        const result = evaluateExplicitChoice(
-          misledChoice,
-          MISLED_CORRECT_ID,
-          misledAttempts,
-          MISLED_WHY_WRONG,
-          MISLED_WHY_RIGHT
-        );
+        const result = evaluateStep13Misled(misledChoice, misledAttempts);
         setMisledAttempts(result.attempts);
         setMisledResult(result);
-        setWhyOpen(false);
       };
     }
   } else {
@@ -532,14 +535,14 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
         primaryLabel = "Lihat ringkasan";
         primaryDisabled = false;
         onPrimary = () => {
-          setWhyOpen(false);
+          setSaveState("saving");
+          clearStep();
           setIsCompleteView(true);
         };
       } else {
         primaryLabel = "Coba lagi";
         primaryDisabled = false;
         onPrimary = () => {
-          setWhyOpen(false);
           setTransferResult(null);
           setTransferChoice(null);
         };
@@ -549,16 +552,9 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
       primaryDisabled = transferChoice === null;
       onPrimary = () => {
         if (!transferChoice) return;
-        const result = evaluateExplicitChoice(
-          transferChoice,
-          TRANSFER_CORRECT_ID,
-          transferAttempts,
-          TRANSFER_WHY_WRONG,
-          TRANSFER_WHY_RIGHT
-        );
+        const result = evaluateStep13Transfer(transferChoice, transferAttempts);
         setTransferAttempts(result.attempts);
         setTransferResult(result);
-        setWhyOpen(false);
       };
     }
   }
@@ -566,17 +562,15 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
   return (
     <IlaShell
       title={title}
-      currentStep={step}
+      currentStep={isCompleteView ? LESSON_TOTAL_STEPS - 1 : activeStep}
       totalSteps={LESSON_TOTAL_STEPS}
       isCompleteView={isCompleteView}
       prompt={prompt}
       subprompt={subprompt}
       wide={wide}
-      canGoBack={step > 0 && !isCompleteView}
+      canGoBack={activeStep > 0 && !isCompleteView}
       onBack={handleBack}
       feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={() => setWhyOpen((open) => !open)}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
@@ -599,7 +593,7 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
           nextLabel={nextLabel}
           onReplay={handleReplay}
         />
-      ) : step === 0 ? (
+      ) : activeStep === 0 ? (
         <>
           <section className="ila-card ila13-chart-card" aria-label="Grafik penerima bantuan">
             <div className="ila13-chart-header">
@@ -666,7 +660,7 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
             })}
           </div>
         </>
-      ) : step === 1 ? (
+      ) : activeStep === 1 ? (
         <div className="ila13-matcher-grid">
           <div className="ila13-matcher-left">
             <div className={`ila13-tray ${matcherComplete ? "ila13-tray--done" : ""}`}>
@@ -875,7 +869,7 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
             ) : null}
           </section>
         </div>
-      ) : step === 2 ? (
+      ) : activeStep === 2 ? (
         <>
           <div className="ila13-pair-grid">
             <section className="ila13-opd-card" aria-label="Tabel OPD A">
@@ -924,7 +918,7 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
           </div>
 
           <div className="ila-choice-list" role="radiogroup" aria-label="Pilih dampak penggabungan">
-            {MISLED_CHOICES.map((choice) => {
+            {misledChoices.map((choice) => {
               const selected = misledChoice === choice.id;
               const isLocked = misledResult !== null;
               const toneClass =
@@ -977,7 +971,7 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
           </section>
 
           <div className="ila-choice-grid" role="radiogroup" aria-label="Pilih susunan tabel yang aman">
-            {TRANSFER_CHOICES.map((option) => {
+            {transferChoices.map((option) => {
               const selected = transferChoice === option.id;
               const isLocked = transferResult !== null;
               const toneClass =

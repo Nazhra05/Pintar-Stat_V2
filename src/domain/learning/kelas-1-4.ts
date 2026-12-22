@@ -55,6 +55,17 @@ export interface TransferRow {
   readonly hasNoteMark?: boolean;
 }
 
+export interface DiscoveryGateState {
+  readonly choiceId: string | null;
+  readonly revealed: boolean;
+}
+
+export interface MeanBeamVisualState {
+  readonly fulcrumValue: number | null;
+  readonly captionTone: "neutral" | "amber" | "right";
+  readonly captionText: string;
+}
+
 export interface TransferOption {
   readonly id: "all-zero" | "accurate" | "all-blank";
   readonly rows: readonly TransferRow[];
@@ -145,6 +156,23 @@ export function evaluateDiscoveryChoice(choiceId: string): {
   };
 }
 
+export function createInitialDiscoveryGateState(): DiscoveryGateState {
+  return { choiceId: null, revealed: false };
+}
+
+export function selectDiscoveryGateChoice(
+  state: DiscoveryGateState,
+  choiceId: string
+): DiscoveryGateState {
+  if (state.revealed) return state;
+  return { ...state, choiceId };
+}
+
+export function commitDiscoveryGate(state: DiscoveryGateState): DiscoveryGateState {
+  if (!state.choiceId) return state;
+  return { ...state, revealed: true };
+}
+
 // Screen 2: direct_instant triage (non-alternating: kosong, nol, nol, kosong)
 export const TRIAGE_CARDS: readonly TriageCard[] = [
   {
@@ -159,7 +187,7 @@ export const TRIAGE_CARDS: readonly TriageCard[] = [
   },
   {
     id: "puskesmas-dbd-nol",
-    text: "Puskesmas melapor resmi: tidak ada kasus DBD bulan ini",
+    text: "Laporan bulanan Puskesmas sudah masuk dan memastikan nihil kasus DBD bulan ini",
     chipLabel: "Puskesmas: 0 kasus DBD",
     expected: "nol",
     rightWhy:
@@ -169,7 +197,7 @@ export const TRIAGE_CARDS: readonly TriageCard[] = [
   },
   {
     id: "bpbd-longsor-nol",
-    text: "BPBD melapor resmi: tidak ada kejadian longsor minggu ini",
+    text: "Rekap mingguan BPBD telah diterima dengan keterangan bebas kejadian longsor",
     chipLabel: "BPBD: 0 kejadian longsor",
     expected: "nol",
     rightWhy:
@@ -236,8 +264,8 @@ export function attemptTriagePlacement(
       attempts: attemptsMap,
     },
     result: "wrong",
-    showWhy: nextAttempts >= 2,
-    whyText: nextAttempts >= 2 ? card.wrongWhyNoSpoiler : undefined,
+    showWhy: true,
+    whyText: card.wrongWhyNoSpoiler,
   };
 }
 
@@ -264,11 +292,53 @@ export const MEAN_TOTAL_COUNT = 4;
 export const MEAN_CORRECT_ID = "10";
 export const MEAN_CORRECT_VALUE = 10;
 export const MEAN_ZERO_FILLED_VALUE = 7.5;
+export const MEAN_BEAM_AXIS_MAX = 30;
 
 export const MEAN_WRONG_WHY =
   "Jika pembagi tetap 4, kecamatan yang belum melapor ikut dianggap nol. Hitung rata-rata hanya dari unit yang sudah melapor.";
 export const MEAN_RIGHT_WHY =
   "Jumlah 12 + 8 + 10 = 30 dibagi 3 kecamatan pelapor menghasilkan 10. Sangir Jujuan tetap kosong sampai laporannya masuk.";
+
+const MEAN_WRONG_BY_OPTION: Readonly<Record<string, string>> = {
+  "7,5": "Angka 7,5 muncul jika Sangir Jujuan ikut diisi 0 sehingga pembaginya menjadi 4, padahal kecamatan itu belum melapor.",
+  "30": "Angka 30 adalah jumlah total 3 kecamatan (12 + 8 + 10), bukan nilai rata-ratanya.",
+};
+
+export function getMeanWrongWhy(selectedId: string | null): string {
+  return (selectedId && MEAN_WRONG_BY_OPTION[selectedId]) || MEAN_WRONG_WHY;
+}
+
+export function getMeanBeamState(
+  phase: ExplicitCommitPhase,
+  selectedId: string | null
+): MeanBeamVisualState {
+  if (phase === "right") {
+    return {
+      fulcrumValue: MEAN_CORRECT_VALUE,
+      captionTone: "right",
+      captionText: "Titik tumpu tepat di 10 karena hanya 3 unit yang melapor (30 dibagi 3).",
+    };
+  }
+  if (phase === "wrong_locked" && selectedId === "30") {
+    return {
+      fulcrumValue: 30,
+      captionTone: "amber",
+      captionText: "Titik 30 adalah jumlah total 3 kecamatan, bukan nilai rata-rata.",
+    };
+  }
+  if (phase === "wrong_locked" && selectedId === "7,5") {
+    return {
+      fulcrumValue: MEAN_ZERO_FILLED_VALUE,
+      captionTone: "amber",
+      captionText: "Titik tumpu 7,5 muncul bila Sangir Jujuan ikut diisi 0 (pembagi 4).",
+    };
+  }
+  return {
+    fulcrumValue: null,
+    captionTone: "neutral",
+    captionText: "Pilih jawabanmu lalu tekan Periksa untuk melihat posisi titik tumpu rata-rata.",
+  };
+}
 
 // Screen 4: explicit_commit transfer (education sector)
 export const TRANSFER_BRIEF_ROWS = [
@@ -295,10 +365,10 @@ export const TRANSFER_OPTIONS: readonly TransferOption[] = [
     rows: [
       { school: "Sekolah A", display: "0" },
       { school: "Sekolah B", display: "6" },
-      { school: "Sekolah C", display: "kosong", isBlank: true, hasNoteMark: true },
+      { school: "Sekolah C", display: "kosong", isBlank: true },
       { school: "Sekolah D", display: "4" },
     ],
-    footnote: "*Belum melapor",
+    footnote: "3 unit terisi angka",
     isCorrect: true,
   },
   {
@@ -319,6 +389,17 @@ export const TRANSFER_WRONG_WHY =
   "Bedakan sekolah yang sudah melapor resmi tanpa kerusakan dengan sekolah yang sama sekali belum mengirim laporan.";
 export const TRANSFER_RIGHT_WHY =
   "Sekolah A sudah melapor resmi sehingga diisi 0. Sekolah C belum melapor sehingga dibiarkan kosong dengan catatan agar kelengkapan laporan tetap jelas.";
+
+const TRANSFER_WRONG_BY_OPTION: Readonly<Record<string, string>> = {
+  "all-zero":
+    "Sekolah C belum mengirim laporan, sehingga tidak boleh diisi 0 seolah tidak ada meja rusak.",
+  "all-blank":
+    "Sekolah A sudah melapor resmi bahwa tidak ada meja rusak, sehingga nilainya harus 0 dan bukan kosong.",
+};
+
+export function getTransferWrongWhy(selectedId: string | null): string {
+  return (selectedId && TRANSFER_WRONG_BY_OPTION[selectedId]) || TRANSFER_WRONG_WHY;
+}
 
 // Shared explicit_commit FSM
 export function createInitialExplicitCommitState(): ExplicitCommitState {
@@ -380,8 +461,8 @@ export function commitExplicitAnswer(
       attempts: nextAttempts,
     },
     result: "wrong",
-    showWhy: nextAttempts >= 2,
-    whyText: nextAttempts >= 2 ? wrongWhyText : undefined,
+    showWhy: true,
+    whyText: wrongWhyText,
   };
 }
 

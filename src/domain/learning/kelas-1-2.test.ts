@@ -38,12 +38,16 @@ describe("Langkah 1.2 domain logic", () => {
     expect(SCREEN_3_OPTIONS.find((o) => o.id === "0.8")?.label).toBe("Tetap 0,8, tidak perlu diubah");
     expect(evaluateStep12Screen3("0.8").correct).toBe(true);
     expect(evaluateStep12Screen3("800").correct).toBe(false);
-    expect(evaluateStep12Screen3("0.0008").correct).toBe(false);
+    const tinyWrong = evaluateStep12Screen3("0.0008");
+    expect(tinyWrong.correct).toBe(false);
+    expect(tinyWrong.whyText).not.toMatch(/grafik/i);
   });
 
-  it("evaluates Screen 4 unit-change rule and preserves chart proportions", () => {
+  it("evaluates Screen 4 unit-change rule and preserves chart proportions without em dashes", () => {
     expect(evaluateStep12Screen4("all").correct).toBe(true);
-    expect(evaluateStep12Screen4("header-only").correct).toBe(false);
+    const headerOnly = evaluateStep12Screen4("header-only");
+    expect(headerOnly.correct).toBe(false);
+    expect(headerOnly.whyText).not.toContain("\u2014");
     expect(evaluateStep12Screen4("one-row").correct).toBe(false);
 
     const inM = projectRoadUnitView(false);

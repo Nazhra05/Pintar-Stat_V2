@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
@@ -13,37 +13,42 @@ import {
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   DISCOVERY_CHOICES,
-  DISCOVERY_REPORTED_ONLY_AVG,
   DISCOVERY_ROWS,
-  DISCOVERY_TYPED_ZERO_AVG,
+  MEAN_BEAM_AXIS_MAX,
   MEAN_CHOICES,
   MEAN_CORRECT_ID,
-  MEAN_CORRECT_VALUE,
-  MEAN_REPORTED_COUNT,
   MEAN_RIGHT_WHY,
   MEAN_ROWS,
-  MEAN_TOTAL_COUNT,
-  MEAN_WRONG_WHY,
   MEAN_ZERO_FILLED_VALUE,
   TOTAL_LESSON_STEPS,
   TRANSFER_BRIEF_ROWS,
   TRANSFER_CORRECT_ID,
   TRANSFER_OPTIONS,
   TRANSFER_RIGHT_WHY,
-  TRANSFER_WRONG_WHY,
   TRIAGE_CARDS,
   attemptTriagePlacement,
+  commitDiscoveryGate,
   commitExplicitAnswer,
+  computeReportedAverage,
+  createInitialDiscoveryGateState,
   createInitialExplicitCommitState,
   createInitialTriageState,
   evaluateDiscoveryChoice,
+  getMeanBeamState,
+  getMeanWrongWhy,
+  getTransferWrongWhy,
   isTriageComplete,
   retryExplicitCommit,
+  selectDiscoveryGateChoice,
   selectExplicitOption,
+  type DiscoveryGateState,
+  type ExplicitCommitPhase,
   type ExplicitCommitState,
   type TriageBucket,
+  type TriageCard,
   type TriageState,
 } from "@/domain/learning/kelas-1-4";
+import { practiceOrder, requeueFirst, shuffled } from "@/domain/learning/practice-queue";
 import "./langkah-1-4.css";
 
 interface Langkah14Props {
@@ -52,12 +57,19 @@ interface Langkah14Props {
   readonly nextLabel: string;
 }
 
-const BEAM_MIN_X = 44;
-const BEAM_MAX_X = 336;
-const BEAM_MAX_VAL = 12;
+const BEAM_MIN_X = 38;
+const BEAM_MAX_X = 342;
+
+function seededRandom(seed: number): () => number {
+  let state = (seed >>> 0) || 1;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
 
 function valueToBeamX(value: number): number {
-  return BEAM_MIN_X + (value / BEAM_MAX_VAL) * (BEAM_MAX_X - BEAM_MIN_X);
+  return BEAM_MIN_X + (value / MEAN_BEAM_AXIS_MAX) * (BEAM_MAX_X - BEAM_MIN_X);
 }
 
 function SummaryArtwork() {
@@ -249,44 +261,48 @@ function SummaryArtwork() {
 }
 
 function MeanBeamVisual({
-  isRight,
-  wrongChoiceId,
+  phase,
+  selectedId,
 }: {
-  readonly isRight: boolean;
-  readonly wrongChoiceId: string | null;
+  readonly phase: ExplicitCommitPhase;
+  readonly selectedId: string | null;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
-  const targetVal = isRight ? MEAN_CORRECT_VALUE : MEAN_ZERO_FILLED_VALUE;
-  const targetX = valueToBeamX(targetVal);
+  const reportedSummary = useMemo(
+    () => computeReportedAverage(MEAN_ROWS.map((row) => row.value)),
+    []
+  );
+  const beamState = getMeanBeamState(phase, selectedId);
+  const isRight = phase === "right";
+  const fulcrumVal = beamState.fulcrumValue;
+  const fulcrumX = fulcrumVal !== null ? valueToBeamX(fulcrumVal) : null;
   const ghostX = valueToBeamX(MEAN_ZERO_FILLED_VALUE);
 
-  const ticks = [0, 3, 6, 9, 12];
+  const ticks = [0, 5, 10, 15, 20, 25, 30];
   const dataPoints = [
     { label: "Sungai Pagu", value: 8 },
     { label: "Pauh Duo", value: 10 },
     { label: "Sangir", value: 12 },
   ];
 
-  const captionTone = isRight
-    ? "ila14-beam-caption ila14-beam-caption--right"
-    : wrongChoiceId !== null
-      ? "ila14-beam-caption ila14-beam-caption--amber"
-      : "ila14-beam-caption";
+  const captionTone =
+    beamState.captionTone === "right"
+      ? "ila14-beam-caption ila14-beam-caption--right"
+      : beamState.captionTone === "amber"
+        ? "ila14-beam-caption ila14-beam-caption--amber"
+        : "ila14-beam-caption";
 
-  const captionText = isRight
-    ? "Rata-rata bergeser ke 10 karena hanya 3 unit yang melapor."
-    : wrongChoiceId === "30"
-      ? "30 adalah jumlah total 3 kecamatan, bukan nilai rata-rata."
-      : wrongChoiceId === "7,5"
-        ? "Titik tumpu 7,5 muncul bila Sangir Jujuan ikut diisi 0 (pembagi 4)."
-        : "Titik tumpu masih di 7,5 (asumsi pembagi 4 saat unit kosong diisi 0).";
+  const svgAriaLabel =
+    fulcrumVal !== null
+      ? `Balok rata-rata menunjukkan posisi ${formatIdNumber(fulcrumVal)} dengan ${reportedSummary.reportedCount} dari ${reportedSummary.totalCount} unit melapor`
+      : `Balok rata-rata untuk ${reportedSummary.reportedCount} dari ${reportedSummary.totalCount} unit melapor`;
 
   return (
     <div className="ila-card ila14-beam-card">
       <div className="ila14-beam-header">
         <p className="ila14-beam-title">Balok rata-rata</p>
         <span className="ila14-tag ila14-tag--brand ila14-metric">
-          {MEAN_REPORTED_COUNT} dari {MEAN_TOTAL_COUNT} unit melapor
+          {reportedSummary.reportedCount} dari {reportedSummary.totalCount} unit melapor
         </span>
       </div>
 
@@ -295,7 +311,7 @@ function MeanBeamVisual({
           className="ila14-beam-svg"
           viewBox="0 0 380 198"
           role="img"
-          aria-label={`Balok rata-rata menunjukkan posisi ${formatIdNumber(targetVal)} dengan ${MEAN_REPORTED_COUNT} dari ${MEAN_TOTAL_COUNT} unit melapor`}
+          aria-label={svgAriaLabel}
         >
           {/* Baseline dots for reporting kecamatan */}
           {dataPoints.map((pt) => {
@@ -314,17 +330,17 @@ function MeanBeamVisual({
                 <circle
                   cx={x}
                   cy={56}
-                  r="10"
+                  r="8.5"
                   fill="#009fe3"
                   stroke="#0e1a2b"
-                  strokeWidth="1.6"
+                  strokeWidth="1.5"
                 />
                 <text
                   x={x}
-                  y={59.5}
+                  y={59}
                   textAnchor="middle"
                   fill="#0e1a2b"
-                  fontSize="9.5"
+                  fontSize="8.5"
                   fontWeight="800"
                   style={{ fontVariantNumeric: "tabular-nums" }}
                 >
@@ -345,7 +361,7 @@ function MeanBeamVisual({
             strokeLinecap="round"
           />
 
-          {/* Neutral evenly-spaced ticks (zero spoiler on 10) */}
+          {/* Neutral evenly-spaced ticks from 0 to 30 */}
           {ticks.map((tick) => {
             const x = valueToBeamX(tick);
             return (
@@ -374,19 +390,19 @@ function MeanBeamVisual({
             );
           })}
 
-          {/* Ghost dashed marker at 7,5 after shifting to 10 */}
+          {/* Ghost dashed marker at 7,5 only after answering right */}
           {isRight ? (
-            <g opacity="0.55">
+            <g opacity="0.6">
               <path
-                d={`M${ghostX} 108 L${ghostX - 9} 126 L${ghostX + 9} 126 Z`}
+                d={`M${ghostX} 108 L${ghostX - 6.5} 124 L${ghostX + 6.5} 124 Z`}
                 fill="none"
                 stroke="#b45309"
                 strokeWidth="1.4"
                 strokeDasharray="3 2"
               />
               <text
-                x={ghostX}
-                y={144}
+                x={ghostX - 6}
+                y={140}
                 textAnchor="middle"
                 fill="#b45309"
                 fontSize="10"
@@ -398,72 +414,99 @@ function MeanBeamVisual({
             </g>
           ) : null}
 
-          {/* Animated fulcrum shifting smoothly between 7,5 and 10 */}
-          <motion.g
-            initial={false}
-            animate={{ x: targetX }}
-            transition={resolveMotionTransition("springLayout", prefersReduced)}
-          >
-            <path
-              d="M0 107 L-13 132 L13 132 Z"
-              fill={isRight ? "#10b981" : "#f59e0b"}
-              stroke="#0e1a2b"
-              strokeWidth="1.8"
-              strokeLinejoin="round"
-            />
-            <rect
-              x="-28"
-              y="142"
-              width="56"
-              height="26"
-              rx="10"
-              fill={isRight ? "#ecfdf5" : "#fffbeb"}
-              stroke={isRight ? "#10b981" : "#f59e0b"}
-              strokeWidth="1.8"
-            />
-            <text
-              x="0"
-              y="159"
-              textAnchor="middle"
-              fill={isRight ? "#047857" : "#b45309"}
-              fontSize="13"
-              fontWeight="800"
-              style={{ fontVariantNumeric: "tabular-nums" }}
+          {/* Fulcrum shown only after learner submits Periksa */}
+          {fulcrumX !== null && fulcrumVal !== null ? (
+            <motion.g
+              initial={prefersReduced ? false : { x: fulcrumX, opacity: 0.7 }}
+              animate={{ x: fulcrumX, opacity: 1 }}
+              transition={resolveMotionTransition("springLayout", prefersReduced)}
             >
-              {formatIdNumber(targetVal)}
-            </text>
-          </motion.g>
+              <path
+                d="M0 107 L-10 130 L10 130 Z"
+                fill={isRight ? "#10b981" : "#f59e0b"}
+                stroke="#0e1a2b"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+              <rect
+                x="-26"
+                y="142"
+                width="52"
+                height="26"
+                rx="10"
+                fill={isRight ? "#ecfdf5" : "#fffbeb"}
+                stroke={isRight ? "#10b981" : "#f59e0b"}
+                strokeWidth="1.8"
+              />
+              <text
+                x="0"
+                y="159"
+                textAnchor="middle"
+                fill={isRight ? "#047857" : "#b45309"}
+                fontSize="13"
+                fontWeight="800"
+                style={{ fontVariantNumeric: "tabular-nums" }}
+              >
+                {formatIdNumber(fulcrumVal)}
+              </text>
+            </motion.g>
+          ) : null}
         </svg>
       </div>
 
-      <p className={captionTone}>{captionText}</p>
+      <p className={captionTone}>{beamState.captionText}</p>
     </div>
   );
 }
 
 export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep] = useLessonStepPersistence("kelas-1-4", TOTAL_LESSON_STEPS);
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-1-4", TOTAL_LESSON_STEPS);
+  const [isCompleteView, setIsCompleteView] = useState(false);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
 
-  // Screen 1: open_discovery
-  const [discoveryChoiceId, setDiscoveryChoiceId] = useState<string | null>(null);
+  const activeStep = Math.min(step, TOTAL_LESSON_STEPS - 2);
 
-  // Screen 2: direct_instant triage
+  // Screen 1: open_discovery with explicit Periksa gate
+  const [discoveryGate, setDiscoveryGate] = useState<DiscoveryGateState>(
+    createInitialDiscoveryGateState
+  );
+  const discoveryZeroSummary = useMemo(
+    () => computeReportedAverage(DISCOVERY_ROWS.map((row) => row.recordedValue)),
+    []
+  );
+  const discoveryReportedSummary = useMemo(
+    () =>
+      computeReportedAverage(
+        DISCOVERY_ROWS.map((row) => (row.didReport ? row.recordedValue : null))
+      ),
+    []
+  );
+
+  // Screen 2: direct_instant triage with requeue on miss
+  const [triageQueue, setTriageQueue] = useState<readonly TriageCard[]>(() =>
+    practiceOrder([...TRIAGE_CARDS], (card) => card.expected, seededRandom(1402))
+  );
   const [triageState, setTriageState] = useState<TriageState>(createInitialTriageState);
   const [triageFeedback, setTriageFeedback] = useState<IlaDockFeedback | null>(null);
   const [hoverBucket, setHoverBucket] = useState<TriageBucket | null>(null);
   const [cardMissFlash, setCardMissFlash] = useState(false);
 
-  // Screen 3: explicit_commit live mean
+  // Screen 3: explicit_commit live mean (shuffled choices)
+  const meanChoices = useMemo(
+    () => shuffled(MEAN_CHOICES, seededRandom(1403 + shuffleSeed)),
+    [shuffleSeed]
+  );
   const [meanState, setMeanState] = useState<ExplicitCommitState>(createInitialExplicitCommitState);
 
-  // Screen 4: explicit_commit transfer
+  // Screen 4: explicit_commit transfer (shuffled options)
+  const transferOptions = useMemo(
+    () => shuffled(TRANSFER_OPTIONS, seededRandom(1404 + shuffleSeed)),
+    [shuffleSeed]
+  );
   const [transferState, setTransferState] = useState<ExplicitCommitState>(
     createInitialExplicitCommitState
   );
-
-  // Shared dock disclosure state
-  const [whyOpen, setWhyOpen] = useState(false);
 
   // Completion save state
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -473,11 +516,10 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
   const nolBucketRef = useRef<HTMLButtonElement | null>(null);
   const kosongBucketRef = useRef<HTMLButtonElement | null>(null);
 
-  const isComplete = step >= TOTAL_LESSON_STEPS - 1;
-
   useEffect(() => {
-    if (!isComplete || savedRef.current) return;
+    if (!isCompleteView || savedRef.current) return;
     savedRef.current = true;
+    setSaveState("saving");
     completeLangkah(1, 4)
       .then(() => {
         setSaveState("saved");
@@ -485,7 +527,7 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
       .catch(() => {
         setSaveState("error");
       });
-  }, [isComplete]);
+  }, [isCompleteView]);
 
   const handleRetrySave = useCallback(() => {
     setSaveState("saving");
@@ -500,27 +542,32 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
 
   const goToStep = useCallback(
     (nextStep: number) => {
-      setWhyOpen(false);
       setStep(nextStep);
     },
     [setStep]
   );
 
   const handleReplay = useCallback(() => {
-    setDiscoveryChoiceId(null);
+    const nextSeed = shuffleSeed + 1;
+    savedRef.current = false;
+    setSaveState("idle");
+    setIsCompleteView(false);
+    setShuffleSeed(nextSeed);
+    setDiscoveryGate(createInitialDiscoveryGateState());
+    setTriageQueue(
+      practiceOrder([...TRIAGE_CARDS], (card) => card.expected, seededRandom(1402 + nextSeed))
+    );
     setTriageState(createInitialTriageState());
     setTriageFeedback(null);
     setHoverBucket(null);
     setCardMissFlash(false);
     setMeanState(createInitialExplicitCommitState());
     setTransferState(createInitialExplicitCommitState());
-    setWhyOpen(false);
-    setStep(0);
-  }, [setStep]);
+    clearStep();
+  }, [clearStep, shuffleSeed]);
 
   // Active card for Screen 2
-  const activeCard =
-    TRIAGE_CARDS.find((card) => triageState.placements[card.id] === undefined) ?? null;
+  const activeCard = triageQueue[0] ?? null;
   const placedCount = TRIAGE_CARDS.filter(
     (card) => triageState.placements[card.id] !== undefined
   ).length;
@@ -535,7 +582,7 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
 
       if (outcome.result === "right") {
         setCardMissFlash(false);
-        setWhyOpen(false);
+        setTriageQueue((prev) => prev.slice(1));
         setTriageFeedback({
           kind: "right",
           label: "Tepat!",
@@ -544,7 +591,7 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
         });
       } else {
         setCardMissFlash(true);
-        setWhyOpen(false);
+        setTriageQueue((prev) => requeueFirst([...prev]));
         setTriageFeedback({
           kind: "wrong",
           label: "Belum tepat.",
@@ -614,23 +661,27 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
   let feedback: IlaDockFeedback | null = null;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
-  let onPrimary: () => void = () => goToStep(step + 1);
+  let onPrimary: () => void = () => goToStep(activeStep + 1);
 
-  if (step === 0) {
+  if (activeStep === 0) {
     prompt =
       "Dua kecamatan sebenarnya belum mengirim laporan, tetapi diketik 0. Menurutmu, apa dampaknya pada rata-rata kabupaten?";
     wide = true;
-    if (discoveryChoiceId) {
-      const res = evaluateDiscoveryChoice(discoveryChoiceId);
+    if (discoveryGate.revealed && discoveryGate.choiceId) {
+      const res = evaluateDiscoveryChoice(discoveryGate.choiceId);
       feedback = {
         kind: "info",
         label: res.feedbackLabel,
       };
+      primaryLabel = "Lanjut";
+      primaryDisabled = false;
+      onPrimary = () => goToStep(1);
+    } else {
+      primaryLabel = "Periksa";
+      primaryDisabled = discoveryGate.choiceId === null;
+      onPrimary = () => setDiscoveryGate((prev) => commitDiscoveryGate(prev));
     }
-    primaryLabel = "Lanjut";
-    primaryDisabled = discoveryChoiceId === null;
-    onPrimary = () => goToStep(1);
-  } else if (step === 1) {
+  } else if (activeStep === 1) {
     prompt = "Kelompokkan setiap situasi laporan ke wadah yang tepat.";
     subprompt = "Seret kartu ke wadah atau langsung ketuk wadah pilihanmu.";
     wide = false;
@@ -638,7 +689,7 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
     primaryLabel = "Lanjut";
     primaryDisabled = !triageDone;
     onPrimary = () => goToStep(2);
-  } else if (step === 2) {
+  } else if (activeStep === 2) {
     prompt =
       "Pimpinan hanya melihat rata-rata dari kecamatan yang sudah melapor. Jika Sangir Jujuan dibiarkan kosong (tidak diisi 0), berapa rata-rata yang benar?";
     wide = true;
@@ -646,20 +697,22 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
       primaryLabel = "Periksa";
       primaryDisabled = meanState.selectedId === null;
       onPrimary = () => {
-        const res = commitExplicitAnswer(meanState, MEAN_CORRECT_ID, MEAN_WRONG_WHY);
+        const res = commitExplicitAnswer(
+          meanState,
+          MEAN_CORRECT_ID,
+          getMeanWrongWhy(meanState.selectedId)
+        );
         setMeanState(res.nextState);
-        setWhyOpen(false);
       };
     } else if (meanState.phase === "wrong_locked") {
       feedback = {
         kind: "wrong",
         label: "Belum tepat.",
-        showWhy: meanState.attempts >= 2,
-        whyText: meanState.attempts >= 2 ? MEAN_WRONG_WHY : undefined,
+        showWhy: true,
+        whyText: getMeanWrongWhy(meanState.selectedId),
       };
       primaryLabel = "Coba lagi";
       onPrimary = () => {
-        setWhyOpen(false);
         setMeanState((prev) => retryExplicitCommit(prev));
       };
     } else {
@@ -672,7 +725,7 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
       primaryLabel = "Lanjut";
       onPrimary = () => goToStep(3);
     }
-  } else if (step === 3) {
+  } else if (activeStep === 3) {
     prompt =
       "Satu kasus lagi dari sekolah. Susunan mana yang benar untuk laporan kondisi meja rusak ini?";
     wide = true;
@@ -683,21 +736,19 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
         const res = commitExplicitAnswer(
           transferState,
           TRANSFER_CORRECT_ID,
-          TRANSFER_WRONG_WHY
+          getTransferWrongWhy(transferState.selectedId)
         );
         setTransferState(res.nextState);
-        setWhyOpen(false);
       };
     } else if (transferState.phase === "wrong_locked") {
       feedback = {
         kind: "wrong",
         label: "Belum tepat.",
-        showWhy: transferState.attempts >= 2,
-        whyText: transferState.attempts >= 2 ? TRANSFER_WRONG_WHY : undefined,
+        showWhy: true,
+        whyText: getTransferWrongWhy(transferState.selectedId),
       };
       primaryLabel = "Coba lagi";
       onPrimary = () => {
-        setWhyOpen(false);
         setTransferState((prev) => retryExplicitCommit(prev));
       };
     } else {
@@ -708,29 +759,31 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
         whyText: TRANSFER_RIGHT_WHY,
       };
       primaryLabel = "Lihat ringkasan";
-      onPrimary = () => goToStep(4);
+      onPrimary = () => {
+        setSaveState("saving");
+        clearStep();
+        setIsCompleteView(true);
+      };
     }
   }
 
   return (
     <IlaShell
       title={title}
-      currentStep={step}
+      currentStep={isCompleteView ? TOTAL_LESSON_STEPS - 1 : activeStep}
       totalSteps={TOTAL_LESSON_STEPS}
-      isCompleteView={isComplete}
+      isCompleteView={isCompleteView}
       prompt={prompt}
       subprompt={subprompt}
       wide={wide}
-      canGoBack={step > 0 && !isComplete}
-      onBack={() => goToStep(step - 1)}
+      canGoBack={activeStep > 0 && !isCompleteView}
+      onBack={() => goToStep(activeStep - 1)}
       feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={() => setWhyOpen((open) => !open)}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
     >
-      {step === 0 ? (
+      {!isCompleteView && activeStep === 0 ? (
         <div className="ila-stage-grid">
           <div className="ila-card ila14-discovery-panel">
             <div className="ila-table-wrap">
@@ -745,7 +798,7 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
                 </thead>
                 <tbody>
                   {DISCOVERY_ROWS.map((row) => {
-                    const showUnreported = discoveryChoiceId !== null && !row.didReport;
+                    const showUnreported = discoveryGate.revealed && !row.didReport;
                     return (
                       <tr
                         key={row.id}
@@ -768,14 +821,14 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
                   <tr className="ila-sum-row">
                     <td>Rata-rata terbaca</td>
                     <td className="ila-num-col">
-                      {formatIdNumber(DISCOVERY_TYPED_ZERO_AVG)},0
+                      {formatIdNumber(discoveryZeroSummary.average ?? 0)},0
                     </td>
                   </tr>
                 </tbody>
               </table>
             </div>
 
-            {discoveryChoiceId !== null ? (
+            {discoveryGate.revealed ? (
               <motion.div
                 className="ila14-compare-strip"
                 initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
@@ -785,16 +838,21 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
                 <div className="ila14-compare-box">
                   <span className="ila14-compare-label">Jika kosong diketik 0</span>
                   <span className="ila14-compare-value">
-                    {formatIdNumber(DISCOVERY_TYPED_ZERO_AVG)},0
+                    {formatIdNumber(discoveryZeroSummary.average ?? 0)},0
                   </span>
-                  <span className="ila14-compare-meta">15 dibagi 5 kecamatan</span>
+                  <span className="ila14-compare-meta">
+                    {discoveryZeroSummary.total} dibagi {discoveryZeroSummary.reportedCount} kecamatan
+                  </span>
                 </div>
                 <div className="ila14-compare-box ila14-compare-box--true">
                   <span className="ila14-compare-label">Hanya yang melapor</span>
                   <span className="ila14-compare-value">
-                    {formatIdNumber(DISCOVERY_REPORTED_ONLY_AVG)},0
+                    {formatIdNumber(discoveryReportedSummary.average ?? 0)},0
                   </span>
-                  <span className="ila14-compare-meta">15 dibagi 3 kecamatan</span>
+                  <span className="ila14-compare-meta">
+                    {discoveryReportedSummary.total} dibagi {discoveryReportedSummary.reportedCount}{" "}
+                    kecamatan
+                  </span>
                 </div>
               </motion.div>
             ) : null}
@@ -806,15 +864,18 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
             aria-label="Dampak pada rata-rata kabupaten"
           >
             {DISCOVERY_CHOICES.map((choice) => {
-              const selected = discoveryChoiceId === choice.id;
+              const selected = discoveryGate.choiceId === choice.id;
               return (
                 <button
                   key={choice.id}
                   type="button"
                   role="radio"
                   aria-checked={selected}
+                  disabled={discoveryGate.revealed}
                   className={`ila-choice-card ${selected ? "ila-choice-card--selected" : ""}`}
-                  onClick={() => setDiscoveryChoiceId(choice.id)}
+                  onClick={() =>
+                    setDiscoveryGate((prev) => selectDiscoveryGateChoice(prev, choice.id))
+                  }
                 >
                   {choice.label}
                 </button>
@@ -824,7 +885,7 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
         </div>
       ) : null}
 
-      {step === 1 ? (
+      {!isCompleteView && activeStep === 1 ? (
         <div className="ila-card ila14-triage-stage">
           <div className="ila14-triage-meta">
             <span className="ila14-triage-count">
@@ -929,7 +990,7 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
         </div>
       ) : null}
 
-      {step === 2 ? (
+      {!isCompleteView && activeStep === 2 ? (
         <div className="ila-stage-grid">
           <div className="ila14-mean-left">
             <div className="ila-card" style={{ padding: 16 }}>
@@ -966,7 +1027,7 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
               role="radiogroup"
               aria-label="Pilihan rata-rata yang benar"
             >
-              {MEAN_CHOICES.map((choice) => {
+              {meanChoices.map((choice) => {
                 const isSelected = meanState.selectedId === choice.id;
                 const isLocked = meanState.phase !== "idle";
                 const stateClass =
@@ -997,14 +1058,11 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
             </div>
           </div>
 
-          <MeanBeamVisual
-            isRight={meanState.phase === "right"}
-            wrongChoiceId={meanState.phase === "wrong_locked" ? meanState.selectedId : null}
-          />
+          <MeanBeamVisual phase={meanState.phase} selectedId={meanState.selectedId} />
         </div>
       ) : null}
 
-      {step === 3 ? (
+      {!isCompleteView && activeStep === 3 ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div className="ila-card" style={{ padding: 16 }}>
             <div className="ila14-brief-grid">
@@ -1022,7 +1080,7 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
             role="radiogroup"
             aria-label="Pilihan tabel meja rusak sekolah"
           >
-            {TRANSFER_OPTIONS.map((option) => {
+            {transferOptions.map((option) => {
               const isSelected = transferState.selectedId === option.id;
               const isLocked = transferState.phase !== "idle";
               const stateClass =
@@ -1053,9 +1111,7 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
                           <td>{row.school}</td>
                           <td>
                             {row.isBlank ? (
-                              <span className="ila14-blank-pill">
-                                kosong{row.hasNoteMark ? "*" : ""}
-                              </span>
+                              <span className="ila14-blank-pill">kosong</span>
                             ) : (
                               row.display
                             )}
@@ -1072,12 +1128,12 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
         </div>
       ) : null}
 
-      {isComplete ? (
+      {isCompleteView ? (
         <IlaSummaryCard
           conceptTitle="Missing Value dan Kelengkapan Data"
           visual={<SummaryArtwork />}
           ruleText="Isi 0 hanya untuk laporan resmi tanpa kejadian; biarkan kosong untuk data yang belum masuk."
-          conceptNote="Dengan memisahkan angka 0 dan data kosong (missing value), rata-rata tidak meleset dan kelengkapan laporan (response rate) setiap unit tetap terlihat jujur."
+          conceptNote="Dengan memisahkan angka 0 dan data kosong (missing value), rata-rata dihitung hanya dari unit yang benar-benar melapor sehingga tidak meleset, dan status unit yang belum melapor (response rate) tetap tercatat jujur."
           saveState={saveState}
           onRetrySave={handleRetrySave}
           nextHref={nextHref}

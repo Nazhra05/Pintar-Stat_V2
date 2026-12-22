@@ -73,7 +73,7 @@ export interface TransferChoice {
   readonly rows: readonly MiniTableRow[];
 }
 
-export const LESSON_TOTAL_STEPS = 4;
+export const LESSON_TOTAL_STEPS = 5;
 
 // Screen 1: Open discovery (zero pre-highlights before Periksa)
 export const DISCOVERY_BARS: readonly DiscoveryBar[] = [
@@ -98,6 +98,22 @@ export const DISCOVERY_INFO_LABEL =
   "Tiga baris Sangir (18 + 14 + 15) sebenarnya berjumlah 47 penerima.";
 export const DISCOVERY_INFO_WHY =
   "Karena ejaan dan huruf kapitalnya berbeda, aplikasi menganggap ketiganya tiga wilayah terpisah. Akibatnya Sungai Pagu (32) tampak paling tinggi padahal Sangir jauh lebih besar.";
+
+export function evaluateStep13Discovery(choiceId: string): {
+  readonly label: string;
+  readonly whyText: string;
+} {
+  const lead =
+    choiceId === "sangir-split"
+      ? "Tebakanmu tepat!"
+      : choiceId === "sungai-pagu-highest"
+        ? "Ternyata bukan Sungai Pagu yang tertinggi."
+        : "Masalahnya bukan pada urutan tabel.";
+  return {
+    label: `${lead} ${DISCOVERY_INFO_LABEL}`,
+    whyText: DISCOVERY_INFO_WHY,
+  };
+}
 
 // Screen 2: Direct-instant code-tag matcher + live merging chart
 export const CODE_BUCKETS: readonly CodeBucket[] = [
@@ -271,7 +287,7 @@ export const TRANSFER_CORRECT_ID = "official-codes";
 export const TRANSFER_CHOICES: readonly TransferChoice[] = [
   {
     id: "mixed-text",
-    caption: "Nama teks bebas",
+    caption: "Nama lengkap dan awalan",
     headers: ["Wilayah", "Kasus"],
     rows: [
       { name: "Sungai Pagu", value: 21 },
@@ -281,7 +297,7 @@ export const TRANSFER_CHOICES: readonly TransferChoice[] = [
   },
   {
     id: "abbreviations",
-    caption: "Singkatan buatan sendiri",
+    caption: "Singkatan wilayah",
     headers: ["Wilayah", "Kasus"],
     rows: [
       { name: "S. Pagu", value: 35 },
@@ -290,7 +306,7 @@ export const TRANSFER_CHOICES: readonly TransferChoice[] = [
   },
   {
     id: TRANSFER_CORRECT_ID,
-    caption: "Kode wilayah resmi",
+    caption: "Kode wilayah",
     headers: ["Kode Wilayah", "Kasus"],
     rows: [
       { name: "13.11.02", value: 35 },
@@ -303,6 +319,20 @@ export const TRANSFER_WHY_RIGHT =
   "Meskipun angkanya sama-sama dijumlahkan menjadi 35 dan 18, hanya kode wilayah resmi yang unik dan disepakati sehingga aman digabungkan dengan tabel OPD lain.";
 export const TRANSFER_WHY_WRONG =
   "Jumlah yang tampak rapi belum cukup jika kuncinya masih bergantung pada kebiasaan menulis di satu unit kerja. Pilih susunan yang identitas wilayahnya unik dan diakui lintas OPD.";
+
+const MISLED_WHY_BY_OPTION: Readonly<Record<string, string>> = {
+  "auto-merge":
+    "Komputer tidak menebak singkatan tanpa kode acuan; teks 'Koto Parik Gadang Diateh' dan 'KPGD' dianggap berbeda sehingga tidak otomatis menyatu.",
+  deleted:
+    "Nilai yang tidak cocok teksnya tidak langsung dihapus. Setiap penulisan teks yang berbeda tetap disimpan sebagai barisnya sendiri.",
+};
+
+const TRANSFER_WHY_BY_OPTION: Readonly<Record<string, string>> = {
+  "mixed-text":
+    "Penulisan 'Sungai Pagu' dan 'Kec. Sungai Pagu' membuat satu kecamatan masih terpecah dua baris saat digabung dengan tabel lain.",
+  abbreviations:
+    "Singkatan seperti 'S. Pagu' dan 'PD' bergantung pada kebiasaan satu unit kerja dan bisa berbeda di OPD lain.",
+};
 
 export function evaluateExplicitChoice(
   selectedId: string,
@@ -323,7 +353,33 @@ export function evaluateExplicitChoice(
   return {
     status: "wrong",
     attempts,
-    showWhy: attempts >= 2,
-    whyText: attempts >= 2 ? whyWrongText : undefined,
+    showWhy: true,
+    whyText: whyWrongText,
   };
+}
+
+export function evaluateStep13Misled(
+  selectedId: string,
+  previousAttempts: number
+): ExplicitChoiceResult {
+  return evaluateExplicitChoice(
+    selectedId,
+    MISLED_CORRECT_ID,
+    previousAttempts,
+    MISLED_WHY_BY_OPTION[selectedId] ?? MISLED_WHY_WRONG,
+    MISLED_WHY_RIGHT
+  );
+}
+
+export function evaluateStep13Transfer(
+  selectedId: string,
+  previousAttempts: number
+): ExplicitChoiceResult {
+  return evaluateExplicitChoice(
+    selectedId,
+    TRANSFER_CORRECT_ID,
+    previousAttempts,
+    TRANSFER_WHY_BY_OPTION[selectedId] ?? TRANSFER_WHY_WRONG,
+    TRANSFER_WHY_RIGHT
+  );
 }
