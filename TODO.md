@@ -15,8 +15,6 @@ The only live work list. Decisions are in `DECISIONS.md`, session state in `HAND
 Review remediation tickets from the 2026-12-22 `independent-interactive-learning-reviewer` audit of Kelas 0 to 5 (baseline committed at `8f739fd`). Execute in 4 waves: Wave 1 (`R-02`) -> Wave 2 parallel (`R-07`, `R-03`) -> Wave 3 parallel (`R-08`, `R-05`) -> Wave 4 parallel (`R-04`, `R-06`).
 | # | Task | Owner | Why this order |
 |---|---|---|---|
-| 2 | R-07 (Kelas 4 SDI accuracy, active discovery, and Dataku handoff fix) | Claude | Fixes P0 Perpres 39/2019 accuracy and `dataku-store` handoff required before Kelas 5 (`R-08`); parallelizable with `R-03` |
-| 3 | R-03 (Kelas 0 spoilers, factual fix, prediction payoff, and terminology bridge) | Claude | Fixes P0/P1 foundation defects in Kelas 0 (disjoint from `R-07`; parallelizable in Wave 2) |
 | 4 | R-08 (Kelas 5 Standar Data fidelity, join visualization, and mobile UX) | Claude | Fixes P0 5.3 preset/mobile spoiler and 5.4 broken join visual after `R-07` `dataku-store` handoff; parallelizable with `R-05` |
 | 5 | R-05 (Kelas 2 assessment integrity, spoiler removal, and visual math) | Claude | Removes 89% index-0 bias, pre-computed answers, and SVG math defects in Kelas 2 (disjoint from `R-08`; parallelizable in Wave 3) |
 | 6 | R-04 (Kelas 1 spoilers, feedback visibility, and transfer alignment) | Claude | Fixes 1.4 `MeanBeamVisual` spoiler, 1.1-1.3 spoilers, and 1.3 progress bug (disjoint from `R-06`; parallelizable in Wave 4) |
@@ -46,11 +44,11 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 | R-01 | Review and verify every built Langkah (0.1 to the last of Kelas 1) like the 0.1 review of 2026-12-18: `better-interface` (all seven domains) plus `emil-design-eng`, in the browser at both viewports; fix every HIGH and MEDIUM with a red then green journey check; LOW findings go to the Inbox | Claude | Ready | L-30 | One report per Langkah in `reports/`; no HIGH or MEDIUM left; all journeys, `npm test`, type-check, lint, build and `npm run test:e2e` (after build) pass |
 | C-03 | Write per-Langkah storyboards for Part B (Kelas 4 to 8, 16 Langkah) with the "Dataku" thread and sector packs | Claude | Planned | - | Same as C-02, plus one sector pack per agreed sector |
 | R-02 | IlaShell feedback contract, persistence fallback, and Langkah 2.4 summary loop fix (`tickets/R-02.md`) | Claude | Done | - | Targeted Vitest unit tests (red-green) + `npm run type-check`, `lint`, `lint:oxlint` exit 0; Langkah 2.4 reaches `IlaSummaryCard` and saves completion |
-| R-03 | Kelas 0 spoilers, factual fix, prediction payoff, and terminology bridge (`tickets/R-03.md`) | Claude | Ready | R-02 | Targeted `kelas-0-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 0.1 tint spoiler, 0.2 payoff, 0.3 term bridge, 0.4 `81% vs 84%` fixed |
+| R-03 | Kelas 0 spoilers, factual fix, prediction payoff, and terminology bridge (`tickets/R-03.md`) | Claude | Done | R-02 | Targeted `kelas-0-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 0.1 tint spoiler, 0.2 payoff, 0.3 term bridge, 0.4 `81% vs 84%` fixed |
 | R-04 | Kelas 1 spoilers, feedback visibility, and transfer alignment (`tickets/R-04.md`) | Claude | Ready | R-02 | Targeted `kelas-1-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 1.4 `MeanBeamVisual` spoiler, 1.2 S3 copy, 1.3 progress bar fixed |
 | R-05 | Kelas 2 assessment integrity, spoiler removal, and visual math (`tickets/R-05.md`) | Claude | Ready | R-02 | Targeted `kelas-2-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; options shuffled, pre-computed spoilers removed, 2.3/2.4 SVG fixed |
 | R-06 | Kelas 3 chart honesty, metadata consistency, and spoiler removal (`tickets/R-06.md`) | Claude | Ready | R-02 | Targeted `kelas-3-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 3.3 index-0 bias/reload trap, 3.2 scaling, 3.1-3.2 metadata fixed |
-| R-07 | Kelas 4 SDI accuracy, active discovery, and Dataku handoff fix (`tickets/R-07.md`) | Claude | Ready | R-02 | Targeted `dataku-store` and `kelas-4-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 4.1 Perpres accuracy, 4.2 WCAG/overlap, 4.3-4.4 auto-pass fixed |
+| R-07 | Kelas 4 SDI accuracy, active discovery, and Dataku handoff fix (`tickets/R-07.md`) | Claude | Done | R-02 | Targeted `dataku-store` and `kelas-4-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 4.1 Perpres accuracy, 4.2 WCAG/overlap, 4.3-4.4 auto-pass fixed |
 | R-08 | Kelas 5 Standar Data fidelity, join visualization, and mobile UX (`tickets/R-08.md`) | Claude | Ready | R-02, R-07 | Targeted `kelas-5-*` Vitest tests (red-green) + `type-check`, `lint`, `lint:oxlint` exit 0; 5.3 preset/mobile spoiler, Ukuran vs Satuan, 5.4 broken join fixed |
 
 ## Inbox (not triaged; do not execute)
@@ -85,6 +83,8 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-22 · R-03 · Removed Kelas 0 spoilers (0.1 tint, 0.4 S4), surfaced 0.2 payoff, added 0.3 official term bridge, fixed 0.4 `81% vs 84%`. · see git log
+- 2026-12-22 · R-07 · Fixed 4.1 Perpres 39/2019 roles & flow, 4.2 overlap/WCAG, 4.3-4.4 active triage & `dataku-store` empty-schedule handoff. · see git log
 - 2026-12-22 · R-02 · Hardened `IlaShell` feedback/info pill & persistence fallback (`createLessonStepStore`), fixed Langkah 2.4 summary loop. · see git log
 - 2026-12-21 · ILA-02 · Rebuilt Kelas 0 (0.1 to 0.4) in parallel under D-38 Source Isolation Gate; applied `/learn` skill update; deleted `kelas-0.*` and `sort-step.*`; seeded `course-done`. · see git log
 - 2026-12-21 · ILA-01 · Added `IlaShell`/`IlaSummaryCard`/`ila-motion.ts`, rebuilt Kelas 1.1 and 1.2 on official concepts (`Interoperabilitas Data`, `Standar Data: Ukuran dan Satuan`), updated skill (`3b17a64`). · see git log
