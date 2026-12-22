@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getSectorStandarPresets } from "./dataku-store";
 import {
   COMPONENT_CHECK_SCENARIO,
   LESSON_5_3_TOTAL_STEPS,
@@ -6,10 +7,12 @@ import {
   STANDAR_COMPONENTS,
   SUMMARY_5_3,
   areAllComponentsInspected,
+  canAdvanceStandarBuilder,
   countFilledStandarFields,
   evaluateComponentCheck,
   evaluateProducerRole,
   isStandarCardComplete,
+  validateStandarField,
   type StandarComponentKey,
 } from "./kelas-5-3";
 
@@ -155,5 +158,41 @@ describe("kelas-5-3 domain model", () => {
         expect(text).not.toContain(token);
       }
     }
+  });
+
+  it("rejects 1-char gibberish, unverified preset pass-through, and Ukuran conflation", () => {
+    // 1-char gibberish rejected across every field including satuan
+    expect(
+      isStandarCardComplete({
+        konsep: "a",
+        definisi: "b",
+        klasifikasi: "c",
+        ukuran: "d",
+        satuan: "e",
+      })
+    ).toBe(false);
+    expect(validateStandarField("satuan", "1").valid).toBe(false);
+    expect(validateStandarField("definisi", "Pendek saja").valid).toBe(false);
+    expect(validateStandarField("konsep", "aaaa").valid).toBe(false);
+
+    // Unverified preset pass-through is blocked until explicitly reviewed
+    const preset = getSectorStandarPresets("kesehatan");
+    expect(canAdvanceStandarBuilder(preset, "kesehatan", false)).toBe(false);
+    expect(canAdvanceStandarBuilder(preset, "kesehatan", true)).toBe(true);
+
+    // S3 explicitly states Ukuran so Satuan is uniquely missing
+    expect(COMPONENT_CHECK_SCENARIO.scenarioText.toLowerCase()).toContain("ukuran");
+    expect(COMPONENT_CHECK_SCENARIO.scenarioText.toLowerCase()).not.toContain("jumlah ruas");
+
+    // Distractor-specific first-miss feedback on S3 and S4
+    expect(evaluateComponentCheck("ukuran").feedback).not.toBe(
+      evaluateComponentCheck("konsep").feedback
+    );
+    const wrongS4 = PRODUCER_ROLE_SCENARIO.options.filter(
+      (o) => o.id !== PRODUCER_ROLE_SCENARIO.correctOptionId
+    );
+    expect(evaluateProducerRole(wrongS4[0].id).feedback).not.toBe(
+      evaluateProducerRole(wrongS4[1].id).feedback
+    );
   });
 });

@@ -1,14 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
   IlaShell,
   IlaSummaryCard,
+  useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
-import { getSectorStandarPresets, useDataku } from "@/domain/learning/dataku-store";
+import { useDataku } from "@/domain/learning/dataku-store";
 import {
   resolveErrorFeedbackAnimation,
   resolveMotionTransition,
@@ -20,11 +21,14 @@ import {
   STANDAR_COMPONENTS,
   SUMMARY_5_3,
   areAllComponentsInspected,
+  canAdvanceStandarBuilder,
   evaluateComponentCheck,
   evaluateProducerRole,
-  isStandarCardComplete,
+  matchesSectorPresetVerbatim,
+  validateStandarField,
   type StandarComponentKey,
 } from "@/domain/learning/kelas-5-3";
+import { shuffled } from "@/domain/learning/practice-queue";
 import "./langkah-5-3.css";
 
 interface FanWedgeAngles {
@@ -289,19 +293,27 @@ function StandarDataSummaryVisual() {
 
 interface ExplicitCheckState {
   selectedId: string | null;
+  lockedWrongIds: readonly string[];
   attempts: number;
-  lockedWrong: boolean;
-  isRight: boolean;
+  status: "idle" | "wrong" | "right";
   whyOpen: boolean;
 }
 
 const INITIAL_CHECK_STATE: ExplicitCheckState = {
   selectedId: null,
+  lockedWrongIds: [],
   attempts: 0,
-  lockedWrong: false,
-  isRight: false,
+  status: "idle",
   whyOpen: false,
 };
+
+function seededRandom(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
 
 export function Langkah53({
   title,
@@ -315,7 +327,8 @@ export function Langkah53({
   const prefersReduced = Boolean(useReducedMotion());
   const [dataku, updateDataku] = useDataku();
 
-  const [step, setStep] = useState(0);
+  const [step, setStep, clearStep] = useLessonStepPersistence("5-3", LESSON_5_3_TOTAL_STEPS);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
   const [showSummary, setShowSummary] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
@@ -323,9 +336,21 @@ export function Langkah53({
   const [activeComponentId, setActiveComponentId] = useState<StandarComponentKey | null>(null);
   const [openedComponents, setOpenedComponents] = useState<readonly StandarComponentKey[]>([]);
 
+  // Screen 2 explicit review confirmation when fields match preset verbatim
+  const [hasConfirmedPreset, setHasConfirmedPreset] = useState(false);
+
   // Screen 3 and Screen 4 state
   const [check3, setCheck3] = useState<ExplicitCheckState>(INITIAL_CHECK_STATE);
   const [check4, setCheck4] = useState<ExplicitCheckState>(INITIAL_CHECK_STATE);
+
+  const shuffledS3Options = useMemo(
+    () => shuffled(COMPONENT_CHECK_SCENARIO.options, seededRandom(5303 + shuffleSeed * 10)),
+    [shuffleSeed]
+  );
+  const shuffledS4Options = useMemo(
+    () => shuffled(PRODUCER_ROLE_SCENARIO.options, seededRandom(5304 + shuffleSeed * 10)),
+    [shuffleSeed]
+  );
 
   // Trigger completion save asynchronously when entering summary view (no sync setState in effect)
   useEffect(() => {
@@ -355,16 +380,9 @@ export function Langkah53({
     setOpenedComponents((prev) => (prev.includes(id) ? prev : [...prev, id]));
   }, []);
 
-  const handleFillPreset = useCallback(() => {
-    const preset = getSectorStandarPresets(dataku.sector);
-    updateDataku({
-      ...dataku,
-      standarData: preset,
-    });
-  }, [dataku, updateDataku]);
-
   const handleFieldChange = useCallback(
     (key: StandarComponentKey, value: string) => {
+      setHasConfirmedPreset(false);
       updateDataku({
         ...dataku,
         standarData: {
@@ -377,17 +395,25 @@ export function Langkah53({
   );
 
   const handleReplay = useCallback(() => {
+    clearStep();
+    setShuffleSeed((prev) => prev + 1);
     setShowSummary(false);
     setStep(0);
     setSaveState("idle");
     setActiveComponentId(null);
     setOpenedComponents([]);
+    setHasConfirmedPreset(false);
     setCheck3(INITIAL_CHECK_STATE);
     setCheck4(INITIAL_CHECK_STATE);
-  }, []);
+  }, [clearStep, setStep]);
 
   const allOpened = areAllComponentsInspected(openedComponents);
-  const cardComplete = isStandarCardComplete(dataku.standarData);
+  const isVerbatimPreset = matchesSectorPresetVerbatim(dataku.standarData, dataku.sector);
+  const cardComplete = canAdvanceStandarBuilder(
+    dataku.standarData,
+    dataku.sector,
+    hasConfirmedPreset
+  );
   const activeComponent =
     STANDAR_COMPONENTS.find((item) => item.id === activeComponentId) ?? null;
 
@@ -410,9 +436,9 @@ export function Langkah53({
       primaryDisabled = !allOpened;
       onPrimary = () => setStep(1);
     } else if (step === 1) {
-      prompt = "Susun kartu Standar Data untuk Dataku";
+      prompt = "Susun draf Standar Data untuk Dataku OPD";
       subprompt =
-        "Lengkapi kelima isian di bawah ini. Anda dapat mengisi contoh sektor lalu menyesuaikannya.";
+        "Isi kelima komponen dengan keterangan nyata sebagai bahan masukan kepada Pembina Data.";
       primaryLabel = "Lanjut";
       primaryDisabled = !cardComplete;
       onPrimary = () => setStep(2);
@@ -423,7 +449,7 @@ export function Langkah53({
       whyOpen = check3.whyOpen;
       onToggleWhy = () => setCheck3((prev) => ({ ...prev, whyOpen: !prev.whyOpen }));
 
-      if (check3.isRight && result) {
+      if (check3.status === "right" && result) {
         feedback = {
           kind: "right",
           label: result.feedback,
@@ -433,7 +459,7 @@ export function Langkah53({
         primaryLabel = "Lanjut";
         primaryDisabled = false;
         onPrimary = () => setStep(3);
-      } else if (check3.lockedWrong && result) {
+      } else if (check3.status === "wrong" && result) {
         feedback = {
           kind: "wrong",
           label: result.feedback,
@@ -446,7 +472,7 @@ export function Langkah53({
           setCheck3((prev) => ({
             ...prev,
             selectedId: null,
-            lockedWrong: false,
+            status: "idle",
             whyOpen: false,
           }));
       } else {
@@ -454,12 +480,17 @@ export function Langkah53({
         primaryDisabled = check3.selectedId === null;
         onPrimary = () => {
           if (!check3.selectedId) return;
-          const evalResult = evaluateComponentCheck(check3.selectedId);
+          const picked = check3.selectedId;
+          const evalResult = evaluateComponentCheck(picked);
           setCheck3((prev) => ({
             ...prev,
             attempts: prev.attempts + 1,
-            isRight: evalResult.correct,
-            lockedWrong: !evalResult.correct,
+            status: evalResult.correct ? "right" : "wrong",
+            lockedWrongIds: evalResult.correct
+              ? prev.lockedWrongIds
+              : prev.lockedWrongIds.includes(picked)
+                ? prev.lockedWrongIds
+                : [...prev.lockedWrongIds, picked],
             whyOpen: false,
           }));
         };
@@ -471,7 +502,7 @@ export function Langkah53({
       whyOpen = check4.whyOpen;
       onToggleWhy = () => setCheck4((prev) => ({ ...prev, whyOpen: !prev.whyOpen }));
 
-      if (check4.isRight && result) {
+      if (check4.status === "right" && result) {
         feedback = {
           kind: "right",
           label: result.feedback,
@@ -480,8 +511,11 @@ export function Langkah53({
         };
         primaryLabel = "Lihat ringkasan";
         primaryDisabled = false;
-        onPrimary = () => setShowSummary(true);
-      } else if (check4.lockedWrong && result) {
+        onPrimary = () => {
+          clearStep();
+          setShowSummary(true);
+        };
+      } else if (check4.status === "wrong" && result) {
         feedback = {
           kind: "wrong",
           label: result.feedback,
@@ -494,7 +528,7 @@ export function Langkah53({
           setCheck4((prev) => ({
             ...prev,
             selectedId: null,
-            lockedWrong: false,
+            status: "idle",
             whyOpen: false,
           }));
       } else {
@@ -502,12 +536,17 @@ export function Langkah53({
         primaryDisabled = check4.selectedId === null;
         onPrimary = () => {
           if (!check4.selectedId) return;
-          const evalResult = evaluateProducerRole(check4.selectedId);
+          const picked = check4.selectedId;
+          const evalResult = evaluateProducerRole(picked);
           setCheck4((prev) => ({
             ...prev,
             attempts: prev.attempts + 1,
-            isRight: evalResult.correct,
-            lockedWrong: !evalResult.correct,
+            status: evalResult.correct ? "right" : "wrong",
+            lockedWrongIds: evalResult.correct
+              ? prev.lockedWrongIds
+              : prev.lockedWrongIds.includes(picked)
+                ? prev.lockedWrongIds
+                : [...prev.lockedWrongIds, picked],
             whyOpen: false,
           }));
         };
@@ -525,7 +564,7 @@ export function Langkah53({
       subprompt={subprompt}
       wide={step === 1}
       canGoBack={!showSummary && step > 0}
-      onBack={() => setStep((prev) => Math.max(0, prev - 1))}
+      onBack={() => setStep(Math.max(0, step - 1))}
       feedback={feedback}
       whyOpen={whyOpen}
       onToggleWhy={onToggleWhy}
@@ -551,10 +590,10 @@ export function Langkah53({
         <section className="ila-card l53-inspector-card" aria-label="Inspektor 5 komponen Standar Data">
           <div className="l53-fan-stage">
             <svg
-              viewBox="0 0 360 128"
+              viewBox="0 0 360 132"
               className="l53-fan-svg"
-              role="presentation"
-              aria-hidden="true"
+              role="group"
+              aria-label="Diagram kipas 5 komponen Standar Data"
             >
               {FAN_WEDGES.map((wedge) => {
                 const isActive = activeComponentId === wedge.id;
@@ -569,21 +608,50 @@ export function Langkah53({
                   : isOpened
                     ? "#10b981"
                     : "#cbd5e1";
+                const midDeg = (wedge.startDeg + wedge.endDeg) / 2;
+                const [lx, ly] = polarPoint(180, 120, 72, midDeg);
+                const shortTitle =
+                  wedge.id === "klasifikasi" ? "Klasif." : wedge.label;
                 return (
-                  <path
+                  <g
                     key={`interactive-${wedge.id}`}
-                    d={describeFanWedge(180, 118, 36, 98, wedge.startDeg, wedge.endDeg)}
-                    fill={fill}
-                    stroke={stroke}
-                    strokeWidth={isActive ? "2.4" : "1.8"}
-                    strokeLinejoin="round"
-                    style={{ cursor: "pointer", transition: "fill 160ms ease, stroke 160ms ease" }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Buka komponen ${wedge.label}`}
+                    aria-pressed={isActive}
+                    className="l53-wedge-btn"
                     onClick={() => handleOpenComponent(wedge.id)}
-                  />
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        handleOpenComponent(wedge.id);
+                      }
+                    }}
+                  >
+                    <path
+                      d={describeFanWedge(180, 120, 36, 102, wedge.startDeg, wedge.endDeg)}
+                      fill={fill}
+                      stroke={stroke}
+                      strokeWidth={isActive ? "2.4" : "1.8"}
+                      strokeLinejoin="round"
+                    />
+                    <text
+                      x={lx}
+                      y={ly + 3}
+                      textAnchor="middle"
+                      fontFamily="var(--font-poppins), system-ui, sans-serif"
+                      fontSize="9.5"
+                      fontWeight="700"
+                      fill={isActive ? "#ffffff" : "#0e1a2b"}
+                      pointerEvents="none"
+                    >
+                      {shortTitle}
+                    </text>
+                  </g>
                 );
               })}
-              <circle cx="180" cy="112" r="24" fill="#ffffff" stroke="#0e1a2b" strokeWidth="1.8" />
-              <circle cx="180" cy="112" r="7" fill={allOpened ? "#10b981" : "#f59e0b"} />
+              <circle cx="180" cy="114" r="24" fill="#ffffff" stroke="#0e1a2b" strokeWidth="1.8" />
+              <circle cx="180" cy="114" r="7" fill={allOpened ? "#10b981" : "#f59e0b"} />
             </svg>
 
             <div className="l53-band-grid" role="tablist" aria-label="Pilih komponen Standar Data">
@@ -660,19 +728,22 @@ export function Langkah53({
               <h2 className="l53-dataku-name">{dataku.name}</h2>
               <p className="l53-dataku-producer">{dataku.producer}</p>
             </div>
-            <button
-              type="button"
-              className="l53-preset-btn"
-              onClick={handleFillPreset}
-            >
-              Isi contoh sektor
-            </button>
+            <div className="l53-dataku-tags">
+              <span className="l53-dataku-tag">
+                {dataku.schedule.trim().length > 0
+                  ? `Jadwal: ${dataku.schedule}`
+                  : "Jadwal belum diisi di Dataku"}
+              </span>
+              <span className="l53-dataku-tag">Contoh satuan: {dataku.sampleUnit}</span>
+            </div>
           </div>
 
           <div className="l53-fields-grid">
             {STANDAR_COMPONENTS.map((component) => {
               const value = dataku.standarData[component.id];
-              const isFilled = value.trim().length > 0;
+              const validation = validateStandarField(component.id, value);
+              const isFilled = validation.valid;
+              const showError = value.trim().length > 0 && !validation.valid;
               const fieldId = `l53-field-${component.id}`;
               const isFullWidth =
                 component.id === "konsep" ||
@@ -710,11 +781,58 @@ export function Langkah53({
                       onChange={(event) => handleFieldChange(component.id, event.target.value)}
                     />
                   )}
-                  <p className="l53-field-hint">{component.shortHint}</p>
+                  {showError && validation.reason ? (
+                    <p className="l53-field-error" role="status">
+                      {validation.reason}
+                    </p>
+                  ) : (
+                    <p className="l53-field-hint">{component.shortHint}</p>
+                  )}
                 </div>
               );
             })}
           </div>
+
+          <div className="l53-reader-preview" aria-label="Pratinjau pembaca tabel Dataku">
+            <p className="l53-reader-heading">Pratinjau pembaca tabel (untuk masukan Pembina Data)</p>
+            <p className="l53-reader-line">
+              <strong>{dataku.name}:</strong>{" "}
+              {validateStandarField("konsep", dataku.standarData.konsep).valid
+                ? dataku.standarData.konsep.trim()
+                : "[Konsep belum lengkap]"}{" "}
+              ({validateStandarField("ukuran", dataku.standarData.ukuran).valid
+                ? dataku.standarData.ukuran.trim()
+                : "[Ukuran]"},{" "}
+              {validateStandarField("satuan", dataku.standarData.satuan).valid
+                ? dataku.standarData.satuan.trim()
+                : "[Satuan]"})
+            </p>
+            <p className="l53-reader-sub">
+              Cakupan:{" "}
+              {validateStandarField("definisi", dataku.standarData.definisi).valid
+                ? dataku.standarData.definisi.trim()
+                : "Tuliskan batasan definisi agar pembaca luar tahu siapa/apa yang dihitung."}
+            </p>
+            <p className="l53-reader-sub">
+              Kelompok:{" "}
+              {validateStandarField("klasifikasi", dataku.standarData.klasifikasi).valid
+                ? dataku.standarData.klasifikasi.trim()
+                : "Sebutkan kategori klasifikasi baku."}
+            </p>
+          </div>
+
+          {isVerbatimPreset ? (
+            <label className="l53-confirm-box">
+              <input
+                type="checkbox"
+                checked={hasConfirmedPreset}
+                onChange={(event) => setHasConfirmedPreset(event.target.checked)}
+              />
+              <span>
+                Saya sudah memeriksa kesesuaian draf contoh ini dengan kondisi nyata OPD sebelum diajukan ke Pembina Data.
+              </span>
+            </label>
+          ) : null}
         </section>
       ) : null}
 
@@ -749,16 +867,17 @@ export function Langkah53({
             role="radiogroup"
             aria-label="Pilih komponen Standar Data yang hilang"
           >
-            {COMPONENT_CHECK_SCENARIO.options.map((option) => {
+            {shuffledS3Options.map((option) => {
               const isSelected = check3.selectedId === option.id;
-              const isRight = check3.isRight && isSelected;
-              const isWrong = check3.lockedWrong && isSelected;
-              const disabled = check3.isRight || check3.lockedWrong;
+              const isLockedWrong = check3.lockedWrongIds.includes(option.id);
+              const isRight = check3.status === "right" && isSelected;
+              const isWrong = check3.status === "wrong" && isSelected;
+              const disabled = check3.status !== "idle" || isLockedWrong;
               const cls = [
                 "ila-choice-card",
                 isRight
                   ? "ila-choice-card--right"
-                  : isWrong
+                  : isWrong || isLockedWrong
                     ? "ila-choice-card--wrong"
                     : isSelected
                       ? "ila-choice-card--selected"
@@ -797,16 +916,17 @@ export function Langkah53({
             role="radiogroup"
             aria-label="Pilih tugas resmi Produsen Data"
           >
-            {PRODUCER_ROLE_SCENARIO.options.map((option) => {
+            {shuffledS4Options.map((option) => {
               const isSelected = check4.selectedId === option.id;
-              const isRight = check4.isRight && isSelected;
-              const isWrong = check4.lockedWrong && isSelected;
-              const disabled = check4.isRight || check4.lockedWrong;
+              const isLockedWrong = check4.lockedWrongIds.includes(option.id);
+              const isRight = check4.status === "right" && isSelected;
+              const isWrong = check4.status === "wrong" && isSelected;
+              const disabled = check4.status !== "idle" || isLockedWrong;
               const cls = [
                 "ila-choice-card",
                 isRight
                   ? "ila-choice-card--right"
-                  : isWrong
+                  : isWrong || isLockedWrong
                     ? "ila-choice-card--wrong"
                     : isSelected
                       ? "ila-choice-card--selected"

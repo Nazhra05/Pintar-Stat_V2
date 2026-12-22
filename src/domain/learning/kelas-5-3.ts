@@ -1,4 +1,8 @@
-import type { StandarDataFields } from "./dataku-store";
+import {
+  getSectorStandarPresets,
+  type DatakuSector,
+  type StandarDataFields,
+} from "./dataku-store";
 
 export type StandarComponentKey =
   | "konsep"
@@ -89,12 +93,12 @@ export const STANDAR_COMPONENTS: readonly StandarComponentSpec[] = [
 export const COMPONENT_CHECK_SCENARIO = {
   prompt: "Komponen Standar Data apa yang belum ada pada tabel ini?",
   scenarioText:
-    "Sebuah tabel menulis angka 18 pada kolom Jalan rusak, tetapi pembaca tidak tahu apakah angka itu berarti km, meter, atau jumlah ruas.",
-  tableHeader: "Indikator",
+    "Sebuah tabel menulis \"Panjang Jalan Rusak: 18\" dengan Ukuran Panjang, tetapi pembaca belum tahu apakah angka 18 itu berarti km, meter, atau cm.",
+  tableHeader: "Indikator (Ukuran: Panjang)",
   tableValueHeader: "Nilai",
-  tableRowLabel: "Jalan rusak",
+  tableRowLabel: "Panjang jalan rusak",
   tableRowValue: "18",
-  tableCaption: "Pembaca belum bisa memastikan apakah 18 berarti km, meter, atau jumlah ruas.",
+  tableCaption: "Ukuran sudah jelas (Panjang), tetapi pembaca belum tahu apakah 18 berarti km, meter, atau cm.",
   options: [
     { id: "konsep", label: "Konsep" },
     { id: "definisi", label: "Definisi" },
@@ -104,15 +108,21 @@ export const COMPONENT_CHECK_SCENARIO = {
   ] satisfies readonly QuizOption[],
   correctOptionId: "satuan",
   wrongFeedback: "Belum tepat. Perhatikan informasi yang membuat angka 18 jadi jelas maknanya.",
+  wrongFeedbackByOption: {
+    konsep: "Konsepnya sudah jelas yaitu panjang jalan rusak, yang hilang adalah takaran angkanya.",
+    definisi: "Cakupan objek jalan rusak sudah disebut, yang kurang adalah besaran angka 18.",
+    klasifikasi: "Tingkat kondisi rusak sudah dipilih, tetapi angka 18 belum punya takaran unit.",
+    ukuran: "Ukuran (Panjang) sudah tercantum, yang belum ada adalah besaran standarnya seperti km.",
+  } as Readonly<Record<string, string>>,
   rightFeedback: "Tepat. Satuan menjelaskan besaran standar dari angka 18.",
   whyText:
-    "Satuan adalah besaran tertentu yang digunakan sebagai standar untuk mengukur atau menakar. Tanpa Satuan seperti km, meter, atau ruas, angka 18 bisa ditafsirkan berbeda oleh setiap pembaca.",
+    "Satuan adalah besaran tertentu yang digunakan sebagai standar untuk mengukur atau menakar. Karena Ukuran (Panjang) sudah diketahui, tanpa Satuan seperti km, meter, atau cm, angka 18 bisa ditafsirkan berbeda oleh setiap pembaca.",
 } as const;
 
 export const PRODUCER_ROLE_SCENARIO = {
   prompt: "Apa tugas resmi Produsen Data dalam situasi ini?",
   scenarioText:
-    "Saat menyiapkan laporan, seorang Produsen Data di OPD menemukan rancangan Standar Data atau metadata yang kurang sesuai dengan kondisi lapangan.",
+    "Saat menyusun rancangan laporan, seorang Produsen Data di OPD menemukan Standar Data atau metadata yang kurang sesuai dengan kondisi lapangan.",
   options: [
     {
       id: "give-feedback",
@@ -120,23 +130,34 @@ export const PRODUCER_ROLE_SCENARIO = {
         "Memberikan masukan kepada Pembina Data mengenai standar data, metadata, dan interoperabilitas data",
     },
     {
-      id: "set-own-standard",
-      label: "Menetapkan sendiri standar data nasional baru agar segera dipakai di OPD",
+      id: "ask-walidata-change",
+      label:
+        "Meminta Walidata mengganti standar data nasional secara langsung agar sesuai dengan format laporan OPD",
     },
     {
-      id: "drop-column",
-      label: "Menghapus kolom tersebut dari laporan tanpa koordinasi dengan Pembina Data atau Walidata",
+      id: "keep-local-note",
+      label:
+        "Tetap memakai standar versi lokal OPD sambil melampirkan catatan penjelas saat menyerahkan data ke Walidata",
     },
     {
-      id: "publish-directly",
-      label: "Menyebarluaskan data mentah langsung ke Portal Satu Data tanpa pemeriksaan Walidata",
+      id: "wait-next-year",
+      label:
+        "Menunda pengiriman seluruh data OPD sampai tahun anggaran berikutnya agar standar baru terbit lebih dulu",
     },
   ] satisfies readonly QuizOption[],
   correctOptionId: "give-feedback",
   wrongFeedback: "Belum tepat. Cek peran resmi Produsen Data dalam Satu Data Indonesia.",
+  wrongFeedbackByOption: {
+    "ask-walidata-change":
+      "Walidata memeriksa kesesuaian data, sedangkan penetapan dan pembinaan Standar Data merupakan kewenangan Pembina Data.",
+    "keep-local-note":
+      "Catatan lokal tidak menggantikan Standar Data resmi; masukan perbaikan tetap harus disampaikan kepada Pembina Data.",
+    "wait-next-year":
+      "Menunda pengumpulan menghambat ketersediaan data daerah; Produsen Data perlu menyampaikan masukan kepada Pembina Data.",
+  } as Readonly<Record<string, string>>,
   rightFeedback: "Tepat. Produsen Data berperan memberi masukan kepada Pembina Data.",
   whyText:
-    "Dalam Satu Data Indonesia tingkat daerah, Produsen Data bertugas memberikan masukan kepada Pembina Data mengenai standar data, metadata, dan interoperabilitas data, lalu menghasilkan data sesuai prinsip SDI dan menyampaikannya beserta metadata kepada Walidata.",
+    "Dalam Satu Data Indonesia tingkat daerah, Produsen Data bertugas memberikan masukan kepada Pembina Data mengenai standar data, metadata, dan interoperabilitas data, lalu menerapkan Standar Data tersebut dan menyampaikannya beserta metadata kepada Walidata.",
 } as const;
 
 export const SUMMARY_5_3 = {
@@ -144,8 +165,86 @@ export const SUMMARY_5_3 = {
   ruleText:
     "Standar Data Statistik menyamakan makna data lewat 5 komponen resmi: Konsep, Definisi, Klasifikasi, Ukuran, dan Satuan.",
   conceptNote:
-    "Kartu 5 komponen Standar Data untuk Dataku Anda tersimpan di perangkat ini sebagai rujukan saat mengisi dokumen OPD.",
+    "Draf 5 komponen Standar Data untuk Dataku Anda tersimpan di perangkat ini sebagai bahan penerapan dan masukan kepada Pembina Data.",
 } as const;
+
+export interface StandarFieldValidation {
+  readonly valid: boolean;
+  readonly reason: string | null;
+}
+
+function hasRepeatedSingleChar(trimmed: string): boolean {
+  const compact = trimmed.replace(/\s+/g, "").toLowerCase();
+  if (compact.length < 2) return false;
+  return new Set(compact).size === 1;
+}
+
+function countLetterWords(trimmed: string): number {
+  return trimmed
+    .split(/[\s,/;-]+/)
+    .filter((token) => /[a-zA-Z]{2,}/.test(token)).length;
+}
+
+export function validateStandarField(
+  key: StandarComponentKey,
+  value: string
+): StandarFieldValidation {
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return { valid: false, reason: "Belum diisi." };
+  }
+  if (hasRepeatedSingleChar(trimmed)) {
+    return { valid: false, reason: "Isi dengan istilah nyata, bukan huruf berulang." };
+  }
+
+  switch (key) {
+    case "konsep": {
+      if (trimmed.length < 4 || !/[a-zA-Z]{2,}/.test(trimmed)) {
+        return {
+          valid: false,
+          reason: "Tulis nama konsep minimal 4 huruf agar jelas sasarannya.",
+        };
+      }
+      return { valid: true, reason: null };
+    }
+    case "definisi": {
+      if (trimmed.length < 15 || countLetterWords(trimmed) < 3) {
+        return {
+          valid: false,
+          reason: "Tulis batasan definisi minimal 3 kata (15 huruf) agar tidak multitafsir.",
+        };
+      }
+      return { valid: true, reason: null };
+    }
+    case "klasifikasi": {
+      if (trimmed.length < 5 || countLetterWords(trimmed) < 2) {
+        return {
+          valid: false,
+          reason: "Sebutkan minimal 2 kategori atau kelompok klasifikasi (misal: Baik, Sedang).",
+        };
+      }
+      return { valid: true, reason: null };
+    }
+    case "ukuran": {
+      if (trimmed.length < 4 || !/[a-zA-Z]{3,}/.test(trimmed)) {
+        return {
+          valid: false,
+          reason: "Tulis unit ukuran yang jelas seperti Jumlah, Panjang, atau Luas.",
+        };
+      }
+      return { valid: true, reason: null };
+    }
+    case "satuan": {
+      if (trimmed.length < 2 || !/[a-zA-Z]{2,}/.test(trimmed)) {
+        return {
+          valid: false,
+          reason: "Tulis satuan standar minimal 2 huruf seperti km, anak, jiwa, atau persen.",
+        };
+      }
+      return { valid: true, reason: null };
+    }
+  }
+}
 
 export function areAllComponentsInspected(
   opened: ReadonlySet<StandarComponentKey> | readonly StandarComponentKey[]
@@ -156,7 +255,8 @@ export function areAllComponentsInspected(
 
 export function countFilledStandarFields(fields: StandarDataFields): number {
   return STANDAR_COMPONENTS.reduce(
-    (count, component) => (fields[component.id].trim().length > 0 ? count + 1 : count),
+    (count, component) =>
+      validateStandarField(component.id, fields[component.id]).valid ? count + 1 : count,
     0
   );
 }
@@ -165,13 +265,35 @@ export function isStandarCardComplete(fields: StandarDataFields): boolean {
   return countFilledStandarFields(fields) === STANDAR_COMPONENTS.length;
 }
 
+export function matchesSectorPresetVerbatim(
+  fields: StandarDataFields,
+  sector: DatakuSector
+): boolean {
+  const preset = getSectorStandarPresets(sector);
+  return STANDAR_COMPONENTS.every(
+    (component) =>
+      fields[component.id].trim().toLowerCase() === preset[component.id].trim().toLowerCase()
+  );
+}
+
+export function canAdvanceStandarBuilder(
+  fields: StandarDataFields,
+  sector: DatakuSector,
+  hasConfirmedPreset: boolean
+): boolean {
+  if (!isStandarCardComplete(fields)) return false;
+  if (matchesSectorPresetVerbatim(fields, sector) && !hasConfirmedPreset) return false;
+  return true;
+}
+
 export function evaluateComponentCheck(optionId: string): EvaluationResult {
   const correct = optionId === COMPONENT_CHECK_SCENARIO.correctOptionId;
   return {
     correct,
     feedback: correct
       ? COMPONENT_CHECK_SCENARIO.rightFeedback
-      : COMPONENT_CHECK_SCENARIO.wrongFeedback,
+      : (COMPONENT_CHECK_SCENARIO.wrongFeedbackByOption[optionId] ??
+        COMPONENT_CHECK_SCENARIO.wrongFeedback),
     whyText: COMPONENT_CHECK_SCENARIO.whyText,
   };
 }
@@ -182,7 +304,8 @@ export function evaluateProducerRole(optionId: string): EvaluationResult {
     correct,
     feedback: correct
       ? PRODUCER_ROLE_SCENARIO.rightFeedback
-      : PRODUCER_ROLE_SCENARIO.wrongFeedback,
+      : (PRODUCER_ROLE_SCENARIO.wrongFeedbackByOption[optionId] ??
+        PRODUCER_ROLE_SCENARIO.wrongFeedback),
     whyText: PRODUCER_ROLE_SCENARIO.whyText,
   };
 }

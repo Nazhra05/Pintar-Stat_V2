@@ -104,12 +104,77 @@ export interface JoinedKecamatanRow {
   readonly joinKeyUsed: string;
 }
 
+export interface RelationalJoinOutputRow {
+  readonly rowKey: string;
+  readonly code: string;
+  readonly officialName: string;
+  readonly source: "both" | "dinkes_only" | "disdik_only";
+  readonly joinKeyUsed: string;
+  readonly posyanduCount: number | null;
+  readonly sdCount: number | null;
+  readonly matched: boolean;
+}
+
 export interface JoinEvaluationResult {
   readonly mode: JoinMode;
   readonly totalCount: number;
   readonly matchedCount: number;
   readonly unmatchedCount: number;
   readonly rows: readonly JoinedKecamatanRow[];
+  readonly joinedRows: readonly RelationalJoinOutputRow[];
+}
+
+export function buildRelationalJoinRows(mode: JoinMode): readonly RelationalJoinOutputRow[] {
+  if (mode === "kode_wilayah") {
+    return SOLOK_SELATAN_KECAMATAN.map((record) => ({
+      rowKey: `both-${record.code}`,
+      code: record.code,
+      officialName: record.officialName,
+      source: "both",
+      joinKeyUsed: record.code,
+      posyanduCount: record.posyanduCount,
+      sdCount: record.sdCount,
+      matched: true,
+    }));
+  }
+
+  const output: RelationalJoinOutputRow[] = [];
+  for (const record of SOLOK_SELATAN_KECAMATAN) {
+    if (record.exactNameMatch) {
+      output.push({
+        rowKey: `both-${record.code}`,
+        code: record.code,
+        officialName: record.officialName,
+        source: "both",
+        joinKeyUsed: record.dinkesName,
+        posyanduCount: record.posyanduCount,
+        sdCount: record.sdCount,
+        matched: true,
+      });
+    } else {
+      output.push({
+        rowKey: `dinkes-${record.code}`,
+        code: record.code,
+        officialName: record.officialName,
+        source: "dinkes_only",
+        joinKeyUsed: record.dinkesName,
+        posyanduCount: record.posyanduCount,
+        sdCount: null,
+        matched: false,
+      });
+      output.push({
+        rowKey: `disdik-${record.code}`,
+        code: record.code,
+        officialName: record.officialName,
+        source: "disdik_only",
+        joinKeyUsed: record.disdikName,
+        posyanduCount: null,
+        sdCount: record.sdCount,
+        matched: false,
+      });
+    }
+  }
+  return output;
 }
 
 export function evaluateJoinByMode(mode: JoinMode): JoinEvaluationResult {
@@ -142,6 +207,47 @@ export function evaluateJoinByMode(mode: JoinMode): JoinEvaluationResult {
     matchedCount,
     unmatchedCount: rows.length - matchedCount,
     rows,
+    joinedRows: buildRelationalJoinRows(mode),
+  };
+}
+
+export interface DiscoveryTapState {
+  readonly inspectedCodes: readonly string[];
+  readonly wrongTaps: number;
+  readonly wasReset: boolean;
+}
+
+export const MAX_WRONG_DISCOVERY_TAPS = 3;
+
+export function applyDiscoveryTap(
+  state: DiscoveryTapState,
+  code: string
+): DiscoveryTapState {
+  const record = SOLOK_SELATAN_KECAMATAN.find((item) => item.code === code);
+  if (!record) return { ...state, wasReset: false };
+
+  if (record.exactNameMatch) {
+    const nextWrong = state.wrongTaps + 1;
+    if (nextWrong >= MAX_WRONG_DISCOVERY_TAPS) {
+      return {
+        inspectedCodes: [],
+        wrongTaps: 0,
+        wasReset: true,
+      };
+    }
+    return {
+      inspectedCodes: state.inspectedCodes,
+      wrongTaps: nextWrong,
+      wasReset: false,
+    };
+  }
+
+  return {
+    inspectedCodes: state.inspectedCodes.includes(code)
+      ? state.inspectedCodes
+      : [...state.inspectedCodes, code],
+    wrongTaps: state.wrongTaps,
+    wasReset: false,
   };
 }
 
@@ -158,6 +264,7 @@ export interface ChoiceQuestion {
   readonly correctOptionId: string;
   readonly rightFeedback: string;
   readonly wrongFeedback: string;
+  readonly wrongFeedbackByOption: Readonly<Record<string, string>>;
   readonly whyText: string;
 }
 
@@ -167,14 +274,19 @@ export const JOIN_KEY_QUESTION: ChoiceQuestion = {
     "Dinas Kesehatan dan Dinas Sosial ingin menggabungkan data penerima manfaat per individu warga agar tidak terjadi bantuan ganda. Kunci mana yang wajib dipakai?",
   subprompt: "Pilih satu Kode Referensi penduduk yang bersifat unik.",
   options: [
-    { id: "nama", label: "Nama lengkap warga" },
-    { id: "nik", label: "NIK (Nomor Induk Kependudukan)" },
-    { id: "telepon", label: "Nomor telepon seluler" },
-    { id: "alamat", label: "Alamat RT dan RW" },
+    { id: "nama", label: "Nama lengkap warga sesuai kartu keluarga" },
+    { id: "nik", label: "NIK (Nomor Induk Kependudukan) resmi" },
+    { id: "telepon", label: "Nomor telepon seluler yang aktif dipakai" },
+    { id: "alamat", label: "Alamat rumah beserta nomor RT dan RW" },
   ],
   correctOptionId: "nik",
   rightFeedback: "Tepat. NIK menjadi referensi tunggal penduduk agar data tidak ganda.",
   wrongFeedback: "Pilihan itu belum unik untuk satu warga. Coba periksa kunci lain.",
+  wrongFeedbackByOption: {
+    nama: "Banyak warga memiliki nama lengkap yang sama persis sehingga mudah tertukar.",
+    telepon: "Nomor telepon bisa berganti atau dipakai bersama oleh anggota keluarga.",
+    alamat: "Satu alamat RT/RW dapat dihuni beberapa warga atau keluarga berbeda.",
+  },
   whyText:
     "Dua warga bisa memiliki nama yang sama, nomor telepon bisa berganti, dan satu alamat dihuni banyak orang. Sesuai kesepakatan Forum Satu Data Indonesia, NIK adalah Kode Referensi tunggal untuk setiap penduduk.",
 };
@@ -188,22 +300,22 @@ export const DATA_INDUK_QUESTION: ChoiceQuestion = {
     {
       id: "bebas_singkat",
       label:
-        "Agar setiap OPD bebas membuat singkatan nama sendiri di tabel masing-masing.",
+        "Agar setiap OPD bebas memakai singkatan nama lokal sesuai kebiasaan unit kerjanya.",
     },
     {
-      id: "tidak_diperbarui",
+      id: "separate_server",
       label:
-        "Agar seluruh angka statistik tidak perlu diperbarui lagi setiap tahun.",
+        "Agar setiap OPD menyimpan salinan data terpisah tanpa perlu saling dihubungkan.",
     },
     {
       id: "identitas_unik",
       label:
-        "Agar identitas objek yang sama (wilayah, penduduk, fasilitas kesehatan) dikenali unik sehingga data lintas OPD bisa digabungkan tanpa duplikasi.",
+        "Agar objek yang sama dikenali unik sehingga data lintas OPD terhubung tanpa ganda.",
     },
     {
-      id: "warna_tabel",
+      id: "only_bps_use",
       label:
-        "Agar tampilan tabel di laporan bulanan memiliki warna dan ukuran huruf yang sama.",
+        "Agar hanya Pembina Data pusat yang boleh membaca daftar wilayah dan kependudukan.",
     },
   ],
   correctOptionId: "identitas_unik",
@@ -211,6 +323,14 @@ export const DATA_INDUK_QUESTION: ChoiceQuestion = {
     "Benar. Identitas unik memudahkan penggabungan data lintas OPD secara akurat.",
   wrongFeedback:
     "Alasan itu belum menjawab tujuan utama Kode Referensi dan Data Induk.",
+  wrongFeedbackByOption: {
+    bebas_singkat:
+      "Singkatan bebas justru memecah baris saat digabung, seperti S. Pagu dan Sungai Pagu.",
+    separate_server:
+      "Tujuan Satu Data justru menghubungkan data lintas OPD agar dapat dipakai bersama.",
+    only_bps_use:
+      "Kode Referensi dipakai bersama oleh seluruh OPD Produsen Data dan Walidata, bukan tertutup.",
+  },
   whyText:
     "Kode Referensi memberi tanda identitas unik, sedangkan Data Induk merepresentasikan objek bersama seperti wilayah, penduduk, dan fasilitas pelayanan kesehatan. Ketika semua OPD merujuk pada standar yang sama, tabel lintas instansi dapat digabungkan tanpa salah cocok atau duplikasi.",
 };
@@ -229,7 +349,9 @@ export function evaluateChoice(
   const isCorrect = selectedOptionId === question.correctOptionId;
   return {
     isCorrect,
-    feedback: isCorrect ? question.rightFeedback : question.wrongFeedback,
+    feedback: isCorrect
+      ? question.rightFeedback
+      : (question.wrongFeedbackByOption[selectedOptionId] ?? question.wrongFeedback),
     showWhy: isCorrect || attempts >= 2,
   };
 }

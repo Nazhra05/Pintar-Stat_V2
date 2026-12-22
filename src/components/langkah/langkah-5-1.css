@@ -388,13 +388,49 @@
 
 /* ---------- Responsive (390px mobile) ---------- */
 @media (max-width: 720px) {
+  .l51-live-card {
+    gap: 11px;
+  }
+
   .l51-toggle-grid,
   .l51-compare-grid {
     grid-template-columns: 1fr;
+    gap: 8px;
   }
 
   .l51-readout-row {
-    align-items: flex-start;
-    flex-direction: column;
+    align-items: center;
+    padding: 11px 13px;
+    gap: 8px 12px;
+  }
+
+  .l51-readout-value {
+    font-size: 32px;
+  }
+
+  .l51-toggle-btn {
+    min-height: 0;
+    padding: 10px 12px;
+    gap: 4px;
+  }
+
+  .l51-toggle-desc {
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+
+  .l51-breakdown {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+
+  .l51-bar-track {
+    height: 16px;
+  }
+
+  .l51-live-card .ila-table th,
+  .l51-live-card .ila-table td {
+    padding: 7px 8px;
+    font-size: 12.5px;
   }
 }

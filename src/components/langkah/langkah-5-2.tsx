@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
@@ -23,6 +23,7 @@ import {
   type QuestionAttemptState,
   type QuestionStepId,
 } from "@/domain/learning/kelas-5-2";
+import { shuffled } from "@/domain/learning/practice-queue";
 import {
   resolveErrorFeedbackAnimation,
   resolveMotionTransition,
@@ -222,6 +223,14 @@ function SummaryDissectionSvg() {
   );
 }
 
+function seededRandom(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
 export function Langkah52({
   title,
   nextHref,
@@ -232,7 +241,8 @@ export function Langkah52({
   readonly nextLabel: string;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep] = useLessonStepPersistence("5-2", TOTAL_STEPS_5_2);
+  const [step, setStep, clearStep] = useLessonStepPersistence("5-2", TOTAL_STEPS_5_2);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
   const [showSummary, setShowSummary] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
@@ -266,6 +276,13 @@ export function Langkah52({
   const currentQuestionId = STEP_QUESTION_IDS[step];
   const currentQuestion = currentQuestionId ? QUESTIONS_5_2[currentQuestionId] : undefined;
   const currentAttempt = currentQuestionId ? questions[currentQuestionId] : undefined;
+  const shuffledOptions = useMemo(
+    () =>
+      currentQuestion
+        ? shuffled(currentQuestion.options, seededRandom(5200 + step + shuffleSeed * 10))
+        : [],
+    [currentQuestion, step, shuffleSeed]
+  );
 
   const handleModeSwitch = (mode: AgeBracketMode) => {
     setBracketMode(mode);
@@ -321,12 +338,15 @@ export function Langkah52({
     if (step < TOTAL_STEPS_5_2 - 1) {
       setStep(step + 1);
     } else {
+      clearStep();
       setShowSummary(true);
       setSaveState("saving");
     }
   };
 
   const handleReplay = () => {
+    clearStep();
+    setShuffleSeed((prev) => prev + 1);
     setShowSummary(false);
     setSaveState("idle");
     setBracketMode("broad");
@@ -513,7 +533,11 @@ export function Langkah52({
                 <strong>3 Kelompok Lebar</strong>
                 <span>0-17: 112 | 18-59: 96 | 60+: 32</span>
               </div>
-              <div className="l52-recap-item l52-recap-item--highlight">
+              <div
+                className={`l52-recap-item ${
+                  currentAttempt.status === "right" ? "l52-recap-item--highlight" : ""
+                }`}
+              >
                 <strong>4 Kelompok Spesifik</strong>
                 <span>0-4: 86 | 5-17: 26 | 18-59: 96 | 60+: 32</span>
               </div>
@@ -529,7 +553,11 @@ export function Langkah52({
                     {district.segments.map((seg) => (
                       <span
                         key={`${district.id}-${seg.label}`}
-                        className={`l52-segment ${seg.overlap ? "l52-segment--overlap" : ""}`}
+                        className={`l52-segment ${
+                          currentAttempt.status === "right" && seg.overlap
+                            ? "l52-segment--overlap"
+                            : ""
+                        }`}
                         style={{ flexGrow: seg.flex, flexBasis: 0 }}
                       >
                         {seg.label}
@@ -538,10 +566,12 @@ export function Langkah52({
                   </div>
                 </div>
               ))}
-              <p className="l52-overlap-hint">
-                Sorotan kuning menandai rentang yang mencakup <strong>usia 5 tahun</strong> dan{" "}
-                <strong>15-17 tahun</strong>.
-              </p>
+              {currentAttempt.status === "right" ? (
+                <p className="l52-overlap-hint">
+                  Sorotan kuning menandai rentang yang mencakup <strong>usia 5 tahun</strong> dan{" "}
+                  <strong>15-17 tahun</strong>.
+                </p>
+              ) : null}
             </div>
           ) : null}
 
@@ -569,7 +599,7 @@ export function Langkah52({
             role="radiogroup"
             aria-label={currentQuestion.prompt}
           >
-            {currentQuestion.options.map((option) => {
+            {shuffledOptions.map((option) => {
               const isSelected = currentAttempt.selectedId === option.id;
               const isPreviouslyWrong = currentAttempt.lockedWrongIds.includes(option.id);
               const isCurrentWrong = currentAttempt.status === "wrong" && isSelected;

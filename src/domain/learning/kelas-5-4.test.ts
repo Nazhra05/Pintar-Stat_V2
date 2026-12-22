@@ -5,6 +5,7 @@ import {
   MISMATCHED_KECAMATAN_CODES,
   SOLOK_SELATAN_KECAMATAN,
   TOTAL_STEPS_5_4,
+  applyDiscoveryTap,
   evaluateChoice,
   evaluateJoinByMode,
   isDiscoveryComplete,
@@ -83,12 +84,62 @@ describe("kelas-5-4 domain model", () => {
     expect(wrongAttempt.isCorrect).toBe(false);
     expect(wrongAttempt.showWhy).toBe(false);
 
-    const secondWrong = evaluateChoice(DATA_INDUK_QUESTION, "warna_tabel", 2);
+    const secondWrong = evaluateChoice(DATA_INDUK_QUESTION, "separate_server", 2);
     expect(secondWrong.isCorrect).toBe(false);
     expect(secondWrong.showWhy).toBe(true);
 
     const rightAttempt = evaluateChoice(DATA_INDUK_QUESTION, "identitas_unik", 1);
     expect(rightAttempt.isCorrect).toBe(true);
     expect(rightAttempt.showWhy).toBe(true);
+  });
+
+  it("models 10 outer-join rows in nama_bebas mode and 7 unified rows in kode_wilayah mode", () => {
+    const byName = evaluateJoinByMode("nama_bebas");
+    expect(byName.joinedRows).toHaveLength(10);
+    expect(byName.joinedRows.filter((r) => r.matched)).toHaveLength(4);
+    expect(byName.joinedRows.filter((r) => !r.matched)).toHaveLength(6);
+    expect(
+      byName.joinedRows.filter((r) => r.source === "dinkes_only" && r.sdCount === null)
+    ).toHaveLength(3);
+    expect(
+      byName.joinedRows.filter((r) => r.source === "disdik_only" && r.posyanduCount === null)
+    ).toHaveLength(3);
+
+    const byCode = evaluateJoinByMode("kode_wilayah");
+    expect(byCode.joinedRows).toHaveLength(7);
+    expect(byCode.joinedRows.every((r) => r.matched && r.source === "both")).toBe(true);
+  });
+
+  it("prevents zero-penalty spam-clicking all 7 rows and returns distractor-specific feedback", () => {
+    let discovery: {
+      readonly inspectedCodes: readonly string[];
+      readonly wrongTaps: number;
+      readonly wasReset: boolean;
+    } = { inspectedCodes: [], wrongTaps: 0, wasReset: false };
+    discovery = applyDiscoveryTap(discovery, "13.11.02");
+    expect(discovery.inspectedCodes).toEqual(["13.11.02"]);
+    expect(discovery.wrongTaps).toBe(0);
+
+    // Tapping exact-match rows increments wrongTaps and resets at 3 wrong taps
+    discovery = applyDiscoveryTap(discovery, "13.11.01");
+    discovery = applyDiscoveryTap(discovery, "13.11.04");
+    expect(discovery.wrongTaps).toBe(2);
+    expect(discovery.inspectedCodes).toEqual(["13.11.02"]);
+
+    discovery = applyDiscoveryTap(discovery, "13.11.05");
+    expect(discovery.wasReset).toBe(true);
+    expect(discovery.inspectedCodes).toEqual([]);
+    expect(discovery.wrongTaps).toBe(0);
+
+    // Distractor-specific first-miss feedback
+    expect(evaluateChoice(JOIN_KEY_QUESTION, "nama", 1).feedback).not.toBe(
+      evaluateChoice(JOIN_KEY_QUESTION, "alamat", 1).feedback
+    );
+    expect(evaluateChoice(DATA_INDUK_QUESTION, "bebas_singkat", 1).feedback).not.toBe(
+      evaluateChoice(DATA_INDUK_QUESTION, "separate_server", 1).feedback
+    );
+
+    const optLens = DATA_INDUK_QUESTION.options.map((o) => o.label.length);
+    expect(Math.max(...optLens) - Math.min(...optLens)).toBeLessThanOrEqual(20);
   });
 });

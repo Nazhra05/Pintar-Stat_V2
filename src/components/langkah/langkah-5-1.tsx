@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
@@ -14,6 +14,7 @@ import {
   createInitialKelas51State,
   getActiveCount,
   getDefinitionBreakdown,
+  getWrongFeedback,
   goToNextStep,
   goToPreviousStep,
   hasExploredBothDefinitions,
@@ -25,6 +26,7 @@ import {
   type DefinitionId,
   type QuestionId,
 } from "@/domain/learning/kelas-5-1";
+import { shuffled } from "@/domain/learning/practice-queue";
 import {
   resolveErrorFeedbackAnimation,
   resolveMotionTransition,
@@ -32,6 +34,7 @@ import {
 import {
   IlaShell,
   IlaSummaryCard,
+  useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
 import "./langkah-5-1.css";
@@ -261,6 +264,14 @@ function PrismSplitIllustration() {
   );
 }
 
+function seededRandom(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
 function getStepQuestionId(stepIndex: number): QuestionId | null {
   if (stepIndex === 1) return "sameRegister";
   if (stepIndex === 2) return "misledLeader";
@@ -270,7 +281,9 @@ function getStepQuestionId(stepIndex: number): QuestionId | null {
 
 export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
   const prefersReduced = Boolean(useReducedMotion());
+  const [step, setStep, clearStep] = useLessonStepPersistence("5-1", TOTAL_STEPS);
   const [state, setState] = useState(createInitialKelas51State);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
   const [showSummary, setShowSummary] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveStartedRef = useRef(false);
@@ -300,23 +313,35 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
 
   const handleReplay = () => {
     saveStartedRef.current = false;
+    clearStep();
+    setShuffleSeed((prev) => prev + 1);
     setState(createInitialKelas51State());
     setShowSummary(false);
     setSaveState("idle");
   };
 
-  const activeQuestionId = getStepQuestionId(state.currentStep);
+  const activeQuestionId = getStepQuestionId(step);
   const activeQuestion = activeQuestionId ? QUIZ_QUESTIONS[activeQuestionId] : null;
   const activeQuestionState = activeQuestionId ? state.questions[activeQuestionId] : null;
+
+  const shuffledOptions = useMemo(
+    () =>
+      activeQuestion
+        ? shuffled(activeQuestion.options, seededRandom(5100 + step + shuffleSeed * 10))
+        : [],
+    [activeQuestion, step, shuffleSeed]
+  );
 
   const activeDef = state.activeDefinition;
   const activeCount = getActiveCount(activeDef);
   const breakdown = getDefinitionBreakdown(activeDef);
   const exploredBoth = hasExploredBothDefinitions(state);
 
-  const canGoBack = !showSummary && state.currentStep > 0;
+  const syncedState = { ...state, currentStep: step };
+  const canGoBack = !showSummary && step > 0;
   const handleBack = () => {
-    setState((prev) => goToPreviousStep(prev));
+    const prev = goToPreviousStep(syncedState);
+    setStep(prev.currentStep);
   };
 
   let feedback: IlaDockFeedback | null = null;
@@ -325,12 +350,13 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
   let onPrimary = () => {
-    setState((prev) => goToNextStep(prev));
+    const next = goToNextStep(syncedState);
+    setStep(next.currentStep);
   };
 
-  if (state.currentStep === 0) {
+  if (step === 0) {
     primaryLabel = "Lanjut";
-    primaryDisabled = !canAdvanceFromStep(state, 0);
+    primaryDisabled = !canAdvanceFromStep(syncedState, 0);
     feedback = null;
   } else if (activeQuestionId && activeQuestion && activeQuestionState) {
     const showWhy = canShowWhy(activeQuestionState);
@@ -342,7 +368,7 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
     if (activeQuestionState.status === "wrong") {
       feedback = {
         kind: "wrong",
-        label: activeQuestion.wrongLabel,
+        label: getWrongFeedback(activeQuestionId, activeQuestionState.selectedId),
         showWhy,
         whyText: activeQuestion.whyText,
       };
@@ -356,13 +382,15 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
         showWhy,
         whyText: activeQuestion.whyText,
       };
-      primaryLabel = state.currentStep === TOTAL_STEPS - 1 ? "Lihat ringkasan" : "Lanjut";
+      primaryLabel = step === TOTAL_STEPS - 1 ? "Lihat ringkasan" : "Lanjut";
       primaryDisabled = false;
       onPrimary = () => {
-        if (state.currentStep === TOTAL_STEPS - 1) {
+        if (step === TOTAL_STEPS - 1) {
+          clearStep();
           setShowSummary(true);
         } else {
-          setState((prev) => goToNextStep(prev));
+          const next = goToNextStep(syncedState);
+          setStep(next.currentStep);
         }
       };
     } else {
@@ -373,7 +401,7 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
     }
   }
 
-  const promptCopy = STEP_PROMPTS[state.currentStep as keyof typeof STEP_PROMPTS];
+  const promptCopy = STEP_PROMPTS[step as keyof typeof STEP_PROMPTS];
 
   const handleToggleDef = (id: DefinitionId) => {
     setState((prev) => selectDefinition(prev, id));
@@ -382,12 +410,12 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
   return (
     <IlaShell
       title={title}
-      currentStep={state.currentStep}
+      currentStep={step}
       totalSteps={TOTAL_STEPS}
       isCompleteView={showSummary}
       prompt={promptCopy.prompt}
       subprompt={promptCopy.subprompt}
-      wide={state.currentStep === 0}
+      wide={step === 0}
       canGoBack={canGoBack}
       onBack={handleBack}
       feedback={feedback}
@@ -411,7 +439,7 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
         />
       ) : null}
 
-      {!showSummary && state.currentStep === 0 ? (
+      {!showSummary && step === 0 ? (
         <div className="ila-card l51-live-card">
           <div
             className={`l51-readout-row ${
@@ -424,7 +452,7 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
               <p className="l51-register-sub">
                 {activeDef === "all_visits"
                   ? "Menampilkan seluruh baris kunjungan yang tercatat"
-                  : "Menampilkan jumlah pasien unik tanpa kunjungan kontrol ulang"}
+                  : "Menampilkan jumlah pasien unik tanpa kontrol ulang dan rujukan"}
               </p>
             </div>
             <div className="l51-readout-value-wrap" aria-live="polite">
@@ -487,8 +515,8 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
               <span>Rincian isi angka aktif</span>
               <span className="l51-breakdown-formula">
                 {activeDef === "all_visits"
-                  ? `${breakdown.includedUnique} pasien unik + ${breakdown.includedRepeat} kontrol ulang = ${breakdown.total} total kunjungan`
-                  : `${breakdown.includedUnique} pasien unik (tanpa ${breakdown.excludedRepeat} kontrol ulang) = ${breakdown.total}`}
+                  ? `${breakdown.includedUnique} pasien unik + ${breakdown.includedRepeat} kontrol ulang dan rujukan = ${breakdown.total} total kunjungan`
+                  : `${breakdown.includedUnique} pasien unik (tanpa ${breakdown.excludedRepeat} kontrol ulang dan rujukan) = ${breakdown.total}`}
               </span>
             </div>
             <div className="l51-bar-track" aria-hidden="true">
@@ -585,7 +613,7 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
         </div>
       ) : null}
 
-      {!showSummary && state.currentStep === 1 && activeQuestion && activeQuestionState ? (
+      {!showSummary && step === 1 && activeQuestion && activeQuestionState ? (
         <>
           <div className="l51-compare-grid">
             <div className="l51-compare-card l51-compare-card--azure">
@@ -605,13 +633,13 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
               </div>
               <p className="l51-compare-metric">389</p>
               <p className="l51-compare-text">
-                Pasien unik yang tercatat pertama kali tanpa kontrol ulang.
+                Pasien unik yang tercatat pertama kali tanpa kontrol ulang dan rujukan.
               </p>
             </div>
           </div>
 
           <QuestionChoiceList
-            options={activeQuestion.options}
+            options={shuffledOptions}
             questionState={activeQuestionState}
             correctOptionId={activeQuestion.correctOptionId}
             prefersReduced={prefersReduced}
@@ -622,7 +650,7 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
         </>
       ) : null}
 
-      {!showSummary && state.currentStep === 2 && activeQuestion && activeQuestionState ? (
+      {!showSummary && step === 2 && activeQuestion && activeQuestionState ? (
         <>
           <div className="l51-compare-grid">
             <div className="l51-compare-card l51-compare-card--azure">
@@ -642,13 +670,13 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
               </div>
               <p className="l51-compare-metric">389</p>
               <p className="l51-compare-text">
-                Hanya pasien unik pertama kali tanpa kontrol ulang (Angka contoh).
+                Hanya pasien unik pertama kali tanpa kontrol ulang dan rujukan (Angka contoh).
               </p>
             </div>
           </div>
 
           <QuestionChoiceList
-            options={activeQuestion.options}
+            options={shuffledOptions}
             questionState={activeQuestionState}
             correctOptionId={activeQuestion.correctOptionId}
             prefersReduced={prefersReduced}
@@ -659,14 +687,15 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
         </>
       ) : null}
 
-      {!showSummary && state.currentStep === 3 && activeQuestion && activeQuestionState ? (
+      {!showSummary && step === 3 && activeQuestion && activeQuestionState ? (
         <>
           <div className="l51-compare-grid">
             <div className="l51-compare-card l51-compare-card--azure">
               <div className="l51-compare-head">
                 <h2 className="l51-compare-title">Sekolah X</h2>
-                <span className="l51-compare-badge l51-compare-badge--azure">Siswa aktif</span>
+                <span className="l51-compare-badge l51-compare-badge--azure">Angka contoh</span>
               </div>
+              <p className="l51-compare-metric">318</p>
               <p className="l51-compare-text">
                 Menghitung siswa terdaftar di daftar hadir ditambah siswa pindah masuk yang belum terverifikasi.
               </p>
@@ -674,8 +703,9 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
             <div className="l51-compare-card l51-compare-card--amber">
               <div className="l51-compare-head">
                 <h2 className="l51-compare-title">Sekolah Y</h2>
-                <span className="l51-compare-badge l51-compare-badge--amber">Siswa aktif</span>
+                <span className="l51-compare-badge l51-compare-badge--amber">Angka contoh</span>
               </div>
+              <p className="l51-compare-metric">274</p>
               <p className="l51-compare-text">
                 Hanya menghitung siswa yang sudah tercatat aktif di daftar hadir semester ini.
               </p>
@@ -683,7 +713,7 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
           </div>
 
           <QuestionChoiceList
-            options={activeQuestion.options}
+            options={shuffledOptions}
             questionState={activeQuestionState}
             correctOptionId={activeQuestion.correctOptionId}
             prefersReduced={prefersReduced}

@@ -1,20 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
   DATA_INDUK_QUESTION,
   JOIN_KEY_QUESTION,
+  MAX_WRONG_DISCOVERY_TAPS,
   MISMATCHED_KECAMATAN_CODES,
   SOLOK_SELATAN_KECAMATAN,
   TOTAL_STEPS_5_4,
+  applyDiscoveryTap,
   evaluateChoice,
   evaluateJoinByMode,
   isDiscoveryComplete,
   type ChoiceQuestion,
+  type DiscoveryTapState,
   type JoinMode,
 } from "@/domain/learning/kelas-5-4";
+import { shuffled } from "@/domain/learning/practice-queue";
 import {
   resolveErrorFeedbackAnimation,
   resolveMotionTransition,
@@ -31,6 +35,7 @@ type QuestionStatus = "idle" | "wrong" | "right";
 
 interface QuestionState {
   readonly selectedId: string | null;
+  readonly lockedWrongIds: readonly string[];
   readonly attempts: number;
   readonly status: QuestionStatus;
   readonly whyOpen: boolean;
@@ -38,10 +43,19 @@ interface QuestionState {
 
 const INITIAL_QUESTION_STATE: QuestionState = {
   selectedId: null,
+  lockedWrongIds: [],
   attempts: 0,
   status: "idle",
   whyOpen: false,
 };
+
+function seededRandom(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
 
 function KeySpineSummaryVisual() {
   return (
@@ -214,10 +228,12 @@ function KeySpineSummaryVisual() {
 
 function ChoiceQuestionView({
   question,
+  options,
   state,
   onSelect,
 }: {
   readonly question: ChoiceQuestion;
+  readonly options: readonly { readonly id: string; readonly label: string }[];
   readonly state: QuestionState;
   readonly onSelect: (optionId: string) => void;
 }) {
@@ -226,14 +242,15 @@ function ChoiceQuestionView({
 
   return (
     <div className="ila-choice-list" role="radiogroup" aria-label={question.prompt}>
-      {question.options.map((option) => {
+      {options.map((option) => {
         const isSelected = state.selectedId === option.id;
+        const isLockedWrong = state.lockedWrongIds.includes(option.id);
         const isRight = state.status === "right" && option.id === question.correctOptionId;
         const isWrong = state.status === "wrong" && isSelected;
 
         const cls = isRight
           ? "ila-choice-card ila-choice-card--right"
-          : isWrong
+          : isWrong || isLockedWrong
             ? "ila-choice-card ila-choice-card--wrong"
             : isSelected
               ? "ila-choice-card ila-choice-card--selected"
@@ -245,7 +262,7 @@ function ChoiceQuestionView({
             type="button"
             role="radio"
             aria-checked={isSelected}
-            disabled={locked}
+            disabled={locked || isLockedWrong}
             onClick={() => onSelect(option.id)}
             className={cls}
             animate={
@@ -272,12 +289,17 @@ export function Langkah54({
   readonly nextLabel: string;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep] = useLessonStepPersistence("5-4", TOTAL_STEPS_5_4);
+  const [step, setStep, clearStep] = useLessonStepPersistence("5-4", TOTAL_STEPS_5_4);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
   const [showSummary, setShowSummary] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  // Screen 1 state: open_discovery
-  const [inspectedCodes, setInspectedCodes] = useState<string[]>([]);
+  // Screen 1 state: open_discovery with spam-click protection
+  const [discovery, setDiscovery] = useState<DiscoveryTapState>({
+    inspectedCodes: [],
+    wrongTaps: 0,
+    wasReset: false,
+  });
   const [focusedCode, setFocusedCode] = useState<string | null>(null);
 
   // Screen 2 state: direct_instant
@@ -287,6 +309,15 @@ export function Langkah54({
   // Screen 3 & 4 state: explicit_commit
   const [q3State, setQ3State] = useState<QuestionState>(INITIAL_QUESTION_STATE);
   const [q4State, setQ4State] = useState<QuestionState>(INITIAL_QUESTION_STATE);
+
+  const shuffledQ3Options = useMemo(
+    () => shuffled(JOIN_KEY_QUESTION.options, seededRandom(5403 + shuffleSeed * 10)),
+    [shuffleSeed]
+  );
+  const shuffledQ4Options = useMemo(
+    () => shuffled(DATA_INDUK_QUESTION.options, seededRandom(5404 + shuffleSeed * 10)),
+    [shuffleSeed]
+  );
 
   useEffect(() => {
     if (!showSummary) return;
@@ -311,9 +342,11 @@ export function Langkah54({
   };
 
   const handleReplay = () => {
+    clearStep();
+    setShuffleSeed((prev) => prev + 1);
     setShowSummary(false);
     setSaveState("idle");
-    setInspectedCodes([]);
+    setDiscovery({ inspectedCodes: [], wrongTaps: 0, wasReset: false });
     setFocusedCode(null);
     setJoinMode("nama_bebas");
     setHasSeenCodeJoin(false);
@@ -324,9 +357,7 @@ export function Langkah54({
 
   const handleInspectRow = (code: string) => {
     setFocusedCode(code);
-    const record = SOLOK_SELATAN_KECAMATAN.find((item) => item.code === code);
-    if (!record || record.exactNameMatch) return;
-    setInspectedCodes((prev) => (prev.includes(code) ? prev : [...prev, code]));
+    setDiscovery((prev) => applyDiscoveryTap(prev, code));
   };
 
   const handleSwitchJoinMode = (mode: JoinMode) => {
@@ -356,17 +387,23 @@ export function Langkah54({
       return;
     }
     if (!current.selectedId) return;
+    const picked = current.selectedId;
     const nextAttempts = current.attempts + 1;
-    const result = evaluateChoice(question, current.selectedId, nextAttempts);
+    const result = evaluateChoice(question, picked, nextAttempts);
     setter({
       ...current,
       attempts: nextAttempts,
       status: result.isCorrect ? "right" : "wrong",
+      lockedWrongIds: result.isCorrect
+        ? current.lockedWrongIds
+        : current.lockedWrongIds.includes(picked)
+          ? current.lockedWrongIds
+          : [...current.lockedWrongIds, picked],
       whyOpen: false,
     });
   };
 
-  const discoveryDone = isDiscoveryComplete(inspectedCodes);
+  const discoveryDone = isDiscoveryComplete(discovery.inspectedCodes);
   const joinResult = evaluateJoinByMode(joinMode);
   const focusedRecord = focusedCode
     ? SOLOK_SELATAN_KECAMATAN.find((row) => row.code === focusedCode) ?? null
@@ -485,7 +522,10 @@ export function Langkah54({
         whyText: DATA_INDUK_QUESTION.whyText,
       };
       primaryLabel = "Lihat ringkasan";
-      onPrimary = () => setShowSummary(true);
+      onPrimary = () => {
+        clearStep();
+        setShowSummary(true);
+      };
     }
   }
 
@@ -542,77 +582,61 @@ export function Langkah54({
             </div>
           </div>
 
-          <div className="l54-tables-grid">
-            <section className="l54-opd-card" aria-label="Tabel Dinkes">
+          <section className="l54-opd-card" aria-label="Perbandingan Tabel Dinkes dan Disdik">
+            <div className="l54-compare-head-row">
               <div className="l54-opd-head">
                 <h2 className="l54-opd-title">Tabel Dinkes (Posyandu)</h2>
                 <span className="l54-sample-tag">Angka contoh</span>
               </div>
-              <div className="l54-row-list">
-                {SOLOK_SELATAN_KECAMATAN.map((row) => {
-                  const isFocused = focusedCode === row.code;
-                  const isInspected = inspectedCodes.includes(row.code);
-                  const cls = [
-                    "l54-row-btn",
-                    isFocused ? "l54-row-btn--focused" : "",
-                    isInspected ? "l54-row-btn--inspected" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ");
-
-                  return (
-                    <button
-                      key={`dinkes-${row.code}`}
-                      type="button"
-                      onClick={() => handleInspectRow(row.code)}
-                      className={cls}
-                      aria-pressed={isInspected}
-                    >
-                      <span>{row.dinkesName}</span>
-                      <span className="l54-row-metric">{row.posyanduCount}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            <section className="l54-opd-card" aria-label="Tabel Disdik">
               <div className="l54-opd-head">
                 <h2 className="l54-opd-title">Tabel Disdik (SD)</h2>
                 <span className="l54-sample-tag">Angka contoh</span>
               </div>
-              <div className="l54-row-list">
-                {SOLOK_SELATAN_KECAMATAN.map((row) => {
-                  const isFocused = focusedCode === row.code;
-                  const isInspected = inspectedCodes.includes(row.code);
-                  const cls = [
-                    "l54-row-btn",
-                    isFocused ? "l54-row-btn--focused" : "",
-                    isInspected ? "l54-row-btn--inspected" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ");
+            </div>
 
-                  return (
+            <div className="l54-compare-matrix">
+              {SOLOK_SELATAN_KECAMATAN.map((row) => {
+                const isFocused = focusedCode === row.code;
+                const isInspected = discovery.inspectedCodes.includes(row.code);
+                const cellCls = [
+                  "l54-row-btn",
+                  isFocused ? "l54-row-btn--focused" : "",
+                  isInspected ? "l54-row-btn--inspected" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+
+                return (
+                  <div key={row.code} className="l54-compare-pair">
                     <button
-                      key={`disdik-${row.code}`}
                       type="button"
                       onClick={() => handleInspectRow(row.code)}
-                      className={cls}
+                      className={cellCls}
                       aria-pressed={isInspected}
+                      aria-label={`Dinkes: ${row.dinkesName}, ${row.posyanduCount} Posyandu`}
                     >
-                      <span>{row.disdikName}</span>
+                      <span className="l54-cell-name">{row.dinkesName}</span>
+                      <span className="l54-row-metric">{row.posyanduCount}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleInspectRow(row.code)}
+                      className={cellCls}
+                      aria-pressed={isInspected}
+                      aria-label={`Disdik: ${row.disdikName}, ${row.sdCount} SD`}
+                    >
+                      <span className="l54-cell-name">{row.disdikName}</span>
                       <span className="l54-row-metric">{row.sdCount}</span>
                     </button>
-                  );
-                })}
-              </div>
-            </section>
-          </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
 
           <div className="l54-pair-progress" aria-label="Pasangan ejaan berbeda">
             {MISMATCHED_KECAMATAN_CODES.map((code) => {
-              const found = inspectedCodes.includes(code);
+              const found = discovery.inspectedCodes.includes(code);
               const record = SOLOK_SELATAN_KECAMATAN.find((r) => r.code === code);
               return (
                 <span
@@ -623,11 +647,20 @@ export function Langkah54({
                 </span>
               );
             })}
+            {discovery.wrongTaps > 0 ? (
+              <span className="l54-mistake-pill">
+                Salah ketuk: {discovery.wrongTaps}/{MAX_WRONG_DISCOVERY_TAPS}
+              </span>
+            ) : null}
           </div>
 
-          {focusedRecord ? (
+          {discovery.wasReset ? (
+            <div className="l54-pair-note" role="status" aria-live="polite">
+              Terlalu banyak mengetuk baris yang ejaannya sudah sama. Bandingkan kolom Dinkes dan Disdik per baris, lalu pilih 3 pasangan yang ejaannya berbeda.
+            </div>
+          ) : focusedRecord ? (
             <motion.div
-              key={focusedRecord.code}
+              key={`${focusedRecord.code}-${discovery.wrongTaps}`}
               className={`l54-pair-note ${
                 focusedRecord.exactNameMatch ? "l54-pair-note--neutral" : ""
               }`}
@@ -638,7 +671,7 @@ export function Langkah54({
               transition={resolveMotionTransition("springSnappy", prefersReduced)}
             >
               {focusedRecord.exactNameMatch
-                ? `"${focusedRecord.officialName}" ditulis sama persis di kedua tabel sehingga baris ini cocok. Coba ketuk baris yang singkatannya berbeda.`
+                ? `"${focusedRecord.officialName}" ditulis sama persis di Dinkes dan Disdik (bukan pasangan bermasalah, salah ketuk ${discovery.wrongTaps}/${MAX_WRONG_DISCOVERY_TAPS}).`
                 : focusedRecord.mismatchNote}
             </motion.div>
           ) : null}
@@ -687,8 +720,8 @@ export function Langkah54({
               </h2>
               <span className="l54-sample-tag">
                 {joinMode === "kode_wilayah"
-                  ? "Seluruh kecamatan terkunci ke satu baris"
-                  : `${joinResult.unmatchedCount} kecamatan belum menyatu`}
+                  ? "7 baris hasil gabungan (semua kecamatan terkunci)"
+                  : `${joinResult.joinedRows.length} baris hasil gabungan (4 cocok, 6 baris yatim/ganda)`}
               </span>
             </div>
 
@@ -708,7 +741,7 @@ export function Langkah54({
                     transition={resolveMotionTransition("springLayout", prefersReduced)}
                     className={cellCls}
                   >
-                    <span>{row.code.slice(3)}</span>
+                    <span>{row.code}</span>
                   </motion.div>
                 );
               })}
@@ -727,7 +760,7 @@ export function Langkah54({
                 </tr>
               </thead>
               <tbody>
-                {joinResult.rows.map((row) => {
+                {joinResult.joinedRows.map((row) => {
                   const rowCls =
                     joinMode === "kode_wilayah"
                       ? "l54-row-merged"
@@ -737,7 +770,7 @@ export function Langkah54({
 
                   return (
                     <motion.tr
-                      key={row.code}
+                      key={row.rowKey}
                       layout
                       transition={resolveMotionTransition("springLayout", prefersReduced)}
                       className={rowCls}
@@ -754,9 +787,19 @@ export function Langkah54({
                         )}
                       </td>
                       <td>{row.officialName}</td>
-                      <td className="ila-num-col">{row.posyanduCount}</td>
                       <td className="ila-num-col">
-                        {row.matched ? row.sdCount : "Terpisah"}
+                        {row.posyanduCount === null ? (
+                          <span className="l54-null-cell">Hilang</span>
+                        ) : (
+                          row.posyanduCount
+                        )}
+                      </td>
+                      <td className="ila-num-col">
+                        {row.sdCount === null ? (
+                          <span className="l54-null-cell">Hilang</span>
+                        ) : (
+                          row.sdCount
+                        )}
                       </td>
                       <td>
                         <span
@@ -768,7 +811,11 @@ export function Langkah54({
                                 : "l54-status-text--unmatched"
                           }`}
                         >
-                          {row.matched ? "Tergabung" : "Tidak cocok"}
+                          {row.matched
+                            ? "Tergabung"
+                            : row.source === "dinkes_only"
+                              ? "Dinkes saja"
+                              : "Disdik saja"}
                         </span>
                       </td>
                     </motion.tr>
@@ -784,6 +831,7 @@ export function Langkah54({
       ) : step === 2 ? (
         <ChoiceQuestionView
           question={JOIN_KEY_QUESTION}
+          options={shuffledQ3Options}
           state={q3State}
           onSelect={(optionId) =>
             setQ3State((prev) => ({ ...prev, selectedId: optionId }))
@@ -792,6 +840,7 @@ export function Langkah54({
       ) : (
         <ChoiceQuestionView
           question={DATA_INDUK_QUESTION}
+          options={shuffledQ4Options}
           state={q4State}
           onSelect={(optionId) =>
             setQ4State((prev) => ({ ...prev, selectedId: optionId }))

@@ -9,6 +9,7 @@ import {
   createInitialKelas51State,
   getActiveCount,
   getDefinitionBreakdown,
+  getWrongFeedback,
   goToNextStep,
   goToPreviousStep,
   hasExploredBothDefinitions,
@@ -183,5 +184,24 @@ describe("kelas-5-1 domain logic", () => {
     expect(goToNextStep(state).currentStep).toBe(3);
     // Going back from step 0 stays at 0
     expect(goToPreviousStep(createInitialKelas51State()).currentStep).toBe(0);
+  });
+
+  it("provides distractor-specific first-miss feedback and balanced option lengths", () => {
+    const footnoteFeedback = getWrongFeedback("educationTransfer", "sum_with_footnote");
+    const avgFeedback = getWrongFeedback("educationTransfer", "take_average");
+    expect(footnoteFeedback.toLowerCase()).toContain("catatan kaki");
+    expect(footnoteFeedback).not.toBe(avgFeedback);
+
+    expect(getWrongFeedback("sameRegister", "deleted_rows")).not.toBe(
+      getWrongFeedback("sameRegister", "manual_sum_error")
+    );
+    expect(getWrongFeedback("misledLeader", "incomplete_recap")).not.toBe(
+      getWrongFeedback("misledLeader", "needs_percentage")
+    );
+
+    for (const q of Object.values(QUIZ_QUESTIONS)) {
+      const lengths = q.options.map((o) => o.label.length);
+      expect(Math.max(...lengths) - Math.min(...lengths)).toBeLessThanOrEqual(20);
+    }
   });
 });

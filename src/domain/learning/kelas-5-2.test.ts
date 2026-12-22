@@ -151,6 +151,27 @@ describe("kelas-5-2 domain model", () => {
     expect(shouldShowWhyButton(true, state.attempts)).toBe(true);
   });
 
+  it("provides distractor-specific first-miss feedback and avoids keyword leakage on road_transfer", () => {
+    const broadFeedback = evaluateQuestionAnswer("policy_fit", "broad");
+    const totalOnlyFeedback = evaluateQuestionAnswer("policy_fit", "total_only");
+    expect(broadFeedback.label).not.toBe(totalOnlyFeedback.label);
+    expect(broadFeedback.label.length).toBeGreaterThan(15);
+
+    const directSumFeedback = evaluateQuestionAnswer("mismatch_merge", "direct_sum");
+    const averageFeedback = evaluateQuestionAnswer("mismatch_merge", "average_fix");
+    expect(directSumFeedback.label).not.toBe(averageFeedback.label);
+
+    for (const opt of QUESTIONS_5_2.road_transfer.options) {
+      const lower = opt.label.toLowerCase();
+      expect(lower).not.toContain("rusak ringan");
+      expect(lower).not.toContain("rusak berat");
+    }
+
+    const defFeedback = evaluateQuestionAnswer("road_transfer", "definisi");
+    const satFeedback = evaluateQuestionAnswer("road_transfer", "satuan");
+    expect(defFeedback.label).not.toBe(satFeedback.label);
+  });
+
   it("exposes summary copy matching the official concept without forbidden strings", () => {
     expect(SUMMARY_CONTENT_5_2.conceptTitle).toBe("Klasifikasi dalam Standar Data");
     const combinedCopy = [

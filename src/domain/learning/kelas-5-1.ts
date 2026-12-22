@@ -99,6 +99,7 @@ export interface QuizQuestion {
   readonly options: readonly ChoiceOption[];
   readonly correctOptionId: string;
   readonly wrongLabel: string;
+  readonly wrongFeedbackByOption: Readonly<Record<string, string>>;
   readonly rightLabel: string;
   readonly whyText: string;
 }
@@ -111,20 +112,25 @@ export const QUIZ_QUESTIONS: Record<QuestionId, QuizQuestion> = {
     options: [
       {
         id: "deleted_rows",
-        label: "Ada 23 catatan pasien yang terhapus saat laporan dipindahkan",
+        label: "Ada 23 catatan pasien yang terhapus saat laporan dipindahkan ke rekap",
       },
       {
         id: "scope_boundary",
-        label:
-          "Karena batas cakupannya berubah (definisi berbeda menentukan catatan mana yang ikut dihitung)",
+        label: "Batas cakupan berubah sehingga catatan yang ikut dihitung ikut bergeser",
       },
       {
         id: "manual_sum_error",
-        label: "Petugas salah menjumlahkan baris kunjungan pada buku catatan",
+        label: "Petugas salah menjumlahkan baris kunjungan saat menyusun buku catatan",
       },
     ],
     correctOptionId: "scope_boundary",
     wrongLabel: "Belum tepat. Isi catatannya tidak berubah.",
+    wrongFeedbackByOption: {
+      deleted_rows:
+        "Tidak ada baris yang terhapus; ke-23 kontrol ulang dan rujukan tetap ada di catatan.",
+      manual_sum_error:
+        "Hitungan 412 dan 389 keduanya benar menurut definisi masing-masing, bukan salah jumlah.",
+    },
     rightLabel: "Tepat. Batas cakupan menentukan isi hitungan.",
     whyText:
       "Tidak ada baris yang dihapus atau salah hitung. Selisih 23 muncul karena Definisi A ikut menghitung kontrol ulang dan rujukan, sedangkan Definisi B hanya menghitung pasien unik yang pertama kali tercatat.",
@@ -137,20 +143,25 @@ export const QUIZ_QUESTIONS: Record<QuestionId, QuizQuestion> = {
     options: [
       {
         id: "mixed_definitions",
-        label:
-          "Membandingkan dua angka yang memakai definisi berbeda membuat kesimpulan menyesatkan",
+        label: "Angka Kecamatan A dan B memakai definisi berbeda sehingga tidak sepadan",
       },
       {
         id: "incomplete_recap",
-        label: "Jumlah kunjungan di Kecamatan B pasti belum selesai direkap sampai akhir bulan",
+        label: "Rekap kunjungan Kecamatan B belum lengkap sampai akhir bulan pelaporan",
       },
       {
         id: "needs_percentage",
-        label: "Angka 412 dan 389 selalu harus diubah menjadi persentase sebelum dibaca",
+        label: "Angka 412 dan 389 seharusnya diubah dulu ke persentase sebelum dibaca",
       },
     ],
     correctOptionId: "mixed_definitions",
     wrongLabel: "Belum tepat. Perhatikan definisi di kedua laporan.",
+    wrongFeedbackByOption: {
+      incomplete_recap:
+        "Laporan Kecamatan B sudah lengkap; angkanya lebih kecil karena tidak menghitung kontrol ulang.",
+      needs_percentage:
+        "Persentase dari definisi yang berbeda tetap tidak sepadan untuk dibandingkan langsung.",
+    },
     rightLabel: "Tepat. Beda definisi membuat perbandingan tidak sepadan.",
     whyText:
       "Kecamatan A menghitung semua kunjungan termasuk kontrol ulang dan rujukan (Definisi A), sedangkan Kecamatan B hanya menghitung pasien unik (Definisi B). Tanpa menyamakan definisi, angka 412 dan 389 tidak bisa dibandingkan langsung.",
@@ -163,7 +174,7 @@ export const QUIZ_QUESTIONS: Record<QuestionId, QuizQuestion> = {
     options: [
       {
         id: "take_average",
-        label: "Ambil nilai rata-rata dari kedua angka agar selisihnya tidak terlalu besar",
+        label: "Ambil nilai rata-rata kedua angka agar selisih sekolah tidak terlalu jauh",
       },
       {
         id: "sum_with_footnote",
@@ -171,17 +182,30 @@ export const QUIZ_QUESTIONS: Record<QuestionId, QuizQuestion> = {
       },
       {
         id: "align_definition",
-        label:
-          "Sepakati satu definisi batas cakupan \"siswa aktif\" terlebih dulu agar angkanya bisa dibandingkan",
+        label: "Samakan dulu definisi \"siswa aktif\" kedua sekolah sebelum angka digabungkan",
       },
     ],
     correctOptionId: "align_definition",
     wrongLabel: "Belum tepat. Masalahnya ada pada batas yang berbeda.",
+    wrongFeedbackByOption: {
+      take_average:
+        "Rata-rata dari dua definisi yang berbeda tetap menghasilkan angka campuran yang kabur.",
+      sum_with_footnote:
+        "Catatan kaki tidak membetulkan penjumlahan dua definisi berbeda; totalnya tetap bias.",
+    },
     rightLabel: "Tepat. Satukan definisi sebelum angka digabung.",
     whyText:
       "Menjumlahkan atau merata-rata dua angka dengan cakupan berbeda tetap menghasilkan angka yang tidak akurat. Kedua sekolah harus memakai definisi \"siswa aktif\" yang sama terlebih dulu sebelum laporan digabungkan.",
   },
 };
+
+export function getWrongFeedback(questionId: QuestionId, optionId: string | null): string {
+  const question = QUIZ_QUESTIONS[questionId];
+  if (optionId && question.wrongFeedbackByOption[optionId]) {
+    return question.wrongFeedbackByOption[optionId];
+  }
+  return question.wrongLabel;
+}
 
 export interface QuestionState {
   readonly selectedId: string | null;

@@ -113,6 +113,7 @@ export interface QuestionConfig {
   readonly correctOptionId: string;
   readonly rightLabel: string;
   readonly wrongLabel: string;
+  readonly wrongFeedbackByOption: Readonly<Record<string, string>>;
   readonly whyRight: string;
   readonly whyWrong: string;
 }
@@ -127,12 +128,12 @@ export const QUESTIONS_5_2: Record<QuestionStepId, QuestionConfig> = {
     options: [
       {
         id: "broad",
-        label: "3 kelompok lebar, karena angkanya lebih ringkas dan mudah dibaca.",
+        label: "3 kelompok lebar, karena angkanya lebih ringkas untuk dibaca cepat.",
       },
       {
         id: "specific",
         label:
-          "4 kelompok yang memisahkan 0-4 tahun (balita), karena lonjakan kasusnya langsung terlihat.",
+          "4 kelompok yang memisahkan 0-4 tahun, karena lonjakan balita langsung terlihat.",
       },
       {
         id: "total_only",
@@ -142,6 +143,12 @@ export const QUESTIONS_5_2: Record<QuestionStepId, QuestionConfig> = {
     correctOptionId: "specific",
     rightLabel: "Tepat, prioritas balita langsung terlihat.",
     wrongLabel: "Belum pas, cek lagi kebutuhan program balitanya.",
+    wrongFeedbackByOption: {
+      broad:
+        "Rentang 0-17 tahun mencampur balita dan anak sekolah sehingga 86 kasus balita tidak tampak.",
+      total_only:
+        "Angka total 240 tidak menunjukkan kelompok usia mana yang mengalami lonjakan kasus.",
+    },
     whyRight:
       "Memisahkan usia 0-4 tahun membuka 86 kasus balita yang sebelumnya tertutup di dalam gabungan 0-17 tahun (112 kasus). Program kesehatan bisa diarahkan tepat ke kelompok yang paling membutuhkan.",
     whyWrong:
@@ -156,21 +163,27 @@ export const QUESTIONS_5_2: Record<QuestionStepId, QuestionConfig> = {
     options: [
       {
         id: "direct_sum",
-        label: "Bisa langsung dijumlahkan per baris karena keduanya sama-sama punya tiga kelompok.",
+        label: "Bisa langsung dijumlahkan per baris karena sama-sama punya tiga kelompok.",
       },
       {
         id: "overlap_conflict",
         label:
-          "Angkanya tidak bisa digabung langsung karena batas kelompoknya saling tumpang tindih.",
+          "Angkanya tidak bisa digabung langsung karena batas usianya saling bersilang.",
       },
       {
         id: "average_fix",
-        label: "Cukup dirata-ratakan batas usianya agar keduanya masuk ke satu grafik kabupaten.",
+        label: "Cukup dirata-ratakan batas usianya agar keduanya masuk satu grafik kabupaten.",
       },
     ],
     correctOptionId: "overlap_conflict",
     rightLabel: "Benar, batas berbeda menghambat penggabungan.",
     wrongLabel: "Belum tepat, bandingkan batas usia tiap barisnya.",
+    wrongFeedbackByOption: {
+      direct_sum:
+        "Jumlah baris memang sama-sama tiga, tetapi usia 5 tahun dan 15-17 tahun jatuh di baris berbeda.",
+      average_fix:
+        "Merata-ratakan batas usia tidak dapat membagi ulang jumlah orang di dalam kelompok yang sudah terlanjur digabung.",
+    },
     whyRight:
       "Usia 5 tahun masuk ke kelompok pertama di Kecamatan A (0-5), tetapi masuk ke kelompok kedua di Kecamatan B (5-17). Usia 15-17 tahun juga terbelah di rentang yang berbeda, sehingga penjumlahan langsung akan menyesatkan.",
     whyWrong:
@@ -182,32 +195,38 @@ export const QUESTIONS_5_2: Record<QuestionStepId, QuestionConfig> = {
     prompt:
       "Laporan jalan hanya dibagi Layak dan Tidak layak. Komponen Standar Data mana yang perlu disesuaikan?",
     subprompt:
-      "Dinas PUPR perlu membedakan Rusak ringan (pemeliharaan) dan Rusak berat (rekonstruksi).",
+      "Dinas PUPR perlu membedakan kondisi pemeliharaan dan rekonstruksi pada kategori jalan.",
     options: [
       {
         id: "definisi",
-        label: "Definisi, yaitu penjelasan arti dan cakupan umum data kondisi jalan.",
+        label: "Definisi, yaitu penjelasan arti serta batasan umum dari cakupan data jalan.",
       },
       {
         id: "klasifikasi",
-        label:
-          "Klasifikasi, yaitu penggolongan data ke kelompok baku seperti Baik, Sedang, Rusak Ringan, dan Rusak Berat.",
+        label: "Klasifikasi, yaitu penggolongan data ke kategori baku menurut tingkatannya.",
       },
       {
         id: "ukuran",
-        label: "Ukuran, yaitu unit yang digunakan untuk menyatakan jumlah atau cakupan data.",
+        label: "Ukuran, yaitu unit perhitungan yang menyatakan jumlah, kadar, atau cakupan.",
       },
       {
         id: "satuan",
-        label:
-          "Satuan, yaitu besaran standar seperti kilometer atau meter untuk menakar panjang ruas.",
+        label: "Satuan, yaitu besaran standar seperti kilometer atau meter untuk menakar data.",
       },
     ],
     correctOptionId: "klasifikasi",
     rightLabel: "Tepat, itulah peran Klasifikasi.",
     wrongLabel: "Belum tepat, cek komponen yang mengatur penggolongan.",
+    wrongFeedbackByOption: {
+      definisi:
+        "Definisi menjelaskan apa itu jalan, bukan membagi tingkat kerusakannya ke beberapa kategori.",
+      ukuran:
+        "Ukuran menetapkan apa yang dihitung (panjang), bukan penggolongan tingkat kondisi jalan.",
+      satuan:
+        "Satuan menetapkan takaran seperti kilometer, bukan pembagian kategori kondisi jalan.",
+    },
     whyRight:
-      "Menurut Standar Data (Perpres 39 Tahun 2019), Klasifikasi menggolongkan data secara sistematis ke kategori baku berdasarkan kriteria yang ditetapkan Pembina Data. Pembagian Baik, Sedang, Rusak Ringan, dan Rusak Berat membantu Dinas PUPR membedakan pemeliharaan dan rekonstruksi.",
+      "Menurut Standar Data (Perpres 39 Tahun 2019), Klasifikasi menggolongkan data secara sistematis ke kategori baku berdasarkan kriteria yang ditetapkan Pembina Data. Pembagian tingkat kondisi membantu Dinas PUPR membedakan pemeliharaan dan rekonstruksi.",
     whyWrong:
       "Definisi, Ukuran, dan Satuan (seperti kilometer) tidak membagi kondisi jalan menjadi beberapa tingkat kerusakan. Penggolongan ke kategori baku diatur oleh komponen Klasifikasi.",
   },
@@ -227,7 +246,9 @@ export function evaluateQuestionAnswer(
   const isCorrect = optionId === config.correctOptionId;
   return {
     isCorrect,
-    label: isCorrect ? config.rightLabel : config.wrongLabel,
+    label: isCorrect
+      ? config.rightLabel
+      : (config.wrongFeedbackByOption[optionId] ?? config.wrongLabel),
     whyText: isCorrect ? config.whyRight : config.whyWrong,
   };
 }
