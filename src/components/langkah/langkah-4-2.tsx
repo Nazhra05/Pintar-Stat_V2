@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
+import { shuffled } from "@/domain/learning/practice-queue";
 import {
   NOVEMBER_SCENARIO,
   PLACER_CARD_ORDER,
@@ -28,6 +29,7 @@ import {
 import {
   IlaShell,
   IlaSummaryCard,
+  useLessonStepPersistence,
   type IlaDockFeedback,
 } from "./ila/ila-shell";
 import "./langkah-4-2.css";
@@ -37,7 +39,6 @@ interface ScenarioState {
   readonly submitted: boolean;
   readonly isCorrect: boolean;
   readonly attempts: number;
-  readonly whyOpen: boolean;
 }
 
 const INITIAL_SCENARIO_STATE: ScenarioState = {
@@ -45,213 +46,102 @@ const INITIAL_SCENARIO_STATE: ScenarioState = {
   submitted: false,
   isCorrect: false,
   attempts: 0,
-  whyOpen: false,
 };
 
 function AnnualCycleSummaryVisual() {
+  // 13-month proportional timeline (Okt T-1..Okt T):
+  // x0 = 132, w = 286 => 22px per month tick (13 ticks).
+  // Perencanaan: idx 0..3 (4 ticks, x=132..220)
+  // Pengumpulan: idx 4..8 (5 ticks, x=220..330)
+  // Pemeriksaan: idx 8..9 (2 ticks, x=308..352)
+  // Penyebarluasan: idx 8..12 (5 ticks, x=308..418)
+  const overlapX = 308;
+  const overlapW = 44;
+
   return (
     <svg
       viewBox="0 0 440 164"
       className="l42-summary-svg"
       role="img"
-      aria-label="Roda siklus tahunan empat tahapan Satu Data Indonesia: Perencanaan Okt sampai Jan, Pengumpulan Feb sampai Jun, Pemeriksaan Jun sampai Jul, dan Penyebarluasan Jun sampai Okt"
+      aria-label="Linimasa proporsional empat tahapan Satu Data Indonesia: Perencanaan Okt sampai Jan, Pengumpulan Feb sampai Jun, Pemeriksaan Jun sampai Jul, dan Penyebarluasan Jun sampai Okt dengan irisan pada Juni dan Juli"
     >
-      {/* Subtle hard-offset ring shadow */}
-      <circle cx="223" cy="85" r="52" fill="none" stroke="#DCE5EE" strokeWidth="16" />
-
-      {/* 4 quadrant arc bands representing the annual wheel */}
-      {/* Perencanaan (top-right): 276 deg to 354 deg */}
-      <path
-        d="M 225.4 30.3 A 52 52 0 0 1 271.7 76.6"
-        fill="none"
-        stroke="#0E1A2B"
-        strokeWidth="19"
-        strokeLinecap="round"
-      />
-      <path
-        d="M 225.4 30.3 A 52 52 0 0 1 271.7 76.6"
-        fill="none"
-        stroke="#009FE3"
-        strokeWidth="15.2"
-        strokeLinecap="round"
-      />
-
-      {/* Pengumpulan (bottom-right): 6 deg to 84 deg */}
-      <path
-        d="M 271.7 87.4 A 52 52 0 0 1 225.4 133.7"
-        fill="none"
-        stroke="#0E1A2B"
-        strokeWidth="19"
-        strokeLinecap="round"
-      />
-      <path
-        d="M 271.7 87.4 A 52 52 0 0 1 225.4 133.7"
-        fill="none"
-        stroke="#0073A8"
-        strokeWidth="15.2"
-        strokeLinecap="round"
-      />
-
-      {/* Pemeriksaan (bottom-left): 96 deg to 174 deg */}
-      <path
-        d="M 214.6 133.7 A 52 52 0 0 1 168.3 87.4"
-        fill="none"
-        stroke="#0E1A2B"
-        strokeWidth="19"
-        strokeLinecap="round"
-      />
-      <path
-        d="M 214.6 133.7 A 52 52 0 0 1 168.3 87.4"
-        fill="none"
+      {/* Jun-Jul overlap band */}
+      <rect
+        x={overlapX}
+        y="24"
+        width={overlapW}
+        height="112"
+        rx="6"
+        fill="#FFFBEB"
         stroke="#F59E0B"
-        strokeWidth="15.2"
-        strokeLinecap="round"
+        strokeWidth="1.4"
+        strokeDasharray="4 3"
       />
-
-      {/* Penyebarluasan (top-left): 186 deg to 264 deg */}
-      <path
-        d="M 168.3 76.6 A 52 52 0 0 1 214.6 30.3"
-        fill="none"
-        stroke="#0E1A2B"
-        strokeWidth="19"
-        strokeLinecap="round"
-      />
-      <path
-        d="M 168.3 76.6 A 52 52 0 0 1 214.6 30.3"
-        fill="none"
-        stroke="#10B981"
-        strokeWidth="15.2"
-        strokeLinecap="round"
-      />
-
-      {/* Directional ink ticks between quadrants (clockwise) */}
-      <path
-        d="M 217 25 L 223 30 L 217 35"
-        fill="none"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M 267 79 L 272 85 L 277 79"
-        fill="none"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M 223 129 L 217 134 L 223 139"
-        fill="none"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M 163 85 L 168 79 L 173 85"
-        fill="none"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-
-      {/* Overlap accent dot at 9 o'clock hinting Jun-Jul intersection */}
-      <circle cx="152" cy="82" r="4.5" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.6" />
-
-      {/* Center hub with offset depth */}
-      <circle cx="222" cy="84" r="30" fill="#DCE5EE" />
-      <circle cx="220" cy="82" r="30" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.8" />
       <text
-        x="220"
-        y="78"
+        x={overlapX + overlapW / 2}
+        y="17"
         textAnchor="middle"
         fontSize="10"
         fontWeight="700"
-        fill="#0073A8"
-        letterSpacing="0.06em"
+        fill="#B45309"
       >
-        SIKLUS
-      </text>
-      <text
-        x="220"
-        y="93"
-        textAnchor="middle"
-        fontSize="11.5"
-        fontWeight="700"
-        fill="#0E1A2B"
-      >
-        1 TAHUN
+        Irisan Jun-Jul
       </text>
 
-      {/* Leader lines and labels */}
-      {/* Top-right: Perencanaan */}
-      <polyline
-        points="262,40 278,40 294,40"
-        fill="none"
-        stroke="#0E1A2B"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="262" cy="40" r="2.8" fill="#009FE3" stroke="#0E1A2B" strokeWidth="1.4" />
-      <text x="302" y="38" fontSize="12.5" fontWeight="700" fill="#0E1A2B">
+      {/* Axis labels */}
+      <text x="132" y="152" fontSize="10" fontWeight="600" fill="#4A5B70">
+        Okt T-1
+      </text>
+      <text x="208" y="152" textAnchor="middle" fontSize="10" fontWeight="600" fill="#4A5B70">
+        Jan
+      </text>
+      <text x="319" y="152" textAnchor="middle" fontSize="10" fontWeight="700" fill="#B45309">
+        Jun
+      </text>
+      <text x="342" y="152" textAnchor="middle" fontSize="10" fontWeight="700" fill="#B45309">
+        Jul
+      </text>
+      <text x="418" y="152" textAnchor="end" fontSize="10" fontWeight="600" fill="#4A5B70">
+        Okt
+      </text>
+
+      {/* Stage 1: Perencanaan (4 ticks) */}
+      <text x="16" y="45" fontSize="11.5" fontWeight="700" fill="#0E1A2B">
         Perencanaan
       </text>
-      <text x="302" y="54" fontSize="11" fontWeight="600" fill="#0073A8">
-        Okt T-1 - Jan
+      <rect x="134" y="33" width="88" height="18" rx="7" fill="#0E1A2B" />
+      <rect x="132" y="31" width="88" height="18" rx="7" fill="#009FE3" stroke="#005A85" strokeWidth="1.5" />
+      <text x="176" y="43.5" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0E1A2B">
+        Okt - Jan
       </text>
 
-      {/* Bottom-right: Pengumpulan */}
-      <polyline
-        points="262,124 278,124 294,124"
-        fill="none"
-        stroke="#0E1A2B"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="262" cy="124" r="2.8" fill="#0073A8" stroke="#0E1A2B" strokeWidth="1.4" />
-      <text x="302" y="121" fontSize="12.5" fontWeight="700" fill="#0E1A2B">
+      {/* Stage 2: Pengumpulan (5 ticks) */}
+      <text x="16" y="72" fontSize="11.5" fontWeight="700" fill="#0E1A2B">
         Pengumpulan
       </text>
-      <text x="302" y="137" fontSize="11" fontWeight="600" fill="#0073A8">
+      <rect x="222" y="60" width="110" height="18" rx="7" fill="#0E1A2B" />
+      <rect x="220" y="58" width="110" height="18" rx="7" fill="#0073A8" stroke="#004463" strokeWidth="1.5" />
+      <text x="275" y="70.5" textAnchor="middle" fontSize="10" fontWeight="700" fill="#FFFFFF">
         Feb - Jun
       </text>
 
-      {/* Bottom-left: Pemeriksaan */}
-      <polyline
-        points="178,124 162,124 146,124"
-        fill="none"
-        stroke="#0E1A2B"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="178" cy="124" r="2.8" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.4" />
-      <text x="138" y="121" textAnchor="end" fontSize="12.5" fontWeight="700" fill="#0E1A2B">
+      {/* Stage 3: Pemeriksaan (2 ticks, overlaps Jun-Jul) */}
+      <text x="16" y="99" fontSize="11.5" fontWeight="700" fill="#0E1A2B">
         Pemeriksaan
       </text>
-      <text x="138" y="137" textAnchor="end" fontSize="11" fontWeight="600" fill="#B45309">
-        Jun - Jul
+      <rect x="310" y="87" width="44" height="18" rx="7" fill="#0E1A2B" />
+      <rect x="308" y="85" width="44" height="18" rx="7" fill="#F59E0B" stroke="#B45309" strokeWidth="1.5" />
+      <text x="330" y="97.5" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0E1A2B">
+        Jun-Jul
       </text>
 
-      {/* Top-left: Penyebarluasan */}
-      <polyline
-        points="178,40 162,40 146,40"
-        fill="none"
-        stroke="#0E1A2B"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="178" cy="40" r="2.8" fill="#10B981" stroke="#0E1A2B" strokeWidth="1.4" />
-      <text x="138" y="38" textAnchor="end" fontSize="12.5" fontWeight="700" fill="#0E1A2B">
+      {/* Stage 4: Penyebarluasan (5 ticks, starts Jun) */}
+      <text x="16" y="126" fontSize="11.5" fontWeight="700" fill="#0E1A2B">
         Penyebarluasan
       </text>
-      <text x="138" y="54" textAnchor="end" fontSize="11" fontWeight="600" fill="#047857">
+      <rect x="310" y="114" width="110" height="18" rx="7" fill="#0E1A2B" />
+      <rect x="308" y="112" width="110" height="18" rx="7" fill="#047857" stroke="#065F46" strokeWidth="1.5" />
+      <text x="363" y="124.5" textAnchor="middle" fontSize="10" fontWeight="700" fill="#FFFFFF">
         Jun - Okt
       </text>
     </svg>
@@ -366,6 +256,14 @@ function SkipExaminationVisual() {
   );
 }
 
+function seededRandom(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
 export function Langkah42({
   title,
   nextHref,
@@ -377,15 +275,20 @@ export function Langkah42({
 }) {
   const prefersReduced = Boolean(useReducedMotion());
 
-  const [step, setStep] = useState(0);
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-4-2", TOTAL_SCREENS);
   const [showSummary, setShowSummary] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [shuffleSeed, setShuffleSeed] = useState(0);
 
   // Screen 1: Open discovery state
   const [activeStageId, setActiveStageId] = useState<SdiStageId | null>(null);
   const [exploredStages, setExploredStages] = useState<SdiStageId[]>([]);
 
   // Screen 2: Direct instant placer state
+  const poolOrder = useMemo(
+    () => shuffled(PLACER_CARD_ORDER, seededRandom(4201 + shuffleSeed)),
+    [shuffleSeed]
+  );
   const [selectedCardId, setSelectedCardId] = useState<SdiStageId | null>(null);
   const [matchedWindows, setMatchedWindows] = useState<Partial<Record<SdiWindowId, SdiStageId>>>(
     {}
@@ -393,14 +296,21 @@ export function Langkah42({
   const [windowMisses, setWindowMisses] = useState<Partial<Record<SdiWindowId, number>>>({});
   const [wrongWindowFlash, setWrongWindowFlash] = useState<SdiWindowId | null>(null);
   const [placerFeedback, setPlacerFeedback] = useState<{
-    readonly kind: "right" | "wrong";
+    readonly kind: "right" | "wrong" | "info";
     readonly label: string;
-    readonly windowId: SdiWindowId;
-    readonly whyText: string;
+    readonly windowId?: SdiWindowId;
+    readonly whyText?: string;
   } | null>(null);
-  const [placerWhyOpen, setPlacerWhyOpen] = useState(false);
 
   // Screen 3 & 4: Explicit commit scenarios
+  const novOptions = useMemo(
+    () => shuffled(NOVEMBER_SCENARIO.options, seededRandom(4202 + shuffleSeed)),
+    [shuffleSeed]
+  );
+  const skipOptions = useMemo(
+    () => shuffled(SKIP_EXAM_SCENARIO.options, seededRandom(4203 + shuffleSeed)),
+    [shuffleSeed]
+  );
   const [novState, setNovState] = useState<ScenarioState>(INITIAL_SCENARIO_STATE);
   const [skipState, setSkipState] = useState<ScenarioState>(INITIAL_SCENARIO_STATE);
 
@@ -432,16 +342,16 @@ export function Langkah42({
 
   const handleReplay = () => {
     setShowSummary(false);
-    setStep(0);
+    clearStep();
     setSaveState("idle");
     setActiveStageId(null);
     setExploredStages([]);
+    setShuffleSeed((s) => s + 1);
     setSelectedCardId(null);
     setMatchedWindows({});
     setWindowMisses({});
     setWrongWindowFlash(null);
     setPlacerFeedback(null);
-    setPlacerWhyOpen(false);
     setNovState(INITIAL_SCENARIO_STATE);
     setSkipState(INITIAL_SCENARIO_STATE);
   };
@@ -462,18 +372,26 @@ export function Langkah42({
 
   const handleTapPoolCard = (stageId: SdiStageId) => {
     setSelectedCardId((prev) => (prev === stageId ? null : stageId));
+    if (placerFeedback?.kind === "info") {
+      setPlacerFeedback(null);
+    }
   };
 
   const handleTapWindowSlot = (windowId: SdiWindowId) => {
     if (matchedWindows[windowId]) return;
-    if (!selectedCardId) return;
+    if (!selectedCardId) {
+      setPlacerFeedback({
+        kind: "info",
+        label: "Pilih satu kartu tahapan di atas terlebih dahulu.",
+      });
+      return;
+    }
 
     const result = evaluateWindowPlacement(windowId, selectedCardId);
     if (result.correct) {
       setMatchedWindows((prev) => ({ ...prev, [windowId]: selectedCardId }));
       setSelectedCardId(null);
       setWrongWindowFlash(null);
-      setPlacerWhyOpen(false);
       setPlacerFeedback({
         kind: "right",
         label: result.message,
@@ -481,8 +399,8 @@ export function Langkah42({
         whyText: result.whyText,
       });
     } else {
+      setSelectedCardId(null);
       setWrongWindowFlash(windowId);
-      setPlacerWhyOpen(false);
       setWindowMisses((prev) => ({
         ...prev,
         [windowId]: (prev[windowId] ?? 0) + 1,
@@ -518,7 +436,6 @@ export function Langkah42({
       submitted: true,
       isCorrect: result.correct,
       attempts: prev.attempts + 1,
-      whyOpen: false,
     }));
   };
 
@@ -530,7 +447,6 @@ export function Langkah42({
       selectedId: null,
       submitted: false,
       isCorrect: false,
-      whyOpen: false,
     }));
   };
 
@@ -562,18 +478,16 @@ export function Langkah42({
   const activeStage = activeStageId ? getStageById(activeStageId) : null;
   const discoveryDone = isAllStagesExplored(exploredStages);
   const matchedStageIds = new Set(Object.values(matchedWindows));
-  const remainingPool = PLACER_CARD_ORDER.filter((id) => !matchedStageIds.has(id));
+  const remainingPool = poolOrder.filter((id) => !matchedStageIds.has(id));
   const placerDone = isAllWindowsMatched(matchedWindows);
 
   // Per-screen prompt, dock feedback, and primary CTA configuration
   let prompt = "";
   let subprompt = "";
   let feedback: IlaDockFeedback | null = null;
-  let whyOpen = false;
-  let onToggleWhy: (() => void) | undefined;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
-  let onPrimary: () => void = () => setStep((s) => s + 1);
+  let onPrimary: () => void = () => setStep(step + 1);
   let wide = false;
 
   if (step === 0) {
@@ -589,18 +503,18 @@ export function Langkah42({
     prompt = "Pasangkan setiap tahapan ke rentang waktunya.";
     subprompt = "Ketuk kartu tahapan, lalu ketuk slot waktu yang sesuai.";
     if (placerFeedback) {
-      const misses = windowMisses[placerFeedback.windowId] ?? 0;
-      const showWhy = placerFeedback.kind === "wrong" && shouldShowWhy(misses);
+      const misses = placerFeedback.windowId ? windowMisses[placerFeedback.windowId] ?? 0 : 0;
+      const showWhy =
+        placerFeedback.kind === "right" ||
+        (placerFeedback.kind === "wrong" && shouldShowWhy(misses));
       feedback = {
         kind: placerFeedback.kind,
         label: placerFeedback.label,
         showWhy,
         whyText: placerFeedback.whyText,
       };
-      whyOpen = placerWhyOpen;
-      onToggleWhy = () => setPlacerWhyOpen((open) => !open);
     } else {
-      feedback = null; // Empty dock while idle on direct_instant.
+      feedback = null;
     }
     primaryLabel = "Lanjut";
     primaryDisabled = !placerDone;
@@ -609,17 +523,16 @@ export function Langkah42({
     prompt = NOVEMBER_SCENARIO.prompt;
     subprompt = NOVEMBER_SCENARIO.subprompt;
     if (novState.submitted) {
+      const result = novState.selectedId
+        ? evaluateScenarioAnswer(NOVEMBER_SCENARIO, novState.selectedId)
+        : null;
       const showWhy = novState.isCorrect || shouldShowWhy(novState.attempts);
       feedback = {
         kind: novState.isCorrect ? "right" : "wrong",
-        label: novState.isCorrect
-          ? NOVEMBER_SCENARIO.rightFeedback
-          : NOVEMBER_SCENARIO.wrongFeedback,
+        label: result?.message ?? NOVEMBER_SCENARIO.wrongFeedback,
         showWhy,
         whyText: NOVEMBER_SCENARIO.whyText,
       };
-      whyOpen = novState.whyOpen;
-      onToggleWhy = () => setNovState((prev) => ({ ...prev, whyOpen: !prev.whyOpen }));
       if (novState.isCorrect) {
         primaryLabel = "Lanjut";
         primaryDisabled = false;
@@ -638,21 +551,24 @@ export function Langkah42({
     prompt = SKIP_EXAM_SCENARIO.prompt;
     subprompt = SKIP_EXAM_SCENARIO.subprompt;
     if (skipState.submitted) {
+      const result = skipState.selectedId
+        ? evaluateScenarioAnswer(SKIP_EXAM_SCENARIO, skipState.selectedId)
+        : null;
       const showWhy = skipState.isCorrect || shouldShowWhy(skipState.attempts);
       feedback = {
         kind: skipState.isCorrect ? "right" : "wrong",
-        label: skipState.isCorrect
-          ? SKIP_EXAM_SCENARIO.rightFeedback
-          : SKIP_EXAM_SCENARIO.wrongFeedback,
+        label: result?.message ?? SKIP_EXAM_SCENARIO.wrongFeedback,
         showWhy,
         whyText: SKIP_EXAM_SCENARIO.whyText,
       };
-      whyOpen = skipState.whyOpen;
-      onToggleWhy = () => setSkipState((prev) => ({ ...prev, whyOpen: !prev.whyOpen }));
       if (skipState.isCorrect) {
         primaryLabel = "Lihat ringkasan";
         primaryDisabled = false;
-        onPrimary = () => setShowSummary(true);
+        onPrimary = () => {
+          clearStep();
+          setSaveState("saving");
+          setShowSummary(true);
+        };
       } else {
         primaryLabel = "Coba lagi";
         primaryDisabled = false;
@@ -674,16 +590,17 @@ export function Langkah42({
       subprompt={subprompt}
       wide={wide}
       canGoBack={step > 0}
-      onBack={() => setStep((s) => Math.max(0, s - 1))}
+      onBack={() => setStep(Math.max(0, step - 1))}
       feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={onToggleWhy}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
     >
       {step === 0 ? (
         <section className="ila-card l42-timeline-card" aria-label="Linimasa tahunan Satu Data Indonesia">
+          <p className="l42-scroll-cue" aria-hidden="true">
+            Geser linimasa ke kanan untuk melihat hingga Oktober &rarr;
+          </p>
           <div className="l42-timeline-scroll">
             <div className="l42-timeline-grid">
               <div className="l42-month-header" aria-hidden="true">
@@ -876,7 +793,7 @@ export function Langkah42({
               <div className="l42-cal-tile-body">NOV</div>
             </div>
             <p className="l42-scenario-note">
-              Daftar data tahun depan masih dibahas bersama produsen data dan walidata di forum internal.
+              Unit OPD masih menyusun usulan cakupan data bersama walidata di forum internal.
             </p>
           </div>
 
@@ -885,7 +802,7 @@ export function Langkah42({
             role="radiogroup"
             aria-label="Pilih tahapan aktif pada bulan November"
           >
-            {NOVEMBER_SCENARIO.options.map((opt) => {
+            {novOptions.map((opt) => {
               const isSelected = novState.selectedId === opt.id;
               let stateCls = "";
               if (novState.submitted && isSelected) {
@@ -926,7 +843,7 @@ export function Langkah42({
             role="radiogroup"
             aria-label="Pilih risiko utama melewati Pemeriksaan Data"
           >
-            {SKIP_EXAM_SCENARIO.options.map((opt) => {
+            {skipOptions.map((opt) => {
               const isSelected = skipState.selectedId === opt.id;
               let stateCls = "";
               if (skipState.submitted && isSelected) {

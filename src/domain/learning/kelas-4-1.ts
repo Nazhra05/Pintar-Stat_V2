@@ -20,9 +20,9 @@ export const HANDOVER_STOPS: readonly HandoverStop[] = [
     title: "Produsen Data",
     actor: "OPD Solok Selatan",
     shortLabel: "Hasilkan",
-    action: "OPD menghasilkan data dan metadata sesuai standar.",
+    action: "OPD menghasilkan data sesuai standar dan mengirimkannya ke Walidata.",
     detail:
-      "Unit di OPD mengumpulkan data sesuai kewenangannya, melampirkan metadata, lalu menyampaikannya kepada Walidata.",
+      "Unit di OPD mengumpulkan data sesuai kewenangannya, melampirkan metadata, mengirimkannya ke Walidata, serta memberi masukan kepada Pembina Data mengenai standar, metadata, dan interoperabilitas.",
   },
   {
     id: "walidata",
@@ -30,29 +30,29 @@ export const HANDOVER_STOPS: readonly HandoverStop[] = [
     title: "Walidata",
     actor: "Diskominfo Solok Selatan",
     shortLabel: "Periksa",
-    action: "Diskominfo Solok Selatan memeriksa kesesuaian prinsip SDI.",
+    action: "Diskominfo memeriksa kesesuaian prinsip SDI sebelum data tayang.",
     detail:
-      "Setiap pemerintah daerah memiliki satu instansi Walidata yang memeriksa kelengkapan data dari OPD dan menyebarluaskannya.",
-  },
-  {
-    id: "pembina",
-    order: 3,
-    title: "Pembina Data",
-    actor: "BPS",
-    shortLabel: "Bina",
-    action: "BPS membina standar, metadata, dan memeriksa ulang data prioritas.",
-    detail:
-      "Pembina Data menjaga kaidah statistik, memberi rekomendasi perencanaan pengumpulan data, serta membina penyelenggaraan SDI.",
+      "Setiap pemda memiliki satu Walidata yang memeriksa kelengkapan data dari OPD. Jika belum sesuai prinsip SDI, Walidata mengembalikan data ke Produsen Data untuk diperbaiki sebelum disebarluaskan.",
   },
   {
     id: "portal",
-    order: 4,
+    order: 3,
     title: "Portal Satu Data",
     actor: "Masyarakat dan Pimpinan",
-    shortLabel: "Pakai",
-    action: "Masyarakat dan pimpinan memakai data melalui Portal SDI.",
+    shortLabel: "Sebarluaskan",
+    action: "Walidata menyebarluaskan data lolos periksa ke Portal SDI.",
     detail:
-      "Data yang telah lolos pemeriksaan disebarluaskan oleh Walidata bersama metadata agar mudah diakses dan dapat dipercaya.",
+      "Data dan metadata yang sudah lolos pemeriksaan Walidata (serta pemeriksaan ulang Pembina Data untuk data prioritas) dibuka melalui Portal SDI agar dapat dipercaya pimpinan dan publik.",
+  },
+  {
+    id: "pembina",
+    order: 4,
+    title: "Pembina Data",
+    actor: "BPS (Daerah & Pusat)",
+    shortLabel: "Bina",
+    action: "BPS daerah membina OPD; BPS pusat menetapkan standar & memeriksa ulang data prioritas.",
+    detail:
+      "Di tingkat daerah, BPS memberi rekomendasi perencanaan pengumpulan data dan membina penyelenggaraan SDI. Di tingkat pusat, Pembina Data menetapkan standar data, format baku metadata, serta memeriksa ulang data prioritas dan mengembalikan temuan lewat Walidata.",
   },
 ] as const;
 
@@ -88,9 +88,15 @@ export const MATCHER_ROLES: readonly MatcherRole[] = [
   {
     id: "pembina",
     label: "Pembina Data",
-    actor: "BPS",
+    actor: "BPS Pusat / Daerah",
   },
 ] as const;
+
+const ROLE_BRIEF: Record<SdiRoleId, string> = {
+  produsen: "menghasilkan data dan metadata serta memberi masukan teknis",
+  walidata: "memeriksa kesesuaian data OPD dan menyebarluaskannya di portal",
+  pembina: "membina, memberi rekomendasi perencanaan, dan (di pusat) menetapkan standar",
+};
 
 export interface MatcherDuty {
   readonly id: string;
@@ -116,10 +122,10 @@ export const MATCHER_DUTIES: readonly MatcherDuty[] = [
   },
   {
     id: "std-meta",
-    text: "Menetapkan standar data dan format baku metadata",
+    text: "Menetapkan standar data dan format baku metadata (tingkat pusat)",
     roleId: "pembina",
     whyText:
-      "Pembina Data berwenang menetapkan standar data serta struktur dan format baku metadata yang berlaku lintas instansi.",
+      "Pembina Data tingkat pusat (BPS) menetapkan standar data dan format baku metadata lintas instansi, sementara BPS daerah membina penerapannya di OPD.",
   },
   {
     id: "kirim-walidata",
@@ -140,7 +146,7 @@ export const MATCHER_DUTIES: readonly MatcherDuty[] = [
     text: "Memberikan rekomendasi perencanaan pengumpulan data",
     roleId: "pembina",
     whyText:
-      "Pembina Data memberikan rekomendasi dalam proses perencanaan pengumpulan data agar kegiatan statistik tepat sasaran.",
+      "Pembina Data (pusat maupun daerah) memberikan rekomendasi dalam proses perencanaan pengumpulan data agar kegiatan statistik tepat sasaran.",
   },
 ] as const;
 
@@ -151,6 +157,7 @@ export interface MatcherState {
   readonly lastDutyId: string | null;
   readonly lastOutcome: "idle" | "matched" | "missed";
   readonly lastRoleLabel: string | null;
+  readonly lastFeedbackLabel: string | null;
   readonly shakeNonce: number;
 }
 
@@ -169,6 +176,7 @@ export function createInitialMatcherState(): MatcherState {
     lastDutyId: null,
     lastOutcome: "idle",
     lastRoleLabel: null,
+    lastFeedbackLabel: null,
     shakeNonce: 0,
   };
 }
@@ -197,6 +205,7 @@ export function evaluateDutyMatch(
 
   if (duty.roleId === targetRoleId) {
     const nextMatched = { ...state.matched, [duty.id]: targetRoleId };
+    const feedbackLabel = `Tepat. Tugas ini memang dijalankan ${roleLabel}.`;
     return {
       state: {
         ...state,
@@ -205,6 +214,7 @@ export function evaluateDutyMatch(
         lastDutyId: duty.id,
         lastOutcome: "matched",
         lastRoleLabel: roleLabel,
+        lastFeedbackLabel: feedbackLabel,
       },
       outcome: "matched",
       showWhy: true,
@@ -213,6 +223,7 @@ export function evaluateDutyMatch(
   }
 
   const nextMissCount = (state.missCounts[duty.id] ?? 0) + 1;
+  const feedbackLabel = `Bukan ${roleLabel} (fokusnya ${ROLE_BRIEF[targetRoleId]}).`;
   return {
     state: {
       ...state,
@@ -221,10 +232,11 @@ export function evaluateDutyMatch(
       lastDutyId: duty.id,
       lastOutcome: "missed",
       lastRoleLabel: roleLabel,
+      lastFeedbackLabel: feedbackLabel,
       shakeNonce: state.shakeNonce + 1,
     },
     outcome: "missed",
-    showWhy: nextMissCount >= 2,
+    showWhy: true,
     whyText: duty.whyText,
   };
 }
@@ -232,6 +244,7 @@ export function evaluateDutyMatch(
 export interface QuizOption {
   readonly id: string;
   readonly label: string;
+  readonly wrongFeedback?: string;
 }
 
 export interface QuizQuestion {
@@ -252,16 +265,18 @@ export const RETURN_LOOP_QUESTION: QuizQuestion = {
   subprompt: "Pilih satu langkah yang sesuai dengan alur pemeriksaan data.",
   options: [
     {
-      id: "walidata-tebak",
-      label: "Walidata mengisi satuannya sendiri lalu langsung menerbitkan tabel",
-    },
-    {
       id: "kembalikan-opd",
       label: "Walidata mengembalikan data ke Produsen Data untuk diperbaiki",
     },
     {
+      id: "walidata-tebak",
+      label: "Walidata mengisi satuannya sendiri lalu menerbitkan tabel ke portal",
+      wrongFeedback: "Walidata memeriksa kesesuaian data, bukan menebak atau mengisi isi data OPD.",
+    },
+    {
       id: "terbit-sementara",
-      label: "Data langsung tayang di Portal SDI sambil menunggu susulan perbaikan",
+      label: "Data tetap tayang di Portal SDI sambil menunggu susulan perbaikan",
+      wrongFeedback: "Data yang belum memenuhi prinsip SDI tidak boleh tayang sebelum diperbaiki.",
     },
   ],
   correctOptionId: "kembalikan-opd",
@@ -279,16 +294,17 @@ export const TRANSFER_QUESTION: QuizQuestion = {
   options: [
     {
       id: "ganti-diam",
-      label: "Mengubah definisi kolom sendiri tanpa memberi tahu pihak lain",
-    },
-    {
-      id: "masukan-pembina",
-      label:
-        "Memberikan masukan kepada Pembina Data terkait standar data, metadata, atau interoperabilitas",
+      label: "Menyesuaikan definisi kolom sendiri agar sesuai data di unit kerja",
+      wrongFeedback: "Mengubah definisi sendiri memecah keseragaman standar antar OPD.",
     },
     {
       id: "tunggu-portal",
-      label: "Tetap mengisi apa adanya dan menunggu data dikoreksi di Portal SDI",
+      label: "Mengisi apa adanya dan menunggu koreksi saat tayang di Portal SDI",
+      wrongFeedback: "Kesalahan definisi harus dicegah sebelum pengumpulan dan pemeriksaan berjalan.",
+    },
+    {
+      id: "masukan-pembina",
+      label: "Memberikan masukan kepada Pembina Data tentang standar dan metadata",
     },
   ],
   correctOptionId: "masukan-pembina",
@@ -303,6 +319,7 @@ export interface QuizState {
   readonly status: "idle" | "wrong" | "right";
   readonly attempts: number;
   readonly showWhy: boolean;
+  readonly feedbackLabel: string | null;
 }
 
 export function createInitialQuizState(): QuizState {
@@ -311,6 +328,7 @@ export function createInitialQuizState(): QuizState {
     status: "idle",
     attempts: 0,
     showWhy: false,
+    feedbackLabel: null,
   };
 }
 
@@ -328,13 +346,16 @@ export function evaluateQuizAnswer(state: QuizState, question: QuizQuestion): Qu
       status: "right",
       attempts: nextAttempts,
       showWhy: true,
+      feedbackLabel: question.rightFeedback,
     };
   }
+  const picked = question.options.find((opt) => opt.id === state.selectedOptionId);
   return {
     ...state,
     status: "wrong",
     attempts: nextAttempts,
-    showWhy: nextAttempts >= 2,
+    showWhy: true,
+    feedbackLabel: picked?.wrongFeedback ?? question.wrongFeedback,
   };
 }
 
@@ -345,6 +366,7 @@ export function retryQuizQuestion(state: QuizState): QuizState {
     selectedOptionId: null,
     status: "idle",
     showWhy: false,
+    feedbackLabel: null,
   };
 }
 

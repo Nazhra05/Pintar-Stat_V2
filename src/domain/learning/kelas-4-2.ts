@@ -37,6 +37,7 @@ export interface ScenarioOption {
   readonly id: string;
   readonly label: string;
   readonly detail?: string;
+  readonly wrongFeedback?: string;
 }
 
 export interface ScenarioQuestion {
@@ -177,33 +178,36 @@ export const PLACER_CARD_ORDER: readonly SdiStageId[] = [
 export const NOVEMBER_SCENARIO: ScenarioQuestion = {
   id: "november-cycle",
   prompt:
-    "Sekarang bulan November. Pimpinan dinas meminta datamu langsung dikirim ke portal minggu ini juga, padahal daftar data tahun depan sedang dibahas.",
-  subprompt: "Menurut siklus resmi SDI, tahap apa yang sedang aktif?",
+    "Sekarang bulan November. Pimpinan dinas meminta angka capaian terbaru langsung ditayangkan ke portal minggu ini, padahal tiap unit baru mulai menyusun inventaris usulan data untuk tahun anggaran berikutnya.",
+  subprompt: "Menurut siklus resmi SDI, tahap apa yang sedang berlangsung?",
   options: [
     {
       id: "pengumpulan",
       label: "Pengumpulan Data",
-      detail: "Produksi dan pengiriman data ke walidata",
+      detail: "Produksi dan pengiriman himpunan data ke walidata",
+      wrongFeedback: "Pengumpulan Data baru dimulai Februari setelah inventaris data ditetapkan.",
     },
     {
       id: "perencanaan",
       label: "Perencanaan Data",
-      detail: "Identifikasi daftar data tahun berikutnya",
+      detail: "Penentuan cakupan data bersama produsen dan walidata",
     },
     {
       id: "pemeriksaan",
       label: "Pemeriksaan Data",
-      detail: "Pengecekan kesesuaian prinsip SDI oleh walidata",
+      detail: "Verifikasi kesesuaian prinsip SDI oleh walidata",
+      wrongFeedback: "Pemeriksaan Data berlangsung pada Juni sampai Juli atas data yang sudah dikumpulkan.",
     },
     {
       id: "penyebarluasan",
       label: "Penyebarluasan Data",
-      detail: "Pemberian akses data melalui Portal SDI",
+      detail: "Pemberian akses data matang melalui Portal SDI",
+      wrongFeedback: "Penyebarluasan Data berlangsung pada Juni sampai Oktober setelah tahap pengumpulan.",
     },
   ],
   correctId: "perencanaan",
   rightFeedback: "Tepat. November masuk masa Perencanaan Data.",
-  wrongFeedback: "Belum tepat. Coba perhatikan lagi posisi bulan November dalam siklus.",
+  wrongFeedback: "Belum tepat. Perhatikan posisi bulan November dalam siklus tahunan.",
   whyText:
     "Penyusunan dan identifikasi daftar data tahun berikutnya berlangsung Oktober (T-1) sampai Januari, sebelum masuk tahap pengumpulan dan penyebarluasan.",
 };
@@ -212,11 +216,13 @@ export const SKIP_EXAM_SCENARIO: ScenarioQuestion = {
   id: "skip-examination",
   prompt:
     "Jadwal sudah mepet di akhir Juni. Ada usul untuk langsung menyebarluaskan data ke Portal SDI tanpa tahap Pemeriksaan Data oleh walidata.",
-  subprompt: "Apa risiko utamanya?",
+  subprompt: "Apa risiko paling nyata jika tahap pemeriksaan dilewati?",
   options: [
     {
-      id: "no-impact",
-      label: "Tidak ada risiko berarti karena data bisa langsung diganti nanti di portal.",
+      id: "auto-fix-portal",
+      label:
+        "Tidak masalah karena Portal SDI otomatis memperbaiki format standar dan metadata saat data diunggah.",
+      wrongFeedback: "Portal SDI hanya menjadi kanal akses, bukan pemeriksa kesesuaian standar otomatis.",
     },
     {
       id: "unverified-public",
@@ -224,9 +230,10 @@ export const SKIP_EXAM_SCENARIO: ScenarioQuestion = {
         "Data yang belum sesuai prinsip SDI bisa tersebar ke publik dan memicu perbaikan ulang atau salah keputusan.",
     },
     {
-      id: "portal-blocked",
+      id: "post-check-walidata",
       label:
-        "Portal SDI otomatis menghapus seluruh daftar data instansi hingga tahun depan.",
+        "Walidata cukup memeriksa kesesuaian prinsip SDI setelah seluruh laporan selesai dipakai pimpinan.",
+      wrongFeedback: "Pemeriksaan sesudah dipakai tidak mencegah salah interpretasi atas data yang telanjur dirilis.",
     },
   ],
   correctId: "unverified-public",
@@ -300,13 +307,16 @@ export function evaluateScenarioAnswer(
   selectedId: string
 ): EvaluationResult {
   const correct = selectedId === scenario.correctId;
+  const picked = scenario.options.find((opt) => opt.id === selectedId);
   return {
     correct,
-    message: correct ? scenario.rightFeedback : scenario.wrongFeedback,
+    message: correct
+      ? scenario.rightFeedback
+      : picked?.wrongFeedback ?? scenario.wrongFeedback,
     whyText: scenario.whyText,
   };
 }
 
 export function shouldShowWhy(attemptOrMissCount: number): boolean {
-  return attemptOrMissCount >= 2;
+  return attemptOrMissCount >= 1;
 }

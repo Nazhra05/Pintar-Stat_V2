@@ -60,7 +60,12 @@ describe("dataku-store", () => {
     expect(parseDataku(raw)).toEqual(custom);
   });
 
-  it("merges partial valid JSON onto DEFAULT_DATAKU safely", () => {
+  it("defaults to empty schedule before Langkah 4.4 fills it", () => {
+    expect(DEFAULT_DATAKU.schedule).toBe("");
+    expect(DEFAULT_DATAKU.daftarDataFilled).toBe(false);
+  });
+
+  it("merges partial valid JSON onto DATAKU_SEEDS[sector] safely", () => {
     const parsed = parseDataku(
       JSON.stringify({
         sector: "pendidikan",
@@ -72,8 +77,28 @@ describe("dataku-store", () => {
     expect(parsed.sector).toBe("pendidikan");
     expect(parsed.name).toBe("Jumlah Ruang Kelas SD");
     expect(parsed.daftarDataFilled).toBe(true);
-    expect(parsed.producer).toBe(DEFAULT_DATAKU.producer);
+    expect(parsed.producer).toBe(DATAKU_SEEDS.pendidikan.producer);
+    expect(parsed.sampleUnit).toBe(DATAKU_SEEDS.pendidikan.sampleUnit);
+    expect(parsed.schedule).toBe(DATAKU_SEEDS.pendidikan.schedule);
     expect(parsed.standarData).toEqual(DEFAULT_DATAKU.standarData);
+  });
+
+  it("preserves an empty schedule written by Langkah 4.3 before 4.4 completes", () => {
+    const parsed = parseDataku(
+      JSON.stringify({
+        sector: "sosial",
+        name: DATAKU_SEEDS.sosial.name,
+        producer: DATAKU_SEEDS.sosial.producer,
+        schedule: "",
+        sampleUnit: DATAKU_SEEDS.sosial.sampleUnit,
+        daftarDataFilled: false,
+      })
+    );
+
+    expect(parsed.sector).toBe("sosial");
+    expect(parsed.producer).toBe(DATAKU_SEEDS.sosial.producer);
+    expect(parsed.schedule).toBe("");
+    expect(parsed.daftarDataFilled).toBe(false);
   });
 
   it("returns complete 5-component Standar Data presets for every sector", () => {

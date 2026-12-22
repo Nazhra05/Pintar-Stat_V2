@@ -175,7 +175,7 @@
 .l42-bar-btn--perencanaan.l42-bar-btn--active {
   background: #009fe3;
   border-color: #005a85;
-  color: #ffffff;
+  color: #0e1a2b;
 }
 
 .l42-bar-btn--pengumpulan {
@@ -209,8 +209,8 @@
 }
 
 .l42-bar-btn--penyebarluasan.l42-bar-btn--active {
-  background: #10b981;
-  border-color: #047857;
+  background: #047857;
+  border-color: #065f46;
   color: #ffffff;
 }
 
@@ -223,10 +223,18 @@
   background: #ffffff;
   color: #0e1a2b;
   border: 1px solid #0e1a2b;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
   line-height: 1.25;
   flex-shrink: 0;
+}
+
+.l42-scroll-cue {
+  display: none;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-brand-action, #0073a8);
 }
 
 .l42-timeline-legend {
@@ -520,6 +528,10 @@
 }
 
 @media (max-width: 720px) {
+  .l42-scroll-cue {
+    display: block;
+  }
+
   .l42-slot-grid {
     grid-template-columns: 1fr;
   }

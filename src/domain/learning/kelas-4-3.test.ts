@@ -7,12 +7,13 @@ import {
   DESK_ITEMS,
   HANDOVER_OPTIONS,
   MIN_DATAKU_NAME_LENGTH,
-  allDeskItemsInspected,
+  allDeskItemsTriaged,
   buildDatakuRenamed,
   buildDatakuSelection,
   checkCriteriaAnswer,
   checkHandoverAnswer,
   evaluateCriteriaAttempt,
+  evaluateDeskTriage,
   evaluateHandoverAttempt,
   getDeskItem,
   isValidDatakuName,
@@ -20,7 +21,7 @@ import {
 } from "./kelas-4-3";
 
 describe("kelas-4-3 domain logic", () => {
-  describe("Screen 1: OPD Desk Discovery", () => {
+  describe("Screen 1: OPD Desk Active Triage", () => {
     it("contains 4 concrete desk items with exactly 1 belonging in Daftar Data", () => {
       expect(DESK_ITEMS).toHaveLength(4);
       const belonging = DESK_ITEMS.filter((item) => item.belongsInDaftarData);
@@ -28,12 +29,19 @@ describe("kelas-4-3 domain logic", () => {
       expect(belonging[0]?.title).toBe("Jumlah Balita dengan Berat Badan Kurang per Kecamatan");
     });
 
-    it("detects when all 4 desk items have been inspected", () => {
+    it("evaluates active triage choices and tracks completion only when all 4 items are triaged", () => {
       const ids = DESK_ITEMS.map((item) => item.id);
-      expect(allDeskItemsInspected([])).toBe(false);
-      expect(allDeskItemsInspected(ids.slice(0, 3))).toBe(false);
-      expect(allDeskItemsInspected(ids)).toBe(true);
-      expect(allDeskItemsInspected([...ids, ids[0]!])).toBe(true);
+      expect(allDeskItemsTriaged([])).toBe(false);
+      expect(allDeskItemsTriaged(ids.slice(0, 3))).toBe(false);
+      expect(allDeskItemsTriaged(ids)).toBe(true);
+
+      const yesItem = DESK_ITEMS.find((item) => item.belongsInDaftarData)!;
+      expect(evaluateDeskTriage(yesItem.id, true).isCorrect).toBe(true);
+      expect(evaluateDeskTriage(yesItem.id, false).isCorrect).toBe(false);
+
+      const noItem = DESK_ITEMS.find((item) => !item.belongsInDaftarData)!;
+      expect(evaluateDeskTriage(noItem.id, false).isCorrect).toBe(true);
+      expect(evaluateDeskTriage(noItem.id, true).isCorrect).toBe(false);
     });
 
     it("finds a desk item by id and returns undefined for unknown ids", () => {
@@ -52,18 +60,14 @@ describe("kelas-4-3 domain logic", () => {
       expect(checkCriteriaAnswer(correct[0]!.id)).toBe(true);
     });
 
-    it("rejects wrong options and reveals explanation only from attempt 2 onward", () => {
+    it("rejects wrong options and reveals diagnostic explanation on attempt 1", () => {
       const wrong = CRITERIA_OPTIONS.find((opt) => !opt.isCorrect)!;
       expect(checkCriteriaAnswer(wrong.id)).toBe(false);
 
       const firstTry = evaluateCriteriaAttempt(wrong.id, 1);
       expect(firstTry.kind).toBe("wrong");
-      expect(firstTry.showWhy).toBe(false);
-
-      const secondTry = evaluateCriteriaAttempt(wrong.id, 2);
-      expect(secondTry.kind).toBe("wrong");
-      expect(secondTry.showWhy).toBe(true);
-      expect(secondTry.whyText.length).toBeGreaterThan(20);
+      expect(firstTry.showWhy).toBe(true);
+      expect(firstTry.whyText.length).toBeGreaterThan(20);
     });
 
     it("returns right verdict with explanation on correct choice", () => {
@@ -90,17 +94,18 @@ describe("kelas-4-3 domain logic", () => {
       }
     });
 
-    it("validates minimum dataset name length after trimming", () => {
+    it("validates minimum dataset name length and rejects junk strings", () => {
       expect(MIN_DATAKU_NAME_LENGTH).toBe(5);
       expect(isValidDatakuName("")).toBe(false);
       expect(isValidDatakuName("    ")).toBe(false);
       expect(isValidDatakuName("data")).toBe(false);
       expect(isValidDatakuName("  abc  ")).toBe(false);
-      expect(isValidDatakuName("Siswa")).toBe(true);
+      expect(isValidDatakuName("aaaaa")).toBe(false);
+      expect(isValidDatakuName("Data Laporan")).toBe(false);
       expect(isValidDatakuName("Jumlah Siswa SD per Kecamatan")).toBe(true);
     });
 
-    it("switches sector metadata from DATAKU_SEEDS cleanly and resets mismatched standarData", () => {
+    it("switches sector metadata from DATAKU_SEEDS, leaves schedule empty for 4.4, and resets mismatched standarData", () => {
       const customized = {
         ...DEFAULT_DATAKU,
         standarData: {
@@ -115,7 +120,7 @@ describe("kelas-4-3 domain logic", () => {
       expect(switched.sector).toBe("pertanian");
       expect(switched.name).toBe(DATAKU_SEEDS.pertanian.name);
       expect(switched.producer).toBe(DATAKU_SEEDS.pertanian.producer);
-      expect(switched.schedule).toBe(DATAKU_SEEDS.pertanian.schedule);
+      expect(switched.schedule).toBe("");
       expect(switched.sampleUnit).toBe(DATAKU_SEEDS.pertanian.sampleUnit);
       expect(switched.daftarDataFilled).toBe(false);
       expect(switched.standarData).toEqual(EMPTY_STANDAR_DATA);
@@ -126,7 +131,7 @@ describe("kelas-4-3 domain logic", () => {
       const renamed = buildDatakuRenamed(base, "Jumlah Guru SD Aktif per Kecamatan");
       expect(renamed.sector).toBe("pendidikan");
       expect(renamed.producer).toBe(DATAKU_SEEDS.pendidikan.producer);
-      expect(renamed.schedule).toBe(DATAKU_SEEDS.pendidikan.schedule);
+      expect(renamed.schedule).toBe("");
       expect(renamed.sampleUnit).toBe(DATAKU_SEEDS.pendidikan.sampleUnit);
       expect(renamed.name).toBe("Jumlah Guru SD Aktif per Kecamatan");
     });
@@ -151,12 +156,11 @@ describe("kelas-4-3 domain logic", () => {
       expect(checkHandoverAnswer(correct[0]!.id)).toBe(true);
     });
 
-    it("shows whyText on attempt 2+ for wrong handover choices", () => {
+    it("shows diagnostic whyText on attempt 1 for wrong handover choices", () => {
       const wrong = HANDOVER_OPTIONS.find((opt) => !opt.isCorrect)!;
       expect(checkHandoverAnswer(wrong.id)).toBe(false);
-      expect(evaluateHandoverAttempt(wrong.id, 1).showWhy).toBe(false);
-      expect(evaluateHandoverAttempt(wrong.id, 2).showWhy).toBe(true);
-      expect(evaluateHandoverAttempt(wrong.id, 2).whyText).toContain("Keputusan Kepala Daerah");
+      expect(evaluateHandoverAttempt(wrong.id, 1).showWhy).toBe(true);
+      expect(evaluateHandoverAttempt(wrong.id, 1).whyText).toContain("Keputusan Kepala Daerah");
     });
   });
 

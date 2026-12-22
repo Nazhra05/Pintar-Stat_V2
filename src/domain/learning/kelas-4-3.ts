@@ -33,6 +33,28 @@ export interface AttemptEvaluation {
   readonly whyText: string;
 }
 
+export interface TriageEvaluation {
+  readonly itemId: string;
+  readonly isCorrect: boolean;
+  readonly feedbackLabel: string;
+  readonly explanation: string;
+}
+
+const REJECTED_NAME_PHRASES = new Set([
+  "data laporan",
+  "data sekolah",
+  "laporan",
+  "belum diisi",
+  "kosong",
+  "tidak ada",
+]);
+
+function hasRepeatingCharsOnly(text: string): boolean {
+  const letters = text.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (letters.length === 0) return true;
+  return new Set(letters).size < 2;
+}
+
 export const TOTAL_STEPS = 4;
 export const MIN_DATAKU_NAME_LENGTH = 5;
 export const CONCEPT_TITLE = "Daftar Data";
@@ -143,42 +165,74 @@ export const HANDOVER_OPTIONS: readonly QuizOption[] = [
   {
     id: "kepala-daerah",
     label: "Langsung ke Kepala Daerah untuk ditandatangani",
-    detail: "Melewati tahap pemeriksaan format",
+    detail: "Ditetapkan oleh pimpinan daerah",
     isCorrect: false,
     wrongFeedback: "Penetapan Kepala Daerah dilakukan belakangan, setelah daftar diperiksa dan disesuaikan formatnya.",
   },
   {
     id: "opd-lain",
-    label: "OPD lain sebagai pembanding sebelum disimpan sendiri",
-    detail: "Pertukaran informal antar dinas",
+    label: "OPD lain sebagai bahan pembanding antar dinas",
+    detail: "Berbagi pakai draf di level unit kerja",
     isCorrect: false,
-    wrongFeedback: "Koordinasi dilakukan melalui Forum Satu Data dan diperiksa oleh Walidata, bukan disimpan sendiri.",
+    wrongFeedback: "Koordinasi dilakukan melalui Forum Satu Data dan diperiksa oleh Walidata, bukan diserahkan ke OPD lain.",
   },
   {
     id: "walidata",
     label: "Walidata, dibantu Walidata Pendukung, untuk diperiksa dan disesuaikan formatnya",
-    detail: "Pemeriksaan sesuai format resmi Daftar Data",
+    detail: "Pemeriksaan kesesuaian format resmi daerah",
     isCorrect: true,
     wrongFeedback: "",
   },
   {
     id: "portal-sdi",
-    label: "Langsung diunggah sendiri ke Portal SDI tanpa pemeriksaan",
-    detail: "Publikasi mandiri dari unit kerja",
+    label: "Langsung diunggah ke Portal SDI oleh unit pengusul",
+    detail: "Pengisian langsung pada laman portal",
     isCorrect: false,
-    wrongFeedback: "Daftar Data harus diperiksa dulu dan ditetapkan resmi sebelum dikirim ke tingkat pusat.",
+    wrongFeedback: "Daftar Data harus diperiksa dulu oleh Walidata dan ditetapkan resmi sebelum masuk ke portal.",
   },
 ];
 
 const HANDOVER_WHY_TEXT =
-  "Pada mekanisme pemerintah daerah, Produsen Data menyampaikan Daftar Data ke Walidata. Walidata bersama Walidata Pendukung memeriksa dan menyesuaikannya dengan format resmi, lalu ditetapkan melalui Keputusan Kepala Daerah sebelum diteruskan ke Forum SDI tingkat pusat.";
+  "Pada mekanisme pemerintah daerah, Produsen Data menyampaikan Daftar Data ke Walidata. Walidata bersama Walidata Pendukung (unit di dalam OPD yang ditunjuk membantu Walidata) memeriksa dan menyesuaikannya dengan format resmi, lalu ditetapkan melalui Keputusan Kepala Daerah sebelum diteruskan ke Forum SDI tingkat pusat.";
 
 export function getDeskItem(id: string): DeskItem | undefined {
   return DESK_ITEMS.find((item) => item.id === id);
 }
 
-export function allDeskItemsInspected(openedIds: readonly string[]): boolean {
-  const unique = new Set(openedIds);
+export function evaluateDeskTriage(
+  itemId: string,
+  choiceBelongsInDaftarData: boolean
+): TriageEvaluation {
+  const item = getDeskItem(itemId);
+  if (!item) {
+    return {
+      itemId,
+      isCorrect: false,
+      feedbackLabel: "Berkas tidak ditemukan.",
+      explanation: "",
+    };
+  }
+  const isCorrect = item.belongsInDaftarData === choiceBelongsInDaftarData;
+  if (isCorrect) {
+    return {
+      itemId,
+      isCorrect: true,
+      feedbackLabel: `Tepat. ${item.verdictLabel}.`,
+      explanation: item.explanation,
+    };
+  }
+  return {
+    itemId,
+    isCorrect: false,
+    feedbackLabel: choiceBelongsInDaftarData
+      ? "Belum tepat. Berkas ini bukan data rutin unit untuk Daftar Data."
+      : "Belum tepat. Data rutin unit ini justru perlu masuk Daftar Data.",
+    explanation: item.explanation,
+  };
+}
+
+export function allDeskItemsTriaged(triagedIds: readonly string[]): boolean {
+  const unique = new Set(triagedIds);
   return DESK_ITEMS.every((item) => unique.has(item.id));
 }
 
@@ -202,7 +256,7 @@ export function evaluateCriteriaAttempt(
   return {
     kind: "wrong",
     label: option?.wrongFeedback ?? "Belum tepat. Coba periksa kembali tugas dan fungsi Dinkes.",
-    showWhy: attemptCount >= 2,
+    showWhy: attemptCount >= 1,
     whyText: CRITERIA_WHY_TEXT,
   };
 }
@@ -227,13 +281,17 @@ export function evaluateHandoverAttempt(
   return {
     kind: "wrong",
     label: option?.wrongFeedback ?? "Belum tepat. Coba ingat alur pemeriksaan di pemerintah daerah.",
-    showWhy: attemptCount >= 2,
+    showWhy: attemptCount >= 1,
     whyText: HANDOVER_WHY_TEXT,
   };
 }
 
 export function isValidDatakuName(name: string): boolean {
-  return name.trim().length >= MIN_DATAKU_NAME_LENGTH;
+  const normalized = name.trim().replace(/\s+/g, " ");
+  if (normalized.length < MIN_DATAKU_NAME_LENGTH) return false;
+  if (hasRepeatingCharsOnly(normalized)) return false;
+  if (REJECTED_NAME_PHRASES.has(normalized.toLowerCase())) return false;
+  return true;
 }
 
 export function buildDatakuSelection(
@@ -246,7 +304,7 @@ export function buildDatakuSelection(
     sector: seed.sector,
     name: seed.name,
     producer: seed.producer,
-    schedule: seed.schedule,
+    schedule: "",
     sampleUnit: seed.sampleUnit,
     daftarDataFilled: false,
     standarData: sectorChanged ? EMPTY_STANDAR_DATA : current.standarData,

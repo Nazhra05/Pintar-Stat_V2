@@ -1,8 +1,10 @@
 /**
  * Domain data and pure evaluation logic for Langkah 4.4:
  * "Isi satu baris Daftar Data" (official concept: "Format Daftar Data").
- * Grounded in Modul 01 Satu Data Indonesia, Bab 4.1 & Bab 5.1.1.
+ * Grounded in Modul 01 Satu Data Indonesia, Bab 4.1 & Bab 5.1.5.
  */
+
+import { isValidDatakuName } from "./kelas-4-3";
 
 export type DaftarDataColumnKey = "nama" | "produsen" | "jadwal";
 
@@ -33,6 +35,7 @@ export interface DaftarDataOption {
   readonly id: string;
   readonly label: string;
   readonly isCorrect: boolean;
+  readonly wrongFeedback?: string;
 }
 
 export interface DaftarDataCheckResult {
@@ -74,11 +77,11 @@ export const DAFTAR_DATA_COLUMNS: readonly DaftarDataColumnSpec[] = [
   },
   {
     key: "jadwal",
-    label: "Jadwal rilis dan pemutakhiran",
+    label: "Jadwal pemutakhiran",
     shortLabel: "Jadwal",
-    whyTitle: "Waktu pengumpulan terukur",
+    whyTitle: "Frekuensi pembaruan vs waktu rilis",
     whyText:
-      "Jadwal rilis dan pemutakhiran memberi tahu Walidata kapan data harus dikumpulkan, diperiksa, dan diperbarui pada tahun berikutnya.",
+      "Pada format resmi Daftar Data, Jadwal Pemutakhiran mencatat frekuensi pembaruan (Bulanan, Triwulanan, Semesteran, Tahunan), sedangkan Jadwal Rilis mencatat waktu penerbitan resmi (misalnya bulan Desember).",
     issueNote: "Jadwal pada baris ketiga kosong sehingga siklus pembaruan data tidak bisa dijadwalkan.",
   },
 ];
@@ -108,12 +111,12 @@ export const DAFTAR_DATA_SAMPLE_ROWS: readonly DaftarDataSampleRow[] = [
 ];
 
 export const MISSING_ATTRIBUTE_SCENARIO = {
-  nama: "Data Sekolah",
-  produsen: "Disdik",
+  nama: "Jumlah Ruang Kelas SD per Kecamatan",
+  produsen: "Dinas Pendidikan Kabupaten Solok Selatan",
   jadwal: "",
   prompt: "Masalah nyata apa yang langsung dihadapi Walidata dari baris ini?",
   whyText:
-    "Tanpa jadwal rilis dan pemutakhiran, Walidata tidak punya acuan waktu kapan data harus dikumpulkan, diperiksa, dan diperbarui di Portal SDI.",
+    "Tanpa jadwal pemutakhiran dan rilis, Walidata tidak punya acuan waktu kapan data harus dikumpulkan, diperiksa, dan diperbarui di Portal SDI.",
 };
 
 export const MISSING_ATTRIBUTE_OPTIONS: readonly DaftarDataOption[] = [
@@ -124,36 +127,40 @@ export const MISSING_ATTRIBUTE_OPTIONS: readonly DaftarDataOption[] = [
   },
   {
     id: "missing-authority",
-    label: "Produsen data otomatis dianggap tidak memiliki kewenangan atas data tersebut.",
+    label: "Produsen data otomatis kehilangan kewenangan atas kegiatan pengumpulan datanya.",
     isCorrect: false,
+    wrongFeedback: "Kewenangan Produsen Data diatur peraturan, tidak gugur otomatis karena sel jadwal kosong.",
   },
   {
-    id: "missing-ban-year",
-    label: "Data tidak boleh dikumpulkan selama satu tahun penuh oleh instansi mana pun.",
+    id: "missing-guess-schedule",
+    label: "Walidata harus menebak sendiri frekuensi pembaruannya berdasarkan arsip tahun sebelumnya.",
     isCorrect: false,
+    wrongFeedback: "Walidata tidak boleh menebak jadwal; jadwal ditetapkan bersama Produsen Data dalam Daftar Data.",
   },
   {
-    id: "missing-rename-table",
-    label: "Pembina data harus mengganti seluruh nama tabel agar tidak memakai kata sekolah.",
+    id: "missing-fill-later",
+    label: "Jadwal cukup ditambahkan belakangan setelah data selesai diunggah ke Portal SDI.",
     isCorrect: false,
+    wrongFeedback: "Daftar Data disusun saat perencanaan untuk memandu pengumpulan dan pemeriksaan sebelum rilis.",
   },
 ];
 
 export const SCHEDULE_FIT_SCENARIO = {
   agency: "Dinas Sosial Kabupaten Solok Selatan",
-  dataset: "Jumlah Keluarga Penerima Bantuan Pangan per Kecamatan",
+  dataset: "Jumlah Penyaluran Bantuan Paket Sembako Daerah per Kecamatan",
   context:
-    "Dinas Sosial menyalurkan bantuan pangan setiap tiga bulan sekali dan memerlukan laporan mutakhir pada setiap periode penyaluran.",
-  prompt: "Jadwal rilis dan pemutakhiran mana yang paling sesuai ditulis pada Daftar Data?",
+    "Dinas Sosial menyalurkan paket sembako setiap tiga bulan sekali dan memerlukan pemutakhiran data pada setiap periode penyaluran.",
+  prompt: "Jadwal pemutakhiran mana yang paling sesuai ditulis pada Daftar Data?",
   whyText:
-    "Penyaluran berlangsung setiap tiga bulan sekali, artinya empat kali dalam setahun. Jadwal Triwulanan membuat rilis data selaras dengan setiap periode penyaluran.",
+    "Penyaluran berlangsung setiap tiga bulan sekali, artinya empat kali dalam setahun. Jadwal pemutakhiran Triwulanan membuat pembaruan data selaras dengan setiap periode penyaluran (sementara Jadwal Rilis mencatat bulan terbit resminya).",
 };
 
 export const SCHEDULE_FIT_OPTIONS: readonly DaftarDataOption[] = [
   {
-    id: "sched-tahunan",
-    label: "Tahunan",
+    id: "sched-bulanan",
+    label: "Bulanan",
     isCorrect: false,
+    wrongFeedback: "Bulanan berarti setiap 1 bulan sekali (12 kali setahun), lebih rapat dari siklus 3 bulan.",
   },
   {
     id: "sched-triwulanan",
@@ -161,18 +168,65 @@ export const SCHEDULE_FIT_OPTIONS: readonly DaftarDataOption[] = [
     isCorrect: true,
   },
   {
-    id: "sched-tidak-menentu",
-    label: "Tidak menentu",
+    id: "sched-semesteran",
+    label: "Semesteran",
     isCorrect: false,
+    wrongFeedback: "Semesteran berarti setiap 6 bulan sekali (2 kali setahun), terlalu jarang untuk siklus 3 bulan.",
   },
   {
-    id: "sched-sekali",
-    label: "Sekali seumur hidup",
+    id: "sched-tahunan",
+    label: "Tahunan",
     isCorrect: false,
+    wrongFeedback: "Tahunan berarti hanya diperbarui setahun sekali, sehingga melewatkan 3 periode penyaluran lain.",
   },
 ];
 
-const MIN_FIELD_LENGTH = 3;
+const MIN_FIELD_LENGTH = 5;
+
+const REJECTED_PRODUCER_TOKENS = new Set([
+  "disdik",
+  "dinkes",
+  "dinsos",
+  "dukcapil",
+  "pupr",
+  "opd",
+  "dinas",
+  "instansi",
+  "kantor",
+]);
+
+const REJECTED_SCHEDULE_TOKENS = new Set([
+  "tidak menentu",
+  "tidak tentu",
+  "belum ada",
+  "sewaktu-waktu",
+  "bebas",
+  "kapan saja",
+  "kosong",
+  "belum diisi",
+]);
+
+function hasRepeatingCharsOnly(text: string): boolean {
+  const letters = text.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (letters.length === 0) return true;
+  return new Set(letters).size < 2;
+}
+
+function isSubstantiveProducer(value: string): boolean {
+  const normalized = value.trim().replace(/\s+/g, " ");
+  if (normalized.length < MIN_FIELD_LENGTH) return false;
+  if (hasRepeatingCharsOnly(normalized)) return false;
+  if (REJECTED_PRODUCER_TOKENS.has(normalized.toLowerCase())) return false;
+  return true;
+}
+
+function isSubstantiveSchedule(value: string): boolean {
+  const normalized = value.trim().replace(/\s+/g, " ");
+  if (normalized.length < MIN_FIELD_LENGTH) return false;
+  if (hasRepeatingCharsOnly(normalized)) return false;
+  if (REJECTED_SCHEDULE_TOKENS.has(normalized.toLowerCase())) return false;
+  return true;
+}
 
 export function toggleInspectedColumn(
   inspected: readonly DaftarDataColumnKey[],
@@ -190,13 +244,13 @@ export function isDiscoveryComplete(inspected: readonly DaftarDataColumnKey[]): 
 
 export function getMissingDaftarDataFields(row: DaftarDataRowInput): DaftarDataColumnKey[] {
   const missing: DaftarDataColumnKey[] = [];
-  if (row.name.trim().length < MIN_FIELD_LENGTH) {
+  if (!isValidDatakuName(row.name)) {
     missing.push("nama");
   }
-  if (row.producer.trim().length < MIN_FIELD_LENGTH) {
+  if (!isSubstantiveProducer(row.producer)) {
     missing.push("produsen");
   }
-  if (row.schedule.trim().length < MIN_FIELD_LENGTH) {
+  if (!isSubstantiveSchedule(row.schedule)) {
     missing.push("jadwal");
   }
   return missing;
@@ -209,7 +263,7 @@ export function isDaftarDataRowComplete(row: DaftarDataRowInput): boolean {
 function evaluateOption(
   options: readonly DaftarDataOption[],
   optionId: string,
-  attemptCount: number,
+  _attemptCount: number,
   whyText: string,
   rightLabel: string,
   wrongLabel: string
@@ -228,8 +282,8 @@ function evaluateOption(
 
   return {
     isCorrect: false,
-    feedbackLabel: wrongLabel,
-    showWhy: attemptCount >= 2,
+    feedbackLabel: picked?.wrongFeedback ?? wrongLabel,
+    showWhy: true,
     whyText,
   };
 }

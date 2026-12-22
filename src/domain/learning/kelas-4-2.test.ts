@@ -130,17 +130,26 @@ describe("kelas-4-2 domain model", () => {
     expect(isAllWindowsMatched(wrongComplete)).toBe(false);
   });
 
-  it("evaluates Screen 3 (November scenario) correctly", () => {
+  it("evaluates Screen 3 (November scenario) without echoing the prompt phrase verbatim", () => {
     expect(NOVEMBER_SCENARIO.correctId).toBe("perencanaan");
     expect(NOVEMBER_SCENARIO.options).toHaveLength(4);
+    expect(NOVEMBER_SCENARIO.prompt.toLowerCase()).not.toContain("daftar data tahun depan");
+    for (const opt of NOVEMBER_SCENARIO.options) {
+      expect((opt.detail ?? "").toLowerCase()).not.toContain("daftar data tahun berikutnya");
+    }
 
     expect(evaluateScenarioAnswer(NOVEMBER_SCENARIO, "perencanaan").correct).toBe(true);
-    expect(evaluateScenarioAnswer(NOVEMBER_SCENARIO, "penyebarluasan").correct).toBe(false);
+    const wrongRes = evaluateScenarioAnswer(NOVEMBER_SCENARIO, "penyebarluasan");
+    expect(wrongRes.correct).toBe(false);
+    expect(wrongRes.message.toLowerCase()).toContain("penyebarluasan");
   });
 
-  it("evaluates Screen 4 (skipping examination transfer) correctly", () => {
+  it("evaluates Screen 4 (skipping examination transfer) with non-strawman options", () => {
     const right = evaluateScenarioAnswer(SKIP_EXAM_SCENARIO, SKIP_EXAM_SCENARIO.correctId);
     expect(right.correct).toBe(true);
+    for (const opt of SKIP_EXAM_SCENARIO.options) {
+      expect(opt.label.toLowerCase()).not.toContain("menghapus seluruh daftar data");
+    }
 
     const wrongOption = SKIP_EXAM_SCENARIO.options.find(
       (opt) => opt.id !== SKIP_EXAM_SCENARIO.correctId
@@ -149,11 +158,10 @@ describe("kelas-4-2 domain model", () => {
     expect(evaluateScenarioAnswer(SKIP_EXAM_SCENARIO, wrongOption!.id).correct).toBe(false);
   });
 
-  it("reveals the Kenapa explanation only after attempt #2", () => {
+  it("reveals the Kenapa diagnostic explanation immediately from attempt #1", () => {
     expect(shouldShowWhy(0)).toBe(false);
-    expect(shouldShowWhy(1)).toBe(false);
+    expect(shouldShowWhy(1)).toBe(true);
     expect(shouldShowWhy(2)).toBe(true);
-    expect(shouldShowWhy(3)).toBe(true);
   });
 
   it("defines summary content matching the official concept title and overlap rule", () => {

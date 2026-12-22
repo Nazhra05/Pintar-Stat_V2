@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import { useDataku } from "@/domain/learning/dataku-store";
+import { shuffled } from "@/domain/learning/practice-queue";
 import {
   resolveErrorFeedbackAnimation,
   resolveMotionTransition,
@@ -46,7 +47,6 @@ interface QuizState {
   readonly wrongLockedIds: readonly string[];
   readonly attempts: number;
   readonly result: DaftarDataCheckResult | null;
-  readonly whyOpen: boolean;
   readonly shakeTick: number;
 }
 
@@ -55,7 +55,6 @@ const INITIAL_QUIZ_STATE: QuizState = {
   wrongLockedIds: [],
   attempts: 0,
   result: null,
-  whyOpen: false,
   shakeTick: 0,
 };
 
@@ -92,13 +91,13 @@ function BlueprintSummarySvg({
       <line x1="326" y1="16" x2="326" y2="28" stroke="#F59E0B" strokeWidth="1.6" strokeLinecap="round" />
       <line x1="418" y1="14" x2="418" y2="30" stroke="#0E1A2B" strokeWidth="1.6" strokeLinecap="round" />
 
-      <text x="113" y="17" textAnchor="middle" fill="#0073A8" fontSize="9.5" fontWeight="700" fontFamily="inherit">
+      <text x="113" y="17" textAnchor="middle" fill="#0073A8" fontSize="10" fontWeight="700" fontFamily="inherit">
         01
       </text>
-      <text x="265" y="17" textAnchor="middle" fill="#0073A8" fontSize="9.5" fontWeight="700" fontFamily="inherit">
+      <text x="265" y="17" textAnchor="middle" fill="#0073A8" fontSize="10" fontWeight="700" fontFamily="inherit">
         02
       </text>
-      <text x="372" y="17" textAnchor="middle" fill="#B45309" fontSize="9.5" fontWeight="700" fontFamily="inherit">
+      <text x="372" y="17" textAnchor="middle" fill="#B45309" fontSize="10" fontWeight="700" fontFamily="inherit">
         03
       </text>
 
@@ -197,12 +196,21 @@ function SmallCheckIcon() {
   );
 }
 
+function seededRandom(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
 export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep] = useLessonStepPersistence("kelas-4-4", KELAS_4_4_TOTAL_STEPS);
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-4-4", KELAS_4_4_TOTAL_STEPS);
   const [showSummary, setShowSummary] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const submittedRef = useRef(false);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
 
   const [dataku, updateDataku] = useDataku();
 
@@ -214,6 +222,14 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
   const [draft, setDraft] = useState<DraftRow>({});
 
   // Screen 3 & 4: Quiz states
+  const missingOptions = useMemo(
+    () => shuffled(MISSING_ATTRIBUTE_OPTIONS, seededRandom(4401 + shuffleSeed)),
+    [shuffleSeed]
+  );
+  const scheduleOptions = useMemo(
+    () => shuffled(SCHEDULE_FIT_OPTIONS, seededRandom(4402 + shuffleSeed)),
+    [shuffleSeed]
+  );
   const [missingQuiz, setMissingQuiz] = useState<QuizState>(INITIAL_QUIZ_STATE);
   const [scheduleQuiz, setScheduleQuiz] = useState<QuizState>(INITIAL_QUIZ_STATE);
 
@@ -252,12 +268,13 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
     submittedRef.current = false;
     setShowSummary(false);
     setSaveState("idle");
+    clearStep();
     setInspectedColumns([]);
     setActiveColumn(null);
     setDraft({});
+    setShuffleSeed((s) => s + 1);
     setMissingQuiz(INITIAL_QUIZ_STATE);
     setScheduleQuiz(INITIAL_QUIZ_STATE);
-    setStep(0);
   }
 
   function handleInspectColumn(key: DaftarDataColumnKey) {
@@ -281,6 +298,14 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
         schedule: nextRow.schedule.trim(),
         daftarDataFilled: true,
       });
+    } else if (dataku.daftarDataFilled || dataku.schedule) {
+      updateDataku({
+        ...dataku,
+        name: nextRow.name,
+        producer: nextRow.producer,
+        schedule: nextRow.schedule,
+        daftarDataFilled: false,
+      });
     }
   }
 
@@ -295,14 +320,11 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
     setter: (next: QuizState) => void,
     optionId: string
   ) {
-    if (current.result?.isCorrect) return;
+    if (current.result) return;
     if (current.wrongLockedIds.includes(optionId)) return;
-    // When returning after a wrong result, picking a fresh option replaces the verdict.
     setter({
       ...current,
       selectedId: optionId,
-      result: null,
-      whyOpen: false,
     });
   }
 
@@ -311,7 +333,7 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
     setter: (next: QuizState) => void,
     evaluator: (optionId: string, attempts: number) => DaftarDataCheckResult
   ) {
-    if (!current.selectedId) return;
+    if (!current.selectedId || current.result) return;
     const nextAttempts = current.attempts + 1;
     const evaluated = evaluator(current.selectedId, nextAttempts);
     if (evaluated.isCorrect) {
@@ -319,7 +341,6 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
         ...current,
         attempts: nextAttempts,
         result: evaluated,
-        whyOpen: false,
       });
       return;
     }
@@ -330,7 +351,6 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
         ? current.wrongLockedIds
         : [...current.wrongLockedIds, current.selectedId],
       result: evaluated,
-      whyOpen: false,
       shakeTick: current.shakeTick + 1,
     });
   }
@@ -340,7 +360,6 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
       ...current,
       selectedId: null,
       result: null,
-      whyOpen: false,
     });
   }
 
@@ -352,8 +371,6 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
   let prompt = "";
   let subprompt = "";
   let feedback: IlaDockFeedback | null = null;
-  let whyOpen = false;
-  let onToggleWhy: (() => void) | undefined;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
   let onPrimary: () => void = () => {};
@@ -368,7 +385,7 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
       onPrimary = () => setStep(1);
     } else if (step === 1) {
       prompt = "Lengkapi satu baris Daftar Data untuk Dataku";
-      subprompt = "Semua kolom bisa diubah langsung atau pilih jadwal cepat di bawah.";
+      subprompt = "Isi nama data, produsen data resmi, dan pilih frekuensi jadwal pemutakhiran.";
       feedback = null;
       primaryLabel = "Lanjut";
       primaryDisabled = !isRowComplete;
@@ -386,9 +403,6 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
     } else if (step === 2) {
       prompt = MISSING_ATTRIBUTE_SCENARIO.prompt;
       subprompt = "Pilih satu dampak paling nyata bagi Walidata.";
-      whyOpen = missingQuiz.whyOpen;
-      onToggleWhy = () =>
-        setMissingQuiz((prev) => ({ ...prev, whyOpen: !prev.whyOpen }));
 
       if (missingQuiz.result) {
         feedback = {
@@ -415,10 +429,7 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
       }
     } else {
       prompt = SCHEDULE_FIT_SCENARIO.prompt;
-      subprompt = "Sesuaikan jadwal rilis dengan siklus penyaluran bantuan.";
-      whyOpen = scheduleQuiz.whyOpen;
-      onToggleWhy = () =>
-        setScheduleQuiz((prev) => ({ ...prev, whyOpen: !prev.whyOpen }));
+      subprompt = "Sesuaikan jadwal pemutakhiran dengan siklus penyaluran bantuan.";
 
       if (scheduleQuiz.result) {
         feedback = {
@@ -430,7 +441,11 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
         if (scheduleQuiz.result.isCorrect) {
           primaryLabel = "Lihat ringkasan";
           primaryDisabled = false;
-          onPrimary = () => setShowSummary(true);
+          onPrimary = () => {
+            clearStep();
+            setSaveState("saving");
+            setShowSummary(true);
+          };
         } else {
           primaryLabel = "Coba lagi";
           primaryDisabled = false;
@@ -458,8 +473,6 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
       canGoBack={!showSummary && step > 0}
       onBack={handleBack}
       feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={onToggleWhy}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
@@ -612,7 +625,9 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
                 className={`l44-input ${missingFields.includes("nama") ? "l44-input--empty" : ""}`}
               />
               {missingFields.includes("nama") ? (
-                <p className="l44-field-hint">Tulis nama data yang spesifik minimal 3 karakter.</p>
+                <p className="l44-field-hint">
+                  Tulis nama data yang spesifik minimal 5 karakter (bukan label umum seperti &quot;Data Laporan&quot;).
+                </p>
               ) : null}
             </div>
 
@@ -629,15 +644,20 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
                 className={`l44-input ${missingFields.includes("produsen") ? "l44-input--empty" : ""}`}
               />
               {missingFields.includes("produsen") ? (
-                <p className="l44-field-hint">Isi nama OPD produsen data minimal 3 karakter.</p>
+                <p className="l44-field-hint">
+                  Isi nama OPD produsen data lengkap minimal 5 karakter (hindari singkatan saja).
+                </p>
               ) : null}
             </div>
 
             <div className="l44-field">
               <label htmlFor="l44-schedule" className="l44-label">
-                Jadwal rilis dan pemutakhiran
+                Jadwal pemutakhiran
               </label>
-              <div className="l44-chip-row" role="group" aria-label="Pilihan cepat jadwal rilis">
+              <p className="l44-footnote">
+                Frekuensi pembaruan data (berbeda dengan Jadwal Rilis yang mencatat bulan terbit resminya).
+              </p>
+              <div className="l44-chip-row" role="group" aria-label="Pilihan cepat jadwal pemutakhiran">
                 {SCHEDULE_CHIPS.map((chip) => {
                   const isActive =
                     currentRow.schedule.trim().toLowerCase() === chip.toLowerCase();
@@ -659,11 +679,13 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
                 type="text"
                 value={currentRow.schedule}
                 onChange={(event) => applyRowChange({ schedule: event.target.value })}
-                placeholder="Pilih chip di atas atau ketik jadwal"
+                placeholder="Pilih chip di atas atau ketik frekuensi pemutakhiran"
                 className={`l44-input ${missingFields.includes("jadwal") ? "l44-input--empty" : ""}`}
               />
               {missingFields.includes("jadwal") ? (
-                <p className="l44-field-hint">Pilih atau isi jadwal rilis minimal 3 karakter.</p>
+                <p className="l44-field-hint">
+                  Pilih atau isi frekuensi pemutakhiran minimal 5 karakter (misal: Bulanan, Triwulanan).
+                </p>
               ) : null}
             </div>
           </div>
@@ -734,7 +756,7 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
           </div>
 
           <div className="ila-choice-list" role="radiogroup" aria-label={MISSING_ATTRIBUTE_SCENARIO.prompt}>
-            {MISSING_ATTRIBUTE_OPTIONS.map((option) => {
+            {missingOptions.map((option) => {
               const isSelected = missingQuiz.selectedId === option.id;
               const isLockedWrong = missingQuiz.wrongLockedIds.includes(option.id);
               const isRight = Boolean(missingQuiz.result?.isCorrect && isSelected);
@@ -760,7 +782,7 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
-                  disabled={Boolean(missingQuiz.result?.isCorrect) || isLockedWrong}
+                  disabled={Boolean(missingQuiz.result) || isLockedWrong}
                   className={cls}
                   onClick={() =>
                     handleSelectQuizOption(missingQuiz, setMissingQuiz, option.id)
@@ -791,7 +813,7 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
           </div>
 
           <div className="l44-options-grid" role="radiogroup" aria-label={SCHEDULE_FIT_SCENARIO.prompt}>
-            {SCHEDULE_FIT_OPTIONS.map((option) => {
+            {scheduleOptions.map((option) => {
               const isSelected = scheduleQuiz.selectedId === option.id;
               const isLockedWrong = scheduleQuiz.wrongLockedIds.includes(option.id);
               const isRight = Boolean(scheduleQuiz.result?.isCorrect && isSelected);
@@ -817,7 +839,7 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
-                  disabled={Boolean(scheduleQuiz.result?.isCorrect) || isLockedWrong}
+                  disabled={Boolean(scheduleQuiz.result) || isLockedWrong}
                   className={cls}
                   onClick={() =>
                     handleSelectQuizOption(scheduleQuiz, setScheduleQuiz, option.id)

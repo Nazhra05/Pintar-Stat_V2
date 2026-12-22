@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { shuffled } from "./practice-queue";
 import {
   HANDOVER_STOPS,
   MATCHER_DUTIES,
@@ -18,14 +19,21 @@ import {
 } from "./kelas-4-1";
 
 describe("kelas-4-1 domain model", () => {
-  it("defines 4 interactive steps and complete handover data", () => {
+  it("defines 4 interactive steps and Perpres 39/2019 flow without placing Pembina between Walidata and Portal", () => {
     expect(TOTAL_STEPS).toBe(4);
     expect(HANDOVER_STOPS.map((stop) => stop.id)).toEqual([
       "produsen",
       "walidata",
-      "pembina",
       "portal",
+      "pembina",
     ]);
+    const produsen = HANDOVER_STOPS.find((stop) => stop.id === "produsen")!;
+    const walidata = HANDOVER_STOPS.find((stop) => stop.id === "walidata")!;
+    const pembina = HANDOVER_STOPS.find((stop) => stop.id === "pembina")!;
+    expect(produsen.detail.toLowerCase()).toContain("masukan");
+    expect(walidata.detail.toLowerCase()).toContain("mengembalikan");
+    expect(pembina.detail.toLowerCase()).toContain("daerah");
+    expect(pembina.detail.toLowerCase()).toContain("pusat");
     for (const stop of HANDOVER_STOPS) {
       expect(stop.title.length).toBeGreaterThan(0);
       expect(stop.actor.length).toBeGreaterThan(0);
@@ -64,7 +72,7 @@ describe("kelas-4-1 domain model", () => {
     expect(byRole).toEqual([2, 2, 2]);
   });
 
-  it("matches duties immediately and reveals Kenapa? after the 2nd miss on a duty", () => {
+  it("matches duties immediately and gives role-specific diagnostic feedback on the 1st miss", () => {
     let state = createInitialMatcherState();
     const duty = MATCHER_DUTIES.find((item) => item.roleId === "pembina");
     expect(duty).toBeDefined();
@@ -72,8 +80,9 @@ describe("kelas-4-1 domain model", () => {
 
     const firstMiss = evaluateDutyMatch(state, duty.id, "walidata");
     expect(firstMiss.outcome).toBe("missed");
-    expect(firstMiss.showWhy).toBe(false);
+    expect(firstMiss.showWhy).toBe(true);
     expect(firstMiss.state.missCounts[duty.id]).toBe(1);
+    expect(firstMiss.state.lastFeedbackLabel).toContain("Walidata");
     expect(firstMiss.state.matched[duty.id]).toBeUndefined();
     expect(firstMiss.state.selectedDutyId).toBeNull();
 
@@ -81,6 +90,7 @@ describe("kelas-4-1 domain model", () => {
     expect(secondMiss.outcome).toBe("missed");
     expect(secondMiss.showWhy).toBe(true);
     expect(secondMiss.state.missCounts[duty.id]).toBe(2);
+    expect(secondMiss.state.lastFeedbackLabel).toContain("Produsen Data");
     expect(secondMiss.state.matched[duty.id]).toBeUndefined();
 
     const hit = evaluateDutyMatch(secondMiss.state, duty.id, duty.roleId);
@@ -96,7 +106,7 @@ describe("kelas-4-1 domain model", () => {
     expect(isMatcherComplete(state.matched)).toBe(true);
   });
 
-  it("locks on wrong answer in explicit commit quiz, unlocks on retry, and reveals Kenapa? at attempt #2", () => {
+  it("locks on wrong answer in explicit commit quiz, unlocks on retry, and reveals diagnostic explanation on attempt #1", () => {
     let state = createInitialQuizState();
     expect(RETURN_LOOP_QUESTION.correctOptionId).toBe("kembalikan-opd");
     expect(RETURN_LOOP_QUESTION.options).toHaveLength(3);
@@ -107,7 +117,8 @@ describe("kelas-4-1 domain model", () => {
     const firstCheck = evaluateQuizAnswer(state, RETURN_LOOP_QUESTION);
     expect(firstCheck.status).toBe("wrong");
     expect(firstCheck.attempts).toBe(1);
-    expect(firstCheck.showWhy).toBe(false);
+    expect(firstCheck.showWhy).toBe(true);
+    expect(firstCheck.feedbackLabel).toContain("tayang");
 
     const retried = retryQuizQuestion(firstCheck);
     expect(retried.status).toBe("idle");
@@ -146,11 +157,17 @@ describe("kelas-4-1 domain model", () => {
     expect(ignoredAfterRight.selectedOptionId).toBe("masukan-pembina");
   });
 
-  it("validates transfer question correct answer", () => {
+  it("validates transfer question correct answer and supports option shuffling without dropping options", () => {
     expect(TRANSFER_QUESTION.correctOptionId).toBe("masukan-pembina");
     const rightOption = TRANSFER_QUESTION.options.find(
       (opt) => opt.id === TRANSFER_QUESTION.correctOptionId
     );
     expect(rightOption?.label).toContain("Pembina Data");
+
+    const reordered = shuffled(TRANSFER_QUESTION.options, () => 0.1);
+    expect(reordered.map((o) => o.id).sort()).toEqual(
+      TRANSFER_QUESTION.options.map((o) => o.id).sort()
+    );
+    expect(reordered.map((o) => o.id)).not.toEqual(TRANSFER_QUESTION.options.map((o) => o.id));
   });
 });

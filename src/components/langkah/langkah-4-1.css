@@ -7,12 +7,62 @@
   gap: 20px;
 }
 
+.l41-pathway-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .l41-pathway {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   align-items: stretch;
+}
+
+.l41-loop-strip {
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1.5px dashed var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
+  color: var(--color-accent-text, #b45309);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.l41-pembina-branch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.l41-pembina-connector {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface-muted, #eef3f8);
+  color: var(--color-ink-secondary, #4a5b70);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.l41-stop-btn--pembina {
+  flex-direction: row;
+  min-height: 0;
+  width: 100%;
+  max-width: 360px;
+  padding: 12px 16px;
+  text-align: left;
+  gap: 12px;
+}
+
+.l41-stop-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .l41-pathway-rail {
@@ -362,11 +412,29 @@
 /* ---------- Responsive (mobile 390px) ---------- */
 @media (max-width: 720px) {
   .l41-pathway {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
 
   .l41-pathway-rail {
-    display: none;
+    top: 24px;
+    bottom: 24px;
+    left: 34px;
+    right: auto;
+    width: 4px;
+    height: auto;
+  }
+
+  .l41-pathway-rail-fill {
+    transform-origin: top center;
+  }
+
+  .l41-stop-btn {
+    flex-direction: row;
+    text-align: left;
+    min-height: 0;
+    padding: 12px 14px;
+    gap: 12px;
   }
 
   .l41-role-grid {

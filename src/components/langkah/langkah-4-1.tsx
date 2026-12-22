@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
+import { shuffled } from "@/domain/learning/practice-queue";
 import {
   HANDOVER_STOPS,
   MATCHER_DUTIES,
@@ -21,6 +22,7 @@ import {
   retryQuizQuestion,
   selectQuizOption,
   type HandoverStopId,
+  type QuizOption,
   type QuizQuestion,
   type QuizState,
   type SdiRoleId,
@@ -91,182 +93,129 @@ function StopIcon({ id }: { readonly id: HandoverStopId }) {
 function SummaryGovernanceVisual() {
   return (
     <svg
-      viewBox="0 0 440 164"
+      viewBox="0 0 440 168"
       width="100%"
       role="img"
-      aria-label="Segitiga koordinasi Produsen Data, Walidata, dan Pembina Data mengelilingi Portal Satu Data"
+      aria-label="Alur utama Produsen Data ke Walidata lalu ke Portal SDI, dengan umpan balik perbaikan dan pembinaan BPS"
       style={{ display: "block", height: "auto" }}
     >
-      {/* Circular orbit linking the 3 governance pillars */}
-      <circle
-        cx="220"
-        cy="94"
-        r="54"
+      {/* Main pipeline rail: Produsen -> Walidata -> Portal SDI */}
+      <line x1="152" y1="128" x2="294" y2="128" stroke="#009FE3" strokeWidth="2.6" />
+      {/* Return loop dashed arc between Walidata and Produsen */}
+      <path
+        d="M 218 108 Q 160 88 104 108"
         fill="none"
-        stroke="#009FE3"
-        strokeWidth="2.1"
-        strokeDasharray="6 6"
+        stroke="#F59E0B"
+        strokeWidth="2"
+        strokeDasharray="4 4"
       />
       <path
-        d="M220 27 L353 135 L87 135 Z"
-        fill="#EBF8FE"
-        fillOpacity="0.6"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-
-      {/* Directional chevrons along the triangle legs */}
-      <path
-        d="M150 76 l8 -5 l-2 9"
+        d="M 111 102 L 103 108 L 112 112"
         fill="none"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
+        stroke="#F59E0B"
+        strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path
-        d="M284 74 l6 8 l-9 -1"
-        fill="none"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M262 135 l7 -4 v8 Z"
-        fill="#F59E0B"
-        stroke="#0E1A2B"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M178 135 l-7 -4 v8 Z"
-        fill="#F59E0B"
-        stroke="#0E1A2B"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-      />
-
-      {/* Central Portal badge (hard offset shadow) */}
-      <circle cx="223" cy="93" r="21" fill="#0E1A2B" />
-      <circle
-        cx="220"
-        cy="90"
-        r="21"
-        fill="#FFFFFF"
-        stroke="#0E1A2B"
-        strokeWidth="1.9"
-      />
-      <circle
-        cx="220"
-        cy="90"
-        r="10"
-        fill="#EBF8FE"
-        stroke="#0073A8"
-        strokeWidth="1.7"
-      />
-      <ellipse
-        cx="220"
-        cy="90"
-        rx="4.8"
-        ry="10"
-        fill="none"
-        stroke="#0073A8"
-        strokeWidth="1.5"
-      />
-      <line x1="210" y1="90" x2="230" y2="90" stroke="#0073A8" strokeWidth="1.5" />
-
-      {/* Crisp Portal SDI label pill sitting cleanly on the base */}
-      <rect x="184" y="124" width="72" height="22" rx="11" fill="#0E1A2B" />
-      <rect
-        x="182"
-        y="122"
-        width="72"
-        height="22"
-        rx="11"
-        fill="#FFFFFF"
+      {/* Coaching / priority data links from Pembina Data (top) to Produsen and Walidata */}
+      <line
+        x1="184"
+        y1="46"
+        x2="96"
+        y2="112"
         stroke="#0E1A2B"
         strokeWidth="1.6"
+        strokeDasharray="5 4"
       />
-      <text
-        x="218"
-        y="136.5"
-        textAnchor="middle"
-        fill="#0073A8"
-        fontSize="10"
-        fontWeight="700"
-      >
-        Portal SDI
-      </text>
+      <line
+        x1="256"
+        y1="46"
+        x2="222"
+        y2="112"
+        stroke="#0E1A2B"
+        strokeWidth="1.6"
+        strokeDasharray="5 4"
+      />
+
+      {/* Directional arrow Produsen -> Walidata -> Portal */}
+      <path d="M 149 124 L 157 128 L 149 132 Z" fill="#0073A8" />
+      <path d="M 288 124 L 296 128 L 288 132 Z" fill="#0073A8" />
 
       {/* Top Pillar: Pembina Data (BPS) */}
-      <rect x="155" y="11" width="136" height="38" rx="12" fill="#0E1A2B" />
+      <rect x="131" y="11" width="184" height="40" rx="12" fill="#0E1A2B" />
       <rect
-        x="152"
+        x="128"
         y="8"
-        width="136"
-        height="38"
+        width="184"
+        height="40"
         rx="12"
         fill="#FFFBEB"
         stroke="#0E1A2B"
         strokeWidth="1.9"
       />
-      <circle cx="170" cy="27" r="7" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.6" />
-      <text x="184" y="24" fill="#0E1A2B" fontSize="11.5" fontWeight="700">
-        Pembina Data
+      <circle cx="146" cy="28" r="7" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.6" />
+      <text x="160" y="24" fill="#0E1A2B" fontSize="11.5" fontWeight="700">
+        Pembina Data (BPS)
       </text>
-      <text x="184" y="38" fill="#4A5B70" fontSize="9.5" fontWeight="600">
-        BPS (Standar)
+      <text x="160" y="39" fill="#4A5B70" fontSize="10.5" fontWeight="600">
+        Bina, standar, data prioritas
       </text>
 
-      {/* Bottom-Left Pillar: Produsen Data (OPD) */}
-      <rect x="19" y="119" width="142" height="38" rx="12" fill="#0E1A2B" />
+      {/* Bottom-Left: Produsen Data (OPD) */}
+      <rect x="15" y="111" width="132" height="44" rx="12" fill="#0E1A2B" />
       <rect
-        x="16"
-        y="116"
-        width="142"
-        height="38"
+        x="12"
+        y="108"
+        width="132"
+        height="44"
         rx="12"
         fill="#FFFFFF"
         stroke="#0E1A2B"
         strokeWidth="1.9"
       />
-      <rect
-        x="28"
-        y="128"
-        width="14"
-        height="14"
-        rx="3"
-        fill="#009FE3"
-        stroke="#0E1A2B"
-        strokeWidth="1.6"
-      />
-      <text x="50" y="132" fill="#0E1A2B" fontSize="11.5" fontWeight="700">
+      <text x="78" y="127" textAnchor="middle" fill="#0E1A2B" fontSize="11.5" fontWeight="700">
         Produsen Data
       </text>
-      <text x="50" y="146" fill="#4A5B70" fontSize="9.5" fontWeight="600">
+      <text x="78" y="142" textAnchor="middle" fill="#4A5B70" fontSize="10.5" fontWeight="600">
         OPD (Hasilkan)
       </text>
 
-      {/* Bottom-Right Pillar: Walidata (Diskominfo) */}
-      <rect x="285" y="119" width="142" height="38" rx="12" fill="#0E1A2B" />
+      {/* Bottom-Center: Walidata (Diskominfo) */}
+      <rect x="161" y="111" width="124" height="44" rx="12" fill="#0E1A2B" />
       <rect
-        x="282"
-        y="116"
-        width="142"
-        height="38"
+        x="158"
+        y="108"
+        width="124"
+        height="44"
         rx="12"
         fill="#EBF8FE"
         stroke="#0E1A2B"
         strokeWidth="1.9"
       />
-      <circle cx="300" cy="135" r="7" fill="#0073A8" stroke="#0E1A2B" strokeWidth="1.6" />
-      <text x="314" y="132" fill="#0E1A2B" fontSize="11.5" fontWeight="700">
+      <text x="220" y="127" textAnchor="middle" fill="#0E1A2B" fontSize="11.5" fontWeight="700">
         Walidata
       </text>
-      <text x="314" y="146" fill="#4A5B70" fontSize="9.5" fontWeight="600">
+      <text x="220" y="142" textAnchor="middle" fill="#0073A8" fontSize="10.5" fontWeight="600">
         Diskominfo (Periksa)
+      </text>
+
+      {/* Bottom-Right: Portal SDI */}
+      <rect x="299" y="111" width="128" height="44" rx="12" fill="#0E1A2B" />
+      <rect
+        x="296"
+        y="108"
+        width="128"
+        height="44"
+        rx="12"
+        fill="#ECFDF5"
+        stroke="#0E1A2B"
+        strokeWidth="1.9"
+      />
+      <text x="360" y="127" textAnchor="middle" fill="#0E1A2B" fontSize="11.5" fontWeight="700">
+        Portal SDI
+      </text>
+      <text x="360" y="142" textAnchor="middle" fill="#047857" fontSize="10.5" fontWeight="600">
+        Sebarluaskan
       </text>
     </svg>
   );
@@ -274,16 +223,18 @@ function SummaryGovernanceVisual() {
 
 function QuizOptionsList({
   question,
+  options,
   state,
   onSelect,
 }: {
   readonly question: QuizQuestion;
+  readonly options: readonly QuizOption[];
   readonly state: QuizState;
   readonly onSelect: (optionId: string) => void;
 }) {
   return (
     <div className="ila-choice-list" role="radiogroup" aria-label={question.prompt}>
-      {question.options.map((option) => {
+      {options.map((option) => {
         const isSelected = state.selectedOptionId === option.id;
         let stateClass = "";
         if (state.status === "right" && option.id === question.correctOptionId) {
@@ -312,25 +263,45 @@ function QuizOptionsList({
   );
 }
 
+function seededRandom(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
 export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep] = useLessonStepPersistence("kelas-4-1", TOTAL_STEPS);
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-4-1", TOTAL_STEPS);
   const [showSummary, setShowSummary] = useState(false);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
 
   // Screen 1 state
   const [visitedStops, setVisitedStops] = useState<readonly string[]>([]);
   const [activeStopId, setActiveStopId] = useState<HandoverStopId | null>(null);
 
-  // Screen 2 state
+  // Screen 2 state (deterministic SSR-safe shuffle, rotated on replay)
+  const matcherDuties = useMemo(
+    () => shuffled(MATCHER_DUTIES, seededRandom(4101 + shuffleSeed)),
+    [shuffleSeed]
+  );
   const [matcher, setMatcher] = useState(createInitialMatcherState);
   const [matcherHintNeeded, setMatcherHintNeeded] = useState(false);
 
   // Screens 3 & 4 state
+  const returnOptions = useMemo(
+    () => shuffled(RETURN_LOOP_QUESTION.options, seededRandom(4102 + shuffleSeed)),
+    [shuffleSeed]
+  );
+  const transferOptions = useMemo(
+    () => shuffled(TRANSFER_QUESTION.options, seededRandom(4103 + shuffleSeed)),
+    [shuffleSeed]
+  );
   const [returnQuiz, setReturnQuiz] = useState(createInitialQuizState);
   const [transferQuiz, setTransferQuiz] = useState(createInitialQuizState);
 
-  // Dock Why disclosure & completion save state
-  const [whyOpen, setWhyOpen] = useState(false);
+  // Completion save state
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveStartedRef = useRef(false);
 
@@ -358,7 +329,6 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
   }
 
   function handleBack() {
-    setWhyOpen(false);
     setMatcherHintNeeded(false);
     if (step > 0) {
       setStep(step - 1);
@@ -371,12 +341,12 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
     setSaveState("idle");
     setVisitedStops([]);
     setActiveStopId(null);
+    setShuffleSeed((s) => s + 1);
     setMatcher(createInitialMatcherState());
     setMatcherHintNeeded(false);
     setReturnQuiz(createInitialQuizState());
     setTransferQuiz(createInitialQuizState());
-    setWhyOpen(false);
-    setStep(0);
+    clearStep();
   }
 
   function handleStopClick(stopId: HandoverStopId) {
@@ -386,7 +356,6 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
 
   function handleDutySelect(dutyId: string) {
     setMatcherHintNeeded(false);
-    setWhyOpen(false);
     setMatcher((prev) => ({
       ...prev,
       selectedDutyId: prev.selectedDutyId === dutyId ? null : dutyId,
@@ -404,15 +373,15 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
     setMatcherHintNeeded(false);
     const result = evaluateDutyMatch(matcher, matcher.selectedDutyId, roleId);
     setMatcher(result.state);
-    setWhyOpen(false);
   }
 
   const handoverDone = isHandoverComplete(visitedStops);
   const matcherDone = isMatcherComplete(matcher.matched);
   const activeStop = HANDOVER_STOPS.find((item) => item.id === activeStopId) ?? null;
-  const unassignedDuties = MATCHER_DUTIES.filter((duty) => !matcher.matched[duty.id]);
+  const unassignedDuties = matcherDuties.filter((duty) => !matcher.matched[duty.id]);
   const lastMatcherDuty = MATCHER_DUTIES.find((duty) => duty.id === matcher.lastDutyId) ?? null;
-  const lastMatcherMissCount = lastMatcherDuty ? matcher.missCounts[lastMatcherDuty.id] ?? 0 : 0;
+  const pipelineStops = HANDOVER_STOPS.filter((stop) => stop.id !== "pembina");
+  const pembinaStop = HANDOVER_STOPS.find((stop) => stop.id === "pembina")!;
 
   let prompt: string | undefined;
   let subprompt: string | undefined;
@@ -424,14 +393,13 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
   if (!showSummary) {
     if (step === 0) {
       prompt = "Telusuri perjalanan satu tabel dari meja OPD sampai Portal SDI.";
-      subprompt = "Klik keempat titik alur untuk melihat peran tiap pihak.";
+      subprompt = "Klik keempat peran untuk melihat alur utama serta jalur pembinaan.";
       feedback = handoverDone
-        ? { kind: "right", label: "Semua titik alur sudah dijelajahi." }
+        ? { kind: "right", label: "Semua peran pada alur SDI sudah dijelajahi." }
         : null;
       primaryLabel = "Lanjut";
       primaryDisabled = !handoverDone;
       onPrimary = () => {
-        setWhyOpen(false);
         setStep(1);
       };
     } else if (step === 1) {
@@ -447,18 +415,18 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
           kind: "info",
           label: "Pilih salah satu tugas di atas terlebih dahulu.",
         };
-      } else if (matcher.lastOutcome === "matched" && matcher.lastRoleLabel) {
+      } else if (matcher.lastOutcome === "matched" && matcher.lastFeedbackLabel) {
         feedback = {
           kind: "right",
-          label: `Tepat. Tugas ini milik ${matcher.lastRoleLabel}.`,
+          label: matcher.lastFeedbackLabel,
           showWhy: Boolean(lastMatcherDuty),
           whyText: lastMatcherDuty?.whyText,
         };
-      } else if (matcher.lastOutcome === "missed") {
+      } else if (matcher.lastOutcome === "missed" && matcher.lastFeedbackLabel) {
         feedback = {
           kind: "wrong",
-          label: "Belum pas. Coba peran lain untuk tugas ini.",
-          showWhy: lastMatcherMissCount >= 2 && Boolean(lastMatcherDuty),
+          label: matcher.lastFeedbackLabel,
+          showWhy: Boolean(lastMatcherDuty),
           whyText: lastMatcherDuty?.whyText,
         };
       } else {
@@ -467,7 +435,6 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
       primaryLabel = "Lanjut";
       primaryDisabled = !matcherDone;
       onPrimary = () => {
-        setWhyOpen(false);
         setMatcherHintNeeded(false);
         setStep(2);
       };
@@ -477,27 +444,25 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
       if (returnQuiz.status === "wrong") {
         feedback = {
           kind: "wrong",
-          label: RETURN_LOOP_QUESTION.wrongFeedback,
+          label: returnQuiz.feedbackLabel ?? RETURN_LOOP_QUESTION.wrongFeedback,
           showWhy: returnQuiz.showWhy,
           whyText: RETURN_LOOP_QUESTION.whyText,
         };
         primaryLabel = "Coba lagi";
         primaryDisabled = false;
         onPrimary = () => {
-          setWhyOpen(false);
           setReturnQuiz((prev) => retryQuizQuestion(prev));
         };
       } else if (returnQuiz.status === "right") {
         feedback = {
           kind: "right",
-          label: RETURN_LOOP_QUESTION.rightFeedback,
+          label: returnQuiz.feedbackLabel ?? RETURN_LOOP_QUESTION.rightFeedback,
           showWhy: true,
           whyText: RETURN_LOOP_QUESTION.whyText,
         };
         primaryLabel = "Lanjut";
         primaryDisabled = false;
         onPrimary = () => {
-          setWhyOpen(false);
           setStep(3);
         };
       } else {
@@ -505,7 +470,6 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
         primaryLabel = "Periksa";
         primaryDisabled = !returnQuiz.selectedOptionId;
         onPrimary = () => {
-          setWhyOpen(false);
           setReturnQuiz((prev) => evaluateQuizAnswer(prev, RETURN_LOOP_QUESTION));
         };
       }
@@ -515,27 +479,26 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
       if (transferQuiz.status === "wrong") {
         feedback = {
           kind: "wrong",
-          label: TRANSFER_QUESTION.wrongFeedback,
+          label: transferQuiz.feedbackLabel ?? TRANSFER_QUESTION.wrongFeedback,
           showWhy: transferQuiz.showWhy,
           whyText: TRANSFER_QUESTION.whyText,
         };
         primaryLabel = "Coba lagi";
         primaryDisabled = false;
         onPrimary = () => {
-          setWhyOpen(false);
           setTransferQuiz((prev) => retryQuizQuestion(prev));
         };
       } else if (transferQuiz.status === "right") {
         feedback = {
           kind: "right",
-          label: TRANSFER_QUESTION.rightFeedback,
+          label: transferQuiz.feedbackLabel ?? TRANSFER_QUESTION.rightFeedback,
           showWhy: true,
           whyText: TRANSFER_QUESTION.whyText,
         };
         primaryLabel = "Lihat Ringkasan";
         primaryDisabled = false;
         onPrimary = () => {
-          setWhyOpen(false);
+          clearStep();
           setSaveState("saving");
           setShowSummary(true);
         };
@@ -544,7 +507,6 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
         primaryLabel = "Periksa";
         primaryDisabled = !transferQuiz.selectedOptionId;
         onPrimary = () => {
-          setWhyOpen(false);
           setTransferQuiz((prev) => evaluateQuizAnswer(prev, TRANSFER_QUESTION));
         };
       }
@@ -563,8 +525,6 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
       canGoBack={!showSummary && step > 0}
       onBack={handleBack}
       feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={() => setWhyOpen((open) => !open)}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
@@ -585,35 +545,66 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
 
       {!showSummary && step === 0 ? (
         <section className="ila-card l41-sim-card" aria-label="Simulasi alur Satu Data">
-          <div className="l41-pathway">
-            <div className="l41-pathway-rail" aria-hidden="true">
-              <motion.div
-                className="l41-pathway-rail-fill"
-                initial={false}
-                animate={{ scaleX: visitedStops.length / HANDOVER_STOPS.length }}
-                transition={resolveMotionTransition("springLayout", prefersReduced)}
-              />
+          <div className="l41-pathway-wrap">
+            <div className="l41-pathway">
+              <div className="l41-pathway-rail" aria-hidden="true">
+                <motion.div
+                  className="l41-pathway-rail-fill"
+                  initial={false}
+                  animate={{
+                    scaleX:
+                      pipelineStops.filter((s) => visitedStops.includes(s.id)).length /
+                      pipelineStops.length,
+                  }}
+                  transition={resolveMotionTransition("springLayout", prefersReduced)}
+                />
+              </div>
+
+              {pipelineStops.map((stop) => {
+                const isVisited = visitedStops.includes(stop.id);
+                const isActive = activeStopId === stop.id;
+                return (
+                  <button
+                    key={stop.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => handleStopClick(stop.id)}
+                    className={`l41-stop-btn ${isVisited ? "l41-stop-btn--visited" : ""} ${isActive ? "l41-stop-btn--active" : ""}`}
+                  >
+                    <span className="l41-stop-icon">
+                      <StopIcon id={stop.id} />
+                    </span>
+                    <span className="l41-stop-title">{stop.title}</span>
+                    <span className="l41-stop-actor">{stop.actor}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            {HANDOVER_STOPS.map((stop) => {
-              const isVisited = visitedStops.includes(stop.id);
-              const isActive = activeStopId === stop.id;
-              return (
-                <button
-                  key={stop.id}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => handleStopClick(stop.id)}
-                  className={`l41-stop-btn ${isVisited ? "l41-stop-btn--visited" : ""} ${isActive ? "l41-stop-btn--active" : ""}`}
-                >
-                  <span className="l41-stop-icon">
-                    <StopIcon id={stop.id} />
-                  </span>
-                  <span className="l41-stop-title">{stop.title}</span>
-                  <span className="l41-stop-actor">{stop.actor}</span>
-                </button>
-              );
-            })}
+            <div className="l41-loop-strip" aria-hidden="true">
+              <span>Alur perbaikan: jika belum sesuai prinsip SDI, Walidata mengembalikan data ke Produsen Data</span>
+            </div>
+
+            <div className="l41-pembina-branch">
+              <span className="l41-pembina-connector" aria-hidden="true">
+                Pembinaan, masukan standar &amp; periksa ulang data prioritas
+              </span>
+              <button
+                key={pembinaStop.id}
+                type="button"
+                aria-pressed={activeStopId === pembinaStop.id}
+                onClick={() => handleStopClick(pembinaStop.id)}
+                className={`l41-stop-btn l41-stop-btn--pembina ${visitedStops.includes(pembinaStop.id) ? "l41-stop-btn--visited" : ""} ${activeStopId === pembinaStop.id ? "l41-stop-btn--active" : ""}`}
+              >
+                <span className="l41-stop-icon">
+                  <StopIcon id={pembinaStop.id} />
+                </span>
+                <span className="l41-stop-copy">
+                  <span className="l41-stop-title">{pembinaStop.title}</span>
+                  <span className="l41-stop-actor">{pembinaStop.actor}</span>
+                </span>
+              </button>
+            </div>
           </div>
 
           <AnimatePresence mode="wait" initial={false}>
@@ -640,7 +631,7 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
                 exit={{ opacity: 0 }}
               >
                 <p className="l41-stop-detail-copy">
-                  Pilih salah satu titik di atas untuk melihat apa yang dilakukan pada data dari meja OPD.
+                  Pilih salah satu peran di atas untuk melihat apa yang dilakukan pada data dari meja OPD.
                 </p>
               </motion.div>
             )}
@@ -689,15 +680,14 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
               const placedDuties = MATCHER_DUTIES.filter(
                 (duty) => matcher.matched[duty.id] === role.id
               );
-              const isFull = placedDuties.length === 2;
-              const isTargetable = Boolean(matcher.selectedDutyId) && !isFull;
+              const isTargetable = Boolean(matcher.selectedDutyId) && unassignedDuties.length > 0;
 
               return (
                 <button
                   key={role.id}
                   type="button"
                   onClick={() => handleRoleClick(role.id)}
-                  className={`l41-role-card ${isTargetable ? "l41-role-card--target" : ""} ${isFull ? "l41-role-card--full" : ""}`}
+                  className={`l41-role-card ${isTargetable ? "l41-role-card--target" : ""}`}
                 >
                   <div className="l41-role-header">
                     <span className="l41-role-title">{role.label}</span>
@@ -716,9 +706,9 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
                         {duty.text}
                       </motion.div>
                     ))}
-                    {placedDuties.length < 2 ? (
+                    {unassignedDuties.length > 0 ? (
                       <div className="l41-slot-placeholder">
-                        {isTargetable ? "Ketuk untuk menempatkan" : "Slot tugas"}
+                        {isTargetable ? "Ketuk untuk menempatkan" : "Area tugas peran"}
                       </div>
                     ) : null}
                   </div>
@@ -766,6 +756,7 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
 
           <QuizOptionsList
             question={RETURN_LOOP_QUESTION}
+            options={returnOptions}
             state={returnQuiz}
             onSelect={(optionId) => setReturnQuiz((prev) => selectQuizOption(prev, optionId))}
           />
@@ -801,6 +792,7 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
 
           <QuizOptionsList
             question={TRANSFER_QUESTION}
+            options={transferOptions}
             state={transferQuiz}
             onSelect={(optionId) => setTransferQuiz((prev) => selectQuizOption(prev, optionId))}
           />

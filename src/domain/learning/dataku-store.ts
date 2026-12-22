@@ -128,6 +128,7 @@ export const EMPTY_STANDAR_DATA: StandarDataFields = {
 
 export const DEFAULT_DATAKU: DatakuState = {
   ...DATAKU_SEEDS.kesehatan,
+  schedule: "",
   daftarDataFilled: false,
   standarData: EMPTY_STANDAR_DATA,
 };
@@ -172,12 +173,20 @@ export function parseDataku(raw: string | null): DatakuState {
         ? (obj.standarData as Record<string, unknown>)
         : {};
 
+    const sectorSeed = DATAKU_SEEDS[sector];
+    const schedule =
+      typeof obj.schedule === "string"
+        ? obj.schedule
+        : obj.daftarDataFilled === true
+          ? sectorSeed.schedule
+          : "";
+
     return {
       sector,
-      name: readString(obj.name, DEFAULT_DATAKU.name),
-      producer: readString(obj.producer, DEFAULT_DATAKU.producer),
-      schedule: readString(obj.schedule, DEFAULT_DATAKU.schedule),
-      sampleUnit: readString(obj.sampleUnit, DEFAULT_DATAKU.sampleUnit),
+      name: readString(obj.name, sectorSeed.name),
+      producer: readString(obj.producer, sectorSeed.producer),
+      schedule,
+      sampleUnit: readString(obj.sampleUnit, sectorSeed.sampleUnit),
       daftarDataFilled: obj.daftarDataFilled === true,
       standarData: {
         konsep: readStandarField(rawStandar.konsep, DEFAULT_DATAKU.standarData.konsep),

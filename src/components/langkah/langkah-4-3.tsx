@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import { DATAKU_SEEDS, useDataku, type DatakuSector } from "@/domain/learning/dataku-store";
+import { shuffled } from "@/domain/learning/practice-queue";
 import {
   resolveErrorFeedbackAnimation,
   resolveMotionTransition,
@@ -18,15 +19,17 @@ import {
   SECTOR_LABELS,
   SUMMARY_RULE_TEXT,
   TOTAL_STEPS,
-  allDeskItemsInspected,
+  allDeskItemsTriaged,
   buildDatakuRenamed,
   buildDatakuSelection,
   evaluateCriteriaAttempt,
+  evaluateDeskTriage,
   evaluateHandoverAttempt,
   getDeskItem,
   isValidDatakuName,
   truncateTabLabel,
   type DeskItemKind,
+  type TriageEvaluation,
 } from "@/domain/learning/kelas-4-3";
 import {
   IlaShell,
@@ -157,7 +160,7 @@ function DaftarDataSummarySvg({ datasetName }: { readonly datasetName: string })
           y="44"
           textAnchor="middle"
           fill="#0E1A2B"
-          fontSize="9.5"
+          fontSize="10"
           fontWeight="700"
           fontFamily="var(--font-poppins), system-ui, sans-serif"
         >
@@ -190,6 +193,14 @@ function DaftarDataSummarySvg({ datasetName }: { readonly datasetName: string })
   );
 }
 
+function seededRandom(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
 export function Langkah43({
   title,
   nextHref,
@@ -200,33 +211,44 @@ export function Langkah43({
   readonly nextLabel: string;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep] = useLessonStepPersistence("kelas-4-3", TOTAL_STEPS);
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-4-3", TOTAL_STEPS);
   const [dataku, updateDataku] = useDataku();
 
   const [showSummary, setShowSummary] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [retryTick, setRetryTick] = useState(0);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
 
-  // Screen 1 state: OPD Desk Discovery
-  const [openedDeskIds, setOpenedDeskIds] = useState<string[]>([]);
+  // Screen 1 state: OPD Desk Active Triage
+  const [triagedDeskIds, setTriagedDeskIds] = useState<string[]>([]);
   const [activeDeskId, setActiveDeskId] = useState<string | null>(null);
+  const [triageFeedback, setTriageFeedback] = useState<TriageEvaluation | null>(null);
 
   // Screen 2 state: Dinkes Criteria
+  const criteriaOptions = useMemo(
+    () => shuffled(CRITERIA_OPTIONS, seededRandom(4301 + shuffleSeed)),
+    [shuffleSeed]
+  );
   const [criteriaSelected, setCriteriaSelected] = useState<string | null>(null);
   const [criteriaChecked, setCriteriaChecked] = useState<string | null>(null);
   const [criteriaAttempts, setCriteriaAttempts] = useState(0);
   const [criteriaLockedWrong, setCriteriaLockedWrong] = useState<string[]>([]);
   const [criteriaSolved, setCriteriaSolved] = useState(false);
-  const [criteriaWhyOpen, setCriteriaWhyOpen] = useState(false);
   const [criteriaShakeKey, setCriteriaShakeKey] = useState(0);
 
+  // Screen 3 state: explicit learner choice required before advancing
+  const [hasExplicitChoice, setHasExplicitChoice] = useState(false);
+
   // Screen 4 state: Handover Target Transfer
+  const handoverOptions = useMemo(
+    () => shuffled(HANDOVER_OPTIONS, seededRandom(4302 + shuffleSeed)),
+    [shuffleSeed]
+  );
   const [handoverSelected, setHandoverSelected] = useState<string | null>(null);
   const [handoverChecked, setHandoverChecked] = useState<string | null>(null);
   const [handoverAttempts, setHandoverAttempts] = useState(0);
   const [handoverLockedWrong, setHandoverLockedWrong] = useState<string[]>([]);
   const [handoverSolved, setHandoverSolved] = useState(false);
-  const [handoverWhyOpen, setHandoverWhyOpen] = useState(false);
   const [handoverShakeKey, setHandoverShakeKey] = useState(0);
 
   useEffect(() => {
@@ -244,37 +266,49 @@ export function Langkah43({
     };
   }, [showSummary, retryTick]);
 
-  const handleOpenDeskItem = (id: string) => {
+  const handleSelectDeskItem = (id: string) => {
     setActiveDeskId(id);
-    setOpenedDeskIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setTriageFeedback(null);
+  };
+
+  const handleTriageChoice = (choiceBelongs: boolean) => {
+    if (!activeDeskId) return;
+    const result = evaluateDeskTriage(activeDeskId, choiceBelongs);
+    setTriageFeedback(result);
+    if (result.isCorrect) {
+      setTriagedDeskIds((prev) => (prev.includes(activeDeskId) ? prev : [...prev, activeDeskId]));
+    }
   };
 
   const handleSelectSector = (sector: DatakuSector) => {
+    setHasExplicitChoice(true);
     updateDataku(buildDatakuSelection(dataku, sector));
   };
 
   const handleRenameDataku = (value: string) => {
+    setHasExplicitChoice(true);
     updateDataku(buildDatakuRenamed(dataku, value));
   };
 
   const handleReplay = () => {
     setShowSummary(false);
     setSaveState("idle");
-    setStep(0);
-    setOpenedDeskIds([]);
+    clearStep();
+    setTriagedDeskIds([]);
     setActiveDeskId(null);
+    setTriageFeedback(null);
+    setShuffleSeed((s) => s + 1);
     setCriteriaSelected(null);
     setCriteriaChecked(null);
     setCriteriaAttempts(0);
     setCriteriaLockedWrong([]);
     setCriteriaSolved(false);
-    setCriteriaWhyOpen(false);
+    setHasExplicitChoice(false);
     setHandoverSelected(null);
     setHandoverChecked(null);
     setHandoverAttempts(0);
     setHandoverLockedWrong([]);
     setHandoverSolved(false);
-    setHandoverWhyOpen(false);
   };
 
   const handleRetrySave = () => {
@@ -283,7 +317,8 @@ export function Langkah43({
   };
 
   const activeDeskItem = activeDeskId ? getDeskItem(activeDeskId) : undefined;
-  const deskComplete = allDeskItemsInspected(openedDeskIds);
+  const activeDeskTriaged = activeDeskId ? triagedDeskIds.includes(activeDeskId) : false;
+  const deskComplete = allDeskItemsTriaged(triagedDeskIds);
   const datakuNameValid = isValidDatakuName(dataku.name);
 
   // Derived Screen 2 feedback & CTA
@@ -343,24 +378,36 @@ export function Langkah43({
   let prompt = "";
   let subprompt = "";
   let feedback: IlaDockFeedback | null = null;
-  let whyOpen = false;
-  let onToggleWhy: (() => void) | undefined;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
   let onPrimary: () => void = () => undefined;
 
   if (step === 0) {
-    prompt = "Periksa keempat berkas di meja Dinas Kesehatan ini";
-    subprompt = "Klik setiap berkas untuk melihat apakah masuk Daftar Data tahun depan.";
+    prompt = "Pilah keempat berkas di meja Dinas Kesehatan ini";
+    subprompt = "Pilih berkas, lalu tentukan apakah masuk Daftar Data tahun depan atau tidak.";
+    if (triageFeedback) {
+      feedback = {
+        kind: triageFeedback.isCorrect ? "right" : "wrong",
+        label: triageFeedback.feedbackLabel,
+        showWhy: Boolean(triageFeedback.explanation),
+        whyText: triageFeedback.explanation,
+      };
+    } else if (deskComplete) {
+      feedback = {
+        kind: "right",
+        label: "Semua berkas sudah dipilah.",
+      };
+    }
     primaryLabel = "Lanjut";
     primaryDisabled = !deskComplete;
-    onPrimary = () => setStep(1);
+    onPrimary = () => {
+      setTriageFeedback(null);
+      setStep(1);
+    };
   } else if (step === 1) {
     prompt = "Berkas mana yang masuk Daftar Data Dinas Kesehatan tahun depan?";
     subprompt = "Pilih satu data yang sesuai tugas dan fungsi Dinas Kesehatan.";
     feedback = criteriaFeedback;
-    whyOpen = criteriaWhyOpen;
-    onToggleWhy = () => setCriteriaWhyOpen((prev) => !prev);
 
     if (criteriaSolved) {
       primaryLabel = "Lanjut";
@@ -372,7 +419,6 @@ export function Langkah43({
       onPrimary = () => {
         setCriteriaChecked(null);
         setCriteriaSelected(null);
-        setCriteriaWhyOpen(false);
       };
     } else {
       primaryLabel = "Periksa";
@@ -385,7 +431,6 @@ export function Langkah43({
         const result = evaluateCriteriaAttempt(criteriaSelected, nextAttempt);
         if (result.kind === "right") {
           setCriteriaSolved(true);
-          setCriteriaWhyOpen(false);
         } else {
           setCriteriaLockedWrong((prev) =>
             prev.includes(criteriaSelected) ? prev : [...prev, criteriaSelected]
@@ -396,13 +441,14 @@ export function Langkah43({
     }
   } else if (step === 2) {
     prompt = "Pilih Dataku yang akan kamu kelola";
-    subprompt = "Pilih satu sektor OPD, lalu sesuaikan nama datanya bila perlu.";
+    subprompt = "Ketuk satu sektor OPD terlebih dahulu, lalu sesuaikan nama datanya bila perlu.";
     primaryLabel = "Lanjut";
-    primaryDisabled = !datakuNameValid;
+    primaryDisabled = !datakuNameValid || !hasExplicitChoice;
     onPrimary = () => {
       updateDataku({
         ...dataku,
         name: dataku.name.trim(),
+        schedule: "",
       });
       setStep(3);
     };
@@ -410,13 +456,12 @@ export function Langkah43({
     prompt = "Ke siapa Produsen Data menyerahkan Daftar Data pertama kali?";
     subprompt = "Ikuti mekanisme penyusunan Daftar Data di pemerintah daerah.";
     feedback = handoverFeedback;
-    whyOpen = handoverWhyOpen;
-    onToggleWhy = () => setHandoverWhyOpen((prev) => !prev);
 
     if (handoverSolved) {
       primaryLabel = "Lihat Ringkasan";
       primaryDisabled = false;
       onPrimary = () => {
+        clearStep();
         setSaveState("saving");
         setShowSummary(true);
       };
@@ -426,7 +471,6 @@ export function Langkah43({
       onPrimary = () => {
         setHandoverChecked(null);
         setHandoverSelected(null);
-        setHandoverWhyOpen(false);
       };
     } else {
       primaryLabel = "Periksa";
@@ -439,7 +483,6 @@ export function Langkah43({
         const result = evaluateHandoverAttempt(handoverSelected, nextAttempt);
         if (result.kind === "right") {
           setHandoverSolved(true);
-          setHandoverWhyOpen(false);
         } else {
           setHandoverLockedWrong((prev) =>
             prev.includes(handoverSelected) ? prev : [...prev, handoverSelected]
@@ -461,8 +504,6 @@ export function Langkah43({
       canGoBack={step > 0}
       onBack={() => setStep(Math.max(0, step - 1))}
       feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={onToggleWhy}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
@@ -474,30 +515,29 @@ export function Langkah43({
               <p className="l43-desk-title">Meja kerja Dinas Kesehatan</p>
               <span className="l43-desk-status">
                 {deskComplete
-                  ? "Semua berkas sudah diperiksa"
-                  : `${openedDeskIds.length} dari ${DESK_ITEMS.length} dibuka`}
+                  ? "Semua berkas sudah dipilah"
+                  : `${triagedDeskIds.length} dari ${DESK_ITEMS.length} dipilah`}
               </span>
             </div>
 
             <div className="l43-desk-grid">
               {DESK_ITEMS.map((item) => {
-                const isOpened = openedDeskIds.includes(item.id);
+                const isTriaged = triagedDeskIds.includes(item.id);
                 const isActive = activeDeskId === item.id;
-                const toneClass = isOpened
+                const toneClass = isTriaged
                   ? item.belongsInDaftarData
                     ? "l43-desk-item--yes"
                     : "l43-desk-item--no"
                   : "";
-                const noteClass = !isOpened && item.kind === "note" ? "l43-desk-item--note" : "";
                 const activeClass = isActive ? "l43-desk-item--active" : "";
 
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => handleOpenDeskItem(item.id)}
+                    onClick={() => handleSelectDeskItem(item.id)}
                     aria-pressed={isActive}
-                    className={`l43-desk-item ${noteClass} ${toneClass} ${activeClass}`.trim()}
+                    className={`l43-desk-item ${toneClass} ${activeClass}`.trim()}
                   >
                     <span className="l43-item-icon">
                       <DeskItemIcon kind={item.kind} />
@@ -507,14 +547,14 @@ export function Langkah43({
                       <span className="l43-item-subtitle">{item.subtitle}</span>
                       <span
                         className={`l43-item-tag ${
-                          isOpened
+                          isTriaged
                             ? item.belongsInDaftarData
                               ? "l43-item-tag--yes"
                               : "l43-item-tag--no"
                             : ""
                         }`.trim()}
                       >
-                        {isOpened ? item.verdictLabel : item.sourceTag}
+                        {isTriaged ? item.verdictLabel : item.sourceTag}
                       </span>
                     </span>
                   </button>
@@ -527,23 +567,53 @@ export function Langkah43({
             <motion.aside
               key={activeDeskItem.id}
               className={`l43-inspect-panel ${
-                activeDeskItem.belongsInDaftarData
-                  ? "l43-inspect-panel--yes"
-                  : "l43-inspect-panel--no"
-              }`}
+                activeDeskTriaged
+                  ? activeDeskItem.belongsInDaftarData
+                    ? "l43-inspect-panel--yes"
+                    : "l43-inspect-panel--no"
+                  : ""
+              }`.trim()}
               aria-live="polite"
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={resolveMotionTransition("springSnappy", prefersReduced)}
             >
-              <p className="l43-inspect-verdict">
-                {activeDeskItem.verdictLabel}: {activeDeskItem.title}
-              </p>
-              <p className="l43-inspect-copy">{activeDeskItem.explanation}</p>
+              {activeDeskTriaged ? (
+                <>
+                  <p className="l43-inspect-verdict">
+                    {activeDeskItem.verdictLabel}: {activeDeskItem.title}
+                  </p>
+                  <p className="l43-inspect-copy">{activeDeskItem.explanation}</p>
+                </>
+              ) : (
+                <>
+                  <p className="l43-inspect-verdict">{activeDeskItem.title}</p>
+                  <p className="l43-inspect-copy">
+                    {activeDeskItem.subtitle} ({activeDeskItem.sourceTag}). Apakah berkas ini masuk
+                    Daftar Data Dinas Kesehatan?
+                  </p>
+                  <div className="l43-triage-actions">
+                    <button
+                      type="button"
+                      className="l43-triage-btn l43-triage-btn--yes"
+                      onClick={() => handleTriageChoice(true)}
+                    >
+                      Masuk Daftar Data
+                    </button>
+                    <button
+                      type="button"
+                      className="l43-triage-btn l43-triage-btn--no"
+                      onClick={() => handleTriageChoice(false)}
+                    >
+                      Bukan Daftar Data
+                    </button>
+                  </div>
+                </>
+              )}
             </motion.aside>
           ) : (
             <div className="ila-note-box">
-              Ketuk salah satu berkas di meja untuk mengetahui apakah masuk ke Daftar Data unit ini.
+              Pilih satu berkas di meja lalu tentukan apakah berkas itu masuk Daftar Data unit ini.
             </div>
           )}
         </>
@@ -573,7 +643,7 @@ export function Langkah43({
             role="radiogroup"
             aria-label="Pilihan berkas Daftar Data Dinas Kesehatan"
           >
-            {CRITERIA_OPTIONS.map((option, idx) => {
+            {criteriaOptions.map((option, idx) => {
               const isSelected = criteriaSelected === option.id;
               const isLockedWrong = criteriaLockedWrong.includes(option.id);
               const isCurrentWrong =
@@ -674,8 +744,10 @@ export function Langkah43({
                 <dd className="l43-meta-value">{dataku.producer}</dd>
               </div>
               <div className="l43-meta-row">
-                <dt className="l43-meta-label">Jadwal rilis atau pemutakhiran</dt>
-                <dd className="l43-meta-value">{dataku.schedule}</dd>
+                <dt className="l43-meta-label">Jadwal pemutakhiran</dt>
+                <dd className="l43-meta-value">
+                  {dataku.schedule || "Belum diisi (dilengkapi di langkah Format Daftar Data)"}
+                </dd>
               </div>
               <div className="l43-meta-row">
                 <dt className="l43-meta-label">Satuan contoh</dt>
@@ -702,7 +774,8 @@ export function Langkah43({
             </span>
             <p className="l43-scenario-text">
               Daftar Data untuk <strong>{dataku.name.trim() || "unitmu"}</strong> sudah teridentifikasi
-              oleh Produsen Data di Solok Selatan.
+              oleh Produsen Data di Solok Selatan. Di daerah, Walidata dapat dibantu oleh Walidata
+              Pendukung yang bertugas di dalam OPD.
             </p>
           </div>
 
@@ -711,7 +784,7 @@ export function Langkah43({
             role="radiogroup"
             aria-label="Pilihan penerima pertama Daftar Data"
           >
-            {HANDOVER_OPTIONS.map((option, idx) => {
+            {handoverOptions.map((option, idx) => {
               const isSelected = handoverSelected === option.id;
               const isLockedWrong = handoverLockedWrong.includes(option.id);
               const isCurrentWrong =

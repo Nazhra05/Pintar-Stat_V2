@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { DATAKU_SEEDS } from "./dataku-store";
 import {
   DAFTAR_DATA_COLUMNS,
   DAFTAR_DATA_SAMPLE_ROWS,
   MISSING_ATTRIBUTE_OPTIONS,
+  MISSING_ATTRIBUTE_SCENARIO,
   SCHEDULE_CHIPS,
   SCHEDULE_FIT_OPTIONS,
+  SCHEDULE_FIT_SCENARIO,
   evaluateMissingAttributeAnswer,
   evaluateScheduleFitAnswer,
   getMissingDaftarDataFields,
@@ -38,7 +41,7 @@ describe("kelas-4-4 Daftar Data domain", () => {
     expect(isDiscoveryComplete(inspected)).toBe(true);
   });
 
-  it("validates completeness of a Daftar Data row and reports missing attributes", () => {
+  it("validates substantiveness of a Daftar Data row and rejects junk or 3-char strings", () => {
     expect(
       isDaftarDataRowComplete({
         name: "Jumlah Balita dengan Berat Badan Kurang per Kecamatan",
@@ -55,16 +58,44 @@ describe("kelas-4-4 Daftar Data domain", () => {
       })
     ).toEqual(["nama", "produsen", "jadwal"]);
 
+    // Rejects junk strings, bare OPD acronyms, and vague placeholders
+    expect(
+      getMissingDaftarDataFields({
+        name: "aaa",
+        producer: "Disdik",
+        schedule: "Tidak menentu",
+      })
+    ).toEqual(["nama", "produsen", "jadwal"]);
+
+    expect(
+      getMissingDaftarDataFields({
+        name: "Data Laporan",
+        producer: "aaaaa",
+        schedule: "aaa",
+      })
+    ).toEqual(["nama", "produsen", "jadwal"]);
+
     expect(
       isDaftarDataRowComplete({
-        name: "Data Kunjungan",
-        producer: "Dinas Kesehatan",
+        name: "Jumlah Siswa SD",
+        producer: "Dinas Pendidikan",
         schedule: "   ",
       })
     ).toBe(false);
   });
 
-  it("evaluates the missing attribute check and reveals why on attempt 2+", () => {
+  it("avoids Disdik shorthand in S3 and avoids verbatim DATAKU_SEEDS.sosial leak in S4", () => {
+    expect(MISSING_ATTRIBUTE_SCENARIO.produsen).not.toBe("Disdik");
+    expect(SCHEDULE_FIT_SCENARIO.dataset).not.toBe(DATAKU_SEEDS.sosial.name);
+    expect(SCHEDULE_FIT_OPTIONS.map((o) => o.label)).toEqual([
+      "Bulanan",
+      "Triwulanan",
+      "Semesteran",
+      "Tahunan",
+    ]);
+  });
+
+  it("evaluates the missing attribute check with option-specific feedback and immediate why on attempt 1", () => {
     const right = MISSING_ATTRIBUTE_OPTIONS.find((o) => o.isCorrect);
     const wrong = MISSING_ATTRIBUTE_OPTIONS.find((o) => !o.isCorrect);
     expect(right).toBeDefined();
@@ -72,28 +103,20 @@ describe("kelas-4-4 Daftar Data domain", () => {
 
     const firstWrong = evaluateMissingAttributeAnswer(wrong!.id, 1);
     expect(firstWrong.isCorrect).toBe(false);
-    expect(firstWrong.showWhy).toBe(false);
-
-    const secondWrong = evaluateMissingAttributeAnswer(wrong!.id, 2);
-    expect(secondWrong.isCorrect).toBe(false);
-    expect(secondWrong.showWhy).toBe(true);
+    expect(firstWrong.showWhy).toBe(true);
 
     const correct = evaluateMissingAttributeAnswer(right!.id, 1);
     expect(correct.isCorrect).toBe(true);
     expect(correct.showWhy).toBe(true);
   });
 
-  it("evaluates the schedule fit transfer with Triwulanan as the right answer", () => {
+  it("evaluates the schedule fit transfer with Triwulanan and immediate diagnostic feedback on attempt 1", () => {
     const right = SCHEDULE_FIT_OPTIONS.find((o) => o.isCorrect);
     const wrong = SCHEDULE_FIT_OPTIONS.find((o) => !o.isCorrect);
     expect(right?.label).toBe("Triwulanan");
     expect(wrong).toBeDefined();
 
     expect(evaluateScheduleFitAnswer(wrong!.id, 1)).toMatchObject({
-      isCorrect: false,
-      showWhy: false,
-    });
-    expect(evaluateScheduleFitAnswer(wrong!.id, 2)).toMatchObject({
       isCorrect: false,
       showWhy: true,
     });

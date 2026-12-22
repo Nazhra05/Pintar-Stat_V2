@@ -73,12 +73,6 @@
   box-shadow: 0 2px 0 #d2dfe9;
 }
 
-.l43-desk-item--note {
-  background: #fffdf5;
-  border-color: #f3dc9a;
-  box-shadow: 0 3px 0 #ecd07b;
-}
-
 .l43-desk-item--active {
   border-color: #0073a8;
   box-shadow: 0 3px 0 #0073a8;
@@ -108,11 +102,6 @@
   color: #0073a8;
 }
 
-.l43-desk-item--note .l43-item-icon {
-  background: #fef3c7;
-  color: #b45309;
-}
-
 .l43-desk-item--yes .l43-item-icon {
   background: #d1fae5;
   color: #047857;
@@ -120,6 +109,45 @@
 
 .l43-desk-item--no .l43-item-icon {
   background: #fef3c7;
+  color: #b45309;
+}
+
+.l43-triage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.l43-triage-btn {
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #0e1a2b;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 110ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.l43-triage-btn:hover {
+  transform: translateY(-1px);
+  border-color: #0073a8;
+  background: #ebf8fe;
+}
+
+.l43-triage-btn--yes:hover {
+  border-color: #10b981;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.l43-triage-btn--no:hover {
+  border-color: #f59e0b;
+  background: #fffbeb;
   color: #b45309;
 }
 
