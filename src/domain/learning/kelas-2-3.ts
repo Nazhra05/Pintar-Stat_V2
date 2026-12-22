@@ -38,6 +38,7 @@ export interface ChoiceScreenConfig {
   readonly options: readonly ChoiceOption[];
   readonly correctId: string;
   readonly wrongHint: string;
+  readonly wrongHints: Readonly<Record<string, string>>;
   readonly rightExplanation: string;
 }
 
@@ -93,37 +94,64 @@ export const SCREEN_CHOICES: Record<ChoiceScreenKey, ChoiceScreenConfig> = {
     ],
     correctId: "median",
     wrongHint:
-      "Satu toko Rp 50 juta ikut menjumlah ke atas sehingga hitungan yang menggabungkan semua angka terdorong jauh dari Rp 2 juta, sementara angka total bukan gambaran satu warung.",
+      "Satu toko Rp 50 juta ikut mendorong hitungan yang menjumlahkan seluruh angka hingga jauh dari Rp 2 juta.",
+    wrongHints: {
+      mean: "Rata-rata ikut tertarik naik oleh satu toko Rp 50 juta menjadi Rp 11,6 juta, jauh di atas omzet empat warung lainnya.",
+      total: "Total omzet menjumlahkan semua toko menjadi satu angka besar, bukan menggambarkan omzet satu warung kebanyakan.",
+    },
     rightExplanation:
       "Median hanya melihat posisi tengah saat data berurut (Rp 2 juta), jadi tidak ikut melonjak oleh satu toko besar Rp 50 juta. Rata-rata menjadi Rp 11,6 juta dan jauh di atas empat warung lainnya.",
   },
   puskesmas: {
     prompt:
-      "Kelima puskesmas ini punya kunjungan yang berdekatan tanpa lonjakan ekstrem. Apakah rata-rata di sini masih adil untuk dipakai?",
+      "Lihat sebaran kunjungan harian di 5 puskesmas ini. Apakah rata-rata di sini adil untuk dipakai?",
     options: [
-      { id: "yes", label: "Ya, karena tidak ada nilai ekstrem yang menariknya" },
-      { id: "no", label: "Tidak, rata-rata selalu menyesatkan" },
+      { id: "yes", label: "Adil dipakai karena seluruh nilai berdekatan di kisaran 25" },
+      { id: "no-not-identical", label: "Kurang adil karena angka tiap puskesmas masih berbeda-beda" },
+      { id: "no-median-only", label: "Kurang adil karena data layanan harus selalu memakai median" },
     ],
     correctId: "yes",
     wrongHint:
       "Amati jarak antarangka 22 sampai 28. Saat semua nilai saling berdekatan, tidak ada satu titik yang menarik hitungan menjauh dari kelompoknya.",
+    wrongHints: {
+      "no-not-identical":
+        "Data tidak harus sama persis agar rata-rata adil. Di sini semua angka berdekatan (22 sampai 28), sehingga rata-rata dan median sama-sama 25.",
+      "no-median-only":
+        "Median bukan satu-satunya pilihan. Saat sebaran nilai berdekatan tanpa lonjakan jauh, rata-rata tetap mewakili kondisi kelompok secara adil.",
+    },
     rightExplanation:
-      "Rata-rata dan median sama-sama jatuh di 25 kunjungan per hari. Tanpa nilai ekstrem, rata-rata tetap mewakili kondisi kelima puskesmas secara adil.",
+      "Rata-rata dan median sama-sama jatuh di 25 kunjungan per hari. Tanpa nilai yang melonjak jauh, rata-rata tetap mewakili kondisi kelima puskesmas secara adil.",
   },
   road: {
     prompt:
       "Satu kasus lagi dari perbaikan jalan. Angka mana yang paling mewakili lama perbaikan yang biasa terjadi?",
     options: [
-      { id: "median", label: "Median (5 hari)" },
-      { id: "mean", label: "Rata-rata (13 hari)" },
+      { id: "median", label: "Median (nilai tengah)" },
+      { id: "mean", label: "Rata-rata semua ruas" },
+      { id: "total", label: "Total hari semua ruas" },
     ],
     correctId: "median",
     wrongHint:
-      "Empat ruas rampung dalam 4 sampai 6 hari. Satu ruas terdampak longsor (45 hari) menarik salah satu ringkasan hingga lebih dari dua kali lipat lama pengerjaan biasanya.",
+      "Empat ruas rampung dalam 4 sampai 6 hari. Satu ruas terdampak longsor (45 hari) menarik hitungan penjumlahan jauh ke atas.",
+    wrongHints: {
+      mean: "Satu ruas longsor 45 hari menarik rata-rata menjadi 13 hari, lebih dari dua kali lipat lama pengerjaan empat ruas lainnya.",
+      total: "Total hari menjumlahkan seluruh ruas menjadi 65 hari, bukan menggambarkan lama pengerjaan satu ruas pada umumnya.",
+    },
     rightExplanation:
       "Empat ruas jalan rampung dalam 4 sampai 6 hari. Angka 45 hari akibat longsor menjadi pencilan yang menarik rata-rata ke 13 hari, sedangkan median tetap di 5 hari.",
   },
 };
+
+export function getChoiceWrongHint(
+  screenKey: ChoiceScreenKey,
+  selectedId: string | null
+): string {
+  const config = SCREEN_CHOICES[screenKey];
+  if (selectedId && config.wrongHints[selectedId]) {
+    return config.wrongHints[selectedId];
+  }
+  return config.wrongHint;
+}
 
 export function computeMean(values: readonly number[]): number {
   if (values.length === 0) return 0;
@@ -205,12 +233,11 @@ export function evaluateChoice(
       showWhy: true,
     };
   }
-  const nextAttempts = state.attempts + 1;
   return {
     ...state,
     status: "wrong_locked",
-    attempts: nextAttempts,
-    showWhy: nextAttempts >= 2,
+    attempts: state.attempts + 1,
+    showWhy: true,
   };
 }
 

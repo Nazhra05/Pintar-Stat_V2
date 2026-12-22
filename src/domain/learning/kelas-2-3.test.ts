@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { shuffled } from "./practice-queue";
 import {
   BALANCED_PUSKESMAS_DATA,
   OUTLIER_SLIDER_BASE,
@@ -16,6 +17,7 @@ import {
   computeSliderStats,
   createInitialChoiceState,
   evaluateChoice,
+  getChoiceWrongHint,
   hasUnlockedOutlierSlider,
   resetChoiceForRetry,
   selectChoiceOption,
@@ -59,17 +61,18 @@ describe("kelas-2-3 statistics helpers", () => {
     expect(dragged.gap).toBeCloseTo(5.4, 5);
   });
 
-  it("unlocks the slider only once dragged past 15", () => {
+  it("unlocks outlier state past 15 and unlatches when returned to 4", () => {
     expect(OUTLIER_UNLOCK_THRESHOLD).toBe(15);
     expect(hasUnlockedOutlierSlider(4)).toBe(false);
     expect(hasUnlockedOutlierSlider(15)).toBe(false);
     expect(hasUnlockedOutlierSlider(16)).toBe(true);
     expect(hasUnlockedOutlierSlider(40)).toBe(true);
+    expect(hasUnlockedOutlierSlider(4)).toBe(false);
   });
 });
 
-describe("kelas-2-3 scenarios and numbers", () => {
-  it("defines 5 screens total with consistent datasets", () => {
+describe("kelas-2-3 scenarios, spoilers, and shuffling", () => {
+  it("defines 4 interactive screens total with consistent datasets", () => {
     expect(TOTAL_STEPS).toBe(4);
     expect(computeMedian(SKEWED_STALLS_DATA.values)).toBe(2);
     expect(computeMean(SKEWED_STALLS_DATA.values)).toBeCloseTo(11.6, 5);
@@ -81,15 +84,38 @@ describe("kelas-2-3 scenarios and numbers", () => {
     expect(computeMean(ROAD_REPAIR_DATA.values)).toBe(13);
   });
 
-  it("defines the expected correct answer key per explicit_commit screen", () => {
+  it("restores 3 plausible options per choice screen without verbal echoes, strawmen, or answer spoilers", () => {
+    expect(SCREEN_CHOICES.stalls.options).toHaveLength(3);
+    expect(SCREEN_CHOICES.puskesmas.options).toHaveLength(3);
+    expect(SCREEN_CHOICES.road.options).toHaveLength(3);
+
     expect(SCREEN_CHOICES.stalls.correctId).toBe("median");
     expect(SCREEN_CHOICES.puskesmas.correctId).toBe("yes");
     expect(SCREEN_CHOICES.road.correctId).toBe("median");
+
+    // S3 must not echo "ekstrem" between prompt and answer or include strawman "selalu menyesatkan"
+    expect(SCREEN_CHOICES.puskesmas.prompt.toLowerCase()).not.toContain("ekstrem");
+    for (const opt of SCREEN_CHOICES.puskesmas.options) {
+      expect(opt.label.toLowerCase()).not.toContain("ekstrem");
+      expect(opt.label.toLowerCase()).not.toContain("selalu menyesatkan");
+    }
+
+    // S4 must not include pre-computed (5 hari) or (13 hari) giveaways
+    for (const opt of SCREEN_CHOICES.road.options) {
+      expect(opt.label).not.toContain("5 hari");
+      expect(opt.label).not.toContain("13 hari");
+    }
+
+    // Shuffling moves correctId off index 0
+    for (const cfg of [SCREEN_CHOICES.stalls, SCREEN_CHOICES.puskesmas, SCREEN_CHOICES.road]) {
+      const reordered = shuffled(cfg.options, () => 0.1);
+      expect(reordered[0].id).not.toBe(cfg.correctId);
+    }
   });
 });
 
 describe("kelas-2-3 explicit_commit state machine", () => {
-  it("locks on wrong attempt 1 without showing why, unlocks why on attempt 2+", () => {
+  it("locks on wrong attempt 1 and shows distractor-specific why immediately", () => {
     let state = createInitialChoiceState();
     state = selectChoiceOption(state, "mean");
     expect(state.selectedId).toBe("mean");
@@ -97,7 +123,12 @@ describe("kelas-2-3 explicit_commit state machine", () => {
     state = evaluateChoice(state, "stalls");
     expect(state.status).toBe("wrong_locked");
     expect(state.attempts).toBe(1);
-    expect(state.showWhy).toBe(false);
+    expect(state.showWhy).toBe(true);
+
+    const meanHint = getChoiceWrongHint("stalls", "mean");
+    const totalHint = getChoiceWrongHint("stalls", "total");
+    expect(meanHint).not.toBe(totalHint);
+    expect(meanHint).toContain("50 juta");
 
     // Selection is ignored while locked.
     const ignored = selectChoiceOption(state, "median");
@@ -123,7 +154,7 @@ describe("kelas-2-3 explicit_commit state machine", () => {
     expect(state.showWhy).toBe(true);
 
     // Selecting again after right answer does not change state.
-    const unchanged = selectChoiceOption(state, "no");
+    const unchanged = selectChoiceOption(state, "no-not-identical");
     expect(unchanged.selectedId).toBe("yes");
   });
 

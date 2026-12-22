@@ -69,9 +69,9 @@ export function hasViewedBothSlopeModes(viewedModes: readonly SlopeViewMode[]): 
 }
 
 /**
- * Computes SVG vertical coordinates inside a 270px-tall viewport.
- * - "absolute": separates baseline levels visually (B higher than A) while
- *   guaranteeing an exact identical vertical rise for identical +10 deltas.
+ * Computes SVG vertical coordinates inside a 264px-tall viewport.
+ * - "absolute": separates baseline levels with an explicit broken-axis marker
+ *   between 20 and 100 while preserving an identical vertical rise for +10 deltas.
  * - "percent": anchors both series at 0% on the left so growth rate slopes
  *   diverge proportionally to their percentage change.
  */
@@ -159,6 +159,7 @@ export interface ChoiceQuestion {
   readonly choices: readonly ChoiceOption[];
   readonly correctId: string;
   readonly wrongWhy: string;
+  readonly wrongWhyByChoice: Readonly<Record<string, string>>;
   readonly rightWhy: string;
 }
 
@@ -167,13 +168,18 @@ export const ABSOLUTE_CHANGE_QUESTION: ChoiceQuestion = {
   prompt:
     "Dari dua kecamatan ini, mana yang mengalami pertambahan jumlah kunjungan lebih banyak?",
   choices: [
-    { id: "sangir-50", label: "Sangir (bertambah 50)" },
-    { id: "pauh-duo-20", label: "Pauh Duo (bertambah 20)" },
+    { id: "sangir-50", label: "Sangir" },
+    { id: "pauh-duo-20", label: "Pauh Duo" },
     { id: "same", label: "Keduanya sama banyak" },
   ],
   correctId: "sangir-50",
   wrongWhy:
     "Untuk mengetahui tambahan jumlah kunjungan, bandingkan selisih angka tahun ini dikurangi tahun lalu pada masing-masing kecamatan.",
+  wrongWhyByChoice: {
+    "pauh-duo-20":
+      "Pauh Duo hanya bertambah 20 kunjungan (dari 20 ke 40), sedangkan kecamatan satunya bertambah lebih banyak.",
+    same: "Keduanya memang sama-sama naik, tetapi tambahan jumlah kunjungannya berbeda antara 20 dan 50.",
+  },
   rightWhy:
     "Selisih Sangir adalah 250 dikurangi 200 (bertambah 50), sedangkan Pauh Duo adalah 40 dikurangi 20 (bertambah 20). Jika yang ditanya adalah jumlah orang atau kunjungan, gunakan selisihnya.",
 };
@@ -183,13 +189,19 @@ export const RELATIVE_GROWTH_QUESTION: ChoiceQuestion = {
   prompt:
     "Sekarang lihat laju perubahannya. Kecamatan mana yang pertumbuhannya lebih cepat dibanding kondisi awalnya sendiri?",
   choices: [
-    { id: "pauh-duo-100", label: "Pauh Duo (naik 100%)" },
-    { id: "sangir-25", label: "Sangir (naik 25%)" },
+    { id: "pauh-duo-100", label: "Pauh Duo" },
+    { id: "sangir-25", label: "Sangir" },
     { id: "cannot-compare", label: "Tidak bisa dibandingkan" },
   ],
   correctId: "pauh-duo-100",
   wrongWhy:
-    "Untuk membaca laju pertumbuhan, bandingkan besarnya tambahan dengan angka awal tahun lalu pada tiap kecamatan. Tambahan kecil dari titik awal yang kecil bisa terasa jauh lebih besar secara porsi.",
+    "Untuk membaca laju pertumbuhan, bandingkan besarnya tambahan dengan angka awal tahun lalu pada tiap kecamatan.",
+  wrongWhyByChoice: {
+    "sangir-25":
+      "Sangir bertambah 50 dari awal 200 (naik seperempatnya), sedangkan kecamatan satunya menggandakan jumlah kunjungannya dibanding tahun lalu.",
+    "cannot-compare":
+      "Keduanya bisa dibandingkan secara adil memakai persentase pertumbuhan terhadap angka awal tahun lalu masing-masing.",
+  },
   rightWhy:
     "Pauh Duo bertambah 20 dari awal 20, jadi porsi naiknya 100% (dua kali lipat). Sangir bertambah 50 dari awal 200, yaitu naik 25%. Persentase membuat laju kedua wilayah bisa dibandingkan secara adil.",
 };
@@ -197,18 +209,34 @@ export const RELATIVE_GROWTH_QUESTION: ChoiceQuestion = {
 export const HARVEST_DROP_QUESTION: ChoiceQuestion = {
   id: "harvest-drop",
   prompt:
-    "Satu kasus lagi dari data panen. Kalimat laporan mana yang paling lengkap dan tidak menyesatkan pimpinan?",
+    "Satu kasus lagi dari data panen. Kalimat laporan mana yang paling akurat dan tidak menyesatkan pimpinan?",
   choices: [
     { id: "both-change-percent", label: "Turun 20 ton (25%) dibanding tahun lalu" },
-    { id: "percent-only", label: "Turun 20%" },
-    { id: "value-only", label: "Berubah menjadi 60 ton saja" },
+    { id: "wrong-base-current", label: "Turun 20 ton (33,3%) dibanding tahun lalu" },
+    { id: "wrong-percent-delta", label: "Turun 20 ton (20%) dibanding tahun lalu" },
   ],
   correctId: "both-change-percent",
   wrongWhy:
-    "Pimpinan membutuhkan dua gambaran sekaligus agar tidak salah menilai skala masalah: berapa besar perubahan fisiknya dan seberapa besar porsinya dari capaian tahun lalu. Pastikan juga angka persen dihitung dari tahun lalu.",
+    "Hitung persentase penurunan dengan membandingkan selisih ton terhadap capaian awal tahun lalu (80 ton).",
+  wrongWhyByChoice: {
+    "wrong-base-current":
+      "33,3% membagi penurunan 20 ton dengan hasil tahun ini (60 ton). Laju perubahan harus dihitung dari capaian awal tahun lalu (80 ton).",
+    "wrong-percent-delta":
+      "20 adalah selisih tonnya, bukan persentasenya. Hitung berapa persen penurunan 20 ton terhadap capaian awal tahun lalu (80 ton).",
+  },
   rightWhy:
-    "Penurunan dari 80 ton ke 60 ton adalah turun 20 ton, atau turun 25% dari 80 ton. Menulis selisih bersama persentase dan tahun pembanding menjaga laporan tetap akurat dan mudah ditindaklanjuti.",
+    "Penurunan dari 80 ton ke 60 ton adalah turun 20 ton, atau turun 25% dari 80 ton. Menulis selisih bersama persentase dan tahun pembanding menjaga laporan tetap akurat.",
 };
+
+export function getQuestionWrongWhy(
+  question: ChoiceQuestion,
+  selectedId: string | null
+): string {
+  if (selectedId && question.wrongWhyByChoice[selectedId]) {
+    return question.wrongWhyByChoice[selectedId];
+  }
+  return question.wrongWhy;
+}
 
 export type ChoiceStatus = "idle" | "wrong" | "right";
 
@@ -268,5 +296,5 @@ export function toggleChoiceWhy(state: ChoiceStepState): ChoiceStepState {
 }
 
 export function shouldShowChoiceWhy(state: ChoiceStepState): boolean {
-  return state.status === "right" || (state.status === "wrong" && state.attempts >= 2);
+  return state.status === "right" || (state.status === "wrong" && state.attempts >= 1);
 }

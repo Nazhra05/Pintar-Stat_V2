@@ -11,6 +11,7 @@ import {
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
+import { shuffled } from "@/domain/learning/practice-queue";
 import {
   ABSOLUTE_CHANGE_QUESTION,
   HARVEST_DROP_CASE,
@@ -24,13 +25,14 @@ import {
   computePercentChange,
   computeSlopeGeometry,
   createInitialChoiceState,
+  getQuestionWrongWhy,
   hasViewedBothSlopeModes,
   recordSlopeView,
   retryChoice,
   selectChoice,
   shouldShowChoiceWhy,
   submitChoice,
-  toggleChoiceWhy,
+  type ChoiceOption,
   type ChoiceQuestion,
   type ChoiceStepState,
   type SlopeViewMode,
@@ -40,188 +42,76 @@ import "./langkah-2-4.css";
 const X_LEFT = 126;
 const X_RIGHT = 392;
 
+function seededRandom(seed: number): () => number {
+  let state = (seed >>> 0) || 1;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
 function SummarySlopeArtwork() {
   return (
     <svg
       viewBox="0 0 440 164"
       className="ila24-summary-svg"
       role="img"
-      aria-label="Ilustrasi dua garis lereng perubahan jumlah dan persen pertumbuhan"
+      aria-label="Ilustrasi perbandingan dua panel: panel kiri selisih sama +10 pada skala jujur dan panel kanan persen pertumbuhan +100% vs +10%"
     >
       {/* Subtle geometric editorial accents */}
-      <circle cx="38" cy="30" r="5" fill="#bae6fd" />
-      <circle cx="404" cy="134" r="6" fill="#fef3c7" stroke="#0e1a2b" strokeWidth="1.5" />
-      <path d="M26 122 L38 110" stroke="#009fe3" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="18" cy="24" r="4.5" fill="#bae6fd" />
+      <circle cx="422" cy="142" r="5" fill="#fef3c7" stroke="#0e1a2b" strokeWidth="1.4" />
 
-      {/* Offset hard depth frame */}
-      <rect
-        x="52"
-        y="22"
-        width="260"
-        height="124"
-        rx="14"
-        fill="#dce5ee"
-        stroke="#0e1a2b"
-        strokeWidth="1.8"
-      />
-      {/* Main editorial chart frame */}
-      <rect
-        x="46"
-        y="16"
-        width="260"
-        height="124"
-        rx="14"
-        fill="#ffffff"
-        stroke="#0e1a2b"
-        strokeWidth="1.8"
-      />
+      {/* Left panel: Selisih (true linear scale 0..120 so 20 is strictly below 100 and 110) */}
+      <rect x="30" y="20" width="176" height="126" rx="12" fill="#dce5ee" stroke="#0e1a2b" strokeWidth="1.6" />
+      <rect x="25" y="15" width="176" height="126" rx="12" fill="#ffffff" stroke="#0e1a2b" strokeWidth="1.6" />
 
-      {/* Baseline reference lines */}
-      <line
-        x1="80"
-        y1="44"
-        x2="272"
-        y2="44"
-        stroke="#dce5ee"
-        strokeWidth="1.4"
-        strokeDasharray="4 5"
-      />
-      <line
-        x1="80"
-        y1="82"
-        x2="272"
-        y2="82"
-        stroke="#dce5ee"
-        strokeWidth="1.4"
-        strokeDasharray="4 5"
-      />
-      <line
-        x1="80"
-        y1="118"
-        x2="272"
-        y2="118"
-        stroke="#dce5ee"
-        strokeWidth="1.4"
-        strokeDasharray="4 5"
-      />
-
-      {/* Vertical year guides */}
-      <line x1="94" y1="32" x2="94" y2="124" stroke="#9bb0c5" strokeWidth="1.6" />
-      <line x1="258" y1="32" x2="258" y2="124" stroke="#9bb0c5" strokeWidth="1.6" />
-
-      {/* Steep Sky Azure line (10 ke 20) */}
-      <line
-        x1="94"
-        y1="116"
-        x2="258"
-        y2="38"
-        stroke="#0e1a2b"
-        strokeWidth="9"
-        strokeLinecap="round"
-      />
-      <line
-        x1="94"
-        y1="116"
-        x2="258"
-        y2="38"
-        stroke="#009fe3"
-        strokeWidth="5.4"
-        strokeLinecap="round"
-      />
-
-      {/* Gentle Warm Amber line (100 ke 110) */}
-      <line
-        x1="94"
-        y1="78"
-        x2="258"
-        y2="64"
-        stroke="#0e1a2b"
-        strokeWidth="9"
-        strokeLinecap="round"
-      />
-      <line
-        x1="94"
-        y1="78"
-        x2="258"
-        y2="64"
-        stroke="#f59e0b"
-        strokeWidth="5.4"
-        strokeLinecap="round"
-      />
-
-      {/* Ink-outlined nodes */}
-      <circle cx="94" cy="116" r="6.5" fill="#ffffff" stroke="#0e1a2b" strokeWidth="2" />
-      <circle cx="258" cy="38" r="7.5" fill="#009fe3" stroke="#0e1a2b" strokeWidth="2" />
-      <circle cx="94" cy="78" r="6.5" fill="#ffffff" stroke="#0e1a2b" strokeWidth="2" />
-      <circle cx="258" cy="64" r="7.5" fill="#f59e0b" stroke="#0e1a2b" strokeWidth="2" />
-
-      {/* Mini value labels inside frame */}
-      <text x="69" y="121" fill="#4a5b70" fontSize="11" fontWeight="700">
-        10
-      </text>
-      <text x="268" y="42" fill="#0073a8" fontSize="11" fontWeight="700">
-        20
-      </text>
-      <text x="63" y="82" fill="#4a5b70" fontSize="11" fontWeight="700">
-        100
-      </text>
-      <text x="268" y="68" fill="#b45309" fontSize="11" fontWeight="700">
-        110
+      <rect x="36" y="23" width="76" height="22" rx="11" fill="#ebf8fe" stroke="#0073a8" strokeWidth="1.4" />
+      <text x="74" y="38" textAnchor="middle" fill="#0073a8" fontSize="11.5" fontWeight="700">
+        Selisih +10
       </text>
 
-      {/* Connector ticks to editorial callout pills */}
-      <line
-        x1="312"
-        y1="52"
-        x2="328"
-        y2="52"
-        stroke="#0e1a2b"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-      <line
-        x1="312"
-        y1="104"
-        x2="328"
-        y2="104"
-        stroke="#0e1a2b"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
+      <line x1="60" y1="54" x2="60" y2="128" stroke="#c3d2e0" strokeWidth="1.4" />
+      <line x1="154" y1="54" x2="154" y2="128" stroke="#c3d2e0" strokeWidth="1.4" />
 
-      {/* Callout pill 1: Selisih (hard offset shadow) */}
-      <rect x="332" y="34" width="84" height="40" rx="12" fill="#0073a8" />
-      <rect
-        x="328"
-        y="30"
-        width="84"
-        height="40"
-        rx="12"
-        fill="#ebf8fe"
-        stroke="#0e1a2b"
-        strokeWidth="1.8"
-      />
-      <circle cx="344" cy="50" r="4.5" fill="#009fe3" stroke="#0e1a2b" strokeWidth="1.2" />
-      <text x="355" y="54" fill="#0e1a2b" fontSize="13" fontWeight="700">
-        Selisih
+      {/* Warm Amber 100 -> 110 (linear y=66 -> y=58) */}
+      <line x1="60" y1="66" x2="154" y2="58" stroke="#f59e0b" strokeWidth="4.2" strokeLinecap="round" />
+      <circle cx="60" cy="66" r="4.5" fill="#ffffff" stroke="#f59e0b" strokeWidth="2.4" />
+      <circle cx="154" cy="58" r="5" fill="#f59e0b" stroke="#0e1a2b" strokeWidth="1.5" />
+      <text x="51" y="70" textAnchor="end" fill="#4a5b70" fontSize="10" fontWeight="700">100</text>
+      <text x="163" y="62" fill="#b45309" fontSize="10" fontWeight="700">110</text>
+
+      {/* Sky Azure 10 -> 20 (linear y=120 -> y=112, strictly lower than 100 & 110) */}
+      <line x1="60" y1="120" x2="154" y2="112" stroke="#009fe3" strokeWidth="4.2" strokeLinecap="round" />
+      <circle cx="60" cy="120" r="4.5" fill="#ffffff" stroke="#009fe3" strokeWidth="2.4" />
+      <circle cx="154" cy="112" r="5" fill="#009fe3" stroke="#0e1a2b" strokeWidth="1.5" />
+      <text x="51" y="124" textAnchor="end" fill="#4a5b70" fontSize="10" fontWeight="700">10</text>
+      <text x="163" y="116" fill="#0073a8" fontSize="10" fontWeight="700">20</text>
+
+      {/* Right panel: Persen pertumbuhan (+100% steep vs +10% gentle from 0%) */}
+      <rect x="234" y="20" width="180" height="126" rx="12" fill="#dce5ee" stroke="#0e1a2b" strokeWidth="1.6" />
+      <rect x="229" y="15" width="180" height="126" rx="12" fill="#ffffff" stroke="#0e1a2b" strokeWidth="1.6" />
+
+      <rect x="240" y="23" width="84" height="22" rx="11" fill="#fffbeb" stroke="#b45309" strokeWidth="1.4" />
+      <text x="282" y="38" textAnchor="middle" fill="#b45309" fontSize="11.5" fontWeight="700">
+        Persen laju
       </text>
 
-      {/* Callout pill 2: Persen (hard offset shadow) */}
-      <rect x="332" y="86" width="84" height="40" rx="12" fill="#b45309" />
-      <rect
-        x="328"
-        y="82"
-        width="84"
-        height="40"
-        rx="12"
-        fill="#fffbeb"
-        stroke="#0e1a2b"
-        strokeWidth="1.8"
-      />
-      <circle cx="344" cy="102" r="4.5" fill="#f59e0b" stroke="#0e1a2b" strokeWidth="1.2" />
-      <text x="355" y="106" fill="#0e1a2b" fontSize="13" fontWeight="700">
-        Persen
-      </text>
+      <line x1="264" y1="54" x2="264" y2="128" stroke="#c3d2e0" strokeWidth="1.4" />
+      <line x1="354" y1="54" x2="354" y2="128" stroke="#c3d2e0" strokeWidth="1.4" />
+
+      {/* Sky Azure 0% -> +100% */}
+      <line x1="264" y1="120" x2="354" y2="58" stroke="#009fe3" strokeWidth="4.2" strokeLinecap="round" />
+      {/* Warm Amber 0% -> +10% */}
+      <line x1="264" y1="120" x2="354" y2="112" stroke="#f59e0b" strokeWidth="4.2" strokeLinecap="round" />
+
+      <circle cx="264" cy="120" r="4.8" fill="#ffffff" stroke="#0e1a2b" strokeWidth="2" />
+      <circle cx="354" cy="58" r="5" fill="#009fe3" stroke="#0e1a2b" strokeWidth="1.5" />
+      <circle cx="354" cy="112" r="5" fill="#f59e0b" stroke="#0e1a2b" strokeWidth="1.5" />
+
+      <text x="255" y="124" textAnchor="end" fill="#4a5b70" fontSize="10" fontWeight="700">0%</text>
+      <text x="363" y="62" fill="#0073a8" fontSize="10" fontWeight="700">+100%</text>
+      <text x="363" y="116" fill="#b45309" fontSize="10" fontWeight="700">+10%</text>
     </svg>
   );
 }
@@ -313,6 +203,33 @@ function SlopeExplorerScreen({
           {/* Vertical time guides */}
           <line x1={X_LEFT} y1="36" x2={X_LEFT} y2="222" stroke="#c3d2e0" strokeWidth="1.8" />
           <line x1={X_RIGHT} y1="36" x2={X_RIGHT} y2="222" stroke="#c3d2e0" strokeWidth="1.8" />
+
+          {/* Explicit broken-axis marker in absolute mode between 20 and 100 */}
+          {mode === "absolute" ? (
+            <g aria-hidden="true">
+              {[X_LEFT, X_RIGHT].map((gx) => (
+                <g key={gx}>
+                  <rect x={gx - 6} y="125" width="12" height="12" fill="#f7fafc" />
+                  <path
+                    d={`M ${gx - 6} 127 L ${gx + 6} 131 L ${gx - 6} 135`}
+                    fill="none"
+                    stroke="#64748b"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </g>
+              ))}
+              <text
+                x={(X_LEFT + X_RIGHT) / 2}
+                y="134"
+                textAnchor="middle"
+                className="ila24-svg-sub-label"
+              >
+                skala dipotong (20..100)
+              </text>
+            </g>
+          ) : null}
 
           {/* Column headers */}
           <text x={X_LEFT} y="24" textAnchor="middle" className="ila24-svg-axis-label">
@@ -448,17 +365,19 @@ function SlopeExplorerScreen({
 
 function ChoiceList({
   question,
+  choices,
   state,
   onSelect,
 }: {
   readonly question: ChoiceQuestion;
+  readonly choices: readonly ChoiceOption[];
   readonly state: ChoiceStepState;
   readonly onSelect: (id: string) => void;
 }) {
   const locked = state.status !== "idle";
   return (
     <div className="ila-choice-list" role="radiogroup" aria-label={question.prompt}>
-      {question.choices.map((choice) => {
+      {choices.map((choice) => {
         const isSelected = state.selectedId === choice.id;
         let cls = "ila-choice-card";
         if (isSelected && state.status === "idle") cls += " ila-choice-card--selected";
@@ -664,7 +583,7 @@ function buildChoiceFeedback(
     kind: "wrong",
     label: "Belum tepat.",
     showWhy,
-    whyText: question.wrongWhy,
+    whyText: getQuestionWrongWhy(question, state.selectedId),
   };
 }
 
@@ -786,8 +705,22 @@ export function Langkah24({
     KELAS_2_4_TOTAL_STEPS
   );
   const [showSummary, setShowSummary] = useState(false);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
   const [slopeMode, setSlopeMode] = useState<SlopeViewMode>("absolute");
   const [viewedModes, setViewedModes] = useState<readonly SlopeViewMode[]>(["absolute"]);
+
+  const s2Choices = useMemo(
+    () => shuffled(ABSOLUTE_CHANGE_QUESTION.choices, seededRandom(2401 + shuffleSeed)),
+    [shuffleSeed]
+  );
+  const s3Choices = useMemo(
+    () => shuffled(RELATIVE_GROWTH_QUESTION.choices, seededRandom(2402 + shuffleSeed)),
+    [shuffleSeed]
+  );
+  const s4Choices = useMemo(
+    () => shuffled(HARVEST_DROP_QUESTION.choices, seededRandom(2403 + shuffleSeed)),
+    [shuffleSeed]
+  );
 
   const [step2State, setStep2State] = useState<ChoiceStepState>(createInitialChoiceState);
   const [step3State, setStep3State] = useState<ChoiceStepState>(createInitialChoiceState);
@@ -834,6 +767,7 @@ export function Langkah24({
     saveStartedRef.current = false;
     setSaveState("idle");
     setShowSummary(false);
+    setShuffleSeed((prev) => prev + 1);
     setSlopeMode("absolute");
     setViewedModes(["absolute"]);
     setStep2State(createInitialChoiceState());
@@ -865,10 +799,6 @@ export function Langkah24({
           ? { question: HARVEST_DROP_QUESTION, setState: setStep4State }
           : null;
 
-  const onToggleWhy = activeChoiceConfig
-    ? () => activeChoiceConfig.setState((prev) => toggleChoiceWhy(prev))
-    : undefined;
-
   const onPrimary = () => {
     if (dock.primaryAction === "show-summary") {
       // Keep summary visibility in separate React state while clearing persisted progress
@@ -892,7 +822,7 @@ export function Langkah24({
   return (
     <IlaShell
       title={title}
-      currentStep={currentStep}
+      currentStep={isCompleteView ? KELAS_2_4_TOTAL_STEPS - 1 : currentStep}
       totalSteps={KELAS_2_4_TOTAL_STEPS}
       isCompleteView={isCompleteView}
       prompt={isCompleteView ? undefined : dock.prompt}
@@ -900,9 +830,7 @@ export function Langkah24({
       wide={currentStep === 0 && !isCompleteView}
       canGoBack={currentStep > 0 && !isCompleteView}
       onBack={handleBack}
-      feedback={dock.feedback}
-      whyOpen={dock.whyOpen}
-      onToggleWhy={onToggleWhy}
+      feedback={isCompleteView ? null : dock.feedback}
       primaryLabel={dock.primaryLabel}
       primaryDisabled={dock.primaryDisabled}
       onPrimary={onPrimary}
@@ -937,6 +865,7 @@ export function Langkah24({
           <VisitTableCard revealMode="absolute" isRevealed={step2State.status === "right"} />
           <ChoiceList
             question={ABSOLUTE_CHANGE_QUESTION}
+            choices={s2Choices}
             state={step2State}
             onSelect={(id) => setStep2State((prev) => selectChoice(prev, id))}
           />
@@ -946,6 +875,7 @@ export function Langkah24({
           <VisitTableCard revealMode="percent" isRevealed={step3State.status === "right"} />
           <ChoiceList
             question={RELATIVE_GROWTH_QUESTION}
+            choices={s3Choices}
             state={step3State}
             onSelect={(id) => setStep3State((prev) => selectChoice(prev, id))}
           />
@@ -955,6 +885,7 @@ export function Langkah24({
           <HarvestDropCard />
           <ChoiceList
             question={HARVEST_DROP_QUESTION}
+            choices={s4Choices}
             state={step4State}
             onSelect={(id) => setStep4State((prev) => selectChoice(prev, id))}
           />

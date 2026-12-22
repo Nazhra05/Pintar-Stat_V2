@@ -1,5 +1,5 @@
 export const LESSON_2_1_ID = "kelas-2-1";
-export const LESSON_2_1_TOTAL_STEPS = 5;
+export const LESSON_2_1_TOTAL_STEPS = 4;
 
 export type MatrixColumnKey = "colA" | "colB" | "jumlah";
 
@@ -26,6 +26,7 @@ export interface ConsistencyMatrixConfig {
   };
   readonly correctedValue: number;
   readonly wrongWhyText: string;
+  readonly wrongSourceColumnWhyText: string;
   readonly rightWhyText: string;
 }
 
@@ -47,6 +48,13 @@ export interface MatrixCellRef {
   readonly column: MatrixColumnKey;
 }
 
+export const SCREEN_PROMPTS_2_1 = {
+  s1: "Jumlah mendatar tertulis 100, sedangkan jumlah menurun di kolom Jumlah tertulis 110. Apakah tabel ini sudah siap dikirim ke walidata?",
+  s2: "Total rincian Laki-laki dan Perempuan sudah terverifikasi 90 orang, tetapi penjumlahan ke bawah hanya 88. Ketuk satu sel yang nilainya tidak cocok dengan barisnya.",
+  s3: "Total bantuan yang dibagikan tepat 100 paket. Atur angka Pauh Duo agar totalnya cocok dengan 100.",
+  s4: "Satu kasus lagi dari data panen padi (total rincian Padi Sawah dan Padi Ladang sudah terverifikasi 145 ton). Ketuk satu sel angka yang keliru pada tabel.",
+} as const;
+
 export const DISCOVERY_TABLE = {
   caption: "Rekap penerima bantuan (orang)",
   rowHeader: "Kecamatan",
@@ -66,20 +74,26 @@ export const DISCOVERY_CHOICES: readonly DiscoveryChoice[] = [
 ];
 
 export function evaluateDiscoveryChoice(choiceId: DiscoveryChoice["id"]): {
-  readonly accepted: true;
-  readonly reveal: string;
+  readonly correct: boolean;
+  readonly kind: "right" | "wrong";
+  readonly label: string;
+  readonly whyText: string;
 } {
   if (choiceId === "belum") {
     return {
-      accepted: true,
-      reveal:
-        "Tepat diamati. Total baris dan total kolom harus selalu cocok sebelum tabel dikirim ke walidata agar tidak menimbulkan selisih saat digabung.",
+      correct: true,
+      kind: "right",
+      label: "Tepat diamati.",
+      whyText:
+        "Total baris (100) dan total kolom (110) berbeda. Keduanya harus selalu cocok sebelum tabel dikirim ke walidata agar tidak menimbulkan selisih saat digabung.",
     };
   }
   return {
-    accepted: true,
-    reveal:
-      "Total baris dan total kolom harus selalu cocok sebelum dikirim ke walidata. Jika keduanya berbeda, tabel belum boleh dipakai karena ada angka yang tidak selaras.",
+    correct: false,
+    kind: "wrong",
+    label: "Belum tepat.",
+    whyText:
+      "Total baris (100) dan total kolom (110) tidak cocok. Jika keduanya berbeda, tabel belum boleh dikirim karena ada angka yang tidak selaras.",
   };
 }
 
@@ -99,7 +113,9 @@ export const RECIPIENT_MATRIX: ConsistencyMatrixConfig = {
   wrongCell: { rowId: "sungai-pagu", column: "jumlah" },
   correctedValue: 30,
   wrongWhyText:
-    "Coba jumlahkan dua kolom pertama pada tiap baris lalu bandingkan dengan angka di kolom Jumlah. Selisihnya sebesar 2.",
+    "Pada baris yang kamu pilih, penjumlahan Laki-laki dan Perempuan sudah cocok. Periksa baris lain yang hasil penjumlahannya berselisih 2.",
+  wrongSourceColumnWhyText:
+    "Barisnya sudah tepat, tetapi angka rincian jenis kelamin sudah terverifikasi (total 90). Periksa hasil penjumlahan pada baris yang sama.",
   rightWhyText:
     "Pada baris Sungai Pagu, 12 + 18 = 30, bukan 28. Setelah diperbaiki, total mendatar dan menurun sama-sama 90.",
 };
@@ -120,7 +136,9 @@ export const HARVEST_MATRIX: ConsistencyMatrixConfig = {
   wrongCell: { rowId: "pauh-duo", column: "jumlah" },
   correctedValue: 35,
   wrongWhyText:
-    "Tambahkan angka Padi Sawah dan Padi Ladang di setiap baris, lalu cari baris yang kolom Jumlah-nya berbeda sebesar 5 ton.",
+    "Pada baris yang kamu pilih, penjumlahan dua kolom rincian sudah cocok. Periksa baris lain yang selisihnya 5 ton.",
+  wrongSourceColumnWhyText:
+    "Barisnya sudah tepat, tetapi angka rincian Padi Sawah dan Padi Ladang sudah terverifikasi (total 145 ton). Periksa hasil penjumlahannya.",
   rightWhyText:
     "Pada baris Pauh Duo, 25 + 10 = 35, bukan 40. Setelah disesuaikan, total mendatar dan menurun sama-sama 145 ton.",
 };
@@ -138,8 +156,10 @@ export const BALANCE_STEPPER_CONFIG = {
     { id: "sungai-pagu", label: "Sungai Pagu", value: 35 },
   ],
   adjustableLabel: "Pauh Duo",
-  wrongWhyText:
-    "Jumlahkan dua kecamatan yang sudah pasti terlebih dahulu, lalu cari selisihnya terhadap kuota 100 paket.",
+  wrongLowWhyText:
+    "Totalnya masih kurang dari kuota 100 paket. Jumlahkan dua kecamatan yang sudah pasti (40 + 35), lalu cari kekurangannya.",
+  wrongHighWhyText:
+    "Totalnya melebihi kuota 100 paket. Kurangi angka Pauh Duo agar pas dengan sisa kuota setelah 40 + 35.",
   rightWhyText:
     "Sangir (40) + Sungai Pagu (35) = 75 paket. Supaya cocok dengan kuota 100 paket, Pauh Duo harus menerima 25 paket.",
 } as const;
@@ -171,8 +191,7 @@ export function computeMatrixTotals(
 export function evaluateMatrixCell(
   config: ConsistencyMatrixConfig,
   rowId: string,
-  column: MatrixColumnKey,
-  attempts: number
+  column: MatrixColumnKey
 ): {
   readonly correct: boolean;
   readonly showWhy: boolean;
@@ -188,10 +207,11 @@ export function evaluateMatrixCell(
       correctedValue: config.correctedValue,
     };
   }
+  const isRightRowWrongCol = rowId === config.wrongCell.rowId && column !== config.wrongCell.column;
   return {
     correct: false,
-    showWhy: attempts >= 2,
-    whyText: config.wrongWhyText,
+    showWhy: true,
+    whyText: isRightRowWrongCol ? config.wrongSourceColumnWhyText : config.wrongWhyText,
   };
 }
 
@@ -206,8 +226,7 @@ export function computeBalanceTotal(adjustableValue: number): number {
 }
 
 export function evaluateBalanceValue(
-  adjustableValue: number,
-  attempts: number
+  adjustableValue: number
 ): {
   readonly correct: boolean;
   readonly total: number;
@@ -226,7 +245,10 @@ export function evaluateBalanceValue(
   return {
     correct: false,
     total,
-    showWhy: attempts >= 2,
-    whyText: BALANCE_STEPPER_CONFIG.wrongWhyText,
+    showWhy: true,
+    whyText:
+      total < BALANCE_STEPPER_CONFIG.targetTotal
+        ? BALANCE_STEPPER_CONFIG.wrongLowWhyText
+        : BALANCE_STEPPER_CONFIG.wrongHighWhyText,
   };
 }

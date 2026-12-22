@@ -1,4 +1,5 @@
-export const TOTAL_STEPS_2_2 = 5;
+export const LESSON_2_2_ID = "kelas-2-2";
+export const TOTAL_STEPS_2_2 = 4;
 export const SCREEN_1_ACTIVE_POSYANDU = 20;
 
 export type DenominatorBaseId = "sangir" | "kabupaten";
@@ -25,6 +26,10 @@ export interface ExplicitChoiceEvaluation {
   readonly nextAttempts: number;
   readonly locked: boolean;
   readonly showWhy: boolean;
+}
+
+export interface DiagnosticChoiceEvaluation extends ExplicitChoiceEvaluation {
+  readonly whyText: string;
 }
 
 export interface ExplorationStatus {
@@ -108,7 +113,7 @@ export function evaluateExplicitChoice<TId extends string>(
     kind: "wrong",
     nextAttempts,
     locked: true,
-    showWhy: nextAttempts >= 2,
+    showWhy: true,
   };
 }
 
@@ -131,24 +136,34 @@ export const SCREEN_2_CORRECT_ID: Screen2ChoiceId = "20";
 export function evaluateScreen2Choice(
   selectedId: Screen2ChoiceId | null,
   previousAttempts: number
-): ExplicitChoiceEvaluation {
-  return evaluateExplicitChoice(selectedId, SCREEN_2_CORRECT_ID, previousAttempts);
+): DiagnosticChoiceEvaluation {
+  const base = evaluateExplicitChoice(selectedId, SCREEN_2_CORRECT_ID, previousAttempts);
+  if (base.kind === "right") {
+    return { ...base, whyText: FEEDBACK_COPY_2_2.screen2RightWhy };
+  }
+  if (selectedId === "5") {
+    return { ...base, whyText: FEEDBACK_COPY_2_2.screen2Wrong5 };
+  }
+  if (selectedId === "30") {
+    return { ...base, whyText: FEEDBACK_COPY_2_2.screen2Wrong30 };
+  }
+  return { ...base, whyText: "" };
 }
 
-export type Screen3ChoiceId = "pie-chart" | "missing-base" | "over-100";
+export type Screen3ChoiceId = "missing-base" | "half-kabupaten" | "year-only";
 
 export const SCREEN_3_CHOICES: readonly ChoiceOption<Screen3ChoiceId>[] = [
   {
-    id: "pie-chart",
-    label: "Karena angkanya belum dibuat grafik lingkaran",
-  },
-  {
     id: "missing-base",
-    label: "Karena tanpa jumlah pembanding, 1 desa terdampak bisa dikira puluhan desa",
+    label: "Karena tanpa jumlah pembandingnya, skala dampak di lapangan sulit ditakar",
   },
   {
-    id: "over-100",
-    label: "Karena persentase hanya berlaku untuk angka di atas 100",
+    id: "half-kabupaten",
+    label: "Karena angka 50% selalu berarti hampir separuh wilayah kabupaten terdampak",
+  },
+  {
+    id: "year-only",
+    label: "Karena angka 50% hanya sah dipakai jika dibandingkan tahun sebelumnya",
   },
 ];
 
@@ -157,11 +172,21 @@ export const SCREEN_3_CORRECT_ID: Screen3ChoiceId = "missing-base";
 export function evaluateScreen3Choice(
   selectedId: Screen3ChoiceId | null,
   previousAttempts: number
-): ExplicitChoiceEvaluation {
-  return evaluateExplicitChoice(selectedId, SCREEN_3_CORRECT_ID, previousAttempts);
+): DiagnosticChoiceEvaluation {
+  const base = evaluateExplicitChoice(selectedId, SCREEN_3_CORRECT_ID, previousAttempts);
+  if (base.kind === "right") {
+    return { ...base, whyText: FEEDBACK_COPY_2_2.screen3RightWhy };
+  }
+  if (selectedId === "half-kabupaten") {
+    return { ...base, whyText: FEEDBACK_COPY_2_2.screen3WrongHalfKabupaten };
+  }
+  if (selectedId === "year-only") {
+    return { ...base, whyText: FEEDBACK_COPY_2_2.screen3WrongYearOnly };
+  }
+  return { ...base, whyText: "" };
 }
 
-export type Screen4ChoiceId = "target-50" | "residents-500" | "immunized-45";
+export type Screen4ChoiceId = "90" | "9" | "45";
 
 export const SCREEN_4_CONTEXT = {
   immunizedCount: 45,
@@ -170,32 +195,48 @@ export const SCREEN_4_CONTEXT = {
 } as const;
 
 export const SCREEN_4_CHOICES: readonly ChoiceOption<Screen4ChoiceId>[] = [
-  { id: "target-50", label: "50 balita sasaran" },
-  { id: "residents-500", label: "500 penduduk nagari" },
-  { id: "immunized-45", label: "45 balita sudah diimunisasi" },
+  { id: "90", label: "90%", previewPercent: 90 },
+  { id: "9", label: "9%", previewPercent: 9 },
+  { id: "45", label: "45%", previewPercent: 45 },
 ];
 
-export const SCREEN_4_CORRECT_ID: Screen4ChoiceId = "target-50";
+export const SCREEN_4_CORRECT_ID: Screen4ChoiceId = "90";
 
 export function evaluateScreen4Choice(
   selectedId: Screen4ChoiceId | null,
   previousAttempts: number
-): ExplicitChoiceEvaluation {
-  return evaluateExplicitChoice(selectedId, SCREEN_4_CORRECT_ID, previousAttempts);
+): DiagnosticChoiceEvaluation {
+  const base = evaluateExplicitChoice(selectedId, SCREEN_4_CORRECT_ID, previousAttempts);
+  if (base.kind === "right") {
+    return { ...base, whyText: FEEDBACK_COPY_2_2.screen4RightWhy };
+  }
+  if (selectedId === "9") {
+    return { ...base, whyText: FEEDBACK_COPY_2_2.screen4Wrong9 };
+  }
+  if (selectedId === "45") {
+    return { ...base, whyText: FEEDBACK_COPY_2_2.screen4Wrong45 };
+  }
+  return { ...base, whyText: "" };
 }
 
 export const FEEDBACK_COPY_2_2 = {
   screen1Info: "Jumlah posyandu aktif tetap 20, hanya angka pembandingnya yang berganti.",
-  screen2WrongWhy:
-    "Jika pembandingnya meleset dari kelompok yang ditanya, pimpinan bisa menilai capaian beasiswa terlalu kecil atau keliru membaca jumlah orang sebagai persen.",
+  screen2Wrong5:
+    "5% memakai 600 siswa se-kabupaten sebagai pembanding. Pimpinan menanyakan cakupan di kecamatan itu, bukan seluruh kabupaten.",
+  screen2Wrong30:
+    "30 adalah jumlah penerima beasiswa, bukan persentasenya. Bandingkan 30 penerima itu dengan jumlah siswa di kecamatan.",
   screen2RightWhy:
     "Pertanyaan pimpinan menyorot siswa di kecamatan itu, jadi 30 penerima beasiswa dibandingkan dengan 150 siswa di kecamatan sehingga hasilnya 20%, bukan dibandingkan dengan 600 siswa se-kabupaten.",
-  screen3WrongWhy:
-    "Saat jumlah pembandingnya tidak disebut, pimpinan tidak bisa menakar besar kecilnya dampak di lapangan sehingga berisiko salah mengarahkan bantuan.",
+  screen3WrongHalfKabupaten:
+    "50% hanya mengukur porsi di dalam Kecamatan X, bukan seluruh kabupaten. Tanpa menyebut jumlah desanya, pembaca mudah keliru menaksir skala dampaknya.",
+  screen3WrongYearOnly:
+    "Persentase tetap sah dipakai untuk satu periode saja asalkan jumlah pembandingnya disertakan agar pembaca tahu berapa desa yang dihitung.",
   screen3RightWhy:
     "Persentase selalu perlu pasangan jumlah pembandingnya. Di kecamatan yang hanya berisi 2 desa, 50% hanya berarti 1 desa, berbeda jauh dari kecamatan yang memiliki 20 desa.",
-  screen4WrongWhy:
-    "Memakai pembanding yang bukan kelompok sasaran imunisasi akan membuat cakupan tampak jauh lebih rendah dari kondisi nyata atau selalu mentok di angka penuh.",
+  screen4Wrong9:
+    "9% memakai 500 seluruh penduduk nagari sebagai pembanding. Cakupan imunisasi balita hanya membandingkan balita terlayani terhadap balita sasarannya.",
+  screen4Wrong45:
+    "45 adalah jumlah balita yang sudah diimunisasi, belum dibandingkan terhadap seluruh balita sasaran di nagari itu.",
   screen4RightWhy:
-    "Cakupan imunisasi balita mengukur bagian dari seluruh balita sasaran yang sudah terlayani, sehingga pembanding yang tepat adalah 50 balita sasaran (90%).",
+    "Cakupan imunisasi balita membandingkan 45 balita terlayani dengan 50 balita sasaran sehingga hasilnya 90%, bukan dibandingkan dengan 500 seluruh penduduk nagari.",
 } as const;

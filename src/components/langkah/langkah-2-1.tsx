@@ -19,6 +19,7 @@ import {
   LESSON_2_1_ID,
   LESSON_2_1_TOTAL_STEPS,
   RECIPIENT_MATRIX,
+  SCREEN_PROMPTS_2_1,
   computeBalanceTotal,
   computeMatrixTotals,
   evaluateBalanceValue,
@@ -36,28 +37,28 @@ interface MatrixScreenState {
   readonly selected: MatrixCellRef | null;
   readonly attempts: number;
   readonly status: "idle" | "wrong" | "right";
-  readonly whyOpen: boolean;
+  readonly whyText: string;
 }
 
 interface BalanceScreenState {
   readonly value: number;
   readonly attempts: number;
   readonly status: "idle" | "wrong" | "right";
-  readonly whyOpen: boolean;
+  readonly whyText: string;
 }
 
 const INITIAL_MATRIX_STATE: MatrixScreenState = {
   selected: null,
   attempts: 0,
   status: "idle",
-  whyOpen: false,
+  whyText: "",
 };
 
 const INITIAL_BALANCE_STATE: BalanceScreenState = {
   value: BALANCE_STEPPER_CONFIG.initialValue,
   attempts: 0,
   status: "idle",
-  whyOpen: false,
+  whyText: "",
 };
 
 const MATRIX_COLUMNS: readonly MatrixColumnKey[] = ["colA", "colB", "jumlah"];
@@ -201,10 +202,12 @@ function MatrixSpotter({
 function BalanceBarSvg({
   value,
   isMatched,
+  revealed,
   prefersReduced,
 }: {
   readonly value: number;
   readonly isMatched: boolean;
+  readonly revealed: boolean;
   readonly prefersReduced: boolean;
 }) {
   const barX = 18;
@@ -221,7 +224,7 @@ function BalanceBarSvg({
   const sungaiW = sungaiValue * pxPerUnit;
   const pauhX = barX + sangirW + sungaiW;
   const maxPauhW = BALANCE_STEPPER_CONFIG.max * pxPerUnit;
-  const pauhScale = value / BALANCE_STEPPER_CONFIG.max;
+  const pauhScale = revealed ? value / BALANCE_STEPPER_CONFIG.max : 0;
   const targetX = barX + BALANCE_STEPPER_CONFIG.targetTotal * pxPerUnit;
 
   return (
@@ -229,7 +232,11 @@ function BalanceBarSvg({
       className="ila21-bar-svg"
       viewBox="0 0 440 84"
       role="img"
-      aria-label={`Diagram batang bertumpuk: Sangir ${sangirValue}, Sungai Pagu ${sungaiValue}, Pauh Duo ${value}, total ${sangirValue + sungaiValue + value} terhadap target 100 paket`}
+      aria-label={
+        revealed
+          ? `Diagram batang bertumpuk: Sangir ${sangirValue}, Sungai Pagu ${sungaiValue}, Pauh Duo ${value}, total ${sangirValue + sungaiValue + value} terhadap target 100 paket`
+          : `Diagram batang: Sangir ${sangirValue}, Sungai Pagu ${sungaiValue}, Pauh Duo menunggu pemeriksaan terhadap kuota 100 paket`
+      }
     >
       {/* Background track */}
       <rect
@@ -284,7 +291,7 @@ function BalanceBarSvg({
         {sungaiValue}
       </text>
 
-      {/* Pauh Duo animated GPU scaleX segment */}
+      {/* Pauh Duo segment revealed only after Periksa so learners compute 100 - (40 + 35) */}
       <motion.rect
         x={pauhX + 1}
         y={barY}
@@ -294,42 +301,46 @@ function BalanceBarSvg({
         fill={isMatched ? "#10B981" : "#F59E0B"}
         style={{ transformBox: "fill-box", transformOrigin: "left center" }}
         initial={false}
-        animate={{ scaleX: pauhScale }}
+        animate={{ scaleX: pauhScale, opacity: revealed ? 1 : 0 }}
         transition={resolveMotionTransition("springSnappy", prefersReduced)}
       />
 
-      {/* Crisp target line at 100 */}
-      <line
-        x1={targetX}
-        y1={14}
-        x2={targetX}
-        y2={70}
-        stroke="#0E1A2B"
-        strokeWidth={2}
-        strokeDasharray="4 3"
-        strokeLinecap="round"
-      />
-      <rect
-        x={targetX - 30}
-        y={2}
-        width={60}
-        height={18}
-        rx={9}
-        fill={isMatched ? "#ECFDF5" : "#FFFFFF"}
-        stroke={isMatched ? "#10B981" : "#0E1A2B"}
-        strokeWidth={1.5}
-      />
-      <text
-        x={targetX}
-        y={14}
-        textAnchor="middle"
-        fill={isMatched ? "#047857" : "#0E1A2B"}
-        fontSize="10.5"
-        fontWeight="800"
-        style={{ fontVariantNumeric: "tabular-nums" }}
-      >
-        Target 100
-      </text>
+      {/* Target line revealed on Periksa */}
+      {revealed ? (
+        <>
+          <line
+            x1={targetX}
+            y1={14}
+            x2={targetX}
+            y2={70}
+            stroke="#0E1A2B"
+            strokeWidth={2}
+            strokeDasharray="4 3"
+            strokeLinecap="round"
+          />
+          <rect
+            x={targetX - 30}
+            y={2}
+            width={60}
+            height={18}
+            rx={9}
+            fill={isMatched ? "#ECFDF5" : "#FFFFFF"}
+            stroke={isMatched ? "#10B981" : "#0E1A2B"}
+            strokeWidth={1.5}
+          />
+          <text
+            x={targetX}
+            y={14}
+            textAnchor="middle"
+            fill={isMatched ? "#047857" : "#0E1A2B"}
+            fontSize="10.5"
+            fontWeight="800"
+            style={{ fontVariantNumeric: "tabular-nums" }}
+          >
+            Target 100
+          </text>
+        </>
+      ) : null}
 
       {/* Axis labels */}
       <text
@@ -562,7 +573,11 @@ export function Langkah21({
   readonly nextLabel: string;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep] = useLessonStepPersistence(LESSON_2_1_ID, LESSON_2_1_TOTAL_STEPS);
+  const [step, setStep, clearStep] = useLessonStepPersistence(
+    LESSON_2_1_ID,
+    LESSON_2_1_TOTAL_STEPS
+  );
+  const [showSummary, setShowSummary] = useState(false);
 
   const [discoveryChoice, setDiscoveryChoice] = useState<DiscoveryChoice["id"] | null>(null);
   const [s2State, setS2State] = useState<MatrixScreenState>(INITIAL_MATRIX_STATE);
@@ -572,7 +587,7 @@ export function Langkah21({
   const hasSavedRef = useRef(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  const isCompleteView = step >= LESSON_2_1_TOTAL_STEPS - 1;
+  const isCompleteView = showSummary;
 
   useEffect(() => {
     if (!isCompleteView || hasSavedRef.current) return;
@@ -600,33 +615,34 @@ export function Langkah21({
   const handleReplay = () => {
     hasSavedRef.current = false;
     setSaveState("idle");
+    setShowSummary(false);
     setDiscoveryChoice(null);
     setS2State(INITIAL_MATRIX_STATE);
     setS3State(INITIAL_BALANCE_STATE);
     setS4State(INITIAL_MATRIX_STATE);
-    setStep(0);
+    clearStep();
   };
 
   const discoveryTotals = computeMatrixTotals(DISCOVERY_TABLE.rows);
   const s3Total = computeBalanceTotal(s3State.value);
   const s3IsMatched = s3State.status === "right";
+  const s3Revealed = s3State.status !== "idle";
 
   let prompt = "";
   let feedback: IlaDockFeedback | null = null;
-  let whyOpen = false;
-  let onToggleWhy: (() => void) | undefined;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
   let onPrimary: (() => void) | undefined;
 
   if (step === 0) {
-    prompt =
-      "Jumlah mendatar tertulis 100, sedangkan jumlah menurun di kolom Jumlah tertulis 110. Apakah tabel ini sudah siap dikirim ke walidata?";
+    prompt = SCREEN_PROMPTS_2_1.s1;
     if (discoveryChoice) {
       const reveal = evaluateDiscoveryChoice(discoveryChoice);
       feedback = {
-        kind: "info",
-        label: reveal.reveal,
+        kind: reveal.kind,
+        label: reveal.label,
+        showWhy: true,
+        whyText: reveal.whyText,
       };
       primaryDisabled = false;
     } else {
@@ -635,10 +651,7 @@ export function Langkah21({
     primaryLabel = "Lanjut";
     onPrimary = () => setStep(1);
   } else if (step === 1) {
-    prompt =
-      "Total mendatar (90) tidak sama dengan total menurun di kolom Jumlah (88). Ketuk satu sel angka yang tidak cocok dengan barisnya.";
-    whyOpen = s2State.whyOpen;
-    onToggleWhy = () => setS2State((prev) => ({ ...prev, whyOpen: !prev.whyOpen }));
+    prompt = SCREEN_PROMPTS_2_1.s2;
 
     if (s2State.status === "idle") {
       primaryLabel = "Periksa";
@@ -649,22 +662,21 @@ export function Langkah21({
         const res = evaluateMatrixCell(
           RECIPIENT_MATRIX,
           s2State.selected.rowId,
-          s2State.selected.column,
-          nextAttempts
+          s2State.selected.column
         );
         setS2State((prev) => ({
           ...prev,
           attempts: nextAttempts,
           status: res.correct ? "right" : "wrong",
-          whyOpen: false,
+          whyText: res.whyText,
         }));
       };
     } else if (s2State.status === "wrong") {
       feedback = {
         kind: "wrong",
         label: "Belum tepat.",
-        showWhy: s2State.attempts >= 2,
-        whyText: RECIPIENT_MATRIX.wrongWhyText,
+        showWhy: true,
+        whyText: s2State.whyText || RECIPIENT_MATRIX.wrongWhyText,
       };
       primaryLabel = "Coba lagi";
       onPrimary = () => {
@@ -672,7 +684,7 @@ export function Langkah21({
           ...prev,
           selected: null,
           status: "idle",
-          whyOpen: false,
+          whyText: "",
         }));
       };
     } else {
@@ -686,37 +698,34 @@ export function Langkah21({
       onPrimary = () => setStep(2);
     }
   } else if (step === 2) {
-    prompt =
-      "Total bantuan yang dibagikan tepat 100 paket. Atur angka Pauh Duo agar totalnya cocok dengan 100.";
-    whyOpen = s3State.whyOpen;
-    onToggleWhy = () => setS3State((prev) => ({ ...prev, whyOpen: !prev.whyOpen }));
+    prompt = SCREEN_PROMPTS_2_1.s3;
 
     if (s3State.status === "idle") {
       primaryLabel = "Periksa";
       primaryDisabled = false;
       onPrimary = () => {
         const nextAttempts = s3State.attempts + 1;
-        const res = evaluateBalanceValue(s3State.value, nextAttempts);
+        const res = evaluateBalanceValue(s3State.value);
         setS3State((prev) => ({
           ...prev,
           attempts: nextAttempts,
           status: res.correct ? "right" : "wrong",
-          whyOpen: false,
+          whyText: res.whyText,
         }));
       };
     } else if (s3State.status === "wrong") {
       feedback = {
         kind: "wrong",
         label: "Belum tepat.",
-        showWhy: s3State.attempts >= 2,
-        whyText: BALANCE_STEPPER_CONFIG.wrongWhyText,
+        showWhy: true,
+        whyText: s3State.whyText,
       };
       primaryLabel = "Coba lagi";
       onPrimary = () => {
         setS3State((prev) => ({
           ...prev,
           status: "idle",
-          whyOpen: false,
+          whyText: "",
         }));
       };
     } else {
@@ -730,10 +739,7 @@ export function Langkah21({
       onPrimary = () => setStep(3);
     }
   } else if (step === 3) {
-    prompt =
-      "Satu kasus lagi dari data panen padi. Ketuk sel jumlah yang tidak cocok sehingga totalnya selisih.";
-    whyOpen = s4State.whyOpen;
-    onToggleWhy = () => setS4State((prev) => ({ ...prev, whyOpen: !prev.whyOpen }));
+    prompt = SCREEN_PROMPTS_2_1.s4;
 
     if (s4State.status === "idle") {
       primaryLabel = "Periksa";
@@ -744,22 +750,21 @@ export function Langkah21({
         const res = evaluateMatrixCell(
           HARVEST_MATRIX,
           s4State.selected.rowId,
-          s4State.selected.column,
-          nextAttempts
+          s4State.selected.column
         );
         setS4State((prev) => ({
           ...prev,
           attempts: nextAttempts,
           status: res.correct ? "right" : "wrong",
-          whyOpen: false,
+          whyText: res.whyText,
         }));
       };
     } else if (s4State.status === "wrong") {
       feedback = {
         kind: "wrong",
         label: "Belum tepat.",
-        showWhy: s4State.attempts >= 2,
-        whyText: HARVEST_MATRIX.wrongWhyText,
+        showWhy: true,
+        whyText: s4State.whyText || HARVEST_MATRIX.wrongWhyText,
       };
       primaryLabel = "Coba lagi";
       onPrimary = () => {
@@ -767,7 +772,7 @@ export function Langkah21({
           ...prev,
           selected: null,
           status: "idle",
-          whyOpen: false,
+          whyText: "",
         }));
       };
     } else {
@@ -778,27 +783,28 @@ export function Langkah21({
         whyText: HARVEST_MATRIX.rightWhyText,
       };
       primaryLabel = "Lihat ringkasan";
-      onPrimary = () => setStep(4);
+      onPrimary = () => {
+        setShowSummary(true);
+        clearStep();
+      };
     }
   }
 
   return (
     <IlaShell
       title={title}
-      currentStep={step}
+      currentStep={isCompleteView ? LESSON_2_1_TOTAL_STEPS - 1 : step}
       totalSteps={LESSON_2_1_TOTAL_STEPS}
       isCompleteView={isCompleteView}
-      prompt={prompt}
+      prompt={isCompleteView ? undefined : prompt}
       canGoBack={step > 0 && !isCompleteView}
       onBack={() => setStep(Math.max(0, step - 1))}
-      feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={onToggleWhy}
+      feedback={isCompleteView ? null : feedback}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
     >
-      {step === 0 ? (
+      {!isCompleteView && step === 0 ? (
         <>
           <div className="ila21-card">
             <div className="ila21-table-head">
@@ -872,7 +878,7 @@ export function Langkah21({
         </>
       ) : null}
 
-      {step === 1 ? (
+      {!isCompleteView && step === 1 ? (
         <MatrixSpotter
           config={RECIPIENT_MATRIX}
           state={s2State}
@@ -883,7 +889,7 @@ export function Langkah21({
         />
       ) : null}
 
-      {step === 2 ? (
+      {!isCompleteView && step === 2 ? (
         <div className="ila21-card">
           <div className="ila21-balance-rows">
             {BALANCE_STEPPER_CONFIG.fixedRows.map((row, idx) => (
@@ -962,25 +968,29 @@ export function Langkah21({
 
           <div className="ila21-bar-panel">
             <div className="ila21-bar-header">
-              <span className="ila21-bar-title">Total sementara terhadap kuota</span>
+              <span className="ila21-bar-title">
+                {s3Revealed ? "Total terhadap kuota" : "Kuota total yang harus dipenuhi"}
+              </span>
               <span
                 className={`ila21-bar-total ${s3IsMatched ? "ila21-bar-total--matched" : ""}`}
                 aria-live="polite"
               >
-                {formatIdNumber(s3Total)} / {formatIdNumber(BALANCE_STEPPER_CONFIG.targetTotal)}{" "}
-                {BALANCE_STEPPER_CONFIG.unit}
+                {s3Revealed
+                  ? `${formatIdNumber(s3Total)} / ${formatIdNumber(BALANCE_STEPPER_CONFIG.targetTotal)} ${BALANCE_STEPPER_CONFIG.unit}`
+                  : `? / ${formatIdNumber(BALANCE_STEPPER_CONFIG.targetTotal)} ${BALANCE_STEPPER_CONFIG.unit}`}
               </span>
             </div>
             <BalanceBarSvg
               value={s3State.value}
               isMatched={s3IsMatched}
+              revealed={s3Revealed}
               prefersReduced={prefersReduced}
             />
           </div>
         </div>
       ) : null}
 
-      {step === 3 ? (
+      {!isCompleteView && step === 3 ? (
         <MatrixSpotter
           config={HARVEST_MATRIX}
           state={s4State}

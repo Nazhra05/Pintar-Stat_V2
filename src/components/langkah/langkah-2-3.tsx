@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
   BALANCED_PUSKESMAS_DATA,
@@ -16,14 +16,17 @@ import {
   computeSliderStats,
   createInitialChoiceState,
   evaluateChoice,
+  getChoiceWrongHint,
   hasUnlockedOutlierSlider,
   resetChoiceForRetry,
   selectChoiceOption,
+  type ChoiceOption,
   type ChoiceScreenKey,
   type ChoiceScreenState,
   type DotStripDataset,
 } from "@/domain/learning/kelas-2-3";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
+import { shuffled } from "@/domain/learning/practice-queue";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
   IlaShell,
@@ -52,6 +55,14 @@ function beamValueToX(value: number): number {
   return BEAM_LEFT + (value / BEAM_MAX_VALUE) * BEAM_SPAN;
 }
 
+function seededRandom(seed: number): () => number {
+  let state = (seed >>> 0) || 1;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
 function buildStackedDots(values: readonly number[]) {
   const counts = new Map<number, number>();
   return values.map((value, index) => {
@@ -61,13 +72,33 @@ function buildStackedDots(values: readonly number[]) {
   });
 }
 
+function buildScreenSpacedDots(
+  values: readonly number[],
+  toX: (value: number) => number,
+  minCenterDistance: number
+) {
+  const placed: { value: number; index: number; cx: number; stackIndex: number }[] = [];
+  for (let index = 0; index < values.length; index++) {
+    const value = values[index];
+    const cx = toX(value);
+    let stackIndex = 0;
+    while (
+      placed.some(
+        (dot) => dot.stackIndex === stackIndex && Math.abs(dot.cx - cx) < minCenterDistance
+      )
+    ) {
+      stackIndex += 1;
+    }
+    placed.push({ value, index, cx, stackIndex });
+  }
+  return placed;
+}
+
 function BalanceBeamScreen({
   fifthIncome,
-  unlocked,
   onChangeFifthIncome,
 }: {
   readonly fifthIncome: number;
-  readonly unlocked: boolean;
   readonly onChangeFifthIncome: (value: number) => void;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
@@ -77,8 +108,10 @@ function BalanceBeamScreen({
   const medianX = beamValueToX(stats.median);
   const meanX = beamValueToX(stats.mean);
   const fifthX = beamValueToX(stats.fifthValue);
-  const fifthY = stats.fifthValue === 4 ? BEAM_LINE_Y - 38 : BEAM_LINE_Y - 14;
-  const isOutlier = unlocked || hasUnlockedOutlierSlider(stats.fifthValue);
+  // Stack RT-5 cleanly above steady dot 4 whenever it sits on 4 or 5
+  const fifthY = stats.fifthValue <= 5 ? BEAM_LINE_Y - 36 : BEAM_LINE_Y - 13;
+  // Unlatch Warm Amber as soon as slider returns to normal range (<= 15)
+  const isOutlier = hasUnlockedOutlierSlider(stats.fifthValue);
   const gapActive = meanX - medianX > 6;
 
   return (
@@ -180,26 +213,26 @@ function BalanceBeamScreen({
           <g transform={`translate(${medianX}, 0)`}>
             <line
               x1="0"
-              y1="32"
+              y1="26"
               x2="0"
-              y2={BEAM_LINE_Y - 10}
+              y2={BEAM_LINE_Y - 38}
               stroke="#B45309"
               strokeWidth="2"
               strokeDasharray="3 3"
             />
             <rect
               x="-38"
-              y="8"
+              y="4"
               width="76"
-              height="24"
-              rx="12"
+              height="22"
+              rx="11"
               fill="#FFFBEB"
               stroke="#F59E0B"
               strokeWidth="1.8"
             />
             <text
               x="0"
-              y="24"
+              y="19"
               textAnchor="middle"
               fontSize="11.5"
               fontWeight="700"
@@ -209,19 +242,19 @@ function BalanceBeamScreen({
             </text>
           </g>
 
-          {/* 4 steady household dots (2, 3, 3, 4 juta) */}
+          {/* 4 steady household dots (2, 3, 3, 4 juta) sized to avoid horizontal overlap */}
           {steadyDots.map((dot) => {
             const cx = beamValueToX(dot.value);
-            const cy = BEAM_LINE_Y - 14 - dot.stackIndex * 24;
+            const cy = BEAM_LINE_Y - 12 - dot.stackIndex * 18;
             return (
               <circle
                 key={`steady-${dot.index}`}
                 cx={cx}
                 cy={cy}
-                r="9.5"
+                r="5.2"
                 fill="#FFFFFF"
                 stroke="#0E1A2B"
-                strokeWidth="2"
+                strokeWidth="1.6"
               />
             );
           })}
@@ -235,21 +268,21 @@ function BalanceBeamScreen({
             <circle
               cx="0"
               cy="0"
-              r="15"
+              r="11"
               fill={isOutlier ? "#F59E0B" : "#009FE3"}
               opacity="0.18"
             />
             <circle
               cx="0"
               cy="0"
-              r="10.5"
+              r="6.2"
               fill={isOutlier ? "#F59E0B" : "#009FE3"}
               stroke="#0E1A2B"
-              strokeWidth="2"
+              strokeWidth="1.8"
             />
             <text
               x="0"
-              y="-18"
+              y="-14"
               textAnchor="middle"
               fontSize="11"
               fontWeight="700"
@@ -338,7 +371,7 @@ function DotStripVisual({
   const lineY = 104;
   const range = dataset.max - dataset.min;
   const toX = (value: number) => left + ((value - dataset.min) / range) * (right - left);
-  const stacked = buildStackedDots(dataset.values);
+  const stacked = buildScreenSpacedDots(dataset.values, toX, 15.5);
 
   return (
     <section className="ila-card ila23-strip-card" aria-label={dataset.caption}>
@@ -393,17 +426,16 @@ function DotStripVisual({
             revealOutlier &&
             dataset.outlierIndex !== undefined &&
             dot.index === dataset.outlierIndex;
-          const cx = toX(dot.value);
-          const cy = lineY - 14 - dot.stackIndex * 21;
+          const cy = lineY - 11 - dot.stackIndex * 16;
           return (
             <g key={`${dataset.id}-dot-${dot.index}`}>
               <circle
-                cx={cx}
+                cx={dot.cx}
                 cy={cy}
-                r={isOutlier ? 10 : 8.5}
+                r={isOutlier ? 7.5 : 6.5}
                 fill={isOutlier ? "#F59E0B" : "#009FE3"}
                 stroke="#0E1A2B"
-                strokeWidth="1.8"
+                strokeWidth="1.6"
               />
             </g>
           );
@@ -433,12 +465,14 @@ function DotStripVisual({
 
 function ChoiceScreen({
   screenKey,
+  options,
   state,
   dataset,
   chips,
   onSelect,
 }: {
   readonly screenKey: ChoiceScreenKey;
+  readonly options: readonly ChoiceOption[];
   readonly state: ChoiceScreenState;
   readonly dataset: DotStripDataset;
   readonly chips: readonly string[];
@@ -461,7 +495,7 @@ function ChoiceScreen({
         aria-label={config.prompt}
       >
         <div className="ila-choice-list">
-          {config.options.map((option) => {
+          {options.map((option) => {
             const isSelected = state.selectedId === option.id;
             let toneClass = "";
             if (isSelected && state.status === "idle") {
@@ -526,8 +560,8 @@ function SummarySeesawArt() {
         strokeLinecap="round"
       />
 
-      {/* Tilted seesaw beam resting on shifted Rata-rata fulcrum */}
-      <g transform="translate(244 108) rotate(3.8)">
+      {/* Level seesaw beam balanced on shifted Rata-rata fulcrum */}
+      <g transform="translate(244 104)">
         {/* Hard-offset depth shadow */}
         <rect
           x="-166"
@@ -558,7 +592,7 @@ function SummarySeesawArt() {
         {/* Dot #3 (middle rank of 5) focus ring */}
         <circle cx="-92" cy="-16" r="3.6" fill="#FFFFFF" stroke="#F59E0B" strokeWidth="1.4" />
 
-        {/* Far-right Warm Amber outlier dot tipping the plank */}
+        {/* Far-right Warm Amber outlier dot balanced by shifted fulcrum */}
         <circle cx="122" cy="-18" r="14" fill="#F59E0B" opacity="0.2" />
         <circle cx="122" cy="-18" r="11" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.9" />
       </g>
@@ -566,17 +600,17 @@ function SummarySeesawArt() {
       {/* Upright Median rank-pin pointing down to dot #3 */}
       <g>
         <line
-          x1="153"
+          x1="152"
           y1="42"
-          x2="153"
-          y2="74"
+          x2="152"
+          y2="75"
           stroke="#0E1A2B"
           strokeWidth="1.8"
           strokeDasharray="3 3"
           strokeLinecap="round"
         />
         <rect
-          x="117"
+          x="116"
           y="16"
           width="72"
           height="26"
@@ -585,9 +619,9 @@ function SummarySeesawArt() {
           stroke="#0E1A2B"
           strokeWidth="1.8"
         />
-        <circle cx="131" cy="29" r="3.5" fill="#F59E0B" />
+        <circle cx="130" cy="29" r="3.5" fill="#F59E0B" />
         <text
-          x="159"
+          x="158"
           y="33"
           textAnchor="middle"
           fontSize="11.5"
@@ -598,16 +632,16 @@ function SummarySeesawArt() {
         </text>
       </g>
 
-      {/* Subtle motion arc behind outlier showing downward pull */}
+      {/* Subtle marker pointing to far-right outlier */}
       <path
-        d="M385 62 C394 72, 396 84, 392 94"
+        d="M366 60 L366 72"
         stroke="#B45309"
         strokeWidth="1.6"
         strokeDasharray="3 3"
         strokeLinecap="round"
       />
       <rect
-        x="330"
+        x="329"
         y="34"
         width="74"
         height="24"
@@ -617,7 +651,7 @@ function SummarySeesawArt() {
         strokeWidth="1.6"
       />
       <text
-        x="367"
+        x="366"
         y="50"
         textAnchor="middle"
         fontSize="11.5"
@@ -684,8 +718,9 @@ const CHOICE_META: readonly {
 ];
 
 export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
-  const [step, setStep] = useLessonStepPersistence("kelas-2-3", TOTAL_STEPS);
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-2-3", TOTAL_STEPS);
   const [showSummary, setShowSummary] = useState<boolean>(false);
+  const [shuffleSeed, setShuffleSeed] = useState<number>(0);
   const [fifthIncome, setFifthIncome] = useState<number>(OUTLIER_SLIDER_INITIAL);
   const [sliderUnlocked, setSliderUnlocked] = useState<boolean>(false);
   const [choices, setChoices] = useState<Record<ChoiceScreenKey, ChoiceScreenState>>({
@@ -693,9 +728,17 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
     puskesmas: createInitialChoiceState(),
     road: createInitialChoiceState(),
   });
-  const [whyOpen, setWhyOpen] = useState<boolean>(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveStartedRef = useRef(false);
+
+  const shuffledOptions = useMemo<Record<ChoiceScreenKey, readonly ChoiceOption[]>>(
+    () => ({
+      stalls: shuffled(SCREEN_CHOICES.stalls.options, seededRandom(2301 + shuffleSeed)),
+      puskesmas: shuffled(SCREEN_CHOICES.puskesmas.options, seededRandom(2302 + shuffleSeed)),
+      road: shuffled(SCREEN_CHOICES.road.options, seededRandom(2303 + shuffleSeed)),
+    }),
+    [shuffleSeed]
+  );
 
   const isCompleteView = showSummary;
 
@@ -726,6 +769,7 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
     saveStartedRef.current = false;
     setSaveState("idle");
     setShowSummary(false);
+    setShuffleSeed((prev) => prev + 1);
     setFifthIncome(OUTLIER_SLIDER_INITIAL);
     setSliderUnlocked(false);
     setChoices({
@@ -733,8 +777,7 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
       puskesmas: createInitialChoiceState(),
       road: createInitialChoiceState(),
     });
-    setWhyOpen(false);
-    setStep(0);
+    clearStep();
   };
 
   const handleSliderChange = (nextValue: number) => {
@@ -745,7 +788,6 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
   };
 
   const handleBack = () => {
-    setWhyOpen(false);
     setStep(Math.max(0, step - 1));
   };
 
@@ -782,13 +824,11 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
         }
       : null;
     onPrimary = () => {
-      setWhyOpen(false);
       setStep(1);
     };
     body = (
       <BalanceBeamScreen
         fifthIncome={fifthIncome}
-        unlocked={sliderUnlocked}
         onChangeFifthIncome={handleSliderChange}
       />
     );
@@ -803,7 +843,6 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
       primaryDisabled = choiceState.selectedId === null;
       feedback = null;
       onPrimary = () => {
-        setWhyOpen(false);
         setChoices((prev) => ({
           ...prev,
           [meta.key]: evaluateChoice(prev[meta.key], meta.key),
@@ -815,11 +854,10 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
       feedback = {
         kind: "wrong",
         label: "Belum tepat.",
-        showWhy: choiceState.showWhy,
-        whyText: config.wrongHint,
+        showWhy: true,
+        whyText: getChoiceWrongHint(meta.key, choiceState.selectedId),
       };
       onPrimary = () => {
-        setWhyOpen(false);
         setChoices((prev) => ({
           ...prev,
           [meta.key]: resetChoiceForRetry(prev[meta.key]),
@@ -835,10 +873,9 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
         whyText: config.rightExplanation,
       };
       onPrimary = () => {
-        setWhyOpen(false);
         if (step === TOTAL_STEPS - 1) {
           setShowSummary(true);
-          setStep(0);
+          clearStep();
         } else {
           setStep(step + 1);
         }
@@ -848,6 +885,7 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
     body = (
       <ChoiceScreen
         screenKey={meta.key}
+        options={shuffledOptions[meta.key]}
         state={choiceState}
         dataset={meta.dataset}
         chips={meta.chips}
@@ -864,16 +902,14 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
   return (
     <IlaShell
       title={title}
-      currentStep={step}
+      currentStep={isCompleteView ? TOTAL_STEPS - 1 : step}
       totalSteps={TOTAL_STEPS}
       isCompleteView={isCompleteView}
-      prompt={prompt}
+      prompt={isCompleteView ? undefined : prompt}
       wide={step >= 1 && !isCompleteView}
       canGoBack={step > 0 && !isCompleteView}
       onBack={handleBack}
-      feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={() => setWhyOpen((open) => !open)}
+      feedback={isCompleteView ? null : feedback}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

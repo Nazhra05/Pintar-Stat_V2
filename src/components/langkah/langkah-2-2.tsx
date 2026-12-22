@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
@@ -11,8 +11,10 @@ import {
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
+import { shuffled } from "@/domain/learning/practice-queue";
 import {
   FEEDBACK_COPY_2_2,
+  LESSON_2_2_ID,
   SCREEN_1_ACTIVE_POSYANDU,
   SCREEN_1_BASES,
   SCREEN_2_CHOICES,
@@ -40,7 +42,7 @@ interface ExplicitScreenState<TId extends string> {
   readonly attempts: number;
   readonly locked: boolean;
   readonly showWhy: boolean;
-  readonly whyOpen: boolean;
+  readonly whyText: string;
 }
 
 function createInitialExplicitState<TId extends string>(): ExplicitScreenState<TId> {
@@ -50,7 +52,15 @@ function createInitialExplicitState<TId extends string>(): ExplicitScreenState<T
     attempts: 0,
     locked: false,
     showWhy: false,
-    whyOpen: false,
+    whyText: "",
+  };
+}
+
+function seededRandom(seed: number): () => number {
+  let state = (seed >>> 0) || 1;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
   };
 }
 
@@ -397,11 +407,27 @@ export function Langkah22({
   readonly nextLabel: string;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep] = useLessonStepPersistence("2.2", TOTAL_STEPS_2_2);
+  const [step, setStep, clearStep] = useLessonStepPersistence(LESSON_2_2_ID, TOTAL_STEPS_2_2);
+  const [showSummary, setShowSummary] = useState(false);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
 
   // Screen 1 state (direct_instant)
   const [activeBase, setActiveBase] = useState<DenominatorBaseId | null>(null);
   const [visitedBases, setVisitedBases] = useState<DenominatorBaseId[]>([]);
+
+  // Shuffled option orders (SSR-safe deterministic seed, rotated on replay)
+  const s2Choices = useMemo(
+    () => shuffled(SCREEN_2_CHOICES, seededRandom(2201 + shuffleSeed)),
+    [shuffleSeed]
+  );
+  const s3Choices = useMemo(
+    () => shuffled(SCREEN_3_CHOICES, seededRandom(2202 + shuffleSeed)),
+    [shuffleSeed]
+  );
+  const s4Choices = useMemo(
+    () => shuffled(SCREEN_4_CHOICES, seededRandom(2203 + shuffleSeed)),
+    [shuffleSeed]
+  );
 
   // Screen 2, 3, 4 states (explicit_commit)
   const [s2, setS2] = useState<ExplicitScreenState<Screen2ChoiceId>>(() =>
@@ -417,7 +443,7 @@ export function Langkah22({
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const didAttemptCompleteRef = useRef(false);
 
-  const isSummary = step === TOTAL_STEPS_2_2 - 1;
+  const isSummary = showSummary;
 
   useEffect(() => {
     if (!isSummary || didAttemptCompleteRef.current) {
@@ -457,8 +483,10 @@ export function Langkah22({
     setS4(createInitialExplicitState<Screen4ChoiceId>());
     setSaveState("idle");
     didAttemptCompleteRef.current = false;
-    setStep(0);
-  }, [setStep]);
+    setShowSummary(false);
+    setShuffleSeed((prev) => prev + 1);
+    clearStep();
+  }, [clearStep]);
 
   const handleBack = useCallback(() => {
     if (step > 0) {
@@ -469,14 +497,15 @@ export function Langkah22({
   const screen1Status = evaluateScreen1Exploration(visitedBases);
   const selectedBase = SCREEN_1_BASES.find((item) => item.id === activeBase) ?? null;
 
-  const s2PreviewChoice = SCREEN_2_CHOICES.find((item) => item.id === s2.selectedId) ?? null;
+  const s2PreviewChoice = s2Choices.find((item) => item.id === s2.selectedId) ?? null;
   const s2PreviewPercent = s2PreviewChoice?.previewPercent ?? 0;
+
+  const s4PreviewChoice = s4Choices.find((item) => item.id === s4.selectedId) ?? null;
+  const s4PreviewPercent = s4PreviewChoice?.previewPercent ?? 0;
 
   let prompt: string | undefined;
   let subprompt: string | undefined;
   let feedback: IlaDockFeedback | null = null;
-  let whyOpen = false;
-  let onToggleWhy: (() => void) | undefined;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
   let onPrimary: (() => void) | undefined;
@@ -495,15 +524,13 @@ export function Langkah22({
     }
   } else if (step === 1) {
     prompt = "Pimpinan ingin tahu: berapa persen siswa di kecamatan itu yang menerima beasiswa?";
-    whyOpen = s2.whyOpen;
-    onToggleWhy = () => setS2((prev) => ({ ...prev, whyOpen: !prev.whyOpen }));
 
     if (s2.verdict === "right") {
       feedback = {
         kind: "right",
         label: "Tepat!",
         showWhy: true,
-        whyText: FEEDBACK_COPY_2_2.screen2RightWhy,
+        whyText: s2.whyText || FEEDBACK_COPY_2_2.screen2RightWhy,
       };
       primaryLabel = "Lanjut";
       onPrimary = () => setStep(2);
@@ -512,7 +539,7 @@ export function Langkah22({
         kind: "wrong",
         label: "Belum tepat.",
         showWhy: s2.showWhy,
-        whyText: FEEDBACK_COPY_2_2.screen2WrongWhy,
+        whyText: s2.whyText,
       };
       primaryLabel = "Coba lagi";
       onPrimary = () =>
@@ -521,7 +548,7 @@ export function Langkah22({
           selectedId: null,
           verdict: "idle",
           locked: false,
-          whyOpen: false,
+          whyText: "",
         }));
     } else {
       primaryLabel = "Periksa";
@@ -534,22 +561,20 @@ export function Langkah22({
           attempts: result.nextAttempts,
           locked: result.locked,
           showWhy: result.showWhy,
-          whyOpen: false,
+          whyText: result.whyText,
         }));
       };
     }
   } else if (step === 2) {
     prompt =
       "Sebuah laporan menulis '50% desa di Kecamatan X terdampak banjir' tanpa menyebut jumlah desanya. Ternyata Kecamatan X hanya punya 2 desa (1 desa terdampak). Mengapa angka 50% saja bisa menyesatkan pimpinan?";
-    whyOpen = s3.whyOpen;
-    onToggleWhy = () => setS3((prev) => ({ ...prev, whyOpen: !prev.whyOpen }));
 
     if (s3.verdict === "right") {
       feedback = {
         kind: "right",
         label: "Tepat!",
         showWhy: true,
-        whyText: FEEDBACK_COPY_2_2.screen3RightWhy,
+        whyText: s3.whyText || FEEDBACK_COPY_2_2.screen3RightWhy,
       };
       primaryLabel = "Lanjut";
       onPrimary = () => setStep(3);
@@ -558,7 +583,7 @@ export function Langkah22({
         kind: "wrong",
         label: "Belum tepat.",
         showWhy: s3.showWhy,
-        whyText: FEEDBACK_COPY_2_2.screen3WrongWhy,
+        whyText: s3.whyText,
       };
       primaryLabel = "Coba lagi";
       onPrimary = () =>
@@ -567,7 +592,7 @@ export function Langkah22({
           selectedId: null,
           verdict: "idle",
           locked: false,
-          whyOpen: false,
+          whyText: "",
         }));
     } else {
       primaryLabel = "Periksa";
@@ -580,31 +605,31 @@ export function Langkah22({
           attempts: result.nextAttempts,
           locked: result.locked,
           showWhy: result.showWhy,
-          whyOpen: false,
+          whyText: result.whyText,
         }));
       };
     }
   } else if (step === 3) {
-    prompt =
-      "Untuk menghitung cakupan imunisasi balita di nagari itu, angka mana yang tepat menjadi pembandingnya?";
-    whyOpen = s4.whyOpen;
-    onToggleWhy = () => setS4((prev) => ({ ...prev, whyOpen: !prev.whyOpen }));
+    prompt = "Berapa persen cakupan imunisasi balita yang tepat dilaporkan dari nagari ini?";
 
     if (s4.verdict === "right") {
       feedback = {
         kind: "right",
         label: "Tepat!",
         showWhy: true,
-        whyText: FEEDBACK_COPY_2_2.screen4RightWhy,
+        whyText: s4.whyText || FEEDBACK_COPY_2_2.screen4RightWhy,
       };
       primaryLabel = "Lihat ringkasan";
-      onPrimary = () => setStep(4);
+      onPrimary = () => {
+        setShowSummary(true);
+        clearStep();
+      };
     } else if (s4.verdict === "wrong") {
       feedback = {
         kind: "wrong",
         label: "Belum tepat.",
         showWhy: s4.showWhy,
-        whyText: FEEDBACK_COPY_2_2.screen4WrongWhy,
+        whyText: s4.whyText,
       };
       primaryLabel = "Coba lagi";
       onPrimary = () =>
@@ -613,7 +638,7 @@ export function Langkah22({
           selectedId: null,
           verdict: "idle",
           locked: false,
-          whyOpen: false,
+          whyText: "",
         }));
     } else {
       primaryLabel = "Periksa";
@@ -626,7 +651,7 @@ export function Langkah22({
           attempts: result.nextAttempts,
           locked: result.locked,
           showWhy: result.showWhy,
-          whyOpen: false,
+          whyText: result.whyText,
         }));
       };
     }
@@ -635,21 +660,19 @@ export function Langkah22({
   return (
     <IlaShell
       title={title}
-      currentStep={step}
+      currentStep={isSummary ? TOTAL_STEPS_2_2 - 1 : step}
       totalSteps={TOTAL_STEPS_2_2}
       isCompleteView={isSummary}
-      prompt={prompt}
-      subprompt={subprompt}
+      prompt={isSummary ? undefined : prompt}
+      subprompt={isSummary ? undefined : subprompt}
       canGoBack={step > 0 && !isSummary}
       onBack={handleBack}
-      feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={onToggleWhy}
+      feedback={isSummary ? null : feedback}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
     >
-      {step === 0 ? (
+      {!isSummary && step === 0 ? (
         <section className="ila-card ila22-panel" aria-label="Pengubah angka pembanding">
           <div className="ila22-fact-row">
             <span className="ila22-fact-label">Posyandu aktif di Sangir</span>
@@ -710,7 +733,7 @@ export function Langkah22({
         </section>
       ) : null}
 
-      {step === 1 ? (
+      {!isSummary && step === 1 ? (
         <section className="ila-card ila22-panel" aria-label="Pilih persentase siswa penerima beasiswa">
           <div className="ila22-data-card">
             <div className="ila22-data-row">
@@ -756,7 +779,7 @@ export function Langkah22({
           </div>
 
           <div className="ila-choice-grid" role="radiogroup" aria-label="Pilihan persentase">
-            {SCREEN_2_CHOICES.map((choice) => {
+            {s2Choices.map((choice) => {
               const isSelected = s2.selectedId === choice.id;
               const verdictClass =
                 isSelected && s2.verdict === "right"
@@ -785,7 +808,7 @@ export function Langkah22({
         </section>
       ) : null}
 
-      {step === 2 ? (
+      {!isSummary && step === 2 ? (
         <section className="ila-card ila22-panel" aria-label="Evaluasi kutipan laporan persentase">
           <div className="ila22-clipping">
             <p className="ila22-clipping-quote">
@@ -797,7 +820,7 @@ export function Langkah22({
           </div>
 
           <div className="ila-choice-list" role="radiogroup" aria-label="Alasan angka 50% bisa menyesatkan">
-            {SCREEN_3_CHOICES.map((choice) => {
+            {s3Choices.map((choice) => {
               const isSelected = s3.selectedId === choice.id;
               const verdictClass =
                 isSelected && s3.verdict === "right"
@@ -826,8 +849,8 @@ export function Langkah22({
         </section>
       ) : null}
 
-      {step === 3 ? (
-        <section className="ila-card ila22-panel" aria-label="Pilih pembanding cakupan imunisasi balita">
+      {!isSummary && step === 3 ? (
+        <section className="ila-card ila22-panel" aria-label="Pilih persentase cakupan imunisasi balita">
           <div className="ila22-data-card">
             <div className="ila22-data-row">
               <span className="ila22-data-label">Balita sudah diimunisasi</span>
@@ -849,8 +872,30 @@ export function Langkah22({
             </div>
           </div>
 
-          <div className="ila-choice-list" role="radiogroup" aria-label="Pilihan angka pembanding">
-            {SCREEN_4_CHOICES.map((choice) => {
+          <div className="ila22-preview-box">
+            <div className="ila22-preview-head">
+              <span className="ila22-preview-label">Pratinjau pilihanmu</span>
+              <span
+                className={`ila22-preview-value ${
+                  s4PreviewChoice ? "" : "ila22-preview-value--idle"
+                }`}
+              >
+                {s4PreviewChoice ? s4PreviewChoice.label : "Belum dipilih"}
+              </span>
+            </div>
+            <LivePercentBar
+              percent={s4PreviewPercent}
+              label={
+                s4PreviewChoice
+                  ? `Pratinjau bar sebesar ${s4PreviewChoice.label}`
+                  : "Bar pratinjau kosong"
+              }
+              prefersReduced={prefersReduced}
+            />
+          </div>
+
+          <div className="ila-choice-grid" role="radiogroup" aria-label="Pilihan persentase cakupan imunisasi">
+            {s4Choices.map((choice) => {
               const isSelected = s4.selectedId === choice.id;
               const verdictClass =
                 isSelected && s4.verdict === "right"
@@ -869,7 +914,7 @@ export function Langkah22({
                   aria-checked={isSelected}
                   disabled={s4.locked}
                   onClick={() => setS4((prev) => ({ ...prev, selectedId: choice.id }))}
-                  className={`ila-choice-card ${verdictClass}`}
+                  className={`ila-choice-card ila22-choice-pct ${verdictClass}`}
                 >
                   {choice.label}
                 </button>

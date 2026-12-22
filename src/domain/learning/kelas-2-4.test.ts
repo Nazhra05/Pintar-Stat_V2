@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { shuffled } from "./practice-queue";
 import {
   ABSOLUTE_CHANGE_QUESTION,
   HARVEST_DROP_QUESTION,
@@ -10,6 +11,7 @@ import {
   computePercentChange,
   computeSlopeGeometry,
   createInitialChoiceState,
+  getQuestionWrongWhy,
   hasViewedBothSlopeModes,
   recordSlopeView,
   retryChoice,
@@ -83,7 +85,7 @@ describe("kelas-2-4 domain logic", () => {
     expect(pctRiseB).toBeGreaterThan(0);
   });
 
-  it("locks choices on wrong attempts and unlocks Kenapa? only from attempt 2 or right answer", () => {
+  it("locks choices on wrong attempts and unlocks diagnostic why on first miss", () => {
     let state = createInitialChoiceState();
     expect(shouldShowChoiceWhy(state)).toBe(false);
 
@@ -93,7 +95,7 @@ describe("kelas-2-4 domain logic", () => {
     state = submitChoice(state, ABSOLUTE_CHANGE_QUESTION);
     expect(state.status).toBe("wrong");
     expect(state.attempts).toBe(1);
-    expect(shouldShowChoiceWhy(state)).toBe(false);
+    expect(shouldShowChoiceWhy(state)).toBe(true);
 
     // Selection is locked while wrong.
     state = selectChoice(state, "sangir-50");
@@ -123,14 +125,28 @@ describe("kelas-2-4 domain logic", () => {
     expect(shouldShowChoiceWhy(state)).toBe(true);
   });
 
-  it("uses exact required correct options and non-spoiling wrong explanations", () => {
+  it("removes pre-computed giveaways, adds plausible equal-length distractors, and supports shuffling", () => {
     expect(ABSOLUTE_CHANGE_QUESTION.correctId).toBe("sangir-50");
     expect(RELATIVE_GROWTH_QUESTION.correctId).toBe("pauh-duo-100");
     expect(HARVEST_DROP_QUESTION.correctId).toBe("both-change-percent");
 
-    expect(ABSOLUTE_CHANGE_QUESTION.wrongWhy.toLowerCase()).not.toContain("sangir");
-    expect(RELATIVE_GROWTH_QUESTION.wrongWhy.toLowerCase()).not.toContain("pauh duo");
-    expect(HARVEST_DROP_QUESTION.wrongWhy.toLowerCase()).not.toContain("25%");
+    for (const c of ABSOLUTE_CHANGE_QUESTION.choices) {
+      expect(c.label).not.toContain("bertambah 50");
+      expect(c.label).not.toContain("bertambah 20");
+    }
+    for (const c of RELATIVE_GROWTH_QUESTION.choices) {
+      expect(c.label).not.toContain("naik 100%");
+      expect(c.label).not.toContain("naik 25%");
+    }
+
+    const s4Lengths = HARVEST_DROP_QUESTION.choices.map((c) => c.label.length);
+    expect(Math.max(...s4Lengths) / Math.min(...s4Lengths)).toBeLessThan(1.2);
+    expect(HARVEST_DROP_QUESTION.choices.map((c) => c.label)).toContain(
+      "Turun 20 ton (33,3%) dibanding tahun lalu"
+    );
+    expect(HARVEST_DROP_QUESTION.choices.map((c) => c.label)).toContain(
+      "Turun 20 ton (20%) dibanding tahun lalu"
+    );
 
     for (const q of [
       ABSOLUTE_CHANGE_QUESTION,
@@ -138,6 +154,8 @@ describe("kelas-2-4 domain logic", () => {
       HARVEST_DROP_QUESTION,
     ]) {
       expect(q.choices).toHaveLength(3);
+      const reordered = shuffled(q.choices, () => 0.1);
+      expect(reordered[0].id).not.toBe(q.correctId);
       for (const c of q.choices) {
         expect(c.label).not.toContain("·");
         expect(c.label).not.toContain("✓");
@@ -146,5 +164,25 @@ describe("kelas-2-4 domain logic", () => {
       expect(q.wrongWhy).not.toContain("·");
       expect(q.rightWhy).not.toContain("·");
     }
+  });
+
+  it("provides distractor-specific wrong explanations without spoiling the right answer", () => {
+    const s2a = getQuestionWrongWhy(ABSOLUTE_CHANGE_QUESTION, "pauh-duo-20");
+    const s2b = getQuestionWrongWhy(ABSOLUTE_CHANGE_QUESTION, "same");
+    expect(s2a).not.toBe(s2b);
+    expect(s2a.toLowerCase()).not.toContain("sangir");
+
+    const s3a = getQuestionWrongWhy(RELATIVE_GROWTH_QUESTION, "sangir-25");
+    const s3b = getQuestionWrongWhy(RELATIVE_GROWTH_QUESTION, "cannot-compare");
+    expect(s3a).not.toBe(s3b);
+    expect(s3a.toLowerCase()).not.toContain("pauh duo");
+
+    const s4a = getQuestionWrongWhy(HARVEST_DROP_QUESTION, "wrong-base-current");
+    const s4b = getQuestionWrongWhy(HARVEST_DROP_QUESTION, "wrong-percent-delta");
+    expect(s4a).not.toBe(s4b);
+    expect(s4a).toContain("60");
+    expect(s4b).toContain("20");
+    expect(s4a).not.toContain("25%");
+    expect(s4b).not.toContain("25%");
   });
 });
