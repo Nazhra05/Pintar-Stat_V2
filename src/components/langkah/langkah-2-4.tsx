@@ -668,6 +668,110 @@ function buildChoiceFeedback(
   };
 }
 
+export type Langkah24PrimaryAction = "next-step" | "check" | "retry" | "show-summary";
+
+export interface Langkah24DockSpec {
+  readonly prompt: string;
+  readonly subprompt?: string;
+  readonly feedback: IlaDockFeedback | null;
+  readonly whyOpen: boolean;
+  readonly primaryLabel: string;
+  readonly primaryDisabled: boolean;
+  readonly primaryAction: Langkah24PrimaryAction;
+}
+
+export interface Langkah24DockInput {
+  readonly currentStep: number;
+  readonly bothModesViewed: boolean;
+  readonly step2State: ChoiceStepState;
+  readonly step3State: ChoiceStepState;
+  readonly step4State: ChoiceStepState;
+}
+
+export function resolveLangkah24Dock({
+  currentStep,
+  bothModesViewed,
+  step2State,
+  step3State,
+  step4State,
+}: Langkah24DockInput): Langkah24DockSpec {
+  if (currentStep === 0) {
+    return {
+      prompt: "Dua kecamatan sama-sama naik 10. Apakah lajunya sama?",
+      subprompt: "Buka kedua tampilan grafik untuk membandingkan kenaikan kedua kecamatan.",
+      feedback: bothModesViewed
+        ? {
+            kind: "info",
+            label: "Dua sudut pandang sudah dibandingkan.",
+          }
+        : null,
+      whyOpen: false,
+      primaryLabel: "Lanjut",
+      primaryDisabled: !bothModesViewed,
+      primaryAction: "next-step",
+    };
+  }
+
+  const stepConfig =
+    currentStep === 1
+      ? {
+          question: ABSOLUTE_CHANGE_QUESTION,
+          state: step2State,
+          subprompt: "Perhatikan jumlah kunjungan pada kedua tahun.",
+          isFinalStep: false,
+        }
+      : currentStep === 2
+        ? {
+            question: RELATIVE_GROWTH_QUESTION,
+            state: step3State,
+            subprompt: "Gunakan tabel kunjungan yang sama dari langkah sebelumnya.",
+            isFinalStep: false,
+          }
+        : {
+            question: HARVEST_DROP_QUESTION,
+            state: step4State,
+            subprompt: "Bandingkan capaian tahun lalu dan tahun ini.",
+            isFinalStep: true,
+          };
+
+  const { question, state, subprompt, isFinalStep } = stepConfig;
+  const feedback = buildChoiceFeedback(state, question);
+
+  if (state.status === "idle") {
+    return {
+      prompt: question.prompt,
+      subprompt,
+      feedback,
+      whyOpen: state.whyOpen,
+      primaryLabel: "Periksa",
+      primaryDisabled: state.selectedId === null,
+      primaryAction: "check",
+    };
+  }
+
+  if (state.status === "wrong") {
+    return {
+      prompt: question.prompt,
+      subprompt,
+      feedback,
+      whyOpen: state.whyOpen,
+      primaryLabel: "Coba lagi",
+      primaryDisabled: false,
+      primaryAction: "retry",
+    };
+  }
+
+  return {
+    prompt: question.prompt,
+    subprompt,
+    feedback,
+    whyOpen: state.whyOpen,
+    primaryLabel: isFinalStep ? "Lihat ringkasan" : "Lanjut",
+    primaryDisabled: false,
+    primaryAction: isFinalStep ? "show-summary" : "next-step",
+  };
+}
+
 export function Langkah24({
   title,
   nextHref,
@@ -677,10 +781,11 @@ export function Langkah24({
   readonly nextHref: string;
   readonly nextLabel: string;
 }) {
-  const [currentStep, setCurrentStep] = useLessonStepPersistence(
+  const [currentStep, setCurrentStep, clearStep] = useLessonStepPersistence(
     KELAS_2_4_ID,
     KELAS_2_4_TOTAL_STEPS
   );
+  const [showSummary, setShowSummary] = useState(false);
   const [slopeMode, setSlopeMode] = useState<SlopeViewMode>("absolute");
   const [viewedModes, setViewedModes] = useState<readonly SlopeViewMode[]>(["absolute"]);
 
@@ -691,7 +796,7 @@ export function Langkah24({
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveStartedRef = useRef(false);
 
-  const isCompleteView = currentStep >= KELAS_2_4_TOTAL_STEPS;
+  const isCompleteView = showSummary;
   const bothModesViewed = hasViewedBothSlopeModes(viewedModes);
 
   useEffect(() => {
@@ -728,12 +833,13 @@ export function Langkah24({
   const handleReplay = () => {
     saveStartedRef.current = false;
     setSaveState("idle");
+    setShowSummary(false);
     setSlopeMode("absolute");
     setViewedModes(["absolute"]);
     setStep2State(createInitialChoiceState());
     setStep3State(createInitialChoiceState());
     setStep4State(createInitialChoiceState());
-    setCurrentStep(0);
+    clearStep();
   };
 
   const handleBack = () => {
@@ -742,88 +848,46 @@ export function Langkah24({
     }
   };
 
-  let prompt = "";
-  let subprompt: string | undefined;
-  let feedback: IlaDockFeedback | null = null;
-  let whyOpen = false;
-  let onToggleWhy: (() => void) | undefined;
-  let primaryLabel = "Lanjut";
-  let primaryDisabled = false;
-  let onPrimary: () => void = () => setCurrentStep(currentStep + 1);
+  const dock = resolveLangkah24Dock({
+    currentStep,
+    bothModesViewed,
+    step2State,
+    step3State,
+    step4State,
+  });
 
-  if (currentStep === 0) {
-    prompt = "Dua kecamatan sama-sama naik 10. Apakah lajunya sama?";
-    subprompt = "Buka kedua tampilan grafik untuk membandingkan kenaikan kedua kecamatan.";
-    feedback = bothModesViewed
-      ? {
-          kind: "info",
-          label: "Dua sudut pandang sudah dibandingkan.",
-        }
-      : null;
-    primaryLabel = "Lanjut";
-    primaryDisabled = !bothModesViewed;
-    onPrimary = () => setCurrentStep(1);
-  } else if (currentStep === 1) {
-    prompt = ABSOLUTE_CHANGE_QUESTION.prompt;
-    subprompt = "Perhatikan jumlah kunjungan pada kedua tahun.";
-    feedback = buildChoiceFeedback(step2State, ABSOLUTE_CHANGE_QUESTION);
-    whyOpen = step2State.whyOpen;
-    onToggleWhy = () => setStep2State((prev) => toggleChoiceWhy(prev));
+  const activeChoiceConfig =
+    currentStep === 1
+      ? { question: ABSOLUTE_CHANGE_QUESTION, setState: setStep2State }
+      : currentStep === 2
+        ? { question: RELATIVE_GROWTH_QUESTION, setState: setStep3State }
+        : currentStep === 3
+          ? { question: HARVEST_DROP_QUESTION, setState: setStep4State }
+          : null;
 
-    if (step2State.status === "idle") {
-      primaryLabel = "Periksa";
-      primaryDisabled = step2State.selectedId === null;
-      onPrimary = () => setStep2State((prev) => submitChoice(prev, ABSOLUTE_CHANGE_QUESTION));
-    } else if (step2State.status === "wrong") {
-      primaryLabel = "Coba lagi";
-      primaryDisabled = false;
-      onPrimary = () => setStep2State((prev) => retryChoice(prev));
-    } else {
-      primaryLabel = "Lanjut";
-      primaryDisabled = false;
-      onPrimary = () => setCurrentStep(2);
+  const onToggleWhy = activeChoiceConfig
+    ? () => activeChoiceConfig.setState((prev) => toggleChoiceWhy(prev))
+    : undefined;
+
+  const onPrimary = () => {
+    if (dock.primaryAction === "show-summary") {
+      // Keep summary visibility in separate React state while clearing persisted progress
+      // so revisiting the lesson later starts at Screen 1 instead of looping or trapping.
+      setShowSummary(true);
+      clearStep();
+      return;
     }
-  } else if (currentStep === 2) {
-    prompt = RELATIVE_GROWTH_QUESTION.prompt;
-    subprompt = "Gunakan tabel kunjungan yang sama dari langkah sebelumnya.";
-    feedback = buildChoiceFeedback(step3State, RELATIVE_GROWTH_QUESTION);
-    whyOpen = step3State.whyOpen;
-    onToggleWhy = () => setStep3State((prev) => toggleChoiceWhy(prev));
-
-    if (step3State.status === "idle") {
-      primaryLabel = "Periksa";
-      primaryDisabled = step3State.selectedId === null;
-      onPrimary = () => setStep3State((prev) => submitChoice(prev, RELATIVE_GROWTH_QUESTION));
-    } else if (step3State.status === "wrong") {
-      primaryLabel = "Coba lagi";
-      primaryDisabled = false;
-      onPrimary = () => setStep3State((prev) => retryChoice(prev));
-    } else {
-      primaryLabel = "Lanjut";
-      primaryDisabled = false;
-      onPrimary = () => setCurrentStep(3);
+    if (dock.primaryAction === "next-step") {
+      setCurrentStep(currentStep + 1);
+      return;
     }
-  } else if (currentStep === 3) {
-    prompt = HARVEST_DROP_QUESTION.prompt;
-    subprompt = "Bandingkan capaian tahun lalu dan tahun ini.";
-    feedback = buildChoiceFeedback(step4State, HARVEST_DROP_QUESTION);
-    whyOpen = step4State.whyOpen;
-    onToggleWhy = () => setStep4State((prev) => toggleChoiceWhy(prev));
-
-    if (step4State.status === "idle") {
-      primaryLabel = "Periksa";
-      primaryDisabled = step4State.selectedId === null;
-      onPrimary = () => setStep4State((prev) => submitChoice(prev, HARVEST_DROP_QUESTION));
-    } else if (step4State.status === "wrong") {
-      primaryLabel = "Coba lagi";
-      primaryDisabled = false;
-      onPrimary = () => setStep4State((prev) => retryChoice(prev));
-    } else {
-      primaryLabel = "Lihat ringkasan";
-      primaryDisabled = false;
-      onPrimary = () => setCurrentStep(KELAS_2_4_TOTAL_STEPS);
+    if (!activeChoiceConfig) return;
+    if (dock.primaryAction === "check") {
+      activeChoiceConfig.setState((prev) => submitChoice(prev, activeChoiceConfig.question));
+      return;
     }
-  }
+    activeChoiceConfig.setState((prev) => retryChoice(prev));
+  };
 
   return (
     <IlaShell
@@ -831,16 +895,16 @@ export function Langkah24({
       currentStep={currentStep}
       totalSteps={KELAS_2_4_TOTAL_STEPS}
       isCompleteView={isCompleteView}
-      prompt={prompt}
-      subprompt={subprompt}
-      wide={currentStep === 0}
+      prompt={isCompleteView ? undefined : dock.prompt}
+      subprompt={isCompleteView ? undefined : dock.subprompt}
+      wide={currentStep === 0 && !isCompleteView}
       canGoBack={currentStep > 0 && !isCompleteView}
       onBack={handleBack}
-      feedback={feedback}
-      whyOpen={whyOpen}
+      feedback={dock.feedback}
+      whyOpen={dock.whyOpen}
       onToggleWhy={onToggleWhy}
-      primaryLabel={primaryLabel}
-      primaryDisabled={primaryDisabled}
+      primaryLabel={dock.primaryLabel}
+      primaryDisabled={dock.primaryDisabled}
       onPrimary={onPrimary}
     >
       {isCompleteView ? (

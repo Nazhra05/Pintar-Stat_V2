@@ -33,6 +33,49 @@ export interface IlaShellProps {
   readonly children: ReactNode;
 }
 
+export interface ResolvedDockFeedback {
+  readonly kind: IlaDockFeedback["kind"];
+  readonly label: string;
+  readonly hasWhy: boolean;
+  readonly whyOpen: boolean;
+  readonly showToggle: boolean;
+  readonly whyButtonToneClass: string;
+  readonly whyText: string | null;
+}
+
+/**
+ * Resolves dock feedback visibility so callers can provide immediate diagnostic
+ * explanations without a collapsed Kenapa? button, while preserving explicit
+ * showWhy/whyOpen control for unmigrated callers.
+ */
+export function resolveDockFeedback(
+  feedback: IlaDockFeedback | null | undefined,
+  whyOpen?: boolean,
+  hasToggleHandler?: boolean
+): ResolvedDockFeedback | null {
+  if (!feedback) return null;
+  const whyText = feedback.whyText?.trim() ? feedback.whyText : null;
+  const hasWhy = Boolean(whyText) && feedback.showWhy !== false;
+  const showToggle = hasWhy && Boolean(hasToggleHandler);
+  const resolvedWhyOpen = hasWhy && (whyOpen ?? !hasToggleHandler);
+  const whyButtonToneClass =
+    feedback.kind === "right"
+      ? "ila-why-btn--right"
+      : feedback.kind === "info"
+        ? "ila-why-btn--info"
+        : "ila-why-btn--wrong";
+
+  return {
+    kind: feedback.kind,
+    label: feedback.label,
+    hasWhy,
+    whyOpen: resolvedWhyOpen,
+    showToggle,
+    whyButtonToneClass,
+    whyText,
+  };
+}
+
 export function IlaShell({
   title,
   currentStep,
@@ -44,7 +87,7 @@ export function IlaShell({
   canGoBack = false,
   onBack,
   feedback = null,
-  whyOpen = false,
+  whyOpen,
   onToggleWhy,
   primaryLabel,
   primaryDisabled = false,
@@ -54,6 +97,7 @@ export function IlaShell({
 }: IlaShellProps) {
   const prefersReduced = Boolean(useReducedMotion());
   const progressRatio = isCompleteView ? 1 : Math.min(1, (currentStep + 1) / totalSteps);
+  const resolvedFeedback = resolveDockFeedback(feedback, whyOpen, Boolean(onToggleWhy));
 
   const dockTone =
     feedback?.kind === "wrong"
@@ -145,7 +189,7 @@ export function IlaShell({
         {!isCompleteView ? (
           <footer className={`ila-dock ${dockTone}`}>
             <div className="ila-dock-inner">
-              {feedback?.showWhy && feedback.whyText && whyOpen ? (
+              {resolvedFeedback?.whyOpen && resolvedFeedback.whyText ? (
                 <motion.div
                   className="ila-why-panel"
                   role="region"
@@ -154,37 +198,33 @@ export function IlaShell({
                   animate={{ opacity: 1, y: 0 }}
                   transition={resolveMotionTransition("springSnappy", prefersReduced)}
                 >
-                  {feedback.whyText}
+                  {resolvedFeedback.whyText}
                 </motion.div>
               ) : null}
 
               <div className="ila-dock-bar">
                 <div className="ila-dock-feedback" role="status" aria-live="polite">
-                  {feedback ? (
+                  {resolvedFeedback ? (
                     <>
                       <span
                         className={`ila-feedback-label ${
-                          feedback.kind === "wrong"
+                          resolvedFeedback.kind === "wrong"
                             ? "ila-feedback-label--wrong"
-                            : feedback.kind === "right"
+                            : resolvedFeedback.kind === "right"
                               ? "ila-feedback-label--right"
                               : "ila-feedback-label--info"
                         }`}
                       >
-                        {feedback.label}
+                        {resolvedFeedback.label}
                       </span>
-                      {feedback.showWhy && feedback.whyText && onToggleWhy ? (
+                      {resolvedFeedback.showToggle && onToggleWhy ? (
                         <button
                           type="button"
                           onClick={onToggleWhy}
-                          aria-expanded={whyOpen}
-                          className={`ila-why-btn ${
-                            feedback.kind === "right"
-                              ? "ila-why-btn--right"
-                              : "ila-why-btn--wrong"
-                          }`}
+                          aria-expanded={resolvedFeedback.whyOpen}
+                          className={`ila-why-btn ${resolvedFeedback.whyButtonToneClass}`}
                         >
-                          {whyOpen ? "Tutup" : "Kenapa?"}
+                          {resolvedFeedback.whyOpen ? "Tutup" : "Kenapa?"}
                         </button>
                       ) : null}
                     </>
@@ -287,58 +327,137 @@ export function IlaSummaryCard({
   );
 }
 
-const stepListeners = new Set<() => void>();
-
-function subscribeStepStorage(callback: () => void) {
-  stepListeners.add(callback);
-  const onStorage = () => callback();
-  window.addEventListener("storage", onStorage);
-  return () => {
-    stepListeners.delete(callback);
-    window.removeEventListener("storage", onStorage);
-  };
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
 }
 
-function readStoredStep(storageKey: string, totalSteps: number): number {
-  try {
-    const saved = window.localStorage.getItem(storageKey);
-    if (saved === null) return 0;
-    const parsed = Number.parseInt(saved, 10);
-    if (Number.isInteger(parsed) && parsed >= 0 && parsed < totalSteps) {
-      return parsed;
+/**
+ * Step persistence store with an in-memory fallback so lessons remain playable
+ * when browser storage is blocked or throws, and clears cleanly on completion.
+ */
+export function createLessonStepStore(getStorage?: () => StorageLike | null) {
+  const listeners = new Set<() => void>();
+  const memorySteps = new Map<string, number>();
+
+  const resolveStorage = (): StorageLike | null => {
+    try {
+      if (getStorage) return getStorage();
+      return typeof window !== "undefined" ? window.localStorage : null;
+    } catch {
+      return null;
     }
-  } catch {
-    // Ignore storage errors (private mode / blocked storage).
-  }
-  return 0;
+  };
+
+  const notify = () => {
+    listeners.forEach((listener) => listener());
+  };
+
+  const readStep = (storageKey: string, totalSteps: number): number => {
+    if (!Number.isInteger(totalSteps) || totalSteps <= 0) return 0;
+
+    const memoryValue = memorySteps.get(storageKey);
+    if (memoryValue !== undefined) {
+      return memoryValue >= 0 && memoryValue < totalSteps ? memoryValue : 0;
+    }
+
+    const storage = resolveStorage();
+    if (!storage) return 0;
+
+    try {
+      const saved = storage.getItem(storageKey);
+      if (saved === null) return 0;
+      const parsed = Number.parseInt(saved, 10);
+      if (Number.isInteger(parsed) && parsed >= 0 && parsed < totalSteps) {
+        return parsed;
+      }
+    } catch {
+      // Ignore storage errors (private mode / blocked storage).
+    }
+    return 0;
+  };
+
+  const clearStep = (storageKey: string) => {
+    // Store 0 in memory so readStep stays at 0 even if removeItem throws.
+    memorySteps.set(storageKey, 0);
+    const storage = resolveStorage();
+    if (storage) {
+      try {
+        storage.removeItem(storageKey);
+      } catch {
+        // Ignore storage errors.
+      }
+    }
+    notify();
+  };
+
+  const writeStep = (storageKey: string, totalSteps: number, next: number) => {
+    if (!Number.isInteger(next) || next <= 0 || next >= totalSteps) {
+      clearStep(storageKey);
+      return;
+    }
+
+    memorySteps.set(storageKey, next);
+    const storage = resolveStorage();
+    if (storage) {
+      try {
+        storage.setItem(storageKey, String(next));
+      } catch {
+        // Ignore storage errors; memorySteps keeps in-session progress.
+      }
+    }
+    notify();
+  };
+
+  const subscribe = (callback: () => void) => {
+    listeners.add(callback);
+    if (typeof window === "undefined") {
+      return () => {
+        listeners.delete(callback);
+      };
+    }
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null) {
+        memorySteps.clear();
+      } else {
+        memorySteps.delete(event.key);
+      }
+      callback();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      listeners.delete(callback);
+      window.removeEventListener("storage", onStorage);
+    };
+  };
+
+  return { readStep, writeStep, clearStep, subscribe };
 }
+
+const defaultStepStore = createLessonStepStore();
 
 export function useLessonStepPersistence(lessonId: string, totalSteps: number) {
   const storageKey = `ila-progress:${lessonId}`;
 
   const step = useSyncExternalStore(
-    subscribeStepStorage,
-    () => readStoredStep(storageKey, totalSteps),
+    defaultStepStore.subscribe,
+    () => defaultStepStore.readStep(storageKey, totalSteps),
     () => 0
   );
 
   const updateStep = useCallback(
     (next: number) => {
-      try {
-        if (next >= totalSteps || next <= 0) {
-          window.localStorage.removeItem(storageKey);
-        } else {
-          window.localStorage.setItem(storageKey, String(next));
-        }
-      } catch {
-        // Ignore storage errors.
-      }
-      stepListeners.forEach((listener) => listener());
+      defaultStepStore.writeStep(storageKey, totalSteps, next);
     },
     [storageKey, totalSteps]
   );
 
-  return [step, updateStep] as const;
+  const clearStep = useCallback(() => {
+    defaultStepStore.clearStep(storageKey);
+  }, [storageKey]);
+
+  return [step, updateStep, clearStep] as const;
 }
 
 export function formatIdNumber(value: number): string {

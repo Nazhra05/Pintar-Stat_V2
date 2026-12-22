@@ -511,6 +511,14 @@
   color: var(--color-mastery-text, #047857);
 }
 
+.ila-why-btn--info {
+  color: var(--color-brand-action, #0073a8);
+}
+
+.ila-why-btn--info:hover {
+  background: var(--color-brand-soft, #ebf8fe);
+}
+
 .ila-dock-actions {
   display: flex;
   align-items: center;
