@@ -80,6 +80,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-22 · UI-01 · Redesigned App Shell pages with Brilliant-inspired 7-hue identity, 6 Class + 3 Editorial WebPs, 23 multi-color Langkah SVGs, DESIGN.md/DESIGN-APP.md split, and legacy cleanup. · see git log
 - 2026-12-22 · R-06 · Fixed 3.1 `[45,35,20]` icon & metadata, 3.2 `46px` Summary SVG & decoy, 3.3 neutral slots/index-0/reload trap. · see git log
 - 2026-12-22 · R-04 · Removed 1.4 `MeanBeamVisual` & 1.1 S3 spoilers, fixed 1.2 S3 copy & 1.3 progress bar, added first-miss feedback & requeue. · see git log
 - 2026-12-22 · R-05 · Shuffled Kelas 2 options, removed pre-computed spoilers/strawmen, fixed 2.3 dots/slider/seesaw and 2.4 broken-axis/Summary SVG. · see git log

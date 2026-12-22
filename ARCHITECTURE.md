@@ -1,15 +1,15 @@
 # ARCHITECTURE.md: technical boundaries for PINTAR-STAT
 
-Last updated: 2026-12-07. Short on purpose (W-09). This document locks **how parts fit together** between `PRD.md` (what and why) and `tickets/` (per-task implementation). No status numbers here.
+Last updated: 2026-12-22. Short on purpose (W-09). This document locks **how parts fit together** between `PRD.md` (what and why) and `tickets/` (per-task implementation). No status numbers here.
 
 Architectural contracts change only with the owner's agreement, and each change gets a line in History (and a `D-xx` entry in `DECISIONS.md` when a trade-off was made). Anything undecided is written as `TBD (see DECISIONS.md)` and never invented by agents.
 
 ## 1. Module and layer map
 Folder layout and responsibility boundaries (which layer may depend on which):
-- `src/domain/`: pure business logic (`beranda/`, `learning/`). `learning/` holds the Kelas and Langkah path and gate (`learner-path.ts`), the Langkah catalog and takeaway cards (`langkah-catalog.ts`), the answer checks of the built Langkah (`kelas-0.ts`), the mini sheet formula evaluator (`sheet-formula.ts`) and the retry rule (`retry-feedback.ts`). Must not import Next.js, React, or `src/infrastructure/`.
+- `src/domain/`: pure business logic (`beranda/`, `learning/`). `beranda/` holds `period.ts`. `learning/` holds `kelas-meta.ts` (per-Kelas metadata and 6-hue visual themes), `learner-path.ts` (Kelas and Langkah path and gate), `langkah-catalog.ts` (catalog and takeaway rules), `kelas-0-1.ts` through `kelas-5-4.ts`, `dataku-store.ts`, `ila-motion.ts`, `practice-queue.ts`, and `id-number.ts`. Must not import Next.js, React, or `src/infrastructure/`.
 - `src/infrastructure/db/`: PostgreSQL + Drizzle ORM client, schema, migrations, seed scripts, and query modules (`learner-progress.ts`, `opd-rank.ts`, `dev-account.ts`).
-- `src/components/`: React UI (`shell/`, `home/`, `landing/`, `langkah/`). `langkah/` holds the shared Langkah frame, the finish card, and one player per built Langkah.
-- `src/app/`: Next.js App Router pages and Server Actions: `/` (landing), `/beranda`, `/belajar`, `/belajar/[kelas]/[langkah]`, `/pustaka`, and `src/app/belajar/actions.ts`. Pages read through `src/infrastructure/db/*` directly (no application layer yet).
+- `src/components/`: React UI (`shell/`, `home/`, `icons/`, `landing/`, `langkah/`). `icons/` separates `class-illustration.tsx` (6 Class WebPs and 3 Editorial spot WebPs in `public/illustrations/`) from `step-icons*.tsx` (23 multi-color 3-layer Langkah SVGs, `viewBox="0 0 128 128"`). `langkah/` holds `ila/ila-shell.tsx` (`IlaShell` / `IlaSummaryCard`) and one player per built Langkah.
+- `src/app/`: Next.js App Router pages and Server Actions: `/` (landing), `/beranda`, `/belajar`, `/belajar/[kelas]`, `/belajar/[kelas]/[langkah]`, `/profil`, `/pustaka`, `/peringkat`, and `src/app/belajar/actions.ts`. Pages read through `src/infrastructure/db/*` directly (no application layer yet).
 
 ## 2. Core data model and canonical schema
 Canonical schema: `src/infrastructure/db/schema.ts` (PostgreSQL via `pg` + Drizzle ORM; migrations generated into `drizzle/` via `drizzle.config.ts`, applied by `src/infrastructure/db/migrate.ts`, seeded by `src/infrastructure/db/seed.ts`).
@@ -42,3 +42,4 @@ Canonical schema: `src/infrastructure/db/schema.ts` (PostgreSQL via `pg` + Drizz
 - 2026-12-01: First concise version drafted from the observed codebase and `PRD.md` v5.1 / `DECISIONS.md` during the Super-set upgrade to Antigravity 0.5.1 (awaiting owner confirmation on open `TBD` contracts).
 - 2026-12-07: Added 5 learner progress, spaced retrieval, Tier 3B portfolio, and Tier 4 transfer evidence tables to Section 2 (`B-06`).
 - 2026-12-18: Old learning code and its five tables removed; Langkah route, Server Action and order gate added (D-33).
+- 2026-12-22: Updated layer map for App Shell routes (`/belajar/[kelas]`, `/profil`, `/peringkat`), `IlaShell` players (`0.1`-`5.4`), separated `icons/` illustration system, `kelas-meta.ts`, and deleted legacy Langkah/focus-header/greeting modules (D-39).
