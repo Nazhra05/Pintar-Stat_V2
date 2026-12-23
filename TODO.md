@@ -16,10 +16,9 @@ Demo online on 2026-12-28 with 10 agents on their own devices (owner, 2026-12-23
 
 | # | Task | Owner | Why this order |
 |---|---|---|---|
-| 1 | O-08: Privacy page (`tickets/O-08.md`): built, waits for the owner to approve the text | Owner | Google opens the sign-in for everyone only with it |
-| 2 | O-02: Host the app on the VPS with the owner (`tickets/O-02.md`) | Claude and Owner | after the development tickets (owner, 2026-12-23); start on 2026-12-25 at the latest |
-| 3 | O-07: Feedback form and message to the participants (`tickets/O-07.md`) | Claude and Owner | must be out before the demo day |
-| 4 | O-06: Device check and rehearsal (`tickets/O-06.md`) | Claude and Owner | last, on the hosted app |
+| 1 | O-02: Host the app on the VPS with the owner (`tickets/O-02.md`) | Claude and Owner | after the development tickets (owner, 2026-12-23); start on 2026-12-25 at the latest |
+| 2 | O-07: Feedback form and message to the participants (`tickets/O-07.md`) | Claude and Owner | must be out before the demo day |
+| 3 | O-06: Device check and rehearsal (`tickets/O-06.md`) | Claude and Owner | last, on the hosted app |
 
 ## Tasks
 Group by track when the board grows (for example Security, Tests, Product, Hygiene, Deploy). ID prefix = track letter.
@@ -39,6 +38,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-23 · O-08 · Privacy page `/privasi`, linked from the landing page and `/daftar`; footer rebuilt in the layout of bps1310.cloud with working links. · see git log
 - 2026-12-23 · O-05 · Kelas 4 explains the right answer only after a second mistake, accepts "Sesuai permintaan", names its months a national guideline; 1.4 explains the DDA signs; clearer notices for waiting accounts. · see git log
 - 2026-12-23 · O-04 · A Dataku for each of the 9 OPD of the demo, own one first in 4.3, asks before replacing; 5.3 shows a national standard as the example. · `2f27c07`
 - 2026-12-23 · O-03 · Kelas 4 is open from the start, beside Part A (D-42). · `4f2dcf0`

@@ -3,8 +3,8 @@
 Updated: 2026-12-23. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).** Latest session report: `docs/sessions/Session_2026-12-22_app-shell-redesign-and-illustrations.md`.
 
 ## When the owner says "mulai"
-**Demo online on 2026-12-28:** 10 agents from 9 OPD, own devices, they judge the whole app. Work through the "Execution order" in `TODO.md`. The owner agreed that every ticket is committed and pushed once its checks and review pass, without asking per ticket; publishing on the VPS still needs the owner. O-01, O-03, O-04 and O-05 are done and pushed.
-- **O-08 is built but not committed:** the owner still has to approve the text of `/privasi` (open points in the ticket). Do not discard `src/app/privasi/` and the two links in the working tree.
+**Demo online on 2026-12-28:** 10 agents from 9 OPD, own devices, they judge the whole app. Work through the "Execution order" in `TODO.md`. The owner agreed that every ticket is committed and pushed once its checks and review pass, without asking per ticket; publishing on the VPS still needs the owner. All development tickets (O-01, O-03, O-04, O-05, O-08) are done and pushed.
+- **Ask the owner:** the WhatsApp number in the footer and on `/privasi` is the one they gave (`6282180001310`); the link on bps1310.cloud has one zero more. Not confirmed which is right.
 - **O-02 is next:** Ubuntu, `pintar-stat.bps1310.cloud` (DNS record not made yet); still unknown: the Ubuntu version. The main domain already runs another Next.js site behind nginx, probably on the same VPS: it must not be disturbed. O-07 (message and form) can run beside it.
 - Participant documents are in `docs/others/` (ignored by git; names and phone numbers stay out of the repo). The redesign below waits until after the demo.
 
