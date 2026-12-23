@@ -1,5 +1,6 @@
 "use client";
 
+import { ViewTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { signInWithGoogle } from "@/app/masuk/actions";
 import { Spinner } from "./spinner";
@@ -18,10 +19,20 @@ function GoogleMark() {
 function GoogleSubmit({ label }: { label: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className="ps-btn au-btn au-google" disabled={pending}>
-      <span className="au-google-mark">{pending ? <Spinner /> : <GoogleMark />}</span>
-      <span aria-live="polite">{pending ? "Membuka Google…" : label}</span>
-    </button>
+    <ViewTransition name="au-google" share="au-google" default="none">
+      {/* aria-disabled instead of disabled, which would drop the keyboard focus. */}
+      <button
+        type="submit"
+        className="ps-btn au-btn au-google"
+        aria-disabled={pending}
+        onClick={(event) => {
+          if (pending) event.preventDefault();
+        }}
+      >
+        <span className="au-google-mark">{pending ? <Spinner /> : <GoogleMark />}</span>
+        <span aria-live="polite">{pending ? "Membuka Google…" : label}</span>
+      </button>
+    </ViewTransition>
   );
 }
 

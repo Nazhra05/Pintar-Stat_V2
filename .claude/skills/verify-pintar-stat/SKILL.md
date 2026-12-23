@@ -26,7 +26,7 @@ node .claude/skills/verify-pintar-stat/scripts/control.mjs <command>
 - **The build is a snapshot.** After editing app code, run `down` and `up` again; `doctor` fails while the build is older than the code.
 - **Never drive an instance this run did not start.** If `doctor` says the port is held by another process, stop and report; do not kill it.
 - **Do not open or print `.env`.** The helper reads `DATABASE_URL` and `AUTH_SECRET` from `.env` in memory and swaps the database name to `pintar_stat_verify`. It never prints the values.
-- Agent pages need a session. Journeys start signed in as the seeded dev account Rahmi (`rahmi@pintar-stat.local`, Dinas Komunikasi dan Informatika), with a session cookie signed by `AUTH_SECRET` (Google's pages cannot be automated). For the signed-out flows, registration, and approval, see `e2e/auth.spec.ts`. All learner state lives in that account's rows.
+- Agent pages need a session. Journeys start signed in as the seeded dev account Rahmi (`rahmi@pintar-stat.local`, Dinas Komunikasi dan Informatika), with a session cookie signed by `AUTH_SECRET` (Google's pages cannot be automated). For the signed-out flows, registration, and approval, a journey calls `signOut()` or `signIn(email, name)`; the admin is `admin-e2e@pintar-stat.local`. See also `e2e/auth.spec.ts`. All learner state lives in that account's rows.
 
 ## Launch
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthScreen } from "@/components/auth/auth-screen";
+import { AuthTitle } from "@/components/auth/auth-title";
 import { GoogleButton } from "@/components/auth/google-button";
 import { safeReturnPath } from "@/domain/account/return-path";
 import { getIdentity } from "@/infrastructure/auth/session";
@@ -29,8 +30,8 @@ export default async function MasukPage({
   if (await getIdentity()) redirect(returnTo);
 
   return (
-    <AuthScreen scene>
-      <h1 className="au-title">Masuk dan lanjutkan belajarmu</h1>
+    <AuthScreen>
+      <AuthTitle>Masuk dan lanjutkan belajarmu</AuthTitle>
       <p className="au-lead">Pakai akun Google yang kamu daftarkan.</p>
       {typeof error === "string" ? (
         <p className="au-alert" role="alert">

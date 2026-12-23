@@ -52,16 +52,16 @@ function envValue(name) {
   return value;
 }
 
-// The session cookie Auth.js would set after Google confirmed the dev account.
-async function sessionCookie() {
+// The session cookie Auth.js would set after Google confirmed this account.
+async function sessionCookie(email = DEV_USER_EMAIL, name = "Rahmi") {
   const { encode } = await import(pathToFileURL(path.join(ROOT, "node_modules/next-auth/jwt.js")).href);
-  const name = "authjs.session-token";
+  const cookieName = "authjs.session-token";
   const value = await encode({
-    token: { email: DEV_USER_EMAIL, name: "Rahmi" },
+    token: { email, name },
     secret: envValue("AUTH_SECRET"),
-    salt: name,
+    salt: cookieName,
   });
-  return { name, value };
+  return { name: cookieName, value };
 }
 
 // DATABASE_URL with the database swapped to the disposable one.
@@ -305,7 +305,9 @@ async function drive(args) {
   const { chromium, expect } = require("@playwright/test");
   const browser = await chromium.launch({ channel: "msedge", headless: !args.includes("--headed") });
   const context = await browser.newContext({ baseURL: instance.url, ...VIEWPORTS[viewportName] });
-  await context.addCookies([{ ...(await sessionCookie()), url: instance.url, httpOnly: true }]);
+  const signIn = async (email, name) =>
+    context.addCookies([{ ...(await sessionCookie(email, name)), url: instance.url, httpOnly: true }]);
+  await signIn();
   const page = await context.newPage();
   const consoleErrors = [];
   const pageErrors = [];
@@ -324,6 +326,8 @@ async function drive(args) {
     page,
     expect,
     viewport: viewportName,
+    signIn,
+    signOut: () => context.clearCookies(),
     step: (text) => log(`step: ${text}`),
     shot: async (name, options = {}) => page.screenshot({ path: next(name, "png"), fullPage: true, ...options }),
     snap: async (name) => fs.writeFileSync(next(name, "aria.yml"), await page.locator("body").ariaSnapshot()),

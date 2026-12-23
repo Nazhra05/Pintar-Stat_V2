@@ -30,5 +30,6 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 ## Features
 
 - [Kelas 0](./kelas-0.md) covers Beranda, the Langkah screens, saving, and Pustaka. One journey per Langkah: `journeys/langkah-K-N.mjs`.
+- [Sign-in and registration](./auth.md) covers `/masuk`, `/daftar`, `/daftar/terkirim`, rejection, and the `/admin` and `/profil` parts they share. Journey: `journeys/auth.mjs`.
 
 Not mapped yet: the landing page `/` and `/belajar` as its own recipe (it is the redirect target of a locked Langkah).

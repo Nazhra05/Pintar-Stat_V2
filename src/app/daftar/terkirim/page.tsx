@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AccountRecord } from "@/components/auth/account-record";
 import { AuthScreen } from "@/components/auth/auth-screen";
+import { AuthTitle } from "@/components/auth/auth-title";
 import { langkahHref } from "@/domain/learning/langkah-catalog";
 import { requireAgent } from "@/infrastructure/auth/session";
 
@@ -13,29 +14,29 @@ export default async function TerkirimPage() {
   if (account.status !== "pending") redirect("/beranda");
 
   return (
-    <AuthScreen>
-      <div className="au-split">
-        <div className="au-form">
-          <h1 className="au-title">Pendaftaranmu terkirim</h1>
-          <p className="au-lead">
-            Admin akan memeriksa datamu. Sambil menunggu, kamu sudah bisa belajar dan progresmu tetap
-            tersimpan.
-          </p>
-          <div className="au-actions">
-            <Link className="ps-btn au-btn" href={langkahHref(0, 1)}>
-              Mulai Langkah pertama
-            </Link>
-            <Link className="au-link" href="/beranda">
-              Nanti saja, buka Beranda
-            </Link>
-          </div>
-        </div>
+    <AuthScreen
+      mirrored
+      record={
         <AccountRecord
           fullName={account.fullName}
           email={account.email}
           opdName={account.opdName}
           status="Menunggu diperiksa admin"
         />
+      }
+    >
+      <AuthTitle>Pendaftaranmu terkirim</AuthTitle>
+      <p className="au-lead">
+        Admin akan memeriksa datamu. Sambil menunggu, kamu sudah bisa belajar dan progresmu tetap
+        tersimpan.
+      </p>
+      <div className="au-actions">
+        <Link className="ps-btn au-btn" href={langkahHref(0, 1)}>
+          Mulai Langkah pertama
+        </Link>
+        <Link className="au-link" href="/beranda">
+          Nanti saja, buka Beranda
+        </Link>
       </div>
     </AuthScreen>
   );

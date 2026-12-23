@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { shortOpdName } from "@/components/shell/nav-items";
 
-/** The agent's own record: exactly the personal data the app stores (FR-06), filled in as they type. */
+/** The agent's own record: the personal data the app stores beside learning progress (FR-06), filled in as they type. */
 export function AccountRecord({
   fullName,
   email,
@@ -23,7 +23,7 @@ export function AccountRecord({
   return (
     <aside className="au-record-side">
       <table className="au-record">
-        <caption>Hanya ini data dirimu yang kami simpan</caption>
+        <caption>Data diri yang kami simpan, selain progres belajarmu</caption>
         <tbody>
           {rows.map((row) => (
             <tr key={row.label}>
