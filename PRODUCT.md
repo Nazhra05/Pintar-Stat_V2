@@ -20,7 +20,7 @@ Used between other office duties, in sessions of 2 to 4 minutes per Langkah. The
 
 ## Capabilities and Constraints
 - 9 Kelas (0 to 8), 31 Langkah, opened in order. Each Langkah: Kasus, Coba, Lihat, Namai, Simpan; free retries, no grading; takeaway card saved to Pustaka.
-- Pilot (D-33): only Kelas 0 Langkah 0.1 to 0.3 exist. Google sign-in (FR-06) is not built; a seeded dev account is used.
+- Pilot (D-33): only Kelas 0 Langkah 0.1 to 0.3 exist. Agents sign in with Google and register; the admin approves (D-40).
 - Screens say Kelas and Langkah; working terms (course, fase, sesi) never appear on screen.
 - Out of scope: chat or AI bots, social feeds, point marketplaces, arcade sound effects, spin-wheels, new cartoon mascots (official BPS mascots may be used).
 

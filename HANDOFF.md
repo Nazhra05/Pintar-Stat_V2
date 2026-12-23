@@ -1,9 +1,17 @@
 # HANDOFF: state of the last session
 
-Updated: 2026-12-22. `main` is pushed to `origin`; the `Execution order` in `TODO.md` is empty. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).** Latest session report: `docs/sessions/Session_2026-12-22_app-shell-redesign-and-illustrations.md`.
+Updated: 2026-12-23. `main` is pushed to `origin`, including the sign-in work below; the `Execution order` in `TODO.md` is empty. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).** Latest session report: `docs/sessions/Session_2026-12-22_app-shell-redesign-and-illustrations.md`.
 
 ## When the owner says "mulai"
-The Execution order in `TODO.md` is empty. Do not start new work on your own: report the state below in Bahasa Indonesia (max 10 lines) and ask which Inbox item, demo feedback, or next Kelas the owner wants.
+The Execution order in `TODO.md` is empty. Do not start new work on your own: report the state below in Bahasa Indonesia (max 10 lines) and ask for the tweaks the owner still wants on the sign-in work (announced on 2026-12-23, not listed yet), or which Inbox item or demo feedback comes next.
+
+## Sign-in and registration (2026-12-23, D-40)
+- Built: `/masuk`, `/daftar`, `/daftar/terkirim`, `/admin`; every agent page needs a session. The local database is migrated (`0004_user_status`).
+- Owner to do: set `ADMIN_EMAIL` in `.env`, sign in once with a real Google account, register, and approve it at `/admin`. Before the deploy: add the production callback URL in Google Cloud.
+- Not verified: the step where Google sends a real account back to the app (it needs the owner's own sign-in).
+- Verified 2026-12-23: `npx vitest run` 50 files (429 tests), `npm run build`, `lint`, `lint:oxlint`, and `e2e/auth.spec.ts` 10/10 at both viewports against the production build and `pintar_stat_verify`; the button reaches Google's real sign-in page. The security checks passed mutation checks.
+- Not run: `better-interface` and `emil-design-eng` on the new pages; they follow once the owner's tweaks are in.
+- Findings outside this task are in the `TODO.md` Inbox (2026-12-23).
 
 ## Current state (verified 2026-12-22)
 - **All 9 Kelas (34 Langkah, `0.1`-`8.4`) of curriculum v2 are built on `IlaShell` / `IlaSummaryCard`:**
@@ -21,6 +29,7 @@ The Execution order in `TODO.md` is empty. Do not start new work on your own: re
 - **Not yet checked in a live browser:** Kelas 6-8 players and the redesigned Beranda carousel were not visually driven in Microsoft Edge (owner dev server runs on port 3000; D-37 browser verification pitfall applies).
 
 ## Still open for the owner
+- Tweaks to the sign-in and registration pages.
 - Review Kelas 6-8 players and the Beranda horizontal carousel (ambient glow, card peek, progression jump) on desktop and mobile via port 3000.
 - Manual demo walkthrough / think-aloud with OPD sectoral agents (including an in-progress account to inspect active/locked carousel states and populated Dataku OPD specs).
 - Decide on Inbox hygiene items: minor dead exports/CSS notes from `R-02`-`R-08` reviews, stale `verify-pintar-stat` journeys, browser verification under D-37, and `db.integration.test.ts` 10-table count.

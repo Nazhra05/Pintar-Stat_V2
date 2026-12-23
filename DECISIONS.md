@@ -296,6 +296,16 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
   4. Give each App Shell page a distinct Brilliant-inspired composition grounded in real database data, and remove 12 orphaned legacy modules (`langkah-frame.tsx`, `answer-result.tsx`, `finish-card.tsx`, `result-slot.tsx`, `use-drop-targets.ts`, `drop-target.ts`, `drop-target.test.ts`, `langkah.css`, `motion-tokens.ts`, `focus-header.tsx`, `greeting.ts`, `greeting.test.ts`).
 - **Consequence:** `DESIGN.md`, `DESIGN-APP.md`, `AGENTS.md`, `ARCHITECTURE.md`, `src/app/globals.css`, `src/app/beranda/page.tsx`, `src/components/shell/navbar.tsx`, `src/components/home/*`, `src/components/icons/*`, `src/domain/learning/kelas-meta.*`, `public/illustrations/kelas/*`, `public/illustrations/editorial/*`, `HANDOFF.md`, `TODO.md`.
 
+### D-40 Google sign-in, registration without an OPD code, and a minimal approval page (Decided, 2026-12-23; answers D-33 item 5, amends D-21 item 4)
+- **Reason:** every page acted as the seeded dev account; FR-06 and the auth contracts in `ARCHITECTURE.md` were still open.
+- **Decision:**
+  1. The owner chose: a minimal `/admin` page that only approves and rejects; pending agents may open all learning pages but not the ranking, and are not counted in it; no OPD code (the admin checks by hand); no automatic dev account.
+  2. Technical: Auth.js v5 (`next-auth` 5.0.0-beta.32, pinned; v5 is still beta) with an encrypted cookie instead of a session table, because the account status is read from the database on every request anyway. Guards sit in each page and Server Action, as the Next.js 16 guide advises.
+  3. The admin is the Google email in `ADMIN_EMAIL`, not a role column, because there is one admin.
+  4. A rejected agent keeps the account and progress and can send corrected data.
+  5. Dev states are loaded into a registered account with `npm run db:seed -- <state> <email>`.
+- **Consequence:** `PRD.md` (FR-01, FR-06), `ARCHITECTURE.md` sections 1 to 4, migration `0004_user_status`, `src/infrastructure/auth/`, `src/domain/account/`, `.env.example`, `public/sw.js`, `verify-pintar-stat` (journeys start signed in).
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.
