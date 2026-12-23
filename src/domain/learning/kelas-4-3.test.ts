@@ -67,13 +67,14 @@ describe("kelas-4-3 domain logic", () => {
       expect(checkCriteriaAnswer(correct[0]!.id)).toBe(true);
     });
 
-    it("rejects wrong options and reveals diagnostic explanation on attempt 1", () => {
+    it("rejects wrong options and explains the right answer from attempt 2", () => {
       const wrong = CRITERIA_OPTIONS.find((opt) => !opt.isCorrect)!;
       expect(checkCriteriaAnswer(wrong.id)).toBe(false);
 
       const firstTry = evaluateCriteriaAttempt(wrong.id, 1);
       expect(firstTry.kind).toBe("wrong");
-      expect(firstTry.showWhy).toBe(true);
+      expect(firstTry.showWhy).toBe(false);
+      expect(evaluateCriteriaAttempt(wrong.id, 2).showWhy).toBe(true);
       expect(firstTry.whyText.length).toBeGreaterThan(20);
     });
 
@@ -164,11 +165,12 @@ describe("kelas-4-3 domain logic", () => {
       expect(checkHandoverAnswer(correct[0]!.id)).toBe(true);
     });
 
-    it("shows diagnostic whyText on attempt 1 for wrong handover choices", () => {
+    it("explains the right answer from attempt 2 for wrong handover choices", () => {
       const wrong = HANDOVER_OPTIONS.find((opt) => !opt.isCorrect)!;
       expect(checkHandoverAnswer(wrong.id)).toBe(false);
-      expect(evaluateHandoverAttempt(wrong.id, 1).showWhy).toBe(true);
-      expect(evaluateHandoverAttempt(wrong.id, 1).whyText).toContain("Keputusan Kepala Daerah");
+      expect(evaluateHandoverAttempt(wrong.id, 1).showWhy).toBe(false);
+      expect(evaluateHandoverAttempt(wrong.id, 2).showWhy).toBe(true);
+      expect(evaluateHandoverAttempt(wrong.id, 2).whyText).toContain("Keputusan Kepala Daerah");
     });
   });
 

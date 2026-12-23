@@ -72,7 +72,7 @@ describe("kelas-4-1 domain model", () => {
     expect(byRole).toEqual([2, 2, 2]);
   });
 
-  it("matches duties immediately and gives role-specific diagnostic feedback on the 1st miss", () => {
+  it("matches duties immediately and explains the right answer only from the 2nd miss", () => {
     let state = createInitialMatcherState();
     const duty = MATCHER_DUTIES.find((item) => item.roleId === "pembina");
     expect(duty).toBeDefined();
@@ -80,7 +80,7 @@ describe("kelas-4-1 domain model", () => {
 
     const firstMiss = evaluateDutyMatch(state, duty.id, "walidata");
     expect(firstMiss.outcome).toBe("missed");
-    expect(firstMiss.showWhy).toBe(true);
+    expect(firstMiss.showWhy).toBe(false);
     expect(firstMiss.state.missCounts[duty.id]).toBe(1);
     expect(firstMiss.state.lastFeedbackLabel).toContain("Walidata");
     expect(firstMiss.state.matched[duty.id]).toBeUndefined();
@@ -106,7 +106,7 @@ describe("kelas-4-1 domain model", () => {
     expect(isMatcherComplete(state.matched)).toBe(true);
   });
 
-  it("locks on wrong answer in explicit commit quiz, unlocks on retry, and reveals diagnostic explanation on attempt #1", () => {
+  it("locks on wrong answer in explicit commit quiz, unlocks on retry, and explains the right answer from attempt #2", () => {
     let state = createInitialQuizState();
     expect(RETURN_LOOP_QUESTION.correctOptionId).toBe("kembalikan-opd");
     expect(RETURN_LOOP_QUESTION.options).toHaveLength(3);
@@ -117,7 +117,7 @@ describe("kelas-4-1 domain model", () => {
     const firstCheck = evaluateQuizAnswer(state, RETURN_LOOP_QUESTION);
     expect(firstCheck.status).toBe("wrong");
     expect(firstCheck.attempts).toBe(1);
-    expect(firstCheck.showWhy).toBe(true);
+    expect(firstCheck.showWhy).toBe(false);
     expect(firstCheck.feedbackLabel).toContain("tayang");
 
     const retried = retryQuizQuestion(firstCheck);

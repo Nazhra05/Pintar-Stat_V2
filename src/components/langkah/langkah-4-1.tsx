@@ -418,7 +418,7 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
         feedback = {
           kind: "wrong",
           label: matcher.lastFeedbackLabel,
-          showWhy: Boolean(lastMatcherDuty),
+          showWhy: lastMatcherDuty ? (matcher.missCounts[lastMatcherDuty.id] ?? 0) >= 2 : false,
           whyText: lastMatcherDuty?.whyText,
         };
       } else {

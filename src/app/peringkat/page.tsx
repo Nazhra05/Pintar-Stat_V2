@@ -17,7 +17,7 @@ export default async function PeringkatPage() {
         <div className="bd-stack-lg">
           <h1 className="bd-h1">Peringkat OPD</h1>
           <PendingNotice>
-            Peringkat terbuka dan progresmu ikut dihitung setelah disetujui.
+            Progres belajarmu tetap tersimpan, dan akan masuk Peringkat setelah akunmu disetujui.
           </PendingNotice>
         </div>
       </AppScreen>

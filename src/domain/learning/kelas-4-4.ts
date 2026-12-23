@@ -52,6 +52,7 @@ export const SCHEDULE_CHIPS = [
   "Triwulanan",
   "Semesteran",
   "Tahunan",
+  "Sesuai permintaan",
 ] as const;
 
 export type ScheduleChip = (typeof SCHEDULE_CHIPS)[number];
@@ -195,16 +196,8 @@ const REJECTED_PRODUCER_TOKENS = new Set([
   "kantor",
 ]);
 
-const REJECTED_SCHEDULE_TOKENS = new Set([
-  "tidak menentu",
-  "tidak tentu",
-  "belum ada",
-  "sewaktu-waktu",
-  "bebas",
-  "kapan saja",
-  "kosong",
-  "belum diisi",
-]);
+// A schedule names a period, or says that the work starts from a request.
+const SCHEDULE_PATTERN = /hari|minggu|bulan|wulan|kuartal|semester|tahun|permintaan|diminta/i;
 
 function hasRepeatingCharsOnly(text: string): boolean {
   const letters = text.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -217,14 +210,6 @@ function isSubstantiveProducer(value: string): boolean {
   if (normalized.length < MIN_FIELD_LENGTH) return false;
   if (hasRepeatingCharsOnly(normalized)) return false;
   if (REJECTED_PRODUCER_TOKENS.has(normalized.toLowerCase())) return false;
-  return true;
-}
-
-function isSubstantiveSchedule(value: string): boolean {
-  const normalized = value.trim().replace(/\s+/g, " ");
-  if (normalized.length < MIN_FIELD_LENGTH) return false;
-  if (hasRepeatingCharsOnly(normalized)) return false;
-  if (REJECTED_SCHEDULE_TOKENS.has(normalized.toLowerCase())) return false;
   return true;
 }
 
@@ -250,7 +235,7 @@ export function getMissingDaftarDataFields(row: DaftarDataRowInput): DaftarDataC
   if (!isSubstantiveProducer(row.producer)) {
     missing.push("produsen");
   }
-  if (!isSubstantiveSchedule(row.schedule)) {
+  if (!SCHEDULE_PATTERN.test(row.schedule)) {
     missing.push("jadwal");
   }
   return missing;
@@ -263,7 +248,7 @@ export function isDaftarDataRowComplete(row: DaftarDataRowInput): boolean {
 function evaluateOption(
   options: readonly DaftarDataOption[],
   optionId: string,
-  _attemptCount: number,
+  attemptCount: number,
   whyText: string,
   rightLabel: string,
   wrongLabel: string
@@ -283,7 +268,7 @@ function evaluateOption(
   return {
     isCorrect: false,
     feedbackLabel: picked?.wrongFeedback ?? wrongLabel,
-    showWhy: true,
+    showWhy: attemptCount >= 2,
     whyText,
   };
 }

@@ -676,7 +676,7 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
               />
               {missingFields.includes("jadwal") ? (
                 <p className="l44-field-hint">
-                  Pilih atau isi frekuensi pemutakhiran minimal 5 karakter (misal: Bulanan, Triwulanan).
+                  Tulis seberapa sering data diperbarui, misalnya Bulanan, Setiap 2 tahun, atau Sesuai permintaan.
                 </p>
               ) : null}
             </div>

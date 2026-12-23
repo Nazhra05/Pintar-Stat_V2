@@ -416,7 +416,7 @@ export function Langkah43({
       feedback = {
         kind: triageFeedback.isCorrect ? "right" : "wrong",
         label: triageFeedback.feedbackLabel,
-        showWhy: Boolean(triageFeedback.explanation),
+        showWhy: triageFeedback.isCorrect,
         whyText: triageFeedback.explanation,
       };
     } else if (deskComplete) {

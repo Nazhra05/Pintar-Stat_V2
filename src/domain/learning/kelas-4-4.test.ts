@@ -22,7 +22,13 @@ describe("kelas-4-4 Daftar Data domain", () => {
     expect(DAFTAR_DATA_COLUMNS.map((c) => c.key)).toEqual(["nama", "produsen", "jadwal"]);
     expect(DAFTAR_DATA_SAMPLE_ROWS).toHaveLength(3);
     expect(DAFTAR_DATA_SAMPLE_ROWS.filter((r) => r.incomplete)).toHaveLength(1);
-    expect(SCHEDULE_CHIPS).toEqual(["Bulanan", "Triwulanan", "Semesteran", "Tahunan"]);
+    expect(SCHEDULE_CHIPS).toEqual([
+      "Bulanan",
+      "Triwulanan",
+      "Semesteran",
+      "Tahunan",
+      "Sesuai permintaan",
+    ]);
   });
 
   it("tracks open discovery until all three columns are inspected", () => {
@@ -95,7 +101,21 @@ describe("kelas-4-4 Daftar Data domain", () => {
     ]);
   });
 
-  it("evaluates the missing attribute check with option-specific feedback and immediate why on attempt 1", () => {
+  it("accepts a real frequency or work on request as a schedule, and nothing vague", () => {
+    const row = {
+      name: "Jumlah Menara Komunikasi Menurut Kecamatan",
+      producer: "Dinas Komunikasi dan Informatika Kabupaten Solok Selatan",
+    };
+    for (const schedule of [...SCHEDULE_CHIPS, "setiap 3 bulan", "Dua tahunan", "kalau ada permintaan", "mingguan", "Harian"]) {
+      expect(isDaftarDataRowComplete({ ...row, schedule }), schedule).toBe(true);
+    }
+    for (const schedule of ["kalau sempat saja", "secepatnya", "tidak menentu", "belum tahu", "rutin"]) {
+      expect(isDaftarDataRowComplete({ ...row, schedule }), schedule).toBe(false);
+    }
+    expect(SCHEDULE_CHIPS).toContain("Sesuai permintaan");
+  });
+
+  it("evaluates the missing attribute check with option-specific feedback and the explanation from attempt 2", () => {
     const right = MISSING_ATTRIBUTE_OPTIONS.find((o) => o.isCorrect);
     const wrong = MISSING_ATTRIBUTE_OPTIONS.find((o) => !o.isCorrect);
     expect(right).toBeDefined();
@@ -103,14 +123,15 @@ describe("kelas-4-4 Daftar Data domain", () => {
 
     const firstWrong = evaluateMissingAttributeAnswer(wrong!.id, 1);
     expect(firstWrong.isCorrect).toBe(false);
-    expect(firstWrong.showWhy).toBe(true);
+    expect(firstWrong.showWhy).toBe(false);
+    expect(evaluateMissingAttributeAnswer(wrong!.id, 2).showWhy).toBe(true);
 
     const correct = evaluateMissingAttributeAnswer(right!.id, 1);
     expect(correct.isCorrect).toBe(true);
     expect(correct.showWhy).toBe(true);
   });
 
-  it("evaluates the schedule fit transfer with Triwulanan and immediate diagnostic feedback on attempt 1", () => {
+  it("evaluates the schedule fit transfer with Triwulanan and the explanation from attempt 2", () => {
     const right = SCHEDULE_FIT_OPTIONS.find((o) => o.isCorrect);
     const wrong = SCHEDULE_FIT_OPTIONS.find((o) => !o.isCorrect);
     expect(right?.label).toBe("Triwulanan");
@@ -118,8 +139,9 @@ describe("kelas-4-4 Daftar Data domain", () => {
 
     expect(evaluateScheduleFitAnswer(wrong!.id, 1)).toMatchObject({
       isCorrect: false,
-      showWhy: true,
+      showWhy: false,
     });
+    expect(evaluateScheduleFitAnswer(wrong!.id, 2).showWhy).toBe(true);
     expect(evaluateScheduleFitAnswer(right!.id, 1)).toMatchObject({
       isCorrect: true,
       showWhy: true,

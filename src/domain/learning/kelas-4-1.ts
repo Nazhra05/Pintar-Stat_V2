@@ -236,7 +236,7 @@ export function evaluateDutyMatch(
       shakeNonce: state.shakeNonce + 1,
     },
     outcome: "missed",
-    showWhy: true,
+    showWhy: nextMissCount >= 2,
     whyText: duty.whyText,
   };
 }
@@ -354,7 +354,7 @@ export function evaluateQuizAnswer(state: QuizState, question: QuizQuestion): Qu
     ...state,
     status: "wrong",
     attempts: nextAttempts,
-    showWhy: true,
+    showWhy: nextAttempts >= 2,
     feedbackLabel: picked?.wrongFeedback ?? question.wrongFeedback,
   };
 }

@@ -15,7 +15,7 @@ export default async function BerandaPage() {
     <AppScreen isAdmin={account.isAdmin}>
       {account.status === "pending" ? (
         <PendingNotice>
-          Kamu sudah bisa belajar. Progresmu masuk hitungan peringkat setelah disetujui.
+          Kamu sudah bisa belajar dan progresmu tersimpan. Progres itu masuk Peringkat setelah akunmu disetujui.
         </PendingNotice>
       ) : null}
       <Beranda overview={overview} />

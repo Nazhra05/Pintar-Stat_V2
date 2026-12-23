@@ -485,7 +485,7 @@ export function Langkah42({
   if (step === 0) {
     wide = true;
     prompt = "Kenali siklus setahun Satu Data Indonesia.";
-    subprompt = "Ketuk setiap batang tahapan untuk melihat bulan aktif dan kegiatannya.";
+    subprompt = "Bulannya mengikuti pedoman nasional. Ketuk setiap batang tahapan untuk melihat kegiatannya.";
     feedback = null; // Dock stays empty while idle on open_discovery.
     primaryLabel = "Lanjut";
     primaryDisabled = !discoveryDone;

@@ -60,7 +60,7 @@ export interface EvaluationResult {
 export const TOTAL_SCREENS = 4;
 
 /**
- * Official SDI annual cycle columns spanning Oktober T-1 through Oktober T.
+ * Annual cycle of the national SDI guideline: columns spanning Oktober T-1 through Oktober T.
  * Using 13 discrete month ticks allows every boundary month (Okt T-1, Jan,
  * Feb, Jun, Jul, Okt) and the Jun-Jul overlap to render clearly.
  */
@@ -179,7 +179,7 @@ export const NOVEMBER_SCENARIO: ScenarioQuestion = {
   id: "november-cycle",
   prompt:
     "Sekarang bulan November. Pimpinan dinas meminta angka capaian terbaru langsung ditayangkan ke portal minggu ini, padahal tiap unit baru mulai menyusun inventaris usulan data untuk tahun anggaran berikutnya.",
-  subprompt: "Menurut siklus resmi SDI, tahap apa yang sedang berlangsung?",
+  subprompt: "Menurut pedoman nasional Satu Data Indonesia, tahap apa yang sedang berlangsung?",
   options: [
     {
       id: "pengumpulan",
@@ -248,7 +248,7 @@ export const SUMMARY_CONTENT = {
   ruleText:
     "Perencanaan Data, Pengumpulan Data, Pemeriksaan Data, lalu Penyebarluasan Data.",
   conceptNote:
-    "Keempat tahapan berjalan berurutan sepanjang siklus tahunan, dan pada bulan Juni sampai Juli tahap Pemeriksaan Data beririsan dengan Penyebarluasan Data agar data yang sudah lolos dapat segera diakses.",
+    "Jadwal bulanan di atas mengikuti pedoman nasional; Pemeriksaan dan Penyebarluasan beririsan pada Juni sampai Juli. Sebuah data bisa punya jadwalnya sendiri. Contohnya templat Daerah Dalam Angka (DDA) dari BPS: dikirim akhir Desember atau awal Januari, dan harus final 28 Februari.",
 } as const;
 
 export function getStageById(id: SdiStageId): SdiStageInfo {
@@ -318,5 +318,5 @@ export function evaluateScenarioAnswer(
 }
 
 export function shouldShowWhy(attemptOrMissCount: number): boolean {
-  return attemptOrMissCount >= 1;
+  return attemptOrMissCount >= 2;
 }

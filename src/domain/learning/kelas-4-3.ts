@@ -195,7 +195,7 @@ export const HANDOVER_OPTIONS: readonly QuizOption[] = [
     label: "OPD lain sebagai bahan pembanding antar dinas",
     detail: "Berbagi pakai draf di level unit kerja",
     isCorrect: false,
-    wrongFeedback: "Koordinasi dilakukan melalui Forum Satu Data dan diperiksa oleh Walidata, bukan diserahkan ke OPD lain.",
+    wrongFeedback: "OPD lain bertemu di Forum Satu Data, tetapi tidak bertugas memeriksa Daftar Data milikmu.",
   },
   {
     id: "walidata",
@@ -209,7 +209,7 @@ export const HANDOVER_OPTIONS: readonly QuizOption[] = [
     label: "Langsung diunggah ke Portal SDI oleh unit pengusul",
     detail: "Pengisian langsung pada laman portal",
     isCorrect: false,
-    wrongFeedback: "Daftar Data harus diperiksa dulu oleh Walidata dan ditetapkan resmi sebelum masuk ke portal.",
+    wrongFeedback: "Daftar Data harus diperiksa dan ditetapkan resmi dulu sebelum masuk ke portal.",
   },
 ];
 
@@ -277,7 +277,7 @@ export function evaluateCriteriaAttempt(
   return {
     kind: "wrong",
     label: option?.wrongFeedback ?? "Belum tepat. Coba periksa kembali tugas dan fungsi Dinkes.",
-    showWhy: attemptCount >= 1,
+    showWhy: attemptCount >= 2,
     whyText: CRITERIA_WHY_TEXT,
   };
 }
@@ -302,7 +302,7 @@ export function evaluateHandoverAttempt(
   return {
     kind: "wrong",
     label: option?.wrongFeedback ?? "Belum tepat. Coba ingat alur pemeriksaan di pemerintah daerah.",
-    showWhy: attemptCount >= 1,
+    showWhy: attemptCount >= 2,
     whyText: HANDOVER_WHY_TEXT,
   };
 }

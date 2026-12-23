@@ -1125,7 +1125,7 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
           conceptTitle="Missing Value dan Kelengkapan Data"
           visual={<SummaryArtwork />}
           ruleText="Isi 0 hanya untuk laporan resmi tanpa kejadian; biarkan kosong untuk data yang belum masuk."
-          conceptNote="Dengan memisahkan angka 0 dan data kosong (missing value), rata-rata dihitung hanya dari unit yang benar-benar melapor sehingga tidak meleset, dan status unit yang belum melapor (response rate) tetap tercatat jujur."
+          conceptNote="Rata-ratanya baru menggambarkan unit yang melapor, jadi sebutkan juga berapa bagian yang sudah melapor (response rate). Di lembar kerjamu, tulis 0 untuk nol dan kosongkan yang belum masuk. Di tabel DDA, nol ditulis &quot;-&quot; dan data yang tidak tersedia ditulis &quot;…&quot;."
           saveState={saveState}
           onRetrySave={handleRetrySave}
           nextHref={nextHref}

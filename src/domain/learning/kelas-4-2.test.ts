@@ -158,9 +158,9 @@ describe("kelas-4-2 domain model", () => {
     expect(evaluateScenarioAnswer(SKIP_EXAM_SCENARIO, wrongOption!.id).correct).toBe(false);
   });
 
-  it("reveals the Kenapa diagnostic explanation immediately from attempt #1", () => {
+  it("explains the right answer only from the second mistake", () => {
     expect(shouldShowWhy(0)).toBe(false);
-    expect(shouldShowWhy(1)).toBe(true);
+    expect(shouldShowWhy(1)).toBe(false);
     expect(shouldShowWhy(2)).toBe(true);
   });
 
