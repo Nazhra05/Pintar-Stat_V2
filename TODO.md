@@ -16,9 +16,10 @@ Demo online on 2026-12-28 with 10 agents on their own devices (owner, 2026-12-23
 
 | # | Task | Owner | Why this order |
 |---|---|---|---|
-| 1 | O-02: Host the app on the VPS with the owner (`tickets/O-02.md`) | Claude and Owner | after the development tickets (owner, 2026-12-23); start on 2026-12-25 at the latest |
-| 2 | O-07: Feedback form and message to the participants (`tickets/O-07.md`) | Claude and Owner | must be out before the demo day |
-| 3 | O-06: Device check and rehearsal (`tickets/O-06.md`) | Claude and Owner | last, on the hosted app |
+| 1 | UI-03: Belajar and Kelas page in the structure Jalur, Kelas, Langkah (`tickets/UI-03.md`) | Claude | the owner wants it before the demo; run it in a new session |
+| 2 | O-02: Host the app on the VPS with the owner (`tickets/O-02.md`) | Claude and Owner | after the development tickets (owner, 2026-12-23); start on 2026-12-25 at the latest |
+| 3 | O-07: Feedback form and message to the participants (`tickets/O-07.md`) | Claude and Owner | must be out before the demo day |
+| 4 | O-06: Device check and rehearsal (`tickets/O-06.md`) | Claude and Owner | last, on the hosted app |
 
 ## Tasks
 Group by track when the board grows (for example Security, Tests, Product, Hygiene, Deploy). ID prefix = track letter.

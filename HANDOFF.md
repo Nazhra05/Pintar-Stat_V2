@@ -5,7 +5,7 @@ Updated: 2026-12-23. **All work happens directly on `main` in the primary checko
 ## When the owner says "mulai"
 **Demo online on 2026-12-28:** 10 agents from 9 OPD, own devices, they judge the whole app. Work through the "Execution order" in `TODO.md`. The owner agreed that every ticket is committed and pushed once its checks and review pass, without asking per ticket; publishing on the VPS still needs the owner. All development tickets (O-01, O-03, O-04, O-05, O-08) are done and pushed.
 - **Ask the owner:** the WhatsApp number in the footer and on `/privasi` is the one they gave (`6282180001310`); the link on bps1310.cloud has one zero more. Not confirmed which is right.
-- **Before O-02 (owner, 2026-12-23):** the owner first checks the learning shell and sends a list of display fixes. Ask for that list; do not start the hosting without a word from the owner. The dates in `TODO.md` still hold.
+- **Next is UI-03** (`tickets/UI-03.md`): Belajar and the Kelas page. Read only that ticket, it is complete. The owner still checks the learning shell and may send a list of other display fixes; do not start the hosting without a word from the owner. The dates in `TODO.md` still hold.
 - **O-02 after that:** Ubuntu, `pintar-stat.bps1310.cloud` (DNS record not made yet); still unknown: the Ubuntu version. The main domain already runs another Next.js site behind nginx, probably on the same VPS: it must not be disturbed. O-07 (message and form) can run beside it.
 - Participant documents are in `docs/others/` (ignored by git; names and phone numbers stay out of the repo). The redesign below waits until after the demo.
 
