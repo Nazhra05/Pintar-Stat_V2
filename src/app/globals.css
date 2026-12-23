@@ -323,6 +323,39 @@ body {
   padding-top: 12px;
 }
 
+.role-switch {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--color-surface-muted);
+}
+
+.app-rail .role-switch {
+  display: grid;
+}
+
+.role-switch a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink-secondary);
+}
+
+.role-switch a:hover {
+  color: var(--color-ink-primary);
+}
+
+.role-switch a[aria-current] {
+  background: var(--color-surface);
+  color: var(--color-brand-action);
+  box-shadow: 0 1px 3px rgba(14, 26, 43, 0.16);
+}
+
 .app-mobile-bar {
   display: none;
 }

@@ -12,7 +12,7 @@ export default async function BerandaPage() {
   const overview = await getCourseOverview(db, account.id);
 
   return (
-    <AppScreen>
+    <AppScreen isAdmin={account.isAdmin}>
       {account.status === "pending" ? (
         <PendingNotice>
           Kamu sudah bisa belajar. Progresmu masuk hitungan peringkat setelah disetujui.

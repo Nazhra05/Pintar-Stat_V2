@@ -11,7 +11,7 @@ export default async function BelajarPage() {
   const overview = await getCourseOverview(db, account.id);
 
   return (
-    <AppScreen fullName={account.fullName} opdName={account.opdName}>
+    <AppScreen isAdmin={account.isAdmin}>
       <Belajar overview={overview} />
     </AppScreen>
   );

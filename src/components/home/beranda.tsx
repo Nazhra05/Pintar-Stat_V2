@@ -9,17 +9,11 @@ import "./beranda.css";
 
 export { Belajar };
 
-export function AppScreen({
-  children,
-}: {
-  fullName?: string;
-  opdName?: string;
-  children: ReactNode;
-}) {
+export function AppScreen({ isAdmin, children }: { isAdmin: boolean; children: ReactNode }) {
   return (
     <div className="screen">
       <div className="app-frame">
-        <Navbar />
+        <Navbar isAdmin={isAdmin} />
         <main className="board-panel">
           <div className="bd-page">{children}</div>
         </main>

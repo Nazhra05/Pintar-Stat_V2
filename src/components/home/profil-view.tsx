@@ -62,7 +62,6 @@ export function ProfilView({
   overview,
   rank,
   email,
-  isAdmin,
 }: {
   readonly fullName: string;
   readonly opdName: string;
@@ -70,7 +69,6 @@ export function ProfilView({
   readonly overview: CourseOverview;
   readonly rank: { readonly rank: number; readonly total: number } | null;
   readonly email: string;
-  readonly isAdmin: boolean;
 }) {
   const totalSteps = overview.reduce((sum, c) => sum + c.steps.length, 0);
   const doneSteps = overview.reduce(
@@ -183,11 +181,6 @@ export function ProfilView({
       <footer className="bd-account">
         <span>Masuk sebagai {email}</span>
         <SignOutButton />
-        {isAdmin ? (
-          <Link className="au-link" href="/admin">
-            Persetujuan pendaftaran
-          </Link>
-        ) : null}
       </footer>
     </div>
   );

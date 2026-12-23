@@ -23,20 +23,21 @@ export async function listOpds(db: Database) {
   return db.select({ id: opds.id, name: opds.name }).from(opds).orderBy(asc(opds.name));
 }
 
-/** Saves a registration as pending. Only a rejected account can be overwritten; its progress stays. */
+/** Saves a registration, pending unless the caller says otherwise. Only a rejected account can be overwritten; its progress stays. */
 export async function registerAgent(
   db: Database,
   agent: { email: string; fullName: string; opdId: string },
+  status: "pending" | "approved" = "pending",
 ) {
   await db
     .insert(users)
-    .values(agent)
+    .values({ ...agent, status })
     .onConflictDoUpdate({
       target: users.email,
       set: {
         fullName: agent.fullName,
         opdId: agent.opdId,
-        status: "pending",
+        status,
         updatedAt: new Date(),
       },
       setWhere: eq(users.status, "rejected"),

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { RegistrationQueue } from "@/components/auth/registration-queue";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { RoleSwitch } from "@/components/shell/role-switch";
 import { requireAdmin } from "@/infrastructure/auth/session";
 import { getAccountByEmail, listPendingRegistrations } from "@/infrastructure/db/accounts";
 import { db } from "@/infrastructure/db/client";
@@ -30,9 +30,7 @@ export default async function AdminPage() {
             unoptimized
           />
           <div className="ad-top-actions">
-            <Link className="au-link" href={account ? "/beranda" : "/daftar"}>
-              {account ? "Buka Beranda" : "Daftar sebagai agen"}
-            </Link>
+            <RoleSwitch current="admin" agentHref={account ? "/beranda" : "/daftar"} />
             <SignOutButton />
           </div>
         </header>

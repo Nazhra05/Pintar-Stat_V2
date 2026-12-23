@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { AppScreen } from "@/components/home/beranda";
 import { ProfilView } from "@/components/home/profil-view";
-import { getIdentity, requireAgent } from "@/infrastructure/auth/session";
+import { requireAgent } from "@/infrastructure/auth/session";
 import { db } from "@/infrastructure/db/client";
 import { getCourseOverview, getLearnerProgress } from "@/infrastructure/db/learner-progress";
 import { getOpdRankThisMonth } from "@/infrastructure/db/opd-rank";
@@ -9,7 +9,6 @@ import { getOpdRankThisMonth } from "@/infrastructure/db/opd-rank";
 export default async function ProfilPage() {
   await connection();
   const account = await requireAgent("/profil");
-  const identity = await getIdentity();
 
   const now = new Date();
   const [path, overview, rank] = await Promise.all([
@@ -19,7 +18,7 @@ export default async function ProfilPage() {
   ]);
 
   return (
-    <AppScreen fullName={account.fullName} opdName={account.opdName}>
+    <AppScreen isAdmin={account.isAdmin}>
       <ProfilView
         fullName={account.fullName}
         opdName={account.opdName}
@@ -27,7 +26,6 @@ export default async function ProfilPage() {
         overview={overview}
         rank={rank}
         email={account.email}
-        isAdmin={identity?.isAdmin ?? false}
       />
     </AppScreen>
   );

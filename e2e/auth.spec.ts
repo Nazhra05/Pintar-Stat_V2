@@ -20,7 +20,8 @@ async function signInAs(context: BrowserContext, email: string, name: string) {
   ]);
 }
 
-const removeTestAgents = () => pool.query("delete from users where email like 'e2e-%@pintar-stat.local'");
+const removeTestAgents = () =>
+  pool.query("delete from users where email like 'e2e-%@pintar-stat.local' or email = $1", [ADMIN_EMAIL]);
 const accountOf = async (email: string) =>
   (
     await pool.query(
@@ -152,6 +153,39 @@ test("register, learn while waiting, get rejected, correct the data, get approve
   expect(await page.evaluate(async () => Boolean(await caches.match("/profil")))).toBe(false);
   await page.goto("/profil");
   await expect(page).toHaveURL("/masuk?kembali=%2Fprofil");
+});
+
+test("the admin switches between the agent and admin views, an agent has no switch", async ({ page, context }) => {
+  const roles = page.getByRole("navigation", { name: "Ganti peran" });
+  const current = (name: string) => expect(roles.getByRole("link", { name })).toHaveAttribute("aria-current", "true");
+
+  await signInAs(context, "rahmi@pintar-stat.local", "Rahmi");
+  await page.goto("/beranda");
+  await expect(page.getByRole("main")).toBeVisible();
+  await expect(roles).toHaveCount(0);
+
+  // Without an agent account the agent side starts with registration.
+  await signInAs(context, ADMIN_EMAIL, "Admin");
+  await page.goto("/admin");
+  await current("Admin");
+  await roles.getByRole("link", { name: "Agen" }).click();
+  await expect(page).toHaveURL("/daftar");
+  await page.getByLabel("OPD tempat bertugas").selectOption({ label: "Dinas Kesehatan" });
+  await page.getByRole("button", { name: "Kirim pendaftaran" }).click();
+
+  // The admin has nobody to wait for: approved at once and never in the queue.
+  await expect(page).toHaveURL("/beranda");
+  expect(await accountOf(ADMIN_EMAIL)).toMatchObject({ status: "approved" });
+  await current("Agen");
+  await roles.getByRole("link", { name: "Admin" }).click();
+  await expect(page).toHaveURL("/admin");
+  await expect(page.getByRole("heading", { name: "Persetujuan pendaftaran" })).toBeVisible();
+  await expect(page.getByText(ADMIN_EMAIL)).toHaveCount(0);
+  await roles.getByRole("link", { name: "Agen" }).click();
+  await expect(page).toHaveURL("/beranda");
+  await page.goto("/peringkat");
+  await expect(page.getByLabel("Tiga besar OPD bulan ini")).toBeVisible();
+  await expect(roles).toBeVisible();
 });
 
 test("the approval action refuses a caller who is not the admin", async ({ page, context }) => {

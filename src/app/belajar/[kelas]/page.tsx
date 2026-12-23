@@ -43,7 +43,7 @@ export default async function KelasPage({
   });
 
   return (
-    <AppScreen fullName={account.fullName} opdName={account.opdName}>
+    <AppScreen isAdmin={account.isAdmin}>
       <KelasPathClient
         kelasPosition={course.position}
         kelasName={course.name}

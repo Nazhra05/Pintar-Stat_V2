@@ -13,7 +13,7 @@ export default async function PeringkatPage() {
 
   if (account.status === "pending") {
     return (
-      <AppScreen fullName={account.fullName} opdName={account.opdName}>
+      <AppScreen isAdmin={account.isAdmin}>
         <div className="bd-stack-lg">
           <h1 className="bd-h1">Peringkat OPD</h1>
           <PendingNotice>
@@ -28,7 +28,7 @@ export default async function PeringkatPage() {
   const standings = await getOpdRankingThisMonth(db, now);
 
   return (
-    <AppScreen fullName={account.fullName} opdName={account.opdName}>
+    <AppScreen isAdmin={account.isAdmin}>
       <PeringkatView standings={standings} userOpdId={account.opdId} period={periodOf(now)} />
     </AppScreen>
   );

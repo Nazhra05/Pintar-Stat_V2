@@ -29,7 +29,7 @@ export async function requireAgent(returnTo: string) {
   const account = await getAccountByEmail(db, identity.email);
   if (!account) redirect(identity.isAdmin ? "/admin" : "/daftar");
   if (account.status === "rejected") redirect("/daftar");
-  return account;
+  return { ...account, isAdmin: identity.isAdmin };
 }
 
 /** Guard for the admin page and its Server Actions. */

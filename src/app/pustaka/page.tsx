@@ -36,7 +36,7 @@ export default async function PustakaPage() {
     .find((s) => s.status === "current" && builtLangkah(s.kelas, s.position));
 
   return (
-    <AppScreen fullName={account.fullName} opdName={account.opdName}>
+    <AppScreen isAdmin={account.isAdmin}>
       <PustakaView
         cards={cards}
         totalSteps={totalSteps}

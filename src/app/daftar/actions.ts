@@ -17,10 +17,15 @@ export async function submitRegistration(_previous: string | null, input: Regist
     const opds = await listOpds(db);
     const { fullName, errors } = validateRegistration(input, opds.map((opd) => opd.id));
     if (Object.keys(errors).length > 0) return "Periksa lagi nama dan OPD-mu, lalu kirim ulang.";
-    await registerAgent(db, { email: identity.email, fullName, opdId: input.opdId });
+    await registerAgent(
+      db,
+      { email: identity.email, fullName, opdId: input.opdId },
+      // Nobody else could approve the admin.
+      identity.isAdmin ? "approved" : "pending",
+    );
   } catch (error) {
     console.error("Registration failed:", error);
     return "Pendaftaranmu belum tersimpan karena gangguan di server. Isianmu masih ada, coba kirim lagi.";
   }
-  redirect("/daftar/terkirim");
+  redirect(identity.isAdmin ? "/beranda" : "/daftar/terkirim");
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { NAV_ITEMS, type NavKey } from "./nav-items";
+import { RoleSwitch } from "./role-switch";
 
 export function isNavHrefActive(pathname: string | null, href: string): boolean {
   if (!pathname) return false;
@@ -121,7 +122,7 @@ export function RailIcon({
 }
 
 // Open-canvas App Shell navigation: Desktop Left Rail + Mobile Minimal Header.
-export function Navbar() {
+export function Navbar({ isAdmin }: { readonly isAdmin: boolean }) {
   const pathname = usePathname();
   const isOffline = useSyncExternalStore(
     subscribeOnlineStatus,
@@ -173,6 +174,10 @@ export function Navbar() {
               Mode Luring
             </span>
           </div>
+        ) : isAdmin ? (
+          <div className="app-rail-foot">
+            <RoleSwitch current="agen" />
+          </div>
         ) : null}
       </aside>
 
@@ -198,6 +203,8 @@ export function Navbar() {
             <span className="topbar-offline-dot" aria-hidden="true" />
             Mode Luring
           </span>
+        ) : isAdmin ? (
+          <RoleSwitch current="agen" />
         ) : null}
       </header>
     </>

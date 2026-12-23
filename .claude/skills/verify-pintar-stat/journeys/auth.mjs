@@ -126,6 +126,11 @@ export default async function auth({ page, expect, step, shot, snap, db, viewpor
   await button(`Tolak ${name}`).click();
   await expect(page.getByRole("status")).toContainText(`${name} ditolak`);
 
+  step("role switch: only the admin has it");
+  const roles = page.getByRole("navigation", { name: "Ganti peran" });
+  await expect(roles.getByRole("link", { name: "Admin" })).toHaveAttribute("aria-current", "true");
+  await noSideScroll();
+
   step("rejected agent corrects the data");
   await signIn(email, name);
   await page.goto("/beranda");
