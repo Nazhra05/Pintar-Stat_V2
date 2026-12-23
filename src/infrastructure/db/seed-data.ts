@@ -132,6 +132,19 @@ const OPD_SEED: { slug: string; name: string; agents: { name: string; done: numb
   { slug: "bpbd-solsel", name: "Badan Penanggulangan Bencana Daerah Kabupaten Solok Selatan", agents: [{ name: "Agen Whiskey", done: 1 }, { name: "Agen Xray", done: 0 }] },
 ];
 
+// OPD of the trial on 2026-12-28, from the participant list of Diskominfo; two names follow INDAH.
+const SERVER_OPDS = [
+  DEV_OPD,
+  { slug: "disdukcapil-solsel", name: "Dinas Kependudukan dan Pencatatan Sipil Kabupaten Solok Selatan" },
+  { slug: "dppkbppa-solsel", name: "Dinas Pengendalian Penduduk, Keluarga Berencana, Pemberdayaan Perempuan dan Perlindungan Anak Kabupaten Solok Selatan" },
+  { slug: "dpmptsp-solsel", name: "Dinas Penanaman Modal dan Pelayanan Terpadu Satu Pintu Kabupaten Solok Selatan" },
+  { slug: "distan-solsel", name: "Dinas Pertanian, Ketahanan Pangan dan Perikanan Kabupaten Solok Selatan" },
+  { slug: "disnakertrans-solsel", name: "Dinas Tenaga Kerja dan Transmigrasi Kabupaten Solok Selatan" },
+  { slug: "bpkd-solsel", name: "Badan Pengelolaan Keuangan Daerah Kabupaten Solok Selatan" },
+  { slug: "bappeda-solsel", name: "Badan Perencanaan Pembangunan, Riset dan Inovasi Daerah Kabupaten Solok Selatan" },
+  { slug: "disperindagkop-solsel", name: "Dinas Perindustrian, Perdagangan, Koperasi, Usaha Kecil dan Menengah Kabupaten Solok Selatan" },
+];
+
 export const DEV_STATES = ["new", "step-3", "step-4", "kelas-1", "returning", "course-done"] as const;
 export type DevState = (typeof DEV_STATES)[number];
 
@@ -147,7 +160,7 @@ async function stepIdsInOrder(db: Database): Promise<string[]> {
   return rows.map((r) => r.id);
 }
 
-export async function seedCoreData(db: Database) {
+async function seedCourses(db: Database) {
   for (const def of COURSES) {
     const [course] = await db
       .insert(courses)
@@ -178,19 +191,48 @@ export async function seedCoreData(db: Database) {
       await db.delete(courseSteps).where(inArray(courseSteps.id, staleIds));
     }
   }
+}
+
+async function upsertOpd(db: Database, seed: { slug: string; name: string }) {
+  const [opd] = await db
+    .insert(opds)
+    .values({ slug: seed.slug, name: seed.name })
+    .onConflictDoUpdate({ target: opds.slug, set: { name: seed.name, updatedAt: new Date() } })
+    .returning({ id: opds.id });
+  return opd;
+}
+
+async function countRows(db: Database) {
+  const [opdCount] = await db.select({ n: count() }).from(opds);
+  const [userCount] = await db.select({ n: count() }).from(users);
+  const [courseCount] = await db.select({ n: count() }).from(courses);
+  const [stepCount] = await db.select({ n: count() }).from(courseSteps);
+  const [completionCount] = await db.select({ n: count() }).from(stepCompletions);
+  return {
+    opds: opdCount.n,
+    users: userCount.n,
+    courses: courseCount.n,
+    steps: stepCount.n,
+    completions: completionCount.n,
+  };
+}
+
+/** The server: Kelas, Langkah and the real OPD. Creates no account; agents register themselves. */
+export async function seedServerData(db: Database) {
+  await seedCourses(db);
+  for (const opd of SERVER_OPDS) await upsertOpd(db, opd);
+  return countRows(db);
+}
+
+/** Local dev and tests: adds the provisional OPD and their fictional agents. */
+export async function seedCoreData(db: Database) {
+  await seedCourses(db);
 
   const stepIds = await stepIdsInOrder(db);
 
   const now = new Date();
   for (const seed of OPD_SEED) {
-    const [opd] = await db
-      .insert(opds)
-      .values({ slug: seed.slug, name: seed.name })
-      .onConflictDoUpdate({
-        target: opds.slug,
-        set: { name: seed.name, updatedAt: new Date() },
-      })
-      .returning({ id: opds.id });
+    const opd = await upsertOpd(db, seed);
 
     const agents = seed.agents.map((a, i) => ({
       fullName: a.name,
@@ -219,18 +261,7 @@ export async function seedCoreData(db: Database) {
     }
   }
 
-  const [opdCount] = await db.select({ n: count() }).from(opds);
-  const [userCount] = await db.select({ n: count() }).from(users);
-  const [courseCount] = await db.select({ n: count() }).from(courses);
-  const [stepCount] = await db.select({ n: count() }).from(courseSteps);
-  const [completionCount] = await db.select({ n: count() }).from(stepCompletions);
-  return {
-    opds: opdCount.n,
-    users: userCount.n,
-    courses: courseCount.n,
-    steps: stepCount.n,
-    completions: completionCount.n,
-  };
+  return countRows(db);
 }
 
 /** Local dev only: replaces the completions of one account (default Rahmi) with the set for `state`. */

@@ -4,11 +4,20 @@ import {
   DEV_STATES,
   seedCoreData,
   seedDevProgress,
+  seedServerData,
   type DevState,
 } from "@/infrastructure/db/seed-data";
 
 async function main() {
   const state = process.argv[2] ?? "new";
+  if (state === "server") {
+    try {
+      console.log("Server data ready:", JSON.stringify(await seedServerData(db)));
+    } finally {
+      await closeDb();
+    }
+    return;
+  }
   if (!(DEV_STATES as readonly string[]).includes(state)) {
     console.error(`Unknown dev state "${state}". Use one of: ${DEV_STATES.join(", ")}`);
     process.exit(1);

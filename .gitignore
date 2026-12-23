@@ -27,3 +27,6 @@ references/EPSS/
 
 # Large browser screenshots from first-time-user-review runs (keep Markdown reports in git)
 reports/**/screenshots/
+
+# Documents about the trial: contain names and phone numbers of participants
+docs/others/
