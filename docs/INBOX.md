@@ -2,6 +2,10 @@
 
 Not a work order: nothing here is executed until it becomes a task in `TODO.md`. Newest first. Read it only when triaging, or search it by ID or file name.
 
+- **Old numbers in two texts (O-03, 2026-12-23).** What: `/belajar` says "Enam kelas interaktif" (`kelas-views.tsx:190`) and the landing FAQ says only the first two Kelas are available (`landing-page.tsx`, "tersedia"); there are 9, all built. Impact: demo participants read both. Fix: two lines of copy.
+- **Dead links in the landing footer (O-08, 2026-12-23).** What: "Tentang", "Bantuan", "Kontak" and the three icons in `landing-footer.tsx` go to `#`. Impact: demo participants can click them and nothing happens.
+- **Button after 3.3 when Part B has started (O-03, 2026-12-23).** What: it always leads to 4.1, also when 4.1 is finished (`belajar/[kelas]/[langkah]/page.tsx`). Impact: reopens a finished Langkah; nothing is skipped or lost.
+- **Rank test needs a database without real accounts (O-01, 2026-12-23).** What: `db.integration.test.ts` "ranks Diskominfo 7 of 10" fails on the dev database since the owner registered and finished all Langkah there. Impact: `npm test` is red for a reason outside the code. Fix: run integration tests on `pintar_stat_verify`, for example through `control.mjs`.
 - **8.1 says "Terkirim ke Walidata" beside the learner's own dataset (R-12, 2026-12-23).** What: the status on the last screen of 8.1 uses the name of the learner's Dataku. Impact: a simulation can be read as a real delivery. Fix: say that it is an exercise, best together with the redesign of 8.1.
 - **Shared bot tools are only local (R-13, 2026-12-23).** What: `.verify-runs/r09/` (ignored by git) holds the journeys that drive all 34 Langkah. Impact: they get lost with the folder; V-03 could take them over.
 - **`e2e/foundation.spec.ts` test 3 is red (S-01, 2026-12-23).** What: it reads the radius of `.ps-steps-stage`, which `070479b` removed from the landing page. Impact: `npm run test:e2e` fails at both viewports for a reason outside the auth work. Fix: point it at an element that exists today.

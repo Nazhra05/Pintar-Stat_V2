@@ -33,4 +33,6 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Dataku tasks in 5.3 and 6.3](./dataku.md) covers the Standar Data card and the metadata form. Journeys: `journeys/langkah-5-3.mjs`, `journeys/langkah-6-3.mjs`.
 - [Sign-in and registration](./auth.md) covers `/masuk`, `/daftar`, `/daftar/terkirim`, rejection, and the `/admin` and `/profil` parts they share. Journey: `journeys/auth.mjs`.
 
+- The two open parts (D-42): `journeys/two-parts.mjs` proves which Langkah a new agent can open by address.
+
 Not mapped yet: the landing page `/` and `/belajar` as its own recipe (it is the redirect target of a locked Langkah).

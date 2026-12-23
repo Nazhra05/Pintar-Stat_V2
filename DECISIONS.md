@@ -320,6 +320,11 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
   9. Cleanup: finished tickets, reviews of replaced screens, session notes before 2026-12-17, the abandoned `docs/UI_UX_DESIGN_SPEC.md`, unused drafts, and the worktree helper were removed; they stay in git (`git show e1af6e3:<path>`). Finished tickets are deleted from now on. `.claude/settings.json` again denies reading `.env` (D-07).
 - **Consequence:** `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`, `WORKFLOW.md`, `TODO.md`, `docs/INBOX.md`, `docs/DONE_ARCHIVE.md`, `tickets/_TEMPLATE.md`, `.agents/agents/`, `.agents/skills/router/`, `.claude/agents/`, `.claude/skills/verify-pintar-stat/`. Follow-up tasks: V-03, H-02, H-03.
 
+### D-42 Part A and Part B open side by side (Decided, 2026-12-23; amends D-32 on the order)
+- **Reason:** the demo on 2026-12-28 must reach Part B, and nobody finishes the 15 Langkah of Part A in one session.
+- **Decision:** Kelas 0 and Kelas 4 are open to a new agent. Inside each part the Kelas and Langkah still open in order. Beranda keeps suggesting Part A first. The title stays the one of the highest finished Kelas, so finishing Kelas 4 first gives its title.
+- **Consequence:** `buildCourseOverview` in `src/domain/learning/learner-path.ts`, `PRD.md` (FR-02), `docs/curriculum-blueprint.md`.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

@@ -104,3 +104,45 @@ describe("buildCourseOverview and isStepOpen", () => {
     expect(isStepOpen(courses, completions, 9, 1)).toBe(false);
   });
 });
+
+describe("two parts open side by side (FR-02, D-42)", () => {
+  const kelas = (position: number, ids: string[]) => ({
+    position,
+    name: `Kelas ${position}`,
+    title: `Gelar ${position}`,
+    steps: ids.map((id, i) => ({ id, position: i + 1, name: id })),
+  });
+  const path = [
+    kelas(0, ["0.1", "0.2"]),
+    kelas(1, ["1.1"]),
+    kelas(4, ["4.1", "4.2"]),
+    kelas(5, ["5.1"]),
+  ];
+  const open = (doneIds: string[]) => {
+    const completions = doneIds.map((stepId) => ({ stepId, completedAt: day1 }));
+    return path.flatMap((c) =>
+      c.steps.filter((s) => isStepOpen(path, completions, c.position, s.position)).map((s) => s.id),
+    );
+  };
+
+  it("opens the first Langkah of each part to a new agent", () => {
+    expect(open([])).toEqual(["0.1", "4.1"]);
+  });
+
+  it("moves each part on its own", () => {
+    expect(open(["4.1"])).toEqual(["0.1", "4.1", "4.2"]);
+    expect(open(["0.1"])).toEqual(["0.1", "0.2", "4.1"]);
+    expect(open(["4.1", "4.2"])).toEqual(["0.1", "4.1", "4.2", "5.1"]);
+  });
+
+  it("does not open a second Langkah of Part B when Part A is finished", () => {
+    expect(open(["0.1", "0.2", "1.1"])).toEqual(["0.1", "0.2", "1.1", "4.1"]);
+  });
+
+  it("still suggests Part A first after a Kelas of Part B, with the title that was earned", () => {
+    const done = ["4.1", "4.2"].map((stepId) => ({ stepId, completedAt: day1 }));
+    const learner = buildLearnerPath(path, done);
+    expect(learner.course?.position).toBe(0);
+    expect(learner.title).toBe("Gelar 4");
+  });
+});

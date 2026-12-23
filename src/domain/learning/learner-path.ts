@@ -1,3 +1,5 @@
+import { getKelasMeta } from "@/domain/learning/kelas-meta";
+
 export type PathStepStatus = "done" | "current" | "upcoming";
 
 export type CourseInput = {
@@ -86,32 +88,35 @@ export type CourseOverview = {
   steps: { position: number; name: string; status: PathStepStatus }[];
 }[];
 
-// Kelas open in order and their Langkah open in order (FR-02): only the first
-// step that is not done is current, across all courses.
+// Part A and Part B open side by side, each in order (FR-02, D-42): in each part
+// only the first step that is not done is current.
 export function buildCourseOverview(
   courses: CourseInput[],
   completions: CompletionInput[],
 ): CourseOverview {
   const doneIds = new Set(completions.map((c) => c.stepId));
-  let currentGiven = false;
+  const partsWithCurrent = new Set<string | undefined>();
   return [...courses]
     .sort((a, b) => a.position - b.position)
-    .map((course) => ({
-      position: course.position,
-      name: course.name,
-      title: course.title,
-      steps: [...course.steps]
-        .sort((a, b) => a.position - b.position)
-        .map((s) => {
-          let status: PathStepStatus = "upcoming";
-          if (doneIds.has(s.id)) status = "done";
-          else if (!currentGiven) {
-            status = "current";
-            currentGiven = true;
-          }
-          return { position: s.position, name: s.name, status };
-        }),
-    }));
+    .map((course) => {
+      const part = getKelasMeta(course.position)?.partId;
+      return {
+        position: course.position,
+        name: course.name,
+        title: course.title,
+        steps: [...course.steps]
+          .sort((a, b) => a.position - b.position)
+          .map((s) => {
+            let status: PathStepStatus = "upcoming";
+            if (doneIds.has(s.id)) status = "done";
+            else if (!partsWithCurrent.has(part)) {
+              status = "current";
+              partsWithCurrent.add(part);
+            }
+            return { position: s.position, name: s.name, status };
+          }),
+      };
+    });
 }
 
 export function isStepOpen(

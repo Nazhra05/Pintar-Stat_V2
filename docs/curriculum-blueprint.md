@@ -106,6 +106,7 @@ Every Langkah objective must fit this table; the per-Langkah audit checks it. Le
 
   Pustaka then holds a job aid for their own work.
 - **Calendar awareness.** Beranda can say where the yearly cycle is this month, for example "Februari: saatnya memproduksi data". This is a later extension, not a first-build item.
+- **Two open parts (D-42).** Kelas 0 and Kelas 4 are both open from the start; inside each part the order stays.
 - **Placement (later).** An agent who passes a short check may skip Part A Kelas. This is the "skip by test" extension already named in FR-02.
 
 ## 6. The path: 2 parts, 9 Kelas (0 to 8), 34 Langkah
