@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getSectorStandarPresets } from "./dataku-store";
+import { DATAKU_SEEDS, getSectorStandarPresets, type DatakuSector } from "./dataku-store";
 import {
   COMPONENT_CHECK_SCENARIO,
   LESSON_5_3_TOTAL_STEPS,
@@ -11,10 +11,13 @@ import {
   countFilledStandarFields,
   evaluateComponentCheck,
   evaluateProducerRole,
+  getStandarExample,
   isStandarCardComplete,
   validateStandarField,
   type StandarComponentKey,
 } from "./kelas-5-3";
+
+const SECTORS = Object.keys(DATAKU_SEEDS) as DatakuSector[];
 
 describe("kelas-5-3 domain model", () => {
   it("defines 4 interactive steps and the 5 official Standar Data components", () => {
@@ -175,10 +178,11 @@ describe("kelas-5-3 domain model", () => {
     expect(validateStandarField("definisi", "Pendek saja").valid).toBe(false);
     expect(validateStandarField("konsep", "aaaa").valid).toBe(false);
 
-    // Unverified preset pass-through is blocked until explicitly reviewed
+    // Every complete card waits for the learner's own check of the Definisi
     const preset = getSectorStandarPresets("kesehatan");
-    expect(canAdvanceStandarBuilder(preset, "kesehatan", false)).toBe(false);
-    expect(canAdvanceStandarBuilder(preset, "kesehatan", true)).toBe(true);
+    expect(canAdvanceStandarBuilder(preset, null)).toBe(false);
+    expect(canAdvanceStandarBuilder(preset, "belum")).toBe(false);
+    expect(canAdvanceStandarBuilder(preset, "sama")).toBe(true);
 
     // S3 explicitly states Ukuran so Satuan is uniquely missing
     expect(COMPONENT_CHECK_SCENARIO.scenarioText.toLowerCase()).toContain("ukuran");
@@ -194,5 +198,39 @@ describe("kelas-5-3 domain model", () => {
     expect(evaluateProducerRole(wrongS4[0].id).feedback).not.toBe(
       evaluateProducerRole(wrongS4[1].id).feedback
     );
+  });
+
+  it("refuses a unit as Ukuran and a measure as Satuan, with the reason (R-10)", () => {
+    for (const unit of ["orang", "orang.", "Km", "hektar", "anak", "meter persegi", "ekor"]) {
+      const result = validateStandarField("ukuran", unit);
+      expect(result.valid, unit).toBe(false);
+      expect(result.reason).toContain("satuan");
+    }
+    for (const measure of ["Jumlah", "Jumlah.", "panjang", "Luas", "Jumlah orang"]) {
+      const result = validateStandarField("satuan", measure);
+      expect(result.valid, measure).toBe(false);
+      expect(result.reason).toContain("ukuran");
+    }
+    for (const unit of ["m", "m2", "%"]) {
+      expect(validateStandarField("satuan", unit).valid, unit).toBe(true);
+    }
+    const swapped = { ...getSectorStandarPresets("kesehatan"), ukuran: "orang", satuan: "Jumlah" };
+    expect(canAdvanceStandarBuilder(swapped, "sama")).toBe(false);
+  });
+
+  it("accepts the Ukuran and Satuan of every sector", () => {
+    for (const sector of SECTORS) {
+      const preset = getSectorStandarPresets(sector);
+      expect(validateStandarField("ukuran", preset.ukuran).valid, sector).toBe(true);
+      expect(validateStandarField("satuan", preset.satuan).valid, sector).toBe(true);
+    }
+  });
+
+  it("shows an example from another dataset, so it cannot be copied as the answer", () => {
+    for (const sector of SECTORS) {
+      const example = getStandarExample(sector);
+      expect(example.name).not.toBe(DATAKU_SEEDS[sector].name);
+      expect(example.fields).not.toEqual(getSectorStandarPresets(sector));
+    }
   });
 });

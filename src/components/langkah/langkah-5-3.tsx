@@ -16,6 +16,7 @@ import {
 } from "@/domain/learning/ila-motion";
 import {
   COMPONENT_CHECK_SCENARIO,
+  DEFINISI_CHECK,
   LESSON_5_3_TOTAL_STEPS,
   PRODUCER_ROLE_SCENARIO,
   STANDAR_COMPONENTS,
@@ -24,11 +25,13 @@ import {
   canAdvanceStandarBuilder,
   evaluateComponentCheck,
   evaluateProducerRole,
-  matchesSectorPresetVerbatim,
+  getStandarExample,
+  isStandarCardComplete,
   validateStandarField,
+  type DefinisiCheckAnswer,
   type StandarComponentKey,
 } from "@/domain/learning/kelas-5-3";
-import { shuffled } from "@/domain/learning/practice-queue";
+import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import "./langkah-5-3.css";
 
 interface FanWedgeAngles {
@@ -307,14 +310,6 @@ const INITIAL_CHECK_STATE: ExplicitCheckState = {
   whyOpen: false,
 };
 
-function seededRandom(seed: number): () => number {
-  let s = seed >>> 0;
-  return () => {
-    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
-
 export function Langkah53({
   title,
   nextHref,
@@ -336,8 +331,8 @@ export function Langkah53({
   const [activeComponentId, setActiveComponentId] = useState<StandarComponentKey | null>(null);
   const [openedComponents, setOpenedComponents] = useState<readonly StandarComponentKey[]>([]);
 
-  // Screen 2 explicit review confirmation when fields match preset verbatim
-  const [hasConfirmedPreset, setHasConfirmedPreset] = useState(false);
+  // Screen 2: the learner judges their own Definisi; the app cannot
+  const [definisiCheck, setDefinisiCheck] = useState<DefinisiCheckAnswer | null>(null);
 
   // Screen 3 and Screen 4 state
   const [check3, setCheck3] = useState<ExplicitCheckState>(INITIAL_CHECK_STATE);
@@ -382,7 +377,7 @@ export function Langkah53({
 
   const handleFieldChange = useCallback(
     (key: StandarComponentKey, value: string) => {
-      setHasConfirmedPreset(false);
+      if (key === "definisi") setDefinisiCheck(null);
       updateDataku({
         ...dataku,
         standarData: {
@@ -402,18 +397,14 @@ export function Langkah53({
     setSaveState("idle");
     setActiveComponentId(null);
     setOpenedComponents([]);
-    setHasConfirmedPreset(false);
+    setDefinisiCheck(null);
     setCheck3(INITIAL_CHECK_STATE);
     setCheck4(INITIAL_CHECK_STATE);
   }, [clearStep, setStep]);
 
   const allOpened = areAllComponentsInspected(openedComponents);
-  const isVerbatimPreset = matchesSectorPresetVerbatim(dataku.standarData, dataku.sector);
-  const cardComplete = canAdvanceStandarBuilder(
-    dataku.standarData,
-    dataku.sector,
-    hasConfirmedPreset
-  );
+  const cardFilled = isStandarCardComplete(dataku.standarData);
+  const example = getStandarExample(dataku.sector);
   const activeComponent =
     STANDAR_COMPONENTS.find((item) => item.id === activeComponentId) ?? null;
 
@@ -438,9 +429,9 @@ export function Langkah53({
     } else if (step === 1) {
       prompt = "Susun draf Standar Data untuk Dataku OPD";
       subprompt =
-        "Isi kelima komponen dengan keterangan nyata sebagai bahan masukan kepada Pembina Data.";
+        `Bandingkan isianmu dengan contoh dari data lain: ${example.name}.`;
       primaryLabel = "Lanjut";
-      primaryDisabled = !cardComplete;
+      primaryDisabled = !canAdvanceStandarBuilder(dataku.standarData, definisiCheck);
       onPrimary = () => setStep(2);
     } else if (step === 2) {
       prompt = COMPONENT_CHECK_SCENARIO.prompt;
@@ -734,7 +725,6 @@ export function Langkah53({
                   ? `Jadwal: ${dataku.schedule}`
                   : "Jadwal belum diisi di Dataku"}
               </span>
-              <span className="l53-dataku-tag">Contoh satuan: {dataku.sampleUnit}</span>
             </div>
           </div>
 
@@ -742,7 +732,6 @@ export function Langkah53({
             {STANDAR_COMPONENTS.map((component) => {
               const value = dataku.standarData[component.id];
               const validation = validateStandarField(component.id, value);
-              const isFilled = validation.valid;
               const showError = value.trim().length > 0 && !validation.valid;
               const fieldId = `l53-field-${component.id}`;
               const isFullWidth =
@@ -754,30 +743,24 @@ export function Langkah53({
                   key={component.id}
                   className={`l53-field ${isFullWidth ? "l53-field--full" : ""}`}
                 >
-                  <div className="l53-field-header">
-                    <label htmlFor={fieldId} className="l53-field-label">
-                      <span
-                        className={`l53-field-dot ${isFilled ? "l53-field-dot--filled" : ""}`}
-                        aria-hidden="true"
-                      />
-                      <span>{component.label}</span>
-                    </label>
-                  </div>
+                  <label htmlFor={fieldId} className="l53-field-label">
+                    {component.label}
+                  </label>
                   {component.multiline ? (
                     <textarea
                       id={fieldId}
-                      className={`l53-field-textarea ${isFilled ? "l53-field-textarea--filled" : ""}`}
+                      className="l53-field-textarea"
                       value={value}
-                      placeholder={component.placeholder}
+                      aria-describedby={`${fieldId}-example`}
                       onChange={(event) => handleFieldChange(component.id, event.target.value)}
                     />
                   ) : (
                     <input
                       id={fieldId}
                       type="text"
-                      className={`l53-field-input ${isFilled ? "l53-field-input--filled" : ""}`}
+                      className="l53-field-input"
                       value={value}
-                      placeholder={component.placeholder}
+                      aria-describedby={`${fieldId}-example`}
                       onChange={(event) => handleFieldChange(component.id, event.target.value)}
                     />
                   )}
@@ -788,6 +771,9 @@ export function Langkah53({
                   ) : (
                     <p className="l53-field-hint">{component.shortHint}</p>
                   )}
+                  <p id={`${fieldId}-example`} className="l53-field-example">
+                    Contoh: {example.fields[component.id]}
+                  </p>
                 </div>
               );
             })}
@@ -821,17 +807,35 @@ export function Langkah53({
             </p>
           </div>
 
-          {isVerbatimPreset ? (
-            <label className="l53-confirm-box">
-              <input
-                type="checkbox"
-                checked={hasConfirmedPreset}
-                onChange={(event) => setHasConfirmedPreset(event.target.checked)}
-              />
-              <span>
-                Saya sudah memeriksa kesesuaian draf contoh ini dengan kondisi nyata OPD sebelum diajukan ke Pembina Data.
-              </span>
-            </label>
+          {cardFilled ? (
+            <div className="l53-definisi-check">
+              <p id="l53-definisi-question" className="l53-definisi-question">
+                {DEFINISI_CHECK.question}
+              </p>
+              <div
+                className="ila-choice-list"
+                role="radiogroup"
+                aria-labelledby="l53-definisi-question"
+              >
+                {DEFINISI_CHECK.options.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={definisiCheck === option.id}
+                    className={`ila-choice-card ${
+                      definisiCheck === option.id ? "ila-choice-card--selected" : ""
+                    }`}
+                    onClick={() => setDefinisiCheck(option.id)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              <p className="l53-field-error" role="status">
+                {definisiCheck === "belum" ? DEFINISI_CHECK.repairHint : null}
+              </p>
+            </div>
           ) : null}
         </section>
       ) : null}

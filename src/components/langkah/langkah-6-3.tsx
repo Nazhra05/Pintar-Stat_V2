@@ -13,7 +13,9 @@ import {
   AKSES_UMUM_OPTIONS,
   ATURAN_VALIDASI_OPTIONS,
   DISCOVERY_OPTIONS,
+  METADATA_FIELD_LABELS,
   MISSING_METADATA_SLOTS,
+  PERSONAL_DATA_CHECK,
   REFERENSI_WAKTU_OPTIONS,
   SUMMARY_COPY,
   TIPE_DATA_OPTIONS,
@@ -24,12 +26,15 @@ import {
   evaluateChoice,
   evaluateMetadataForm,
   isMetadataFormFilled,
+  needsPersonalDataAnswer,
   resolveExplicitCommitFeedback,
+  type PersonalDataAnswer,
 } from "@/domain/learning/kelas-6-3";
 import {
   IlaShell,
   IlaSummaryCard,
   useLessonStepPersistence,
+  type IlaDockFeedback,
 } from "./ila/ila-shell";
 import "./langkah-6-3.css";
 
@@ -44,8 +49,7 @@ interface ChoiceScreenState {
 }
 
 interface BuilderScreenState {
-  readonly verdict: Verdict;
-  readonly wrongAttempts: number;
+  readonly verdict: Verdict | "unjudged";
   readonly invalidField: keyof MetadataVariabelFields | null;
   readonly whyText: string;
 }
@@ -59,7 +63,6 @@ const INITIAL_CHOICE_STATE: ChoiceScreenState = {
 
 const INITIAL_BUILDER_STATE: BuilderScreenState = {
   verdict: "idle",
-  wrongAttempts: 0,
   invalidField: null,
   whyText: "",
 };
@@ -270,6 +273,7 @@ export function Langkah63({
   const [s1, setS1] = useState<ChoiceScreenState>(INITIAL_CHOICE_STATE);
   const [s2, setS2] = useState<BuilderScreenState>(INITIAL_BUILDER_STATE);
   const [draft, setDraft] = useState<Partial<MetadataVariabelFields>>({});
+  const [personalData, setPersonalData] = useState<PersonalDataAnswer | null>(null);
   const [s3, setS3] = useState<ChoiceScreenState>(INITIAL_CHOICE_STATE);
   const [whyOpen, setWhyOpen] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -285,7 +289,8 @@ export function Langkah63({
 
   const presetPlaceholder = getSectorMetadataPresets(dataku.sector).namaVariabel;
   const filledCount = countFilledMetadataFields(form);
-  const allFilled = isMetadataFormFilled(form);
+  const asksPersonalData = needsPersonalDataAnswer(form, dataku);
+  const allFilled = isMetadataFormFilled(form) && (!asksPersonalData || personalData !== null);
 
   const saveCompletion = useCallback(async () => {
     if (savingRef.current) return;
@@ -305,6 +310,7 @@ export function Langkah63({
     setS1(INITIAL_CHOICE_STATE);
     setS2(INITIAL_BUILDER_STATE);
     setDraft({});
+    setPersonalData(null);
     setS3(INITIAL_CHOICE_STATE);
     setWhyOpen(false);
     setSaveState("idle");
@@ -354,45 +360,35 @@ export function Langkah63({
   };
 
   const handleS2Primary = () => {
-    if (s2.verdict === "right") {
-      setWhyOpen(false);
+    if (s2.verdict === "right" || s2.verdict === "unjudged") {
       setStep(2);
       return;
     }
     if (s2.verdict === "wrong") {
-      setWhyOpen(false);
-      setS2((prev) => ({
-        ...prev,
-        verdict: "idle",
-        invalidField: null,
-        whyText: "",
-      }));
+      setS2(INITIAL_BUILDER_STATE);
       return;
     }
     if (!allFilled) return;
-    const result = evaluateMetadataForm(form);
-    setWhyOpen(false);
-    if (result.status === "right" && result.normalized) {
+    const result = evaluateMetadataForm(form, dataku, personalData);
+    if (result.normalized) {
       updateDataku({
         ...dataku,
         metadataVariabel: result.normalized,
       });
       setDraft(result.normalized);
-      setS2((prev) => ({
-        ...prev,
-        verdict: "right",
-        invalidField: null,
-        whyText: result.whyText,
-      }));
-      return;
     }
-    setS2((prev) => ({
-      ...prev,
-      verdict: "wrong",
-      wrongAttempts: prev.wrongAttempts + 1,
+    setS2({
+      verdict: result.status,
       invalidField: result.invalidField,
       whyText: result.whyText,
-    }));
+    });
+    if (result.invalidField) {
+      // On a phone the field can be far above the message in the bottom bar
+      document.getElementById(`l63-field-${result.invalidField}`)?.scrollIntoView({
+        block: "center",
+        behavior: prefersReduced ? "instant" : "smooth",
+      });
+    }
   };
 
   const handleS3Primary = () => {
@@ -424,6 +420,23 @@ export function Langkah63({
     }));
   };
 
+  // The consequence shows at once: the learner needs it to repair the form
+  const builderFeedback: IlaDockFeedback | null =
+    s2.verdict === "idle"
+      ? null
+      : {
+          kind: s2.verdict === "unjudged" ? "info" : s2.verdict,
+          label:
+            s2.verdict === "right"
+              ? "Tepat!"
+              : s2.verdict === "unjudged"
+                ? "Isian tersimpan."
+                : s2.invalidField
+                  ? `Belum tepat. Periksa ${METADATA_FIELD_LABELS[s2.invalidField]}.`
+                  : "Belum tepat.",
+          whyText: s2.whyText,
+        };
+
   const activeFeedback =
     step === 0
       ? resolveExplicitCommitFeedback({
@@ -433,12 +446,7 @@ export function Langkah63({
           wrongWhy: s1.whyText,
         })
       : step === 1
-        ? resolveExplicitCommitFeedback({
-            verdict: s2.verdict,
-            wrongAttempts: s2.wrongAttempts,
-            rightWhy: s2.whyText,
-            wrongWhy: s2.whyText,
-          })
+        ? builderFeedback
         : resolveExplicitCommitFeedback({
             verdict: s3.verdict,
             wrongAttempts: s3.wrongAttempts,
@@ -448,7 +456,7 @@ export function Langkah63({
 
   const activeVerdict = step === 0 ? s1.verdict : step === 1 ? s2.verdict : s3.verdict;
   const primaryLabel =
-    activeVerdict === "right"
+    activeVerdict === "right" || activeVerdict === "unjudged"
       ? "Lanjut"
       : activeVerdict === "wrong"
         ? "Coba lagi"
@@ -511,7 +519,7 @@ export function Langkah63({
       canGoBack={!isCompleteView && step > 0}
       onBack={handleBack}
       feedback={isCompleteView ? null : activeFeedback}
-      whyOpen={whyOpen}
+      whyOpen={step === 1 ? undefined : whyOpen}
       onToggleWhy={activeFeedback?.showWhy ? () => setWhyOpen((open) => !open) : undefined}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
@@ -596,7 +604,7 @@ export function Langkah63({
       {!isCompleteView && step === 1 ? (
         <div className="l63-builder">
           <div className="l63-form-sheet">
-            <div className="l63-field">
+            <div className="l63-field" id="l63-field-namaVariabel">
               <label htmlFor="l63-nama-variabel" className="l63-field-label">
                 Nama Variabel
               </label>
@@ -605,6 +613,7 @@ export function Langkah63({
                 type="text"
                 autoComplete="off"
                 spellCheck={false}
+                aria-invalid={s2.invalidField === "namaVariabel"}
                 disabled={s2.verdict !== "idle"}
                 value={form.namaVariabel}
                 onChange={(event) => updateFormField("namaVariabel", event.target.value)}
@@ -617,7 +626,7 @@ export function Langkah63({
               />
             </div>
 
-            <div className="l63-field">
+            <div className="l63-field" id="l63-field-referensiWaktu">
               <span className="l63-field-label" id="l63-ref-label">
                 Referensi Waktu
               </span>
@@ -625,6 +634,7 @@ export function Langkah63({
                 className="l63-chip-group"
                 role="radiogroup"
                 aria-labelledby="l63-ref-label"
+                aria-invalid={s2.invalidField === "referensiWaktu"}
               >
                 {REFERENSI_WAKTU_OPTIONS.map((option) => {
                   const selected = form.referensiWaktu === option;
@@ -655,7 +665,7 @@ export function Langkah63({
               </div>
             </div>
 
-            <div className="l63-field">
+            <div className="l63-field" id="l63-field-tipeData">
               <span className="l63-field-label" id="l63-type-label">
                 Tipe Data
               </span>
@@ -663,6 +673,7 @@ export function Langkah63({
                 className="l63-chip-group"
                 role="radiogroup"
                 aria-labelledby="l63-type-label"
+                aria-invalid={s2.invalidField === "tipeData"}
               >
                 {TIPE_DATA_OPTIONS.map((option) => {
                   const selected = form.tipeData === option;
@@ -691,7 +702,7 @@ export function Langkah63({
               </div>
             </div>
 
-            <div className="l63-field">
+            <div className="l63-field" id="l63-field-aturanValidasi">
               <span className="l63-field-label" id="l63-validation-label">
                 Aturan Validasi
               </span>
@@ -699,6 +710,7 @@ export function Langkah63({
                 className="l63-chip-group"
                 role="radiogroup"
                 aria-labelledby="l63-validation-label"
+                aria-invalid={s2.invalidField === "aturanValidasi"}
               >
                 {ATURAN_VALIDASI_OPTIONS.map((option) => {
                   const selected = form.aturanValidasi === option;
@@ -729,7 +741,7 @@ export function Langkah63({
               </div>
             </div>
 
-            <div className="l63-field">
+            <div className="l63-field" id="l63-field-aksesUmum">
               <span className="l63-field-label" id="l63-access-label">
                 Apakah Variabel dapat Diakses Umum?
               </span>
@@ -737,6 +749,7 @@ export function Langkah63({
                 className="l63-access-group"
                 role="radiogroup"
                 aria-labelledby="l63-access-label"
+                aria-invalid={s2.invalidField === "aksesUmum"}
               >
                 {AKSES_UMUM_OPTIONS.map((option) => {
                   const selected = form.aksesUmum === option.value;
@@ -765,6 +778,35 @@ export function Langkah63({
                 })}
               </div>
             </div>
+
+            {asksPersonalData ? (
+              <div className="l63-field">
+                <span id="l63-personal-question" className="l63-field-label">
+                  {PERSONAL_DATA_CHECK.question}
+                </span>
+                <div
+                  className="l63-chip-group"
+                  role="radiogroup"
+                  aria-labelledby="l63-personal-question"
+                >
+                  {PERSONAL_DATA_CHECK.options.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={personalData === option.id}
+                      disabled={s2.verdict !== "idle"}
+                      className={`l63-chip ${
+                        personalData === option.id ? "l63-chip--selected" : ""
+                      }`}
+                      onClick={() => setPersonalData(option.id)}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
 
           <aside className="l63-preview-sheet" aria-label="Pratinjau Pembaca Baru">

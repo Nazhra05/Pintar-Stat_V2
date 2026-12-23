@@ -342,7 +342,7 @@ export function PustakaView({ cards, totalSteps, nextStep }: PustakaViewProps) {
                     <span className="bd-spec-num">06</span>
                     <dt>Cek Kualitas Pra-Kirim</dt>
                     <dd>
-                      {qualityItems.join(", ")} ({qualityItems.length}/4 dimensi diperiksa)
+                      Cara memeriksa yang sudah kamu pelajari: {qualityItems.join(", ")}
                     </dd>
                   </div>
                 ) : null}
@@ -350,7 +350,7 @@ export function PustakaView({ cards, totalSteps, nextStep }: PustakaViewProps) {
                   <div className="bd-spec-card">
                     <span className="bd-spec-num">07</span>
                     <dt>Paket Pengiriman</dt>
-                    <dd>Siap dan telah melewati pemeriksaan Walidata</dd>
+                    <dd>Latihan mengirim paket selesai. Paket aslimu tetap perlu diperiksa Walidata.</dd>
                   </div>
                 ) : null}
               </dl>

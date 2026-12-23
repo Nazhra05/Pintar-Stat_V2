@@ -819,12 +819,7 @@ export function Langkah81({
           conceptTitle={SUMMARY_CONCEPT_TITLE}
           visual={<SummarySealTrackSvg />}
           ruleText={SUMMARY_RULE_TEXT}
-          conceptNote={
-            <>
-              Kamu telah membereskan catatan pemeriksaan Walidata dan mengirim paket{" "}
-              <strong>{dataku.name}</strong> dengan lengkap.
-            </>
-          }
+          conceptNote="Kamu sudah berlatih membereskan catatan pemeriksaan Walidata sebelum paket dikirim."
           saveState={saveState}
           onRetrySave={() => {
             void submitCompletion();

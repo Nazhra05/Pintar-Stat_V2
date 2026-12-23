@@ -1,4 +1,5 @@
 import {
+  DATAKU_SEEDS,
   getSectorStandarPresets,
   type DatakuSector,
   type StandarDataFields,
@@ -18,7 +19,6 @@ export interface StandarComponentSpec {
   readonly officialMeaning: string;
   readonly exampleLabel: string;
   readonly exampleValue: string;
-  readonly placeholder: string;
   readonly multiline?: boolean;
 }
 
@@ -44,7 +44,6 @@ export const STANDAR_COMPONENTS: readonly StandarComponentSpec[] = [
       "Ide yang mendasari data dan tujuan data tersebut diproduksi.",
     exampleLabel: "Contoh Jumlah Balita",
     exampleValue: "Balita sebagai kelompok sasaran pemantauan gizi daerah",
-    placeholder: "Misalnya: Balita dengan berat badan kurang",
   },
   {
     id: "definisi",
@@ -55,7 +54,6 @@ export const STANDAR_COMPONENTS: readonly StandarComponentSpec[] = [
     exampleLabel: "Contoh Jumlah Balita",
     exampleValue:
       "Anak usia 0 sampai 59 bulan dengan berat badan menurut umur di bawah ambang standar gizi pada bulan pelaporan",
-    placeholder: "Tulis batasan siapa atau apa yang dihitung dan kapan periodenya",
     multiline: true,
   },
   {
@@ -66,7 +64,6 @@ export const STANDAR_COMPONENTS: readonly StandarComponentSpec[] = [
       "Penggolongan data secara sistematis ke dalam kelompok atau kategori berdasarkan kriteria yang ditetapkan oleh Pembina Data atau dibakukan secara luas.",
     exampleLabel: "Contoh Jalan Rusak",
     exampleValue: "Kondisi jalan: Baik, Sedang, Rusak Ringan, Rusak Berat",
-    placeholder: "Misalnya: Baik, Sedang, Rusak Ringan, Rusak Berat",
   },
   {
     id: "ukuran",
@@ -76,7 +73,6 @@ export const STANDAR_COMPONENTS: readonly StandarComponentSpec[] = [
       "Unit yang digunakan dalam pengukuran jumlah, kadar, atau cakupan.",
     exampleLabel: "Contoh Jalan Rusak",
     exampleValue: "Panjang (berbeda dari Jumlah untuk hitungan balita)",
-    placeholder: "Misalnya: Panjang, Jumlah, Luas, atau Persentase",
   },
   {
     id: "satuan",
@@ -86,7 +82,6 @@ export const STANDAR_COMPONENTS: readonly StandarComponentSpec[] = [
       "Besaran tertentu dalam data yang digunakan sebagai standar untuk mengukur atau menakar sebagai sebuah keseluruhan.",
     exampleLabel: "Contoh Jalan Rusak",
     exampleValue: "km (berbeda dari anak untuk hitungan balita)",
-    placeholder: "Misalnya: km, anak, siswa, jiwa, atau hektar",
   },
 ];
 
@@ -185,6 +180,21 @@ function countLetterWords(trimmed: string): number {
     .filter((token) => /[a-zA-Z]{2,}/.test(token)).length;
 }
 
+// Ukuran says what is measured, Satuan says in which unit. Mixing them up is the likely mistake.
+const UKURAN_WORDS = new Set([
+  "jumlah", "banyaknya", "panjang", "lebar", "tinggi", "luas", "berat", "volume",
+  "persentase", "rasio", "kadar",
+]);
+const SATUAN_WORDS = new Set([
+  "km", "kilometer", "m", "meter", "cm", "hektar", "hektare", "ha", "kg", "kilogram", "ton",
+  "liter", "orang", "anak", "balita", "siswa", "jiwa", "keluarga", "kunjungan", "unit", "paket",
+  "buah", "ekor", "kasus", "persen", "rupiah",
+]);
+
+function firstWord(trimmed: string): string {
+  return trimmed.toLowerCase().match(/[a-z]+/)?.[0] ?? "";
+}
+
 export function validateStandarField(
   key: StandarComponentKey,
   value: string
@@ -226,6 +236,12 @@ export function validateStandarField(
       return { valid: true, reason: null };
     }
     case "ukuran": {
+      if (SATUAN_WORDS.has(firstWord(trimmed))) {
+        return {
+          valid: false,
+          reason: `"${trimmed}" adalah satuan. Ukuran menyebut apa yang diukur, misalnya Jumlah, Panjang, atau Luas.`,
+        };
+      }
       if (trimmed.length < 4 || !/[a-zA-Z]{3,}/.test(trimmed)) {
         return {
           valid: false,
@@ -235,10 +251,19 @@ export function validateStandarField(
       return { valid: true, reason: null };
     }
     case "satuan": {
+      if (trimmed === "%" || SATUAN_WORDS.has(firstWord(trimmed))) {
+        return { valid: true, reason: null };
+      }
       if (trimmed.length < 2 || !/[a-zA-Z]{2,}/.test(trimmed)) {
         return {
           valid: false,
           reason: "Tulis satuan standar minimal 2 huruf seperti km, anak, jiwa, atau persen.",
+        };
+      }
+      if (UKURAN_WORDS.has(firstWord(trimmed))) {
+        return {
+          valid: false,
+          reason: `"${trimmed}" adalah ukuran. Satuan menyebut takaran angkanya, misalnya anak, siswa, atau km.`,
         };
       }
       return { valid: true, reason: null };
@@ -265,25 +290,36 @@ export function isStandarCardComplete(fields: StandarDataFields): boolean {
   return countFilledStandarFields(fields) === STANDAR_COMPONENTS.length;
 }
 
-export function matchesSectorPresetVerbatim(
-  fields: StandarDataFields,
-  sector: DatakuSector
-): boolean {
-  const preset = getSectorStandarPresets(sector);
-  return STANDAR_COMPONENTS.every(
-    (component) =>
-      fields[component.id].trim().toLowerCase() === preset[component.id].trim().toLowerCase()
-  );
+/** A finished card of another sector: something to compare with, never the learner's own answer. */
+export function getStandarExample(sector: DatakuSector): {
+  readonly name: string;
+  readonly fields: StandarDataFields;
+} {
+  const exampleSector = sector === "pupr" ? "kesehatan" : "pupr";
+  return {
+    name: DATAKU_SEEDS[exampleSector].name,
+    fields: getSectorStandarPresets(exampleSector),
+  };
 }
+
+export type DefinisiCheckAnswer = "sama" | "belum";
+
+export const DEFINISI_CHECK = {
+  question:
+    "Petugas di Sangir dan petugas di Pauh Duo hanya membaca definisimu. Apakah keduanya akan menghitung hal yang sama?",
+  options: [
+    { id: "sama", label: "Ya, batasnya sudah jelas bagi keduanya" },
+    { id: "belum", label: "Belum tentu, masih bisa ditafsirkan berbeda" },
+  ],
+  repairHint:
+    "Perjelas Definisi: siapa atau apa yang dihitung, mana yang tidak ikut, dan pada periode mana. Setelah itu jawab lagi.",
+} as const;
 
 export function canAdvanceStandarBuilder(
   fields: StandarDataFields,
-  sector: DatakuSector,
-  hasConfirmedPreset: boolean
+  definisiCheck: DefinisiCheckAnswer | null
 ): boolean {
-  if (!isStandarCardComplete(fields)) return false;
-  if (matchesSectorPresetVerbatim(fields, sector) && !hasConfirmedPreset) return false;
-  return true;
+  return isStandarCardComplete(fields) && definisiCheck === "sama";
 }
 
 export function evaluateComponentCheck(optionId: string): EvaluationResult {

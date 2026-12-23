@@ -14,10 +14,20 @@ import {
   evaluateChoice,
   evaluateMetadataForm,
   isMetadataFormFilled,
+  needsPersonalDataAnswer,
   resolveExplicitCommitFeedback,
   validateNamaVariabel,
 } from "./kelas-6-3";
-import type { MetadataVariabelFields } from "./dataku-store";
+import {
+  DATAKU_SEEDS,
+  getSectorMetadataPresets,
+  type DatakuSector,
+  type MetadataVariabelFields,
+} from "./dataku-store";
+
+const BALITA = DATAKU_SEEDS.kesehatan;
+const RENAMED = { ...DATAKU_SEEDS.sosial, name: "Daftar Nama dan NIK Penerima Bantuan" };
+const NON_NEGATIVE = "Nilai >= 0, sel kosong wajib diberi catatan";
 
 describe("Langkah 6.3 domain (Metadata variabel Dataku)", () => {
   it("defines 3 interactive screens and the 4 missing slots on Screen 1", () => {
@@ -73,6 +83,7 @@ describe("Langkah 6.3 domain (Metadata variabel Dataku)", () => {
       "Nilai >= 0, sel kosong wajib diberi catatan",
       "Rentang 0 sampai 100 persen",
       "Mengikuti kode wilayah resmi",
+      "Jumlah digit tetap, sel kosong wajib diberi catatan",
     ]);
     expect(AKSES_UMUM_OPTIONS.map((opt) => opt.value)).toEqual(["Ya", "Tidak"]);
   });
@@ -142,7 +153,7 @@ describe("Langkah 6.3 domain (Metadata variabel Dataku)", () => {
       aksesUmum: "Ya",
     };
     expect(isMetadataFormFilled(invalidName)).toBe(true);
-    const badNameEval = evaluateMetadataForm(invalidName);
+    const badNameEval = evaluateMetadataForm(invalidName, BALITA, null);
     expect(badNameEval.status).toBe("wrong");
     expect(badNameEval.invalidField).toBe("namaVariabel");
 
@@ -151,7 +162,7 @@ describe("Langkah 6.3 domain (Metadata variabel Dataku)", () => {
       namaVariabel: "jumlah_balita_bb_kurang",
       aksesUmum: "Tidak",
     };
-    const closedEval = evaluateMetadataForm(closedAggregate);
+    const closedEval = evaluateMetadataForm(closedAggregate, BALITA, null);
     expect(closedEval.status).toBe("wrong");
     expect(closedEval.invalidField).toBe("aksesUmum");
 
@@ -160,10 +171,80 @@ describe("Langkah 6.3 domain (Metadata variabel Dataku)", () => {
       namaVariabel: "  jumlah_balita_bb_kurang  ",
       aksesUmum: "Ya",
     };
-    const validEval = evaluateMetadataForm(validForm);
+    const validEval = evaluateMetadataForm(validForm, BALITA, null);
     expect(validEval.status).toBe("right");
     expect(validEval.invalidField).toBeNull();
     expect(validEval.normalized?.namaVariabel).toBe("jumlah_balita_bb_kurang");
+  });
+
+  const balitaForm: MetadataVariabelFields = {
+    namaVariabel: "jumlah_balita_bb_kurang",
+    referensiWaktu: "Bulan pelaporan",
+    tipeData: "Numerik (bilangan bulat)",
+    aturanValidasi: NON_NEGATIVE,
+    aksesUmum: "Ya",
+  };
+
+  it("refuses a Tipe Data or Aturan Validasi that does not fit a known dataset (R-11)", () => {
+    for (const tipeData of ["Teks / Kategori", "Numerik (desimal)"]) {
+      const result = evaluateMetadataForm({ ...balitaForm, tipeData }, BALITA, null);
+      expect(result.status, tipeData).toBe("wrong");
+      expect(result.invalidField).toBe("tipeData");
+      expect(result.whyText).toContain("anak");
+    }
+    for (const aturanValidasi of ATURAN_VALIDASI_OPTIONS.filter((o) => o !== NON_NEGATIVE)) {
+      const result = evaluateMetadataForm({ ...balitaForm, aturanValidasi }, BALITA, null);
+      expect(result.status, aturanValidasi).toBe("wrong");
+      expect(result.invalidField).toBe("aturanValidasi");
+    }
+  });
+
+  it("lets every known dataset be finished with its own Tipe Data", () => {
+    for (const sector of Object.keys(DATAKU_SEEDS) as DatakuSector[]) {
+      const preset = getSectorMetadataPresets(sector);
+      expect(TIPE_DATA_OPTIONS, sector).toContain(preset.tipeData);
+      expect(ATURAN_VALIDASI_OPTIONS, sector).toContain(preset.aturanValidasi);
+      expect(evaluateMetadataForm(preset, DATAKU_SEEDS[sector], null).status, sector).toBe("right");
+    }
+    const jalan = { ...balitaForm, namaVariabel: "panjang_jalan" };
+    expect(evaluateMetadataForm(jalan, DATAKU_SEEDS.pupr, null).invalidField).toBe("tipeData");
+  });
+
+  it("never calls a renamed dataset right and never pushes personal data to public access (R-11)", () => {
+    const nik: MetadataVariabelFields = {
+      ...balitaForm,
+      namaVariabel: "nik_penerima",
+      tipeData: "Teks / Kategori",
+      aturanValidasi: "Jumlah digit tetap, sel kosong wajib diberi catatan",
+      aksesUmum: "Tidak",
+    };
+    const closed = evaluateMetadataForm(nik, RENAMED, null);
+    expect(closed.status).toBe("unjudged");
+    expect(closed.normalized?.aksesUmum).toBe("Tidak");
+
+    const open = { ...nik, aksesUmum: "Ya" as const };
+    expect(needsPersonalDataAnswer(open, RENAMED)).toBe(true);
+    expect(needsPersonalDataAnswer(nik, RENAMED)).toBe(false);
+    expect(needsPersonalDataAnswer(balitaForm, BALITA)).toBe(false);
+    for (const answer of ["ada", null] as const) {
+      const result = evaluateMetadataForm(open, RENAMED, answer);
+      expect(result.status).toBe("wrong");
+      expect(result.invalidField).toBe("aksesUmum");
+    }
+    expect(evaluateMetadataForm(open, RENAMED, "tidak-ada").status).toBe("unjudged");
+  });
+
+  it("refuses combinations that cannot be true, also for a renamed dataset", () => {
+    const base = { ...balitaForm, namaVariabel: "kolom_sendiri", aksesUmum: "Tidak" as const };
+    const impossible = [
+      ["Teks / Kategori", NON_NEGATIVE],
+      ["Teks / Kategori", "Rentang 0 sampai 100 persen"],
+      ["Numerik (desimal)", "Mengikuti kode wilayah resmi"],
+    ];
+    for (const [tipeData, aturanValidasi] of impossible) {
+      const result = evaluateMetadataForm({ ...base, tipeData, aturanValidasi }, RENAMED, null);
+      expect(result.invalidField, `${tipeData} + ${aturanValidasi}`).toBe("aturanValidasi");
+    }
   });
 
   it("applies explicit_commit feedback timing: no Kenapa? on wrong #1, unlocked on wrong #2+ and right", () => {

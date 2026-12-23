@@ -1,4 +1,9 @@
-import type { MetadataVariabelFields } from "./dataku-store";
+import {
+  DATAKU_SEEDS,
+  getSectorMetadataPresets,
+  type DatakuState,
+  type MetadataVariabelFields,
+} from "./dataku-store";
 
 export const TOTAL_STEPS = 3;
 
@@ -33,16 +38,23 @@ export const REFERENSI_WAKTU_OPTIONS: readonly string[] = [
   "Tahun berjalan",
 ] as const;
 
+const TIPE_TEKS = "Teks / Kategori";
+
 export const TIPE_DATA_OPTIONS: readonly string[] = [
   "Numerik (bilangan bulat)",
   "Numerik (desimal)",
-  "Teks / Kategori",
+  TIPE_TEKS,
 ] as const;
 
+const ATURAN_NON_NEGATIF = "Nilai >= 0, sel kosong wajib diberi catatan";
+const ATURAN_PERSEN = "Rentang 0 sampai 100 persen";
+const ATURAN_KODE_WILAYAH = "Mengikuti kode wilayah resmi";
+
 export const ATURAN_VALIDASI_OPTIONS: readonly string[] = [
-  "Nilai >= 0, sel kosong wajib diberi catatan",
-  "Rentang 0 sampai 100 persen",
-  "Mengikuti kode wilayah resmi",
+  ATURAN_NON_NEGATIF,
+  ATURAN_PERSEN,
+  ATURAN_KODE_WILAYAH,
+  "Jumlah digit tetap, sel kosong wajib diberi catatan",
 ] as const;
 
 export interface AksesUmumOption {
@@ -242,79 +254,163 @@ export function countFilledMetadataFields(form: MetadataVariabelFields): number 
   return count;
 }
 
+export const METADATA_FIELD_LABELS: Record<keyof MetadataVariabelFields, string> = {
+  namaVariabel: "Nama Variabel",
+  referensiWaktu: "Referensi Waktu",
+  tipeData: "Tipe Data",
+  aturanValidasi: "Aturan Validasi",
+  aksesUmum: "Akses Umum",
+};
+
 export function isMetadataFormFilled(form: MetadataVariabelFields): boolean {
   return countFilledMetadataFields(form) === 5;
 }
 
 export interface MetadataFormEvaluation {
-  readonly status: "right" | "wrong";
+  readonly status: "right" | "wrong" | "unjudged";
   readonly invalidField: keyof MetadataVariabelFields | null;
   readonly whyText: string;
   readonly normalized: MetadataVariabelFields | null;
 }
 
+type DatasetIdentity = Pick<DatakuState, "sector" | "name">;
+export type PersonalDataAnswer = "ada" | "tidak-ada";
+
+export const PERSONAL_DATA_CHECK = {
+  question: "Apakah berkas ini memuat nama, NIK, atau alamat perorangan?",
+  options: [
+    { id: "ada", label: "Ada" },
+    { id: "tidak-ada", label: "Tidak ada" },
+  ],
+} as const;
+
+/** The app knows the content of the six example datasets only; a renamed Dataku is the learner's own. */
+function isKnownDataset(dataset: DatasetIdentity): boolean {
+  return dataset.name.trim() === DATAKU_SEEDS[dataset.sector].name;
+}
+
+export function needsPersonalDataAnswer(
+  form: MetadataVariabelFields,
+  dataset: DatasetIdentity
+): boolean {
+  return form.aksesUmum === "Ya" && !isKnownDataset(dataset);
+}
+
+function wrongField(
+  invalidField: keyof MetadataVariabelFields,
+  whyText: string
+): MetadataFormEvaluation {
+  return { status: "wrong", invalidField, whyText, normalized: null };
+}
+
+function explainTipeData(tipeData: string, unit: string): string {
+  if (tipeData === TIPE_TEKS) {
+    return `Kalau dicatat sebagai teks, jumlah ${unit} dari 7 kecamatan tidak bisa ditotal.`;
+  }
+  if (tipeData === "Numerik (desimal)") {
+    return `Tidak ada setengah ${unit}, jadi isian seperti 2,5 seharusnya tertahan.`;
+  }
+  return `Angka dalam ${unit} bisa berkoma, misalnya 12,5. Tipe ini akan memotong komanya.`;
+}
+
+function explainAturanValidasi(aturan: string, unit: string): string {
+  if (aturan === ATURAN_PERSEN) {
+    return `Batas 100 akan menolak kecamatan yang mencatat lebih dari 100 ${unit}.`;
+  }
+  if (aturan === ATURAN_KODE_WILAYAH) {
+    return "Kode wilayah hanya memeriksa kecamatan, jadi angka negatif di kolom ini tetap lolos.";
+  }
+  return `Jumlah digit cocok untuk kode seperti NIK, sedangkan banyaknya ${unit} bisa satu atau tiga digit.`;
+}
+
+function findImpossiblePair(form: MetadataVariabelFields): string | null {
+  const isText = form.tipeData === TIPE_TEKS;
+  const isNumberRule =
+    form.aturanValidasi === ATURAN_NON_NEGATIF || form.aturanValidasi === ATURAN_PERSEN;
+  if (isText && isNumberRule) {
+    return "Kolom teks tidak punya nilai lebih besar atau lebih kecil, jadi batas angka tidak bisa memeriksanya.";
+  }
+  if (!isText && form.aturanValidasi === ATURAN_KODE_WILAYAH) {
+    return "Kode wilayah memeriksa daftar kode, bukan kolom yang berisi angka hitungan.";
+  }
+  return null;
+}
+
 export function evaluateMetadataForm(
-  form: MetadataVariabelFields
+  form: MetadataVariabelFields,
+  dataset: DatasetIdentity,
+  personalData: PersonalDataAnswer | null
 ): MetadataFormEvaluation {
   const nameCheck = validateNamaVariabel(form.namaVariabel);
   if (!nameCheck.valid) {
-    return {
-      status: "wrong",
-      invalidField: "namaVariabel",
-      whyText: nameCheck.reason ?? "Periksa kembali nama variabel yang kamu tulis.",
-      normalized: null,
-    };
+    return wrongField(
+      "namaVariabel",
+      nameCheck.reason ?? "Periksa kembali nama variabel yang kamu tulis."
+    );
   }
 
   if (form.referensiWaktu.trim().length === 0) {
-    return {
-      status: "wrong",
-      invalidField: "referensiWaktu",
-      whyText: "Pilih referensi waktu agar pembaca tahu periode pencatatan angka.",
-      normalized: null,
-    };
+    return wrongField(
+      "referensiWaktu",
+      "Pilih referensi waktu agar pembaca tahu periode pencatatan angka."
+    );
   }
 
   if (form.tipeData.trim().length === 0) {
-    return {
-      status: "wrong",
-      invalidField: "tipeData",
-      whyText: "Pilih tipe data agar sistem tidak salah memperlakukan angka sebagai teks.",
-      normalized: null,
-    };
+    return wrongField(
+      "tipeData",
+      "Pilih tipe data agar sistem tidak salah memperlakukan angka sebagai teks."
+    );
   }
 
   if (form.aturanValidasi.trim().length === 0) {
+    return wrongField(
+      "aturanValidasi",
+      "Pilih aturan validasi supaya nilai yang janggal bisa tertahan sejak awal."
+    );
+  }
+
+  const normalized: MetadataVariabelFields = { ...form, namaVariabel: nameCheck.trimmed };
+
+  if (!isKnownDataset(dataset)) {
+    const impossiblePair = findImpossiblePair(form);
+    if (impossiblePair) return wrongField("aturanValidasi", impossiblePair);
+    if (form.aksesUmum === "Ya" && personalData !== "tidak-ada") {
+      return wrongField(
+        "aksesUmum",
+        "Berkas dengan nama, NIK, atau alamat perorangan wajib dilindungi. Kalau dibuka untuk umum, identitas warga ikut tersebar."
+      );
+    }
     return {
-      status: "wrong",
-      invalidField: "aturanValidasi",
-      whyText: "Pilih aturan validasi supaya nilai yang janggal bisa tertahan sejak awal.",
-      normalized: null,
+      status: "unjudged",
+      invalidField: null,
+      whyText:
+        "Nama data ini kamu tulis sendiri, jadi hanya berkas aslimu yang bisa memastikan isiannya. Cocokkan pratinjau dengan satu berkas nyata di OPD.",
+      normalized,
     };
   }
 
+  const unit = DATAKU_SEEDS[dataset.sector].sampleUnit;
+  const preset = getSectorMetadataPresets(dataset.sector);
+  if (form.tipeData !== preset.tipeData) {
+    return wrongField("tipeData", explainTipeData(form.tipeData, unit));
+  }
+  if (form.aturanValidasi !== preset.aturanValidasi) {
+    return wrongField("aturanValidasi", explainAturanValidasi(form.aturanValidasi, unit));
+  }
   if (form.aksesUmum !== "Ya") {
-    return {
-      status: "wrong",
-      invalidField: "aksesUmum",
-      whyText:
-        "Dataku ini merupakan rekap agregat per kecamatan tanpa nama atau NIK perorangan. Sebelum menutup aksesnya, periksa lagi apakah benar ada data pribadi yang wajib dilindungi.",
-      normalized: null,
-    };
+    return wrongField(
+      "aksesUmum",
+      "Dataku ini merupakan rekap agregat per kecamatan tanpa nama atau NIK perorangan. Sebelum menutup aksesnya, periksa lagi apakah benar ada data pribadi yang wajib dilindungi."
+    );
   }
 
   return {
     status: "right",
     invalidField: null,
     whyText:
-      "Kelima atribut metadata variabel Dataku sudah lengkap sehingga pembaca baru bisa langsung memahami isi kolom, waktu pencatatan, tipe data, aturan validasi, dan status akses umumnya.",
-    normalized: {
-      namaVariabel: nameCheck.trimmed,
-      referensiWaktu: form.referensiWaktu.trim(),
-      tipeData: form.tipeData.trim(),
-      aturanValidasi: form.aturanValidasi.trim(),
-      aksesUmum: form.aksesUmum,
-    },
+      "Tipe data dan aturan validasinya cocok dengan isi kolom, dan rekap per kecamatan ini aman dibuka karena tidak memuat data perorangan.",
+    normalized,
   };
 }
 
