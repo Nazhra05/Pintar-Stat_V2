@@ -118,5 +118,12 @@ export default async function LangkahPage({
       ? `Lanjut: ${firstInNextCourse.name}`
       : "Kembali ke Beranda";
 
-  return <Player title={step.name} nextHref={nextHref} nextLabel={nextLabel} />;
+  return (
+    <Player
+      title={step.name}
+      opdName={account.opdName}
+      nextHref={nextHref}
+      nextLabel={nextLabel}
+    />
+  );
 }

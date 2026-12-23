@@ -1,6 +1,7 @@
 import {
   DATAKU_SEEDS,
   getSectorMetadataPresets,
+  type DatakuSector,
   type DatakuState,
   type MetadataVariabelFields,
 } from "./dataku-store";
@@ -94,10 +95,10 @@ export const DISCOVERY_OPTIONS: readonly ChoiceOption[] = [
   {
     id: "free-format",
     label:
-      "Agar setiap kecamatan boleh memakai satuan dan format angka sesuai kebiasaan sendiri.",
+      "Agar setiap petugas boleh memakai satuan dan format angka sesuai kebiasaan sendiri.",
     isCorrect: false,
     whyText:
-      "Jika tiap kecamatan bebas memakai format berbeda, kolom angka tidak bisa dibandingkan atau dijumlahkan secara akurat dalam satu tabel kabupaten.",
+      "Jika tiap petugas bebas memakai format berbeda, kolom angka tidak bisa dibandingkan atau dijumlahkan secara akurat dalam satu tabel kabupaten.",
   },
   {
     id: "catch-invalid",
@@ -105,7 +106,7 @@ export const DISCOVERY_OPTIONS: readonly ChoiceOption[] = [
       "Agar angka mustahil dan sel kosong tanpa keterangan bisa langsung tertahan sebelum dihitung.",
     isCorrect: true,
     whyText:
-      "Dengan Aturan Validasi yang jelas sejak awal, petugas bisa memeriksa nilai negatif, rentang yang janggal, atau sel kosong sebelum file dari 7 kecamatan digabung.",
+      "Dengan Aturan Validasi yang jelas sejak awal, petugas bisa memeriksa nilai negatif, rentang yang janggal, atau sel kosong sebelum berkas dari semua petugas digabung.",
   },
 ] as const;
 
@@ -284,7 +285,14 @@ export const PERSONAL_DATA_CHECK = {
   ],
 } as const;
 
-/** The app knows the content of the six example datasets only; a renamed Dataku is the learner's own. */
+/** What one row of the dataset stands for; every other dataset has one row per kecamatan. */
+const ROW_GROUPS: Partial<Record<DatakuSector, string>> = {
+  perizinan: "jenis izin",
+  ketenagakerjaan: "tingkat pendidikan",
+  keuangan: "jenis pendapatan",
+};
+
+/** The app knows the content of its example datasets only; a renamed Dataku is the learner's own. */
 function isKnownDataset(dataset: DatasetIdentity): boolean {
   return dataset.name.trim() === DATAKU_SEEDS[dataset.sector].name;
 }
@@ -305,7 +313,7 @@ function wrongField(
 
 function explainTipeData(tipeData: string, unit: string): string {
   if (tipeData === TIPE_TEKS) {
-    return `Kalau dicatat sebagai teks, jumlah ${unit} dari 7 kecamatan tidak bisa ditotal.`;
+    return `Kalau dicatat sebagai teks, angka ${unit} tidak bisa dihitung atau dibandingkan.`;
   }
   if (tipeData === "Numerik (desimal)") {
     return `Tidak ada setengah ${unit}, jadi isian seperti 2,5 seharusnya tertahan.`;
@@ -313,14 +321,14 @@ function explainTipeData(tipeData: string, unit: string): string {
   return `Angka dalam ${unit} bisa berkoma, misalnya 12,5. Tipe ini akan memotong komanya.`;
 }
 
-function explainAturanValidasi(aturan: string, unit: string): string {
+function explainAturanValidasi(aturan: string, unit: string, rowGroup: string): string {
   if (aturan === ATURAN_PERSEN) {
-    return `Batas 100 akan menolak kecamatan yang mencatat lebih dari 100 ${unit}.`;
+    return `Batas 100 akan menolak ${rowGroup} yang mencatat lebih dari 100 ${unit}.`;
   }
   if (aturan === ATURAN_KODE_WILAYAH) {
-    return "Kode wilayah hanya memeriksa kecamatan, jadi angka negatif di kolom ini tetap lolos.";
+    return "Kode wilayah hanya memeriksa kode kecamatan, jadi angka negatif di kolom ini tetap lolos.";
   }
-  return `Jumlah digit cocok untuk kode seperti NIK, sedangkan banyaknya ${unit} bisa satu atau tiga digit.`;
+  return `Jumlah digit cocok untuk kode seperti NIK, sedangkan angka ${unit} bisa satu atau tiga digit.`;
 }
 
 function findImpossiblePair(form: MetadataVariabelFields): string | null {
@@ -391,17 +399,18 @@ export function evaluateMetadataForm(
   }
 
   const unit = DATAKU_SEEDS[dataset.sector].sampleUnit;
+  const rowGroup = ROW_GROUPS[dataset.sector] ?? "kecamatan";
   const preset = getSectorMetadataPresets(dataset.sector);
   if (form.tipeData !== preset.tipeData) {
     return wrongField("tipeData", explainTipeData(form.tipeData, unit));
   }
   if (form.aturanValidasi !== preset.aturanValidasi) {
-    return wrongField("aturanValidasi", explainAturanValidasi(form.aturanValidasi, unit));
+    return wrongField("aturanValidasi", explainAturanValidasi(form.aturanValidasi, unit, rowGroup));
   }
   if (form.aksesUmum !== "Ya") {
     return wrongField(
       "aksesUmum",
-      "Dataku ini merupakan rekap agregat per kecamatan tanpa nama atau NIK perorangan. Sebelum menutup aksesnya, periksa lagi apakah benar ada data pribadi yang wajib dilindungi."
+      `Dataku ini merupakan rekap agregat per ${rowGroup} tanpa nama atau NIK perorangan. Sebelum menutup aksesnya, periksa lagi apakah benar ada data pribadi yang wajib dilindungi.`
     );
   }
 
@@ -409,7 +418,7 @@ export function evaluateMetadataForm(
     status: "right",
     invalidField: null,
     whyText:
-      "Tipe data dan aturan validasinya cocok dengan isi kolom, dan rekap per kecamatan ini aman dibuka karena tidak memuat data perorangan.",
+      `Tipe data dan aturan validasinya cocok dengan isi kolom, dan rekap per ${rowGroup} ini aman dibuka karena tidak memuat data perorangan.`,
     normalized,
   };
 }

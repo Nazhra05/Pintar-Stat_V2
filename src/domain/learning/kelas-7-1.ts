@@ -294,7 +294,7 @@ export function evaluateExplicitCommit(
 }
 
 export function buildS4Prompt(datakuName: string): string {
-  return `Pada data ${datakuName}, angka salah satu kecamatan turun 95 persen dari periode lalu tanpa catatan kejadian lapangan. Pemeriksaan apa yang wajib dijalankan sebelum dikirim?`;
+  return `Pada data ${datakuName}, angka salah satu baris turun 95 persen dari periode lalu tanpa catatan kejadian lapangan. Pemeriksaan apa yang wajib dijalankan sebelum dikirim?`;
 }
 
 export function markAkurasiChecked(state: DatakuState): DatakuState {

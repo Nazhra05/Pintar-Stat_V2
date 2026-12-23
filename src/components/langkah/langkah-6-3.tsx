@@ -473,7 +473,7 @@ export function Langkah63({
   const promptCopy =
     step === 0
       ? {
-          prompt: "Mengapa Aturan Validasi perlu ditulis sebelum berkas dari 7 kecamatan digabung?",
+          prompt: "Mengapa Aturan Validasi perlu ditulis sebelum berkas dari banyak petugas digabung?",
           subprompt: "Lihat satu kolom Dataku berikut yang masih belum punya keterangan lengkap.",
         }
       : step === 1

@@ -30,7 +30,7 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 ## Features
 
 - [Kelas 0](./kelas-0.md) covers Beranda, the Langkah screens, saving, and Pustaka. One journey per Langkah: `journeys/langkah-K-N.mjs`.
-- [Dataku tasks in 5.3 and 6.3](./dataku.md) covers the Standar Data card and the metadata form. Journeys: `journeys/langkah-5-3.mjs`, `journeys/langkah-6-3.mjs`.
+- [Dataku in 4.3, 5.3 and 6.3](./dataku.md) covers the choice, the Standar Data card and the metadata form. Journeys: `journeys/langkah-4-3-pilih.mjs`, `journeys/langkah-5-3.mjs`, `journeys/langkah-6-3.mjs`.
 - [Sign-in and registration](./auth.md) covers `/masuk`, `/daftar`, `/daftar/terkirim`, rejection, and the `/admin` and `/profil` parts they share. Journey: `journeys/auth.mjs`.
 
 - The two open parts (D-42): `journeys/two-parts.mjs` proves which Langkah a new agent can open by address.

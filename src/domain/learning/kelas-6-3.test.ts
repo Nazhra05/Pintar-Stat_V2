@@ -210,6 +210,19 @@ describe("Langkah 6.3 domain (Metadata variabel Dataku)", () => {
     expect(evaluateMetadataForm(jalan, DATAKU_SEEDS.pupr, null).invalidField).toBe("tipeData");
   });
 
+  it("explains a mistake with the rows of the dataset, not always with kecamatan", () => {
+    const closed = (sector: DatakuSector) =>
+      evaluateMetadataForm(
+        { ...getSectorMetadataPresets(sector), aksesUmum: "Tidak" },
+        DATAKU_SEEDS[sector],
+        null
+      ).whyText;
+    expect(closed("perizinan")).toContain("per jenis izin");
+    expect(closed("ketenagakerjaan")).toContain("per tingkat pendidikan");
+    expect(closed("keuangan")).toContain("per jenis pendapatan");
+    expect(closed("kominfo")).toContain("per kecamatan");
+  });
+
   it("never calls a renamed dataset right and never pushes personal data to public access (R-11)", () => {
     const nik: MetadataVariabelFields = {
       ...balitaForm,

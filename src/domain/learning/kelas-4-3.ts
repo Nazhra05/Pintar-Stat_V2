@@ -71,6 +71,13 @@ export const DATAKU_SECTOR_ORDER: readonly DatakuSector[] = [
   "kependudukan",
   "pertanian",
   "pupr",
+  "kominfo",
+  "keluarga-berencana",
+  "perizinan",
+  "ketenagakerjaan",
+  "keuangan",
+  "perencanaan",
+  "umkm",
 ];
 
 export const SECTOR_LABELS: Record<DatakuSector, string> = {
@@ -80,7 +87,19 @@ export const SECTOR_LABELS: Record<DatakuSector, string> = {
   kependudukan: "Kependudukan",
   pertanian: "Pertanian",
   pupr: "PUPR",
+  kominfo: "Komunikasi dan Informatika",
+  "keluarga-berencana": "Keluarga Berencana",
+  perizinan: "Perizinan Usaha",
+  ketenagakerjaan: "Tenaga Kerja",
+  keuangan: "Keuangan Daerah",
+  perencanaan: "Perencanaan Daerah",
+  umkm: "UMKM",
 };
+
+/** The dataset of the agent's own OPD, or null when that OPD has none. */
+export function findOwnSector(opdName: string): DatakuSector | null {
+  return DATAKU_SECTOR_ORDER.find((sector) => DATAKU_SEEDS[sector].producer === opdName) ?? null;
+}
 
 export const DESK_ITEMS: readonly DeskItem[] = [
   {
@@ -296,24 +315,29 @@ export function isValidDatakuName(name: string): boolean {
   return true;
 }
 
-export function buildDatakuSelection(
-  current: DatakuState,
-  sector: DatakuSector
-): DatakuState {
-  const seed = DATAKU_SEEDS[sector];
-  const sectorChanged = current.sector !== sector;
+/** A fresh Dataku. It replaces everything the learner filled in before (see hasDatakuWork). */
+export function buildDatakuSelection(sector: DatakuSector): DatakuState {
   return {
-    sector: seed.sector,
-    name: seed.name,
-    producer: seed.producer,
+    ...DATAKU_SEEDS[sector],
     schedule: "",
-    sampleUnit: seed.sampleUnit,
     daftarDataFilled: false,
-    standarData: sectorChanged ? EMPTY_STANDAR_DATA : current.standarData,
-    metadataVariabel: sectorChanged ? EMPTY_METADATA_VARIABEL : current.metadataVariabel,
-    qualityCheck: sectorChanged ? EMPTY_QUALITY_CHECK : current.qualityCheck,
-    packageSubmitted: sectorChanged ? false : current.packageSubmitted,
+    standarData: EMPTY_STANDAR_DATA,
+    metadataVariabel: EMPTY_METADATA_VARIABEL,
+    qualityCheck: EMPTY_QUALITY_CHECK,
+    packageSubmitted: false,
   };
+}
+
+/** True when choosing another dataset would erase something the learner wrote. */
+export function hasDatakuWork(dataku: DatakuState): boolean {
+  const written = [...Object.values(dataku.standarData), ...Object.values(dataku.metadataVariabel)];
+  return (
+    dataku.daftarDataFilled ||
+    dataku.name.trim() !== DATAKU_SEEDS[dataku.sector].name ||
+    written.some((value) => value.trim().length > 0) ||
+    Object.values(dataku.qualityCheck).some(Boolean) ||
+    dataku.packageSubmitted
+  );
 }
 
 export function buildDatakuRenamed(

@@ -6,7 +6,14 @@ export type DatakuSector =
   | "sosial"
   | "kependudukan"
   | "pertanian"
-  | "pupr";
+  | "pupr"
+  | "kominfo"
+  | "keluarga-berencana"
+  | "perizinan"
+  | "ketenagakerjaan"
+  | "keuangan"
+  | "perencanaan"
+  | "umkm";
 
 export interface StandarDataFields {
   readonly konsep: string;
@@ -46,6 +53,8 @@ export interface DatakuState {
 
 export const DATAKU_STORAGE_KEY = "pintar-stat:dataku";
 
+// `producer` is the OPD name as registered on the server; 4.3 finds the agent's own dataset by it.
+// The nine OPD of the trial use tables of the DDA (titles and column heads only).
 export const DATAKU_SEEDS: Record<
   DatakuSector,
   Omit<
@@ -76,17 +85,17 @@ export const DATAKU_SEEDS: Record<
   },
   kependudukan: {
     sector: "kependudukan",
-    name: "Jumlah Penduduk per Kecamatan",
+    name: "Jumlah Kepemilikan Kartu Keluarga Menurut Kecamatan",
     producer: "Dinas Kependudukan dan Pencatatan Sipil Kabupaten Solok Selatan",
     schedule: "Semesteran",
-    sampleUnit: "jiwa",
+    sampleUnit: "keluarga",
   },
   pertanian: {
     sector: "pertanian",
-    name: "Luas Panen Padi Sawah per Kecamatan",
-    producer: "Dinas Pertanian Kabupaten Solok Selatan",
-    schedule: "Triwulanan",
-    sampleUnit: "hektar",
+    name: "Luas Panen Jagung Menurut Kecamatan",
+    producer: "Dinas Pertanian, Ketahanan Pangan dan Perikanan Kabupaten Solok Selatan",
+    schedule: "Tahunan",
+    sampleUnit: "hektare",
   },
   pupr: {
     sector: "pupr",
@@ -95,43 +104,96 @@ export const DATAKU_SEEDS: Record<
     schedule: "Tahunan",
     sampleUnit: "km",
   },
+  kominfo: {
+    sector: "kominfo",
+    name: "Jumlah Menara Komunikasi Menurut Kecamatan",
+    producer: "Dinas Komunikasi dan Informatika Kabupaten Solok Selatan",
+    schedule: "Tahunan",
+    sampleUnit: "unit",
+  },
+  "keluarga-berencana": {
+    sector: "keluarga-berencana",
+    name: "Jumlah Peserta KB Baru Menurut Kecamatan",
+    producer:
+      "Dinas Pengendalian Penduduk, Keluarga Berencana, Pemberdayaan Perempuan dan Perlindungan Anak Kabupaten Solok Selatan",
+    schedule: "Tahunan",
+    sampleUnit: "orang",
+  },
+  perizinan: {
+    sector: "perizinan",
+    name: "Jumlah Izin Usaha yang Diterbitkan Menurut Jenis Izin",
+    producer: "Dinas Penanaman Modal dan Pelayanan Terpadu Satu Pintu Kabupaten Solok Selatan",
+    schedule: "Semesteran",
+    sampleUnit: "dokumen",
+  },
+  ketenagakerjaan: {
+    sector: "ketenagakerjaan",
+    name: "Jumlah Pencari Kerja Terdaftar Menurut Pendidikan",
+    producer: "Dinas Tenaga Kerja dan Transmigrasi Kabupaten Solok Selatan",
+    schedule: "Tahunan",
+    sampleUnit: "orang",
+  },
+  keuangan: {
+    sector: "keuangan",
+    name: "Realisasi Pendapatan Menurut Jenis Pendapatan",
+    producer: "Badan Pengelolaan Keuangan Daerah Kabupaten Solok Selatan",
+    schedule: "Tahunan",
+    sampleUnit: "ribu rupiah",
+  },
+  perencanaan: {
+    sector: "perencanaan",
+    name: "Jarak ke Ibu Kota Kabupaten Menurut Kecamatan",
+    producer: "Badan Perencanaan Pembangunan, Riset dan Inovasi Daerah Kabupaten Solok Selatan",
+    schedule: "Tahunan",
+    sampleUnit: "km",
+  },
+  umkm: {
+    sector: "umkm",
+    name: "Jumlah Usaha Mikro, Kecil, dan Menengah Menurut Kecamatan",
+    producer:
+      "Dinas Perindustrian, Perdagangan, Koperasi, Usaha Kecil dan Menengah Kabupaten Solok Selatan",
+    schedule: "Tahunan",
+    sampleUnit: "unit",
+  },
 };
 
+// `pertanian`, `perizinan` and `ketenagakerjaan` are entries of the Standar Data Statistik Nasional 2025
+// (ms-sds.apps.bps.go.id/sds, read 2026-12-23). No entry was found for the others: example wording.
 const SECTOR_STANDAR_PRESETS: Record<DatakuSector, StandarDataFields> = {
   kesehatan: {
     konsep: "Balita dengan berat badan kurang",
     definisi: "Anak usia 0 sampai 59 bulan dengan berat badan menurut umur di bawah ambang standar gizi pada bulan pelaporan.",
     klasifikasi: "Kelompok umur: 0-11 bulan, 12-23 bulan, 24-59 bulan",
-    ukuran: "Jumlah",
+    ukuran: "Total",
     satuan: "anak",
   },
   pendidikan: {
     konsep: "Siswa Sekolah Dasar",
     definisi: "Peserta didik aktif yang terdaftar pada satuan pendidikan SD negeri maupun swasta pada awal semester berjalan.",
     klasifikasi: "Status sekolah: Negeri, Swasta",
-    ukuran: "Jumlah",
+    ukuran: "Total",
     satuan: "siswa",
   },
   sosial: {
     konsep: "Keluarga penerima bantuan pangan",
     definisi: "Keluarga yang tercatat menerima penyaluran bantuan pangan daerah sesuai daftar penetapan triwulan berjalan.",
     klasifikasi: "Jenis bantuan: Beras, Paket Pangan Pokok",
-    ukuran: "Jumlah",
+    ukuran: "Total",
     satuan: "keluarga",
   },
   kependudukan: {
-    konsep: "Penduduk terdaftar",
-    definisi: "Setiap orang yang tercatat memiliki dokumen kependudukan dan berdomisili di wilayah Solok Selatan pada akhir semester.",
-    klasifikasi: "Jenis kelamin: Laki-laki, Perempuan",
-    ukuran: "Jumlah",
-    satuan: "jiwa",
+    konsep: "Kepemilikan kartu keluarga",
+    definisi: "Keluarga berdomisili di Solok Selatan yang sudah memiliki kartu keluarga terbitan Dukcapil pada akhir semester.",
+    klasifikasi: "Kecamatan",
+    ukuran: "Total",
+    satuan: "keluarga",
   },
   pertanian: {
-    konsep: "Luas panen padi sawah",
-    definisi: "Luas lahan sawah yang padinya telah dipanen habis dalam periode pelaporan, tidak termasuk lahan yang gagal panen.",
-    klasifikasi: "Jenis lahan: Irigasi, Tadah Hujan",
-    ukuran: "Luas",
-    satuan: "hektar",
+    konsep: "panen",
+    definisi: "luas area tanaman yang telah diambil hasilnya setelah tanaman tersebut cukup umur",
+    klasifikasi: "wilayah",
+    ukuran: "luas",
+    satuan: "meter persegi",
   },
   pupr: {
     konsep: "Jalan rusak ringan",
@@ -139,6 +201,55 @@ const SECTOR_STANDAR_PRESETS: Record<DatakuSector, StandarDataFields> = {
     klasifikasi: "Kondisi jalan: Baik, Sedang, Rusak Ringan, Rusak Berat",
     ukuran: "Panjang",
     satuan: "km",
+  },
+  kominfo: {
+    konsep: "Menara komunikasi",
+    definisi: "Bangunan khusus untuk perangkat telekomunikasi yang berdiri di Solok Selatan pada akhir tahun pelaporan, baik aktif maupun tidak aktif.",
+    klasifikasi: "Status: Aktif, Tidak Aktif",
+    ukuran: "Total",
+    satuan: "unit",
+  },
+  "keluarga-berencana": {
+    konsep: "Peserta KB baru",
+    definisi: "Peserta yang pertama kali memakai alat kontrasepsi dalam tahun pelaporan, tidak termasuk peserta yang berganti cara.",
+    klasifikasi: "Jenis kontrasepsi: Spiral, Media Operasi, Implan, Suntik, Pil",
+    ukuran: "Total",
+    satuan: "orang",
+  },
+  perizinan: {
+    konsep: "izin usaha",
+    definisi: "banyaknya persetujuan berupa dokumen legal yang diberikan kepada pelaku usaha untuk memulai dan menjalankan kegiatan usaha pada bidang tertentu yang telah disahkan dan diterbitkan oleh instansi yang berwenang",
+    klasifikasi: "wilayah",
+    ukuran: "total",
+    satuan: "dokumen",
+  },
+  ketenagakerjaan: {
+    konsep: "pencari kerja",
+    definisi: "banyaknya orang yang sedang menganggur dan mencari pekerjaan maupun yang sudah bekerja tetapi ingin pindah atau alih pekerjaan, dengan mendaftarkan diri kepada pelaksana penempatan tenaga kerja atau secara langsung melamar pekerjaan kepada pemberi kerja",
+    klasifikasi: "jenis kelamin; status disabilitas; wilayah",
+    ukuran: "total",
+    satuan: "orang",
+  },
+  keuangan: {
+    konsep: "Realisasi pendapatan daerah",
+    definisi: "Uang yang benar-benar diterima kas daerah Solok Selatan selama satu tahun anggaran, bukan angka target.",
+    klasifikasi: "Jenis pendapatan: Pendapatan Asli Daerah, Pendapatan Transfer, Lain-lain Pendapatan yang Sah",
+    ukuran: "Nilai",
+    satuan: "ribu rupiah",
+  },
+  perencanaan: {
+    konsep: "Jarak ke ibu kota kabupaten",
+    definisi: "Panjang jalan yang ditempuh dari kantor camat ke ibu kota kabupaten melalui rute darat terpendek.",
+    klasifikasi: "Kecamatan",
+    ukuran: "Jarak",
+    satuan: "km",
+  },
+  umkm: {
+    konsep: "Usaha mikro, kecil, dan menengah",
+    definisi: "Usaha perorangan atau badan usaha skala mikro, kecil, atau menengah yang beroperasi di Solok Selatan pada akhir tahun pelaporan.",
+    klasifikasi: "Skala usaha: Mikro, Kecil, Menengah",
+    ukuran: "Total",
+    satuan: "unit",
   },
 };
 
@@ -165,15 +276,15 @@ const SECTOR_METADATA_PRESETS: Record<DatakuSector, MetadataVariabelFields> = {
     aksesUmum: "Ya",
   },
   kependudukan: {
-    namaVariabel: "jumlah_penduduk_terdaftar",
+    namaVariabel: "jumlah_kepemilikan_kk",
     referensiWaktu: "Akhir semester",
     tipeData: "Numerik (bilangan bulat)",
     aturanValidasi: "Nilai >= 0, sel kosong wajib diberi catatan",
     aksesUmum: "Ya",
   },
   pertanian: {
-    namaVariabel: "luas_panen_padi_sawah",
-    referensiWaktu: "Triwulan berjalan",
+    namaVariabel: "luas_panen_jagung",
+    referensiWaktu: "Tahun berjalan",
     tipeData: "Numerik (desimal)",
     aturanValidasi: "Nilai >= 0, sel kosong wajib diberi catatan",
     aksesUmum: "Ya",
@@ -182,6 +293,55 @@ const SECTOR_METADATA_PRESETS: Record<DatakuSector, MetadataVariabelFields> = {
     namaVariabel: "panjang_jalan_rusak_ringan",
     referensiWaktu: "Tahun berjalan",
     tipeData: "Numerik (desimal)",
+    aturanValidasi: "Nilai >= 0, sel kosong wajib diberi catatan",
+    aksesUmum: "Ya",
+  },
+  kominfo: {
+    namaVariabel: "jumlah_menara",
+    referensiWaktu: "Tahun berjalan",
+    tipeData: "Numerik (bilangan bulat)",
+    aturanValidasi: "Nilai >= 0, sel kosong wajib diberi catatan",
+    aksesUmum: "Ya",
+  },
+  "keluarga-berencana": {
+    namaVariabel: "jumlah_peserta_kb_baru",
+    referensiWaktu: "Tahun berjalan",
+    tipeData: "Numerik (bilangan bulat)",
+    aturanValidasi: "Nilai >= 0, sel kosong wajib diberi catatan",
+    aksesUmum: "Ya",
+  },
+  perizinan: {
+    namaVariabel: "jumlah_izin_usaha",
+    referensiWaktu: "Akhir semester",
+    tipeData: "Numerik (bilangan bulat)",
+    aturanValidasi: "Nilai >= 0, sel kosong wajib diberi catatan",
+    aksesUmum: "Ya",
+  },
+  ketenagakerjaan: {
+    namaVariabel: "jumlah_pencari_kerja",
+    referensiWaktu: "Tahun berjalan",
+    tipeData: "Numerik (bilangan bulat)",
+    aturanValidasi: "Nilai >= 0, sel kosong wajib diberi catatan",
+    aksesUmum: "Ya",
+  },
+  keuangan: {
+    namaVariabel: "realisasi_pendapatan",
+    referensiWaktu: "Tahun berjalan",
+    tipeData: "Numerik (desimal)",
+    aturanValidasi: "Nilai >= 0, sel kosong wajib diberi catatan",
+    aksesUmum: "Ya",
+  },
+  perencanaan: {
+    namaVariabel: "jarak_ke_ibu_kota",
+    referensiWaktu: "Tahun berjalan",
+    tipeData: "Numerik (desimal)",
+    aturanValidasi: "Nilai >= 0, sel kosong wajib diberi catatan",
+    aksesUmum: "Ya",
+  },
+  umkm: {
+    namaVariabel: "jumlah_umkm",
+    referensiWaktu: "Tahun berjalan",
+    tipeData: "Numerik (bilangan bulat)",
     aturanValidasi: "Nilai >= 0, sel kosong wajib diberi catatan",
     aksesUmum: "Ya",
   },
@@ -332,6 +492,8 @@ export function parseDataku(raw: string | null): DatakuState {
 let cachedRaw: string | null | undefined;
 let cachedSnapshot: DatakuState = DEFAULT_DATAKU;
 const datakuListeners = new Set<() => void>();
+// Set when the browser refuses to store: the snapshot in memory then holds for this visit.
+let storageBlocked = false;
 
 function readRawFromStorage(): string | null {
   if (typeof window === "undefined") return null;
@@ -343,6 +505,7 @@ function readRawFromStorage(): string | null {
 }
 
 export function readDataku(): DatakuState {
+  if (storageBlocked) return cachedSnapshot;
   const raw = readRawFromStorage();
   if (raw !== cachedRaw) {
     cachedRaw = raw;
@@ -358,8 +521,9 @@ export function writeDataku(next: DatakuState): void {
   if (typeof window !== "undefined") {
     try {
       window.localStorage.setItem(DATAKU_STORAGE_KEY, raw);
+      storageBlocked = false;
     } catch {
-      // Ignore storage quota or private-mode errors.
+      storageBlocked = true;
     }
   }
   datakuListeners.forEach((listener) => listener());

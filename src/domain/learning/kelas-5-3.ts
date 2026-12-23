@@ -1,5 +1,4 @@
 import {
-  DATAKU_SEEDS,
   getSectorStandarPresets,
   type DatakuSector,
   type StandarDataFields,
@@ -72,7 +71,7 @@ export const STANDAR_COMPONENTS: readonly StandarComponentSpec[] = [
     officialMeaning:
       "Unit yang digunakan dalam pengukuran jumlah, kadar, atau cakupan.",
     exampleLabel: "Contoh Jalan Rusak",
-    exampleValue: "Panjang (berbeda dari Jumlah untuk hitungan balita)",
+    exampleValue: "Panjang (berbeda dari Total untuk hitungan balita)",
   },
   {
     id: "satuan",
@@ -182,13 +181,15 @@ function countLetterWords(trimmed: string): number {
 
 // Ukuran says what is measured, Satuan says in which unit. Mixing them up is the likely mistake.
 const UKURAN_WORDS = new Set([
-  "jumlah", "banyaknya", "panjang", "lebar", "tinggi", "luas", "berat", "volume",
-  "persentase", "rasio", "kadar",
+  "total", "jumlah", "banyaknya", "nilai", "panjang", "lebar", "tinggi", "jarak", "luas", "berat",
+  "volume", "persentase", "proporsi", "rasio", "tingkat", "frekuensi", "waktu", "kadar",
 ]);
+// National standards often name only the breakdown, for example "wilayah".
+const KLASIFIKASI_WORDS = new Set(["wilayah", "kecamatan", "nagari", "umur", "usia"]);
 const SATUAN_WORDS = new Set([
   "km", "kilometer", "m", "meter", "cm", "hektar", "hektare", "ha", "kg", "kilogram", "ton",
   "liter", "orang", "anak", "balita", "siswa", "jiwa", "keluarga", "kunjungan", "unit", "paket",
-  "buah", "ekor", "kasus", "persen", "rupiah",
+  "buah", "ekor", "kasus", "persen", "rupiah", "ribu", "juta", "dokumen",
 ]);
 
 function firstWord(trimmed: string): string {
@@ -227,10 +228,11 @@ export function validateStandarField(
       return { valid: true, reason: null };
     }
     case "klasifikasi": {
+      if (KLASIFIKASI_WORDS.has(trimmed.toLowerCase())) return { valid: true, reason: null };
       if (trimmed.length < 5 || countLetterWords(trimmed) < 2) {
         return {
           valid: false,
-          reason: "Sebutkan minimal 2 kategori atau kelompok klasifikasi (misal: Baik, Sedang).",
+          reason: "Sebutkan dasar pengelompokannya (misal: wilayah; jenis kelamin) atau minimal 2 kategori (misal: Baik, Sedang).",
         };
       }
       return { valid: true, reason: null };
@@ -239,13 +241,13 @@ export function validateStandarField(
       if (SATUAN_WORDS.has(firstWord(trimmed))) {
         return {
           valid: false,
-          reason: `"${trimmed}" adalah satuan. Ukuran menyebut apa yang diukur, misalnya Jumlah, Panjang, atau Luas.`,
+          reason: `"${trimmed}" adalah satuan. Ukuran menyebut apa yang diukur, misalnya Total, Panjang, atau Luas.`,
         };
       }
       if (trimmed.length < 4 || !/[a-zA-Z]{3,}/.test(trimmed)) {
         return {
           valid: false,
-          reason: "Tulis unit ukuran yang jelas seperti Jumlah, Panjang, atau Luas.",
+          reason: "Tulis unit ukuran yang jelas seperti Total, Panjang, atau Luas.",
         };
       }
       return { valid: true, reason: null };
@@ -290,23 +292,22 @@ export function isStandarCardComplete(fields: StandarDataFields): boolean {
   return countFilledStandarFields(fields) === STANDAR_COMPONENTS.length;
 }
 
-/** A finished card of another sector: something to compare with, never the learner's own answer. */
+/** A national standard with another Ukuran and Satuan: something to compare with, never the learner's own answer. */
 export function getStandarExample(sector: DatakuSector): {
   readonly name: string;
   readonly fields: StandarDataFields;
 } {
-  const exampleSector = sector === "pupr" ? "kesehatan" : "pupr";
-  return {
-    name: DATAKU_SEEDS[exampleSector].name,
-    fields: getSectorStandarPresets(exampleSector),
-  };
+  const isCount = getSectorStandarPresets(sector).ukuran.toLowerCase() === "total";
+  return isCount
+    ? { name: "luas panen", fields: getSectorStandarPresets("pertanian") }
+    : { name: "jumlah pencari kerja terdaftar", fields: getSectorStandarPresets("ketenagakerjaan") };
 }
 
 export type DefinisiCheckAnswer = "sama" | "belum";
 
 export const DEFINISI_CHECK = {
   question:
-    "Petugas di Sangir dan petugas di Pauh Duo hanya membaca definisimu. Apakah keduanya akan menghitung hal yang sama?",
+    "Dua petugas di kantor yang berbeda hanya membaca definisimu. Apakah keduanya akan menghitung hal yang sama?",
   options: [
     { id: "sama", label: "Ya, batasnya sudah jelas bagi keduanya" },
     { id: "belum", label: "Belum tentu, masih bisa ditafsirkan berbeda" },

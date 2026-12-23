@@ -3,7 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
-import { DATAKU_SEEDS, useDataku, type DatakuSector } from "@/domain/learning/dataku-store";
+import {
+  DATAKU_SEEDS,
+  DEFAULT_DATAKU,
+  useDataku,
+  type DatakuSector,
+} from "@/domain/learning/dataku-store";
 import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import {
   resolveErrorFeedbackAnimation,
@@ -25,7 +30,9 @@ import {
   evaluateCriteriaAttempt,
   evaluateDeskTriage,
   evaluateHandoverAttempt,
+  findOwnSector,
   getDeskItem,
+  hasDatakuWork,
   isValidDatakuName,
   truncateTabLabel,
   type DeskItemKind,
@@ -40,6 +47,11 @@ import {
 import "./langkah-4-3.css";
 
 const OPTION_KEYS = ["A", "B", "C", "D"] as const;
+
+// On a phone the question opens below thirteen cards, out of sight.
+function bringIntoView(element: HTMLElement | null) {
+  element?.scrollIntoView({ block: "center" });
+}
 
 function DeskItemIcon({ kind }: { readonly kind: DeskItemKind }) {
   if (kind === "dataset") {
@@ -195,10 +207,12 @@ function DaftarDataSummarySvg({ datasetName }: { readonly datasetName: string })
 
 export function Langkah43({
   title,
+  opdName,
   nextHref,
   nextLabel,
 }: {
   readonly title: string;
+  readonly opdName: string;
   readonly nextHref: string;
   readonly nextLabel: string;
 }) {
@@ -228,8 +242,11 @@ export function Langkah43({
   const [criteriaSolved, setCriteriaSolved] = useState(false);
   const [criteriaShakeKey, setCriteriaShakeKey] = useState(0);
 
-  // Screen 3 state: explicit learner choice required before advancing
-  const [hasExplicitChoice, setHasExplicitChoice] = useState(false);
+  // Screen 3 state: the own OPD's dataset comes first, the others open on request
+  const ownSector = findOwnSector(opdName);
+  const hasDataku = dataku !== DEFAULT_DATAKU;
+  const [showAllSectors, setShowAllSectors] = useState(false);
+  const [pendingSector, setPendingSector] = useState<DatakuSector | null>(null);
 
   // Screen 4 state: Handover Target Transfer
   const handoverOptions = useMemo(
@@ -273,12 +290,22 @@ export function Langkah43({
   };
 
   const handleSelectSector = (sector: DatakuSector) => {
-    setHasExplicitChoice(true);
-    updateDataku(buildDatakuSelection(dataku, sector));
+    if (hasDataku && dataku.sector === sector) {
+      setPendingSector(null);
+    } else if (hasDataku && hasDatakuWork(dataku)) {
+      setPendingSector(sector);
+    } else {
+      updateDataku(buildDatakuSelection(sector));
+    }
+  };
+
+  const handleReplaceDataku = () => {
+    if (!pendingSector) return;
+    updateDataku(buildDatakuSelection(pendingSector));
+    setPendingSector(null);
   };
 
   const handleRenameDataku = (value: string) => {
-    setHasExplicitChoice(true);
     updateDataku(buildDatakuRenamed(dataku, value));
   };
 
@@ -295,7 +322,8 @@ export function Langkah43({
     setCriteriaAttempts(0);
     setCriteriaLockedWrong([]);
     setCriteriaSolved(false);
-    setHasExplicitChoice(false);
+    setShowAllSectors(false);
+    setPendingSector(null);
     setHandoverSelected(null);
     setHandoverChecked(null);
     setHandoverAttempts(0);
@@ -312,6 +340,13 @@ export function Langkah43({
   const activeDeskTriaged = activeDeskId ? triagedDeskIds.includes(activeDeskId) : false;
   const deskComplete = allDeskItemsTriaged(triagedDeskIds);
   const datakuNameValid = isValidDatakuName(dataku.name);
+  const visibleSectors = DATAKU_SECTOR_ORDER.filter(
+    (sector) =>
+      ownSector === null ||
+      showAllSectors ||
+      sector === ownSector ||
+      (hasDataku && sector === dataku.sector)
+  ).sort((a, b) => Number(b === ownSector) - Number(a === ownSector));
 
   // Derived Screen 2 feedback & CTA
   const criteriaEval =
@@ -433,15 +468,13 @@ export function Langkah43({
     }
   } else if (step === 2) {
     prompt = "Pilih Dataku yang akan kamu kelola";
-    subprompt = "Ketuk satu sektor OPD terlebih dahulu, lalu sesuaikan nama datanya bila perlu.";
+    subprompt = hasDataku
+      ? "Ini Dataku yang sedang kamu kelola. Sesuaikan namanya bila perlu, atau pilih data lain."
+      : "Ketuk satu data. Data ini akan kamu pakai sampai Kelas terakhir.";
     primaryLabel = "Lanjut";
-    primaryDisabled = !datakuNameValid || !hasExplicitChoice;
+    primaryDisabled = !hasDataku || !datakuNameValid || pendingSector !== null;
     onPrimary = () => {
-      updateDataku({
-        ...dataku,
-        name: dataku.name.trim(),
-        schedule: "",
-      });
+      updateDataku({ ...dataku, name: dataku.name.trim() });
       setStep(3);
     };
   } else {
@@ -683,50 +716,94 @@ export function Langkah43({
 
       {step === 2 ? (
         <div className="l43-picker-layout">
-          <div className="l43-sector-grid" role="radiogroup" aria-label="Pilih sektor Dataku">
-            {DATAKU_SECTOR_ORDER.map((sector) => {
-              const seed = DATAKU_SEEDS[sector];
-              const isSelected = dataku.sector === sector;
-              return (
-                <button
-                  key={sector}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  onClick={() => handleSelectSector(sector)}
-                  className={`l43-sector-card ${
-                    isSelected ? "l43-sector-card--selected" : ""
-                  }`.trim()}
-                >
-                  <span className="l43-sector-name">{SECTOR_LABELS[sector]}</span>
-                  <span className="l43-sector-sample">{seed.name}</span>
-                </button>
-              );
-            })}
+          <div>
+            <div className="l43-sector-grid" role="radiogroup" aria-label="Pilih Dataku">
+              {visibleSectors.map((sector) => {
+                const seed = DATAKU_SEEDS[sector];
+                const isSelected = hasDataku && dataku.sector === sector;
+                return (
+                  <button
+                    key={sector}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => handleSelectSector(sector)}
+                    className={`l43-sector-card ${
+                      isSelected ? "l43-sector-card--selected" : ""
+                    }`.trim()}
+                  >
+                    <span className="l43-sector-name">
+                      {sector === ownSector ? "Data OPD-mu" : SECTOR_LABELS[sector]}
+                    </span>
+                    <span className="l43-sector-sample">{seed.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {ownSector !== null && !showAllSectors ? (
+              <button
+                type="button"
+                className="l43-more-btn"
+                onClick={() => setShowAllSectors(true)}
+              >
+                Lihat data OPD lain
+              </button>
+            ) : null}
           </div>
 
-          <section className="l43-preview-card" aria-label="Pratinjau Dataku pilihanmu">
-            <div className="l43-preview-top">
-              <p className="l43-preview-heading">Pratinjau Dataku</p>
-            </div>
+          {pendingSector ? (
+            <section
+              key={pendingSector}
+              ref={bringIntoView}
+              className="l43-preview-card"
+              aria-label="Ganti Dataku"
+              role="alert"
+            >
+              <p className="l43-preview-heading">Ganti Dataku?</p>
+              <p className="l43-replace-copy">
+                Semua isianmu untuk <strong>{dataku.name.trim() || "Dataku ini"}</strong> akan dihapus: nama, jadwal, Standar
+                Data, dan metadata.
+              </p>
+              <div className="l43-triage-actions">
+                <button
+                  type="button"
+                  className="l43-triage-btn l43-triage-btn--yes"
+                  onClick={() => setPendingSector(null)}
+                >
+                  Tetap pakai yang sekarang
+                </button>
+                <button
+                  type="button"
+                  className="l43-triage-btn l43-triage-btn--no"
+                  onClick={handleReplaceDataku}
+                >
+                  Ganti ke {DATAKU_SEEDS[pendingSector].name}
+                </button>
+              </div>
+            </section>
+          ) : hasDataku ? (
+            <section className="l43-preview-card" aria-label="Pratinjau Dataku pilihanmu">
+              <div className="l43-preview-top">
+                <p className="l43-preview-heading">Pratinjau Dataku</p>
+              </div>
 
-            <div className="l43-field">
-              <label htmlFor="l43-dataku-name" className="l43-field-label">
-                Nama data
-              </label>
-              <input
-                id="l43-dataku-name"
-                type="text"
-                value={dataku.name}
-                onChange={(event) => handleRenameDataku(event.target.value)}
-                placeholder="Tulis nama data yang ingin dikelola"
-                className={`l43-input ${datakuNameValid ? "" : "l43-input--warn"}`.trim()}
-                autoComplete="off"
-              />
-              {!datakuNameValid ? (
-                <p className="l43-field-hint">
-                  Tulis minimal {MIN_DATAKU_NAME_LENGTH} karakter untuk nama data.
-                </p>
+              <div className="l43-field">
+                <label htmlFor="l43-dataku-name" className="l43-field-label">
+                  Nama data
+                </label>
+                <input
+                  id="l43-dataku-name"
+                  type="text"
+                  value={dataku.name}
+                  onChange={(event) => handleRenameDataku(event.target.value)}
+                  placeholder="Tulis nama data yang ingin dikelola"
+                  className={`l43-input ${datakuNameValid ? "" : "l43-input--warn"}`.trim()}
+                  autoComplete="off"
+                />
+                {!datakuNameValid ? (
+                  <p className="l43-field-hint">
+                    Tulis minimal {MIN_DATAKU_NAME_LENGTH} karakter untuk nama data.
+                  </p>
               ) : null}
             </div>
 
@@ -747,6 +824,7 @@ export function Langkah43({
               </div>
             </dl>
           </section>
+          ) : null}
         </div>
       ) : null}
 

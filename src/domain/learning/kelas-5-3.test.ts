@@ -218,9 +218,23 @@ describe("kelas-5-3 domain model", () => {
     expect(canAdvanceStandarBuilder(swapped, "sama")).toBe(false);
   });
 
-  it("accepts the Ukuran and Satuan of every sector", () => {
+  it("knows the wording of the national standards (SDSN 2025)", () => {
+    for (const ukuran of ["total", "proporsi", "frekuensi", "tingkat", "waktu", "nilai", "jarak"]) {
+      expect(validateStandarField("ukuran", ukuran).valid, ukuran).toBe(true);
+      expect(validateStandarField("satuan", ukuran).valid, ukuran).toBe(false);
+    }
+    for (const satuan of ["dokumen", "ribu rupiah"]) {
+      expect(validateStandarField("satuan", satuan).valid, satuan).toBe(true);
+      expect(validateStandarField("ukuran", satuan).valid, satuan).toBe(false);
+    }
+    expect(validateStandarField("klasifikasi", "wilayah").valid).toBe(true);
+    expect(validateStandarField("klasifikasi", "abcdefg").valid).toBe(false);
+  });
+
+  it("accepts a finished card for every sector", () => {
     for (const sector of SECTORS) {
       const preset = getSectorStandarPresets(sector);
+      expect(isStandarCardComplete(preset), sector).toBe(true);
       expect(validateStandarField("ukuran", preset.ukuran).valid, sector).toBe(true);
       expect(validateStandarField("satuan", preset.satuan).valid, sector).toBe(true);
     }
@@ -230,7 +244,9 @@ describe("kelas-5-3 domain model", () => {
     for (const sector of SECTORS) {
       const example = getStandarExample(sector);
       expect(example.name).not.toBe(DATAKU_SEEDS[sector].name);
-      expect(example.fields).not.toEqual(getSectorStandarPresets(sector));
+      const own = getSectorStandarPresets(sector);
+      expect(example.fields.ukuran.toLowerCase(), sector).not.toBe(own.ukuran.toLowerCase());
+      expect(example.fields.satuan, sector).not.toBe(own.satuan);
     }
   });
 });

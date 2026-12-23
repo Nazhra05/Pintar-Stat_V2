@@ -429,7 +429,7 @@ export function Langkah53({
     } else if (step === 1) {
       prompt = "Susun draf Standar Data untuk Dataku OPD";
       subprompt =
-        `Bandingkan isianmu dengan contoh dari data lain: ${example.name}.`;
+        `Contoh di tiap kolom berasal dari standar nasional BPS (2025) untuk data lain: ${example.name}.`;
       primaryLabel = "Lanjut";
       primaryDisabled = !canAdvanceStandarBuilder(dataku.standarData, definisiCheck);
       onPrimary = () => setStep(2);

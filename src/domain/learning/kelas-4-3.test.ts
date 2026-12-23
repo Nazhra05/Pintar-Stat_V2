@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DATAKU_SEEDS, DEFAULT_DATAKU, EMPTY_STANDAR_DATA } from "./dataku-store";
+import {
+  DATAKU_SEEDS,
+  EMPTY_METADATA_VARIABEL,
+  EMPTY_QUALITY_CHECK,
+  EMPTY_STANDAR_DATA,
+} from "./dataku-store";
 import {
   CONCEPT_TITLE,
   CRITERIA_OPTIONS,
@@ -15,7 +20,9 @@ import {
   evaluateCriteriaAttempt,
   evaluateDeskTriage,
   evaluateHandoverAttempt,
+  findOwnSector,
   getDeskItem,
+  hasDatakuWork,
   isValidDatakuName,
   truncateTabLabel,
 } from "./kelas-4-3";
@@ -80,18 +87,13 @@ describe("kelas-4-3 domain logic", () => {
   });
 
   describe("Screen 3: Pilih Dataku Picker", () => {
-    it("lists all 6 official DATAKU_SEEDS sectors in order", () => {
-      expect(DATAKU_SECTOR_ORDER).toEqual([
-        "kesehatan",
-        "pendidikan",
-        "sosial",
-        "kependudukan",
-        "pertanian",
-        "pupr",
-      ]);
-      for (const sector of DATAKU_SECTOR_ORDER) {
-        expect(DATAKU_SEEDS[sector]).toBeDefined();
-      }
+    it("offers every dataset exactly once", () => {
+      expect([...DATAKU_SECTOR_ORDER].sort()).toEqual(Object.keys(DATAKU_SEEDS).sort());
+    });
+
+    it("finds the dataset of the agent's own OPD by its registered name", () => {
+      expect(findOwnSector("Badan Pengelolaan Keuangan Daerah Kabupaten Solok Selatan")).toBe("keuangan");
+      expect(findOwnSector("Dinas Perhubungan Kabupaten Solok Selatan")).toBeNull();
     });
 
     it("validates minimum dataset name length and rejects junk strings", () => {
@@ -105,18 +107,8 @@ describe("kelas-4-3 domain logic", () => {
       expect(isValidDatakuName("Jumlah Siswa SD per Kecamatan")).toBe(true);
     });
 
-    it("switches sector metadata from DATAKU_SEEDS, leaves schedule empty for 4.4, and resets mismatched standarData", () => {
-      const customized = {
-        ...DEFAULT_DATAKU,
-        standarData: {
-          konsep: "Balita",
-          definisi: "Custom def",
-          klasifikasi: "Umur",
-          ukuran: "Jumlah",
-          satuan: "anak",
-        },
-      };
-      const switched = buildDatakuSelection(customized, "pertanian");
+    it("starts a chosen dataset from its seed, with an empty schedule for 4.4 and nothing left of the old one", () => {
+      const switched = buildDatakuSelection("pertanian");
       expect(switched.sector).toBe("pertanian");
       expect(switched.name).toBe(DATAKU_SEEDS.pertanian.name);
       expect(switched.producer).toBe(DATAKU_SEEDS.pertanian.producer);
@@ -124,10 +116,26 @@ describe("kelas-4-3 domain logic", () => {
       expect(switched.sampleUnit).toBe(DATAKU_SEEDS.pertanian.sampleUnit);
       expect(switched.daftarDataFilled).toBe(false);
       expect(switched.standarData).toEqual(EMPTY_STANDAR_DATA);
+      expect(switched.metadataVariabel).toEqual(EMPTY_METADATA_VARIABEL);
+      expect(switched.qualityCheck).toEqual(EMPTY_QUALITY_CHECK);
+      expect(switched.packageSubmitted).toBe(false);
+    });
+
+    it("knows when choosing another dataset would erase the learner's work", () => {
+      const fresh = buildDatakuSelection("umkm");
+      expect(hasDatakuWork(fresh)).toBe(false);
+      expect(hasDatakuWork(buildDatakuRenamed(fresh, "Jumlah Usaha Kopi Menurut Nagari"))).toBe(true);
+      expect(hasDatakuWork({ ...fresh, daftarDataFilled: true })).toBe(true);
+      expect(hasDatakuWork({ ...fresh, standarData: { ...EMPTY_STANDAR_DATA, konsep: "Usaha" } })).toBe(true);
+      expect(
+        hasDatakuWork({ ...fresh, metadataVariabel: { ...EMPTY_METADATA_VARIABEL, aksesUmum: "Ya" } })
+      ).toBe(true);
+      expect(hasDatakuWork({ ...fresh, qualityCheck: { ...EMPTY_QUALITY_CHECK, akurasiChecked: true } })).toBe(true);
+      expect(hasDatakuWork({ ...fresh, packageSubmitted: true })).toBe(true);
     });
 
     it("renames dataset while preserving sector, producer, schedule, and sampleUnit", () => {
-      const base = buildDatakuSelection(DEFAULT_DATAKU, "pendidikan");
+      const base = buildDatakuSelection("pendidikan");
       const renamed = buildDatakuRenamed(base, "Jumlah Guru SD Aktif per Kecamatan");
       expect(renamed.sector).toBe("pendidikan");
       expect(renamed.producer).toBe(DATAKU_SEEDS.pendidikan.producer);

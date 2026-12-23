@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DATAKU_SEEDS,
   DEFAULT_DATAKU,
@@ -7,22 +7,17 @@ import {
   getSectorMetadataPresets,
   getSectorStandarPresets,
   parseDataku,
+  readDataku,
   serializeDataku,
   type DatakuSector,
   type DatakuState,
+  writeDataku,
 } from "./dataku-store";
 
-const ALL_SECTORS: readonly DatakuSector[] = [
-  "kesehatan",
-  "pendidikan",
-  "sosial",
-  "kependudukan",
-  "pertanian",
-  "pupr",
-];
+const ALL_SECTORS = Object.keys(DATAKU_SEEDS) as DatakuSector[];
 
 describe("dataku-store", () => {
-  it("provides seeds for all six OPD sectors", () => {
+  it("provides a seed for every sector", () => {
     for (const sector of ALL_SECTORS) {
       const seed = DATAKU_SEEDS[sector];
       expect(seed.sector).toBe(sector);
@@ -152,5 +147,23 @@ describe("dataku-store", () => {
       expect(preset.ukuran.length).toBeGreaterThan(2);
       expect(preset.satuan.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("Dataku when the browser refuses to store anything", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps the choice for this visit, so 4.3 can go on", () => {
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: () => null,
+        setItem: () => {
+          throw new Error("blocked");
+        },
+      },
+    });
+    const chosen: DatakuState = { ...DEFAULT_DATAKU, ...DATAKU_SEEDS.umkm };
+    writeDataku(chosen);
+    expect(readDataku()).toBe(chosen);
   });
 });

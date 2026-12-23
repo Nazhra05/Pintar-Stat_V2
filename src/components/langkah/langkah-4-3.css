@@ -352,7 +352,13 @@
   background: #f7fcff;
 }
 
-.l43-sector-card--selected {
+/* The dataset of the own OPD stands alone until the others are asked for. */
+.l43-sector-card:only-child {
+  grid-column: 1 / -1;
+}
+
+.l43-sector-card--selected,
+.l43-sector-card--selected:hover {
   border-color: #009fe3;
   background: #ebf8fe;
   box-shadow: 0 3px 0 #0073a8;
@@ -372,6 +378,26 @@
   font-size: 12px;
   line-height: 1.35;
   color: #4a5b70;
+}
+
+.l43-more-btn {
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0073a8;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.l43-replace-copy {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .l43-preview-card {

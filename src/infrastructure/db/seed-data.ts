@@ -133,7 +133,7 @@ const OPD_SEED: { slug: string; name: string; agents: { name: string; done: numb
 ];
 
 // OPD of the trial on 2026-12-28, from the participant list of Diskominfo; two names follow INDAH.
-const SERVER_OPDS = [
+export const SERVER_OPDS = [
   DEV_OPD,
   { slug: "disdukcapil-solsel", name: "Dinas Kependudukan dan Pencatatan Sipil Kabupaten Solok Selatan" },
   { slug: "dppkbppa-solsel", name: "Dinas Pengendalian Penduduk, Keluarga Berencana, Pemberdayaan Perempuan dan Perlindungan Anak Kabupaten Solok Selatan" },
