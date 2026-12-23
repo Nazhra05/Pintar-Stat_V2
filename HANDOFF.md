@@ -3,7 +3,7 @@
 Updated: 2026-12-23. `main` is pushed to `origin`, including the sign-in work below; the `Execution order` in `TODO.md` is empty. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).** Latest session report: `docs/sessions/Session_2026-12-22_app-shell-redesign-and-illustrations.md`.
 
 ## When the owner says "mulai"
-R-10 to R-13 (first fixes from the learning review R-09) are reviewed and committed on `main`, **not pushed**. Next is a proposal, not code: how Part B and the learning base should change before the demo to agents. Discuss it with the owner first.
+R-10 to R-13 (first fixes from the learning review R-09) are reviewed, committed and pushed. Next is a proposal, not code: how Part B and the learning base should change before the demo to agents. Discuss it with the owner first.
 
 ## Direction for that proposal (discussed 2026-12-23, nothing decided)
 - **Goal (owner):** the agent feels they learn, knows the basics, and can use them at work. The demo must include Part B; one short, complete path through A and B is enough.
