@@ -5,7 +5,7 @@ Last updated: 2026-12-22. Scope: **strictly the Langkah player** (`src/component
 ## Sources
 - Lesson apps observed: Duolingo and Brilliant. Both put a large instruction on top, the interactive exercise in the middle on an open stage, one primary button in a bottom dock, and turn that dock into a colored feedback panel after an answer with immediate explanation or "Kenapa?". ([usabilitygeek case study](https://medium.com/usabilitygeek/ux-case-study-duolingo-ade986ec7450), [Pratt design critique](https://ixd.prattsi.org/2021/09/design-critique-duolingo-web-app/), [Duolingo blog](https://blog.duolingo.com/explain-my-answer-now-free), [ustwo on Brilliant](https://ustwo.com/work/brilliant))
 - Color budget: the 60-30-10 heuristic, read as visual weight: neutral canvas and surfaces about 60-75%, ink (primarily **typography and 2.5D illustration linework**, not borders wrapping every block) about 20-30%, one accent (`#009FE3` / `#0073A8`) about 10% for primary actions and active state. ([freeCodeCamp](https://www.freecodecamp.org/news/the-60-30-10-rule-in-design/), [UX Planet](https://uxplanet.org/the-60-30-10-rule-a-simple-way-to-creating-catchy-user-interfaces-e9e2cf957213))
-- Sky Azure Cognitive Color System (`.agents/skills/interactive-learning-architect/references/color-palette-system.md`).
+- Sky Azure Cognitive Color System (`.claude/skills/interactive-learning-architect/references/color-palette-system.md`).
 - Subtractive Open-Canvas audit of 2026-12-22.
 
 ## Subtractive & Borderless by Default (3-Level Surface Hierarchy)
