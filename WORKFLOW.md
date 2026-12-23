@@ -15,9 +15,23 @@ The router skill is `.agents/skills/router/SKILL.md`. The flow is the same on ev
 | tester | `flash` | red-green tests, mutation checks in the assigned workspace | only test files |
 | reviewer | `inherit` (Gemini 4 Neon) or `flash` (Gemini 4 Hydrogen), by risk tier (below) | read-only review of ticket + diff in the assigned workspace | no writes, no test runs |
 | Explore | `flash_lite` | locate (`path:line`) | not for judging logic or security |
+| designer | `flash` | build the UI of a ticket after the worker, and check it in the browser | only files in Allow, no commit |
+
+In Claude Code only `worker`, `designer`, and `reviewer` exist (`.claude/agents/`, model Sonnet; auth and security reviews use the model of the main session). The worker also writes the tests, and the main session runs the red-green and mutation checks. Wherever this file names a Gemini model or `invoke_subagent`, that is Antigravity.
+
+## Feature flow (D-41)
+Small work skips this: the main session does it alone, without a ticket. A large feature runs one role at a time:
+1. **Plan.** Main session writes the ticket: goal, `Allow`, `Verify`. It locates files by search and does not read whole files.
+2. **`worker`:** logic and tests. Main session reruns `Verify`.
+3. **`designer`:** UI, checked in the browser at both viewports. Main session reruns the journeys and reads only PASS or FAIL.
+4. **Owner looks at the first version.** Tweaks go back to the role that owns them.
+5. **`reviewer`, twice in separate runs:** code quality, then UI quality. Fix only findings about this feature; the rest goes to the Inbox.
+The ticket review by risk tier (W-05) is separate and stays before the commit.
+
+**Switching between Claude Code and Antigravity.** After every finished role the main session updates `## Progress` in the ticket (3 to 5 lines: done, not tested yet, next step), because a quota limit can end a session without warning. Unfinished work stays uncommitted; the next tool reads the ticket and `git diff`. Only one tool edits code at a time.
 
 ## Ticket lifecycle
-`Ready` -> `In progress` (`git status` baseline noted) -> `Review` (worker/tester done) -> `Verified` (Verify commands, scope check, and reviewer clean) -> `Merged` (committed on `main`) -> `Done`. When `tester` runs before `worker` to write a red test, the router runs the new test and confirms it fails (red) before dispatching `worker` to make it green. Two failures: the router takes over, splits the ticket, or diagnoses and writes a new fix brief (raising the worker model to `inherit` / Gemini 4 Neon if needed); no third identical attempt without a diagnosis, and the router does not stop to wait for the owner (W-06).
+`Ready` -> `In progress` (`git status` baseline noted) -> `Review` (worker/tester done) -> `Verified` (Verify commands, scope check, and reviewer clean) -> `Merged` (committed on `main`) -> `Done` (delete the ticket file after the push; git keeps it). When `tester` runs before `worker` to write a red test, the router runs the new test and confirms it fails (red) before dispatching `worker` to make it green. Two failures: the router takes over, splits the ticket, or diagnoses and writes a new fix brief (raising the worker model to `inherit` / Gemini 4 Neon if needed); no third identical attempt without a diagnosis, and the router does not stop to wait for the owner (W-06).
 
 ### Queue, merge, and push (W-06)
 - The router runs the "Execution order" in `TODO.md` until it is empty, without `Ready` per ticket. Inbox or `Proposed` items may be promoted to the next ticket when they need no owner decision and are not irreversible; the reason goes in one line in the queue.
@@ -64,15 +78,14 @@ All work runs as Direct Execution in the primary checkout on `main`. Safety guar
 
 ## Tools (`tools/`)
 On Windows, `run_command` runs in PowerShell and `bash` is not on the default `PATH`; invoke shell scripts with `& "C:\Program Files\Git\bin\bash.exe" tools/<script>.sh ...` (or `bash tools/<script>.sh ...` when Git Bash is on `PATH`).
-- `wt.sh` and `workflow.conf`: the worktree helper from before D-37. Not used for work; kept until browser verification under D-37 is decided (Inbox).
 - `vault.sh sync|status|link <dir>|init <dir> [--link]|inbox <domain> <issue> [context] [idea]`: optional external Agent Vault helper (W-11). Reads `AGENT_VAULT_PATH` or gitignored `tools/workflow.local.conf` (`VAULT_PATH`); `sync` mirrors `*.md` files read-only into gitignored `.vault-cache/` and exits `0` quietly when unconfigured; `init <dir> [--link]` creates a minimal 3-file starter vault (`index.md`, `_TEMPLATE.md`, `_INBOX.md`) outside the repo without overwriting existing files; `inbox` appends one formatted note to `<vault>/_INBOX.md` (never touches active rules; run only after explicit owner approval).
 - `env-guard.js`: `PreToolUse` hook script configured in `.agents/hooks.json` (`matcher: "read_file"`, relative path `node ../tools/env-guard.js`) that blocks reading secret `.env` files while allowing `.env.example`, `.env.sample`, and `.env.template`.
 
 ## Parallel limits and shared resources
 - Max 2 subagents at once, only for truly independent tickets. Small tickets (text, one line) are done by the router directly (`Executor: router`).
-- Shared resources (only one ticket at a time may use each): the local PostgreSQL database (used by `*.integration.test.ts` and E2E), and dev server port 3100 (started by Playwright `webServer`).
+- Shared resources (only one ticket at a time may use each): the local PostgreSQL database (used by `*.integration.test.ts` and E2E), and port 3100 (the `verify-pintar-stat` server).
 - The final verification (full suite before merge) runs only when no other ticket is running.
-- A failure that disappears on rerun goes to the Inbox in `TODO.md`; it is not ignored.
+- A failure that disappears on rerun goes to the Inbox (`docs/INBOX.md`); it is not ignored.
 
 ## Checks before starting
 Add a line here for every pre-condition proven by a failed run; delete it once the cause is fixed.

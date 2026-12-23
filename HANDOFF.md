@@ -3,15 +3,19 @@
 Updated: 2026-12-23. `main` is pushed to `origin`, including the sign-in work below; the `Execution order` in `TODO.md` is empty. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).** Latest session report: `docs/sessions/Session_2026-12-22_app-shell-redesign-and-illustrations.md`.
 
 ## When the owner says "mulai"
-The Execution order in `TODO.md` is empty. Do not start new work on your own: report the state below in Bahasa Indonesia (max 10 lines) and ask for the tweaks the owner still wants on the sign-in work (announced on 2026-12-23, not listed yet), or which Inbox item or demo feedback comes next.
+The Execution order in `TODO.md` is empty. Do not start new work on your own: report the state below in Bahasa Indonesia (max 10 lines) and ask for the tweaks the owner still wants on the sign-in work (announced on 2026-12-23, not listed yet), or which ready task (V-03, H-02), Inbox item (`docs/INBOX.md`), or demo feedback comes next.
+
+## Harness (2026-12-23, D-41)
+- New way of working: "Feature flow" in `WORKFLOW.md`. Not used on a real feature yet; the sign-in tweaks are a good first run.
+- `verify-pintar-stat` works in the main folder again, beside port 3000. Its older journeys are stale (V-03).
 
 ## Sign-in and registration (2026-12-23, D-40)
 - Built: `/masuk`, `/daftar`, `/daftar/terkirim`, `/admin`; every agent page needs a session. The local database is migrated (`0004_user_status`).
-- Owner to do: set `ADMIN_EMAIL` in `.env`, sign in once with a real Google account, register, and approve it at `/admin`. Before the deploy: add the production callback URL in Google Cloud.
+- `ADMIN_EMAIL` is set in the local `.env`. Owner to do: sign in once with a real Google account, register, and approve it at `/admin`. Before the deploy: add the production callback URL in Google Cloud and set `ADMIN_EMAIL` on the server.
 - Not verified: the step where Google sends a real account back to the app (it needs the owner's own sign-in).
 - Verified 2026-12-23: `npx vitest run` 50 files (429 tests), `npm run build`, `lint`, `lint:oxlint`, and `e2e/auth.spec.ts` 10/10 at both viewports against the production build and `pintar_stat_verify`; the button reaches Google's real sign-in page. The security checks passed mutation checks.
 - Not run: `better-interface` and `emil-design-eng` on the new pages; they follow once the owner's tweaks are in.
-- Findings outside this task are in the `TODO.md` Inbox (2026-12-23).
+- Findings outside this task are in `docs/INBOX.md` (2026-12-23).
 
 ## Current state (verified 2026-12-22)
 - **All 9 Kelas (34 Langkah, `0.1`-`8.4`) of curriculum v2 are built on `IlaShell` / `IlaSummaryCard`:**
@@ -26,10 +30,10 @@ The Execution order in `TODO.md` is empty. Do not start new work on your own: re
   - Dynamic fixed bottom ambient gradient (`.bd-home-ambient`) smoothly crossfades to match the centered class's dominant glow color (or neutral slate `#94A3B8` when locked).
 - **App Shell visual redesign & earlier review remediation (R-02 to R-08, D-39):** remain pushed and documented in `docs/sessions/Session_2026-12-22_app-shell-redesign-and-illustrations.md` and `docs/sessions/Session_2026-12-22_review-remediation-r02-r08.md`.
 - **Verification (2026-12-22):** `npx vitest run src/domain src/components` 45/45 files (382/382 tests) passed; `npm run type-check`, `npm run lint`, `npm run lint:oxlint` (165 files, 0 warnings), `npm run build`, and `npm run db:seed course-done` (9 courses, 34 steps, 34 completions for Rahmi) all exit 0 cleanly. DB integration suite (`npm test`) was intentionally skipped to keep dev DB at `course-done`.
-- **Not yet checked in a live browser:** Kelas 6-8 players and the redesigned Beranda carousel were not visually driven in Microsoft Edge (owner dev server runs on port 3000; D-37 browser verification pitfall applies).
+- **Not yet checked in a live browser:** Kelas 6-8 players and the redesigned Beranda carousel were not visually driven in Microsoft Edge.
 
 ## Still open for the owner
 - Tweaks to the sign-in and registration pages.
 - Review Kelas 6-8 players and the Beranda horizontal carousel (ambient glow, card peek, progression jump) on desktop and mobile via port 3000.
 - Manual demo walkthrough / think-aloud with OPD sectoral agents (including an in-progress account to inspect active/locked carousel states and populated Dataku OPD specs).
-- Decide on Inbox hygiene items: minor dead exports/CSS notes from `R-02`-`R-08` reviews, stale `verify-pintar-stat` journeys, browser verification under D-37, and `db.integration.test.ts` 10-table count.
+- Decide on Inbox hygiene items: minor dead exports/CSS notes from `R-02`-`R-08` reviews, and `db.integration.test.ts` 10-table count.

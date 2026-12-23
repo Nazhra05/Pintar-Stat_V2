@@ -306,6 +306,20 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
   5. Dev states are loaded into a registered account with `npm run db:seed -- <state> <email>`.
 - **Consequence:** `PRD.md` (FR-01, FR-06), `ARCHITECTURE.md` sections 1 to 4, migration `0004_user_status`, `src/infrastructure/auth/`, `src/domain/account/`, `.env.example`, `public/sw.js`, `verify-pintar-stat` (journeys start signed in).
 
+### D-41 Roles by size, one reading rule, and browser checks beside port 3000 (Decided, 2026-12-23; amends D-37, W-10, W-12)
+- **Reason:** the sign-in feature ran in one Claude Code session and grew to 366k tokens, 157k of them reading before any code. The role files existed only for Antigravity, and `designer` still described an abandoned look. Browser checks had been impossible since D-37. The owner develops in both Claude Code and Antigravity because of quota limits.
+- **Decision:**
+  1. Small work: main session alone. Large features: `worker`, `designer`, `reviewer`, one after another, with quality reviews after the owner has seen the first version.
+  2. `deslop` belongs to the worker, `impeccable` to the designer, `thermo-nuclear-code-quality-review` and `better-interface` to the reviewer only, because a restructuring skill during building widens the scope.
+  3. Role rules live once in `.agents/agents/`; `.claude/agents/` points there. `CLAUDE.md` only imports `AGENTS.md`.
+  4. Switching tools: `## Progress` in the ticket after every role, unfinished work uncommitted, one tool edits at a time.
+  5. At session start only `AGENTS.md` is read. The Inbox moved to `docs/INBOX.md` and finished rows to `docs/DONE_ARCHIVE.md`.
+  6. `verify-pintar-stat` serves a production build on port 3100, which Next.js 16 allows beside `next dev`. Proven 2026-12-23: dev server and build served together, `e2e/auth.spec.ts` 10/10.
+  7. ESLint and Oxlint both stay: on a probe file with planted bugs they reported different problems, with no overlap.
+  8. Rejected: ICM (numbered stage folders). It suits fixed sequential pipelines, and tickets already carry the handoff.
+  9. Cleanup: finished tickets, reviews of replaced screens, session notes before 2026-12-17, the abandoned `docs/UI_UX_DESIGN_SPEC.md`, unused drafts, and the worktree helper were removed; they stay in git (`git show e1af6e3:<path>`). Finished tickets are deleted from now on. `.claude/settings.json` again denies reading `.env` (D-07).
+- **Consequence:** `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`, `WORKFLOW.md`, `TODO.md`, `docs/INBOX.md`, `docs/DONE_ARCHIVE.md`, `tickets/_TEMPLATE.md`, `.agents/agents/`, `.agents/skills/router/`, `.claude/agents/`, `.claude/skills/verify-pintar-stat/`. Follow-up tasks: V-03, H-02, H-03.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

@@ -1,6 +1,6 @@
 # <ID>: <short title>
 
-- **Repo:** <repo alias from tools/workflow.conf>
+- **Repo:** app
 - **Requirement:** <FR-xx from PRD.md, or `-` for tests, hygiene, docs>
 - **Tier:** 0 (trivial/router) | 1 (standard) | 2 (high-risk: auth/security/migration/core logic)
 - **Executor:** router | worker | tester (then reviewer)
@@ -38,6 +38,11 @@ Commands the worker and the router run in the assigned workspace, one per line; 
 npm test
 npm run type-check
 ```
+
+## Progress (updated after every finished role, 3 to 5 lines)
+- Done:
+- Not tested yet:
+- Next step:
 
 ## Report (filled by the agent, max 40 lines)
 - Diff summary:

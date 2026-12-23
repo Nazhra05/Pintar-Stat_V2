@@ -1,7 +1,7 @@
 # AGENTS.md: PINTAR-STAT
 
 Short on purpose. Details live in the documents it points to; do not copy them here.
-Last verified: 2026-12-03. **New session or after compact: read `HANDOFF.md` first.** Status numbers (test counts, versions) are not written here; take them from command output.
+Last verified: 2026-12-23. **Read nothing else at session start.** Continuing earlier work ("mulai", or after compact)? Read `HANDOFF.md`, then the active ticket. Everything else: only when the task needs it, and only the relevant part ("Document map"). Status numbers (test counts, versions) are not written here; take them from command output.
 
 ## What this is
 PINTAR-STAT is a standalone Progressive Web App that supports sectoral statistics coaching in Solok Selatan Regency through learning based on Fun Theory ("Professional Gamification"). It is for OPD data managers (and public leader views of OPD rankings). Its direct goal is the data and statistics awareness and basic competence of OPD staff, which also counters loss of knowledge when staff rotate; the regency's Statistical Development Index (IPS) is long-term context, with no numeric target (`PRD.md` section 1). It is developed and deployed on its own, with no integration target for now (D-04).
@@ -40,7 +40,7 @@ Applies to replies, reports, and documents written in a language other than Engl
 | Coach Dashboard | dasbor pelatih, dasbor pembina |
 | Reward Vault | brankas hadiah |
 
-## Commands (verified 2026-11-27)
+## Commands
 - Install: `npm install` (lockfile present)
 - Create a safe `.env` (copies `.env.example` and writes a secret): `npm run env:init`
 - Dev server: `npm run dev`
@@ -48,7 +48,7 @@ Applies to replies, reports, and documents written in a language other than Engl
 - Unit and DB integration tests (Vitest): `npm test` (integration tests need the local PostgreSQL)
 - Type-check: `npm run type-check`
 - Lint: `npm run lint`, then `npm run lint:oxlint` as the final check (Oxlint 1.98.0; prints nothing and exits 0 when clean, exits 1 on any warning)
-- E2E (Playwright, Microsoft Edge, `1440x900` and `390x844`, dev server on port 3100): `npm run test:e2e`
+- E2E (Playwright, Microsoft Edge, `1440x900` and `390x844`): `node .claude/skills/verify-pintar-stat/scripts/control.mjs up`, then `... control.mjs e2e [spec]`, then `... control.mjs down`
 - Production build: `npm run build`
 
 ## Proven pitfalls (do not re-guess)
@@ -56,25 +56,29 @@ Add an entry only after it has been proven by command output, with the date.
 - **2026-11-27 (Windows, `agent-browser`):** Google Chrome is not installed (`C:\Program Files\Google\Chrome\Application\chrome.exe` does not exist). Run `agent-browser` with `--executable-path "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"` or set `AGENT_BROWSER_EXECUTABLE_PATH`.
 - **2026-11-27 (npm):** the user-level `~/.npmrc` sets `legacy-peer-deps=true`, so peer dependencies (for example `vite` for Vitest) are not installed automatically and must be listed explicitly in `package.json`.
 - **2026-12-01 (Windows, PowerShell `bash`):** `bash` is not on the default PowerShell `PATH`; invoke workflow shell scripts with `& "C:\Program Files\Git\bin\bash.exe" tools/<script>.sh ...`.
-- **2026-12-17 (Next.js 16, ports):** a second `next dev` in the same folder exits with "Another next dev server is already running" (the lock is `<distDir>/dev/lock`, so `.next/dev/lock` by default). The owner's server runs on port 3000 in the primary checkout; never stop or drive it. `verify-pintar-stat` and `npm run test:e2e` (port 3100) therefore cannot run in the primary checkout while it is up; how to verify in the browser under D-37 is open (Inbox). Until then, say plainly that a UI change was not checked in a browser.
-
+- **2026-12-23 (Next.js 16, ports):** a second `next dev` in the same folder exits (lock at `.next/dev/lock`), and port 3000 is the owner's: never stop or drive it. A production build may run beside it, so browser checks and E2E go through `verify-pintar-stat` on port 3100 (D-41). Do not run `npm run test:e2e` directly: it starts a second `next dev` and uses the dev database.
 - **2026-12-18 (Windows, PDFs):** the Read tool cannot render PDFs (`pdftoppm` is missing) and Python has no `pypdf`. Extract text with `"C:\Program Files\Git\ucrt64\bin\pdftotext.exe" -layout <file.pdf> <out.txt>` into the scratchpad, then read by line range.
 
-## Skills
-- In `.agents/skills/`: `router`, `first-time-user-review`, `interactive-learning-architect`. Verification uses the project skill `.claude/skills/verify-pintar-stat/` (generated with poteto's `create-verification-skill`, kept current with `maintain-verification-skill`; W-12). Antigravity sees it through `.agents/skills.json`, which registers `.claude/skills/` (D-37).
-- **Quality pipeline for UI and code (owner, 2026-12-18 and 2026-12-21):** UI: `anti-ui-slop` or `impeccable` to design or polish, then `better-interface` to review, motion with `emil-design-eng`. Code: `deslop`, then `thermo-nuclear-code-quality-review`, then `npm run lint:oxlint` last. These skills live in the owner's `~/.claude/skills/`; Antigravity loads them through the machine-local `~/.gemini/config/skills.json`. If a skill is not available in a session, say so instead of imitating it. No guard or verify scripts: a clear ticket brief sets the scope, and the router checks `git diff --stat` against `Allow`.
-- One hook only in Antigravity: `.agents/hooks.json` running `node ../tools/env-guard.js` on `read_file` (blocks secret `.env` reads while allowing `.env.example`, `.env.sample`, `.env.template`).
-- TDD only for business logic (locations above).
-- Do not add skills or hooks that force a ritual before every reply, or separate worktree or subagent skills; the ticket flow covers them (W-04, W-12).
-- **Ticket flow (W-04, D-37):** every ticket runs as Direct Execution on `main` in the primary checkout, and subagent delegation follows `WORKFLOW.md` in a router session (`router` skill). Parallel subagents edit disjoint files only. Outside the router flow, subagents are created only when I ask. Rules 1 to 8 apply to every agent.
+## Skills and roles
+- **Size decides who works (D-41).** Small (bug, copy, a tweak on one screen): the main session does it alone. Large (a feature with logic and UI): `worker`, then `designer`, then `reviewer`, one after another; the main session plans and checks. Details: "Feature flow" in `WORKFLOW.md`. Role rules live in `.agents/agents/`; `.claude/agents/` only points there. Outside this flow, create subagents only when I ask.
+- **Which skill, where:** `worker`: `deslop`. `designer`: `impeccable`, plus `emil-design-eng` for motion. `reviewer`: `thermo-nuclear-code-quality-review` for code, `better-interface` for UI, once, after I have seen the first version. ESLint and Oxlint run last. Before a large feature I may start `/grill-me`. If a skill is missing in a session, say so instead of imitating it.
+- **Browser proof:** `.claude/skills/verify-pintar-stat/`. Every ticket updates the journey of the screens it changed; `maintain-verification-skill` runs before a deploy, not per ticket.
+- **Project skills** in `.agents/skills/`: `router` (work through the queue), `interactive-learning-architect` (read its `SKILL.md` before designing, building, or auditing a Langkah or other interactive learning screen, then only the references it maps to the task; its Sky Azure tokens override older color tokens), `independent-interactive-learning-reviewer`, `first-time-user-review`.
+- No hooks or skills that force a ritual before every reply (W-04). The one hook is Antigravity's `.env` guard (`.agents/hooks.json`).
 
-## Interactive Learning Architect Skill
-- Read `.agents/skills/interactive-learning-architect/SKILL.md` whenever designing, building, or auditing interactive microlearning modules, visual explainers, diagnostic challenges, Fun Theory mechanics, edtech UI/UX, or learning animations.
-- Load only the specific `./references/*.md` and `./templates/*` files mapped to the active task phase in `SKILL.md` (progressive disclosure).
-- **Active Visual and Color Override:** Ignore conflicting legacy color tokens when applying this skill. Anchor UI palettes on Sky Azure (`#009FE3` core visuals/borders/Variable A, `#0073A8` accessible white-text CTAs/links, `#005A85` hover/tactile lips, `#F7FAFC` canvas, `#0E1A2B` primary ink, `#F59E0B` Warm Amber delight/Variable B, plus isolated Emerald/Rose feedback) from `.agents/skills/interactive-learning-architect/templates/color-tokens.css` and `.agents/skills/interactive-learning-architect/references/color-palette-system.md`.
+## Document map (open one only when the task needs it)
+| Document | Open it when |
+|---|---|
+| `HANDOFF.md` | continuing earlier work |
+| `tickets/<ID>.md` | working on that ticket |
+| `TODO.md` | choosing or recording work; untriaged findings are in `docs/INBOX.md`, finished work in `docs/DONE_ARCHIVE.md` |
+| `WORKFLOW.md` | running a large feature or the router |
+| `PRD.md`, `ARCHITECTURE.md` | a requirement; the module map, data model, API and auth boundaries |
+| `DECISIONS.md` | you need the reason for a rule: search the ID (`grep -n "### D-41"`) and read that entry, never the whole file |
+| `DESIGN.md` / `DESIGN-APP.md` | UI work: a Langkah inside `IlaShell` / every other page |
+| `docs/curriculum-blueprint.md`, `docs/kurikulum/README.md` | learning content; the official PSS/EPSS curriculum |
 
-## Document map (read what the task needs, not everything)
-`PRD.md` (what and why) · `ARCHITECTURE.md` (module map, data model, API and auth boundaries) · `WORKFLOW.md` (ticket flow) · `TODO.md` (the only work board) · `HANDOFF.md` (last session state, start here) · `DESIGN.md` (Langkah player inside `IlaShell`: rules, open-canvas primitives, screen checklist; read before building any Langkah) · `DESIGN-APP.md` (App Shell pages outside `IlaShell`: pruning, open-canvas rules, surface hierarchy, icon scale) · `DECISIONS.md` (decisions and what is waiting) · `AGENTS.md` (working, code, and test rules for any agent) · `docs/curriculum-blueprint.md` (curriculum v2: Part A data literacy, Part B the agent's job, 34 Langkah, mechanics, personalization; D-32) · `docs/kurikulum/README.md` (index of the official PSS/EPSS curriculum converted to Markdown) · `docs/archive/DESIGN.md` (archived UI design notes, history only) · `docs/PRD-v3.0-draft.md` (archived v3.0 draft, history only; its LMS integration parts no longer apply, D-04)
+Read files by line range or search first; do not print whole large files such as `src/app/globals.css`. Older tickets, reports, and drafts are only in git history.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
