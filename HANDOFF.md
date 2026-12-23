@@ -1,19 +1,26 @@
 # HANDOFF: state of the last session
 
-Updated: 2026-12-23. `main` is pushed to `origin`, including the sign-in work below; the `Execution order` in `TODO.md` is empty. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).** Latest session report: `docs/sessions/Session_2026-12-22_app-shell-redesign-and-illustrations.md`.
+Updated: 2026-12-23. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).** Latest session report: `docs/sessions/Session_2026-12-22_app-shell-redesign-and-illustrations.md`.
 
 ## When the owner says "mulai"
-R-10 to R-13 (first fixes from the learning review R-09) are reviewed, committed and pushed. Next is a proposal, not code: how Part B and the learning base should change before the demo to agents. Discuss it with the owner first.
+**Demo online on 2026-12-28:** 10 agents from 9 OPD, own devices, they judge the whole app. Work through the "Execution order" in `TODO.md`. The owner agreed that every ticket is committed and pushed once its checks and review pass, without asking per ticket; publishing on the VPS still needs the owner. O-01, O-03, O-04 and O-05 are done and pushed.
+- **O-08 is built but not committed:** the owner still has to approve the text of `/privasi` (open points in the ticket). Do not discard `src/app/privasi/` and the two links in the working tree.
+- **O-02 is next:** Ubuntu, `pintar-stat.bps1310.cloud` (DNS record not made yet); still unknown: the Ubuntu version. The main domain already runs another Next.js site behind nginx, probably on the same VPS: it must not be disturbed. O-07 (message and form) can run beside it.
+- Participant documents are in `docs/others/` (ignored by git; names and phone numbers stay out of the repo). The redesign below waits until after the demo.
 
-## Direction for that proposal (discussed 2026-12-23, nothing decided)
+## Direction for Part B and the learning base, after the demo (discussed 2026-12-23, nothing decided)
 - **Goal (owner):** the agent feels they learn, knows the basics, and can use them at work. The demo must include Part B; one short, complete path through A and B is enough.
 - **Calendar:** BPS staff told the owner that OPD work often starts from a request or a forum; the official rule is unknown. 4.2 teaches fixed months as "siklus resmi SDI". Idea: teach the order of the stages and their triggers.
 - **Standar Data:** Modul 3 (`:684`) says search the existing standard first, propose only when it is missing. National standards are at INDAH (`modul-01:809`). 5.3 skips the search; its examples were never compared with BPS standards.
 - **Learning base:** the app stores finished Langkah only, no answers. Idea: store first answers, 2 to 3 variants per core concept, bring missed concepts back after some days; Bayesian knowledge tracing only when there is enough data.
-- **Questions for BPS staff:** does the template already carry the definitions; what triggers a request; who fills the metadata. Also K8-2 and K8-3 in `tickets/R-09.md`.
+- **Answers of one BPS staff member (2026-12-23, their own understanding):** the template is an emptied table of the DDA or KCDA publication: table title, period and column heads, no definitions. OPD ask Kominfo or BPS when unsure; searching INDAH is expected but rare. The DDA sets the calendar: template at the end of December or early January, FGD in February, final on 28 February. OPD fill the metadata themselves in INDAH, Kominfo helps slow OPD, BPS monitors.
+- **Confirmed by senior BPS staff (2026-12-23):** OPD ask Kominfo first, Kominfo passes open questions to BPS. Every figure in the DDA should have a definition; a missing one is an error of BPS and gets revised. BPS as Pembina Data checks the metadata and returns it inside INDAH. Most often empty and most important: "interpretasi indikator". Coaching is roughly every quarter, by agreement.
+- **Consequences for the redesign:** 5.3: look the standard up (public site, see `tickets/O-04.md`), then ask Kominfo; 6.x: practise "interpretasi indikator"; 8.1: metadata returns come from BPS through INDAH, not from the walidata alone. Still open: K8-2 and K8-3 in `tickets/R-09.md`.
+- **INDAH, from the owner's recording (2026-12-23):** metadata variabel has 13 entries (the 12 of Modul 1 are older; Ukuran and Satuan are asked too), metadata indikator 14, among them Interpretasi, Metode Perhitungan and Rumus. Status: Draft, Submit, "Perlu Perbaikan". The reporters seen so far are two Kominfo accounts, none of another OPD; not every page was checked and the reason is unknown (no account, not taught, or arranged that way).
+- **DDA tables as exercise material:** 105 tables of 9 OPD. Real defects: table 9.1 has the title of cooperatives over tax columns, 4.3.17 a PKH head under a Desawisma title, 9.3 a title that does not fit its columns. In the DDA "-" means zero and "…" means not available (confirmed); 1.4 gets a line about it in O-05.
 
 ## Next (owner, 2026-12-23)
-- After R-10 to R-13: ask the owner about the remaining R-09 findings, then App Shell page tweaks (owner's list to come), V-03, H-03.
+- After the demo: the remaining R-09 findings, App Shell page tweaks (owner's list to come), V-03, H-03.
 - Sign-in: the admin has an `Agen | Admin` switch and is approved at once when registering as an agent.
 
 ## Harness (2026-12-23, D-41)

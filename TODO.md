@@ -12,9 +12,14 @@ The only live work list. Decisions are in `DECISIONS.md`, session state in `HAND
 7. **Ticket execution** follows `WORKFLOW.md`. Tasks run by worker/tester get `tickets/<ID>.md` from `tickets/_TEMPLATE.md`; this board stays the only list.
 
 ## Execution order
-Empty. All 7 review remediation tickets (`R-02` to `R-08`) finished on 2026-12-22; owner to review and demo.
+Demo online on 2026-12-28 with 10 agents on their own devices (owner, 2026-12-23). The owner wants the hosting after the development tickets; these must be done by 2026-12-25 at the latest, so that two days stay for the server and the rehearsal. No change except blockers after 2026-12-27. V-03, H-01, H-02, H-03, C-03, S-03 and the remaining R-09 findings wait until after the demo.
+
 | # | Task | Owner | Why this order |
 |---|---|---|---|
+| 1 | O-08: Privacy page (`tickets/O-08.md`): built, waits for the owner to approve the text | Owner | Google opens the sign-in for everyone only with it |
+| 2 | O-02: Host the app on the VPS with the owner (`tickets/O-02.md`) | Claude and Owner | after the development tickets (owner, 2026-12-23); start on 2026-12-25 at the latest |
+| 3 | O-07: Feedback form and message to the participants (`tickets/O-07.md`) | Claude and Owner | must be out before the demo day |
+| 4 | O-06: Device check and rehearsal (`tickets/O-06.md`) | Claude and Owner | last, on the hosted app |
 
 ## Tasks
 Group by track when the board grows (for example Security, Tests, Product, Hygiene, Deploy). ID prefix = track letter.
@@ -34,6 +39,10 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-23 · O-05 · Kelas 4 explains the right answer only after a second mistake, accepts "Sesuai permintaan", names its months a national guideline; 1.4 explains the DDA signs; clearer notices for waiting accounts. · see git log
+- 2026-12-23 · O-04 · A Dataku for each of the 9 OPD of the demo, own one first in 4.3, asks before replacing; 5.3 shows a national standard as the example. · `2f27c07`
+- 2026-12-23 · O-03 · Kelas 4 is open from the start, beside Part A (D-42). · `4f2dcf0`
+- 2026-12-23 · O-01 · Starting data for the server: 9 Kelas, 34 Langkah, 9 real OPD, no accounts. · `51c820b`
 - 2026-12-23 · S-02 · Rebuilt `/masuk` and `/daftar` as a split screen that slides between the two pages; both quality reviews done. · see git log
 - 2026-12-22 · UI-02 · Redesigned Beranda with horizontal 9-class carousel, furthest-step routing, locked states, and dynamic bottom ambient gradient. · see git log
 - 2026-12-22 · ILA-03 · Fixed curriculum count to 34 Langkah and built Kelas 6 (6.1-6.3), Kelas 7 (7.1-7.4), and Kelas 8 (8.1-8.4) with Dataku, icons, WebPs, and seeds. · see git log
