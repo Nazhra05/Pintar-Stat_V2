@@ -2,8 +2,10 @@ export type Takeaway = { title: string; rule: string; learned: string };
 
 // Langkah that exist in the app (D-33 pilot), keyed "<kelas>.<langkah>".
 // Text from docs/content/kelas-<K>/, section "Takeaway card" (Kelas 1: "Screens", Simpan).
-const BUILT: Record<string, { takeaway: Takeaway }> = {
+// `skill` is what the agent can do afterwards, listed under "Yang akan kamu kuasai" on the Kelas page.
+const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
   "0.1": {
+    skill: "Membedakan data mentah dan statistik di pekerjaanmu",
     takeaway: {
       title: "Data atau statistik?",
       rule: "Data adalah catatan mentah yang belum diolah. Statistik adalah data yang sudah diolah menjadi ringkasan.",
@@ -11,6 +13,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "0.2": {
+    skill: "Mengolah catatan menjadi angka yang menjawab pertanyaan",
     takeaway: {
       title: "Mengolah data jadi statistik",
       rule: "Hitung catatan per kelompok, pastikan totalnya sama dengan jumlah catatan. Hasilnya statistik yang menjawab pertanyaan.",
@@ -18,6 +21,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "0.3": {
+    skill: "Memilih cara mendapat data: sensus, survei, atau Kompromin",
     takeaway: {
       title: "Tiga cara mendapat data",
       rule: "Sensus mendata semua, survei menanyai sebagian untuk memperkirakan, Kompromin memakai catatan yang sudah ada. OPD memakai survei atau Kompromin.",
@@ -25,6 +29,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "0.4": {
+    skill: "Mengecek angka sebelum dipakai orang untuk mengambil keputusan",
     takeaway: {
       title: "Angkamu dipakai orang lain",
       rule: "Angka dari OPD dipakai untuk rencana dan keputusan. Satu salah ketik bisa memindahkan layanan ke tempat yang salah, jadi cek di mejamu sebelum dikirim.",
@@ -32,6 +37,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "1.1": {
+    skill: "Mengisi tabel supaya setiap angkanya ikut terhitung",
     takeaway: {
       title: "Satu sel, satu nilai",
       rule: "Sel angka hanya berisi angka, satuannya ditulis di judul kolom, dan satu baris hanya untuk satu unit. Kalau tidak, rumus melewati selnya tanpa memberi tanda.",
@@ -39,6 +45,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "1.2": {
+    skill: "Menyamakan satuan sebelum menjumlahkan",
     takeaway: {
       title: "Satuan yang sama",
       rule: "Satu kolom, satu satuan, tertulis di judul kolom. Ubah dulu baris yang satuannya beda sebelum menjumlah.",
@@ -46,6 +53,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "1.3": {
+    skill: "Memakai kode resmi supaya satu wilayah tidak terhitung dua kali",
     takeaway: {
       title: "Satu nama untuk satu wilayah",
       rule: "Satu wilayah ditulis dengan satu kode resmi, bukan diketik bebas. Kode yang sama membuat tabel dari OPD mana pun bisa digabung tanpa salah hitung.",
@@ -53,6 +61,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "1.4": {
+    skill: "Membedakan angka nol dan data yang belum dilaporkan",
     takeaway: {
       title: "Tidak melapor bukan nol",
       rule: "Sel yang belum ada laporannya dikosongkan dan alasannya ditulis di catatan. Angka 0 hanya untuk unit yang melapor nol. Sebutkan juga berapa unit yang sudah melapor.",
@@ -60,6 +69,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "2.1": {
+    skill: "Memastikan total baris dan kolom cocok",
     takeaway: {
       title: "Total yang cocok",
       rule: "Jumlah mendatar dan menurun wajib cocok sebelum data dikirim ke walidata.",
@@ -67,6 +77,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "2.2": {
+    skill: "Membaca persentase bersama angka pembandingnya",
     takeaway: {
       title: "Persen dari apa?",
       rule: "Selalu sebutkan angka pembandingnya saat memakai persentase agar maknanya tidak menyesatkan.",
@@ -74,6 +85,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "2.3": {
+    skill: "Memilih rata-rata atau median saat ada angka ekstrem",
     takeaway: {
       title: "Rata-rata atau median",
       rule: "Pakai median saat ada satu angka ekstrem; rata-rata tetap adil bila datanya merata.",
@@ -81,6 +93,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "2.4": {
+    skill: "Menghitung kenaikan dalam jumlah dan persen",
     takeaway: {
       title: "Naik berapa?",
       rule: "Cantumkan selisih jumlah sekaligus persentase pertumbuhannya agar perbandingan adil.",
@@ -88,6 +101,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "3.1": {
+    skill: "Memilih grafik yang cocok dengan pertanyaannya",
     takeaway: {
       title: "Grafik untuk pertanyaan",
       rule: "Pilih grafik batang untuk membandingkan wilayah, garis untuk tren waktu, dan lingkaran untuk porsi 100%.",
@@ -95,6 +109,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "3.2": {
+    skill: "Mengenali grafik yang membesar-besarkan perbedaan",
     takeaway: {
       title: "Grafik yang menipu",
       rule: "Mulai sumbu tegak grafik batang dari 0 agar perbandingan tinggi batang tetap jujur.",
@@ -102,6 +117,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "3.3": {
+    skill: "Melengkapi tabel dengan judul, satuan, tahun, dan sumber",
     takeaway: {
       title: "Judul, satuan, tahun, sumber",
       rule: "Lengkapi setiap tabel dengan judul, satuan, tahun, dan sumber agar langsung dipahami pembaca baru.",
@@ -109,6 +125,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "4.1": {
+    skill: "Menjelaskan siapa yang memeriksa datamu sebelum terbit",
     takeaway: {
       title: "Penyelenggara Satu Data Indonesia",
       rule: "Produsen Data menghasilkan data dan metadata, Walidata memeriksa dan menyebarluaskan di Portal SDI, Pembina Data menetapkan standar dan membina.",
@@ -116,6 +133,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "4.2": {
+    skill: "Mengurutkan empat tahapan kerja data dalam setahun",
     takeaway: {
       title: "Empat Tahapan Satu Data Indonesia",
       rule: "Perencanaan (Okt sampai Jan), Pengumpulan (Feb sampai Jun), Pemeriksaan (Jun sampai Jul), dan Penyebarluasan (Jun sampai Okt).",
@@ -123,6 +141,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "4.3": {
+    skill: "Memilih satu data yang dihasilkan OPD-mu",
     takeaway: {
       title: "Daftar Data",
       rule: "Daftar Data memuat data yang dihasilkan unit kerja sesuai tugas dan fungsinya untuk dikumpulkan pada tahun berikutnya.",
@@ -130,6 +149,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "4.4": {
+    skill: "Mengisi satu baris Daftar Data dengan lengkap",
     takeaway: {
       title: "Format Daftar Data",
       rule: "Setiap baris Daftar Data minimal memuat nama data, Produsen Data, dan jadwal rilis atau pemutakhiran.",
@@ -137,6 +157,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "5.1": {
+    skill: "Menjelaskan mengapa beda definisi menghasilkan angka yang berbeda",
     takeaway: {
       title: "Definisi dalam Standar Data",
       rule: "Definisi memberi batas jelas cakupan data sehingga angka dari catatan yang sama punya arti yang sama.",
@@ -144,6 +165,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "5.2": {
+    skill: "Memilih pengelompokan yang baku supaya tabel bisa dibandingkan",
     takeaway: {
       title: "Klasifikasi dalam Standar Data",
       rule: "Klasifikasi mengelompokkan data secara sistematis dengan kriteria baku agar pola penting terlihat dan tabel bisa digabung.",
@@ -151,6 +173,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "5.3": {
+    skill: "Melengkapi lima komponen Standar Data untuk Dataku",
     takeaway: {
       title: "Standar Data Statistik",
       rule: "Standar Data terdiri atas lima komponen: konsep, definisi, klasifikasi, ukuran, dan satuan.",
@@ -158,6 +181,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "5.4": {
+    skill: "Menggabungkan dua tabel dengan kode referensi",
     takeaway: {
       title: "Penggabungan dengan Kode Referensi",
       rule: "Gunakan kode referensi unik seperti kode wilayah 13.11.xx atau NIK agar tabel lintas OPD bisa digabung tanpa salah cocok.",
@@ -165,6 +189,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "6.1": {
+    skill: "Menemukan keterangan yang hilang dari sebuah tabel",
     takeaway: {
       title: "Metadata Statistik",
       rule: "Metadata menjelaskan asal, waktu, definisi, dan batas data agar pegawai baru atau pengguna tidak salah menafsirkan angka.",
@@ -172,6 +197,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "6.2": {
+    skill: "Membedakan metadata kegiatan, variabel, dan indikator",
     takeaway: {
       title: "Tiga Jenis Metadata Statistik",
       rule: "Metadata kegiatan menjelaskan penyelenggaraan, metadata variabel menjelaskan kolom data, dan metadata indikator menjelaskan cara membaca serta rumus angka ringkasan.",
@@ -179,6 +205,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "6.3": {
+    skill: "Menyusun metadata variabel untuk Dataku",
     takeaway: {
       title: "Metadata Variabel Dataku",
       rule: "Setiap variabel perlu dilengkapi nama, referensi waktu, tipe data, aturan validasi, dan status akses umum sesuai struktur baku BPS.",
@@ -186,6 +213,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "7.1": {
+    skill: "Menemukan angka yang tidak wajar dibanding periode lalu",
     takeaway: {
       title: "Akurasi dan Validasi Data",
       rule: "Bandingkan angka terbaru dengan periode sebelumnya untuk mendeteksi lonjakan tidak wajar dan memvalidasinya sebelum dikirim ke walidata.",
@@ -193,6 +221,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "7.2": {
+    skill: "Menemukan wilayah yang belum masuk ke tabel",
     takeaway: {
       title: "Kelengkapan Data",
       rule: "Pastikan seluruh cakupan wilayah atau unit pelapor tercatat lengkap dan kosongnya laporan ditandai jelas sebelum tabel dikompilasi.",
@@ -200,6 +229,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "7.3": {
+    skill: "Menjaga supaya orang tidak bisa dikenali dari datamu",
     takeaway: {
       title: "Kerahasiaan Data Statistik",
       rule: "Hapus identitas langsung seperti nama atau NIK dan kelompokkan sel kecil yang masih bisa menyingkap individu sebelum data dipublikasikan.",
@@ -207,6 +237,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "7.4": {
+    skill: "Memilih format file yang bisa langsung diolah",
     takeaway: {
       title: "Format Terbuka dan Interoperabilitas",
       rule: "Simpan dan kirim data dalam format terbuka yang terbaca mesin seperti CSV atau XLSX, bukan hasil pindai PDF atau foto tabel.",
@@ -214,6 +245,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "8.1": {
+    skill: "Mengirim Dataku lengkap dan memperbaiki yang dikembalikan",
     takeaway: {
       title: "Pemeriksaan Walidata",
       rule: "Data yang dikirim Produsen Data wajib disertai Standar Data dan metadata; Walidata memeriksa kesesuaian prinsip SDI dan mengembalikannya bila perlu diperbaiki.",
@@ -221,6 +253,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "8.2": {
+    skill: "Meminta rekomendasi BPS sebelum OPD membuat survei",
     takeaway: {
       title: "Rekomendasi Kegiatan Statistik dan ROMANTIK",
       rule: "Bila OPD merencanakan survei atau kegiatan statistik sektoral baru, beritahukan rancangannya ke BPS melalui aplikasi ROMANTIK sebelum pengumpulan data.",
@@ -228,6 +261,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "8.3": {
+    skill: "Menjadwalkan reviu data setiap tahun",
     takeaway: {
       title: "Kualitas Berkelanjutan dalam EPSS",
       rule: "Kematangan statistik sektoral naik bertahap: catat prosesnya, bakukan prosedurnya, reviu minimal setahun sekali, lalu perbarui dari hasil evaluasi.",
@@ -235,6 +269,7 @@ const BUILT: Record<string, { takeaway: Takeaway }> = {
     },
   },
   "8.4": {
+    skill: "Menempatkan pekerjaanmu di delapan fase proses statistik",
     takeaway: {
       title: "Peta Besar Proses Bisnis Statistik (GSBPM)",
       rule: "Delapan fase GSBPM memetakan perjalanan data dari identifikasi kebutuhan hingga evaluasi dan selaras dengan empat tahapan Satu Data Indonesia.",

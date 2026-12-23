@@ -66,7 +66,7 @@ Everyday, polite Indonesian a staff member would say out loud: short sentences, 
 |---|---|---|
 | Neutral (~60-75%) | `--color-canvas` (`#F7FAFC`), `--color-surface` (`#FFFFFF`), `--color-surface-muted` (`#EEF3F8`) | open page canvas, data artifacts, inactive tracks |
 | Ink (~20-30%) | `--color-ink-primary` (`#0E1A2B`), `--color-ink-secondary` (`#4A5B70`), `--color-border-subtle` (`#DCE5EE`) | **primarily typography and 2.5D illustration linework**, plus hairline dividers and Level 2 tactile interactive borders |
-| Brand Core / Action (~10%) | `--color-brand-core` (`#009FE3`), `--color-brand-action` (`#0073A8`), `--color-brand-deep` (`#005A85`) | `#009FE3` for SVGs, progress bars, active focus; `#0073A8` mandatory for white-text CTAs and links (WCAG AA >= 4.5:1) |
+| Brand Core / Action (~10%) | `--color-brand-core` (`#009FE3`), `--color-brand-action` (`#0073A8`), `--color-brand-deep` (`#005A85`) | `#009FE3` for SVGs, progress bars, active focus; `#0073A8` mandatory for white-text CTAs and links (WCAG AA >= 4.5:1); the Kelas buttons on Beranda and the Kelas page follow `DESIGN-APP.md` instead |
 | Delight Accent (micro) | `--color-accent-solid` (`#F59E0B`), `--color-accent-text` (`#B45309`), `--color-accent-soft` (`#FFFBEB`) | diagnostic emphasis, outlier markers, "Aha!" sparks, hints |
 | Semantic Feedback only | Mastery `#10B981` (`#047857` / `#ECFDF5`), Diagnostic `#F43F5E` (`#BE123C` / `#FFF1F2`) | right/wrong feedback only, never decorative chrome |
 
@@ -120,4 +120,4 @@ Poppins body (`14px-16px` copy, `20px-26px` prompts), Anton display reserved for
 Transitions use `motion/react` spring presets from `src/domain/learning/ila-motion.ts` wrapped in `<MotionConfig reducedMotion="user">`. Movement and blur degrade cleanly under `prefers-reduced-motion: reduce`.
 
 ## 8. Illustrations & Step Icons
-Editorial Flat-Vector 2.5D style: crisp `#0E1A2B` ink outline, solid connected 2.5D extrusion, two-tone flat cel-shading (`#009FE3`, `#0073A8`, `#BAE6FD`, `#EBF8FE`, `#FFFFFF`, sparing `#F59E0B` / `#10B981`), 100% transparent background, zero gradients or blur shadows. Step icons live in `src/components/icons/` (`viewBox="0 0 96 96"`).
+Editorial Flat-Vector 2.5D style: crisp `#0E1A2B` ink outline, solid connected 2.5D extrusion, two-tone flat cel-shading (`#009FE3`, `#0073A8`, `#BAE6FD`, `#EBF8FE`, `#FFFFFF`, sparing `#F59E0B` / `#10B981`), 100% transparent background, zero gradients or blur shadows. Langkah icons live in `public/illustrations/langkah/` (section 3 of `DESIGN-APP.md`).

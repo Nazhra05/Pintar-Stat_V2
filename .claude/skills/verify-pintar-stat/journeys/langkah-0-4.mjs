@@ -48,14 +48,6 @@ export default async function langkah04({ page, expect, step, shot, snap, db }) 
 
   const before = await db("select count(*)::int as n from step_completions");
 
-  step("Belajar lists 0.4 as open");
-  await check("Belajar: Siapa yang memakai angkamu is open, not Segera hadir", async () => {
-    await page.goto("/belajar");
-    const row = page.getByRole("link", { name: /Siapa yang memakai angkamu/ });
-    await expect(row).toBeVisible();
-    await expect(row).toContainText("Lanjutkan");
-  });
-
   step("Beranda: Lanjutkan opens 0.4");
   await page.goto("/beranda");
   await check("Beranda: Lanjutkan leads into 0.4", async () => {

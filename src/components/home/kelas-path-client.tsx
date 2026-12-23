@@ -1,13 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  ViewTransition,
+  type CSSProperties,
+} from "react";
 import { ClassIllustration } from "@/components/icons/class-illustration";
+import { LangkahTile } from "@/components/icons/langkah-tile";
 import { StepIcon } from "@/components/icons/step-icons";
-import { getKelasTheme, kelasHref, type StepKey } from "@/domain/learning/kelas-meta";
+import {
+  JALUR,
+  getKelasMeta,
+  getKelasTheme,
+  kelasButtonVars,
+  kelasHref,
+  type StepKey,
+} from "@/domain/learning/kelas-meta";
+import { DetailSheet } from "./detail-sheet";
 import { langkahHref } from "@/domain/learning/langkah-catalog";
 import type { PathStepStatus } from "@/domain/learning/learner-path";
-import { DetailSheet } from "./detail-sheet";
 import "./beranda.css";
 
 export interface KelasPathStep {
@@ -15,326 +29,254 @@ export interface KelasPathStep {
   readonly name: string;
   readonly status: PathStepStatus;
   readonly stepKey: StepKey | null;
-  readonly built: boolean;
-  readonly rule: string | null;
-  readonly learned: string | null;
+  /** What the agent can do after this Langkah. */
+  readonly skill: string | null;
 }
 
 export interface KelasPathClientProps {
   readonly kelasPosition: number;
   readonly kelasName: string;
-  readonly kelasTitle: string;
-  readonly partLabel: string | null;
-  readonly goal: string | null;
+  readonly gelar: string;
   readonly steps: readonly KelasPathStep[];
   readonly prevCourse: { readonly position: number; readonly name: string } | null;
   readonly nextCourse: { readonly position: number; readonly name: string } | null;
 }
 
-function InfoIcon() {
+// Horizontal place of each tile, in units of the winding step, counted from the identity.
+const SHIFTS = [0, 1, 2, 1];
+
+// The links to the previous and next Kelas tag their navigation with one of these types; nothing
+// else moves the identity card. It travels when the next Kelas has it on the other side, and
+// otherwise makes a small move in the direction of travel (beranda.css).
+const CARD_MOVES = {
+  "kelas-next-swap": "kelas-travel",
+  "kelas-prev-swap": "kelas-travel",
+  "kelas-next-stay": "kelas-nudge-next",
+  "kelas-prev-stay": "kelas-nudge-prev",
+  default: "none",
+};
+
+function moveType(direction: "next" | "prev", from: number, to: number): string {
+  const stays = getKelasMeta(from)?.pathSide === getKelasMeta(to)?.pathSide;
+  return `kelas-${direction}-${stays ? "stay" : "swap"}`;
+}
+
+const STATUS_WORD: Record<PathStepStatus, string> = {
+  done: "selesai",
+  current: "berikutnya",
+  upcoming: "terkunci",
+};
+
+function Icon({ d }: { readonly d: string }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.1" />
-      <path d="M12 11v5M12 8h.01" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d={d} stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-function CheckBadgeIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+const CHECK = "m5 12.5 4.5 4.5L19 7.5";
+const LOCK = "M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2Zm1.5 0V8a3.5 3.5 0 0 1 7 0v3";
 
-function LockBadgeIcon() {
+/** The data tile of a Langkah. The illustration of the selected one stands on it. */
+function Tile({ step, selected }: { readonly step: KelasPathStep; readonly selected: boolean }) {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="5" y="11" width="14" height="9" rx="2.5" stroke="currentColor" strokeWidth="2.5" />
-      <path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-    </svg>
+    <span className="bd-tile" aria-hidden="true">
+      <LangkahTile status={step.status} selected={selected} className="bd-tile-base" />
+      {selected ? (
+        <>
+          <span className="bd-tile-shadow" />
+          <span className="bd-tile-icon">
+            <span className="bd-tile-float">
+              <StepIcon stepKey={step.stepKey} moving={step.status !== "upcoming"} />
+            </span>
+          </span>
+          {step.status === "current" ? null : (
+            <span className="bd-tile-badge">
+              <Icon d={step.status === "done" ? CHECK : LOCK} />
+            </span>
+          )}
+        </>
+      ) : null}
+    </span>
   );
 }
 
 export function KelasPathClient({
   kelasPosition,
   kelasName,
-  kelasTitle,
-  partLabel,
-  goal,
+  gelar,
   steps,
   prevCourse,
   nextCourse,
 }: KelasPathClientProps) {
-  const [guideOpen, setGuideOpen] = useState(false);
-  const [activeSheetStep, setActiveSheetStep] = useState<KelasPathStep | null>(null);
-
   const theme = getKelasTheme(kelasPosition);
-  const themeStyle = {
-    "--kelas-accent": theme.accent,
-    "--kelas-deep": theme.deep,
-    "--kelas-soft": theme.soft,
-    "--kelas-border": theme.border,
-  } as CSSProperties;
-
   const done = steps.filter((s) => s.status === "done").length;
-  const total = steps.length;
-  const allDone = total > 0 && done === total;
+  const allDone = steps.length > 0 && done === steps.length;
+  const current = steps.find((s) => s.status === "current");
+
+  const [selectedPosition, setSelectedPosition] = useState(
+    (current ?? (allDone ? steps.at(-1) : steps[0]))?.position,
+  );
+  const selected = steps.find((s) => s.position === selectedPosition);
+  const meta = getKelasMeta(kelasPosition);
+
+  const [skillsOpen, setSkillsOpen] = useState(false);
+
+  // "Yang akan kamu kuasai" belongs to the top of the page: it goes once the page is scrolled more
+  // than a few pixels. The mark is 21px high at the top of the content column, under the phone bar.
+  const topMark = useRef<HTMLSpanElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    if (!topMark.current) return;
+    const barHeight = document.querySelector(".app-mobile-bar")?.getBoundingClientRect().height ?? 0;
+    const observer = new IntersectionObserver(([entry]) => setScrolled(!entry.isIntersecting), {
+      rootMargin: `-${barHeight}px 0px 0px`,
+    });
+    observer.observe(topMark.current);
+    return () => observer.disconnect();
+  }, []);
+
+  // A locked Langkah waits for the current one. A locked Kelas waits for the Kelas before it,
+  // or for all of Kenal Data when it is the first Kelas of a later Jalur (D-43).
+  const jalur = meta?.jalur;
+  const lockedReason = current
+    ? `Kerjakan dulu Langkah “${current.name}”.`
+    : prevCourse && getKelasMeta(prevCourse.position)?.jalur === jalur
+      ? `Selesaikan Kelas “${prevCourse.name}” untuk membuka Kelas ini.`
+      : `Selesaikan ${JALUR["kenal-data"].title} untuk membuka Kelas ini.`;
 
   return (
-    <div className="bd-path-wrap" style={themeStyle}>
-      {/* Top utility navigation */}
-      <div className="bd-path-util-row">
-        <Link className="bd-path-back" href="/belajar" aria-label="Kembali ke katalog Belajar">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span>Katalog Belajar</span>
-        </Link>
+    <div
+      className={`bd-kelas bd-kelas--${meta?.pathSide ?? "right"}`}
+      style={
+        {
+          ...kelasButtonVars(theme),
+          "--kelas-accent": theme.accent,
+          "--kelas-on": theme.onAccent,
+          "--kelas-deep": theme.deep,
+          "--kelas-soft": theme.soft,
+          "--kelas-border": theme.border,
+          // Names for the transition between Kelas (beranda.css): each Kelas fades by itself.
+          "--vt-about": `kelas-about-${kelasPosition}`,
+          "--vt-path": `kelas-path-${kelasPosition}`,
+          "--vt-pager": `kelas-pager-${kelasPosition}`,
+        } as CSSProperties
+      }
+    >
+      <span className="bd-top-mark" ref={topMark} aria-hidden="true" />
 
-        <button
-          type="button"
-          className="bd-guide-btn"
-          onClick={() => setGuideOpen(true)}
-          aria-label="Panduan Kelas"
-        >
-          <InfoIcon />
-          <span>Panduan</span>
-        </button>
-      </div>
+      <Link className="bd-path-back" href="/belajar" aria-label="Kembali ke katalog Belajar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <span>Katalog Belajar</span>
+      </Link>
 
-      {/* Themed Class Hero Banner (ClassIllustration, distinct from Langkah icons below) */}
-      <header className="bd-path-hero">
-        <div className="bd-path-hero-copy">
-          {partLabel ? <span className="bd-subject-chip">{partLabel}</span> : null}
-          <h1 className="bd-path-hero-title">{kelasName}</h1>
-          {goal ? <p className="bd-path-hero-goal">{goal}</p> : null}
+      <div className="bd-kelas-cols">
+        <ViewTransition name="kelas-about" share={CARD_MOVES} default="none">
+          <header className="bd-kelas-about">
+            <ClassIllustration position={kelasPosition} size={240} className="bd-kelas-art" />
+            <h1 className="bd-kelas-name">{kelasName}</h1>
+            {meta ? <p className="bd-kelas-goal">{meta.goal}</p> : null}
+          </header>
+        </ViewTransition>
 
-          <div className="bd-path-hero-meta">
-            <span className="bd-gelar-tag">
-              {allDone ? `Gelar diraih: ${kelasTitle}` : `Gelar: ${kelasTitle}`}
-            </span>
-            <span className="bd-pip-count">{done}/{total} selesai</span>
-          </div>
-
-          <div
-            className="bd-pip-track bd-pip-track--chunky"
-            role="progressbar"
-            aria-label={`Kemajuan ${kelasName}`}
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={done}
+        <div className="bd-kelas-path">
+          <button
+            type="button"
+            className="bd-kelas-bar"
+            data-scrolled={scrolled || undefined}
+            aria-haspopup="dialog"
+            aria-expanded={skillsOpen}
+            onClick={() => setSkillsOpen(true)}
           >
-            {steps.map((step) => (
-              <span
-                key={step.position}
-                className={`bd-pip bd-pip--chunky ${step.status === "done" ? "bd-pip--done" : step.status === "current" ? "bd-pip--current" : ""}`}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="bd-path-hero-art" aria-hidden="true">
-          <ClassIllustration position={kelasPosition} size={156} className="bd-class-hero-img" />
-        </div>
-      </header>
-
-      {/* Connected Illustrated Langkah Journey */}
-      <ol className="bd-journey" aria-label={`Urutan Langkah ${kelasName}`}>
-        {steps.map((step, index) => {
-          const isLast = index === steps.length - 1;
-          const stepNo = String(step.position).padStart(2, "0");
-
-          if (step.status === "current") {
-            return (
-              <li key={step.position} className="bd-journey-item">
-                <div className="bd-journey-rail-col" aria-hidden="true">
-                  <span className="bd-journey-dot bd-journey-dot--current" />
-                  {!isLast ? <span className="bd-journey-line" /> : null}
-                </div>
-
-                <div className="bd-journey-active-card">
-                  <div className="bd-journey-active-art" aria-hidden="true">
-                    <StepIcon stepKey={step.stepKey} size={124} className="bd-step-active-svg" />
-                  </div>
-                  <div className="bd-journey-active-copy">
-                    <span className="bd-journey-kicker">Langkah {stepNo} dari {String(total).padStart(2, "0")}</span>
-                    <h2 className="bd-journey-active-title">{step.name}</h2>
-                    {step.built ? (
-                      <Link
-                        className="bd-btn bd-journey-cta"
-                        href={langkahHref(kelasPosition, step.position)}
-                      >
-                        {index === 0 ? "Mulai Langkah →" : "Lanjutkan →"}
-                      </Link>
-                    ) : (
-                      <span className="bd-plain-count">Segera hadir</span>
-                    )}
-                  </div>
-                </div>
-              </li>
-            );
-          }
-
-          return (
-            <li key={step.position} className="bd-journey-item">
-              <div className="bd-journey-rail-col" aria-hidden="true">
-                <span className={`bd-journey-dot bd-journey-dot--${step.status}`}>
-                  {step.status === "done" ? <CheckBadgeIcon /> : <LockBadgeIcon />}
-                </span>
-                {!isLast ? (
-                  <span
-                    className={`bd-journey-line ${step.status === "done" ? "bd-journey-line--done" : ""}`}
-                  />
-                ) : null}
-              </div>
-
-              <button
-                type="button"
-                className={`bd-journey-row bd-journey-row--${step.status}`}
-                onClick={() => setActiveSheetStep(step)}
-                aria-label={`${step.name}, ${step.status === "done" ? "selesai" : "terkunci"}`}
-              >
-                <span className="bd-journey-art" aria-hidden="true">
-                  <StepIcon
-                    stepKey={step.stepKey}
-                    size={88}
-                    muted={step.status === "upcoming"}
-                    className="bd-step-row-svg"
-                  />
-                </span>
-
-                <span className="bd-journey-body">
-                  <span className="bd-journey-kicker">Langkah {stepNo}</span>
-                  <span className="bd-journey-title">{step.name}</span>
-                  <span className="bd-journey-snippet">
-                    {step.status === "done" && step.rule
-                      ? step.rule
-                      : "Selesaikan Langkah sebelumnya untuk membuka materi ini."}
+            Yang akan kamu kuasai
+            <Icon d="m6 9 6 6 6-6" />
+          </button>
+          <ol className="bd-trail" aria-label={`Urutan Langkah ${kelasName}`}>
+            {steps.map((step, index) => (
+              <li key={step.position} style={{ "--shift": SHIFTS[index % SHIFTS.length] } as CSSProperties}>
+                <button
+                  type="button"
+                  className={`bd-stop bd-stop--${step.status}`}
+                  aria-pressed={step.position === selectedPosition}
+                  onClick={() => setSelectedPosition(step.position)}
+                >
+                  <Tile step={step} selected={step.position === selectedPosition} />
+                  <span className="bd-stop-name">
+                    {step.name}
+                    <span className="bd-sr">, {STATUS_WORD[step.status]}</span>
                   </span>
-                </span>
+                </button>
+              </li>
+            ))}
+          </ol>
 
-                <span className="bd-journey-cue" aria-hidden="true">
-                  {step.status === "done" ? "Ulangi →" : ""}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+          {selected ? (
+            // The dock fades out the tiles that scroll behind the action area.
+            <div className="bd-action-dock">
+              <div className="bd-action" aria-live="polite" aria-atomic="true">
+                <p className="bd-action-name">{selected.name}</p>
+                {selected.status === "upcoming" ? (
+                  <p className="bd-action-locked">
+                    <Icon d={LOCK} />
+                    <span>Terkunci. {lockedReason}</span>
+                  </p>
+                ) : (
+                  <Link className="bd-btn bd-action-btn" href={langkahHref(kelasPosition, selected.position)}>
+                    {selected.status === "done" ? "Buka lagi" : done > 0 ? "Lanjutkan" : "Mulai"}
+                  </Link>
+                )}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </div>
 
       {prevCourse || nextCourse ? (
         <nav className="bd-path-pager" aria-label="Pindah Kelas">
           {prevCourse ? (
-            <Link className="bd-quiet-link" href={kelasHref(prevCourse.position)}>
+            <Link
+              className="bd-quiet-link"
+              href={kelasHref(prevCourse.position)}
+              transitionTypes={[moveType("prev", kelasPosition, prevCourse.position)]}
+            >
               ← {prevCourse.name}
             </Link>
           ) : (
             <span />
           )}
           {nextCourse ? (
-            <Link className="bd-quiet-link" href={kelasHref(nextCourse.position)}>
+            <Link
+              className="bd-quiet-link"
+              href={kelasHref(nextCourse.position)}
+              transitionTypes={[moveType("next", kelasPosition, nextCourse.position)]}
+            >
               {nextCourse.name} →
             </Link>
           ) : null}
         </nav>
       ) : null}
 
-      <DetailSheet
-        open={guideOpen}
-        onClose={() => setGuideOpen(false)}
-        eyebrow={partLabel ?? "Panduan Kelas"}
-        title={kelasName}
-        icon={<ClassIllustration position={kelasPosition} size={136} />}
-        footer={
-          <div className="ds-footer-links">
-            {prevCourse ? (
-              <Link className="bd-btn bd-btn--secondary" href={kelasHref(prevCourse.position)} onClick={() => setGuideOpen(false)}>
-                ← Sebelumnya
-              </Link>
-            ) : null}
-            {nextCourse ? (
-              <Link className="bd-btn" href={kelasHref(nextCourse.position)} onClick={() => setGuideOpen(false)}>
-                Kelas berikutnya →
-              </Link>
-            ) : (
-              <button type="button" className="bd-btn" onClick={() => setGuideOpen(false)}>
-                Mengerti
-              </button>
-            )}
-          </div>
-        }
-      >
-        <div className="ds-meta-row">
-          <span className={`bd-status-text ${allDone ? "bd-status-text--done" : ""}`}>
-            {allDone ? `Gelar diraih: ${kelasTitle}` : `Gelar: ${kelasTitle}`}
-          </span>
-          <span className="bd-plain-count">{done}/{total} selesai</span>
-        </div>
-        {goal ? <p className="ds-copy">{goal}</p> : null}
-        <p className="ds-note">
-          Setiap Langkah berlangsung 2 sampai 4 menit dan dapat diulang kapan saja tanpa penilaian.
-        </p>
-      </DetailSheet>
-
-      <DetailSheet
-        open={activeSheetStep !== null}
-        onClose={() => setActiveSheetStep(null)}
-        eyebrow={activeSheetStep ? `Langkah ${activeSheetStep.position}` : undefined}
-        title={activeSheetStep?.name ?? ""}
-        icon={
-          activeSheetStep ? (
-            <StepIcon
-              stepKey={activeSheetStep.stepKey}
-              size={128}
-              muted={activeSheetStep.status === "upcoming"}
-            />
-          ) : null
-        }
-        footer={
-          activeSheetStep && activeSheetStep.status !== "upcoming" && activeSheetStep.built ? (
-            <Link
-              className="bd-btn ds-footer-cta"
-              href={langkahHref(kelasPosition, activeSheetStep.position)}
-            >
-              Ulangi Langkah
-            </Link>
-          ) : (
-            <button
-              type="button"
-              className="bd-btn bd-btn--secondary ds-footer-cta"
-              onClick={() => setActiveSheetStep(null)}
-            >
-              Tutup
-            </button>
-          )
-        }
-      >
-        {activeSheetStep ? (
-          <>
-            <div className="ds-meta-row">
-              <span
-                className={`bd-status-text ${activeSheetStep.status === "done" ? "bd-status-text--done" : ""}`}
-              >
-                {activeSheetStep.status === "done" ? "Selesai" : "Terkunci"}
+      <DetailSheet open={skillsOpen} onClose={() => setSkillsOpen(false)} title={kelasName}>
+        <ul className="ds-step-list">
+          {steps.map((step) => (
+            <li key={step.position} className={`ds-step-row ds-skill ds-skill--${step.status === "done" ? "done" : "open"}`}>
+              <span className="ds-skill-box" aria-hidden="true">
+                {step.status === "done" ? <Icon d={CHECK} /> : null}
               </span>
-            </div>
-
-            {activeSheetStep.status === "done" && activeSheetStep.rule ? (
-              <>
-                <p className="ds-rule-box">{activeSheetStep.rule}</p>
-                {activeSheetStep.learned ? (
-                  <p className="ds-note">Kamu baru belajar: {activeSheetStep.learned}</p>
-                ) : null}
-              </>
-            ) : (
-              <p className="ds-copy">
-                Selesaikan Langkah sebelumnya di {kelasName} untuk membuka materi ini.
-              </p>
-            )}
-          </>
-        ) : null}
+              <span>
+                <span className="bd-sr">{step.status === "done" ? "Selesai: " : "Belum selesai: "}</span>
+                {step.skill}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="ds-gelar">
+          {allDone ? "Kamu sudah meraih Gelar " : "Selesaikan semuanya untuk meraih Gelar "}
+          <strong>{gelar}</strong>.
+        </p>
       </DetailSheet>
     </div>
   );

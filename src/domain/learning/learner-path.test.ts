@@ -105,7 +105,7 @@ describe("buildCourseOverview and isStepOpen", () => {
   });
 });
 
-describe("two parts open side by side (FR-02, D-42)", () => {
+describe("Kelas 0 first, then two Jalur side by side (FR-02, D-43)", () => {
   const kelas = (position: number, ids: string[]) => ({
     position,
     name: `Kelas ${position}`,
@@ -114,7 +114,8 @@ describe("two parts open side by side (FR-02, D-42)", () => {
   });
   const path = [
     kelas(0, ["0.1", "0.2"]),
-    kelas(1, ["1.1"]),
+    kelas(1, ["1.1", "1.2"]),
+    kelas(2, ["2.1"]),
     kelas(4, ["4.1", "4.2"]),
     kelas(5, ["5.1"]),
   ];
@@ -125,21 +126,29 @@ describe("two parts open side by side (FR-02, D-42)", () => {
     );
   };
 
-  it("opens the first Langkah of each part to a new agent", () => {
-    expect(open([])).toEqual(["0.1", "4.1"]);
+  it("opens only the first Langkah of Kelas 0 to a new agent", () => {
+    expect(open([])).toEqual(["0.1"]);
   });
 
-  it("moves each part on its own", () => {
-    expect(open(["4.1"])).toEqual(["0.1", "4.1", "4.2"]);
-    expect(open(["0.1"])).toEqual(["0.1", "0.2", "4.1"]);
-    expect(open(["4.1", "4.2"])).toEqual(["0.1", "4.1", "4.2", "5.1"]);
+  it("keeps Kelas 1 and Kelas 4 locked until every Langkah of Kelas 0 is done", () => {
+    expect(open(["0.1"])).toEqual(["0.1", "0.2"]);
   });
 
-  it("does not open a second Langkah of Part B when Part A is finished", () => {
-    expect(open(["0.1", "0.2", "1.1"])).toEqual(["0.1", "0.2", "1.1", "4.1"]);
+  it("opens Kelas 1 and Kelas 4 together when Kelas 0 is done", () => {
+    expect(open(["0.1", "0.2"])).toEqual(["0.1", "0.2", "1.1", "4.1"]);
   });
 
-  it("still suggests Part A first after a Kelas of Part B, with the title that was earned", () => {
+  it("moves each Jalur on its own, in order", () => {
+    expect(open(["0.1", "0.2", "4.1"])).toEqual(["0.1", "0.2", "1.1", "4.1", "4.2"]);
+    expect(open(["0.1", "0.2", "1.1", "1.2"])).toEqual(["0.1", "0.2", "1.1", "1.2", "2.1", "4.1"]);
+    expect(open(["0.1", "0.2", "4.1", "4.2"])).toEqual(["0.1", "0.2", "1.1", "4.1", "4.2", "5.1"]);
+  });
+
+  it("keeps a finished Langkah open even when Kelas 0 is not done", () => {
+    expect(open(["4.1"])).toEqual(["0.1", "4.1"]);
+  });
+
+  it("still suggests Kelas 0 first after a finished Kelas 4, with the title that was earned", () => {
     const done = ["4.1", "4.2"].map((stepId) => ({ stepId, completedAt: day1 }));
     const learner = buildLearnerPath(path, done);
     expect(learner.course?.position).toBe(0);

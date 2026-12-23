@@ -1,18 +1,22 @@
-import { kelasIllustrationSrc } from "@/domain/learning/kelas-meta";
+import { kelasIllustrationSrc, type JalurId } from "@/domain/learning/kelas-meta";
 
 export type EditorialArtName =
   | "beranda-complete"
   | "peringkat-podium"
   | "pustaka-dataku";
 
+/** The illustration of a Kelas, or of a Jalur. */
 export function ClassIllustration({
   position,
+  jalur,
   size = 104,
   className,
   muted = false,
   alt = "",
-}: {
-  readonly position: number;
+}: (
+  | { readonly position: number; readonly jalur?: never }
+  | { readonly jalur: JalurId; readonly position?: never }
+) & {
   readonly size?: number;
   readonly className?: string;
   readonly muted?: boolean;
@@ -21,7 +25,7 @@ export function ClassIllustration({
   return (
     /* eslint-disable-next-line @next/next/no-img-element */
     <img
-      src={kelasIllustrationSrc(position)}
+      src={jalur ? `/illustrations/jalur/${jalur}.svg` : kelasIllustrationSrc(position)}
       alt={alt}
       width={size}
       height={size}
@@ -54,7 +58,7 @@ export function EditorialIllustration({
   return (
     /* eslint-disable-next-line @next/next/no-img-element */
     <img
-      src={`/illustrations/editorial/${name}.webp`}
+      src={`/illustrations/editorial/${name}.svg`}
       alt={alt}
       width={size}
       height={size}

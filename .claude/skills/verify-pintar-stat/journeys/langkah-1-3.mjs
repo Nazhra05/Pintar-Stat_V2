@@ -60,14 +60,6 @@ export default async function langkah13({ page, expect, step, shot, snap, db }) 
   const rowBefore = await completions();
   if (rowBefore[0].n !== 1) failures.push(`course-done should hold one completion row for 1.3, found ${rowBefore[0].n}`);
 
-  step("Belajar lists 1.3 as a link");
-  await check("Belajar: Satu nama untuk satu wilayah opens the Langkah", async () => {
-    await page.goto("/belajar");
-    const row = page.getByRole("link", { name: /Satu nama untuk satu wilayah/ });
-    await expect(row).toBeVisible();
-    await row.click();
-    await expect(page).toHaveURL(/\/belajar\/kelas-1\/langkah-3/);
-  });
   await page.goto("/belajar/kelas-1/langkah-3");
   await check("Kasus opens with the intro dialog", async () => {
     await expect(intro).toBeVisible();

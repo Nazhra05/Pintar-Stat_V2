@@ -1,242 +1,169 @@
+"use client";
+
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { ClassIllustration } from "@/components/icons/class-illustration";
-import { getKelasMeta, getKelasTheme, kelasHref } from "@/domain/learning/kelas-meta";
+import { JALUR, getKelasMeta, kelasHref, type Jalur, type JalurId } from "@/domain/learning/kelas-meta";
 import type { CourseOverview } from "@/domain/learning/learner-path";
 import "./beranda.css";
 
 type Course = CourseOverview[number];
 
-function themeVars(position: number): CSSProperties {
-  const t = getKelasTheme(position);
-  return {
-    "--kelas-accent": t.accent,
-    "--kelas-deep": t.deep,
-    "--kelas-soft": t.soft,
-    "--kelas-border": t.border,
-  } as CSSProperties;
-}
+const ICON_PATHS = {
+  lock: "M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2Zm1.5 0V8a3.5 3.5 0 0 1 7 0v3",
+  check: "m5 12.5 4.5 4.5L19 7.5",
+  next: "M5 12h14m-6-6 6 6-6 6",
+  chevron: "m6 9 6 6 6-6",
+};
 
-function LockIcon() {
+function Icon({ name, className }: { readonly name: keyof typeof ICON_PATHS; readonly className?: string }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="5" y="11" width="14" height="9" rx="2.5" stroke="currentColor" strokeWidth="2.2" />
-      <path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    <svg className={className} width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d={ICON_PATHS[name]} stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-function CheckIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function CatalogRing({ done, total }: { readonly done: number; readonly total: number }) {
-  const r = 28;
-  const c = 2 * Math.PI * r;
-  const ratio = total > 0 ? Math.min(1, done / total) : 0;
-  const dash = c * ratio;
-
-  return (
-    <div className="bd-ring-badge" aria-label={`Selesai ${done} dari ${total} Langkah`}>
-      <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">
-        <circle cx="36" cy="36" r={r} fill="none" stroke="#E6EEF5" strokeWidth="7" />
-        <circle
-          cx="36"
-          cy="36"
-          r={r}
-          fill="none"
-          stroke={done === total && total > 0 ? "#36B9A0" : "#009FE3"}
-          strokeWidth="7"
-          strokeLinecap="round"
-          strokeDasharray={`${dash} ${c}`}
-          transform="rotate(-90 36 36)"
-        />
-      </svg>
-      <span className="bd-ring-label">{done}/{total}</span>
-    </div>
-  );
-}
-
-function FeatureRowCard({ course }: { readonly course: Course }) {
-  const meta = getKelasMeta(course.position);
+function KelasRow({ course }: { readonly course: Course }) {
   const done = course.steps.filter((s) => s.status === "done").length;
   const total = course.steps.length;
   const allDone = total > 0 && done === total;
-  const isLocked = done === 0 && !course.steps.some((s) => s.status === "current");
+  const isNext = course.steps.some((s) => s.status === "current");
+  const isLocked = done === 0 && !isNext;
+  const isStarted = done > 0 && !allDone;
 
   return (
     <Link
       href={kelasHref(course.position)}
-      style={themeVars(course.position)}
-      className={`bd-cat-row ${isLocked ? "bd-cat-row--locked" : ""}`}
+      className={`bd-jalur-row ${isNext ? "bd-jalur-row--next" : ""} ${isLocked ? "bd-jalur-row--locked" : ""}`}
     >
-      <span className="bd-cat-row-art" aria-hidden="true">
-        <ClassIllustration position={course.position} size={116} muted={isLocked} />
-      </span>
-
-      <span className="bd-cat-row-body">
-        <span className="bd-home-class-gelar">{course.title}</span>
-        <span className="bd-cat-row-title">{course.name}</span>
-        {meta?.goal ? <span className="bd-cat-row-goal">{meta.goal}</span> : null}
-
-        <span className="bd-pip-row">
-          <span className="bd-pip-track" aria-hidden="true">
-            {course.steps.map((step) => (
-              <span
-                key={step.position}
-                className={`bd-pip ${step.status === "done" ? "bd-pip--done" : step.status === "current" ? "bd-pip--current" : ""}`}
-              />
-            ))}
+      <ClassIllustration position={course.position} size={60} className="bd-jalur-row-art" muted={isLocked} />
+      <span className="bd-jalur-row-body">
+        <span className="bd-jalur-row-name">{course.name}</span>
+        {isStarted ? (
+          <span className="bd-jalur-bar" aria-hidden="true">
+            <span style={{ width: `${(done / total) * 100}%` }} />
           </span>
-          <span className="bd-pip-count">
-            {allDone ? (
-              <span className="bd-done-inline">
-                <CheckIcon />
-                {done}/{total}
-              </span>
-            ) : isLocked ? (
-              <span className="bd-lock-inline">
-                <LockIcon />
-                {done}/{total}
-              </span>
-            ) : (
-              `${done}/${total}`
-            )}
-          </span>
-        </span>
+        ) : null}
       </span>
-
-      <span className="bd-cat-row-action" aria-hidden="true">
-        {allDone ? "Tinjau →" : isLocked ? "Lihat →" : "Buka →"}
+      {allDone ? <Icon name="check" className="bd-jalur-done" /> : null}
+      {isNext ? <Icon name="next" className="bd-jalur-go" /> : null}
+      {isLocked ? <Icon name="lock" /> : null}
+      <span className="bd-sr">
+        {allDone ? ", selesai" : null}
+        {isLocked ? ", terkunci" : null}
+        {isNext ? ", berikutnya" : null}
+        {isStarted ? `, ${done} dari ${total} Langkah selesai` : null}
       </span>
     </Link>
   );
 }
 
-function PosterCard({ course }: { readonly course: Course }) {
-  const meta = getKelasMeta(course.position);
-  const done = course.steps.filter((s) => s.status === "done").length;
-  const total = course.steps.length;
-  const allDone = total > 0 && done === total;
-  const isLocked = done === 0 && !course.steps.some((s) => s.status === "current");
+function JalurPanel({
+  jalur,
+  courses,
+  open,
+  onToggle,
+}: {
+  readonly jalur: Jalur;
+  readonly courses: CourseOverview;
+  readonly open: boolean;
+  readonly onToggle: () => void;
+}) {
+  const steps = courses.flatMap((c) => c.steps);
+  const isDone = steps.every((s) => s.status === "done");
+  const isLocked = steps.every((s) => s.status === "upcoming");
+  const titleId = `jalur-${jalur.id}-title`;
+  const aboutId = `jalur-${jalur.id}-about`;
+  const listId = `jalur-${jalur.id}-kelas`;
 
   return (
-    <Link
-      href={kelasHref(course.position)}
-      style={themeVars(course.position)}
-      className={`bd-poster-card ${isLocked ? "bd-poster-card--locked" : ""}`}
+    <section
+      className={`bd-jalur ${open ? "bd-jalur--open" : ""} ${isLocked ? "bd-jalur--locked" : ""}`}
+      style={{ "--jalur-soft": jalur.theme.soft, "--jalur-deep": jalur.theme.deep } as CSSProperties}
     >
-      <span className="bd-poster-art" aria-hidden="true">
-        <ClassIllustration position={course.position} size={136} muted={isLocked} />
-      </span>
-
-      <span className="bd-poster-body">
-        <span className="bd-home-class-gelar">{course.title}</span>
-        <span className="bd-poster-title">{course.name}</span>
-        {meta?.goal ? <span className="bd-cat-row-goal">{meta.goal}</span> : null}
-
-        <span className="bd-pip-row bd-poster-footer">
-          <span className="bd-pip-track" aria-hidden="true">
-            {course.steps.map((step) => (
-              <span
-                key={step.position}
-                className={`bd-pip ${step.status === "done" ? "bd-pip--done" : step.status === "current" ? "bd-pip--current" : ""}`}
-              />
-            ))}
+      <h2 className="bd-jalur-heading">
+        <button
+          type="button"
+          className="bd-jalur-toggle"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-labelledby={titleId}
+          aria-describedby={aboutId}
+          onClick={onToggle}
+        >
+          <ClassIllustration jalur={jalur.id} size={88} className="bd-jalur-art" muted={isLocked} />
+          <span className="bd-jalur-copy">
+            <span className="bd-jalur-title" id={titleId}>
+              {jalur.title}
+            </span>
+            <span className="bd-jalur-about" id={aboutId}>
+              <span>{jalur.description}</span>
+              {isLocked ? (
+                <span className="bd-jalur-note">
+                  <Icon name="lock" />
+                  Terbuka setelah Kenal Data selesai.
+                </span>
+              ) : null}
+              {isDone ? <span className="bd-sr"> Selesai.</span> : null}
+            </span>
           </span>
-          <span className="bd-pip-count">
-            {allDone ? (
-              <span className="bd-done-inline">
-                <CheckIcon />
-                {done}/{total}
-              </span>
-            ) : (
-              `${done}/${total}`
-            )}
+          <span className="bd-jalur-marks">
+            {isDone ? <Icon name="check" className="bd-jalur-done" /> : null}
+            <Icon name="chevron" className="bd-jalur-chevron" />
           </span>
-        </span>
-      </span>
-    </Link>
+        </button>
+      </h2>
+
+      <div className="bd-jalur-fold" id={listId}>
+        <ul className="bd-jalur-list">
+          {courses.map((course) => (
+            <li key={course.position}>
+              <KelasRow course={course} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
 
 export function Belajar({ overview }: { readonly overview: CourseOverview }) {
-  const totalSteps = overview.reduce((sum, c) => sum + c.steps.length, 0);
-  const doneSteps = overview.reduce(
-    (sum, c) => sum + c.steps.filter((s) => s.status === "done").length,
-    0,
-  );
+  const panels = Object.values(JALUR)
+    .map((jalur) => ({
+      jalur,
+      courses: overview.filter((c) => getKelasMeta(c.position)?.jalur.id === jalur.id),
+    }))
+    .filter((p) => p.courses.length > 0);
 
-  const partA = overview.filter((c) => getKelasMeta(c.position)?.partId !== "part-b");
-  const partB = overview.filter((c) => getKelasMeta(c.position)?.partId === "part-b");
+  // Open at the start: the Jalur of the step Beranda suggests next (the first current one);
+  // with everything done, the last Jalur, as Beranda then rests on the last Kelas.
+  const [open, setOpen] = useState<ReadonlySet<JalurId>>(() => {
+    const start =
+      panels.find((p) => p.courses.some((c) => c.steps.some((s) => s.status === "current"))) ?? panels.at(-1);
+    return new Set(start ? [start.jalur.id] : []);
+  });
+
+  function toggle(id: JalurId) {
+    setOpen((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
 
   return (
-    <div className="bd-stack-xl">
-      <header className="bd-cat-header">
-        <div className="bd-cat-header-copy">
-          <h1 className="bd-h1">Katalog Belajar</h1>
-          <p className="bd-cat-sub">
-            Enam kelas interaktif dari literasi data harian hingga standar Satu Data Indonesia.
-          </p>
-        </div>
-        <CatalogRing done={doneSteps} total={totalSteps} />
-      </header>
-
-      {partA.length > 0 ? (
-        <section className="bd-section" aria-labelledby="part-a-title">
-          <div className="bd-track-banner bd-track-banner--a">
-            <span className="bd-track-dots" aria-hidden="true">
-              <i style={{ background: "#009FE3" }} />
-              <i style={{ background: "#36B9A0" }} />
-              <i style={{ background: "#6758E8" }} />
-              <i style={{ background: "#FF7970" }} />
-            </span>
-            <div>
-              <h2 className="bd-section-title" id="part-a-title">
-                Bagian A: Kenal Data
-              </h2>
-              <p className="bd-track-desc">
-                Pondasi membaca, merapikan, meringkas, dan menyajikan angka sektoral.
-              </p>
-            </div>
-          </div>
-
-          <div className="bd-cat-list">
-            {partA.map((course) => (
-              <FeatureRowCard key={course.position} course={course} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {partB.length > 0 ? (
-        <section className="bd-section" aria-labelledby="part-b-title">
-          <div className="bd-track-banner bd-track-banner--b">
-            <span className="bd-track-dots" aria-hidden="true">
-              <i style={{ background: "#5869E8" }} />
-              <i style={{ background: "#FFC857" }} />
-            </span>
-            <div>
-              <h2 className="bd-section-title" id="part-b-title">
-                Bagian B: Kerjaku sebagai Agen
-              </h2>
-              <p className="bd-track-desc">
-                Praktik langsung peran SDI, Daftar Data, Standar Data, dan kode referensi OPD.
-              </p>
-            </div>
-          </div>
-
-          <div className="bd-poster-grid">
-            {partB.map((course) => (
-              <PosterCard key={course.position} course={course} />
-            ))}
-          </div>
-        </section>
-      ) : null}
+    <div className="bd-belajar">
+      <h1 className="bd-h1">Katalog Belajar</h1>
+      {panels.map(({ jalur, courses }) => (
+        <JalurPanel
+          key={jalur.id}
+          jalur={jalur}
+          courses={courses}
+          open={open.has(jalur.id)}
+          onToggle={() => toggle(jalur.id)}
+        />
+      ))}
     </div>
   );
 }

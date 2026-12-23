@@ -30,7 +30,7 @@ Last updated: 2026-12-18. Authority: `D-32` (replaces the GSBPM-per-Kelas bluepr
   - in an open format, on time
 
   They know why each part matters and where it sits in the yearly cycle.
-- **Part A goal (Kenal Data):** the agent reads, tidies and summarises a small table correctly and recognises their daily records as statistics.
+- **Part A goal (Kelas 0 to 3):** the agent reads, tidies and summarises a small table correctly and recognises their daily records as statistics.
 - **Part B goal (Kerjaku sebagai Agen):** the agent knows their role, their calendar, and each piece of the package, applied to their own OPD's data.
 - **Coverage of the official KAM objectives:**
   - data and statistics: Kelas 0
@@ -106,13 +106,13 @@ Every Langkah objective must fit this table; the per-Langkah audit checks it. Le
 
   Pustaka then holds a job aid for their own work.
 - **Calendar awareness.** Beranda can say where the yearly cycle is this month, for example "Februari: saatnya memproduksi data". This is a later extension, not a first-build item.
-- **Two open parts (D-42).** Kelas 0 and Kelas 4 are both open from the start; inside each part the order stays.
+- **Three Jalur (D-43).** Kenal Data (Kelas 0), Olah dan Sajikan Data (Kelas 1 to 3), Kerjaku sebagai Agen (Kelas 4 to 8). Kelas 0 comes first; when it is done, Kelas 1 and Kelas 4 open together. Inside a Jalur the order stays.
 - **Placement (later).** An agent who passes a short check may skip Part A Kelas. This is the "skip by test" extension already named in FR-02.
 
 ## 6. The path: 2 parts, 9 Kelas (0 to 8), 34 Langkah
 The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are working titles; FR-11 titles would be renamed.
 
-### Part A: Kenal Data (everyone, same order)
+### Part A: data literacy (Kelas 0 to 3; Jalur Kenal Data and Olah dan Sajikan Data)
 
 **Kelas 0: Datamu Sudah Statistik**
 

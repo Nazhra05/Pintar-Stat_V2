@@ -52,14 +52,6 @@ export default async function langkah11({ page, expect, step, shot, snap, db }) 
   await page.emulateMedia({ reducedMotion: "reduce" });
   const before = await db("select count(*)::int as n from step_completions");
 
-  step("Belajar lists 1.1 as open");
-  await check("Belajar: Satu sel, satu nilai is a link, not Segera hadir", async () => {
-    await page.goto("/belajar");
-    const row = page.getByRole("link", { name: /Satu sel, satu nilai/ });
-    await expect(row).toBeVisible();
-    await expect(row).toContainText("Lanjutkan");
-  });
-
   step("Beranda: Lanjutkan opens 1.1");
   await page.goto("/beranda");
   await check("Beranda: Lanjutkan leads into 1.1", async () => {

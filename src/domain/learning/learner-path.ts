@@ -1,4 +1,4 @@
-import { getKelasMeta } from "@/domain/learning/kelas-meta";
+import { getKelasMeta, type JalurId } from "@/domain/learning/kelas-meta";
 
 export type PathStepStatus = "done" | "current" | "upcoming";
 
@@ -88,18 +88,21 @@ export type CourseOverview = {
   steps: { position: number; name: string; status: PathStepStatus }[];
 }[];
 
-// Part A and Part B open side by side, each in order (FR-02, D-42): in each part
-// only the first step that is not done is current.
+// Kelas 0 comes first; once it is done the other two Jalur open side by side, each in order
+// (FR-02, D-43). In each open Jalur only the first step that is not done is current.
 export function buildCourseOverview(
   courses: CourseInput[],
   completions: CompletionInput[],
 ): CourseOverview {
   const doneIds = new Set(completions.map((c) => c.stepId));
-  const partsWithCurrent = new Set<string | undefined>();
+  const firstJalurDone = courses
+    .filter((c) => getKelasMeta(c.position)?.jalur.id === "kenal-data")
+    .every((c) => c.steps.every((s) => doneIds.has(s.id)));
+  const jalurWithCurrent = new Set<JalurId | undefined>();
   return [...courses]
     .sort((a, b) => a.position - b.position)
     .map((course) => {
-      const part = getKelasMeta(course.position)?.partId;
+      const jalur = getKelasMeta(course.position)?.jalur.id;
       return {
         position: course.position,
         name: course.name,
@@ -109,9 +112,9 @@ export function buildCourseOverview(
           .map((s) => {
             let status: PathStepStatus = "upcoming";
             if (doneIds.has(s.id)) status = "done";
-            else if (!partsWithCurrent.has(part)) {
+            else if ((firstJalurDone || jalur === "kenal-data") && !jalurWithCurrent.has(jalur)) {
               status = "current";
-              partsWithCurrent.add(part);
+              jalurWithCurrent.add(jalur);
             }
             return { position: s.position, name: s.name, status };
           }),

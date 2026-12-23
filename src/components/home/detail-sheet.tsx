@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
 export interface DetailSheetProps {
   readonly open: boolean;
@@ -22,6 +22,17 @@ export function DetailSheet({
   footer,
 }: DetailSheetProps) {
   const headingId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+
+  // Focus moves into the dialog and returns to what opened it. This depends on `open` only:
+  // callers pass a new `onClose` on every render.
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    closeButton.current?.focus();
+    return () => opener?.focus();
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -31,6 +42,16 @@ export function DetailSheet({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
+      if (event.key !== "Tab" || !panel.current) return;
+      // Tab stays inside: from either end it wraps to the other.
+      const stops = panel.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), [tabindex='0']");
+      const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
+      const active = document.activeElement;
+      // A click on plain text puts the focus on the panel itself, not on one of the stops.
+      if (active === edge || active === panel.current || !panel.current.contains(active)) {
+        event.preventDefault();
+        stops[event.shiftKey ? stops.length - 1 : 0].focus();
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
 
@@ -46,8 +67,10 @@ export function DetailSheet({
     <div className="ds-root" role="presentation">
       <div className="ds-backdrop" onClick={onClose} aria-hidden="true" />
       <div
+        ref={panel}
         className="ds-panel"
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby={headingId}
       >
@@ -61,6 +84,7 @@ export function DetailSheet({
             </h2>
           </div>
           <button
+            ref={closeButton}
             type="button"
             className="ds-close"
             onClick={onClose}
@@ -77,7 +101,7 @@ export function DetailSheet({
           </button>
         </div>
 
-        <div className="ds-body">
+        <div className="ds-body" tabIndex={0}>
           {icon ? <div className="ds-icon-stage">{icon}</div> : null}
           {children}
         </div>

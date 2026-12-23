@@ -13,7 +13,7 @@ Sectoral statistics agents in the OPDs of Solok Selatan Regency, likely 2 per OP
 A standalone PWA that supports the BPS sectoral statistics coaching programme. It builds data and statistics awareness and basic competence, and keeps that knowledge in the OPD when staff rotate. Success: agents use it (complete Langkah), understand the reasons behind their data tasks, and return to Pustaka as a reference at work (`PRD.md` section 1).
 
 ## Positioning
-Learning is built on the agent's own work: an OPD case, real-looking Solok Selatan data in 3 to 8 rows, and a statistical visual that reacts at once to what the learner changes. Literacy first (Part A "Kenal Data"), then the agent's own job (Part B "Kerjaku sebagai Agen"), personalized by OPD sector (D-32).
+Learning is built on the agent's own work: an OPD case, real-looking Solok Selatan data in 3 to 8 rows, and a statistical visual that reacts at once to what the learner changes. Literacy first (Kelas 0 to 3), then the agent's own job (Kelas 4 to 8, "Kerjaku sebagai Agen"), personalized by OPD sector (D-32).
 
 ## Operating Context
 Used between other office duties, in sessions of 2 to 4 minutes per Langkah. The coaching programme around the app supplies time, leader demand, and real tasks; the monthly OPD ranking, seen by leaders, is the trigger to take part.

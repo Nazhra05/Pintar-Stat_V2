@@ -17,7 +17,7 @@ An agent opens Beranda, follows "Lanjutkan" into the current Langkah, works thro
 
 ## How to get to it (user POV)
 
-`/beranda`, then "Lanjutkan". Belajar (`/belajar`) lists every Kelas with its Langkah; Pustaka is `/pustaka`. A Langkah that is not open yet redirects to `/belajar`; an unbuilt Langkah route returns 404.
+`/beranda`, then "Lanjutkan". Belajar (`/belajar`) lists the Kelas by Jalur (see `belajar.md`); Pustaka is `/pustaka`. A Langkah that is not open yet redirects to `/belajar`; an unbuilt Langkah route returns 404.
 
 ## Driving it with control.mjs
 

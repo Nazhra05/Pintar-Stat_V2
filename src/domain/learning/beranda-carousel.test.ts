@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { getKelasTheme } from "@/domain/learning/kelas-meta";
 import type { CourseOverview } from "@/domain/learning/learner-path";
 import {
-  BERANDA_CLASS_ACCENTS,
   LOCKED_GLOW,
   buildBerandaSlides,
   findInitialSlideIndex,
-  getBerandaAccent,
 } from "./beranda-carousel";
 
 function makeCourse(
@@ -25,39 +24,23 @@ function makeCourse(
   };
 }
 
-describe("BERANDA_CLASS_ACCENTS & getBerandaAccent", () => {
-  it("defines accents for all 9 classes (0-8) with glow colors", () => {
-    for (let pos = 0; pos <= 8; pos += 1) {
-      const accent = BERANDA_CLASS_ACCENTS[pos];
-      expect(accent).toBeDefined();
-      expect(accent.bg).toMatch(/^#[0-9A-Fa-f]{6}$/);
-      expect(accent.lip).toMatch(/^#[0-9A-Fa-f]{6}$/);
-      expect(accent.fg).toMatch(/^#[0-9A-Fa-f]{6}$/);
-      expect(accent.fill).toMatch(/^#[0-9A-Fa-f]{6}$/);
-      expect(accent.label).toMatch(/^#[0-9A-Fa-f]{6}$/);
-      expect(accent.glow).toMatch(/^#[0-9A-Fa-f]{6}$/);
-    }
-  });
-
-  it("falls back to class 0 accent for unknown positions", () => {
-    expect(getBerandaAccent(99)).toEqual(BERANDA_CLASS_ACCENTS[0]);
-    expect(getBerandaAccent(-1)).toEqual(BERANDA_CLASS_ACCENTS[0]);
-  });
-});
-
 describe("buildBerandaSlides", () => {
-  it("sorts slides by course position and maps part labels", () => {
+  it("sorts slides by course position and maps Jalur labels", () => {
     const overview: CourseOverview = [
       makeCourse(4, "Peran & Kalender", ["upcoming", "upcoming", "upcoming", "upcoming"]),
       makeCourse(0, "Kenal Data", ["current", "upcoming", "upcoming", "upcoming"]),
       makeCourse(99, "Ekstra", ["upcoming"]),
+      makeCourse(1, "Tabel Rapi", ["upcoming"]),
     ];
 
     const slides = buildBerandaSlides(overview);
-    expect(slides.map((s) => s.position)).toEqual([0, 4, 99]);
-    expect(slides[0].partLabel).toBe("KENAL DATA");
-    expect(slides[1].partLabel).toBe("KERJAKU SEBAGAI AGEN");
-    expect(slides[2].partLabel).toBeNull();
+    expect(slides.map((s) => s.position)).toEqual([0, 1, 4, 99]);
+    expect(slides.map((s) => s.jalurLabel)).toEqual([
+      "KENAL DATA",
+      "OLAH DAN SAJIKAN DATA",
+      "KERJAKU SEBAGAI AGEN",
+      null,
+    ]);
   });
 
   it("marks locked classes with null href, Terkunci copy, and neutral slate glow", () => {
@@ -88,7 +71,7 @@ describe("buildBerandaSlides", () => {
     expect(active.targetStepName).toBe("Langkah 0.3");
     expect(active.href).toBe("/belajar/kelas-0/langkah-3");
     expect(active.progressPct).toBe(50);
-    expect(active.glowColor).toBe(BERANDA_CLASS_ACCENTS[0].glow);
+    expect(active.glowColor).toBe(getKelasTheme(0).accent);
   });
 
   it("uses Mulai copy when active class has 0 completed steps", () => {
@@ -131,11 +114,11 @@ describe("buildBerandaSlides", () => {
     expect(k0.ctaLabel).toBe("Buka lagi");
     expect(k0.topLabel).toBe("Kelas selesai");
     expect(k0.progressPct).toBe(100);
-    expect(k0.glowColor).toBe(BERANDA_CLASS_ACCENTS[0].glow);
+    expect(k0.glowColor).toBe(getKelasTheme(0).accent);
 
     expect(k3.href).toBe("/belajar/kelas-3/langkah-3");
     expect(k3.targetStepName).toBe("Langkah 3.3");
-    expect(k3.glowColor).toBe(BERANDA_CLASS_ACCENTS[3].glow);
+    expect(k3.glowColor).toBe(getKelasTheme(3).accent);
   });
 
   it("computes honest 0-100 progressPct without clamping to 10", () => {
@@ -183,7 +166,7 @@ describe("buildBerandaSlides", () => {
       const combined = [
         slide.name,
         slide.topLabel,
-        slide.partLabel ?? "",
+        slide.jalurLabel ?? "",
         slide.targetStepName ?? "",
         slide.ctaLabel,
       ].join(" ");

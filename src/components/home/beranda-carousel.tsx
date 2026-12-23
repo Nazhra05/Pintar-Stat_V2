@@ -12,15 +12,13 @@ import {
   type MouseEvent,
 } from "react";
 import { ClassIllustration } from "@/components/icons/class-illustration";
-import type { BerandaAccent, BerandaSlide } from "@/domain/learning/beranda-carousel";
+import type { BerandaSlide } from "@/domain/learning/beranda-carousel";
+import { kelasButtonVars, type KelasTheme } from "@/domain/learning/kelas-meta";
 
-function accentVarsFor(accent: BerandaAccent): CSSProperties {
+function themeVarsFor(theme: KelasTheme): CSSProperties {
   return {
-    "--kelas-btn-bg": accent.bg,
-    "--kelas-btn-lip": accent.lip,
-    "--kelas-btn-fg": accent.fg,
-    "--kelas-fill": accent.fill,
-    "--kelas-label": accent.label,
+    ...kelasButtonVars(theme),
+    "--kelas-deep": theme.deep,
   } as CSSProperties;
 }
 
@@ -288,9 +286,9 @@ export function BerandaCarousel({
                           {slide.name}
                         </h2>
 
-                        {slide.partLabel ? (
+                        {slide.jalurLabel ? (
                           <p className="bd-home-card-part bd-home-card-part--locked">
-                            {slide.partLabel}
+                            {slide.jalurLabel}
                           </p>
                         ) : null}
 
@@ -305,7 +303,11 @@ export function BerandaCarousel({
                           <span className="bd-home-progress-fill" style={{ width: "0%" }} />
                         </div>
 
-                        <p className="bd-home-next">Selesaikan kelas sebelumnya untuk membuka.</p>
+                        <p className="bd-home-next">
+                          {slide.position === 4
+                            ? "Selesaikan Kenal Data untuk membuka."
+                            : "Selesaikan kelas sebelumnya untuk membuka."}
+                        </p>
 
                         <button
                           type="button"
@@ -318,7 +320,7 @@ export function BerandaCarousel({
                     ) : (
                       <section
                         className="bd-home-card"
-                        style={accentVarsFor(slide.accent)}
+                        style={themeVarsFor(slide.theme)}
                         aria-label={slide.name}
                       >
                         <p className="bd-home-card-label">{slide.topLabel}</p>
@@ -331,8 +333,8 @@ export function BerandaCarousel({
 
                         <h2 className="bd-home-card-title">{slide.name}</h2>
 
-                        {slide.partLabel ? (
-                          <p className="bd-home-card-part">{slide.partLabel}</p>
+                        {slide.jalurLabel ? (
+                          <p className="bd-home-card-part">{slide.jalurLabel}</p>
                         ) : null}
 
                         <div
@@ -398,7 +400,7 @@ export function BerandaCarousel({
                 const dotColor = isActive
                   ? slide.status === "locked"
                     ? "#64748B"
-                    : slide.accent.fill
+                    : slide.theme.deep
                   : "#CBD5E1";
 
                 return (

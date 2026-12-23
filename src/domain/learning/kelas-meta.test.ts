@@ -3,6 +3,7 @@ import {
   ALL_STEP_KEYS,
   getKelasMeta,
   getKelasTheme,
+  kelasButtonVars,
   kelasHref,
   kelasIllustrationSrc,
   makeStepKey,
@@ -32,7 +33,9 @@ describe("kelas-meta helpers", () => {
       expect(meta).not.toBeNull();
       expect(meta!.position).toBe(i);
       expect(meta!.goal.length).toBeGreaterThan(20);
-      expect(meta!.partId).toBe(i <= 3 ? "part-a" : "part-b");
+      expect(meta!.jalur.title).toBe(
+        i === 0 ? "Kenal Data" : i <= 3 ? "Olah dan Sajikan Data" : "Kerjaku sebagai Agen",
+      );
       collected.push(...meta!.stepKeys);
     }
     expect(collected).toEqual(ALL_STEP_KEYS);
@@ -111,7 +114,7 @@ describe("kelas-meta helpers", () => {
       expect(theme.deep).toMatch(/^#[0-9A-F]{6}$/);
       expect(theme.soft).toMatch(/^#[0-9A-F]{6}$/);
       expect(theme.border).toMatch(/^#[0-9A-F]{6}$/);
-      expect(kelasIllustrationSrc(i)).toBe(`/illustrations/kelas/kelas-${i}.webp`);
+      expect(kelasIllustrationSrc(i)).toBe(`/illustrations/kelas/kelas-${i}.svg`);
       keys.add(theme.key);
       accents.add(theme.accent);
     }
@@ -119,4 +122,36 @@ describe("kelas-meta helpers", () => {
     expect(accents.size).toBe(9);
     expect(getKelasTheme(99).key).toBe("sky");
   });
+});
+
+// WCAG 2.x relative luminance and contrast ratio.
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [a, b]
+    .map((hex) => {
+      const [r, g, bl] = [1, 3, 5]
+        .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    })
+    .sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe("Kelas button color", () => {
+  // Kelas 7 stays under 4.5: its buttons use large bold text, where 3:1 is enough.
+  const RATIOS = [5.9, 7.2, 5.1, 6.8, 4.6, 11.4, 7.3, 4.4, 5.2];
+
+  it.each(RATIOS.map((ratio, position) => ({ position, ratio })))(
+    "Kelas $position: accent background, the higher-contrast text, $ratio:1",
+    ({ position, ratio }) => {
+      const theme = getKelasTheme(position);
+      const vars = kelasButtonVars(theme);
+      const text = vars["--kelas-btn-fg"];
+      const other = text === "#FFFFFF" ? "#0E1A2B" : "#FFFFFF";
+
+      expect(vars["--kelas-btn-bg"]).toBe(theme.accent);
+      expect(contrast(theme.accent, text)).toBeGreaterThan(contrast(theme.accent, other));
+      expect(contrast(theme.accent, text)).toBeCloseTo(ratio, 1);
+    },
+  );
 });

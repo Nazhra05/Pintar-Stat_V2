@@ -320,10 +320,25 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
   9. Cleanup: finished tickets, reviews of replaced screens, session notes before 2026-12-17, the abandoned `docs/UI_UX_DESIGN_SPEC.md`, unused drafts, and the worktree helper were removed; they stay in git (`git show e1af6e3:<path>`). Finished tickets are deleted from now on. `.claude/settings.json` again denies reading `.env` (D-07).
 - **Consequence:** `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`, `WORKFLOW.md`, `TODO.md`, `docs/INBOX.md`, `docs/DONE_ARCHIVE.md`, `tickets/_TEMPLATE.md`, `.agents/agents/`, `.agents/skills/router/`, `.claude/agents/`, `.claude/skills/verify-pintar-stat/`. Follow-up tasks: V-03, H-02, H-03.
 
-### D-42 Part A and Part B open side by side (Decided, 2026-12-23; amends D-32 on the order)
+### D-42 Part A and Part B open side by side (Superseded by D-43, 2026-12-23)
 - **Reason:** the demo on 2026-12-28 must reach Part B, and nobody finishes the 15 Langkah of Part A in one session.
 - **Decision:** Kelas 0 and Kelas 4 are open to a new agent. Inside each part the Kelas and Langkah still open in order. Beranda keeps suggesting Part A first. The title stays the one of the highest finished Kelas, so finishing Kelas 4 first gives its title.
 - **Consequence:** `buildCourseOverview` in `src/domain/learning/learner-path.ts`, `PRD.md` (FR-02), `docs/curriculum-blueprint.md`.
+
+### D-43 Kelas 0 first, then two Jalur side by side (Decided, 2026-12-23; replaces D-42, amends D-32 on the order)
+- **Reason:** the owner wants every agent to start with the basics and wants the path shown in three levels: Jalur, Kelas, Langkah.
+- **Decision:**
+  1. The 9 Kelas are grouped into three Jalur: Kenal Data (Kelas 0), Olah dan Sajikan Data (Kelas 1 to 3), Kerjaku sebagai Agen (Kelas 4 to 8). The screens show only the title of a Jalur; "Bagian A" and "Bagian B" are no longer used.
+  2. Kelas 0 comes first. When all of it is done, Kelas 1 and Kelas 4 open together. Inside a Jalur the order stays. A finished Langkah always stays open.
+- **Consequence:** `buildCourseOverview` in `src/domain/learning/learner-path.ts`, `src/domain/learning/kelas-meta.ts`, `PRD.md` (FR-02), `docs/curriculum-blueprint.md`, `verify-pintar-stat` (`journeys/two-parts.mjs`).
+
+### D-44 One family of isometric SVG pictures, moving with CSS (Decided, 2026-12-23; replaces D-39 item 3)
+- **Reason:** the owner found the earlier pictures too busy, with a weak main color and too many stars, and the three levels hard to tell apart.
+- **Decision:**
+  1. All pictures of Jalur, Kelas and Langkah and the three scenes (Beranda, Peringkat, Pustaka) are SVG files in `public/illustrations/`, in one isometric style. The level shows in the content: Jalur = composition with small stars, Kelas = one object, Langkah = one standing piece with a small accent (`DESIGN-APP.md` section 3).
+  2. The button of a Kelas has the accent color of its pictures, on Beranda and on the Kelas page.
+  3. The selected Langkah hovers over a data tile and now and then moves a part, with CSS inside the SVG file. Not Rive: on the owner's free plan a black splash of about 2.4 seconds shows each time a file loads (tested 2026-12-23), and the runtime adds about 390 KB. A paid plan would reopen this.
+- **Consequence:** `public/illustrations/`, `src/components/icons/`, `src/domain/learning/kelas-meta.ts`, `src/components/home/`, `DESIGN-APP.md`, `DESIGN.md`.
 
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).

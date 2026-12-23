@@ -1,54 +1,21 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { builtLangkah } from "@/domain/learning/langkah-catalog";
-import { ALL_STEP_KEYS } from "@/domain/learning/kelas-meta";
-import { STEP_ICON_MANIFEST, StepIcon } from "./step-icons";
+import { ALL_STEP_KEYS, getKelasTheme } from "@/domain/learning/kelas-meta";
+import { stepIllustrationSrc } from "./step-icons";
 
-describe("StepIcon registry and multi-color editorial 2.5D style contract", () => {
-  it("covers all 34 built Langkah with matching titles", () => {
-    expect(STEP_ICON_MANIFEST.length).toBe(34);
-    const keys = STEP_ICON_MANIFEST.map((entry) => entry.key);
-    expect(keys).toEqual(ALL_STEP_KEYS);
+const file = (src: string) => path.join(process.cwd(), "public", src);
 
-    for (const entry of STEP_ICON_MANIFEST) {
-      expect(builtLangkah(entry.kelas, entry.langkah)).not.toBeNull();
-      expect(entry.metaphor.length).toBeGreaterThan(15);
-      expect(entry.primaryColor).toMatch(/^#[0-9A-F]{6}$/);
+describe("Langkah illustrations", () => {
+  it("has one picture of its own for each of the 34 Langkah, in the color of its Kelas", () => {
+    const pictures = new Set<string>();
+    for (const key of ALL_STEP_KEYS) {
+      const picture = file(stepIllustrationSrc(key));
+      expect(existsSync(picture), key).toBe(true);
+      const svg = readFileSync(picture, "utf8");
+      expect(svg.toUpperCase(), key).toContain(getKelasTheme(Number(key[0])).accent.toUpperCase());
+      pictures.add(svg);
     }
-  });
-
-  it("renders unique multi-color 128x128 flat-vector SVGs with #0E1A2B ink, class signature hue, and zero gradients/filters", () => {
-    const rendered = new Set<string>();
-    const hexColorRegex = /#[0-9A-Fa-f]{6}/g;
-    const neutrals = new Set(["#0E1A2B", "#FFFFFF", "#4A5B70", "#DCE5EE"]);
-
-    for (const entry of STEP_ICON_MANIFEST) {
-      const html = renderToStaticMarkup(createElement(StepIcon, { stepKey: entry.key }));
-      expect(html).toContain('viewBox="0 0 128 128"');
-      expect(html).toContain('width="80"');
-      expect(html).toContain('height="80"');
-      expect(html).toContain("#0E1A2B");
-      expect(html.toUpperCase()).toContain(entry.primaryColor.toUpperCase());
-      expect(html).not.toMatch(/<linearGradient|<radialGradient|<filter/i);
-
-      const usedColors = new Set(
-        (html.match(hexColorRegex) ?? []).map((c) => c.toUpperCase()),
-      );
-      const chromatic = [...usedColors].filter((c) => !neutrals.has(c));
-      expect(chromatic.length).toBeGreaterThanOrEqual(3);
-
-      expect(rendered.has(html)).toBe(false);
-      rendered.add(html);
-    }
-
-    expect(rendered.size).toBe(34);
-  });
-
-  it("renders a safe fallback SVG for unknown step keys", () => {
-    const html = renderToStaticMarkup(createElement(StepIcon, { stepKey: "99.9", size: 72 }));
-    expect(html).toContain('viewBox="0 0 128 128"');
-    expect(html).toContain("#0E1A2B");
-    expect(html).toContain("#009FE3");
+    expect(pictures.size).toBe(34);
   });
 });
