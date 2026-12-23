@@ -3,18 +3,18 @@
 Updated: 2026-12-23. `main` is pushed to `origin`, including the sign-in work below; the `Execution order` in `TODO.md` is empty. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).** Latest session report: `docs/sessions/Session_2026-12-22_app-shell-redesign-and-illustrations.md`.
 
 ## When the owner says "mulai"
-The Execution order in `TODO.md` is empty. Do not start new work on your own: report the state below in Bahasa Indonesia (max 10 lines) and ask for the tweaks the owner still wants on the sign-in work (announced on 2026-12-23, not listed yet), or which ready task (V-03, H-02), Inbox item (`docs/INBOX.md`), or demo feedback comes next.
+The Execution order in `TODO.md` is empty. Do not start new work on your own: report the state below in Bahasa Indonesia (max 10 lines) and ask which ready task (V-03, H-02, H-03), Inbox item (`docs/INBOX.md`), or demo feedback comes next.
 
 ## Harness (2026-12-23, D-41)
-- New way of working: "Feature flow" in `WORKFLOW.md`. Not used on a real feature yet; the sign-in tweaks are a good first run.
+- New way of working: "Feature flow" in `WORKFLOW.md`. First used on S-02 (sign-in screens): `designer`, owner feedback, then two `reviewer` runs. `worker` has not built anything yet.
 - `verify-pintar-stat` works in the main folder again, beside port 3000. Its older journeys are stale (V-03).
 
 ## Sign-in and registration (2026-12-23, D-40)
+- Screens rebuilt in S-02 as a split screen (`DESIGN-APP.md`, first paragraph). The illustrations are S-03: **ask the owner before any work on them.**
 - Built: `/masuk`, `/daftar`, `/daftar/terkirim`, `/admin`; every agent page needs a session. The local database is migrated (`0004_user_status`).
 - `ADMIN_EMAIL` is set in the local `.env`. Owner to do: sign in once with a real Google account, register, and approve it at `/admin`. Before the deploy: add the production callback URL in Google Cloud and set `ADMIN_EMAIL` on the server.
 - Not verified: the step where Google sends a real account back to the app (it needs the owner's own sign-in).
 - Verified 2026-12-23: `npx vitest run` 50 files (429 tests), `npm run build`, `lint`, `lint:oxlint`, and `e2e/auth.spec.ts` 10/10 at both viewports against the production build and `pintar_stat_verify`; the button reaches Google's real sign-in page. The security checks passed mutation checks.
-- Not run: `better-interface` and `emil-design-eng` on the new pages; they follow once the owner's tweaks are in.
 - Findings outside this task are in `docs/INBOX.md` (2026-12-23).
 
 ## Current state (verified 2026-12-22)
@@ -33,7 +33,7 @@ The Execution order in `TODO.md` is empty. Do not start new work on your own: re
 - **Not yet checked in a live browser:** Kelas 6-8 players and the redesigned Beranda carousel were not visually driven in Microsoft Edge.
 
 ## Still open for the owner
-- Tweaks to the sign-in and registration pages.
+- Direction for the sign-in and registration illustrations (S-03).
 - Review Kelas 6-8 players and the Beranda horizontal carousel (ambient glow, card peek, progression jump) on desktop and mobile via port 3000.
 - Manual demo walkthrough / think-aloud with OPD sectoral agents (including an in-progress account to inspect active/locked carousel states and populated Dataku OPD specs).
 - Decide on Inbox hygiene items: minor dead exports/CSS notes from `R-02`-`R-08` reviews, and `db.integration.test.ts` 10-table count.
