@@ -17,7 +17,7 @@ next-env.d.ts
 playwright-report/
 test-results/
 
-# verify-pintar-stat: evidence per run (primary checkout) and the live instance record (each worktree)
+# verify-pintar-stat: evidence per run and the live instance record
 .verify-runs/
 .verify-instance.json
 *.tsbuildinfo

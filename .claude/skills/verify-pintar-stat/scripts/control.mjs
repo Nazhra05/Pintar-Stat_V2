@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// Control helper for the verify-pintar-stat skill (Windows; run from the root of a git worktree).
+// Control helper for the verify-pintar-stat skill (Windows; run from the repo root).
+// Serves a production build on port 3100, which may run beside the owner's `next dev` on port 3000 (D-41).
 //   node .claude/skills/verify-pintar-stat/scripts/control.mjs up [--state new|step-3|step-4|kelas-1|returning|course-done]
 //   node .claude/skills/verify-pintar-stat/scripts/control.mjs doctor
 //   node .claude/skills/verify-pintar-stat/scripts/control.mjs drive <journey.mjs> [--viewport desktop|mobile] [--headed]
+//   node .claude/skills/verify-pintar-stat/scripts/control.mjs e2e [playwright args]
 //   node .claude/skills/verify-pintar-stat/scripts/control.mjs db "<read-only SQL>"
 //   node .claude/skills/verify-pintar-stat/scripts/control.mjs down
 import { execFileSync, spawn, spawnSync } from "node:child_process";
@@ -17,7 +19,9 @@ const BASE_URL = `http://${HOST}:${PORT}`;
 const VERIFY_DB = "pintar_stat_verify";
 // Mirrors DEV_USER.email in src/infrastructure/db/seed-data.ts (the account every journey is signed in as).
 const DEV_USER_EMAIL = "rahmi@pintar-stat.local";
-const READY_TIMEOUT_MS = 240_000;
+// Mirrors ADMIN_EMAIL in playwright.config.ts.
+const E2E_ADMIN_EMAIL = "admin-e2e@pintar-stat.local";
+const READY_TIMEOUT_MS = 60_000;
 const VIEWPORTS = {
   desktop: { viewport: { width: 1440, height: 900 } },
   mobile: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
@@ -25,11 +29,8 @@ const VIEWPORTS = {
 
 const git = (args, cwd) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 const ROOT = path.resolve(git(["rev-parse", "--show-toplevel"]));
-const PRIMARY = path.resolve(
-  path.dirname(git(["rev-parse", "--path-format=absolute", "--git-common-dir"], ROOT)),
-);
 const INSTANCE_FILE = path.join(ROOT, ".verify-instance.json");
-const RUNS_DIR = path.join(PRIMARY, ".verify-runs");
+const RUNS_DIR = path.join(ROOT, ".verify-runs");
 const require = createRequire(path.join(ROOT, "package.json"));
 
 function fail(message) {
@@ -42,10 +43,10 @@ function argValue(args, flag, fallback) {
   return index === -1 ? fallback : args[index + 1];
 }
 
-// A value from the primary checkout's .env. It stays in memory: never print it or write it to a file.
-function primaryEnv(name) {
-  const envFile = path.join(PRIMARY, ".env");
-  if (!fs.existsSync(envFile)) fail(`no .env in ${PRIMARY}; run npm run env:init there first.`);
+// A value from .env. It stays in memory: never print it or write it to a file.
+function envValue(name) {
+  const envFile = path.join(ROOT, ".env");
+  if (!fs.existsSync(envFile)) fail(`no .env in ${ROOT}; run npm run env:init first.`);
   const value = require("dotenv").parse(fs.readFileSync(envFile))[name];
   if (!value) fail(`${name} is not set in ${envFile}.`);
   return value;
@@ -57,7 +58,7 @@ async function sessionCookie() {
   const name = "authjs.session-token";
   const value = await encode({
     token: { email: DEV_USER_EMAIL, name: "Rahmi" },
-    secret: primaryEnv("AUTH_SECRET"),
+    secret: envValue("AUTH_SECRET"),
     salt: name,
   });
   return { name, value };
@@ -65,7 +66,7 @@ async function sessionCookie() {
 
 // DATABASE_URL with the database swapped to the disposable one.
 function verifyDatabaseUrl() {
-  const url = new URL(primaryEnv("DATABASE_URL"));
+  const url = new URL(envValue("DATABASE_URL"));
   url.pathname = `/${VERIFY_DB}`;
   return url.toString();
 }
@@ -126,6 +127,13 @@ function isDescendantOf(pid, rootPid) {
   return false;
 }
 
+// App files edited after the build: the server does not show them.
+function editedSince(time) {
+  return git(["ls-files", "--cached", "--others", "--exclude-standard", "src", "public", "package.json", "next.config.ts"], ROOT)
+    .split("\n")
+    .filter((file) => fs.existsSync(path.join(ROOT, file)) && fs.statSync(path.join(ROOT, file)).mtimeMs > time);
+}
+
 async function fetchPage(route) {
   try {
     const { name, value } = await sessionCookie();
@@ -153,19 +161,11 @@ function runTsx(script, args, databaseUrl, logFile) {
 }
 
 async function up(args) {
-  if (ROOT.toLowerCase() === PRIMARY.toLowerCase()) {
-    fail("run from a git worktree (tools/wt.sh add), not the primary checkout: port 3000 there is the owner's.");
-  }
   const existing = readInstance();
-  if (existing && isAlive(existing.pid)) fail(`an instance from this worktree is running (pid ${existing.pid}); run down first.`);
+  if (existing && isAlive(existing.pid)) fail(`an instance is already running (pid ${existing.pid}); run down first.`);
   if (existing) fs.rmSync(INSTANCE_FILE);
   const busy = listenerPid(PORT);
   if (busy) fail(`port ${PORT} is already in use by pid ${busy}, which this run did not start. Not touching it.`);
-  const modules = path.join(ROOT, "node_modules");
-  if (!fs.existsSync(path.join(modules, "next"))) fail("no node_modules in this worktree; run npm ci --prefer-offline --no-audit --no-fund.");
-  if (fs.lstatSync(modules).isSymbolicLink()) {
-    fail("node_modules is a junction; Turbopack cannot resolve next through it. Create the worktree with tools/wt.sh add --fresh-deps.");
-  }
 
   const state = argValue(args, "--state", "new");
   const runId = new Date().toISOString().replace(/[:.]/g, "-");
@@ -173,6 +173,19 @@ async function up(args) {
   fs.mkdirSync(runDir, { recursive: true });
   const setupLog = path.join(runDir, "setup.log");
   const databaseUrl = verifyDatabaseUrl();
+  const next = path.join(ROOT, "node_modules/next/dist/bin/next");
+  const serverEnv = {
+    ...process.env,
+    DATABASE_URL: databaseUrl,
+    AUTH_SECRET: envValue("AUTH_SECRET"),
+    ADMIN_EMAIL: E2E_ADMIN_EMAIL,
+    NEXT_TELEMETRY_DISABLED: "1",
+  };
+
+  const builtAt = Date.now();
+  const build = spawnSync(process.execPath, [next, "build"], { cwd: ROOT, env: serverEnv, encoding: "utf8" });
+  fs.writeFileSync(path.join(runDir, "build.log"), `${build.stdout}${build.stderr}`);
+  if (build.status !== 0) fail(`next build failed (exit ${build.status}); see ${path.join(runDir, "build.log")}.`);
 
   await withDb(async (client) => {
     await client.query("drop schema if exists drizzle cascade");
@@ -186,15 +199,10 @@ async function up(args) {
   const serverLog = fs.openSync(path.join(runDir, "server.log"), "a");
   const child = spawn(
     process.execPath,
-    [path.join(ROOT, "node_modules/next/dist/bin/next"), "dev", "--port", String(PORT), "--hostname", HOST],
+    [next, "start", "--port", String(PORT), "--hostname", HOST],
     {
       cwd: ROOT,
-      env: {
-        ...process.env,
-        DATABASE_URL: databaseUrl,
-        AUTH_SECRET: primaryEnv("AUTH_SECRET"),
-        NEXT_TELEMETRY_DISABLED: "1",
-      },
+      env: serverEnv,
       detached: true,
       windowsHide: true,
       stdio: ["ignore", serverLog, serverLog],
@@ -206,8 +214,8 @@ async function up(args) {
     url: BASE_URL,
     runId,
     runDir,
-    worktree: ROOT,
     commit: git(["rev-parse", "--short", "HEAD"], ROOT),
+    builtAt,
     seedState: state,
     startedAt: new Date().toISOString(),
   };
@@ -215,7 +223,7 @@ async function up(args) {
 
   const deadline = Date.now() + READY_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    if (!isAlive(child.pid)) fail(`next dev exited during startup; see ${path.join(runDir, "server.log")}.`);
+    if (!isAlive(child.pid)) fail(`next start exited during startup; see ${path.join(runDir, "server.log")}.`);
     const page = await fetchPage("/beranda");
     if (page.status === 200 && page.body.includes("PINTAR-STAT")) {
       console.log(JSON.stringify({ status: "ready", ...instance, seed: seedOut.split("\n").pop() }, null, 2));
@@ -228,7 +236,7 @@ async function up(args) {
 
 async function doctor() {
   const instance = readInstance();
-  if (!instance) fail("no instance started from this worktree; run up.");
+  if (!instance) fail("no instance started; run up.");
   const checks = [];
   const check = (name, ok, detail) => checks.push({ name, ok, detail });
 
@@ -239,9 +247,8 @@ async function doctor() {
     Boolean(listener) && isDescendantOf(listener, instance.pid),
     listener ? `port ${PORT} held by pid ${listener}` : `nothing listens on ${PORT}`,
   );
-  const head = git(["rev-parse", "--short", "HEAD"], ROOT);
-  const dirty = git(["status", "--short"], ROOT).split("\n").filter(Boolean).length;
-  check("build", true, `HEAD ${head} (started at ${instance.commit}), ${dirty} uncommitted path(s), served live by next dev`);
+  const newer = editedSince(instance.builtAt);
+  check("build is current", newer.length === 0, newer.length ? `edited after the build, run down then up: ${newer.join(", ")}` : `built at ${instance.commit}`);
   const page = await fetchPage("/beranda");
   check("app usable", page.status === 200 && page.body.includes("PINTAR-STAT"), `GET /beranda -> ${page.status}`);
   try {
@@ -281,7 +288,7 @@ async function drive(args) {
   const journeyPath = args[0] && path.resolve(ROOT, args[0]);
   if (!journeyPath || !fs.existsSync(journeyPath)) fail("usage: drive <journey.mjs> [--viewport desktop|mobile] [--headed]");
   const instance = readInstance();
-  if (!instance || !isAlive(instance.pid)) fail("no live instance from this worktree; run up, then doctor.");
+  if (!instance || !isAlive(instance.pid)) fail("no live instance; run up, then doctor.");
   const viewportName = argValue(args, "--viewport", "desktop");
   if (!VIEWPORTS[viewportName]) fail(`unknown viewport ${viewportName}; use desktop or mobile.`);
 
@@ -352,10 +359,22 @@ async function drive(args) {
   if (!ok) process.exit(1);
 }
 
+// The Playwright suite, against the running instance and its disposable database.
+async function e2e(args) {
+  const instance = readInstance();
+  if (!instance || !isAlive(instance.pid)) fail("no live instance; run up, then doctor.");
+  const result = spawnSync(process.execPath, [path.join(ROOT, "node_modules/@playwright/test/cli.js"), "test", ...args], {
+    cwd: ROOT,
+    env: { ...process.env, DATABASE_URL: verifyDatabaseUrl() },
+    stdio: "inherit",
+  });
+  process.exit(result.status ?? 1);
+}
+
 async function down() {
   const instance = readInstance();
   if (!instance) {
-    console.log("verify-pintar-stat: no instance from this worktree; nothing to stop.");
+    console.log("verify-pintar-stat: no instance; nothing to stop.");
     return;
   }
   if (isAlive(instance.pid)) {
@@ -383,6 +402,6 @@ async function down() {
 }
 
 const [command, ...rest] = process.argv.slice(2);
-const commands = { up, doctor, drive, db, down };
-if (!commands[command]) fail("usage: control.mjs up|doctor|drive|db|down (see SKILL.md).");
+const commands = { up, doctor, drive, e2e, db, down };
+if (!commands[command]) fail("usage: control.mjs up|doctor|drive|e2e|db|down (see SKILL.md).");
 await commands[command](rest);
