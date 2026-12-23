@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
 import { submitRegistration } from "@/app/daftar/actions";
 import { signInWithGoogle } from "@/app/masuk/actions";
@@ -136,6 +137,13 @@ export function RegistrationForm({
           Ganti akun
         </button>
       </form>
+
+      <p className="au-switch">
+        Data yang kami simpan dijelaskan di{" "}
+        <Link className="au-link" href="/privasi" target="_blank">
+          Kebijakan Privasi
+        </Link>
+      </p>
     </AuthScreen>
   );
 }

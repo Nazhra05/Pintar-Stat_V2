@@ -510,27 +510,30 @@ body {
   color: var(--color-brand-action);
 }
 
-/* ---------- Mode A: Clean Light Institutional Footer ---------- */
+/* ---------- Landing footer: three columns and a copyright line ---------- */
 .ps-footer {
   width: 100%;
   background: var(--color-surface);
   border-top: 1px solid var(--color-border-subtle);
-  color: var(--color-ink-primary);
-  padding: 28px 24px;
+  color: var(--color-ink-secondary);
+  padding: 56px 24px;
 }
 
 .ps-footer-inner {
-  max-width: 1140px;
+  max-width: 1120px;
   margin: 0 auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+}
+
+.ps-footer-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px;
+  padding-bottom: 36px;
 }
 
 .ps-footer-brand {
-  display: inline-flex;
+  display: flex;
+  height: 36px;
   align-items: center;
   gap: 12px;
 }
@@ -538,62 +541,67 @@ body {
 .ps-footer-brand-copy {
   display: flex;
   flex-direction: column;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
 .ps-footer-org {
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--color-ink-primary);
 }
 
 .ps-footer-sub {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--color-ink-secondary);
+  font-size: 14px;
 }
 
-.ps-footer-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 18px;
+.ps-footer-heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 36px;
+  color: var(--color-ink-primary);
+}
+
+.ps-footer-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .ps-footer-link {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
   min-height: 40px;
   font-size: 14px;
-  font-weight: 600;
   color: var(--color-ink-secondary);
   transition: color 150ms var(--ease);
+}
+
+.ps-footer-link svg {
+  flex-shrink: 0;
 }
 
 .ps-footer-link:hover {
   color: var(--color-brand-action);
 }
 
-.ps-footer-icons {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.ps-footer-copyright {
+  margin: 0;
+  padding-top: 28px;
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: 13px;
 }
 
-.ps-footer-icon-btn {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--color-brand-action);
-  color: var(--white);
-  transition: background-color 150ms var(--ease), transform 150ms var(--ease-out);
-}
+@media (max-width: 767px) {
+  .ps-footer-columns {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
 
-.ps-footer-icon-btn:hover {
-  background: var(--color-brand-deep);
-  transform: translateY(-1px);
+  .ps-footer-link {
+    min-height: 44px;
+  }
 }
 
 /* ---------- Shared Soft Tactile Bento Primitives ---------- */
@@ -868,7 +876,7 @@ body {
   }
 
   .ps-footer {
-    padding: 24px 16px;
+    padding: 40px 16px;
   }
 }
 
