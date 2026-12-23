@@ -21,4 +21,4 @@ const template = fs.readFileSync(examplePath, "utf8");
 const secret = crypto.randomBytes(32).toString("hex");
 const rendered = template.replace("REPLACE_WITH_64_HEX_CHARS", secret);
 fs.writeFileSync(envPath, rendered, { encoding: "utf8", mode: 0o600 });
-console.log(".env initialized from .env.example with generated APP_SESSION_SECRET.");
+console.log(".env initialized from .env.example with generated AUTH_SECRET. Fill in CLIENT_ID, CLIENT_SECRET, and ADMIN_EMAIL.");

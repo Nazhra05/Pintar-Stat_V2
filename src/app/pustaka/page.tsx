@@ -3,14 +3,13 @@ import { AppScreen } from "@/components/home/beranda";
 import { PustakaView, type PustakaCardItem } from "@/components/home/pustaka-view";
 import { makeStepKey } from "@/domain/learning/kelas-meta";
 import { builtLangkah } from "@/domain/learning/langkah-catalog";
+import { requireAgent } from "@/infrastructure/auth/session";
 import { db } from "@/infrastructure/db/client";
-import { getDevAccount } from "@/infrastructure/db/dev-account";
 import { getCourseOverview } from "@/infrastructure/db/learner-progress";
 
 export default async function PustakaPage() {
   await connection();
-  const account = await getDevAccount();
-  if (!account) throw new Error("Dev account not found. Run npm run db:migrate and npm run db:seed.");
+  const account = await requireAgent("/pustaka");
 
   const overview = await getCourseOverview(db, account.id);
   const totalSteps = overview.reduce((sum, c) => sum + c.steps.length, 0);

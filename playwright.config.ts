@@ -1,5 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
+/** The admin of the E2E server; the real one is in .env. */
+export const ADMIN_EMAIL = "admin-e2e@pintar-stat.local";
+
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.spec.ts",
@@ -34,6 +37,7 @@ export default defineConfig({
   ],
   webServer: {
     command: "npm run dev -- --port 3100 --hostname 127.0.0.1",
+    env: { ADMIN_EMAIL },
     url: "http://127.0.0.1:3100",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

@@ -13,9 +13,10 @@ async function main() {
     console.error(`Unknown dev state "${state}". Use one of: ${DEV_STATES.join(", ")}`);
     process.exit(1);
   }
+  const email = process.argv[3]?.toLowerCase();
   try {
     const summary = await seedCoreData(db);
-    const progress = await seedDevProgress(db, state as DevState);
+    const progress = await seedDevProgress(db, state as DevState, email);
     console.log("Seed completed:", JSON.stringify({ ...summary, ...progress }));
   } finally {
     await closeDb();

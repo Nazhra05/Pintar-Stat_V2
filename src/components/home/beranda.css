@@ -1310,6 +1310,40 @@
   color: var(--color-yellow-deep);
 }
 
+.bd-rank-spotlight--waiting {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.bd-pending {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--color-yellow-soft);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.bd-pending svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--color-yellow-deep);
+}
+
+.bd-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+  margin: 0;
+  color: var(--color-ink-secondary);
+  overflow-wrap: anywhere;
+}
+
 /* Trophy Grid */
 .bd-trophy-grid {
   display: grid;

@@ -1,9 +1,15 @@
 import "dotenv/config";
-import { asc, eq, inArray, sql } from "drizzle-orm";
-import { afterAll, describe, expect, it } from "vitest";
+import { asc, eq, inArray, like, sql } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  decideRegistration,
+  getAccountByEmail,
+  listPendingRegistrations,
+  registerAgent,
+} from "@/infrastructure/db/accounts";
 import { closeDb, db } from "@/infrastructure/db/client";
 import { completeCourseStep, getLearnerProgress } from "@/infrastructure/db/learner-progress";
-import { getOpdRankThisMonth } from "@/infrastructure/db/opd-rank";
+import { getOpdRankingThisMonth, getOpdRankThisMonth } from "@/infrastructure/db/opd-rank";
 import { DEV_USER, seedCoreData, seedDevProgress } from "@/infrastructure/db/seed-data";
 import {
   courses,
@@ -17,6 +23,92 @@ async function rahmiId() {
   const [row] = await db.select({ id: users.id }).from(users).where(eq(users.email, DEV_USER.email));
   return row.id;
 }
+
+const AGENT_EMAIL = "test-registration@pintar-stat.local";
+let opdA: string;
+let opdB: string;
+
+const removeTestAgents = () => db.delete(users).where(like(users.email, "test-registration%"));
+
+describe("registration and approval", () => {
+  beforeAll(async () => {
+    await seedCoreData(db);
+    const rows = await db
+      .select({ id: opds.id })
+      .from(opds)
+      .where(inArray(opds.slug, ["disdik-solsel", "dinkes-solsel"]));
+    [opdA, opdB] = rows.map((r) => r.id);
+  });
+  beforeEach(removeTestAgents);
+  afterAll(async () => {
+    await removeTestAgents();
+  });
+
+  it("saves a new agent as pending and lists it for the admin", async () => {
+    await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti", opdId: opdA });
+    expect(await getAccountByEmail(db, AGENT_EMAIL)).toMatchObject({
+      fullName: "Siti",
+      opdId: opdA,
+      status: "pending",
+    });
+    const queue = await listPendingRegistrations(db);
+    expect(queue.filter((r) => r.email === AGENT_EMAIL)).toHaveLength(1);
+  });
+
+  it("approves once; a decided registration cannot be decided again", async () => {
+    await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti", opdId: opdA });
+    const { id } = (await getAccountByEmail(db, AGENT_EMAIL))!;
+    expect(await decideRegistration(db, id, "approved")).toEqual({ fullName: "Siti" });
+    expect(await decideRegistration(db, id, "rejected")).toBeNull();
+    expect((await getAccountByEmail(db, AGENT_EMAIL))?.status).toBe("approved");
+  });
+
+  it("does not let an approved agent change OPD by registering again", async () => {
+    await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti", opdId: opdA });
+    const { id } = (await getAccountByEmail(db, AGENT_EMAIL))!;
+    await decideRegistration(db, id, "approved");
+
+    await registerAgent(db, { email: AGENT_EMAIL, fullName: "Orang Lain", opdId: opdB });
+    expect(await getAccountByEmail(db, AGENT_EMAIL)).toMatchObject({
+      id,
+      fullName: "Siti",
+      opdId: opdA,
+      status: "approved",
+    });
+  });
+
+  it("lets a rejected agent send corrected data and keeps the same account", async () => {
+    await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti", opdId: opdA });
+    const { id } = (await getAccountByEmail(db, AGENT_EMAIL))!;
+    await decideRegistration(db, id, "rejected");
+
+    await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti Aminah", opdId: opdB });
+    expect(await getAccountByEmail(db, AGENT_EMAIL)).toMatchObject({
+      id,
+      fullName: "Siti Aminah",
+      opdId: opdB,
+      status: "pending",
+    });
+  });
+
+  it("counts an agent in the OPD ranking only after approval", async () => {
+    const now = new Date();
+    const scoreOfA = async () => (await getOpdRankingThisMonth(db, now)).find((o) => o.id === opdA)!.score;
+    const before = await scoreOfA();
+
+    await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti", opdId: opdA });
+    const { id } = (await getAccountByEmail(db, AGENT_EMAIL))!;
+    const steps = await db.select({ id: courseSteps.id }).from(courseSteps);
+    await db
+      .insert(stepCompletions)
+      .values(steps.map((s) => ({ userId: id, stepId: s.id, completedAt: now })));
+    expect(await scoreOfA()).toBe(before);
+
+    await decideRegistration(db, id, "approved");
+    expect(await scoreOfA()).toBeGreaterThan(before);
+    await db.delete(users).where(eq(users.id, id));
+  });
+});
 
 describe("account and learning data foundation", () => {
   afterAll(async () => {
@@ -334,8 +426,8 @@ describe("account and learning data foundation", () => {
       const inserted = await db
         .insert(users)
         .values([
-          { opdId: inOpd.id, fullName: "Bnd In", email: emails[0] },
-          { opdId: outOpd.id, fullName: "Bnd Out", email: emails[1] },
+          { opdId: inOpd.id, status: "approved" as const, fullName: "Bnd In", email: emails[0] },
+          { opdId: outOpd.id, status: "approved" as const, fullName: "Bnd Out", email: emails[1] },
         ])
         .returning({ id: users.id, email: users.email });
       const idOf = (email: string) => inserted.find((u) => u.email === email)!.id;
@@ -370,8 +462,8 @@ describe("account and learning data foundation", () => {
       const inserted = await db
         .insert(users)
         .values([
-          ...emails.slice(0, 4).map((email, i) => ({ opdId: many.id, fullName: `Many ${i}`, email })),
-          { opdId: one.id, fullName: "One", email: emails[4] },
+          ...emails.slice(0, 4).map((email, i) => ({ opdId: many.id, status: "approved" as const, fullName: `Many ${i}`, email })),
+          { opdId: one.id, status: "approved" as const, fullName: "One", email: emails[4] },
         ])
         .returning({ id: users.id, email: users.email });
       const [step] = await db.select({ id: courseSteps.id }).from(courseSteps).limit(1);

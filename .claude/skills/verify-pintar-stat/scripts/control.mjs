@@ -15,7 +15,7 @@ const PORT = 3100;
 const HOST = "127.0.0.1";
 const BASE_URL = `http://${HOST}:${PORT}`;
 const VERIFY_DB = "pintar_stat_verify";
-// Mirrors DEV_USER.email in src/infrastructure/db/seed-data.ts (the account every route acts as).
+// Mirrors DEV_USER.email in src/infrastructure/db/seed-data.ts (the account every journey is signed in as).
 const DEV_USER_EMAIL = "rahmi@pintar-stat.local";
 const READY_TIMEOUT_MS = 240_000;
 const VIEWPORTS = {
@@ -42,14 +42,30 @@ function argValue(args, flag, fallback) {
   return index === -1 ? fallback : args[index + 1];
 }
 
-// DATABASE_URL of the primary checkout, with the database swapped to the disposable one.
-// The value stays in memory: never print it or write it to a file.
-function verifyDatabaseUrl() {
+// A value from the primary checkout's .env. It stays in memory: never print it or write it to a file.
+function primaryEnv(name) {
   const envFile = path.join(PRIMARY, ".env");
   if (!fs.existsSync(envFile)) fail(`no .env in ${PRIMARY}; run npm run env:init there first.`);
-  const { DATABASE_URL } = require("dotenv").parse(fs.readFileSync(envFile));
-  if (!DATABASE_URL) fail(`DATABASE_URL is not set in ${envFile}.`);
-  const url = new URL(DATABASE_URL);
+  const value = require("dotenv").parse(fs.readFileSync(envFile))[name];
+  if (!value) fail(`${name} is not set in ${envFile}.`);
+  return value;
+}
+
+// The session cookie Auth.js would set after Google confirmed the dev account.
+async function sessionCookie() {
+  const { encode } = await import(pathToFileURL(path.join(ROOT, "node_modules/next-auth/jwt.js")).href);
+  const name = "authjs.session-token";
+  const value = await encode({
+    token: { email: DEV_USER_EMAIL, name: "Rahmi" },
+    secret: primaryEnv("AUTH_SECRET"),
+    salt: name,
+  });
+  return { name, value };
+}
+
+// DATABASE_URL with the database swapped to the disposable one.
+function verifyDatabaseUrl() {
+  const url = new URL(primaryEnv("DATABASE_URL"));
   url.pathname = `/${VERIFY_DB}`;
   return url.toString();
 }
@@ -112,7 +128,13 @@ function isDescendantOf(pid, rootPid) {
 
 async function fetchPage(route) {
   try {
-    const response = await fetch(`${BASE_URL}${route}`, { signal: AbortSignal.timeout(60_000) });
+    const { name, value } = await sessionCookie();
+    // A redirect means the session was refused, so it must not count as a usable page.
+    const response = await fetch(`${BASE_URL}${route}`, {
+      headers: { cookie: `${name}=${value}` },
+      redirect: "manual",
+      signal: AbortSignal.timeout(60_000),
+    });
     return { status: response.status, body: await response.text() };
   } catch (error) {
     return { status: 0, body: String(error) };
@@ -170,7 +192,7 @@ async function up(args) {
       env: {
         ...process.env,
         DATABASE_URL: databaseUrl,
-        NEXT_PUBLIC_APP_URL: BASE_URL,
+        AUTH_SECRET: primaryEnv("AUTH_SECRET"),
         NEXT_TELEMETRY_DISABLED: "1",
       },
       detached: true,
@@ -276,6 +298,7 @@ async function drive(args) {
   const { chromium, expect } = require("@playwright/test");
   const browser = await chromium.launch({ channel: "msedge", headless: !args.includes("--headed") });
   const context = await browser.newContext({ baseURL: instance.url, ...VIEWPORTS[viewportName] });
+  await context.addCookies([{ ...(await sessionCookie()), url: instance.url, httpOnly: true }]);
   const page = await context.newPage();
   const consoleErrors = [];
   const pageErrors = [];

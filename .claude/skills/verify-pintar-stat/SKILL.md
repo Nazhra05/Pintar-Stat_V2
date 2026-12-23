@@ -23,8 +23,8 @@ node .claude/skills/verify-pintar-stat/scripts/control.mjs <command>
 
 - **Port 3000 belongs to the owner.** Never stop, restart, or drive it. Next.js 16 refuses a second `next dev` in the same folder, so verification runs from a worktree (`_wt/<name>`), never from the primary checkout. `up` refuses the primary checkout and refuses a busy port 3100.
 - **Never drive an instance this run did not start.** If `doctor` says the port is held by another process, stop and report; do not kill it.
-- **Do not open or print `.env`.** The helper reads `DATABASE_URL` from the primary checkout's `.env` in memory and swaps the database name to `pintar_stat_verify`. It never prints the value.
-- There is no login. Every route acts as the seeded dev account Rahmi (`rahmi@pintar-stat.local`, Dinas Komunikasi dan Informatika). All learner state lives in that account's rows.
+- **Do not open or print `.env`.** The helper reads `DATABASE_URL` and `AUTH_SECRET` from the primary checkout's `.env` in memory and swaps the database name to `pintar_stat_verify`. It never prints the values.
+- Agent pages need a session. Journeys start signed in as the seeded dev account Rahmi (`rahmi@pintar-stat.local`, Dinas Komunikasi dan Informatika), with a session cookie signed by `AUTH_SECRET` (Google's pages cannot be automated). For the signed-out flows, registration, and approval, see `e2e/auth.spec.ts`. All learner state lives in that account's rows.
 
 ## Launch
 

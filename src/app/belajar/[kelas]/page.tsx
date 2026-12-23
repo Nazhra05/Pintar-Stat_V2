@@ -2,10 +2,10 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { AppScreen } from "@/components/home/beranda";
 import { KelasPathClient, type KelasPathStep } from "@/components/home/kelas-path-client";
-import { getKelasMeta, makeStepKey, parseKelasSlug } from "@/domain/learning/kelas-meta";
+import { getKelasMeta, kelasHref, makeStepKey, parseKelasSlug } from "@/domain/learning/kelas-meta";
 import { builtLangkah } from "@/domain/learning/langkah-catalog";
+import { requireAgent } from "@/infrastructure/auth/session";
 import { db } from "@/infrastructure/db/client";
-import { getDevAccount } from "@/infrastructure/db/dev-account";
 import { getCourseOverview } from "@/infrastructure/db/learner-progress";
 
 export default async function KelasPage({
@@ -18,8 +18,7 @@ export default async function KelasPage({
   const position = parseKelasSlug(kelasSlug);
   if (position === null) notFound();
 
-  const account = await getDevAccount();
-  if (!account) throw new Error("Dev account not found. Run npm run db:migrate and npm run db:seed.");
+  const account = await requireAgent(kelasHref(position));
 
   const overview = await getCourseOverview(db, account.id);
   const index = overview.findIndex((c) => c.position === position);

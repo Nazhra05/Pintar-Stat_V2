@@ -35,8 +35,8 @@ import { Langkah82 } from "@/components/langkah/langkah-8-2";
 import { Langkah83 } from "@/components/langkah/langkah-8-3";
 import { Langkah84 } from "@/components/langkah/langkah-8-4";
 import { builtLangkah, langkahHref, parseLangkahSlug } from "@/domain/learning/langkah-catalog";
+import { requireAgent } from "@/infrastructure/auth/session";
 import { db } from "@/infrastructure/db/client";
-import { getDevAccount } from "@/infrastructure/db/dev-account";
 import { getCourseOverview } from "@/infrastructure/db/learner-progress";
 
 const PLAYERS = {
@@ -88,8 +88,7 @@ export default async function LangkahPage({
   const Player = PLAYERS[`${slug.kelas}.${slug.langkah}` as keyof typeof PLAYERS];
   if (!Player) notFound();
 
-  const account = await getDevAccount();
-  if (!account) throw new Error("Dev account not found. Run npm run db:migrate and npm run db:seed.");
+  const account = await requireAgent(langkahHref(slug.kelas, slug.langkah));
 
   const overview = await getCourseOverview(db, account.id);
   const course = overview.find((c) => c.position === slug.kelas);

@@ -202,10 +202,10 @@ export async function seedCoreData(db: Database) {
     for (const agent of agents) {
       const [user] = await db
         .insert(users)
-        .values({ fullName: agent.fullName, email: agent.email, opdId: opd.id })
+        .values({ fullName: agent.fullName, email: agent.email, opdId: opd.id, status: "approved" })
         .onConflictDoUpdate({
           target: users.email,
-          set: { fullName: agent.fullName, opdId: opd.id, updatedAt: new Date() },
+          set: { fullName: agent.fullName, opdId: opd.id, status: "approved", updatedAt: new Date() },
         })
         .returning({ id: users.id });
       if (agent.email === DEV_USER.email) continue;
@@ -233,14 +233,15 @@ export async function seedCoreData(db: Database) {
   };
 }
 
-/** Local dev only: replaces Rahmi's completions with the set for `state`. */
-export async function seedDevProgress(db: Database, state: DevState) {
-  const [rahmi] = await db
+/** Local dev only: replaces the completions of one account (default Rahmi) with the set for `state`. */
+export async function seedDevProgress(db: Database, state: DevState, email: string = DEV_USER.email) {
+  const [learner] = await db
     .select({ id: users.id })
     .from(users)
-    .where(eq(users.email, DEV_USER.email));
+    .where(eq(users.email, email));
+  if (!learner) throw new Error(`No account for ${email}. Sign in and register in the app first.`);
   const stepIds = await stepIdsInOrder(db);
-  await db.delete(stepCompletions).where(eq(stepCompletions.userId, rahmi.id));
+  await db.delete(stepCompletions).where(eq(stepCompletions.userId, learner.id));
 
   const now = Date.now();
   const plan =
@@ -261,11 +262,11 @@ export async function seedDevProgress(db: Database, state: DevState) {
       .insert(stepCompletions)
       .values(
         stepIds.slice(0, plan.count).map((stepId) => ({
-          userId: rahmi.id,
+          userId: learner.id,
           stepId,
           completedAt: plan.at,
         })),
       );
   }
-  return { state, rahmiCompletions: plan.count };
+  return { state, learnerCompletions: plan.count };
 }

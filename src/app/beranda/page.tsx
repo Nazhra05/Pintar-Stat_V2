@@ -1,18 +1,23 @@
 import { connection } from "next/server";
 import { AppScreen, Beranda } from "@/components/home/beranda";
+import { PendingNotice } from "@/components/home/pending-notice";
+import { requireAgent } from "@/infrastructure/auth/session";
 import { db } from "@/infrastructure/db/client";
-import { getDevAccount } from "@/infrastructure/db/dev-account";
 import { getCourseOverview } from "@/infrastructure/db/learner-progress";
 
 export default async function BerandaPage() {
   await connection();
-  const account = await getDevAccount();
-  if (!account) throw new Error("Dev account not found. Run npm run db:migrate and npm run db:seed.");
+  const account = await requireAgent("/beranda");
 
   const overview = await getCourseOverview(db, account.id);
 
   return (
     <AppScreen>
+      {account.status === "pending" ? (
+        <PendingNotice>
+          Kamu sudah bisa belajar. Progresmu masuk hitungan peringkat setelah disetujui.
+        </PendingNotice>
+      ) : null}
       <Beranda overview={overview} />
     </AppScreen>
   );

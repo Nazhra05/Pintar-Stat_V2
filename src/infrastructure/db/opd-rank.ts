@@ -10,7 +10,7 @@ export async function getOpdRankingThisMonth(db: Database, now: Date): Promise<O
       count(distinct u.id)::int as user_count,
       count(sc.id)::int as done_count
     from opds o
-    left join users u on u.opd_id = o.id
+    left join users u on u.opd_id = o.id and u.status = 'approved'
     left join step_completions sc on sc.user_id = u.id
       and date_trunc('month', sc.completed_at at time zone 'Asia/Jakarta')
         = date_trunc('month', ${nowTs} at time zone 'Asia/Jakarta')

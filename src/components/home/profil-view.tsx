@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { initialsOf, shortOpdName } from "@/components/shell/nav-items";
 import { getKelasMeta, makeStepKey } from "@/domain/learning/kelas-meta";
 import type { CourseOverview, LearnerPath } from "@/domain/learning/learner-path";
@@ -7,6 +8,7 @@ import {
   ProfilSettingsTrigger,
   type ProfilBadgeItem,
 } from "./profil-client";
+import "@/components/auth/auth.css";
 import "./beranda.css";
 
 function formatLastActive(date: Date | null): string {
@@ -59,12 +61,16 @@ export function ProfilView({
   path,
   overview,
   rank,
+  email,
+  isAdmin,
 }: {
   readonly fullName: string;
   readonly opdName: string;
   readonly path: LearnerPath;
   readonly overview: CourseOverview;
-  readonly rank: { readonly rank: number; readonly total: number };
+  readonly rank: { readonly rank: number; readonly total: number } | null;
+  readonly email: string;
+  readonly isAdmin: boolean;
 }) {
   const totalSteps = overview.reduce((sum, c) => sum + c.steps.length, 0);
   const doneSteps = overview.reduce(
@@ -135,26 +141,32 @@ export function ProfilView({
           </Link>
         </div>
 
-        <Link className="bd-rank-spotlight" href="/peringkat">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="bd-rank-crown">
-            <path
-              d="M8 4.5h8v5a4 4 0 0 1-8 0v-5Z"
-              fill="#FFC857"
-              stroke="#0E1A2B"
-              strokeWidth="1.9"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M8 6.5H5.2a1.8 1.8 0 0 0 0 3.6H8M16 6.5h2.8a1.8 1.8 0 0 1 0 3.6H16M12 13.5v4M9 19.5h6"
-              stroke="#0E1A2B"
-              strokeWidth="1.9"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <span className="bd-rank-spotlight-num">#{rank.rank}/{rank.total}</span>
-          <span className="bd-rank-spotlight-label">Peringkat OPD</span>
-        </Link>
+        {rank ? (
+          <Link className="bd-rank-spotlight" href="/peringkat">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="bd-rank-crown">
+              <path
+                d="M8 4.5h8v5a4 4 0 0 1-8 0v-5Z"
+                fill="#FFC857"
+                stroke="#0E1A2B"
+                strokeWidth="1.9"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M8 6.5H5.2a1.8 1.8 0 0 0 0 3.6H8M16 6.5h2.8a1.8 1.8 0 0 1 0 3.6H16M12 13.5v4M9 19.5h6"
+                stroke="#0E1A2B"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span className="bd-rank-spotlight-num">#{rank.rank}/{rank.total}</span>
+            <span className="bd-rank-spotlight-label">Peringkat OPD</span>
+          </Link>
+        ) : (
+          <p className="bd-rank-spotlight bd-rank-spotlight--waiting">
+            Peringkat OPD terbuka setelah admin menyetujui akunmu.
+          </p>
+        )}
       </section>
 
       {/* 3. Colored Trophy Achievement Grid (Class Illustrations) */}
@@ -167,6 +179,16 @@ export function ProfilView({
         </div>
         <ProfilMasteryShelf badges={badges} />
       </section>
+
+      <footer className="bd-account">
+        <span>Masuk sebagai {email}</span>
+        <SignOutButton />
+        {isAdmin ? (
+          <Link className="au-link" href="/admin">
+            Persetujuan pendaftaran
+          </Link>
+        ) : null}
+      </footer>
     </div>
   );
 }

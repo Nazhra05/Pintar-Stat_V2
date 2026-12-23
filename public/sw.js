@@ -1,5 +1,6 @@
-const CACHE_NAME = "pintar-stat-v3-offline";
-const CORE_SHELL_URLS = ["/", "/beranda", "/belajar", "/pustaka"];
+const CACHE_NAME = "pintar-stat-v4-offline";
+// Only the public page: agent pages need a session and are cached when the agent visits them.
+const CORE_SHELL_URLS = ["/"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

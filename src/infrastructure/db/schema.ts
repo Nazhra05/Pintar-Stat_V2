@@ -1,4 +1,4 @@
-import { integer, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { integer, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 export const opds = pgTable("opds", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -8,6 +8,8 @@ export const opds = pgTable("opds", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const userStatus = pgEnum("user_status", ["pending", "approved", "rejected"]);
+
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
   opdId: uuid("opd_id")
@@ -15,6 +17,7 @@ export const users = pgTable("users", {
     .references(() => opds.id, { onDelete: "restrict" }),
   fullName: text("full_name").notNull(),
   email: text("email").notNull().unique(),
+  status: userStatus("status").notNull().default("pending"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

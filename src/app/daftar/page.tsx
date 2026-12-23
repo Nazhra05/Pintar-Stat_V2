@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { AuthScreen } from "@/components/auth/auth-screen";
+import { GoogleButton } from "@/components/auth/google-button";
+import { RegistrationForm } from "@/components/auth/registration-form";
+import { getIdentity } from "@/infrastructure/auth/session";
+import { getAccountByEmail, listOpds } from "@/infrastructure/db/accounts";
+import { db } from "@/infrastructure/db/client";
+
+export const metadata: Metadata = { title: "Daftar | PINTAR-STAT" };
+
+export default async function DaftarPage() {
+  const identity = await getIdentity();
+
+  if (!identity) {
+    return (
+      <AuthScreen scene>
+        <h1 className="au-title">Daftar sebagai agen statistik OPD</h1>
+        <p className="au-lead">
+          Mulai dengan akun Google, lalu isi nama dan OPD-mu. Sambil menunggu admin memeriksa, kamu
+          sudah bisa belajar.
+        </p>
+        <GoogleButton returnTo="/daftar" label="Lanjutkan dengan Google" />
+        <p className="au-switch">
+          Sudah terdaftar?{" "}
+          <Link className="au-link" href="/masuk">
+            Masuk
+          </Link>
+        </p>
+      </AuthScreen>
+    );
+  }
+
+  const account = await getAccountByEmail(db, identity.email);
+  if (account && account.status !== "rejected") redirect("/beranda");
+
+  return (
+    <AuthScreen>
+      <RegistrationForm
+        email={identity.email}
+        initialName={account?.fullName ?? identity.name}
+        initialOpdId={account?.opdId ?? ""}
+        rejected={account !== null}
+        opds={await listOpds(db)}
+      />
+    </AuthScreen>
+  );
+}
