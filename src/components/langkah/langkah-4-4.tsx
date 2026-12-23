@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import { useDataku } from "@/domain/learning/dataku-store";
-import { shuffled } from "@/domain/learning/practice-queue";
+import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import {
   resolveErrorFeedbackAnimation,
   resolveMotionTransition,
@@ -194,14 +194,6 @@ function SmallCheckIcon() {
       />
     </svg>
   );
-}
-
-function seededRandom(seed: number): () => number {
-  let s = seed >>> 0;
-  return () => {
-    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
 }
 
 export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {

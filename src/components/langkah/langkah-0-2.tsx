@@ -991,7 +991,7 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
                           fill="#009fe3"
                           initial={false}
                           animate={{ scaleX: ratio }}
-                          style={{ transformOrigin: "0px 6px" }}
+                          style={{ originX: 0 }}
                           transition={resolveMotionTransition("springSnappy", prefersReduced)}
                         />
                       </svg>
@@ -1043,7 +1043,7 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
                               fill="#009fe3"
                               initial={{ scaleX: 0 }}
                               animate={{ scaleX: row.count / MAX_ANNUAL_BAR_COUNT }}
-                              style={{ transformOrigin: "0px 6px" }}
+                              style={{ originX: 0 }}
                               transition={resolveMotionTransition("springLayout", prefersReduced)}
                             />
                           </svg>

@@ -18,7 +18,7 @@ import {
   type DiscoveryTapState,
   type JoinMode,
 } from "@/domain/learning/kelas-5-4";
-import { shuffled } from "@/domain/learning/practice-queue";
+import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import {
   resolveErrorFeedbackAnimation,
   resolveMotionTransition,
@@ -48,14 +48,6 @@ const INITIAL_QUESTION_STATE: QuestionState = {
   status: "idle",
   whyOpen: false,
 };
-
-function seededRandom(seed: number): () => number {
-  let s = seed >>> 0;
-  return () => {
-    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
 
 function KeySpineSummaryVisual() {
   return (

@@ -33,7 +33,7 @@ import {
   type Screen5ChoiceId,
   type UnitBarRow,
 } from "@/domain/learning/kelas-1-2";
-import { shuffled } from "@/domain/learning/practice-queue";
+import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 
 export interface Langkah12Props {
   readonly title: string;
@@ -44,14 +44,6 @@ export interface Langkah12Props {
 const TOTAL_STEPS = 6;
 
 type CheckStatus = "idle" | "wrong" | "right";
-
-function seededRandom(seed: number): () => number {
-  let state = (seed >>> 0) || 1;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
 
 function CleanUnitBarChart({
   rows,
@@ -110,7 +102,7 @@ function CleanUnitBarChart({
                   ? "var(--color-brand-action, #0073a8)"
                   : "var(--color-brand-core, #009fe3)"
               }
-              style={{ transformOrigin: "126px 13px" }}
+              style={{ originX: 0 }}
               initial={false}
               animate={{ scaleX: ratio }}
               transition={resolveMotionTransition("springLayout", prefersReduced)}

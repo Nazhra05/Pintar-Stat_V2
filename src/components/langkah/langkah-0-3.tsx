@@ -33,7 +33,7 @@ import {
   type ExplorerState,
   type MethodOption,
 } from "@/domain/learning/kelas-0-3";
-import { shuffled } from "@/domain/learning/practice-queue";
+import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import "./langkah-0-3.css";
 
 const GRID_COLS = 6;
@@ -52,17 +52,9 @@ const DOT_COORDS = Array.from({ length: TOTAL_HOUSEHOLDS }, (_, index) => {
   };
 });
 
-function createSeededRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 0x100000000;
-  };
-}
-
 function createInitialCaseOrders(): readonly (readonly MethodOption[])[] {
   return LESSON_03_CASES.map((_, idx) =>
-    shuffled(COLLECTION_METHODS, createSeededRandom(idx + 17))
+    shuffled(COLLECTION_METHODS, seededRandom(idx + 17))
   );
 }
 

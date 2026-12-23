@@ -299,7 +299,7 @@ function BalanceBarSvg({
         height={barHeight}
         rx={7}
         fill={isMatched ? "#10B981" : "#F59E0B"}
-        style={{ transformBox: "fill-box", transformOrigin: "left center" }}
+        style={{ originX: 0 }}
         initial={false}
         animate={{ scaleX: pauhScale, opacity: revealed ? 1 : 0 }}
         transition={resolveMotionTransition("springSnappy", prefersReduced)}

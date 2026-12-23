@@ -1,4 +1,4 @@
-import { shuffled } from "./practice-queue";
+import { seededRandom, shuffled } from "./practice-queue";
 
 export interface ChartBarDatum {
   readonly id: string;
@@ -220,15 +220,6 @@ export const SUMMARY_CONTENT = {
   conceptNote:
     "Saat tadi kamu menggeser titik awal sumbu tegak dari 90% ke 0%, selisih semu langsung menghilang sehingga sumbu grafik mendukung interpretasi yang jujur.",
 } as const;
-
-function seededRandom(seed: number): () => number {
-  let s = (Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) >>> 0) || 1;
-  return () => {
-    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-    return ((s ^ (s >>> 15)) >>> 0) / 4294967296;
-  };
-}
 
 export function getShuffledOptions(
   options: readonly ChoiceOption[],

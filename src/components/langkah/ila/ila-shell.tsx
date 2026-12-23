@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { StepIcon } from "@/components/icons/step-icons";
 import { stepKeyByTitle, type StepKey } from "@/domain/learning/kelas-meta";
@@ -115,6 +115,15 @@ export function IlaShell({
 
   const hasBack = Boolean(canGoBack && onBack);
 
+  // A new screen starts at its question, not at the scroll position of the previous one
+  const screenKey = isCompleteView ? "summary" : `step-${currentStep}`;
+  const shownScreen = useRef(screenKey);
+  useEffect(() => {
+    if (shownScreen.current === screenKey) return;
+    shownScreen.current = screenKey;
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [screenKey]);
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="ila-viewport">
@@ -191,7 +200,7 @@ export function IlaShell({
 
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
-              key={isCompleteView ? "summary" : `step-${currentStep}`}
+              key={screenKey}
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8 }}

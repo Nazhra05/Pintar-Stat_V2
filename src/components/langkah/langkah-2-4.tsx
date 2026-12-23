@@ -11,7 +11,7 @@ import {
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
-import { shuffled } from "@/domain/learning/practice-queue";
+import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import {
   ABSOLUTE_CHANGE_QUESTION,
   HARVEST_DROP_CASE,
@@ -41,14 +41,6 @@ import "./langkah-2-4.css";
 
 const X_LEFT = 126;
 const X_RIGHT = 392;
-
-function seededRandom(seed: number): () => number {
-  let state = (seed >>> 0) || 1;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
 
 function SummarySlopeArtwork() {
   return (
@@ -710,15 +702,15 @@ export function Langkah24({
   const [viewedModes, setViewedModes] = useState<readonly SlopeViewMode[]>(["absolute"]);
 
   const s2Choices = useMemo(
-    () => shuffled(ABSOLUTE_CHANGE_QUESTION.choices, seededRandom(2401 + shuffleSeed)),
+    () => shuffled(ABSOLUTE_CHANGE_QUESTION.choices, seededRandom(2466 + shuffleSeed)),
     [shuffleSeed]
   );
   const s3Choices = useMemo(
-    () => shuffled(RELATIVE_GROWTH_QUESTION.choices, seededRandom(2402 + shuffleSeed)),
+    () => shuffled(RELATIVE_GROWTH_QUESTION.choices, seededRandom(2467 + shuffleSeed)),
     [shuffleSeed]
   );
   const s4Choices = useMemo(
-    () => shuffled(HARVEST_DROP_QUESTION.choices, seededRandom(2403 + shuffleSeed)),
+    () => shuffled(HARVEST_DROP_QUESTION.choices, seededRandom(2468 + shuffleSeed)),
     [shuffleSeed]
   );
 

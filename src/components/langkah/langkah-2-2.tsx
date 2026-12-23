@@ -11,7 +11,7 @@ import {
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
-import { shuffled } from "@/domain/learning/practice-queue";
+import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import {
   FEEDBACK_COPY_2_2,
   LESSON_2_2_ID,
@@ -53,14 +53,6 @@ function createInitialExplicitState<TId extends string>(): ExplicitScreenState<T
     locked: false,
     showWhy: false,
     whyText: "",
-  };
-}
-
-function seededRandom(seed: number): () => number {
-  let state = (seed >>> 0) || 1;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
   };
 }
 
@@ -108,7 +100,7 @@ function LivePercentBar({
             fill="#009fe3"
             initial={false}
             animate={{ scaleX: safeRatio }}
-            style={{ transformOrigin: "0px 14px" }}
+            style={{ originX: 0 }}
             transition={resolveMotionTransition("springLayout", prefersReduced)}
           />
         </g>

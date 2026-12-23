@@ -48,7 +48,7 @@ import {
   type TriageCard,
   type TriageState,
 } from "@/domain/learning/kelas-1-4";
-import { practiceOrder, requeueFirst, shuffled } from "@/domain/learning/practice-queue";
+import { practiceOrder, requeueFirst, seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import "./langkah-1-4.css";
 
 interface Langkah14Props {
@@ -59,14 +59,6 @@ interface Langkah14Props {
 
 const BEAM_MIN_X = 38;
 const BEAM_MAX_X = 342;
-
-function seededRandom(seed: number): () => number {
-  let state = (seed >>> 0) || 1;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
 
 function valueToBeamX(value: number): number {
   return BEAM_MIN_X + (value / MEAN_BEAM_AXIS_MAX) * (BEAM_MAX_X - BEAM_MIN_X);

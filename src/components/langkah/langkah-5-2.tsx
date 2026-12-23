@@ -23,7 +23,7 @@ import {
   type QuestionAttemptState,
   type QuestionStepId,
 } from "@/domain/learning/kelas-5-2";
-import { shuffled } from "@/domain/learning/practice-queue";
+import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import {
   resolveErrorFeedbackAnimation,
   resolveMotionTransition,
@@ -223,14 +223,6 @@ function SummaryDissectionSvg() {
   );
 }
 
-function seededRandom(seed: number): () => number {
-  let s = seed >>> 0;
-  return () => {
-    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
-
 export function Langkah52({
   title,
   nextHref,
@@ -279,7 +271,7 @@ export function Langkah52({
   const shuffledOptions = useMemo(
     () =>
       currentQuestion
-        ? shuffled(currentQuestion.options, seededRandom(5200 + step + shuffleSeed * 10))
+        ? shuffled(currentQuestion.options, seededRandom(5234 + step + shuffleSeed * 10))
         : [],
     [currentQuestion, step, shuffleSeed]
   );

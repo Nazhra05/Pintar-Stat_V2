@@ -1,4 +1,4 @@
-import { shuffled } from "./practice-queue";
+import { seededRandom, shuffled } from "./practice-queue";
 
 export type ChartKind = "bar" | "line" | "pie";
 
@@ -184,15 +184,6 @@ export const CHART_QUESTIONS: readonly ChartChoiceQuestion[] = [
     nextCtaLabel: "Lihat ringkasan",
   },
 ];
-
-function seededRandom(seed: number): () => number {
-  let s = (Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) >>> 0) || 1;
-  return () => {
-    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-    return ((s ^ (s >>> 15)) >>> 0) / 4294967296;
-  };
-}
 
 const QUESTION_SEED_OFFSET: Readonly<Record<ChartQuestionId, number>> = {
   trend: 3101,

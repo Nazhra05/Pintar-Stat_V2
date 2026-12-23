@@ -1,4 +1,4 @@
-import { shuffled } from "./practice-queue";
+import { seededRandom, shuffled } from "./practice-queue";
 
 /**
  * Domain model and evaluation logic for Kelas 3 Langkah 3.3:
@@ -279,15 +279,6 @@ export const MISSING_UNIT_CASE: MissingLabelCaseConfig = {
   },
   primaryCtaWhenSolved: "Lihat ringkasan",
 };
-
-function seededRandom(seed: number): () => number {
-  let s = (Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) >>> 0) || 1;
-  return () => {
-    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-    return ((s ^ (s >>> 15)) >>> 0) / 4294967296;
-  };
-}
 
 export function getDiscoveryChoices(seedOffset = 0): readonly DiscoveryChoice[] {
   return shuffled(DISCOVERY_CHOICES, seededRandom(3301 + seedOffset));

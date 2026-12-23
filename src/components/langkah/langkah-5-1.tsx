@@ -26,7 +26,7 @@ import {
   type DefinitionId,
   type QuestionId,
 } from "@/domain/learning/kelas-5-1";
-import { shuffled } from "@/domain/learning/practice-queue";
+import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import {
   resolveErrorFeedbackAnimation,
   resolveMotionTransition,
@@ -262,14 +262,6 @@ function PrismSplitIllustration() {
       </text>
     </svg>
   );
-}
-
-function seededRandom(seed: number): () => number {
-  let s = seed >>> 0;
-  return () => {
-    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
 }
 
 function getStepQuestionId(stepIndex: number): QuestionId | null {

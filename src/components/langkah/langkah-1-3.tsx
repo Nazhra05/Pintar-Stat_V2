@@ -34,7 +34,7 @@ import {
   type MatcherEntry,
   type RegionCode,
 } from "@/domain/learning/kelas-1-3";
-import { requeueFirst, shuffled } from "@/domain/learning/practice-queue";
+import { requeueFirst, seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import "./langkah-1-3.css";
 
 interface Langkah13Props {
@@ -48,14 +48,6 @@ const LIVE_CHART_MAX = 50;
 const LIVE_BAR_X = 112;
 const LIVE_BAR_WIDTH = 218;
 const SUNGAI_PAGU_REF_X = LIVE_BAR_X + (32 / LIVE_CHART_MAX) * LIVE_BAR_WIDTH;
-
-function seededRandom(seed: number): () => number {
-  let state = (seed >>> 0) || 1;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
 
 function SummaryConvergenceSvg() {
   return (
@@ -827,7 +819,7 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
                       height={barH}
                       rx="6"
                       fill={fill}
-                      style={{ transformOrigin: `${LIVE_BAR_X}px ${y + barH / 2}px` }}
+                      style={{ originX: 0 }}
                       initial={false}
                       animate={{ scaleX: valueRatio }}
                       transition={resolveMotionTransition("springSnappy", prefersReduced)}

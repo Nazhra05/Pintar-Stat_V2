@@ -20,7 +20,7 @@ import {
   projectSplitChart,
   type SplitChoiceId,
 } from "@/domain/learning/kelas-1-1";
-import { shuffled } from "@/domain/learning/practice-queue";
+import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 
 export interface Langkah11Props {
   readonly title: string;
@@ -31,14 +31,6 @@ export interface Langkah11Props {
 const TOTAL_STEPS = 4;
 
 type CheckStatus = "idle" | "wrong" | "right";
-
-function seededRandom(seed: number): () => number {
-  let state = (seed >>> 0) || 1;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
 
 function CleanBarChart({
   bars,
@@ -89,7 +81,7 @@ function CleanBarChart({
                 height="18"
                 rx="6"
                 fill="var(--color-brand-core, #009fe3)"
-                style={{ transformOrigin: "128px 13px" }}
+                style={{ originX: 0 }}
                 initial={false}
                 animate={{ scaleX: ratio }}
                 transition={resolveMotionTransition("springLayout", prefersReduced)}

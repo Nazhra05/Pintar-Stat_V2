@@ -26,7 +26,7 @@ import {
   type DotStripDataset,
 } from "@/domain/learning/kelas-2-3";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
-import { shuffled } from "@/domain/learning/practice-queue";
+import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
   IlaShell,
@@ -53,14 +53,6 @@ const BEAM_TICKS = [0, 10, 20, 30, 40] as const;
 
 function beamValueToX(value: number): number {
   return BEAM_LEFT + (value / BEAM_MAX_VALUE) * BEAM_SPAN;
-}
-
-function seededRandom(seed: number): () => number {
-  let state = (seed >>> 0) || 1;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
 }
 
 function buildStackedDots(values: readonly number[]) {
