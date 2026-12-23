@@ -3,7 +3,18 @@
 Updated: 2026-12-23. `main` is pushed to `origin`, including the sign-in work below; the `Execution order` in `TODO.md` is empty. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).** Latest session report: `docs/sessions/Session_2026-12-22_app-shell-redesign-and-illustrations.md`.
 
 ## When the owner says "mulai"
-The Execution order in `TODO.md` is empty. Do not start new work on your own: report the state below in Bahasa Indonesia (max 10 lines) and ask which ready task (V-03, H-02, H-03), Inbox item (`docs/INBOX.md`), or demo feedback comes next.
+R-10 to R-13 (first fixes from the learning review R-09) are reviewed and committed on `main`, **not pushed**. Next is a proposal, not code: how Part B and the learning base should change before the demo to agents. Discuss it with the owner first.
+
+## Direction for that proposal (discussed 2026-12-23, nothing decided)
+- **Goal (owner):** the agent feels they learn, knows the basics, and can use them at work. The demo must include Part B; one short, complete path through A and B is enough.
+- **Calendar:** BPS staff told the owner that OPD work often starts from a request or a forum; the official rule is unknown. 4.2 teaches fixed months as "siklus resmi SDI". Idea: teach the order of the stages and their triggers.
+- **Standar Data:** Modul 3 (`:684`) says search the existing standard first, propose only when it is missing. National standards are at INDAH (`modul-01:809`). 5.3 skips the search; its examples were never compared with BPS standards.
+- **Learning base:** the app stores finished Langkah only, no answers. Idea: store first answers, 2 to 3 variants per core concept, bring missed concepts back after some days; Bayesian knowledge tracing only when there is enough data.
+- **Questions for BPS staff:** does the template already carry the definitions; what triggers a request; who fills the metadata. Also K8-2 and K8-3 in `tickets/R-09.md`.
+
+## Next (owner, 2026-12-23)
+- After R-10 to R-13: ask the owner about the remaining R-09 findings, then App Shell page tweaks (owner's list to come), V-03, H-03.
+- Sign-in: the admin has an `Agen | Admin` switch and is approved at once when registering as an agent.
 
 ## Harness (2026-12-23, D-41)
 - New way of working: "Feature flow" in `WORKFLOW.md`. First used on S-02 (sign-in screens): `designer`, owner feedback, then two `reviewer` runs. `worker` has not built anything yet.
@@ -12,8 +23,7 @@ The Execution order in `TODO.md` is empty. Do not start new work on your own: re
 ## Sign-in and registration (2026-12-23, D-40)
 - Screens rebuilt in S-02 as a split screen (`DESIGN-APP.md`, first paragraph). The illustrations are S-03: **ask the owner before any work on them.**
 - Built: `/masuk`, `/daftar`, `/daftar/terkirim`, `/admin`; every agent page needs a session. The local database is migrated (`0004_user_status`).
-- `ADMIN_EMAIL` is set in the local `.env`. Owner to do: sign in once with a real Google account, register, and approve it at `/admin`. Before the deploy: add the production callback URL in Google Cloud and set `ADMIN_EMAIL` on the server.
-- Not verified: the step where Google sends a real account back to the app (it needs the owner's own sign-in).
+- `ADMIN_EMAIL` is set in the local `.env`. The owner signed in with a real Google account, registered, and approved it in `/admin` (2026-12-23). Before the deploy: add the production callback URL in Google Cloud and set `ADMIN_EMAIL` on the server.
 - Verified 2026-12-23: `npx vitest run` 50 files (429 tests), `npm run build`, `lint`, `lint:oxlint`, and `e2e/auth.spec.ts` 10/10 at both viewports against the production build and `pintar_stat_verify`; the button reaches Google's real sign-in page. The security checks passed mutation checks.
 - Findings outside this task are in `docs/INBOX.md` (2026-12-23).
 

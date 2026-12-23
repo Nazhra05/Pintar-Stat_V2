@@ -2,6 +2,8 @@
 
 Not a work order: nothing here is executed until it becomes a task in `TODO.md`. Newest first. Read it only when triaging, or search it by ID or file name.
 
+- **8.1 says "Terkirim ke Walidata" beside the learner's own dataset (R-12, 2026-12-23).** What: the status on the last screen of 8.1 uses the name of the learner's Dataku. Impact: a simulation can be read as a real delivery. Fix: say that it is an exercise, best together with the redesign of 8.1.
+- **Shared bot tools are only local (R-13, 2026-12-23).** What: `.verify-runs/r09/` (ignored by git) holds the journeys that drive all 34 Langkah. Impact: they get lost with the folder; V-03 could take them over.
 - **`e2e/foundation.spec.ts` test 3 is red (S-01, 2026-12-23).** What: it reads the radius of `.ps-steps-stage`, which `070479b` removed from the landing page. Impact: `npm run test:e2e` fails at both viewports for a reason outside the auth work. Fix: point it at an element that exists today.
 - **Dataku and Langkah positions are shared between agents on one computer (S-01, 2026-12-23).** What: both live in `localStorage` without an account key (`dataku-store.ts`, `ila-shell.tsx`). Impact: the next agent on a shared office computer sees and can overwrite the previous agent's Dataku; signing out does not clear it because it is not stored anywhere else. Options: a key per account, or saving Dataku in the database. Decision needed.
 - **OPD list is still dummy data (S-01, 2026-12-23).** What: `/daftar` offers the 10 provisional OPDs of `seed-data.ts`, whose fictional agents also count in the ranking. Impact: must be replaced with the real OPD list, without the fictional agents, before agents register. Needs the list from the owner or the PSS team.
