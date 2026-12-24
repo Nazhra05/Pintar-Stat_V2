@@ -40,7 +40,7 @@ export function IlaChoiceList({
   );
 }
 
-/** A number the learner works out. Read `value` with `parseIdNumber` (comma for decimals). */
+/** A number the learner works out, typed with a comma for decimals. */
 export function IlaNumberAnswer({
   id,
   label,

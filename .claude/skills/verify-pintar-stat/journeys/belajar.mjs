@@ -4,7 +4,7 @@ const JALUR = ["Kenal Data", "Olah dan Sajikan Data", "Kerjaku sebagai Agen"];
 const STATES = {
   0: { open: "Kenal Data", locked: 2, row: /^Datamu Sudah Statistik ?, berikutnya$/ },
   4: { open: "Olah dan Sajikan Data", locked: 0, row: /^Tabel yang Rapi ?, berikutnya$/ },
-  34: { open: "Kerjaku sebagai Agen", locked: 0, row: /^Peranmu di Satu Data ?, selesai$/ },
+  32: { open: "Kerjaku sebagai Agen", locked: 0, row: /^Peranmu di Satu Data ?, selesai$/ },
 };
 
 export default async function belajar({ page, expect, step, shot, snap, db }) {

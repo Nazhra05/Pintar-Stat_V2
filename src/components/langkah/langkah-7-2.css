@@ -1,65 +1,186 @@
-/* ==========================================================================
-   Langkah 7.2: Ada yang hilang (Kelengkapan Data)
-   Scoped layout styles layered on top of ila-shell.css
-   ========================================================================== */
-
-/* ---------- S1: the full list of kecamatan ---------- */
-.l72-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 10px;
+.l72-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
-.l72-chip {
-  min-height: 48px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  border: 1.5px solid var(--color-ink-primary, #0e1a2b);
-  background: var(--color-surface, #ffffff);
+/* ---------- S1: Interactive Redaction Table ---------- */
+.ila-table th.l72-table-th {
+  padding: 0;
+}
+
+.l72-table-col-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
   color: var(--color-ink-primary, #0e1a2b);
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
   cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
-.l72-chip--found {
-  border-color: var(--color-mastery-solid, #10b981);
+.l72-table-col-btn:hover {
+  background: var(--color-brand-soft, #ebf8fe);
+  color: var(--color-brand-action, #0073a8);
+}
+
+.l72-table-col-btn--redacted {
   background: var(--color-mastery-soft, #ecfdf5);
   color: var(--color-mastery-text, #047857);
 }
 
-.l72-chip--wrong {
-  border-color: var(--color-accent-solid, #f59e0b);
+.l72-table-col-btn--redacted:hover {
+  background: var(--color-mastery-soft, #ecfdf5);
+  color: var(--color-mastery-text, #047857);
+}
+
+.l72-table-col-btn--amber {
   background: var(--color-accent-soft, #fffbeb);
   color: var(--color-accent-text, #b45309);
 }
 
-/* ---------- S3 & S4 Artifact Helpers ---------- */
-.l72-row-new td {
-  background: var(--color-brand-soft, #ebf8fe);
-  font-weight: 600;
+.l72-col-state {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-mastery-text, #047857);
 }
 
-.l72-cell-btn {
+.l72-cell-interactive {
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.l72-cell-redacted {
+  background: color-mix(in srgb, var(--color-mastery-soft, #ecfdf5) 60%, #ffffff);
+}
+
+.l72-cell-amber {
+  background: color-mix(in srgb, var(--color-accent-soft, #fffbeb) 75%, #ffffff);
+}
+
+.l72-redact-bar {
+  display: inline-block;
+  width: 78%;
   min-width: 64px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--color-border-subtle, #dce5ee);
+  vertical-align: middle;
+}
+
+/* ---------- S3: every cell of the table must be safe ---------- */
+.l72-caption {
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.ila-table td.l72-cell-small {
+  background: var(--color-accent-soft, #fffbeb);
+  color: var(--color-accent-text, #b45309);
+  font-weight: 700;
+}
+
+/* ---------- S3: Live Segmented Controls ---------- */
+.l72-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding-top: 6px;
+}
+
+.l72-control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.l72-control-label {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.l72-segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--color-surface-muted, #eef3f8);
+  border: 1px solid var(--color-border-subtle, #dce5ee);
+}
+
+.l72-seg-btn {
   min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--color-ink-secondary, #4a5b70);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
-@media (max-width: 480px) {
-  .l72-dropout th,
-  .l72-dropout td {
-    padding: 8px 6px;
-    font-size: 13px;
-  }
+.l72-seg-btn:hover:not(.l72-seg-btn--active) {
+  color: var(--color-ink-primary, #0e1a2b);
 }
 
-/* ---------- Summary SVG Container ---------- */
+.l72-seg-btn--active {
+  background: var(--color-surface, #ffffff);
+  border-color: var(--color-brand-core, #009fe3);
+  color: var(--color-brand-action, #0073a8);
+  box-shadow: 0 2px 0 var(--color-brand-border, #bae6fd);
+}
+
+/* ---------- Summary Card Bespoke Editorial SVG ---------- */
 .l72-summary-svg {
   display: block;
   width: 100%;
-  max-width: 340px;
+  max-width: 400px;
   height: auto;
   margin: 0 auto;
+}
+
+@media (max-width: 720px) {
+  .l72-controls {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .l72-table th,
+  .l72-table td {
+    padding: 8px 4px;
+    font-size: 12px;
+  }
+
+  .l72-table th.l72-table-th {
+    padding: 0;
+  }
+
+  .l72-table .l72-table-col-btn {
+    padding: 8px 4px;
+    font-size: 12px;
+  }
+
+  .l72-table .l72-redact-bar {
+    min-width: 32px;
+  }
 }

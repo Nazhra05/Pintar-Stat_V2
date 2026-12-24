@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_DATAKU } from "./dataku-store";
 import { judgeChoice, recordSelfCheck, type ChoiceQuestion } from "./kelas-7-choice";
-import { S2_QUESTION as q71, SELF_CHECK as check71 } from "./kelas-7-1";
+import { COMPLETENESS_CHECK, S2_QUESTION as q71, SELF_CHECK as check71 } from "./kelas-7-1";
 import {
   S2_QUESTION as q72a,
-  S3_QUESTION as q72b,
+  S4_QUESTION as q72b,
   SELF_CHECK as check72,
 } from "./kelas-7-2";
 import {
@@ -12,14 +12,9 @@ import {
   S4_QUESTION as q73b,
   SELF_CHECK as check73,
 } from "./kelas-7-3";
-import {
-  S2_QUESTION as q74a,
-  S4_QUESTION as q74b,
-  SELF_CHECK as check74,
-} from "./kelas-7-4";
 
-const QUESTIONS: readonly ChoiceQuestion[] = [q71, q72a, q72b, q73a, q73b, q74a, q74b];
-const CHECKS = [check71, check72, check73, check74];
+const QUESTIONS: readonly ChoiceQuestion[] = [q71, q72a, q72b, q73a, q73b];
+const CHECKS = [check71, COMPLETENESS_CHECK, check72, check73];
 
 describe("kelas 7 choice questions", () => {
   it("gives each wrong option its own consequence and the full reason only when right", () => {

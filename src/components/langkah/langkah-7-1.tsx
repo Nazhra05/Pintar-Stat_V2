@@ -8,6 +8,7 @@ import {
   CHANGE_CASES,
   POSYANDU_ROWS,
   S2_QUESTION,
+  COMPLETENESS_CHECK,
   SELF_CHECK,
   SUMMARY_CONTENT,
   TOTAL_STEPS,
@@ -394,6 +395,7 @@ export function Langkah71({
   const [verdicts, setVerdicts] = useState<Readonly<Record<string, Verdict>>>({});
   const [caseFeedback, setCaseFeedback] = useState<IlaDockFeedback | null>(null);
   const [selfAnswer, setSelfAnswer] = useState<string | null>(null);
+  const [completeAnswer, setCompleteAnswer] = useState<string | null>(null);
 
   const s1Solved = s1Found.length === POSYANDU_ROWS.filter((row) => row.isUnusual).length;
   const casesSolved = CHANGE_CASES.every((item) => verdicts[item.id] === item.answer);
@@ -424,6 +426,7 @@ export function Langkah71({
     setVerdicts({});
     setCaseFeedback(null);
     setSelfAnswer(null);
+    setCompleteAnswer(null);
     choices.reset();
     clearStep();
   };
@@ -478,8 +481,16 @@ export function Langkah71({
       prompt: SELF_CHECK.prompt,
       subprompt: "Jawab sesuai keadaan berkasmu. Jawaban belum juga boleh.",
       feedback: null,
-      primaryLabel: "Lihat ringkasan",
+      primaryLabel: "Lanjut",
       primaryDisabled: !selfAnswer,
+      onPrimary: () => setStep(4),
+    },
+    {
+      prompt: COMPLETENESS_CHECK.prompt,
+      subprompt: "Jawab sesuai keadaan berkasmu. Jawaban belum juga boleh.",
+      feedback: null,
+      primaryLabel: "Lihat ringkasan",
+      primaryDisabled: !completeAnswer,
       onPrimary: openSummary,
     },
   ];
@@ -638,9 +649,13 @@ export function Langkah71({
             );
           })}
         </section>
-      ) : (
+      ) : currentStep === 3 ? (
         <section className="ila-card l71-stack">
           <DatakuSelfCheck check={SELF_CHECK} selectedId={selfAnswer} onSelect={setSelfAnswer} />
+        </section>
+      ) : (
+        <section className="ila-card l71-stack">
+          <DatakuSelfCheck check={COMPLETENESS_CHECK} selectedId={completeAnswer} onSelect={setCompleteAnswer} />
         </section>
       )}
     </IlaShell>

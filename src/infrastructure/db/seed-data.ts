@@ -81,7 +81,6 @@ const COURSES = [
       "Definisi mengubah angka",
       "Kelompok mengubah cerita",
       "Kartu Standar Data Dataku",
-      "Menggabung dengan kode",
     ],
   },
   {
@@ -100,7 +99,6 @@ const COURSES = [
     title: "Penjaga Mutu",
     steps: [
       "Wajar atau tidak",
-      "Ada yang hilang",
       "Nama dan NIK tidak ikut terbit",
       "Format yang bisa dipakai",
     ],

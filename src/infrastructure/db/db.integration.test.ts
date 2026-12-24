@@ -134,7 +134,7 @@ describe("account and learning data foundation", () => {
     const first = await seedCoreData(db);
     const second = await seedCoreData(db);
     expect(second).toEqual(first);
-    expect(first).toMatchObject({ opds: 10, courses: 9, steps: 34 });
+    expect(first).toMatchObject({ opds: 10, courses: 9, steps: 32 });
     const [opd] = await db.select().from(opds).where(eq(opds.slug, "diskominfo-solsel"));
     const [rahmi] = await db.select().from(users).where(eq(users.email, DEV_USER.email));
     expect(rahmi.fullName).toBe("Rahmi");
@@ -265,7 +265,6 @@ describe("account and learning data foundation", () => {
       { position: 1, name: "Definisi mengubah angka" },
       { position: 2, name: "Kelompok mengubah cerita" },
       { position: 3, name: "Kartu Standar Data Dataku" },
-      { position: 4, name: "Menggabung dengan kode" },
     ]);
   });
 
@@ -293,9 +292,8 @@ describe("account and learning data foundation", () => {
       .orderBy(asc(courseSteps.position));
     expect(k7Steps).toEqual([
       { position: 1, name: "Wajar atau tidak" },
-      { position: 2, name: "Ada yang hilang" },
-      { position: 3, name: "Nama dan NIK tidak ikut terbit" },
-      { position: 4, name: "Format yang bisa dipakai" },
+      { position: 2, name: "Nama dan NIK tidak ikut terbit" },
+      { position: 3, name: "Format yang bisa dipakai" },
     ]);
   });
 

@@ -73,18 +73,6 @@ export default async function r14({ page, expect, step, shot }) {
   await act("jalan lainnya", "Klasifikasi"); await act("Balita", "Satuan"); await act("Balita", "Definisi"); await act("rusak ringan: 18", "Satuan"); await btn("Lanjut").click();
   await pick(/^Memberikan masukan/); await btn("Lihat ringkasan").click(); await see("53-summary");
 
-  await go(5, 4);
-  const row = (n) => page.getByRole("button", { name: new RegExp(`^Dinkes: ${n},`) }).click();
-  await row("S\\. Pagu"); for (const n of ["Sangir", "Sangir Jujuan", "Pauh Duo"]) await row(n);
-  await expect(page.locator(".l54-pair-chip--found")).toHaveCount(1);
-  await row("Koto Parik G\\. D\\."); await row("Sangir B\\. J\\."); await see("54-s1"); await btn("Lanjutkan").click();
-  const code = (c, v) => page.locator(`[id="l54-code-${c}"]`).selectOption(v);
-  await code("13.11.02", "13.11.04"); await expect(page.getByText(/menyatu dengan data Sangir Jujuan/)).toBeVisible(); await see("54-s2-wrong");
-  for (const c of ["13.11.02", "13.11.03", "13.11.07"]) await code(c, c);
-  await btn("Gabungkan dua tabel").click(); await see("54-s2-joined"); await btn("Lanjutkan").click();
-  await miss(/^Nama lengkap/); await see("54-s3"); await pick(/^NIK/); await btn("Lanjutkan").click();
-  await miss(/terlihat rapi/); await see("54-s4"); await pick(/dikenali sama/); await btn("Lihat ringkasan").click();
-
   await go(6, 1);
   for (const n of ["Periode", "Periksa arti kolom A", "Periksa arti kolom B", "Satuan / Sumber"]) await btn(n).click();
   await see("61-s1"); await btn("Lanjut").click();

@@ -5,206 +5,209 @@ import { completeLangkah } from "@/app/belajar/actions";
 import {
   IlaShell,
   IlaSummaryCard,
-  formatIdNumber,
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
 import {
-  KECAMATAN_RECORDS,
+  KELAS_7_2_TOTAL_STEPS,
+  S1_COLUMNS,
+  S1_ROWS,
   S2_QUESTION,
-  S3_LATE_SUBMISSION_ID,
-  S3_QUESTION,
-  S4_ROWS,
+  S2_ROWS,
+  S3_AGE_OPTIONS,
+  S3_AREA_NAMES,
+  S3_AREA_OPTIONS,
+  S3_INITIAL_SELECTION,
+  S3_SAFE_WHY,
+  S4_PREVIEW_ROWS,
+  S4_QUESTION,
   SELF_CHECK,
-  TOTAL_STEPS,
-  computeS3Records,
-  evaluateS1Tap,
-  judgeS4Pick,
-  kecamatanName,
-  sumReportedKecamatan,
-  type KecamatanId,
+  SUMMARY_CONCEPT_NOTE,
+  SUMMARY_CONCEPT_TITLE,
+  SUMMARY_RULE_TEXT,
+  evaluateS1ColumnTap,
+  getS3Table,
+  isS3SafeToPublish,
+  type S1ColumnId,
+  type S3Selection,
 } from "@/domain/learning/kelas-7-2";
 import { DatakuSelfCheck } from "./dataku-self-check";
 import { useChoiceAnswers } from "./langkah-7-choice";
 import "./langkah-7-2.css";
 
-const REPORTED = KECAMATAN_RECORDS.filter((record) => record.reportedValue !== null);
-const AFTER_LATE_REPORT = computeS3Records(KECAMATAN_RECORDS);
+interface Langkah72Props {
+  readonly title: string;
+  readonly nextHref: string;
+  readonly nextLabel: string;
+}
 
-function KelengkapanSummaryArt() {
+function KerahasiaanSummaryArt() {
   return (
     <svg
       className="l72-summary-svg"
-      viewBox="0 0 360 156"
+      viewBox="0 0 420 156"
       fill="none"
       role="img"
-      aria-label="Ilustrasi tujuh petak wilayah Solok Selatan dengan petak terakhir masuk tepat ke tempatnya"
+      aria-label="Ilustrasi kartu identitas melewati perisai pelindung dan berubah menjadi batang agregat anonim"
     >
-      {/* Subtle connection lines between territory tiles */}
+      {/* Subtle orbital accent dots and ticks */}
+      <circle cx="44" cy="116" r="4" fill="#F59E0B" opacity="0.9" />
+      <circle cx="152" cy="24" r="3.5" fill="#A855F7" />
+      <circle cx="384" cy="40" r="4.5" fill="#36B9A0" />
+      <circle cx="352" cy="134" r="3" fill="#009FE3" />
       <path
-        d="M84 56L136 52M136 52L204 54M136 96L204 76M204 54L266 44M204 76L266 96"
-        stroke="#DCE5EE"
-        strokeWidth="2.5"
+        d="M116 130l6 6m0-6l-6 6"
+        stroke="#0E1A2B"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        opacity="0.45"
+      />
+      <path
+        d="M276 22v10m-5-5h10"
+        stroke="#009FE3"
+        strokeWidth="1.8"
         strokeLinecap="round"
       />
 
-      {/* Tile 1: Koto Parik Gadang Diateh (West) - Teal */}
-      <rect x="44" y="34" width="46" height="82" rx="10" fill="#0E1A2B" />
-      <rect
-        x="42"
-        y="30"
-        width="46"
-        height="82"
-        rx="10"
-        fill="#36B9A0"
-        stroke="#0E1A2B"
+      {/* Trajectory curves guiding eye diagonally through the prism */}
+      <path
+        d="M128 54 C156 54, 168 62, 184 72"
+        stroke="#A855F7"
         strokeWidth="1.8"
-        strokeLinejoin="round"
+        strokeLinecap="round"
+        strokeDasharray="4 5"
       />
-      <rect x="52" y="42" width="18" height="6" rx="3" fill="#FFFFFF" opacity="0.85" />
-
-      {/* Tile 2: Sungai Pagu (Center-West) - Sky Soft */}
-      <rect x="100" y="32" width="54" height="36" rx="10" fill="#0E1A2B" />
-      <rect
-        x="98"
-        y="28"
-        width="54"
-        height="36"
-        rx="10"
-        fill="#BAE6FD"
-        stroke="#0E1A2B"
+      <path
+        d="M238 84 C258 92, 268 100, 290 100"
+        stroke="#36B9A0"
         strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <rect x="109" y="41" width="22" height="5" rx="2.5" fill="#0E1A2B" opacity="0.22" />
-
-      {/* Tile 3: Pauh Duo (South-West) - White */}
-      <rect x="100" y="80" width="54" height="40" rx="10" fill="#0E1A2B" />
-      <rect
-        x="98"
-        y="76"
-        width="54"
-        height="40"
-        rx="10"
-        fill="#FFFFFF"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <rect x="109" y="92" width="26" height="5" rx="2.5" fill="#009FE3" opacity="0.55" />
-
-      {/* Tile 4: Sangir (Center) - Plum */}
-      <rect x="164" y="36" width="58" height="72" rx="12" fill="#0E1A2B" />
-      <rect
-        x="162"
-        y="32"
-        width="58"
-        height="72"
-        rx="12"
-        fill="#A855F7"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <circle cx="191" cy="60" r="8" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.8" />
-      <rect x="176" y="78" width="30" height="5" rx="2.5" fill="#FFFFFF" opacity="0.85" />
-
-      {/* Tile 5: Sangir Batang Hari (North-East) - White */}
-      <rect x="234" y="24" width="60" height="36" rx="10" fill="#0E1A2B" />
-      <rect
-        x="232"
-        y="20"
-        width="60"
-        height="36"
-        rx="10"
-        fill="#FFFFFF"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <rect x="244" y="34" width="24" height="5" rx="2.5" fill="#0E1A2B" opacity="0.2" />
-
-      {/* Tile 6: Sangir Jujuan (East) - Teal Soft */}
-      <rect x="234" y="70" width="60" height="34" rx="10" fill="#0E1A2B" />
-      <rect
-        x="232"
-        y="66"
-        width="60"
-        height="34"
-        rx="10"
-        fill="#36B9A0"
-        opacity="0.32"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
+        strokeLinecap="round"
       />
 
-      {/* Open target slot for Tile 7 (South-East) */}
-      <rect
-        x="232"
-        y="110"
-        width="62"
-        height="30"
-        rx="9"
-        fill="#EBF8FE"
-        stroke="#009FE3"
-        strokeWidth="1.8"
-        strokeDasharray="5 4"
-      />
-
-      {/* Tile 7: Clicking cleanly into place - Sky Azure */}
-      <g transform="translate(248 92) rotate(-6)">
-        <rect x="2" y="4" width="62" height="30" rx="9" fill="#0E1A2B" />
+      {/* Angled ID-badge card (upper-left) */}
+      <g transform="translate(34 18) rotate(-8)">
+        <rect
+          x="3"
+          y="4"
+          width="96"
+          height="64"
+          rx="12"
+          fill="#F3E8FF"
+          stroke="#0E1A2B"
+          strokeWidth="1.8"
+        />
         <rect
           x="0"
           y="0"
-          width="62"
-          height="30"
-          rx="9"
-          fill="#009FE3"
+          width="96"
+          height="64"
+          rx="12"
+          fill="#FFFFFF"
           stroke="#0E1A2B"
+          strokeWidth="1.8"
+        />
+        {/* Badge clip notch */}
+        <rect x="38" y="-5" width="20" height="9" rx="4.5" fill="#A855F7" stroke="#0E1A2B" strokeWidth="1.6" />
+        {/* Avatar silhouette */}
+        <circle cx="24" cy="30" r="10" fill="#F3E8FF" stroke="#A855F7" strokeWidth="1.8" />
+        <path
+          d="M12 50c2-7 8-10 12-10s10 3 12 10"
+          fill="#F3E8FF"
+          stroke="#0E1A2B"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+        {/* Masked identifier lines */}
+        <rect x="44" y="20" width="38" height="7" rx="3.5" fill="#A855F7" stroke="#0E1A2B" strokeWidth="1.4" />
+        <rect x="44" y="34" width="32" height="7" rx="3.5" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.4" />
+        <rect x="44" y="47" width="22" height="5" rx="2.5" fill="#DCE5EE" />
+      </g>
+
+      {/* Center protective faceted shield prism */}
+      <g transform="translate(174 30)">
+        {/* Slight offset depth backing */}
+        <path
+          d="M40 4 L72 17 V51 C72 74 56 90 40 99 C24 90 8 74 8 51 V17 Z"
+          fill="#009FE3"
+          opacity="0.22"
+          transform="translate(4 5)"
+        />
+        {/* Main shield body */}
+        <path
+          d="M40 4 L72 17 V51 C72 74 56 90 40 99 C24 90 8 74 8 51 V17 Z"
+          fill="#EBF8FE"
+          stroke="#0E1A2B"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        {/* Faceted Sky Azure prism planes */}
+        <path
+          d="M40 4 L72 17 V51 C72 74 56 90 40 99 Z"
+          fill="#009FE3"
+          opacity="0.28"
+        />
+        <path
+          d="M40 16 L60 24 V49 C60 66 50 78 40 85 C30 78 20 66 20 49 V24 Z"
+          fill="#FFFFFF"
+          stroke="#009FE3"
           strokeWidth="1.8"
           strokeLinejoin="round"
         />
-        <rect x="11" y="12" width="28" height="5" rx="2.5" fill="#FFFFFF" />
+        {/* Vertical prism ridge + safe lock bar */}
+        <line x1="40" y1="4" x2="40" y2="99" stroke="#0E1A2B" strokeWidth="1.5" opacity="0.3" />
+        <rect x="30" y="45" width="20" height="16" rx="4" fill="#36B9A0" stroke="#0E1A2B" strokeWidth="1.8" />
+        <path
+          d="M34 45 V39 C34 35.6 36.7 33 40 33 C43.3 33 46 35.6 46 39 V45"
+          stroke="#0E1A2B"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+        <circle cx="40" cy="53" r="2.2" fill="#0E1A2B" />
       </g>
 
-      {/* Warm Amber snap-spark accents (no gradients, no filters) */}
-      <path
-        d="M318 84L326 78M322 98L332 98M308 74L310 64"
-        stroke="#F59E0B"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
-      <circle cx="29" cy="112" r="4" fill="#F59E0B" />
-      <circle cx="152" cy="16" r="3.5" fill="#009FE3" />
+      {/* Anonymous aggregate bars + gathered dots (lower-right) */}
+      <g transform="translate(284 48)">
+        <line x1="4" y1="84" x2="108" y2="84" stroke="#0E1A2B" strokeWidth="1.8" strokeLinecap="round" />
+
+        {/* Bar 1 (Teal) */}
+        <rect x="14" y="44" width="22" height="40" rx="6" fill="#E6F7F4" stroke="#0E1A2B" strokeWidth="1.8" />
+        <rect x="14" y="56" width="22" height="28" rx="6" fill="#36B9A0" stroke="#0E1A2B" strokeWidth="1.6" />
+
+        {/* Bar 2 (Sky Azure - tallest aggregate) */}
+        <rect x="44" y="18" width="24" height="66" rx="6" fill="#EBF8FE" stroke="#0E1A2B" strokeWidth="1.8" />
+        <rect x="44" y="34" width="24" height="50" rx="6" fill="#009FE3" stroke="#0E1A2B" strokeWidth="1.6" />
+
+        {/* Bar 3 (Warm Amber accent aggregate) */}
+        <rect x="76" y="34" width="22" height="50" rx="6" fill="#FFFBEB" stroke="#0E1A2B" strokeWidth="1.8" />
+        <rect x="76" y="50" width="22" height="34" rx="6" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.6" />
+
+        {/* Anonymous gathered dots floating above bars */}
+        <circle cx="20" cy="34" r="3.2" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.5" />
+        <circle cx="30" cy="30" r="3.2" fill="#36B9A0" stroke="#0E1A2B" strokeWidth="1.5" />
+        <circle cx="51" cy="8" r="3.2" fill="#009FE3" stroke="#0E1A2B" strokeWidth="1.5" />
+        <circle cx="61" cy="11" r="3.2" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.5" />
+        <circle cx="83" cy="24" r="3.2" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.5" />
+        <circle cx="92" cy="20" r="3.2" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.5" />
+      </g>
     </svg>
   );
 }
 
-export function Langkah72({
-  title,
-  nextHref,
-  nextLabel,
-}: {
-  readonly title: string;
-  readonly nextHref: string;
-  readonly nextLabel: string;
-}) {
-  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-7-2", TOTAL_STEPS);
+export function Langkah72({ title, nextHref, nextLabel }: Langkah72Props) {
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-7-2", KELAS_7_2_TOTAL_STEPS);
   const choices = useChoiceAnswers();
-  const [isCompleteView, setIsCompleteView] = useState(false);
+  const [isComplete, setIsComplete] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  const [found, setFound] = useState<readonly KecamatanId[]>([]);
-  const [s1LastWrongId, setS1LastWrongId] = useState<KecamatanId | null>(null);
+  const [redacted, setRedacted] = useState<readonly S1ColumnId[]>([]);
+  const [wrongColumn, setWrongColumn] = useState<S1ColumnId | null>(null);
   const [s1Feedback, setS1Feedback] = useState<IlaDockFeedback | null>(null);
-  const [s4Pick, setS4Pick] = useState<KecamatanId | null>(null);
+  const [selection, setSelection] = useState<S3Selection>(S3_INITIAL_SELECTION);
+  const [touched, setTouched] = useState(false);
   const [selfAnswer, setSelfAnswer] = useState<string | null>(null);
 
-  const s1Complete = found.length === KECAMATAN_RECORDS.length - REPORTED.length;
-  const s4Result = s4Pick ? judgeS4Pick(s4Pick) : null;
-  const s4Solved = Boolean(s4Result?.isCorrect);
+  const identifiers = S1_COLUMNS.filter((col) => col.isDirectIdentifier).length;
+  const s3 = getS3Table(selection);
 
   const saveCompletion = useCallback(async () => {
     setSaveState("saving");
@@ -218,15 +221,15 @@ export function Langkah72({
 
   const openSummary = () => {
     clearStep();
-    setIsCompleteView(true);
+    setIsComplete(true);
     void saveCompletion();
   };
 
-  const handleS1Tap = (id: KecamatanId) => {
-    if (s1Complete) return;
-    const result = evaluateS1Tap(KECAMATAN_RECORDS, found, id);
-    setFound(result.found);
-    setS1LastWrongId(result.isCorrect ? null : id);
+  const handleColumnTap = (columnId: S1ColumnId) => {
+    if (redacted.length === identifiers) return;
+    const result = evaluateS1ColumnTap(columnId, redacted);
+    setRedacted(result.redacted);
+    setWrongColumn(result.isCorrect ? null : columnId);
     setS1Feedback({
       kind: result.isCorrect ? "right" : "wrong",
       label: result.label,
@@ -234,25 +237,38 @@ export function Langkah72({
     });
   };
 
+  const change = (next: Partial<S3Selection>) => {
+    setSelection({ ...selection, ...next });
+    setTouched(true);
+  };
+
   const handleReplay = () => {
-    setFound([]);
-    setS1LastWrongId(null);
+    setRedacted([]);
+    setWrongColumn(null);
     setS1Feedback(null);
-    setS4Pick(null);
+    setSelection(S3_INITIAL_SELECTION);
+    setTouched(false);
     setSelfAnswer(null);
     choices.reset();
     setSaveState("idle");
-    setIsCompleteView(false);
+    setIsComplete(false);
     clearStep();
   };
 
+  let s3Feedback: IlaDockFeedback | null = null;
+  if (s3.isSafe) {
+    s3Feedback = { kind: "right", label: "Tepat!", whyText: S3_SAFE_WHY };
+  } else if (touched) {
+    s3Feedback = { kind: "info", label: `${s3.smallCells} sel masih di bawah 10 orang.` };
+  }
+
   const screens = [
     {
-      prompt: "Kecamatan mana yang tidak ada di tabel ini?",
-      subprompt: "Tabel bantuan pangan ini akan direkap. Cocokkan dengan daftar kecamatan di bawahnya.",
+      prompt: "Kolom mana yang tidak boleh ikut terbit?",
+      subprompt: "Draf tabel bantuan sosial ini masih memuat data warga. Ketuk kolomnya.",
       feedback: s1Feedback,
       primaryLabel: "Lanjut",
-      primaryDisabled: !s1Complete,
+      primaryDisabled: redacted.length < identifiers,
       onPrimary: () => setStep(1),
     },
     {
@@ -261,23 +277,18 @@ export function Langkah72({
       ...choices.dock(S2_QUESTION, () => setStep(2)),
     },
     {
-      prompt: S3_QUESTION.prompt,
-      subprompt: S3_QUESTION.subprompt,
-      ...choices.dock(S3_QUESTION, () => setStep(3)),
+      prompt: "Atur tabel sampai setiap sel aman untuk terbit.",
+      subprompt:
+        "Di latihan ini batasnya 10 orang per sel. Angka itu hanya contoh. Batas sebenarnya ditentukan aturan OPD-mu atau arahan Pembina Data.",
+      feedback: s3Feedback,
+      primaryLabel: "Lanjut",
+      primaryDisabled: !s3.isSafe,
+      onPrimary: () => setStep(3),
     },
     {
-      prompt: "Satu angka di tabel ini tidak boleh ikut terkirim. Yang mana?",
-      subprompt: "Rekap siswa SD yang putus sekolah dari Dinas Pendidikan.",
-      feedback: s4Result
-        ? ({
-            kind: s4Result.isCorrect ? "right" : "wrong",
-            label: s4Result.isCorrect ? "Tepat!" : "Belum tepat.",
-            whyText: s4Result.whyText,
-          } satisfies IlaDockFeedback)
-        : null,
-      primaryLabel: "Lanjut",
-      primaryDisabled: !s4Solved,
-      onPrimary: () => setStep(4),
+      prompt: S4_QUESTION.prompt,
+      subprompt: S4_QUESTION.subprompt,
+      ...choices.dock(S4_QUESTION, () => setStep(4)),
     },
     {
       prompt: SELF_CHECK.prompt,
@@ -295,23 +306,24 @@ export function Langkah72({
       title={title}
       stepId="7.2"
       currentStep={step}
-      totalSteps={TOTAL_STEPS}
-      isCompleteView={isCompleteView}
+      totalSteps={KELAS_7_2_TOTAL_STEPS}
+      isCompleteView={isComplete}
       prompt={screen.prompt}
       subprompt={screen.subprompt}
-      canGoBack={!isCompleteView && step > 0}
+      wide={!isComplete && step === 0}
+      canGoBack={!isComplete && step > 0}
       onBack={() => setStep(step - 1)}
-      feedback={isCompleteView ? null : screen.feedback}
+      feedback={isComplete ? null : screen.feedback}
       primaryLabel={screen.primaryLabel}
       primaryDisabled={screen.primaryDisabled}
       onPrimary={screen.onPrimary}
     >
-      {isCompleteView ? (
+      {isComplete ? (
         <IlaSummaryCard
-          conceptTitle="Kelengkapan Data"
-          visual={<KelengkapanSummaryArt />}
-          ruleText="Pastikan seluruh cakupan wilayah atau unit pelapor tercatat lengkap dan kosongnya laporan ditandai jelas sebelum tabel dikompilasi."
-          conceptNote="Baris yang hilang terlihat kalau kamu cocokkan dengan daftar lengkap. Angka 0 hasil laporan berbeda dari laporan yang belum masuk."
+          conceptTitle={SUMMARY_CONCEPT_TITLE}
+          visual={<KerahasiaanSummaryArt />}
+          ruleText={SUMMARY_RULE_TEXT}
+          conceptNote={SUMMARY_CONCEPT_NOTE}
           saveState={saveState}
           onRetrySave={() => void saveCompletion()}
           nextHref={nextHref}
@@ -319,154 +331,195 @@ export function Langkah72({
           onReplay={handleReplay}
         />
       ) : step === 0 ? (
-        <>
-          <div className="ila-table-wrap">
-            <table className="ila-table">
-              <thead>
-                <tr>
-                  <th scope="col">Kecamatan</th>
-                  <th scope="col" className="ila-num-col">
-                    Penerima (keluarga)
-                  </th>
+        <div className="ila-table-wrap">
+          <table className="ila-table l72-table">
+            <thead>
+              <tr>
+                {S1_COLUMNS.map((col) => {
+                  const isRedacted = redacted.includes(col.id);
+                  const tone = isRedacted ? "redacted" : wrongColumn === col.id ? "amber" : null;
+                  return (
+                    <th key={col.id} scope="col" className="l72-table-th">
+                      <button
+                        type="button"
+                        className={`l72-table-col-btn ${tone ? `l72-table-col-btn--${tone}` : ""}`}
+                        aria-pressed={isRedacted}
+                        onClick={() => handleColumnTap(col.id)}
+                      >
+                        <span>{col.label}</span>
+                        {isRedacted ? <span className="l72-col-state">Dihapus</span> : null}
+                      </button>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {S1_ROWS.map((row) => (
+                <tr key={row.id}>
+                  {S1_COLUMNS.map((col) => {
+                    const isRedacted = redacted.includes(col.id);
+                    const tone = isRedacted
+                      ? "l72-cell-redacted"
+                      : wrongColumn === col.id
+                        ? "l72-cell-amber"
+                        : "";
+                    return (
+                      <td
+                        key={col.id}
+                        className={`l72-cell-interactive ${tone}`}
+                        onClick={() => handleColumnTap(col.id)}
+                      >
+                        {isRedacted ? (
+                          <span className="l72-redact-bar" aria-label="Nilai dihapus" />
+                        ) : (
+                          row[col.id]
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
-              </thead>
-              <tbody>
-                {REPORTED.map((record) => (
-                  <tr key={record.id}>
-                    <td>{record.name}</td>
-                    <td className="ila-num-col">{formatIdNumber(record.reportedValue!)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="l72-list" role="group" aria-label="Daftar kecamatan di Solok Selatan">
-            {KECAMATAN_RECORDS.map((record) => {
-              const isFound = found.includes(record.id);
-              return (
-                <button
-                  key={record.id}
-                  type="button"
-                  aria-pressed={isFound}
-                  className={`l72-chip ${
-                    isFound ? "l72-chip--found" : s1LastWrongId === record.id ? "l72-chip--wrong" : ""
-                  }`}
-                  onClick={() => handleS1Tap(record.id)}
-                >
-                  {record.name}
-                </button>
-              );
-            })}
-          </div>
-        </>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : step === 1 ? (
-        <>
+        <div className="l72-stage">
           <div className="ila-table-wrap">
-            <table className="ila-table">
+            <table className="ila-table l72-table">
               <thead>
                 <tr>
-                  <th scope="col">Kecamatan</th>
+                  <th scope="col">Wilayah</th>
+                  <th scope="col">Usia</th>
+                  <th scope="col">Kondisi</th>
                   <th scope="col" className="ila-num-col">
-                    Penerima (keluarga)
+                    Orang
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {REPORTED.map((record) => (
-                  <tr key={record.id}>
-                    <td>{record.name}</td>
-                    <td className="ila-num-col">{formatIdNumber(record.reportedValue!)}</td>
+                {S2_ROWS.map((row) => (
+                  <tr key={row.id}>
+                    <td>{row.wilayah}</td>
+                    <td>{row.usia}</td>
+                    <td>{row.kondisi}</td>
+                    <td className="ila-num-col">{row.count}</td>
                   </tr>
                 ))}
-                <tr className="ila-sum-row">
-                  <td>Total Kabupaten Solok Selatan</td>
-                  <td className="ila-num-col">
-                    {formatIdNumber(sumReportedKecamatan(KECAMATAN_RECORDS))}
-                  </td>
-                </tr>
               </tbody>
             </table>
           </div>
           {choices.list(S2_QUESTION)}
-        </>
+        </div>
       ) : step === 2 ? (
-        <>
-          <div className="ila-table-wrap">
-            <table className="ila-table">
+        <div className="l72-stage">
+          <div className="l72-controls">
+            <div className="l72-control-group">
+              <span className="l72-control-label" id="l72-age-label">
+                Kelompok usia
+              </span>
+              <div className="l72-segmented" role="group" aria-labelledby="l72-age-label">
+                {S3_AGE_OPTIONS.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={selection.ageGrouping === option.id}
+                    className={`l72-seg-btn ${
+                      selection.ageGrouping === option.id ? "l72-seg-btn--active" : ""
+                    }`}
+                    onClick={() => change({ ageGrouping: option.id })}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="l72-control-group">
+              <span className="l72-control-label" id="l72-area-label">
+                Wilayah
+              </span>
+              <div className="l72-segmented" role="group" aria-labelledby="l72-area-label">
+                {S3_AREA_OPTIONS.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={selection.areaLevel === option.id}
+                    className={`l72-seg-btn ${
+                      selection.areaLevel === option.id ? "l72-seg-btn--active" : ""
+                    }`}
+                    onClick={() => change({ areaLevel: option.id })}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="ila-table-wrap" aria-live="polite">
+            <table className="ila-table l72-table">
+              <caption className="l72-caption">
+                Jumlah warga menurut kondisi kesehatan di {S3_AREA_NAMES[selection.areaLevel]}
+              </caption>
               <thead>
                 <tr>
-                  <th scope="col">Kecamatan</th>
+                  <th scope="col">Usia</th>
                   <th scope="col" className="ila-num-col">
-                    Penerima (keluarga)
+                    Umum
+                  </th>
+                  <th scope="col" className="ila-num-col">
+                    Langka
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {AFTER_LATE_REPORT.map((record) => (
-                  <tr
-                    key={record.id}
-                    className={record.id === S3_LATE_SUBMISSION_ID ? "l72-row-new" : undefined}
-                  >
-                    <td>{record.name}</td>
-                    <td className="ila-num-col">
-                      {record.reportedValue !== null
-                        ? formatIdNumber(record.reportedValue)
-                        : "belum ada"}
-                    </td>
+                {s3.rows.map((row) => (
+                  <tr key={row.usia}>
+                    <td>{row.usia}</td>
+                    {[row.umum, row.langka].map((count, index) => (
+                      <td
+                        key={index}
+                        className={`ila-num-col ${isS3SafeToPublish(count) ? "" : "l72-cell-small"}`}
+                      >
+                        {count}
+                      </td>
+                    ))}
                   </tr>
                 ))}
-                <tr className="ila-sum-row">
-                  <td>Total sementara</td>
-                  <td className="ila-num-col">
-                    {formatIdNumber(sumReportedKecamatan(AFTER_LATE_REPORT))}
-                  </td>
-                </tr>
               </tbody>
             </table>
           </div>
-          {choices.list(S3_QUESTION)}
-        </>
+        </div>
       ) : step === 3 ? (
-        <div className="ila-table-wrap">
-          <table className="ila-table l72-dropout">
-            <thead>
-              <tr>
-                <th scope="col">Kecamatan</th>
-                <th scope="col" className="ila-num-col">
-                  Siswa
-                </th>
-                <th scope="col">Laporan masuk</th>
-              </tr>
-            </thead>
-            <tbody>
-              {S4_ROWS.map((row) => {
-                const picked = s4Pick === row.id;
-                return (
+        <div className="l72-stage">
+          <div className="ila-table-wrap">
+            <table className="ila-table l72-table">
+              <thead>
+                <tr>
+                  <th scope="col">Kecamatan</th>
+                  <th scope="col">Jenjang</th>
+                  <th scope="col">Nama Siswa</th>
+                  <th scope="col">NISN</th>
+                  <th scope="col" className="ila-num-col">
+                    Penghasilan Ortu
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {S4_PREVIEW_ROWS.map((row) => (
                   <tr key={row.id}>
-                    <td>{kecamatanName(row.id)}</td>
-                    <td className="ila-num-col">
-                      <button
-                        type="button"
-                        disabled={s4Solved}
-                        aria-label={`${kecamatanName(row.id)}: ${row.value} siswa`}
-                        className={`ila-select-cell l72-cell-btn ${
-                          picked
-                            ? s4Solved
-                              ? "ila-select-cell--right"
-                              : "ila-select-cell--wrong-locked"
-                            : ""
-                        }`}
-                        onClick={() => setS4Pick(row.id)}
-                      >
-                        {picked && s4Solved ? "kosong" : row.value}
-                      </button>
-                    </td>
-                    <td>{row.receivedOn ?? "belum ada"}</td>
+                    <td>{row.kecamatan}</td>
+                    <td>{row.jenjang}</td>
+                    <td>{row.namaSiswa}</td>
+                    <td>{row.nisn}</td>
+                    <td className="ila-num-col">{row.penghasilanOrtu}</td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {choices.list(S4_QUESTION)}
         </div>
       ) : (
         <DatakuSelfCheck check={SELF_CHECK} selectedId={selfAnswer} onSelect={setSelfAnswer} />

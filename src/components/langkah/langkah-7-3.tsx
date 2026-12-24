@@ -1,36 +1,35 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
+import { useDataku } from "@/domain/learning/dataku-store";
+import { resolveMotionTransition } from "@/domain/learning/ila-motion";
+import {
+  KELAS_7_3_TOTAL_STEPS,
+  PARSER_FILES,
+  REQUIRED_TRAY_COUNT,
+  S2_QUESTION,
+  S4_QUESTION,
+  SELF_CHECK,
+  SOLSEL_KECAMATAN_ROWS,
+  SUMMARY_CONTENT,
+  buildTrayFiles,
+  computeMaxRowValue,
+  evaluateTrayTap,
+  isParserExplorationComplete,
+  parseSampleFile,
+  type ParserFileId,
+  type TrayFileId,
+} from "@/domain/learning/kelas-7-3";
 import {
   IlaShell,
   IlaSummaryCard,
+  formatIdNumber,
   useLessonStepPersistence,
   type IlaDockFeedback,
-} from "@/components/langkah/ila/ila-shell";
-import {
-  KELAS_7_3_TOTAL_STEPS,
-  S1_COLUMNS,
-  S1_ROWS,
-  S2_QUESTION,
-  S2_ROWS,
-  S3_AGE_OPTIONS,
-  S3_AREA_NAMES,
-  S3_AREA_OPTIONS,
-  S3_INITIAL_SELECTION,
-  S3_SAFE_WHY,
-  S4_PREVIEW_ROWS,
-  S4_QUESTION,
-  SELF_CHECK,
-  SUMMARY_CONCEPT_NOTE,
-  SUMMARY_CONCEPT_TITLE,
-  SUMMARY_RULE_TEXT,
-  evaluateS1ColumnTap,
-  getS3Table,
-  isS3SafeToPublish,
-  type S1ColumnId,
-  type S3Selection,
-} from "@/domain/learning/kelas-7-3";
+} from "./ila/ila-shell";
+import { DatakuNotice } from "./ila/dataku-notice";
 import { DatakuSelfCheck } from "./dataku-self-check";
 import { useChoiceAnswers } from "./langkah-7-choice";
 import "./langkah-7-3.css";
@@ -41,175 +40,343 @@ interface Langkah73Props {
   readonly nextLabel: string;
 }
 
-function KerahasiaanSummaryArt() {
+function FileGlyph({ kind }: { readonly kind: "PDF" | "JPG" | "CSV" | "XLSX" }) {
+  const accent =
+    kind === "CSV"
+      ? "#0073A8"
+      : kind === "XLSX"
+        ? "#047857"
+        : kind === "PDF"
+          ? "#F59E0B"
+          : "#7E22CE";
+
+  return (
+    <svg
+      className="l73-file-icon"
+      width="34"
+      height="40"
+      viewBox="0 0 34 40"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M4 5C4 3.343 5.343 2 7 2H21L30 11V35C30 36.657 28.657 38 27 38H7C5.343 38 4 36.657 4 35V5Z"
+        fill="#FFFFFF"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M21 2V11H30"
+        fill="#EEF3F8"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <rect x="7" y="18" width="20" height="11" rx="3" fill={accent} />
+      <text
+        x="17"
+        y="26.2"
+        textAnchor="middle"
+        fill={kind === "PDF" ? "#0E1A2B" : "#FFFFFF"}
+        fontSize="6.8"
+        fontWeight="700"
+        fontFamily="var(--font-poppins), system-ui, sans-serif"
+      >
+        {kind}
+      </text>
+    </svg>
+  );
+}
+
+function BlockedFileIllustration({ fileId }: { readonly fileId: "rekap_scan_ttd.pdf" | "foto_tabel_wa.jpg" }) {
+  const isPdf = fileId === "rekap_scan_ttd.pdf";
+
+  return (
+    <svg width="168" height="112" viewBox="0 0 168 112" fill="none" aria-hidden="true">
+      {isPdf ? (
+        <g>
+          <rect
+            x="48"
+            y="14"
+            width="72"
+            height="86"
+            rx="8"
+            fill="#EEF3F8"
+            stroke="#0E1A2B"
+            strokeWidth="1.8"
+          />
+          <rect x="58" y="26" width="38" height="6" rx="3" fill="#CBD5E1" />
+          <path d="M58 42H110M58 52H106M58 62H96" stroke="#94A3B8" strokeWidth="2.4" strokeLinecap="round" />
+          <path
+            d="M62 82C68 74 75 74 80 82C84 86 90 76 96 80"
+            stroke="#4A5B70"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <circle cx="114" cy="30" r="14" fill="#FFFBEB" stroke="#F59E0B" strokeWidth="2" />
+          <path
+            d="M109 30V27C109 24.24 111.24 22 114 22C116.76 22 119 24.24 119 27V30"
+            stroke="#B45309"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          <rect x="107" y="29" width="14" height="10" rx="2.5" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.4" />
+        </g>
+      ) : (
+        <g>
+          <g transform="rotate(-6 84 58)">
+            <rect
+              x="30"
+              y="22"
+              width="108"
+              height="70"
+              rx="10"
+              fill="#EEF3F8"
+              stroke="#0E1A2B"
+              strokeWidth="1.8"
+            />
+            <rect x="40" y="32" width="88" height="50" rx="5" fill="#FFFFFF" stroke="#4A5B70" strokeWidth="1.4" />
+            <circle cx="56" cy="46" r="6" fill="#F59E0B" />
+            <path
+              d="M42 74L64 56L80 68L98 50L126 74V78C126 79.657 124.657 81 123 81H45C43.343 81 42 79.657 42 78V74Z"
+              fill="#DCE5EE"
+              stroke="#4A5B70"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+          </g>
+          <circle cx="132" cy="28" r="10" fill="#FFFBEB" stroke="#F59E0B" strokeWidth="1.8" />
+          <circle cx="132" cy="28" r="3" fill="#B45309" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+function TransferIllustration() {
+  return (
+    <svg
+      className="l73-transfer-svg"
+      viewBox="0 0 440 120"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M114 34C178 34 202 60 278 60"
+        stroke="#009FE3"
+        strokeWidth="2"
+        strokeDasharray="5 5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M114 60H278"
+        stroke="#36B9A0"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M114 86C178 86 202 60 278 60"
+        stroke="#A855F7"
+        strokeWidth="2"
+        strokeDasharray="5 5"
+        strokeLinecap="round"
+      />
+
+      <g>
+        <rect x="28" y="20" width="84" height="28" rx="8" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.7" />
+        <circle cx="44" cy="34" r="5" fill="#009FE3" />
+        <rect x="56" y="30" width="44" height="8" rx="4" fill="#DCE5EE" />
+      </g>
+      <g>
+        <rect x="18" y="46" width="94" height="28" rx="8" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.7" />
+        <circle cx="34" cy="60" r="5" fill="#36B9A0" />
+        <rect x="46" y="56" width="54" height="8" rx="4" fill="#DCE5EE" />
+      </g>
+      <g>
+        <rect x="28" y="72" width="84" height="28" rx="8" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.7" />
+        <circle cx="44" cy="86" r="5" fill="#A855F7" />
+        <rect x="56" y="82" width="44" height="8" rx="4" fill="#DCE5EE" />
+      </g>
+
+      <rect x="282" y="28" width="136" height="66" rx="14" fill="#0E1A2B" />
+      <rect x="278" y="24" width="136" height="66" rx="14" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.9" />
+      <rect x="278" y="24" width="136" height="20" rx="12" fill="#0073A8" />
+      <rect x="278" y="36" width="136" height="8" fill="#0073A8" />      <rect x="294" y="54" width="42" height="8" rx="4" fill="#36B9A0" />
+      <rect x="342" y="54" width="56" height="8" rx="4" fill="#BAE6FD" />
+      <rect x="294" y="68" width="60" height="8" rx="4" fill="#A855F7" />
+      <rect x="360" y="68" width="38" height="8" rx="4" fill="#F59E0B" />
+    </svg>
+  );
+}
+
+function FormatSummaryArt() {
   return (
     <svg
       className="l73-summary-svg"
-      viewBox="0 0 420 156"
+      viewBox="0 0 360 156"
       fill="none"
-      role="img"
-      aria-label="Ilustrasi kartu identitas melewati perisai pelindung dan berubah menjadi batang agregat anonim"
+      aria-hidden="true"
     >
-      {/* Subtle orbital accent dots and ticks */}
-      <circle cx="44" cy="116" r="4" fill="#F59E0B" opacity="0.9" />
-      <circle cx="152" cy="24" r="3.5" fill="#A855F7" />
-      <circle cx="384" cy="40" r="4.5" fill="#36B9A0" />
-      <circle cx="352" cy="134" r="3" fill="#009FE3" />
-      <path
-        d="M116 130l6 6m0-6l-6 6"
-        stroke="#0E1A2B"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        opacity="0.45"
-      />
-      <path
-        d="M276 22v10m-5-5h10"
-        stroke="#009FE3"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-
-      {/* Trajectory curves guiding eye diagonally through the prism */}
-      <path
-        d="M128 54 C156 54, 168 62, 184 72"
-        stroke="#A855F7"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeDasharray="4 5"
-      />
-      <path
-        d="M238 84 C258 92, 268 100, 290 100"
-        stroke="#36B9A0"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-
-      {/* Angled ID-badge card (upper-left) */}
-      <g transform="translate(34 18) rotate(-8)">
+      {/* Tucked muted locked PDF/photo frame behind the open CSV grid */}
+      <g transform="rotate(-9 68 78)">
         <rect
-          x="3"
-          y="4"
-          width="96"
-          height="64"
-          rx="12"
-          fill="#F3E8FF"
-          stroke="#0E1A2B"
-          strokeWidth="1.8"
+          x="28"
+          y="30"
+          width="84"
+          height="98"
+          rx="10"
+          fill="#EEF3F8"
+          stroke="#4A5B70"
+          strokeWidth="1.7"
+          strokeLinejoin="round"
         />
-        <rect
-          x="0"
-          y="0"
-          width="96"
-          height="64"
-          rx="12"
-          fill="#FFFFFF"
-          stroke="#0E1A2B"
-          strokeWidth="1.8"
-        />
-        {/* Badge clip notch */}
-        <rect x="38" y="-5" width="20" height="9" rx="4.5" fill="#A855F7" stroke="#0E1A2B" strokeWidth="1.6" />
-        {/* Avatar silhouette */}
-        <circle cx="24" cy="30" r="10" fill="#F3E8FF" stroke="#A855F7" strokeWidth="1.8" />
+        <rect x="40" y="46" width="56" height="32" rx="5" fill="#DCE5EE" />
         <path
-          d="M12 50c2-7 8-10 12-10s10 3 12 10"
-          fill="#F3E8FF"
-          stroke="#0E1A2B"
+          d="M44 74L58 60L70 70L80 58L92 74"
+          stroke="#94A3B8"
           strokeWidth="1.6"
           strokeLinecap="round"
-        />
-        {/* Masked identifier lines */}
-        <rect x="44" y="20" width="38" height="7" rx="3.5" fill="#A855F7" stroke="#0E1A2B" strokeWidth="1.4" />
-        <rect x="44" y="34" width="32" height="7" rx="3.5" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.4" />
-        <rect x="44" y="47" width="22" height="5" rx="2.5" fill="#DCE5EE" />
-      </g>
-
-      {/* Center protective faceted shield prism */}
-      <g transform="translate(174 30)">
-        {/* Slight offset depth backing */}
-        <path
-          d="M40 4 L72 17 V51 C72 74 56 90 40 99 C24 90 8 74 8 51 V17 Z"
-          fill="#009FE3"
-          opacity="0.22"
-          transform="translate(4 5)"
-        />
-        {/* Main shield body */}
-        <path
-          d="M40 4 L72 17 V51 C72 74 56 90 40 99 C24 90 8 74 8 51 V17 Z"
-          fill="#EBF8FE"
-          stroke="#0E1A2B"
-          strokeWidth="2"
           strokeLinejoin="round"
         />
-        {/* Faceted Sky Azure prism planes */}
+        <path d="M40 90H88M40 100H78M40 110H68" stroke="#94A3B8" strokeWidth="2.2" strokeLinecap="round" />
+        <circle cx="40" cy="36" r="10" fill="#FFFBEB" stroke="#F59E0B" strokeWidth="1.7" />
+        <rect x="35.5" y="36" width="9" height="7" rx="1.8" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.2" />
         <path
-          d="M40 4 L72 17 V51 C72 74 56 90 40 99 Z"
-          fill="#009FE3"
-          opacity="0.28"
-        />
-        <path
-          d="M40 16 L60 24 V49 C60 66 50 78 40 85 C30 78 20 66 20 49 V24 Z"
-          fill="#FFFFFF"
-          stroke="#009FE3"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-        {/* Vertical prism ridge + safe lock bar */}
-        <line x1="40" y1="4" x2="40" y2="99" stroke="#0E1A2B" strokeWidth="1.5" opacity="0.3" />
-        <rect x="30" y="45" width="20" height="16" rx="4" fill="#36B9A0" stroke="#0E1A2B" strokeWidth="1.8" />
-        <path
-          d="M34 45 V39 C34 35.6 36.7 33 40 33 C43.3 33 46 35.6 46 39 V45"
+          d="M37 36V33.6C37 31.9 38.3 30.6 40 30.6C41.7 30.6 43 31.9 43 33.6V36"
           stroke="#0E1A2B"
-          strokeWidth="1.8"
+          strokeWidth="1.2"
           strokeLinecap="round"
         />
-        <circle cx="40" cy="53" r="2.2" fill="#0E1A2B" />
       </g>
 
-      {/* Anonymous aggregate bars + gathered dots (lower-right) */}
-      <g transform="translate(284 48)">
-        <line x1="4" y1="84" x2="108" y2="84" stroke="#0E1A2B" strokeWidth="1.8" strokeLinecap="round" />
+      {/* Radiating arcs from open CSV grid to connected data nodes */}
+      <path
+        d="M210 54C244 46 266 36 292 34"
+        stroke="#0E1A2B"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+      <path
+        d="M210 80C244 80 264 78 294 78"
+        stroke="#009FE3"
+        strokeWidth="1.8"
+        strokeDasharray="4 4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M210 106C244 114 266 122 292 124"
+        stroke="#0E1A2B"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
 
-        {/* Bar 1 (Teal) */}
-        <rect x="14" y="44" width="22" height="40" rx="6" fill="#E6F7F4" stroke="#0E1A2B" strokeWidth="1.8" />
-        <rect x="14" y="56" width="22" height="28" rx="6" fill="#36B9A0" stroke="#0E1A2B" strokeWidth="1.6" />
+      {/* Hero foreground open CSV grid with solid offset shadow */}
+      <rect x="92" y="30" width="124" height="104" rx="14" fill="#0E1A2B" />
+      <rect
+        x="88"
+        y="26"
+        width="124"
+        height="104"
+        rx="14"
+        fill="#FFFFFF"
+        stroke="#0E1A2B"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M88 40C88 32.268 94.268 26 102 26H198C205.732 26 212 32.268 212 40V54H88V40Z"
+        fill="#0073A8"
+        stroke="#0E1A2B"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+      <text
+        x="150"
+        y="44"
+        textAnchor="middle"
+        fill="#FFFFFF"
+        fontSize="11.5"
+        fontWeight="700"
+        letterSpacing="0.06em"
+        fontFamily="var(--font-poppins), system-ui, sans-serif"
+      >
+        .CSV
+      </text>
 
-        {/* Bar 2 (Sky Azure - tallest aggregate) */}
-        <rect x="44" y="18" width="24" height="66" rx="6" fill="#EBF8FE" stroke="#0E1A2B" strokeWidth="1.8" />
-        <rect x="44" y="34" width="24" height="50" rx="6" fill="#009FE3" stroke="#0E1A2B" strokeWidth="1.6" />
+      {/* Grid hairlines */}
+      <path d="M132 54V130M172 54V130" stroke="#DCE5EE" strokeWidth="1.4" />
+      <path d="M88 79H212M88 104H212" stroke="#DCE5EE" strokeWidth="1.4" />
 
-        {/* Bar 3 (Warm Amber accent aggregate) */}
-        <rect x="76" y="34" width="22" height="50" rx="6" fill="#FFFBEB" stroke="#0E1A2B" strokeWidth="1.8" />
-        <rect x="76" y="50" width="22" height="34" rx="6" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.6" />
+      {/* Structured cells */}
+      <rect x="98" y="62" width="24" height="9" rx="4.5" fill="#009FE3" />
+      <rect x="142" y="62" width="20" height="9" rx="4.5" fill="#36B9A0" />
+      <rect x="182" y="62" width="20" height="9" rx="4.5" fill="#A855F7" />
 
-        {/* Anonymous gathered dots floating above bars */}
-        <circle cx="20" cy="34" r="3.2" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.5" />
-        <circle cx="30" cy="30" r="3.2" fill="#36B9A0" stroke="#0E1A2B" strokeWidth="1.5" />
-        <circle cx="51" cy="8" r="3.2" fill="#009FE3" stroke="#0E1A2B" strokeWidth="1.5" />
-        <circle cx="61" cy="11" r="3.2" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.5" />
-        <circle cx="83" cy="24" r="3.2" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.5" />
-        <circle cx="92" cy="20" r="3.2" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.5" />
-      </g>
+      <rect x="98" y="87" width="20" height="9" rx="4.5" fill="#36B9A0" />
+      <rect x="142" y="87" width="22" height="9" rx="4.5" fill="#F59E0B" />
+      <rect x="182" y="87" width="18" height="9" rx="4.5" fill="#009FE3" />
+
+      <rect x="98" y="112" width="24" height="9" rx="4.5" fill="#A855F7" />
+      <rect x="142" y="112" width="18" height="9" rx="4.5" fill="#009FE3" />
+      <rect x="182" y="112" width="22" height="9" rx="4.5" fill="#36B9A0" />
+
+      {/* Connected orbital data nodes */}
+      <circle cx="310" cy="34" r="16" fill="#36B9A0" stroke="#0E1A2B" strokeWidth="1.8" />
+      <rect x="302" y="34" width="4" height="8" rx="1.5" fill="#FFFFFF" />
+      <rect x="308" y="29" width="4" height="13" rx="1.5" fill="#FFFFFF" />
+      <rect x="314" y="26" width="4" height="16" rx="1.5" fill="#FFFFFF" />
+
+      <path
+        d="M312 59L330 78L312 97L294 78L312 59Z"
+        fill="#A855F7"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <circle cx="312" cy="78" r="5" fill="#FFFFFF" />
+
+      <circle cx="310" cy="124" r="16" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.8" />
+      <circle cx="310" cy="124" r="8" fill="#FFFBEB" stroke="#0E1A2B" strokeWidth="1.4" />
+      <circle cx="310" cy="124" r="3" fill="#0E1A2B" />
+
+      {/* Subtle geometric accent sparks */}
+      <circle cx="250" cy="24" r="3.5" fill="#009FE3" />
+      <circle cx="256" cy="134" r="3" fill="#36B9A0" />
+      <path
+        d="M236 58L238 52L240 58L246 60L240 62L238 68L236 62L230 60L236 58Z"
+        fill="#F59E0B"
+      />
     </svg>
   );
 }
 
 export function Langkah73({ title, nextHref, nextLabel }: Langkah73Props) {
-  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-7-3", KELAS_7_3_TOTAL_STEPS);
+  const prefersReduced = Boolean(useReducedMotion());
+  const [dataku] = useDataku();
+  const [currentStep, updateStep, clearStep] = useLessonStepPersistence(
+    "kelas-7-3",
+    KELAS_7_3_TOTAL_STEPS
+  );
   const choices = useChoiceAnswers();
-  const [isComplete, setIsComplete] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  const [redacted, setRedacted] = useState<readonly S1ColumnId[]>([]);
-  const [wrongColumn, setWrongColumn] = useState<S1ColumnId | null>(null);
-  const [s1Feedback, setS1Feedback] = useState<IlaDockFeedback | null>(null);
-  const [selection, setSelection] = useState<S3Selection>(S3_INITIAL_SELECTION);
-  const [touched, setTouched] = useState(false);
+  const [activeFileId, setActiveFileId] = useState<ParserFileId | null>(null);
+  const [testedIds, setTestedIds] = useState<readonly ParserFileId[]>([]);
+  const [packedIds, setPackedIds] = useState<readonly TrayFileId[]>([]);
+  const [rejectedId, setRejectedId] = useState<TrayFileId | null>(null);
+  const [trayFeedback, setTrayFeedback] = useState<IlaDockFeedback | null>(null);
   const [selfAnswer, setSelfAnswer] = useState<string | null>(null);
 
-  const identifiers = S1_COLUMNS.filter((col) => col.isDirectIdentifier).length;
-  const s3 = getS3Table(selection);
+  const [isCompleteView, setIsCompleteView] = useState(false);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  const saveCompletion = useCallback(async () => {
+  const activeParse = activeFileId ? parseSampleFile(activeFileId) : null;
+  const maxKecamatanValue = computeMaxRowValue(SOLSEL_KECAMATAN_ROWS);
+  const trayFiles = buildTrayFiles(dataku.name);
+  const trayComplete = packedIds.length === REQUIRED_TRAY_COUNT;
+  const s1Unlocked = isParserExplorationComplete(testedIds);
+
+  const triggerSave = useCallback(async () => {
     setSaveState("saving");
     try {
       await completeLangkah(7, 3);
@@ -221,74 +388,73 @@ export function Langkah73({ title, nextHref, nextLabel }: Langkah73Props) {
 
   const openSummary = () => {
     clearStep();
-    setIsComplete(true);
-    void saveCompletion();
+    setIsCompleteView(true);
+    void triggerSave();
   };
 
-  const handleColumnTap = (columnId: S1ColumnId) => {
-    if (redacted.length === identifiers) return;
-    const result = evaluateS1ColumnTap(columnId, redacted);
-    setRedacted(result.redacted);
-    setWrongColumn(result.isCorrect ? null : columnId);
-    setS1Feedback({
+  const handleParserTap = (fileId: ParserFileId) => {
+    setActiveFileId(fileId);
+    setTestedIds((prev) => (prev.includes(fileId) ? prev : [...prev, fileId]));
+  };
+
+  const handleTrayTap = (fileId: TrayFileId) => {
+    if (trayComplete) return;
+    const result = evaluateTrayTap(trayFiles, packedIds, fileId);
+    setPackedIds(result.packedIds);
+    setRejectedId(result.isCorrect ? null : fileId);
+    setTrayFeedback({
       kind: result.isCorrect ? "right" : "wrong",
-      label: result.label,
+      label: result.isCorrect ? "Tepat!" : "Belum tepat.",
       whyText: result.whyText,
     });
   };
 
-  const change = (next: Partial<S3Selection>) => {
-    setSelection({ ...selection, ...next });
-    setTouched(true);
-  };
-
   const handleReplay = () => {
-    setRedacted([]);
-    setWrongColumn(null);
-    setS1Feedback(null);
-    setSelection(S3_INITIAL_SELECTION);
-    setTouched(false);
+    setActiveFileId(null);
+    setTestedIds([]);
+    setPackedIds([]);
+    setRejectedId(null);
+    setTrayFeedback(null);
     setSelfAnswer(null);
     choices.reset();
+    setIsCompleteView(false);
     setSaveState("idle");
-    setIsComplete(false);
     clearStep();
   };
 
-  let s3Feedback: IlaDockFeedback | null = null;
-  if (s3.isSafe) {
-    s3Feedback = { kind: "right", label: "Tepat!", whyText: S3_SAFE_WHY };
-  } else if (touched) {
-    s3Feedback = { kind: "info", label: `${s3.smallCells} sel masih di bawah 10 orang.` };
-  }
-
   const screens = [
     {
-      prompt: "Kolom mana yang tidak boleh ikut terbit?",
-      subprompt: "Draf tabel bantuan sosial ini masih memuat data warga. Ketuk kolomnya.",
-      feedback: s1Feedback,
+      prompt: "Uji tiga berkas ini pada mesin kompilasi Walidata.",
+      subprompt: "Ketuk setiap berkas untuk melihat bagaimana mesin membaca isinya.",
+      feedback: activeParse
+        ? ({
+            kind: "info",
+            label: s1Unlocked
+              ? `${activeParse.headline}. Kedua jenis berkas sudah dibandingkan.`
+              : `${activeParse.headline}. Uji juga berkas lain untuk membandingkan.`,
+          } satisfies IlaDockFeedback)
+        : null,
       primaryLabel: "Lanjut",
-      primaryDisabled: redacted.length < identifiers,
-      onPrimary: () => setStep(1),
+      primaryDisabled: !s1Unlocked,
+      onPrimary: () => updateStep(1),
     },
     {
       prompt: S2_QUESTION.prompt,
       subprompt: S2_QUESTION.subprompt,
-      ...choices.dock(S2_QUESTION, () => setStep(2)),
+      ...choices.dock(S2_QUESTION, () => updateStep(2)),
     },
     {
-      prompt: "Atur tabel sampai setiap sel aman untuk terbit.",
-      subprompt:
-        "Di latihan ini batasnya 10 orang per sel. Angka itu hanya contoh. Batas sebenarnya ditentukan aturan OPD-mu atau arahan Pembina Data.",
-      feedback: s3Feedback,
+      prompt: "Berkas mana yang bisa langsung disatukan dengan tabel OPD lain?",
+      subprompt: "Baca isi tiap berkas, lalu pilih dua.",
+      feedback: trayFeedback,
       primaryLabel: "Lanjut",
-      primaryDisabled: !s3.isSafe,
-      onPrimary: () => setStep(3),
+      primaryDisabled: !trayComplete,
+      onPrimary: () => updateStep(3),
     },
     {
       prompt: S4_QUESTION.prompt,
       subprompt: S4_QUESTION.subprompt,
-      ...choices.dock(S4_QUESTION, () => setStep(4)),
+      ...choices.dock(S4_QUESTION, () => updateStep(4)),
     },
     {
       prompt: SELF_CHECK.prompt,
@@ -299,231 +465,260 @@ export function Langkah73({ title, nextHref, nextLabel }: Langkah73Props) {
       onPrimary: openSummary,
     },
   ];
-  const screen = screens[step] ?? screens[0]!;
+  const screen = screens[currentStep] ?? screens[0]!;
 
   return (
     <IlaShell
       title={title}
       stepId="7.3"
-      currentStep={step}
+      currentStep={currentStep}
       totalSteps={KELAS_7_3_TOTAL_STEPS}
-      isCompleteView={isComplete}
+      isCompleteView={isCompleteView}
       prompt={screen.prompt}
       subprompt={screen.subprompt}
-      wide={!isComplete && step === 0}
-      canGoBack={!isComplete && step > 0}
-      onBack={() => setStep(step - 1)}
-      feedback={isComplete ? null : screen.feedback}
+      wide={!isCompleteView && currentStep === 0}
+      canGoBack={!isCompleteView && currentStep > 0}
+      onBack={() => updateStep(currentStep - 1)}
+      feedback={isCompleteView ? null : screen.feedback}
       primaryLabel={screen.primaryLabel}
       primaryDisabled={screen.primaryDisabled}
       onPrimary={screen.onPrimary}
     >
-      {isComplete ? (
+      {isCompleteView ? (
         <IlaSummaryCard
-          conceptTitle={SUMMARY_CONCEPT_TITLE}
-          visual={<KerahasiaanSummaryArt />}
-          ruleText={SUMMARY_RULE_TEXT}
-          conceptNote={SUMMARY_CONCEPT_NOTE}
+          conceptTitle={SUMMARY_CONTENT.conceptTitle}
+          visual={<FormatSummaryArt />}
+          ruleText={SUMMARY_CONTENT.ruleText}
+          conceptNote={SUMMARY_CONTENT.conceptNote}
           saveState={saveState}
-          onRetrySave={() => void saveCompletion()}
+          onRetrySave={() => void triggerSave()}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}
         />
-      ) : step === 0 ? (
-        <div className="ila-table-wrap">
-          <table className="ila-table l73-table">
-            <thead>
-              <tr>
-                {S1_COLUMNS.map((col) => {
-                  const isRedacted = redacted.includes(col.id);
-                  const tone = isRedacted ? "redacted" : wrongColumn === col.id ? "amber" : null;
-                  return (
-                    <th key={col.id} scope="col" className="l73-table-th">
-                      <button
-                        type="button"
-                        className={`l73-table-col-btn ${tone ? `l73-table-col-btn--${tone}` : ""}`}
-                        aria-pressed={isRedacted}
-                        onClick={() => handleColumnTap(col.id)}
-                      >
-                        <span>{col.label}</span>
-                        {isRedacted ? <span className="l73-col-state">Dihapus</span> : null}
-                      </button>
-                    </th>
-                  );
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {S1_ROWS.map((row) => (
-                <tr key={row.id}>
-                  {S1_COLUMNS.map((col) => {
-                    const isRedacted = redacted.includes(col.id);
-                    const tone = isRedacted
-                      ? "l73-cell-redacted"
-                      : wrongColumn === col.id
-                        ? "l73-cell-amber"
-                        : "";
-                    return (
-                      <td
-                        key={col.id}
-                        className={`l73-cell-interactive ${tone}`}
-                        onClick={() => handleColumnTap(col.id)}
-                      >
-                        {isRedacted ? (
-                          <span className="l73-redact-bar" aria-label="Nilai dihapus" />
-                        ) : (
-                          row[col.id]
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : step === 1 ? (
-        <div className="l73-stage">
-          <div className="ila-table-wrap">
-            <table className="ila-table l73-table">
-              <thead>
-                <tr>
-                  <th scope="col">Wilayah</th>
-                  <th scope="col">Usia</th>
-                  <th scope="col">Kondisi</th>
-                  <th scope="col" className="ila-num-col">
-                    Orang
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {S2_ROWS.map((row) => (
-                  <tr key={row.id}>
-                    <td>{row.wilayah}</td>
-                    <td>{row.usia}</td>
-                    <td>{row.kondisi}</td>
-                    <td className="ila-num-col">{row.count}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      ) : null}
+
+      {!isCompleteView && currentStep === 0 ? (
+        <div className="l73-parser-layout">
+          <div className="l73-parser-list" role="group" aria-label="Daftar berkas contoh">
+            {PARSER_FILES.map((file) => {
+              const isActive = activeFileId === file.id;
+              const isTested = testedIds.includes(file.id);
+              const glyphKind = file.id.endsWith(".pdf")
+                ? "PDF"
+                : file.id.endsWith(".jpg")
+                  ? "JPG"
+                  : "CSV";
+
+              return (
+                <button
+                  key={file.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => handleParserTap(file.id)}
+                  className={`l73-file-btn ${isActive ? "l73-file-btn--active" : ""}`}
+                >
+                  <FileGlyph kind={glyphKind} />
+                  <span className="l73-file-copy">
+                    <span className="l73-file-name">{file.label}</span>
+                    <span className="l73-file-meta">
+                      {file.formatLabel}, {file.sizeLabel}
+                    </span>
+                  </span>
+                  {isTested ? <span className="l73-file-tested">Diuji</span> : null}
+                </button>
+              );
+            })}
           </div>
+
+          <section
+            className="l73-parser-stage"
+            aria-label="Hasil pembacaan mesin kompilasi Walidata"
+            aria-live="polite"
+          >
+            <div className="l73-parser-head">
+              <h2 className="l73-parser-title">
+                {activeParse ? activeParse.fileId : "Mesin kompilasi Walidata"}
+              </h2>
+              {activeParse ? (
+                <span
+                  className={`l73-parser-count ${
+                    activeParse.machineReadable
+                      ? "l73-parser-count--open"
+                      : "l73-parser-count--amber"
+                  }`}
+                >
+                  {activeParse.headline}
+                </span>
+              ) : null}
+            </div>
+
+            <AnimatePresence mode="wait" initial={false}>
+              {!activeParse ? (
+                <motion.div
+                  key="parser-idle"
+                  className="l73-parser-idle"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={resolveMotionTransition("fastEase", prefersReduced)}
+                >
+                  <svg width="56" height="44" viewBox="0 0 56 44" fill="none" aria-hidden="true">
+                    <rect
+                      x="6"
+                      y="6"
+                      width="44"
+                      height="32"
+                      rx="7"
+                      fill="#EEF3F8"
+                      stroke="#4A5B70"
+                      strokeWidth="1.6"
+                      strokeDasharray="4 3"
+                    />
+                    <path d="M16 22H40" stroke="#009FE3" strokeWidth="2.2" strokeLinecap="round" />
+                  </svg>
+                  <p style={{ margin: 0 }}>
+                    Belum ada berkas yang diuji. Ketuk salah satu berkas untuk menjalankannya.
+                  </p>
+                </motion.div>
+              ) : !activeParse.machineReadable ? (
+                <motion.div
+                  key={activeParse.fileId}
+                  className="l73-parser-blocked"
+                  initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={resolveMotionTransition("springSnappy", prefersReduced)}
+                >
+                  <BlockedFileIllustration
+                    fileId={activeParse.fileId as "rekap_scan_ttd.pdf" | "foto_tabel_wa.jpg"}
+                  />
+                  <div className="l73-parser-note">
+                    <p className="l73-parser-note-title">
+                      Total otomatis: Tidak dapat dihitung
+                    </p>
+                    <p className="l73-parser-note-body">{activeParse.detail}</p>
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="rekap_data.csv"
+                  style={{ display: "flex", flexDirection: "column", gap: 14 }}
+                  initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={resolveMotionTransition("springSnappy", prefersReduced)}
+                >
+                  <div className="l73-csv-stats">
+                    <span className="l73-csv-caption">
+                      7 kecamatan Solok Selatan terbaca
+                    </span>
+                    <div>
+                      <span className="l73-csv-total-label">Total otomatis</span>
+                      <span className="l73-csv-total-value">
+                        {formatIdNumber(activeParse.total ?? 0)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="l73-bar-list" role="img" aria-label="Grafik batang 7 kecamatan Solok Selatan dari berkas CSV">
+                    {SOLSEL_KECAMATAN_ROWS.map((row, idx) => {
+                      const ratio = maxKecamatanValue > 0 ? row.value / maxKecamatanValue : 0;
+                      return (
+                        <div key={row.name} className="l73-bar-row">
+                          <span className="l73-bar-name" title={row.name}>
+                            {row.name}
+                          </span>
+                          <div className="l73-bar-track">
+                            <motion.div
+                              className="l73-bar-fill"
+                              initial={{ scaleX: prefersReduced ? ratio : 0 }}
+                              animate={{ scaleX: ratio }}
+                              transition={{
+                                ...resolveMotionTransition("springLayout", prefersReduced),
+                                delay: prefersReduced ? 0 : idx * 0.03,
+                              }}
+                            />
+                          </div>
+                          <span className="l73-bar-val">{formatIdNumber(row.value)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <p className="l73-csv-caption">
+                    {activeParse.detail} Angka contoh untuk simulasi pembacaan mesin.
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </section>
+        </div>
+      ) : null}
+
+      {!isCompleteView && currentStep === 1 ? (
+        <div className="l73-stack">
+          <blockquote className="l73-quote">
+            &ldquo;Kirim PDF hasil scan bertanda tangan saja biar angka aman tidak diubah.&rdquo;
+          </blockquote>
           {choices.list(S2_QUESTION)}
         </div>
-      ) : step === 2 ? (
-        <div className="l73-stage">
-          <div className="l73-controls">
-            <div className="l73-control-group">
-              <span className="l73-control-label" id="l73-age-label">
-                Kelompok usia
-              </span>
-              <div className="l73-segmented" role="group" aria-labelledby="l73-age-label">
-                {S3_AGE_OPTIONS.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    aria-pressed={selection.ageGrouping === option.id}
-                    className={`l73-seg-btn ${
-                      selection.ageGrouping === option.id ? "l73-seg-btn--active" : ""
-                    }`}
-                    onClick={() => change({ ageGrouping: option.id })}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+      ) : null}
 
-            <div className="l73-control-group">
-              <span className="l73-control-label" id="l73-area-label">
-                Wilayah
-              </span>
-              <div className="l73-segmented" role="group" aria-labelledby="l73-area-label">
-                {S3_AREA_OPTIONS.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    aria-pressed={selection.areaLevel === option.id}
-                    className={`l73-seg-btn ${
-                      selection.areaLevel === option.id ? "l73-seg-btn--active" : ""
-                    }`}
-                    onClick={() => change({ areaLevel: option.id })}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+      {!isCompleteView && currentStep === 2 ? (
+        <div className="l73-tray-layout">
+          <DatakuNotice />
+          <div className="l73-tray-shelf" role="group" aria-label="Berkas yang tersedia">
+            {trayFiles.map((file) => {
+              const isPacked = packedIds.includes(file.id);
+              return (
+                <motion.button
+                  key={file.id}
+                  type="button"
+                  aria-pressed={isPacked}
+                  onClick={() => handleTrayTap(file.id)}
+                  animate={
+                    rejectedId === file.id && !prefersReduced ? { x: [0, -8, 0] } : { x: 0 }
+                  }
+                  transition={resolveMotionTransition("fastEase", prefersReduced)}
+                  className={`l73-tray-tile ${
+                    isPacked
+                      ? "l73-tray-tile--packed"
+                      : rejectedId === file.id
+                        ? "l73-tray-tile--rejected"
+                        : ""
+                  }`}
+                >
+                  <span className="l73-tray-head">
+                    <FileGlyph kind={file.extension} />
+                    <span className="l73-file-copy">
+                      <span className="l73-file-name">{file.label}</span>
+                      <span className="l73-file-meta">{file.formatLabel}</span>
+                    </span>
+                  </span>
+                  <span className="l73-preview">{file.preview.join("\n")}</span>
+                </motion.button>
+              );
+            })}
           </div>
-
-          <div className="ila-table-wrap" aria-live="polite">
-            <table className="ila-table l73-table">
-              <caption className="l73-caption">
-                Jumlah warga menurut kondisi kesehatan di {S3_AREA_NAMES[selection.areaLevel]}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Usia</th>
-                  <th scope="col" className="ila-num-col">
-                    Umum
-                  </th>
-                  <th scope="col" className="ila-num-col">
-                    Langka
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {s3.rows.map((row) => (
-                  <tr key={row.usia}>
-                    <td>{row.usia}</td>
-                    {[row.umum, row.langka].map((count, index) => (
-                      <td
-                        key={index}
-                        className={`ila-num-col ${isS3SafeToPublish(count) ? "" : "l73-cell-small"}`}
-                      >
-                        {count}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <p className="ila-table-note" role="status">
+            {packedIds.length} dari {REQUIRED_TRAY_COUNT} berkas terpilih untuk walidata.
+          </p>
         </div>
-      ) : step === 3 ? (
-        <div className="l73-stage">
-          <div className="ila-table-wrap">
-            <table className="ila-table l73-table">
-              <thead>
-                <tr>
-                  <th scope="col">Kecamatan</th>
-                  <th scope="col">Jenjang</th>
-                  <th scope="col">Nama Siswa</th>
-                  <th scope="col">NISN</th>
-                  <th scope="col" className="ila-num-col">
-                    Penghasilan Ortu
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {S4_PREVIEW_ROWS.map((row) => (
-                  <tr key={row.id}>
-                    <td>{row.kecamatan}</td>
-                    <td>{row.jenjang}</td>
-                    <td>{row.namaSiswa}</td>
-                    <td>{row.nisn}</td>
-                    <td className="ila-num-col">{row.penghasilanOrtu}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      ) : null}
+
+      {!isCompleteView && currentStep === 3 ? (
+        <div className="l73-stack">
+          <div className="l73-transfer-visual">
+            <TransferIllustration />
           </div>
           {choices.list(S4_QUESTION)}
         </div>
-      ) : (
+      ) : null}
+
+      {!isCompleteView && currentStep === 4 ? (
         <DatakuSelfCheck check={SELF_CHECK} selectedId={selfAnswer} onSelect={setSelfAnswer} />
-      )}
+      ) : null}
     </IlaShell>
   );
 }

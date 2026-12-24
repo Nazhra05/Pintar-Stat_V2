@@ -24,35 +24,26 @@ export default async function kelas7({ page, expect, step, shot }) {
   const verdict = (c, v) => page.getByRole("group", { name: new RegExp(`^${c}`) }).getByRole("button", { name: v, exact: true }).click();
   await verdict("Kebakaran", "Wajar"); await snap("71-s3");
   await verdict("Kebakaran", "Tanyakan dulu"); await verdict("Kunjungan", "Wajar"); await verdict("Longsor", "Ada buktinya"); await btn("Lanjut").click();
-  await selfCheck("71-s4", /^Sudah, dan setiap/);
+  await radio(/^Sudah, dan setiap/); await snap("71-s4"); await btn("Lanjut").click();
+  await selfCheck("71-s5", /^Masih ada kecamatan/); // 8.1 asks for this answer
 
   await open(2);
-  const chip = (k) => page.getByRole("group", { name: /^Daftar kecamatan/ }).getByRole("button", { name: k, exact: true }).click();
-  await chip("Sangir"); await expect(page.getByText("Belum tepat.")).toBeVisible(); await snap("72-s1");
-  await chip("Sangir Balai Janggo"); await chip("Koto Parik Gadang Diateh"); await btn("Lanjut").click();
-  await wrongThenRight("72-s2", /^Dua kecamatan/, /^755 adalah/);
-  await wrongThenRight("72-s3", /tulis 0/, /catat cakupan/);
-  await page.getByRole("button", { name: "Pauh Duo: 0 siswa" }).click(); await expect(page.getByText("Belum tepat.")).toBeVisible(); await snap("72-s4");
-  await page.getByRole("button", { name: "Sungai Pagu: 0 siswa" }).click(); await btn("Lanjut").click();
-  await selfCheck("72-s5", /^Masih ada kecamatan/);
+  await btn("Kecamatan").click(); await expect(page.getByText("Belum tepat.")).toBeVisible(); await snap("72-s1");
+  await btn("Nama Penerima").click(); await btn("NIK").click(); await btn("Lanjut").click();
+  await wrongThenRight("72-s2", /pasti salah ketik/, /^Warga sekitar/);
+  await btn("60 tahun ke atas").click(); await expect(page.getByText("1 sel masih di bawah 10 orang.")).toBeVisible(); await snap("72-s3");
+  await btn("Kecamatan").click(); await expect(page.getByText("Tepat!")).toBeVisible(); await btn("Lanjut").click();
+  await wrongThenRight("72-s4", /tanpa nama, tetapi NISN/, /^Jumlah penerima/);
+  await selfCheck("72-s5", /^Tidak ada, sudah kuperiksa/);
 
   await open(3);
-  await btn("Kecamatan").click(); await expect(page.getByText("Belum tepat.")).toBeVisible(); await snap("73-s1");
-  await btn("Nama Penerima").click(); await btn("NIK").click(); await btn("Lanjut").click();
-  await wrongThenRight("73-s2", /pasti salah ketik/, /^Warga sekitar/);
-  await btn("60 tahun ke atas").click(); await expect(page.getByText("1 sel masih di bawah 10 orang.")).toBeVisible(); await snap("73-s3");
-  await btn("Kecamatan").click(); await expect(page.getByText("Tepat!")).toBeVisible(); await btn("Lanjut").click();
-  await wrongThenRight("73-s4", /tanpa nama, tetapi NISN/, /^Jumlah penerima/);
-  await selfCheck("73-s5", /^Tidak ada, sudah kuperiksa/);
-
-  await open(4);
   await page.getByRole("button", { name: /rekap_scan_ttd/ }).click(); await page.getByRole("button", { name: /rekap_data\.csv/ }).click(); await btn("Lanjut").click();
-  await wrongThenRight("74-s2", /terlalu besar/, /mengetik ulang/);
+  await wrongThenRight("73-s2", /terlalu besar/, /mengetik ulang/);
   const file = (n) => page.getByRole("button", { name: n }).click();
-  await file(/rekap_kec\.csv/); await expect(page.getByText("Belum tepat.")).toBeVisible(); await snap("74-s3");
+  await file(/rekap_kec\.csv/); await expect(page.getByText("Belum tepat.")).toBeVisible(); await snap("73-s3");
   await file(/jumlah_siswa_sd_per_kecamatan\.csv/); await file(/rekap_bidang_lain/); await btn("Lanjut").click();
-  await wrongThenRight("74-s4", "Standar Data", "Interoperabilitas");
-  await selfCheck("74-s5", "Aku belum tahu.");
+  await wrongThenRight("73-s4", "Standar Data", "Interoperabilitas");
+  await selfCheck("73-s5", "Aku belum tahu.");
 
   step("Pustaka names what passed and what is open");
   await page.goto("/pustaka"); await page.getByRole("tab", { name: /Dataku/ }).click();

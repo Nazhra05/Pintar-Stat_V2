@@ -76,7 +76,7 @@ describe("8.1 the learner's own package (K8-1)", () => {
     const check = items.find((item) => item.id === "pemeriksaan")!;
     expect(check.complete).toBe(false);
     expect(check.detail).toContain("kerahasiaan");
-    expect(check.langkah).toBe("7.3");
+    expect(check.langkah).toBe("7.2");
     expect(judgePackage(items, "siap").isCorrect).toBe(false);
   });
 

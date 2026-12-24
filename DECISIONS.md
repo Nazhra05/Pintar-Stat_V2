@@ -379,6 +379,11 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
   5. The first instruction says where the calculator is, and the icon moves once. The square behind an open icon is light (owner).
 - **Consequence:** `IlaShell` (`howToCount`), `ila/desk-calculator.tsx`, `ila/amount-input.tsx`; 0.1, 1.2, 1.4 and 2.1 to 2.4. Whether learners find the icon has to show in the demo.
 
+### D-49 The old 5.4 and 7.2 are removed (Decided, 2026-12-24; carries out two merges of D-46)
+- **Reason:** what they taught is in 1.3 (Kode Referensi) and 1.4 (Data Kosong dan Nol). The owner agreed to remove them if they were no longer needed.
+- **Decision:** 32 Langkah instead of 34. The old 7.3 and 7.4 move up to 7.2 and 7.3. The question whether the own Dataku covers every kecamatan moves to the end of 7.1, because the package of 8.1 needs the answer.
+- **Consequence:** steps are matched by position, so finished steps of Kelas 7 can shift for an account that was in the middle of it. No such account existed; on the server nobody has registered yet. The next removal has to check this again.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

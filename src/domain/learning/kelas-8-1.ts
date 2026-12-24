@@ -123,9 +123,9 @@ export function reviewOwnPackage(dataku: DatakuState): readonly PackageItem[] {
   const metadata = Object.values(dataku.metadataVariabel).filter(isFilled).length;
   const checks = [
     { done: dataku.qualityCheck.akurasiChecked, name: "akurasi", href: "/belajar/kelas-7/langkah-1", langkah: "7.1" },
-    { done: dataku.qualityCheck.kelengkapanChecked, name: "kelengkapan", href: "/belajar/kelas-7/langkah-2", langkah: "7.2" },
-    { done: dataku.qualityCheck.kerahasiaanChecked, name: "kerahasiaan", href: "/belajar/kelas-7/langkah-3", langkah: "7.3" },
-    { done: dataku.qualityCheck.formatTerbukaChecked, name: "format berkas", href: "/belajar/kelas-7/langkah-4", langkah: "7.4" },
+    { done: dataku.qualityCheck.kelengkapanChecked, name: "kelengkapan", href: "/belajar/kelas-7/langkah-1", langkah: "7.1" },
+    { done: dataku.qualityCheck.kerahasiaanChecked, name: "kerahasiaan", href: "/belajar/kelas-7/langkah-2", langkah: "7.2" },
+    { done: dataku.qualityCheck.formatTerbukaChecked, name: "format berkas", href: "/belajar/kelas-7/langkah-3", langkah: "7.3" },
   ];
   const open = checks.filter((check) => !check.done);
   const hasSchedule = isFilled(dataku.schedule);

@@ -1,186 +1,387 @@
-.l73-stage {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+/* ==========================================================================
+   Langkah 7.3: Format Terbuka dan Interoperabilitas
+   Scoped open-canvas layout styles layered cleanly onto IlaShell.
+   ========================================================================== */
+
+/* ---------- S1: Walidata Parser Stage (Wide Split) ---------- */
+.l73-parser-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 290px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
 }
 
-/* ---------- S1: Interactive Redaction Table ---------- */
-.ila-table th.l73-table-th {
-  padding: 0;
-}
-
-.l73-table-col-btn {
+.l73-parser-list {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
+  gap: 10px;
+}
+
+.l73-file-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  min-height: 52px;
-  padding: 10px 14px;
-  border: 0;
-  background: transparent;
+  min-height: 68px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
   color: var(--color-ink-primary, #0e1a2b);
-  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--color-border-subtle, #dce5ee);
+  transition: transform 110ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.l73-file-btn:hover {
+  border-color: var(--color-brand-border, #bae6fd);
+  background: color-mix(in srgb, var(--color-brand-soft, #ebf8fe) 45%, #ffffff);
+  transform: translateY(-1px);
+}
+
+.l73-file-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--color-border-subtle, #dce5ee);
+}
+
+.l73-file-btn--active {
+  border-color: var(--color-brand-core, #009fe3);
+  background: var(--color-brand-soft, #ebf8fe);
+  box-shadow: 0 3px 0 var(--color-brand-action, #0073a8);
+}
+
+.l73-file-icon {
+  flex-shrink: 0;
+  display: block;
+}
+
+.l73-file-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.l73-file-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-ink-primary, #0e1a2b);
+  overflow-wrap: anywhere;
+}
+
+.l73-file-meta {
+  font-size: 12.5px;
+  color: var(--color-ink-secondary, #4a5b70);
+  font-variant-numeric: tabular-nums;
+}
+
+.l73-file-tested {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-brand-action, #0073a8);
+}
+
+/* Level 1 Flat Real-World Artifact: Mesin Kompilasi Walidata */
+.l73-parser-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 292px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: 1px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+}
+
+.l73-parser-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-surface-muted, #eef3f8);
+}
+
+.l73-parser-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+  overflow-wrap: anywhere;
+}
+
+.l73-parser-count {
   font-size: 13px;
   font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-secondary, #4a5b70);
 }
 
-.l73-table-col-btn:hover {
-  background: var(--color-brand-soft, #ebf8fe);
+.l73-parser-count--amber {
+  color: var(--color-accent-text, #b45309);
+}
+
+.l73-parser-count--open {
   color: var(--color-brand-action, #0073a8);
 }
 
-.l73-table-col-btn--redacted {
-  background: var(--color-mastery-soft, #ecfdf5);
-  color: var(--color-mastery-text, #047857);
-}
-
-.l73-table-col-btn--redacted:hover {
-  background: var(--color-mastery-soft, #ecfdf5);
-  color: var(--color-mastery-text, #047857);
-}
-
-.l73-table-col-btn--amber {
-  background: var(--color-accent-soft, #fffbeb);
-  color: var(--color-accent-text, #b45309);
-}
-
-.l73-col-state {
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--color-mastery-text, #047857);
-}
-
-.l73-cell-interactive {
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-
-.l73-cell-redacted {
-  background: color-mix(in srgb, var(--color-mastery-soft, #ecfdf5) 60%, #ffffff);
-}
-
-.l73-cell-amber {
-  background: color-mix(in srgb, var(--color-accent-soft, #fffbeb) 75%, #ffffff);
-}
-
-.l73-redact-bar {
-  display: inline-block;
-  width: 78%;
-  min-width: 64px;
-  height: 12px;
-  border-radius: 6px;
-  background: var(--color-border-subtle, #dce5ee);
-  vertical-align: middle;
-}
-
-/* ---------- S3: every cell of the table must be safe ---------- */
-.l73-caption {
-  padding: 10px 14px;
-  text-align: left;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--color-ink-primary, #0e1a2b);
-}
-
-.ila-table td.l73-cell-small {
-  background: var(--color-accent-soft, #fffbeb);
-  color: var(--color-accent-text, #b45309);
-  font-weight: 700;
-}
-
-/* ---------- S3: Live Segmented Controls ---------- */
-.l73-controls {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  padding-top: 6px;
-}
-
-.l73-control-group {
+.l73-parser-idle {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--color-ink-secondary, #4a5b70);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-.l73-control-label {
+.l73-parser-blocked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0 4px;
+}
+
+.l73-parser-note {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border-left: 3.5px solid var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.l73-parser-note-title {
+  margin: 0 0 4px;
   font-size: 13.5px;
   font-weight: 700;
+  color: var(--color-accent-text, #b45309);
+  font-variant-numeric: tabular-nums;
+}
+
+.l73-parser-note-body {
+  margin: 0;
+}
+
+/* Open CSV Live Readout & Bar Chart */
+.l73-csv-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.l73-csv-total-label {
+  font-size: 12.5px;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.l73-csv-total-value {
+  margin-left: 6px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-brand-action, #0073a8);
+  font-variant-numeric: tabular-nums;
+}
+
+.l73-bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.l73-bar-row {
+  display: grid;
+  grid-template-columns: minmax(112px, 168px) minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.l73-bar-name {
+  color: var(--color-ink-primary, #0e1a2b);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.l73-bar-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--color-surface-muted, #eef3f8);
+  overflow: hidden;
+}
+
+.l73-bar-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--color-brand-core, #009fe3);
+  transform-origin: left center;
+}
+
+.l73-bar-val {
+  text-align: right;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+  font-variant-numeric: tabular-nums;
+}
+
+.l73-csv-caption {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--color-ink-secondary, #4a5b70);
+}
+
+.l73-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ---------- S2: Quote Artifact (Open Canvas) ---------- */
+.l73-quote {
+  margin: 0;
+  padding: 6px 0 6px 18px;
+  border-left: 3.5px solid var(--color-brand-core, #009fe3);
+  font-size: clamp(16px, 2.2vw, 18.5px);
+  font-weight: 600;
+  line-height: 1.5;
   color: var(--color-ink-primary, #0e1a2b);
 }
 
-.l73-segmented {
+/* ---------- S3: Tap-to-Pack Handover Tray ---------- */
+.l73-tray-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.l73-tray-shelf {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  padding: 5px;
-  border-radius: 14px;
-  background: var(--color-surface-muted, #eef3f8);
-  border: 1px solid var(--color-border-subtle, #dce5ee);
+  gap: 12px;
 }
 
-.l73-seg-btn {
-  min-height: 44px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1.5px solid transparent;
-  background: transparent;
-  color: var(--color-ink-secondary, #4a5b70);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
-}
-
-.l73-seg-btn:hover:not(.l73-seg-btn--active) {
-  color: var(--color-ink-primary, #0e1a2b);
-}
-
-.l73-seg-btn--active {
-  background: var(--color-surface, #ffffff);
-  border-color: var(--color-brand-core, #009fe3);
-  color: var(--color-brand-action, #0073a8);
-  box-shadow: 0 2px 0 var(--color-brand-border, #bae6fd);
-}
-
-/* ---------- Summary Card Bespoke Editorial SVG ---------- */
-.l73-summary-svg {
-  display: block;
+.l73-tray-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   width: 100%;
-  max-width: 400px;
+  min-height: 68px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--color-ink-primary, #0e1a2b);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--color-ink-primary, #0e1a2b);
+  transition: transform 110ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.l73-tray-tile:hover {
+  background: color-mix(in srgb, var(--color-brand-soft, #ebf8fe) 55%, #ffffff);
+  transform: translateY(-1px);
+}
+
+.l73-tray-tile:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--color-ink-primary, #0e1a2b);
+}
+
+.l73-tray-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.l73-preview {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--color-surface-muted, #eef3f8);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.l73-tray-tile--packed {
+  border-color: var(--color-mastery-solid, #10b981);
+  background: var(--color-mastery-soft, #ecfdf5);
+  box-shadow: 0 3px 0 var(--color-mastery-solid, #10b981);
+}
+
+.l73-tray-tile--rejected {
+  border-color: var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
+  box-shadow: 0 3px 0 var(--color-accent-solid, #f59e0b);
+}
+
+/* ---------- S4: Open-Canvas Transfer Illustration ---------- */
+.l73-transfer-visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0 4px;
+}
+
+.l73-transfer-svg {
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  display: block;
+}
+
+/* ---------- Summary Card Bespoke SVG ---------- */
+.l73-summary-svg {
+  width: 100%;
+  max-width: 360px;
   height: auto;
   margin: 0 auto;
+  display: block;
 }
 
+/* ---------- Responsive (<= 720px / 390px phone) ---------- */
 @media (max-width: 720px) {
-  .l73-controls {
+  .l73-parser-layout {
     grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .l73-parser-stage {
+    min-height: 220px;
+    padding: 16px;
+  }
+
+  .l73-bar-row {
+    grid-template-columns: minmax(96px, 128px) minmax(0, 1fr) 36px;
+    gap: 8px;
+    font-size: 12px;
   }
 }
 
-@media (max-width: 480px) {
-  .l73-table th,
-  .l73-table td {
-    padding: 8px 4px;
-    font-size: 12px;
-  }
-
-  .l73-table th.l73-table-th {
-    padding: 0;
-  }
-
-  .l73-table .l73-table-col-btn {
-    padding: 8px 4px;
-    font-size: 12px;
-  }
-
-  .l73-table .l73-redact-bar {
-    min-width: 32px;
+@media (max-width: 540px) {
+  .l73-tray-shelf {
+    grid-template-columns: 1fr;
   }
 }

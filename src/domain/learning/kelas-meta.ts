@@ -47,14 +47,12 @@ export type StepKey =
   | "5.1"
   | "5.2"
   | "5.3"
-  | "5.4"
   | "6.1"
   | "6.2"
   | "6.3"
   | "7.1"
   | "7.2"
   | "7.3"
-  | "7.4"
   | "8.1"
   | "8.2"
   | "8.3"
@@ -83,14 +81,12 @@ export const ALL_STEP_KEYS: readonly StepKey[] = [
   "5.1",
   "5.2",
   "5.3",
-  "5.4",
   "6.1",
   "6.2",
   "6.3",
   "7.1",
   "7.2",
   "7.3",
-  "7.4",
   "8.1",
   "8.2",
   "8.3",
@@ -272,8 +268,8 @@ const KELAS_META: Record<number, KelasMeta> = {
   5: {
     position: 5,
     jalur: JALUR.agen,
-    goal: "Menerapkan Standar Data dan kode referensi agar data OPD punya satu arti dan bisa digabung.",
-    stepKeys: ["5.1", "5.2", "5.3", "5.4"],
+    goal: "Menerapkan Standar Data agar data OPD punya satu arti dan bisa dibandingkan.",
+    stepKeys: ["5.1", "5.2", "5.3"],
     theme: KELAS_THEMES[5],
     pathSide: "right",
   },
@@ -289,7 +285,7 @@ const KELAS_META: Record<number, KelasMeta> = {
     position: 7,
     jalur: JALUR.agen,
     goal: "Memeriksa kewajaran angka, kelengkapan wilayah, kerahasiaan individu, dan format terbuka sebelum mengirim data.",
-    stepKeys: ["7.1", "7.2", "7.3", "7.4"],
+    stepKeys: ["7.1", "7.2", "7.3"],
     theme: KELAS_THEMES[7],
     pathSide: "right",
   },
@@ -326,14 +322,12 @@ const STEP_TITLE_TO_KEY: Record<string, StepKey> = {
   "Definisi mengubah angka": "5.1",
   "Kelompok mengubah cerita": "5.2",
   "Kartu Standar Data Dataku": "5.3",
-  "Menggabung dengan kode": "5.4",
   "Tabel tanpa keterangan": "6.1",
   "Tiga jenis keterangan": "6.2",
   "Metadata variabel Dataku": "6.3",
   "Wajar atau tidak": "7.1",
-  "Ada yang hilang": "7.2",
-  "Nama dan NIK tidak ikut terbit": "7.3",
-  "Format yang bisa dipakai": "7.4",
+  "Nama dan NIK tidak ikut terbit": "7.2",
+  "Format yang bisa dipakai": "7.3",
   "Kirim paket Dataku": "8.1",
   "Kalau OPD membuat survei": "8.2",
   "Catat, bakukan, reviu, perbarui": "8.3",

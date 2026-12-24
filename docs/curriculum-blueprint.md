@@ -131,8 +131,8 @@ One material is one Langkah. "From" is the Langkah of v2 that is in the app toda
 |---|---|---|---|---|
 | 5 | Tabel Rapi | Writes one value in one cell | 1.1 | desk practice; interoperabilitas in `modul-01` section 2.2.3 |
 | 6 | Satuan | Makes units equal before adding up | 1.2 | `modul-01` section 6.1 (ukuran, satuan) |
-| 7 | Kode Referensi | Uses codes so that tables can be joined | 1.3 and 5.4 | `modul-01` section 2.2.4 |
-| 8 | Data Kosong dan Nol | Tells "not reported yet" from a true zero | 1.4 and 7.2 | desk practice; response rate in `modul-02:575-583` |
+| 7 | Kode Referensi | Uses codes so that tables can be joined | 1.3 | `modul-01` section 2.2.4 |
+| 8 | Data Kosong dan Nol | Tells "not reported yet" from a true zero | 1.4 | desk practice; response rate in `modul-02:575-583` |
 
 **Kelas 2: Angka**
 
@@ -181,9 +181,9 @@ One material is one Langkah. "From" is the Langkah of v2 that is in the app toda
 |---|---|---|---|---|
 | 23 | Akurasi | Checks an odd figure with its source | 7.1, plus the typo of 0.4 | `modul-02` section 4.2 and lines 613-641 |
 | 24 | Relevansi dan Aktualitas | Chooses data that answers the request and is still current | new | `modul-02` sections 4.1 and 4.3 |
-| 25 | Kerahasiaan | Keeps people from being recognised | 7.3 | `modul-04` section 2.4 |
+| 25 | Kerahasiaan | Keeps people from being recognised | 7.2 | `modul-04` section 2.4 |
 | 26 | Objektivitas | Does not change a figure because someone asks | new | `modul-04` section 2.2; the desk situation is our own reading of it |
-| 27 | Format Terbuka | Sends a file that can be processed right away | 7.4 | `modul-01` section 2.2.3 |
+| 27 | Format Terbuka | Sends a file that can be processed right away | 7.3 | `modul-01` section 2.2.3 |
 
 **Kelas 8: Proses**
 
@@ -234,7 +234,7 @@ Solok Selatan is at level 3 of 5 (IPS 2.93, `docs/research/epss-foundation.md` s
 ## 8. What changes in the product
 - **From v2 to v3 (D-46), not started:**
   - titles: every Langkah takes the name of its material
-  - merges: 1.3 with 5.4, 1.4 with 7.2, 3.3 with 6.1, 4.1 with 8.1, 4.3 with 4.4
+  - merges: 1.3 with 5.4 and 1.4 with 7.2 (done, D-49), 3.3 with 6.1, 4.1 with 8.1, 4.3 with 4.4
   - new: 24, 26 and 30; new content for 4 and 29
   - out of the path, into Pustaka: 4.2 and 8.4
   - saved progress of registered agents must follow the merges, so that nobody loses finished Langkah

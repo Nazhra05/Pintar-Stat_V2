@@ -1,33 +1,90 @@
 import { describe, expect, it } from "vitest";
 import {
-  S2_ROWS,
-  S3_INITIAL_SELECTION,
-  evaluateS1ColumnTap,
-  getS3Table,
+  PARSER_FILES,
+  REQUIRED_TRAY_COUNT,
+  SOLSEL_KECAMATAN_ROWS,
+  buildTrayFiles,
+  computeCsvSum,
+  evaluateTrayTap,
+  isParserExplorationComplete,
+  parseSampleFile,
 } from "./kelas-7-3";
 
-describe("kelas-7-3 domain logic", () => {
-  it("removes only the columns that point at one person", () => {
-    const miss = evaluateS1ColumnTap("usia", []);
-    expect(miss.isCorrect).toBe(false);
-    expect(miss.redacted).toEqual([]);
-    const first = evaluateS1ColumnTap("nama", []);
-    expect(first.redacted).toEqual(["nama"]);
-    expect(evaluateS1ColumnTap("nik", first.redacted).label).toBe("Tepat!");
+describe("kelas-7-3 domain", () => {
+  describe("S1 Walidata parser exploration", () => {
+    it("contains 3 sample files covering scanned PDF, JPG photo, and CSV", () => {
+      const ids = PARSER_FILES.map((file) => file.id);
+      expect(ids).toEqual([
+        "rekap_scan_ttd.pdf",
+        "foto_tabel_wa.jpg",
+        "rekap_data.csv",
+      ]);
+      for (const file of PARSER_FILES) {
+        expect(file.label).not.toMatch(/\b(benar|salah)\b/i);
+        expect(file.formatLabel).not.toContain("·");
+      }
+    });
+
+    it("fails machine parsing for scanned PDF and JPG photo with 0 readable rows", () => {
+      const pdf = parseSampleFile("rekap_scan_ttd.pdf");
+      const jpg = parseSampleFile("foto_tabel_wa.jpg");
+
+      expect(pdf.machineReadable).toBe(false);
+      expect(pdf.rowCount).toBe(0);
+      expect(pdf.total).toBeNull();
+
+      expect(jpg.machineReadable).toBe(false);
+      expect(jpg.rowCount).toBe(0);
+      expect(jpg.total).toBeNull();
+    });
+
+    it("parses all 7 Solok Selatan kecamatan rows and computes exact sum for CSV", () => {
+      expect(SOLSEL_KECAMATAN_ROWS).toHaveLength(7);
+      const expectedSum = SOLSEL_KECAMATAN_ROWS.reduce((acc, row) => acc + row.value, 0);
+      expect(computeCsvSum(SOLSEL_KECAMATAN_ROWS)).toBe(expectedSum);
+
+      const csv = parseSampleFile("rekap_data.csv");
+      expect(csv.machineReadable).toBe(true);
+      expect(csv.rowCount).toBe(7);
+      expect(csv.total).toBe(expectedSum);
+    });
+
+    it("unlocks Lanjut only after testing at least one non-open file and the CSV file", () => {
+      expect(isParserExplorationComplete([])).toBe(false);
+      expect(isParserExplorationComplete(["rekap_scan_ttd.pdf"])).toBe(false);
+      expect(isParserExplorationComplete(["foto_tabel_wa.jpg"])).toBe(false);
+      expect(isParserExplorationComplete(["rekap_data.csv"])).toBe(false);
+      expect(isParserExplorationComplete(["rekap_scan_ttd.pdf", "foto_tabel_wa.jpg"])).toBe(false);
+      expect(isParserExplorationComplete(["rekap_scan_ttd.pdf", "rekap_data.csv"])).toBe(true);
+      expect(isParserExplorationComplete(["foto_tabel_wa.jpg", "rekap_data.csv"])).toBe(true);
+    });
   });
 
-  it("is safe only when every cell reaches the limit of the exercise", () => {
-    expect(getS3Table(S3_INITIAL_SELECTION).smallCells).toBe(4);
-    expect(getS3Table({ ageGrouping: "gabung", areaLevel: "nagari" }).isSafe).toBe(false);
-    expect(getS3Table({ ageGrouping: "rinci", areaLevel: "kecamatan" }).isSafe).toBe(false);
-    expect(getS3Table({ ageGrouping: "gabung", areaLevel: "kecamatan" }).isSafe).toBe(true);
-  });
+  describe("files that can be combined", () => {
+    const files = buildTrayFiles("Jumlah Siswa SD per Kecamatan");
 
-  it("uses the cells of screen 2 again on screen 3", () => {
-    const rows = getS3Table(S3_INITIAL_SELECTION).rows;
-    const shown = S2_ROWS.filter((row) => row.wilayah === "Nagari Lubuk Gadang");
-    expect(shown.map((row) => row.count)).toEqual([1, 24]);
-    expect(rows.find((row) => row.usia === "80 tahun ke atas")?.langka).toBe(1);
-    expect(rows.find((row) => row.usia === "60-69 tahun")?.umum).toBe(24);
+    it("names one file after the learner's Dataku", () => {
+      expect(files.find((file) => file.id === "dataku")?.label).toBe(
+        "jumlah_siswa_sd_per_kecamatan.csv"
+      );
+    });
+
+    it("rejects a CSV with other names and a PDF exported from Excel", () => {
+      expect(files.filter((file) => !file.canCombine).map((file) => file.id)).toEqual([
+        "excel-pdf",
+        "short-names",
+      ]);
+      const miss = evaluateTrayTap(files, [], "short-names");
+      expect(miss.isCorrect).toBe(false);
+      expect(miss.packedIds).toEqual([]);
+    });
+
+    it("packs each usable file once", () => {
+      const first = evaluateTrayTap(files, [], "dataku");
+      expect(evaluateTrayTap(files, first.packedIds, "dataku").packedIds).toEqual(["dataku"]);
+      expect(evaluateTrayTap(files, first.packedIds, "other-xlsx").packedIds).toHaveLength(
+        REQUIRED_TRAY_COUNT
+      );
+    });
   });
 });

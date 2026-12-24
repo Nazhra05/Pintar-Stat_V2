@@ -5,7 +5,7 @@ import { passesSelfCheck, recordSelfCheck, type SelfCheck } from "@/domain/learn
 import { IlaChoiceList } from "./ila/ila-answer";
 import { DatakuNotice } from "./ila/dataku-notice";
 
-/** The last screen of 7.1 to 7.4. Without a Dataku nothing is recorded: the example is not theirs. */
+/** The question about the own file at the end of 7.1 to 7.3. Without a Dataku nothing is recorded: the example is not theirs. */
 export function DatakuSelfCheck({
   check,
   selectedId,

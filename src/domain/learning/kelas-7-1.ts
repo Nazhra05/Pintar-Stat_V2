@@ -1,6 +1,6 @@
 import type { ChoiceQuestion, SelfCheck } from "./kelas-7-choice";
 
-export const TOTAL_STEPS = 4;
+export const TOTAL_STEPS = 5;
 
 export const YEARS = [2024, 2025, 2026] as const;
 
@@ -164,6 +164,17 @@ export const SELF_CHECK: SelfCheck = {
     { id: "ask", label: "Sudah, tetapi ada angka yang masih harus kutanyakan.", passes: false },
     { id: "ok", label: "Sudah, dan setiap perubahan besar ada penjelasannya.", passes: true },
     { id: "not-yet", label: "Belum kubandingkan.", passes: false },
+  ],
+};
+
+/** Asked here because the package of 8.1 needs it; how to find a missing row is taught in 1.4. */
+export const COMPLETENESS_CHECK: SelfCheck = {
+  flag: "kelengkapanChecked",
+  prompt: "Kecamatan mana yang belum masuk di Dataku?",
+  options: [
+    { id: "ok", label: "Tidak ada, sudah kucocokkan dengan daftar kecamatan.", passes: true },
+    { id: "missing", label: "Masih ada kecamatan yang belum masuk.", passes: false },
+    { id: "not-yet", label: "Belum kucocokkan dengan daftar kecamatan.", passes: false },
   ],
 };
 

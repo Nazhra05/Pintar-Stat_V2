@@ -1,40 +1,33 @@
 import { describe, expect, it } from "vitest";
 import {
-  KECAMATAN_RECORDS,
-  S4_ROWS,
-  computeS3Records,
-  evaluateS1Tap,
-  judgeS4Pick,
-  sumReportedKecamatan,
+  S2_ROWS,
+  S3_INITIAL_SELECTION,
+  evaluateS1ColumnTap,
+  getS3Table,
 } from "./kelas-7-2";
 
 describe("kelas-7-2 domain logic", () => {
-  it("keeps the totals of screens 2 and 3", () => {
-    expect(sumReportedKecamatan(KECAMATAN_RECORDS)).toBe(755);
-    expect(sumReportedKecamatan(computeS3Records(KECAMATAN_RECORDS))).toBe(903);
-  });
-
-  it("finds the gap among the kecamatan that are not in the table", () => {
-    const miss = evaluateS1Tap(KECAMATAN_RECORDS, [], "sangir");
+  it("removes only the columns that point at one person", () => {
+    const miss = evaluateS1ColumnTap("usia", []);
     expect(miss.isCorrect).toBe(false);
-    expect(miss.whyText).toContain("215");
-
-    const first = evaluateS1Tap(KECAMATAN_RECORDS, [], "sangir-balai-janggo");
-    expect(first.isComplete).toBe(false);
-    expect(evaluateS1Tap(KECAMATAN_RECORDS, first.found, "sangir-balai-janggo").isComplete).toBe(
-      false
-    );
-    expect(
-      evaluateS1Tap(KECAMATAN_RECORDS, first.found, "koto-parik-gadang-diateh").isComplete
-    ).toBe(true);
+    expect(miss.redacted).toEqual([]);
+    const first = evaluateS1ColumnTap("nama", []);
+    expect(first.redacted).toEqual(["nama"]);
+    expect(evaluateS1ColumnTap("nik", first.redacted).label).toBe("Tepat!");
   });
 
-  it("separates a real zero from a report that has not arrived", () => {
-    expect(S4_ROWS.filter((row) => row.value === 0)).toHaveLength(2);
-    expect(judgeS4Pick("sungai-pagu").isCorrect).toBe(true);
-    const realZero = judgeS4Pick("pauh-duo");
-    expect(realZero.isCorrect).toBe(false);
-    expect(realZero.whyText).toContain("10 Januari");
-    expect(realZero.whyText).not.toContain("Sungai Pagu");
+  it("is safe only when every cell reaches the limit of the exercise", () => {
+    expect(getS3Table(S3_INITIAL_SELECTION).smallCells).toBe(4);
+    expect(getS3Table({ ageGrouping: "gabung", areaLevel: "nagari" }).isSafe).toBe(false);
+    expect(getS3Table({ ageGrouping: "rinci", areaLevel: "kecamatan" }).isSafe).toBe(false);
+    expect(getS3Table({ ageGrouping: "gabung", areaLevel: "kecamatan" }).isSafe).toBe(true);
+  });
+
+  it("uses the cells of screen 2 again on screen 3", () => {
+    const rows = getS3Table(S3_INITIAL_SELECTION).rows;
+    const shown = S2_ROWS.filter((row) => row.wilayah === "Nagari Lubuk Gadang");
+    expect(shown.map((row) => row.count)).toEqual([1, 24]);
+    expect(rows.find((row) => row.usia === "80 tahun ke atas")?.langka).toBe(1);
+    expect(rows.find((row) => row.usia === "60-69 tahun")?.umum).toBe(24);
   });
 });

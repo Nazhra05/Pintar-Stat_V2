@@ -180,14 +180,6 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
       learned: "lima komponen Standar Data Statistik sesuai Perpres 39 Tahun 2019.",
     },
   },
-  "5.4": {
-    skill: "Menggabungkan dua tabel dengan kode referensi",
-    takeaway: {
-      title: "Penggabungan dengan Kode Referensi",
-      rule: "Gunakan kode referensi unik seperti kode wilayah 13.11.xx atau NIK agar tabel lintas OPD bisa digabung tanpa salah cocok.",
-      learned: "penggabungan data memakai kode referensi dan data induk.",
-    },
-  },
   "6.1": {
     skill: "Menemukan keterangan yang hilang dari sebuah tabel",
     takeaway: {
@@ -221,14 +213,6 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     },
   },
   "7.2": {
-    skill: "Menemukan wilayah yang belum masuk ke tabel",
-    takeaway: {
-      title: "Kelengkapan Data",
-      rule: "Pastikan seluruh cakupan wilayah atau unit pelapor tercatat lengkap dan kosongnya laporan ditandai jelas sebelum tabel dikompilasi.",
-      learned: "memeriksa kelengkapan cakupan wilayah sebelum pengiriman data.",
-    },
-  },
-  "7.3": {
     skill: "Menjaga supaya orang tidak bisa dikenali dari datamu",
     takeaway: {
       title: "Kerahasiaan Data Statistik",
@@ -236,7 +220,7 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
       learned: "menjaga kerahasiaan data agar individu tidak teridentifikasi langsung maupun tidak langsung.",
     },
   },
-  "7.4": {
+  "7.3": {
     skill: "Memilih format file yang bisa langsung diolah",
     takeaway: {
       title: "Format Terbuka dan Interoperabilitas",

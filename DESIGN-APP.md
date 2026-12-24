@@ -50,5 +50,5 @@ All illustrations use `flex-shrink: 0` and explicit dimensions so parent flex/gr
 - **Peringkat (`/peringkat`):** Stepped Top-3 Editorial Podium (`#2` Cyan left, `#1` elevated Gold center with `88px` `peringkat-podium` art, `#3` Coral right) above a clean ranked standings board (`#4`-`#10`) with proportional colored bars and `#E6F6FE` highlight on the user's OPD row.
 
 ## 6. Protected Areas
-- `src/components/langkah/**` (`IlaShell`, `IlaSummaryCard`, and all 34 Langkah players) follow `DESIGN.md` only.
+- `src/components/langkah/**` (`IlaShell`, `IlaSummaryCard`, and all Langkah players) follow `DESIGN.md` only.
 - `src/components/landing/**` and Landing Page styles in `globals.css` remain untouched.
