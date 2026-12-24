@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { CALCULATOR_OFF, pressKey, type CalculatorKey } from "./calculator";
 import {
   BEND_AT,
   CLIFF_METERS,
@@ -9,14 +8,12 @@ import {
   WATER_CASES,
   WATER_NEED,
   broughtLiters,
-  calculatorResult,
   fenceOutcome,
   harvestCaseOf,
   harvestOutcome,
   inTons,
   orderOf,
   orderProblem,
-  readNumber,
   tankEmptyAt,
   topPlace,
   waterCaseOf,
@@ -26,44 +23,6 @@ import {
 
 const ROUNDS = [0, 1, 2, 3, 4, 5];
 const sum = (numbers: readonly number[]) => numbers.reduce((a, b) => a + b, 0);
-
-describe("reading a typed number", () => {
-  it.each([
-    ["0,9", 0.9],
-    ["0.9", 0.9],
-    ["0.900", 0.9],
-    ["2.5", 2.5],
-    ["2,500", 2.5],
-    ["6.000", 6000],
-    ["2.800", 2800],
-    ["1.234.567,5", 1234567.5],
-    ["2800", 2800],
-    [" 600 ", 600],
-    ["0", 0],
-  ])("reads %s as %d", (text, value) => expect(readNumber(text)).toBe(value));
-
-  it.each(["", ",", "1,2,3", "2.80.0", "1.2.3", "12,"])("does not guess at '%s'", (text) =>
-    expect(readNumber(text)).toBeNaN()
-  );
-});
-
-describe("writing down what the calculator says", () => {
-  const press = (keys: string) =>
-    [...keys].reduce((state, key) => pressKey(state, key as CalculatorKey), CALCULATOR_OFF);
-
-  it.each([
-    ["900÷1000=", "0,9"],
-    ["100×4+120+80", "600"],
-    ["0", "0"],
-    ["500−600", "0"], // more than enough: nothing has to be sent
-    ["200+", "200"], // no second number yet
-  ])("%s gives %s", (keys, result) => expect(calculatorResult(press(keys))).toBe(result));
-
-  it("writes nothing when it is off or in error", () => {
-    expect(calculatorResult(CALCULATOR_OFF)).toBeNull();
-    expect(calculatorResult(press("5÷0="))).toBeNull();
-  });
-});
 
 describe("the fence", () => {
   it("is long enough only when the sheets are counted in meters", () => {

@@ -47,9 +47,9 @@ const COURSES = [
     title: "Detektif Data",
     steps: [
       "Konsistensi Total",
-      "Persen dari apa?",
-      "Rata-rata atau median",
-      "Naik berapa?",
+      "Persentase",
+      "Rata-rata dan Median",
+      "Pertumbuhan",
     ],
   },
   {

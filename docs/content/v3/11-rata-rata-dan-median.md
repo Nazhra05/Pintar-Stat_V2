@@ -1,6 +1,6 @@
 # Kartu rancangan: Rata-rata dan Median (materi 11)
 
-Status: draf, menunggu keputusan owner. Dasar: praktik meja, modul BPS tidak mengajarkannya.
+Status: disetujui owner 2026-12-24, sudah dibangun, belum dicoba owner. Dasar: praktik meja, modul BPS tidak mengajarkannya.
 
 **Setelah ini agen bisa:** memilih angka yang mewakili datanya.
 

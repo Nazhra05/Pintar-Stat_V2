@@ -26,9 +26,9 @@ describe("Langkah catalog", () => {
     expect(builtLangkah(1, 4)?.takeaway.title).toBe("Data Kosong dan Nol");
     expect(builtLangkah(1, 5)).toBeNull();
     expect(builtLangkah(2, 1)?.takeaway.title).toBe("Konsistensi Total");
-    expect(builtLangkah(2, 2)?.takeaway.title).toBe("Persen dari apa?");
-    expect(builtLangkah(2, 3)?.takeaway.title).toBe("Rata-rata atau median");
-    expect(builtLangkah(2, 4)?.takeaway.title).toBe("Naik berapa?");
+    expect(builtLangkah(2, 2)?.takeaway.title).toBe("Persentase");
+    expect(builtLangkah(2, 3)?.takeaway.title).toBe("Rata-rata dan Median");
+    expect(builtLangkah(2, 4)?.takeaway.title).toBe("Pertumbuhan");
     expect(builtLangkah(2, 5)).toBeNull();
     expect(builtLangkah(3, 1)?.takeaway.title).toBe("Grafik untuk pertanyaan");
     expect(builtLangkah(3, 2)?.takeaway.title).toBe("Grafik yang menipu");

@@ -48,12 +48,6 @@
   cursor: default;
 }
 
-/* The place the result card is about */
-.l14-input.l14-here {
-  border-color: var(--color-accent-solid);
-  box-shadow: 0 0 0 3px var(--color-accent-solid);
-}
-
 .l14-sentence {
   display: flex;
   flex-direction: column;
@@ -69,7 +63,7 @@
   gap: 8px;
 }
 
-.l14-sentence .l14-input {
+.l14-sentence .ila-amount {
   flex-shrink: 0;
 }
 

@@ -159,7 +159,7 @@ export default async function dataKosongDanNol({ page, expect, step, shot, db })
   await sendAverages(places, ({ heard }) => average(heard, 4));
   await says(`Pompanya ke ${places.find(hasZero).name}. ${places.find(isSilent).name} masih tergenang.`);
   await says("ikut terhitung sebagai 0");
-  await expect(field(`Rata-rata tinggi air di ${places.find(isSilent).name} dalam cm`)).toHaveClass(/l14-here/);
+  await expect(field(`Rata-rata tinggi air di ${places.find(isSilent).name} dalam cm`)).toHaveClass(/ila-amount--here/);
   await view("pump-silent-as-zero");
   await dock("Ukur tempat lain").click();
   places = await gauged();

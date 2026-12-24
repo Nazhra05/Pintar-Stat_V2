@@ -1,197 +1,288 @@
 import { describe, expect, it } from "vitest";
-import { shuffled } from "./practice-queue";
+import { CALCULATOR_OFF, calculatorResult, pressKey, type CalculatorKey } from "./calculator";
 import {
-  ABSOLUTE_CHANGE_QUESTION,
-  HARVEST_DROP_QUESTION,
-  KELAS_2_4_ID,
-  KELAS_2_4_TOTAL_STEPS,
-  SLOPE_EXPLORER_ROWS,
-  computeAbsoluteChange,
-  computePercentChange,
-  computeSlopeGeometry,
-  createInitialChoiceState,
-  evaluatePercentChangeAnswer,
-  getQuestionWrongWhy,
-  hasViewedBothSlopeModes,
-  recordSlopeView,
-  retryChoice,
-  selectChoice,
-  shouldShowChoiceWhy,
-  submitChoice,
-  submitPercentChange,
-  toggleChoiceWhy,
+  BOOKS_PER_VISITOR,
+  DIRECTION_WORDS,
+  EMPTY_REPORT,
+  bookCaseOf,
+  bookOutcome,
+  booksAfter,
+  calendarOf,
+  canSendPosts,
+  certificateResult,
+  chairCaseOf,
+  chairOutcome,
+  chairsResult,
+  differenceOf,
+  extraChairs,
+  fastest,
+  guestsOf,
+  lowOf,
+  monthName,
+  monthOutcome,
+  mostExtra,
+  percentOf,
+  postsOf,
+  reportResult,
+  reportWords,
+  withoutSign,
+  type Calendar,
+  type Direction,
+  type Post,
+  type PostReport,
 } from "./kelas-2-4";
 
-describe("kelas-2-4 domain logic", () => {
-  it("exports expected lesson identity and step count", () => {
-    expect(KELAS_2_4_ID).toBe("kelas-2-4");
-    expect(KELAS_2_4_TOTAL_STEPS).toBe(4);
-  });
+const ROUNDS = Array.from({ length: 40 }, (_, round) => round);
+const press = (keys: string) =>
+  [...keys].reduce((state, key) => pressKey(state, key as CalculatorKey), CALCULATOR_OFF);
+const byNow = (change: { before: number; now: number }) => (differenceOf(change) / change.now) * 100;
 
-  it("computes absolute change and percent change accurately", () => {
-    expect(computeAbsoluteChange(10, 20)).toBe(10);
-    expect(computePercentChange(10, 20)).toBe(100);
-
-    expect(computeAbsoluteChange(100, 110)).toBe(10);
-    expect(computePercentChange(100, 110)).toBe(10);
-
-    expect(computeAbsoluteChange(200, 250)).toBe(50);
-    expect(computePercentChange(200, 250)).toBe(25);
-
-    expect(computeAbsoluteChange(20, 40)).toBe(20);
-    expect(computePercentChange(20, 40)).toBe(100);
-
-    expect(computeAbsoluteChange(80, 60)).toBe(-20);
-    expect(computePercentChange(80, 60)).toBe(-25);
-
-    expect(computePercentChange(0, 10)).toBeNull();
-  });
-
-  it("tracks both slope explorer view modes idempotently", () => {
-    expect(hasViewedBothSlopeModes(["absolute"])).toBe(false);
-    expect(hasViewedBothSlopeModes(["percent"])).toBe(false);
-
-    const once = recordSlopeView(["absolute"], "absolute");
-    expect(once).toEqual(["absolute"]);
-    expect(hasViewedBothSlopeModes(once)).toBe(false);
-
-    const both = recordSlopeView(once, "percent");
-    expect(both).toEqual(["absolute", "percent"]);
-    expect(hasViewedBothSlopeModes(both)).toBe(true);
-  });
-
-  it("gives both kecamatan identical vertical rise in absolute mode and sharp divergence in percent mode", () => {
-    const absGeom = computeSlopeGeometry(SLOPE_EXPLORER_ROWS, "absolute");
-    const absA = absGeom.find((item) => item.id === "kec-a");
-    const absB = absGeom.find((item) => item.id === "kec-b");
-    expect(absA).toBeDefined();
-    expect(absB).toBeDefined();
-
-    const riseA = absA!.yStart - absA!.yEnd;
-    const riseB = absB!.yStart - absB!.yEnd;
-    expect(riseA).toBeGreaterThan(0);
-    expect(Math.abs(riseA - riseB)).toBeLessThan(0.001);
-    expect(absA!.yStart).not.toBe(absB!.yStart);
-
-    const pctGeom = computeSlopeGeometry(SLOPE_EXPLORER_ROWS, "percent");
-    const pctA = pctGeom.find((item) => item.id === "kec-a");
-    const pctB = pctGeom.find((item) => item.id === "kec-b");
-    expect(pctA).toBeDefined();
-    expect(pctB).toBeDefined();
-
-    expect(pctA!.yStart).toBe(pctB!.yStart);
-    const pctRiseA = pctA!.yStart - pctA!.yEnd;
-    const pctRiseB = pctB!.yStart - pctB!.yEnd;
-    expect(pctRiseA).toBeGreaterThan(pctRiseB * 5);
-    expect(pctRiseB).toBeGreaterThan(0);
-  });
-
-  it("locks choices on wrong attempts and unlocks diagnostic why on first miss", () => {
-    let state = createInitialChoiceState();
-    expect(shouldShowChoiceWhy(state)).toBe(false);
-
-    state = selectChoice(state, "pauh-duo-20");
-    expect(state.selectedId).toBe("pauh-duo-20");
-
-    state = submitChoice(state, ABSOLUTE_CHANGE_QUESTION);
-    expect(state.status).toBe("wrong");
-    expect(state.attempts).toBe(1);
-    expect(shouldShowChoiceWhy(state)).toBe(true);
-
-    // Selection is locked while wrong.
-    state = selectChoice(state, "sangir-50");
-    expect(state.selectedId).toBe("pauh-duo-20");
-
-    state = retryChoice(state);
-    expect(state.status).toBe("idle");
-    expect(state.selectedId).toBeNull();
-    expect(state.attempts).toBe(1);
-
-    state = selectChoice(state, "same");
-    state = submitChoice(state, ABSOLUTE_CHANGE_QUESTION);
-    expect(state.status).toBe("wrong");
-    expect(state.attempts).toBe(2);
-    expect(shouldShowChoiceWhy(state)).toBe(true);
-
-    state = toggleChoiceWhy(state);
-    expect(state.whyOpen).toBe(true);
-
-    state = retryChoice(state);
-    expect(state.whyOpen).toBe(false);
-
-    state = selectChoice(state, "sangir-50");
-    state = submitChoice(state, ABSOLUTE_CHANGE_QUESTION);
-    expect(state.status).toBe("right");
-    expect(state.attempts).toBe(3);
-    expect(shouldShowChoiceWhy(state)).toBe(true);
-  });
-
-  it("removes pre-computed giveaways, adds plausible equal-length distractors, and supports shuffling", () => {
-    expect(ABSOLUTE_CHANGE_QUESTION.correctId).toBe("sangir-50");
-    expect(HARVEST_DROP_QUESTION.correctId).toBe("both-change-percent");
-
-    for (const c of ABSOLUTE_CHANGE_QUESTION.choices) {
-      expect(c.label).not.toContain("bertambah 50");
-      expect(c.label).not.toContain("bertambah 20");
-    }
-    const s4Lengths = HARVEST_DROP_QUESTION.choices.map((c) => c.label.length);
-    expect(Math.max(...s4Lengths) / Math.min(...s4Lengths)).toBeLessThan(1.2);
-    expect(HARVEST_DROP_QUESTION.choices.map((c) => c.label)).toContain(
-      "Turun 20 ton (33,3%) dibanding tahun lalu"
-    );
-    expect(HARVEST_DROP_QUESTION.choices.map((c) => c.label)).toContain(
-      "Turun 20 ton (20%) dibanding tahun lalu"
-    );
-
-    for (const q of [
-      ABSOLUTE_CHANGE_QUESTION,
-      HARVEST_DROP_QUESTION,
-    ]) {
-      expect(q.choices).toHaveLength(3);
-      const reordered = shuffled(q.choices, () => 0.1);
-      expect(reordered[0].id).not.toBe(q.correctId);
-      for (const c of q.choices) {
-        expect(c.label).not.toContain("·");
-        expect(c.label).not.toContain("✓");
-        expect(c.label).not.toContain("✕");
-      }
-      expect(q.wrongWhy).not.toContain("·");
-      expect(q.rightWhy).not.toContain("·");
+describe("the calculator beside Naik and Turun", () => {
+  it("gives the difference, whichever number came first", () => {
+    for (const keys of ["80−100", "80−100=", "100−80", "80−100÷100×100", "80−100÷100×100="]) {
+      expect(calculatorResult(withoutSign(press(keys))), keys).toBe("20");
     }
   });
 
-  it("provides distractor-specific wrong explanations without spoiling the right answer", () => {
-    const s2a = getQuestionWrongWhy(ABSOLUTE_CHANGE_QUESTION, "pauh-duo-20");
-    const s2b = getQuestionWrongWhy(ABSOLUTE_CHANGE_QUESTION, "same");
-    expect(s2a).not.toBe(s2b);
-    expect(s2a.toLowerCase()).not.toContain("sangir");
-    expect(s2a).not.toContain("satunya");
-
-    const s4a = getQuestionWrongWhy(HARVEST_DROP_QUESTION, "wrong-base-current");
-    const s4b = getQuestionWrongWhy(HARVEST_DROP_QUESTION, "wrong-percent-delta");
-    expect(s4a).not.toBe(s4b);
-    expect(s4a).toContain("60");
-    expect(s4b).toContain("20");
-    expect(s4a).not.toContain("25%");
-    expect(s4b).not.toContain("25%");
+  it("leaves an empty calculator empty", () => {
+    expect(calculatorResult(withoutSign(CALCULATOR_OFF))).toBeNull();
+    expect(calculatorResult(withoutSign(press("80")))).toBe("80");
   });
 });
 
-describe("kelas-2-4 percent change the learner works out", () => {
-  it("accepts 25 and names the points, wrong base and ratio slips", () => {
-    expect(evaluatePercentChangeAnswer("25%")?.correct).toBe(true);
-    expect(evaluatePercentChangeAnswer("50")?.whyText).toContain("belum persen");
-    expect(evaluatePercentChangeAnswer("20")?.whyText).toContain("tahun ini");
-    expect(evaluatePercentChangeAnswer("125")?.whyText).toContain("bertambah");
-    expect(evaluatePercentChangeAnswer("10")?.correct).toBe(false);
+describe("books", () => {
+  it("starts with the case of the card", () => {
+    const card = bookCaseOf(0);
+    expect(bookOutcome(card, 25)).toBeNull();
+    expect(booksAfter(card, 20)).toBe(480);
+    expect(bookOutcome(card, 20)?.label).toBe("10 orang pulang tanpa buku.");
+    expect(booksAfter(card, 50)).toBe(600);
+    expect(bookOutcome(card, 50)?.label).toBe("100 buku menumpuk.");
   });
 
-  it("locks a checked number and waits for a number", () => {
-    const empty = createInitialChoiceState();
-    expect(submitPercentChange(empty)).toBe(empty);
-    const wrong = submitPercentChange(selectChoice(empty, "50"));
-    expect(wrong.status).toBe("wrong");
-    expect(retryChoice(wrong).selectedId).toBeNull();
-    expect(submitPercentChange(selectChoice(empty, "25")).status).toBe("right");
+  it("passes only for the share of last year, which is head work", () => {
+    for (const round of ROUNDS) {
+      const current = bookCaseOf(round);
+      const percent = percentOf(current);
+      expect(percent % 10 === 0 || percent % 25 === 0, `${percent}`).toBe(true);
+      expect(bookOutcome(current, percent)).toBeNull();
+      // Divided by this year, the difference itself, this year as a share of last year, last year as a share of this year
+      for (const careless of [byNow(current), Math.round(byNow(current)), differenceOf(current), 100 + percent, (current.before / current.now) * 100]) {
+        expect(bookOutcome(current, careless), `${current.before} to ${current.now}: ${careless}`).not.toBeNull();
+      }
+      // Dividing by this year is far enough off to be seen
+      expect(current.now * BOOKS_PER_VISITOR - booksAfter(current, byNow(current))).toBeGreaterThanOrEqual(20);
+    }
   });
+
+  it("tells the truth for every percentage", () => {
+    for (const round of ROUNDS.slice(0, 6)) {
+      const current = bookCaseOf(round);
+      const needed = current.now * BOOKS_PER_VISITOR;
+      for (let tenths = 0; tenths <= 3000; tenths += 3) {
+        const outcome = bookOutcome(current, tenths / 10);
+        const over = booksAfter(current, tenths / 10) - needed;
+        if (over === 0) expect(outcome).toBeNull();
+        else if (over > 0) expect(outcome?.label).toBe(`${over.toLocaleString("id-ID")} buku menumpuk.`);
+        else if (over === -1) expect(outcome?.label).toBe("Satu orang hanya dapat satu buku.");
+        else {
+          const empty = Number(outcome?.label.split(" ")[0]);
+          const one = outcome?.why.includes("Satu orang lagi hanya dapat satu.") ? 1 : 0;
+          expect(empty * 2 + one).toBe(-over);
+        }
+      }
+    }
+  });
+});
+
+describe("chairs", () => {
+  it("starts with the case of the card", () => {
+    const card = chairCaseOf(0);
+    expect([lowOf(card), guestsOf(card)]).toEqual([40, 60]);
+    expect(chairOutcome(card, 80)?.label).toBe("20 kursi kosong.");
+    expect(chairOutcome(card, 50)?.label).toBe("10 orang berdiri.");
+    expect(chairOutcome(card, 60)).toBeNull();
+  });
+
+  it("never comes back to where it was, and the gap is large", () => {
+    for (const round of ROUNDS) {
+      const current = chairCaseOf(round);
+      const guests = guestsOf(current);
+      expect(chairOutcome(current, guests)).toBeNull();
+      expect(chairOutcome(current, current.usual)?.label).toBe(`${current.usual - guests} kursi kosong.`);
+      expect(current.usual - guests).toBeGreaterThanOrEqual(20);
+      expect(chairOutcome(current, lowOf(current))).not.toBeNull();
+      expect(chairOutcome(current, lowOf(current) + current.percent)).not.toBeNull();
+      // Whole people, and one picture stands for five of them
+      expect((current.usual * (100 - current.percent)) % 100).toBe(0);
+      expect(guests % 5).toBe(0);
+    }
+  });
+});
+
+describe("the month to compare with", () => {
+  const honest = (calendar: Calendar, month: number) => {
+    const change = { before: calendar[month].visitors, now: calendar[12].visitors };
+    const direction: Direction = change.now > change.before ? "up" : "down";
+    return { month, direction, percent: percentOf(change) };
+  };
+
+  it("starts with the case of the card", () => {
+    const card = calendarOf(0);
+    expect(card.map(monthName)[0]).toBe("Agustus tahun lalu");
+    expect(card.map(monthName)[12]).toBe("Agustus");
+    expect([card[0].visitors, card[11].visitors, card[12].visitors]).toEqual([160, 15, 120]);
+    expect(monthOutcome(card, { month: 0, direction: "down", percent: 25 })).toBeNull();
+    const july = monthOutcome(card, { month: 11, direction: "up", percent: 700 });
+    expect(july?.picture).toBe("garage");
+    expect(july?.why).toContain("dibanding Juli naik 700%");
+  });
+
+  it("only passes for the same month of last year, and every other month has its own story", () => {
+    for (const round of ROUNDS) {
+      const calendar = calendarOf(round);
+      const pictures = new Set<string>();
+      expect(calendar[0].name).toBe(calendar[12].name);
+      expect(calendar[11].fact).toBeDefined(); // the month before, closest to the eye, was not an ordinary one
+      expect(monthOutcome(calendar, honest(calendar, 0))).toBeNull();
+      for (let month = 1; month < 12; month++) {
+        const { visitors, fact } = calendar[month];
+        expect(Number.isInteger(visitors) && visitors !== calendar[12].visitors).toBe(true);
+        const outcome = monthOutcome(calendar, honest(calendar, month));
+        pictures.add(outcome?.picture ?? "none");
+        expect(outcome?.why).toContain("Hitunganmu pas");
+        // "hampir sama" has to be true
+        if (!fact) expect(percentOf({ before: visitors, now: calendar[12].visitors })).toBeLessThan(6);
+      }
+      expect([...pictures].sort()).toEqual(["garage", "swapped", "waiting"]);
+    }
+  });
+
+  it("sends a wrong sum back, for every month, with a sum that does not fit", () => {
+    for (const round of ROUNDS.slice(0, 6)) {
+      const calendar = calendarOf(round);
+      const now = calendar[12].visitors;
+      for (let month = 0; month < 12; month++) {
+        const before = calendar[month].visitors;
+        const right = honest(calendar, month);
+        const other: Direction = right.direction === "up" ? "down" : "up";
+        expect(monthOutcome(calendar, { ...right, direction: other })?.picture).toBe("returned");
+        if (month === 0) {
+          expect(monthOutcome(calendar, { ...right, percent: byNow({ before, now }) })?.picture).toBe("returned");
+          expect(monthOutcome(calendar, { ...right, percent: before - now })?.picture).toBe("returned");
+        }
+        for (const direction of ["up", "down"] as const) {
+          for (let percent = 0; percent <= 900; percent += 0.5) {
+            const outcome = monthOutcome(calendar, { month, direction, percent });
+            if (outcome?.picture !== "returned") continue;
+            const jadi = /berarti jadi ([\d.]+)\./.exec(outcome.why);
+            if (jadi) expect(Number(jadi[1].replace(".", ""))).not.toBe(now);
+            else expect(direction === "down" && percent > 100).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it("accepts a percentage rounded either way", () => {
+    const calendar = calendarOf(0);
+    const month = calendar.findIndex(({ visitors }) => visitors === 118);
+    for (const percent of [1, 1.7, 1.69, 2]) {
+      expect(monthOutcome(calendar, { month, direction: "up", percent })?.picture).toBe("waiting");
+    }
+  });
+});
+
+describe("three reading posts", () => {
+  const rightReport = (post: Post): PostReport => ({
+    direction: post.now > post.before ? "up" : "down",
+    amount: String(differenceOf(post)),
+    percent: String(percentOf(post)),
+  });
+
+  it("starts with the case of the card", () => {
+    const posts = postsOf(0);
+    expect(posts.map(({ name, before, now }) => `${name} ${before} ${now}`)).toEqual([
+      "Sangir 200 240",
+      "Pauh Duo 10 15",
+      "Sungai Pagu 50 40",
+    ]);
+    expect(chairsResult(posts, 1).label).toBe("35 kursi kosong di Pauh Duo, 40 orang berdiri di Sangir.");
+    expect(chairsResult(posts, 2).label).toBe("40 kursi kosong di Sungai Pagu, 40 orang berdiri di Sangir.");
+    expect(certificateResult(posts, 0).label).toBe("Piagam jatuh ke Sangir, yang tumbuh 20%.");
+    expect(certificateResult(posts, 2).label).toBe("Piagam jatuh ke Sungai Pagu, yang turun 20%.");
+    expect(posts.map((post) => reportResult(post, rightReport(post)).label)).toEqual([
+      "Sangir: naik 40 orang, 20%.",
+      "Pauh Duo: naik 5 orang, 50%.",
+      "Sungai Pagu: turun 10 orang, 20%.",
+    ]);
+  });
+
+  it("asks for two different posts, so the same answer for both never passes", () => {
+    for (const round of ROUNDS) {
+      const posts = postsOf(round);
+      const [chairs, certificate] = [mostExtra(posts), fastest(posts)];
+      expect(chairs).not.toBe(certificate);
+      for (let at = 0; at < 3; at++) {
+        expect(chairsResult(posts, at).right).toBe(at === chairs);
+        expect(certificateResult(posts, at).right).toBe(at === certificate);
+      }
+      expect(extraChairs(posts)).toBe(posts[chairs].now - posts[chairs].before);
+    }
+  });
+
+  it("recognises a percentage divided by the new number, and only that", () => {
+    for (const round of ROUNDS) {
+      for (const post of postsOf(round)) {
+        const right = rightReport(post);
+        expect(Number.isInteger(percentOf(post))).toBe(true);
+        expect(reportResult(post, right).right).toBe(true);
+        for (const typed of [byNow(post).toFixed(1), byNow(post).toFixed(2).replace(".", ","), String(Math.round(byNow(post)))]) {
+          const result = reportResult(post, { ...right, percent: typed });
+          expect(result.right).toBe(false);
+          expect(result.why).toContain("angka tahun ini");
+        }
+        for (const wrong of [
+          { ...right, direction: right.direction === "up" ? "down" : "up" } as PostReport,
+          { ...right, amount: String(post.now) },
+          { ...right, percent: right.amount },
+          { ...right, percent: String((post.now / post.before) * 100) },
+        ]) {
+          const result = reportResult(post, wrong);
+          if (wrong.percent === right.percent && wrong.amount === right.amount && wrong.direction === right.direction) continue;
+          expect(result.right, `${post.before} to ${post.now}: ${reportWords(wrong)}`).toBe(false);
+          expect(result.why).not.toContain("angka tahun ini");
+          expect(result.yours).not.toBe(result.real);
+        }
+      }
+    }
+  });
+
+  it("can only be sent when everything is filled in and shared out", () => {
+    const posts = postsOf(0);
+    const reports = posts.map(rightReport);
+    expect(canSendPosts(reports, { chairs: 0, certificate: 0 })).toBe(true);
+    expect(canSendPosts(reports, { chairs: 0, certificate: null })).toBe(false);
+    expect(canSendPosts([reports[0], reports[1], EMPTY_REPORT], { chairs: 0, certificate: 1 })).toBe(false);
+    expect(canSendPosts([reports[0], reports[1], { ...reports[2], percent: "," }], { chairs: 0, certificate: 1 })).toBe(false);
+  });
+});
+
+it("a second try cannot reuse the first answer", () => {
+  for (const round of ROUNDS) {
+    const next = round + 1;
+    expect(bookOutcome(bookCaseOf(next), percentOf(bookCaseOf(round)))).not.toBeNull();
+    expect(chairOutcome(chairCaseOf(next), guestsOf(chairCaseOf(round)))).not.toBeNull();
+    const calendar = calendarOf(round);
+    const same = { before: calendar[0].visitors, now: calendar[12].visitors };
+    expect(monthOutcome(calendarOf(next), { month: 0, direction: "down", percent: percentOf(same) })).not.toBeNull();
+    const [now, then] = [postsOf(round), postsOf(next)];
+    expect(mostExtra(then)).not.toBe(mostExtra(now));
+    expect(fastest(then)).not.toBe(fastest(now));
+    now.forEach((post, i) => {
+      const old = `${DIRECTION_WORDS[post.now > post.before ? "up" : "down"]} ${differenceOf(post)} ${percentOf(post)}`;
+      const fresh = `${DIRECTION_WORDS[then[i].now > then[i].before ? "up" : "down"]} ${differenceOf(then[i])} ${percentOf(then[i])}`;
+      expect(fresh).not.toBe(old);
+    });
+  }
 });

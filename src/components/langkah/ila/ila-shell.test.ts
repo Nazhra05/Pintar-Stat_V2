@@ -7,18 +7,10 @@ import {
   createLessonStepStore,
   type StorageLike,
 } from "./ila-shell";
-import {
-  HARVEST_DROP_QUESTION,
-  createInitialChoiceState,
-  selectChoice,
-  submitChoice,
-} from "@/domain/learning/kelas-2-4";
 
 vi.mock("@/app/belajar/actions", () => ({
   completeLangkah: vi.fn().mockResolvedValue(undefined),
 }));
-
-import { resolveLangkah24Dock } from "@/components/langkah/langkah-2-4";
 
 describe("IlaShell feedback rendering", () => {
   it("shows the reason of a right answer once the screen is solved, and keeps it behind Kenapa? before", () => {
@@ -258,75 +250,32 @@ describe("useLessonStepPersistence store", () => {
   });
 });
 
-describe("Langkah24 summary reachability", () => {
-  it("transitions from step 3 right answer to summary while clearing persisted step", () => {
-    const backing = new Map<string, string>();
-    const store = createLessonStepStore(() => ({
-      getItem: (k) => backing.get(k) ?? null,
-      setItem: (k, v) => {
-        backing.set(k, v);
-      },
-      removeItem: (k) => {
-        backing.delete(k);
-      },
-    }));
-
-    const key = "ila-progress:kelas-2-4";
-    store.writeStep(key, 4, 3);
-
-    const step4Right = submitChoice(
-      selectChoice(createInitialChoiceState(), HARVEST_DROP_QUESTION.correctId),
-      HARVEST_DROP_QUESTION
-    );
-
-    const dock = resolveLangkah24Dock({
-      currentStep: store.readStep(key, 4),
-      bothModesViewed: true,
-      step2State: createInitialChoiceState(),
-      step3State: createInitialChoiceState(),
-      step4State: step4Right,
-    });
-
-    expect(dock.primaryLabel).toBe("Lihat ringkasan");
-    expect(dock.primaryDisabled).toBe(false);
-    expect(dock.primaryAction).toBe("show-summary");
-
-    // Entering summary clears persisted step to 0 while separate showSummary state stays true.
-    let showSummary = false;
-    if (dock.primaryAction === "show-summary") {
-      showSummary = true;
-      store.clearStep(key);
-    }
-
-    expect(showSummary).toBe(true);
-    expect(store.readStep(key, 4)).toBe(0);
-    expect(backing.has(key)).toBe(false);
-
-    // IlaShell renders IlaSummaryCard cleanly at isCompleteView=true even with currentStep=0.
-    const summaryHtml = renderToStaticMarkup(
+describe("the summary", () => {
+  it("fills the progress bar and has no dock, although the step was cleared", () => {
+    const html = renderToStaticMarkup(
       createElement(IlaShell, {
-        title: "Perubahan dan Pertumbuhan",
-        currentStep: store.readStep(key, 4),
+        title: "Tes",
+        currentStep: 0,
         totalSteps: 4,
-        isCompleteView: showSummary,
+        isCompleteView: true,
         primaryLabel: "Selesai",
         onPrimary: () => {},
       } as ComponentProps<typeof IlaShell>,
       createElement(IlaSummaryCard, {
-          conceptTitle: "Perubahan dan Pertumbuhan",
-          visual: createElement("div", null, "Ilustrasi"),
-          ruleText: "Aturan ringkasan.",
-          conceptNote: "Catatan konsep.",
-          saveState: "saved",
-          onRetrySave: () => {},
-          nextHref: "/belajar",
-          nextLabel: "Lanjut",
-          onReplay: () => {},
-        }))
+        conceptTitle: "Tes",
+        visual: createElement("div", null, "Ilustrasi"),
+        ruleText: "Aturan ringkasan.",
+        conceptNote: "Catatan konsep.",
+        saveState: "saved",
+        onRetrySave: () => {},
+        nextHref: "/belajar",
+        nextLabel: "Lanjut",
+        onReplay: () => {},
+      }))
     );
 
-    expect(summaryHtml).toContain("Ringkasan Perubahan dan Pertumbuhan");
-    expect(summaryHtml).toContain('aria-valuenow="4"');
-    expect(summaryHtml).not.toContain("ila-dock");
+    expect(html).toContain("Ringkasan Tes");
+    expect(html).toContain('aria-valuenow="4"');
+    expect(html).not.toContain("ila-dock");
   });
 });

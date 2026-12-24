@@ -1,392 +1,514 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { completeLangkah } from "@/app/belajar/actions";
+import { AmountInput } from "@/components/langkah/ila/amount-input";
+import { DeskCalculator } from "@/components/langkah/ila/desk-calculator";
 import {
   IlaShell,
   IlaSummaryCard,
-  formatIdNumber,
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
-import { IlaNumberAnswer, type AnswerStatus } from "@/components/langkah/ila/ila-answer";
-import { resolveMotionTransition } from "@/domain/learning/ila-motion";
-import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
+import { CALCULATOR_OFF, pressKey } from "@/domain/learning/calculator";
 import {
-  FEEDBACK_COPY_2_2,
-  LESSON_2_2_ID,
-  SCREEN_1_ACTIVE_POSYANDU,
-  SCREEN_1_BASES,
-  SCREEN_2_CONTEXT,
-  SCREEN_3_CHOICES,
-  SCREEN_4_CHOICES,
-  SCREEN_4_CONTEXT,
-  TOTAL_STEPS_2_2,
-  evaluateScreen1Exploration,
-  evaluateScreen2Answer,
-  evaluateScreen3Choice,
-  evaluateScreen4Choice,
-  getDenominatorCaption,
-  type DenominatorBaseId,
-  type ExplicitChoiceKind,
-  type Screen3ChoiceId,
-  type Screen4ChoiceId,
+  LESSON_22_TOTAL_STEPS,
+  NO_ANSWERS,
+  canSend,
+  canSendAll,
+  doseCaseOf,
+  doseOutcome,
+  lastCaseOf,
+  lastResults,
+  marketCaseOf,
+  marketOpens,
+  marketOutcome,
+  officerGoesTo,
+  percentOf,
+  returnCaseOf,
+  returnOutcome,
+  sumOf,
+  waitingAt,
+  writePercent,
+  type Answers,
+  type Herd,
+  type Outcome,
+  type RequestId,
+  type RequestResult,
 } from "@/domain/learning/kelas-2-2";
 import "./langkah-2-2.css";
 
-interface ExplicitScreenState<TId extends string> {
-  readonly selectedId: TId | null;
-  readonly verdict: ExplicitChoiceKind;
-  readonly attempts: number;
-  readonly locked: boolean;
-  readonly showWhy: boolean;
-  readonly whyText: string;
-}
+const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
-function createInitialExplicitState<TId extends string>(): ExplicitScreenState<TId> {
-  return {
-    selectedId: null,
-    verdict: "idle",
-    attempts: 0,
-    locked: false,
-    showWhy: false,
-    whyText: "",
-  };
-}
+/* ---------- Drawings ---------- */
 
-function LivePercentBar({
-  percent,
-  label,
-  prefersReduced,
-}: {
-  readonly percent: number;
-  readonly label: string;
-  readonly prefersReduced: boolean;
-}) {
-  const clipId = useId();
-  const safeRatio = Math.max(0, Math.min(1, percent / 100));
+const COATS = ["#FFFFFF", "#FFE3A3", "#DCE5EE"];
 
+/** A cow that stands; a sick one lies down and sneezes. */
+function CowShape({ coat, sick = false }: { readonly coat: number; readonly sick?: boolean }) {
+  const fill = COATS[coat % COATS.length];
   return (
-    <div className="ila22-bar-stage">
-      <svg
-        className="ila22-bar-svg"
-        viewBox="0 0 400 28"
-        role="img"
-        aria-label={label}
-      >
-        <defs>
-          <clipPath id={clipId}>
-            <rect x="0" y="0" width="400" height="28" rx="9" />
-          </clipPath>
-        </defs>
-        <rect
-          x="0.75"
-          y="0.75"
-          width="398.5"
-          height="26.5"
-          rx="9"
-          fill="#eef3f8"
-          stroke="#dce5ee"
-          strokeWidth="1.5"
-        />
-        <g clipPath={`url(#${clipId})`}>
-          <motion.rect
-            x="0"
-            y="0"
-            width="400"
-            height="28"
-            fill="#009fe3"
-            initial={false}
-            animate={{ scaleX: safeRatio }}
-            style={{ originX: 0 }}
-            transition={resolveMotionTransition("springLayout", prefersReduced)}
-          />
+    <g {...INK}>
+      {sick ? null : <path d="M14 18v9h3.4v-9M28 18v9h3.4v-9" fill={fill} />}
+      <g transform={sick ? "translate(0 7)" : undefined}>
+        <path d="M34 9c3 1 3.4 5 2 8" fill="none" />
+        <path d="M13 7h17a4 4 0 0 1 4 4v7a2 2 0 0 1-2 2H14a3 3 0 0 1-3-3V9a2 2 0 0 1 2-2Z" fill={fill} />
+        <path d="M20 7h9v4c-2 3-8 3-9 0Z" fill="#4A5B70" />
+        <path d="M4.5 5.5 3 2.6M11.5 5.5 13 2.6" fill="none" />
+        <path d="M3 5.5h10v7.5a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3Z" fill={fill} />
+        <path d="M3 11.5h10V13a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3Z" fill="#FFC4BF" />
+        {sick ? (
+          <path d="M5 8.6h2M9.4 8.6h2" />
+        ) : (
+          <path d="M6 8.4v.2M10.4 8.4v.2" strokeWidth="2" />
+        )}
+      </g>
+      {sick ? <path d="M3 25.5l-2 1.6M2 22.5H-.6M4.5 27.6l-1 1.8" stroke="#0073A8" /> : null}
+    </g>
+  );
+}
+
+function Cow({ coat, sick, delay }: { readonly coat: number; readonly sick?: boolean; readonly delay: number }) {
+  return (
+    <svg className="l22-cow" viewBox="-2 1 40 29" style={{ animationDelay: `${delay}ms` }} aria-hidden="true">
+      <CowShape coat={coat} sick={sick} />
+    </svg>
+  );
+}
+
+function Rails({ d }: { readonly d: string }) {
+  return (
+    <>
+      <path d={d} fill="none" stroke="#0E1A2B" strokeWidth="4.6" />
+      <path d={d} fill="none" stroke="#FFC857" strokeWidth="2" />
+    </>
+  );
+}
+
+/** A fenced field; a big pen holds more animals. */
+function Pen({ cows, coat = 0 }: { readonly cows: 1 | 3; readonly coat?: number }) {
+  const spots = cows === 1 ? [[26, 15]] : [[32, 5], [10, 15], [41, 18]];
+  return (
+    <svg className={`l22-pen ${cows === 1 ? "" : "l22-pen--big"}`} viewBox="0 0 88 66" aria-hidden="true">
+      <g {...INK}>
+        <path d="M4 38v6l40 19 40-19v-6L44 57Z" fill="#5FBFA5" />
+        <path d="M4 38 44 19l40 19-40 19Z" fill="#BFE9DE" />
+        <Rails d="M4 38V27L44 8l40 19v11M44 8v11" />
+        {spots.map(([x, y], i) => (
+          <g key={i} transform={`translate(${x} ${y})`}>
+            <CowShape coat={coat + i} />
+          </g>
+        ))}
+        <Rails d="M4 27l40 19 40-19M4 33l40 19 40-19M44 46v11" />
+      </g>
+    </svg>
+  );
+}
+
+/** The officer with the medicine case. */
+function Officer({ className = "" }: { readonly className?: string }) {
+  return (
+    <svg className={`l22-officer ${className}`} viewBox="0 0 34 46" aria-hidden="true">
+      <g {...INK}>
+        <path d="M9 32v11h5V32M16 32v11h5V32" fill="#33475F" />
+        <path d="M6 34V24a9 9 0 0 1 18 0v10Z" fill="#009FE3" />
+        <circle cx="15" cy="11" r="6" fill="#FFFFFF" />
+        <path d="M8 9.5C8 5 11 3 15 3s7 2 7 6.5h4" fill="#FFC857" />
+        <path d="M22 30h10v9H22ZM25 30v-2.5h4V30" fill="#FFFFFF" />
+        <path d="M27 32.5v4M25 34.5h4" stroke="#009FE3" strokeWidth="1.8" />
+      </g>
+    </svg>
+  );
+}
+
+/** One bottle is one dose. */
+function BottleShape({ cap }: { readonly cap: string }) {
+  return (
+    <g {...INK}>
+      <path d="M4 12c0-3 2-3 2-6h4c0 3 2 3 2 6v16H4Z" fill="#FFFFFF" />
+      <path d="M4 17h8v7H4Z" fill="#BAE6FD" />
+      <path d="M5 2h6v4H5Z" fill={cap} />
+    </g>
+  );
+}
+
+const CAPS = ["#009FE3", "#FFC857"] as const;
+
+function Bottle({ side }: { readonly side: 0 | 1 }) {
+  return (
+    <svg className="l22-bottle" viewBox="2 0 12 30" aria-hidden="true">
+      <BottleShape cap={CAPS[side]} />
+    </svg>
+  );
+}
+
+/** The gate of the cattle market. The bar goes up when the market opens, and a cow walks in. */
+function Market({ open }: { readonly open: boolean }) {
+  return (
+    <svg className={`l22-market ${open ? "l22-market--open" : ""}`} viewBox="0 0 132 84" aria-hidden="true">
+      <g {...INK}>
+        <path d="M4 54v7l62 21 62-21v-7L66 75Z" fill="#B8C6D6" />
+        <path d="M4 54 66 33l62 21-62 21Z" fill="#DCE5EE" />
+        <path d="M58 18 88 28v23L58 41Z" fill="#FFFFFF" />
+        <path d="M118 18 88 28v23l30-10Z" fill="#DCE5EE" />
+        <path d="M64 25l10 3.4v9L64 34Z" fill="#BAE6FD" />
+        <path d="M96 32l12-4v10l-12 4Z" fill="#FFC857" />
+        <path d="M50 3c6 9 20 11 38 11v19L54 21c-3-6-4-12-4-18Z" fill="#009FE3" />
+        <path d="M126 3c-6 9-20 11-38 11v19l34-12c3-6 4-12 4-18Z" fill="#0073A8" />
+      </g>
+      {open ? (
+        <g className="l22-enters">
+          <g transform="translate(74 43) scale(-1 1)">
+            <CowShape coat={0} />
+          </g>
         </g>
-        <line
-          x1="200"
-          y1="2"
-          x2="200"
-          y2="26"
-          stroke="#0e1a2b"
-          strokeOpacity="0.16"
-          strokeWidth="1.2"
-          strokeDasharray="3 3"
-        />
-      </svg>
-      <div className="ila22-bar-ticks" aria-hidden="true">
-        <span>0%</span>
-        <span>50%</span>
-        <span>100%</span>
+      ) : null}
+      <g {...INK}>
+        <path d="M18 44h6v20h-6Z" fill="#33475F" />
+        <g className="l22-bar">
+          <path d="M20 45h46v5H20Z" fill="#FFFFFF" />
+          <path d="M28 45h8v5h-8ZM44 45h8v5h-8Z" fill="#E5484D" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+const REQUEST_ART: Readonly<Record<RequestId, ReactNode>> = {
+  doses: (
+    <g transform="translate(6 0)">
+      <g transform="translate(0 2)">
+        <BottleShape cap={CAPS[0]} />
+      </g>
+      <g transform="translate(12 4)">
+        <BottleShape cap={CAPS[1]} />
+      </g>
+    </g>
+  ),
+  pen: (
+    <g {...INK}>
+      <path d="M4 8h5v24H4ZM29 8h5v24h-5Z" fill="#33475F" />
+      <path d="M9 11h20v5H9ZM9 22h20v5H9Z" fill="#FFC857" />
+      <path d="M11 27 27 11" strokeWidth="3.4" />
+    </g>
+  ),
+  percent: (
+    <g {...INK}>
+      <path d="M7 3h17l7 7v23H7Z" fill="#FFFFFF" />
+      <path d="M24 3v7h7" fill="#BAE6FD" />
+      <path d="M14 25l10-9" strokeWidth="2" />
+      <circle cx="14.5" cy="17" r="2.4" fill="#009FE3" />
+      <circle cx="23.5" cy="24.5" r="2.4" fill="#009FE3" />
+    </g>
+  ),
+};
+
+function RequestArt({ id }: { readonly id: RequestId }) {
+  return (
+    <svg className="l22-request-art" viewBox="0 0 38 36" aria-hidden="true">
+      {REQUEST_ART[id]}
+    </svg>
+  );
+}
+
+/* ---------- Screen 1 ---------- */
+
+/** The places with their percentage. After sending: every sick animal, and the doses that nobody needed. */
+function DosePlaces({
+  places,
+  doses,
+  sent,
+  at,
+}: {
+  readonly places: readonly [Herd, Herd];
+  readonly doses: readonly [number, number];
+  readonly sent: boolean;
+  readonly at: number;
+}) {
+  return (
+    <div className="l22-places l22-places--two">
+      {places.map((place, i) => {
+        const side = i as 0 | 1;
+        const { name, part, cattle } = place;
+        const left = Math.max(0, doses[side] - part);
+        return (
+          <div key={name} className={`l22-place ${i === at ? "l22-place--here" : ""}`} role="group" aria-label={name}>
+            <h2>{name}</h2>
+            <p className="l22-big">{writePercent(percentOf(place))}</p>
+            <p>sapinya sakit</p>
+            {sent ? (
+              <>
+                <p>
+                  {cattle} sapi, <strong>{part} sakit</strong>
+                </p>
+                <div
+                  className="l22-herd"
+                  role="img"
+                  aria-label={`${Math.min(part, doses[side])} sapi dapat obat, ${Math.max(0, part - doses[side])} belum`}
+                >
+                  {Array.from({ length: part }, (_, cow) => (
+                    <Cow key={cow} coat={cow} sick={cow >= doses[side]} delay={cow * 25} />
+                  ))}
+                </div>
+                {left > 0 ? (
+                  <>
+                    <div className="l22-left" aria-hidden="true">
+                      {Array.from({ length: left }, (_, bottle) => (
+                        <Bottle key={bottle} side={side} />
+                      ))}
+                    </div>
+                    <p>{left} dosis tersisa</p>
+                  </>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** All bottles in one row with a divider between the two places; one bottle at a time with the buttons. */
+function DoseTray({
+  places,
+  doses,
+  locked,
+  onDivide,
+}: {
+  readonly places: readonly [Herd, Herd];
+  readonly doses: readonly [number, number];
+  readonly locked: boolean;
+  readonly onDivide: (toFirst: number) => void;
+}) {
+  const all = doses[0] + doses[1];
+  const more = (side: 0 | 1) => (
+    <button
+      type="button"
+      className="l22-more"
+      aria-label={`Tambah satu dosis untuk ${places[side].name}`}
+      disabled={locked || doses[side] === all}
+      onClick={() => onDivide(doses[0] + (side === 0 ? 1 : -1))}
+    >
+      +1
+    </button>
+  );
+  return (
+    <div className="l22-tray" role="group" aria-label="Kotak obat">
+      <div className="l22-bottles" aria-hidden="true">
+        {Array.from({ length: all }, (_, i) => (
+          <Bottle key={i} side={i < doses[0] ? 0 : 1} />
+        ))}
+      </div>
+      <input
+        type="range"
+        className="l22-divider"
+        aria-label="Pembatas obat"
+        aria-valuetext={`${places[0].name} ${doses[0]} dosis, ${places[1].name} ${doses[1]} dosis`}
+        min={0}
+        max={all}
+        value={doses[0]}
+        disabled={locked}
+        onChange={(event) => onDivide(Number(event.target.value))}
+      />
+      <div className="l22-shares">
+        {more(0)}
+        <p>
+          {places[0].name}
+          <strong>{doses[0]} dosis</strong>
+        </p>
+        <p>
+          {places[1].name}
+          <strong>{doses[1]} dosis</strong>
+        </p>
+        {more(1)}
       </div>
     </div>
   );
 }
 
-function SummaryArt() {
-  const compactClipId = useId();
-  const wideClipId = useId();
+function OfficerNotes({
+  places,
+  open,
+  onToggle,
+}: {
+  readonly places: readonly Herd[];
+  readonly open: boolean;
+  readonly onToggle: () => void;
+}) {
+  return (
+    <div className="l22-notes">
+      <button type="button" aria-expanded={open} onClick={onToggle}>
+        <svg viewBox="0 0 30 32" aria-hidden="true">
+          <g {...INK}>
+            <path d="M4 5h22v25H4Z" fill="#FFC857" />
+            <path d="M7 8h16v19H7Z" fill="#FFFFFF" />
+            <path d="M10.5 3h9v5h-9Z" fill="#009FE3" />
+            <path d="M10 13h10M10 17.5h10M10 22h6" />
+          </g>
+        </svg>
+        Catatan petugas
+      </button>
+      {open ? (
+        <p role="status">
+          {places.map(({ name, cattle }) => `Di ${name} ada ${cattle} sapi.`).join(" ")} Semuanya sudah diperiksa.
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
+/* ---------- Screen 2 ---------- */
+
+const CATTLE_PER_COW = 5;
+
+function ReturnScene({
+  places,
+  sent,
+  visited,
+  at,
+}: {
+  readonly places: readonly Herd[];
+  readonly sent: boolean;
+  readonly visited: number | null;
+  readonly at: number;
+}) {
+  return (
+    <div>
+      <div className="l22-places">
+        {places.map((place, i) => (
+          <div key={place.name} className={`l22-place ${i === at ? "l22-place--here" : ""}`} role="group" aria-label={place.name}>
+            <div className="l22-field">
+              <Pen cows={1} coat={i} />
+              {sent && i === visited ? <Officer className="l22-officer--arrives" /> : null}
+            </div>
+            <h2>{place.name}</h2>
+            {sent ? (
+              <>
+                {i === visited ? <span className="ila-sr-only">Petugas ada di sini.</span> : null}
+                <p>
+                  <strong>{waitingAt(place)} menunggu</strong>
+                </p>
+                <div className="l22-herd l22-herd--small" aria-hidden="true">
+                  {Array.from({ length: waitingAt(place) / CATTLE_PER_COW }, (_, cow) => (
+                    <Cow key={cow} coat={cow} delay={300 + cow * 35} />
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      <div className="l22-words">
+        {visited === null ? <Officer /> : null}
+        <p>
+          {sent
+            ? `Tiap gambar ${CATTLE_PER_COW} sapi yang belum diobati.`
+            : "Petugas kembali ke tempat yang persennya paling rendah."}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Screen 4 ---------- */
+
+function Results({ results }: { readonly results: readonly RequestResult[] }) {
+  return (
+    <section className="ila-card" aria-label="Hasil kirimanmu">
+      <ul className="l22-outcomes">
+        {results.map(({ id, right, label, rows, why }) => (
+          <li key={id} className={right ? "l22-outcome--right" : "l22-outcome--wrong"}>
+            <RequestArt id={id} />
+            <div>
+              <p>
+                <strong>{label}</strong>
+              </p>
+              {right ? null : (
+                <>
+                  <table>
+                    <thead>
+                      <tr>
+                        <td />
+                        <th scope="col">Kirimanmu</th>
+                        <th scope="col">Seharusnya</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map(({ name, sent, real }) => (
+                        <tr key={name}>
+                          <th scope="row">{name}</th>
+                          <td>{sent}</td>
+                          <td>{real}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p>{why}</p>
+                </>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* ---------- Summary ---------- */
+
+/** Half of four, and a tenth of two hundred. */
+function SummaryArt() {
+  const dot = (x: number, y: number, r: number, on: boolean) => (
+    <circle key={`${x} ${y}`} cx={x} cy={y} r={r} fill={on ? "#009FE3" : "#DCE5EE"} stroke="#0E1A2B" strokeWidth={r > 6 ? 1.8 : 0.8} />
+  );
   return (
     <svg
-      className="ila22-summary-svg"
-      viewBox="0 0 440 164"
+      className="l22-summary-art"
+      viewBox="0 0 440 176"
       role="img"
-      aria-label="Satu bagian bernilai 20 turun ke dua bingkai penyebut: bingkai 25 menunjukkan 80% dan bingkai 100 menunjukkan 20%"
+      aria-label="50% dari 4 sapi itu 2 ekor. 10% dari 200 sapi itu 20 ekor."
     >
-      <defs>
-        <clipPath id={compactClipId}>
-          <rect x="40" y="68" width="90" height="32" rx="7" />
-        </clipPath>
-        <clipPath id={wideClipId}>
-          <rect x="40" y="118" width="360" height="32" rx="7" />
-        </clipPath>
-      </defs>
-
-      {/* Subtle editorial ink accents in top-right */}
-      <circle
-        cx="396"
-        cy="28"
-        r="10"
-        fill="none"
-        stroke="#009fe3"
-        strokeWidth="1.8"
-      />
-      <circle cx="412" cy="18" r="3.5" fill="#f59e0b" />
-      <circle cx="378" cy="40" r="2.5" fill="#0e1a2b" fillOpacity="0.25" />
-
-      {/* Dashed vertical projection guides connecting the single 20 block down to both frames */}
-      <line
-        x1="40"
-        y1="48"
-        x2="40"
-        y2="148"
-        stroke="#0e1a2b"
-        strokeOpacity="0.3"
-        strokeWidth="1.4"
-        strokeDasharray="4 4"
-      />
-      <line
-        x1="112"
-        y1="48"
-        x2="112"
-        y2="148"
-        stroke="#0e1a2b"
-        strokeOpacity="0.3"
-        strokeWidth="1.4"
-        strokeDasharray="4 4"
-      />
-
-      {/* Single top part-block: 20 */}
-      <rect
-        x="43"
-        y="17"
-        width="72"
-        height="34"
-        rx="8"
-        fill="#0e1a2b"
-        fillOpacity="0.12"
-      />
-      <rect
-        x="40"
-        y="14"
-        width="72"
-        height="34"
-        rx="8"
-        fill="#009fe3"
-        stroke="#0e1a2b"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <text
-        x="76"
-        y="36"
-        textAnchor="middle"
-        fill="#0e1a2b"
-        fontSize="16"
-        fontWeight="700"
-        style={{ fontVariantNumeric: "tabular-nums" }}
-      >
-        20
-      </text>
-      <text
-        x="126"
-        y="35"
-        fill="#4a5b70"
-        fontSize="13"
-        fontWeight="600"
-      >
-        Bagian yang sama
-      </text>
-
-      {/* Compact denominator frame: 25 -> 80% */}
-      <rect
-        x="43"
-        y="71"
-        width="90"
-        height="32"
-        rx="7"
-        fill="#0e1a2b"
-        fillOpacity="0.1"
-      />
-      <rect
-        x="40"
-        y="68"
-        width="90"
-        height="32"
-        rx="7"
-        fill="#fffbeb"
-      />
-      <g clipPath={`url(#${compactClipId})`}>
-        <rect x="40" y="68" width="72" height="32" fill="#009fe3" />
+      {Array.from({ length: 4 }, (_, i) => dot(66 + (i % 2) * 38, 38 + Math.floor(i / 2) * 38, 13, i < 2))}
+      {Array.from({ length: 200 }, (_, i) => dot(194 + (i % 20) * 11.4, 8 + Math.floor(i / 20) * 10.4, 4, i < 20))}
+      <g fill="#0E1A2B" textAnchor="middle">
+        <g fontWeight="700" fontSize="24">
+          <text x="85" y="142">50%</text>
+          <text x="302" y="142">10%</text>
+        </g>
+        <g fontSize="17">
+          <text x="85" y="166">2 dari 4</text>
+          <text x="302" y="166">20 dari 200</text>
+        </g>
       </g>
-      <line
-        x1="112"
-        y1="68"
-        x2="112"
-        y2="100"
-        stroke="#0e1a2b"
-        strokeWidth="1.6"
-      />
-      <rect
-        x="40"
-        y="68"
-        width="90"
-        height="32"
-        rx="7"
-        fill="none"
-        stroke="#0e1a2b"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <text
-        x="76"
-        y="89"
-        textAnchor="middle"
-        fill="#0e1a2b"
-        fontSize="13"
-        fontWeight="700"
-        style={{ fontVariantNumeric: "tabular-nums" }}
-      >
-        20
-      </text>
-      <text
-        x="146"
-        y="89"
-        fill="#4a5b70"
-        fontSize="13"
-        fontWeight="600"
-        style={{ fontVariantNumeric: "tabular-nums" }}
-      >
-        Penyebut 25
-      </text>
-      <rect
-        x="244"
-        y="72"
-        width="54"
-        height="24"
-        rx="12"
-        fill="#fffbeb"
-        stroke="#f59e0b"
-        strokeWidth="1.5"
-      />
-      <text
-        x="271"
-        y="88.5"
-        textAnchor="middle"
-        fill="#b45309"
-        fontSize="13"
-        fontWeight="700"
-        style={{ fontVariantNumeric: "tabular-nums" }}
-      >
-        80%
-      </text>
-
-      {/* Wide denominator frame: 100 -> 20% */}
-      <rect
-        x="43"
-        y="121"
-        width="360"
-        height="32"
-        rx="7"
-        fill="#0e1a2b"
-        fillOpacity="0.1"
-      />
-      <rect
-        x="40"
-        y="118"
-        width="360"
-        height="32"
-        rx="7"
-        fill="#ffffff"
-      />
-      <g clipPath={`url(#${wideClipId})`}>
-        <rect x="40" y="118" width="72" height="32" fill="#009fe3" />
-      </g>
-      <line
-        x1="112"
-        y1="118"
-        x2="112"
-        y2="150"
-        stroke="#0e1a2b"
-        strokeWidth="1.6"
-      />
-      <rect
-        x="40"
-        y="118"
-        width="360"
-        height="32"
-        rx="7"
-        fill="none"
-        stroke="#0e1a2b"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <text
-        x="76"
-        y="139"
-        textAnchor="middle"
-        fill="#0e1a2b"
-        fontSize="13"
-        fontWeight="700"
-        style={{ fontVariantNumeric: "tabular-nums" }}
-      >
-        20
-      </text>
-      <text
-        x="128"
-        y="139"
-        fill="#4a5b70"
-        fontSize="13"
-        fontWeight="600"
-        style={{ fontVariantNumeric: "tabular-nums" }}
-      >
-        Penyebut 100
-      </text>
-      <rect
-        x="332"
-        y="122"
-        width="56"
-        height="24"
-        rx="12"
-        fill="#ebf8fe"
-        stroke="#009fe3"
-        strokeWidth="1.5"
-      />
-      <text
-        x="360"
-        y="138.5"
-        textAnchor="middle"
-        fill="#0073a8"
-        fontSize="13"
-        fontWeight="700"
-        style={{ fontVariantNumeric: "tabular-nums" }}
-      >
-        20%
-      </text>
     </svg>
   );
 }
+
+/* ---------- The Langkah ---------- */
+
+/** One screen: which case, what was filled in, and whether it was sent. */
+interface Work {
+  readonly round: number;
+  /** Doses for the first place; null while nothing was moved yet. */
+  readonly toFirst: number | null;
+  readonly notesOpen: boolean;
+  /** The typed percentages, by position. */
+  readonly percents: readonly string[];
+  readonly answers: Answers;
+  readonly sent: boolean;
+}
+
+const newWork = (round: number): Work => ({
+  round,
+  toFirst: null,
+  notesOpen: false,
+  percents: ["", "", ""],
+  answers: NO_ANSWERS,
+  sent: false,
+});
+const FIRST_WORK: readonly Work[] = Array.from({ length: LESSON_22_TOTAL_STEPS }, () => newWork(0));
+const COUNT_WORDS = ["", "Satu", "Dua", "Tiga"];
 
 export function Langkah22({
   title,
@@ -397,495 +519,391 @@ export function Langkah22({
   readonly nextHref: string;
   readonly nextLabel: string;
 }) {
-  const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep, clearStep] = useLessonStepPersistence(LESSON_2_2_ID, TOTAL_STEPS_2_2);
-  const [showSummary, setShowSummary] = useState(false);
-  const [shuffleSeed, setShuffleSeed] = useState(0);
-
-  // Screen 1 state (direct_instant)
-  const [activeBase, setActiveBase] = useState<DenominatorBaseId | null>(null);
-  const [visitedBases, setVisitedBases] = useState<DenominatorBaseId[]>([]);
-
-  // Shuffled option orders (SSR-safe deterministic seed, rotated on replay)
-  const s3Choices = useMemo(
-    () => shuffled(SCREEN_3_CHOICES, seededRandom(2202 + shuffleSeed)),
-    [shuffleSeed]
-  );
-  const s4Choices = useMemo(
-    () => shuffled(SCREEN_4_CHOICES, seededRandom(2203 + shuffleSeed)),
-    [shuffleSeed]
-  );
-
-  // Screen 2, 3, 4 states (explicit_commit)
-  const [s2Value, setS2Value] = useState("");
-  const [s2Status, setS2Status] = useState<AnswerStatus>("idle");
-  const [s3, setS3] = useState<ExplicitScreenState<Screen3ChoiceId>>(() =>
-    createInitialExplicitState<Screen3ChoiceId>()
-  );
-  const [s4, setS4] = useState<ExplicitScreenState<Screen4ChoiceId>>(() =>
-    createInitialExplicitState<Screen4ChoiceId>()
-  );
-
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-2-2", LESSON_22_TOTAL_STEPS);
+  const [isCompleteView, setIsCompleteView] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const didAttemptCompleteRef = useRef(false);
+  const saveTriggeredRef = useRef(false);
+  const [calculator, setCalculator] = useState(CALCULATOR_OFF);
+  const [works, setWorks] = useState(FIRST_WORK);
 
-  const isSummary = showSummary;
+  const save = () => {
+    completeLangkah(2, 2)
+      .then(() => setSaveState("saved"))
+      .catch(() => setSaveState("error"));
+  };
 
   useEffect(() => {
-    if (!isSummary || didAttemptCompleteRef.current) {
-      return;
-    }
-    didAttemptCompleteRef.current = true;
-    completeLangkah(2, 2)
-      .then(() => {
-        setSaveState("saved");
-      })
-      .catch(() => {
-        setSaveState("error");
-      });
-  }, [isSummary]);
+    if (!isCompleteView || saveTriggeredRef.current) return;
+    saveTriggeredRef.current = true;
+    save();
+  }, [isCompleteView]);
 
-  const handleRetrySave = useCallback(() => {
-    setSaveState("saving");
-    completeLangkah(2, 2)
-      .then(() => {
-        setSaveState("saved");
-      })
-      .catch(() => {
-        setSaveState("error");
-      });
-  }, []);
+  const work = works[step];
+  const { round, sent, percents, answers } = work;
+  const change = (next: Partial<Work>) =>
+    setWorks((now) => now.map((one, i) => (i === step ? { ...one, ...next } : one)));
+  const toTop = () => window.scrollTo({ top: 0, behavior: "instant" });
+  const clearCalculator = () => setCalculator(CALCULATOR_OFF);
 
-  const handleSelectBase = useCallback((baseId: DenominatorBaseId) => {
-    setActiveBase(baseId);
-    setVisitedBases((prev) => (prev.includes(baseId) ? prev : [...prev, baseId]));
-  }, []);
+  const goTo = (next: number) => {
+    clearCalculator();
+    setStep(next);
+  };
 
-  const handleReplay = useCallback(() => {
-    setActiveBase(null);
-    setVisitedBases([]);
-    setS2Value("");
-    setS2Status("idle");
-    setS3(createInitialExplicitState<Screen3ChoiceId>());
-    setS4(createInitialExplicitState<Screen4ChoiceId>());
+  // What happens is drawn at the top of the stage; on a phone the learner may have scrolled down to the calculator
+  const send = () => {
+    change({ sent: true });
+    toTop();
+  };
+
+  const nextRound = () => {
+    clearCalculator();
+    change(newWork(round + 1));
+    toTop();
+  };
+
+  const handleReplay = () => {
+    saveTriggeredRef.current = false;
     setSaveState("idle");
-    didAttemptCompleteRef.current = false;
-    setShowSummary(false);
-    setShuffleSeed((prev) => prev + 1);
+    clearCalculator();
+    setWorks(works.map((one) => newWork(one.round + 1)));
+    setIsCompleteView(false);
     clearStep();
-  }, [clearStep]);
+  };
 
-  const handleBack = useCallback(() => {
-    if (step > 0) {
-      setStep(step - 1);
-    }
-  }, [step, setStep]);
+  const amount = (name: string, value: string, framed: boolean, onChange: (value: string) => void) => (
+    <AmountInput
+      name={name}
+      value={value}
+      locked={sent}
+      framed={framed}
+      calculator={calculator}
+      onChange={onChange}
+      onTaken={clearCalculator}
+    />
+  );
 
-  const screen1Status = evaluateScreen1Exploration(visitedBases);
-  const selectedBase = SCREEN_1_BASES.find((item) => item.id === activeBase) ?? null;
+  const desk = (
+    <DeskCalculator
+      calculator={calculator}
+      onKey={(pressed) => !sent && setCalculator(pressKey(calculator, pressed))}
+      paperName="Cara menghitung persen"
+      paper={
+        <>
+          3 dari 12 kambing itu 25%.
+          <br />3 ÷ 12 × 100 = 25
+        </>
+      }
+    />
+  );
 
-  const s2Result = evaluateScreen2Answer(s2Value);
-
-  const s4PreviewChoice = s4Choices.find((item) => item.id === s4.selectedId) ?? null;
-  const s4PreviewPercent = s4PreviewChoice?.previewPercent ?? 0;
-
-  let prompt: string | undefined;
-  let subprompt: string | undefined;
+  let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
-  let primaryLabel = "Lanjut";
+  let primaryLabel = "Kirim";
   let primaryDisabled = false;
-  let onPrimary: (() => void) | undefined;
+  let onPrimary = send;
+  let screen: ReactNode = null;
+
+  /** The result card and the button of the first three screens. */
+  const judge = (outcome: Outcome | null, retryLabel: string, right: IlaDockFeedback) => {
+    if (!sent) return;
+    if (outcome) {
+      feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
+      primaryLabel = retryLabel;
+      onPrimary = nextRound;
+    } else {
+      feedback = right;
+      primaryLabel = "Lanjut";
+      onPrimary = () => goTo(step + 1);
+    }
+  };
 
   if (step === 0) {
-    prompt = "Ada 20 posyandu aktif di Kecamatan Sangir. Coba ganti angka pembandingnya.";
-    subprompt = "Pilih kedua dasar pembanding di bawah untuk melihat perubahan bar persentase.";
-    primaryLabel = "Lanjut";
-    primaryDisabled = !screen1Status.allTried;
-    onPrimary = () => setStep(1);
-    if (screen1Status.allTried) {
-      feedback = {
-        kind: "info",
-        label: FEEDBACK_COPY_2_2.screen1Info,
-      };
-    }
+    const places = doseCaseOf(round);
+    const all = sumOf(places).part;
+    const toFirst = work.toFirst ?? Math.floor(all / 2);
+    const doses = [toFirst, all - toFirst] as const;
+    const outcome = sent ? doseOutcome(places, toFirst) : null;
+    instruction = {
+      task: "Bagi obat ke dua kecamatan.",
+      how: "Satu dosis untuk satu sapi yang sakit. Geser pembatas di antara botolnya, lalu kirim.",
+    };
+    primaryLabel = "Kirim obat";
+    judge(outcome, "Bagi kiriman berikutnya", {
+      kind: "right",
+      label: "Semua sapi yang sakit dapat obat.",
+      whyText: `${places
+        .map((place) => `${writePercent(percentOf(place))} dari ${place.cattle} sapi itu ${place.part} ekor.`)
+        .join(" ")} Persen baru berarti kalau kamu tahu dari berapa.`,
+    });
+    screen = (
+      <section className="ila-card l22-stage" aria-label="Pembagian obat">
+        <DosePlaces places={places} doses={doses} sent={sent} at={outcome?.at ?? -1} />
+        <div className="l22-supply">
+          <p>Ada {all} dosis, satu untuk tiap sapi yang sakit.</p>
+          <DoseTray places={places} doses={doses} locked={sent} onDivide={(value) => change({ toFirst: value })} />
+        </div>
+        <OfficerNotes places={places} open={work.notesOpen} onToggle={() => change({ notesOpen: !work.notesOpen })} />
+      </section>
+    );
   } else if (step === 1) {
-    prompt =
-      "Pimpinan ingin tahu: berapa persen siswa di kecamatan itu yang menerima beasiswa? Hitung dari tabel.";
-
-    if (s2Status === "idle" || !s2Result) {
-      primaryLabel = "Periksa";
-      primaryDisabled = s2Result === null;
-      onPrimary = () => {
-        if (s2Result) setS2Status(s2Result.correct ? "right" : "wrong");
-      };
-    } else {
-      feedback = {
-        kind: s2Status,
-        label: s2Status === "right" ? "Tepat!" : "Belum tepat.",
-        showWhy: true,
-        whyText: s2Result.whyText,
-      };
-      primaryLabel = s2Status === "right" ? "Lanjut" : "Coba lagi";
-      onPrimary = () => {
-        if (s2Status === "right") {
-          setStep(2);
-          return;
-        }
-        setS2Value("");
-        setS2Status("idle");
-      };
-    }
+    const places = returnCaseOf(round);
+    const all = sumOf(places);
+    const outcome = sent ? returnOutcome(places, percents) : null;
+    const visited = sent ? officerGoesTo(percents) : null;
+    instruction = {
+      task: "Ke mana petugas harus kembali?",
+      how: "Isi persen sapi yang sudah minum obat cacing di tiap kecamatan. Hitung di kalkulator, lalu ketuk kotaknya.",
+    };
+    primaryLabel = "Kirim petugas";
+    primaryDisabled = !canSend(percents);
+    judge(outcome, "Kunjungan berikutnya", {
+      kind: "right",
+      label: `Petugas sampai di ${visited === null ? "" : places[visited].name}.`,
+      whyText: `${visited === null ? "" : waitingAt(places[visited])} sapi di sana masih menunggu. Tiap persen dihitung dari semua sapi di tempat itu.`,
+      term: { lead: "Bagian dari semuanya, dihitung per 100, namanya", name: "Persentase" },
+    });
+    screen = (
+      <section className="ila-card l22-stage" aria-label="Obat cacing">
+        <ReturnScene places={places} sent={sent} visited={visited} at={outcome?.at ?? -1} />
+        <div className="l22-desk">
+          <table className="l22-table">
+            <caption>Sapi yang sudah minum obat cacing</caption>
+            <thead>
+              <tr>
+                <th scope="col">Kecamatan</th>
+                <th scope="col">Sudah</th>
+                <th scope="col">Semua sapi</th>
+                <th scope="col">Persen</th>
+              </tr>
+            </thead>
+            <tbody>
+              {places.map(({ name, part, cattle }, i) => (
+                <tr key={name}>
+                  <th scope="row">{name}</th>
+                  <td>{part}</td>
+                  <td>{cattle}</td>
+                  <td>
+                    {amount(`Persen ${name}`, percents[i], outcome?.figure === i, (value) =>
+                      change({ percents: percents.map((one, at) => (at === i ? value : one)) })
+                    )}
+                  </td>
+                </tr>
+              ))}
+              <tr className="l22-sum">
+                <th scope="row">Jumlah</th>
+                <td>{all.part}</td>
+                <td>{all.cattle}</td>
+                <td />
+              </tr>
+            </tbody>
+          </table>
+          {desk}
+        </div>
+      </section>
+    );
   } else if (step === 2) {
-    prompt =
-      "Sebuah laporan menulis '50% desa di Kecamatan X terdampak banjir' tanpa menyebut jumlah desanya. Ternyata Kecamatan X hanya punya 2 desa (1 desa terdampak). Mengapa angka 50% saja bisa menyesatkan pimpinan?";
-
-    if (s3.verdict === "right") {
-      feedback = {
-        kind: "right",
-        label: "Tepat!",
-        showWhy: true,
-        whyText: s3.whyText || FEEDBACK_COPY_2_2.screen3RightWhy,
-      };
-      primaryLabel = "Lanjut";
-      onPrimary = () => setStep(3);
-    } else if (s3.verdict === "wrong") {
-      feedback = {
-        kind: "wrong",
-        label: "Belum tepat.",
-        showWhy: s3.showWhy,
-        whyText: s3.whyText,
-      };
-      primaryLabel = "Coba lagi";
-      onPrimary = () =>
-        setS3((prev) => ({
-          ...prev,
-          selectedId: null,
-          verdict: "idle",
-          locked: false,
-          whyText: "",
-        }));
+    const pens = marketCaseOf(round);
+    const all = sumOf(pens);
+    const [typed] = percents;
+    const outcome = sent ? marketOutcome(pens, typed) : null;
+    const open = sent && marketOpens(typed);
+    instruction = {
+      task: "Berapa persen sapi yang sudah diobati?",
+      how: "Panitia pasar ternak menunggu satu angka untuk kedua kandang. Hitung di kalkulator, lalu ketuk kotaknya.",
+    };
+    primaryLabel = "Kirim ke panitia";
+    primaryDisabled = !canSend([typed]);
+    judge(outcome, "Hitung pasar berikutnya", {
+      kind: "right",
+      label: "Pasar tetap tutup. Belum separuh sapi diobati.",
+      whyText: `${pens[0].part} ditambah ${pens[1].part}, jadi ${all.part} dari ${all.cattle} sapi. Persen dari dua kandang tidak bisa langsung dirata-rata.`,
+    });
+    screen = (
+      <section className="ila-card l22-stage" aria-label="Pasar ternak">
+        <div className={`l22-gate ${outcome ? "l22-gate--here" : ""}`}>
+          <Market open={open} />
+          <p>
+            {sent
+              ? open
+                ? "Pasar dibuka."
+                : "Pasar tetap tutup."
+              : "Panitia membuka pasar kalau separuh sapi sudah diobati."}
+          </p>
+        </div>
+        <div className="l22-desk">
+          <div className="l22-column">
+            <div className="l22-places l22-places--two">
+              {pens.map((pen, i) => (
+                <div key={pen.name} className="l22-place" role="group" aria-label={pen.name}>
+                  <Pen cows={i === 0 ? 1 : 3} />
+                  <h2>{pen.name}</h2>
+                  <p>{pen.cattle} sapi</p>
+                  <p>
+                    <strong>{writePercent(percentOf(pen))} sudah diobati</strong>
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div className="l22-answer">
+              <span>Sudah diobati di kedua kandang</span>
+              <span>
+                {amount("Persen kedua kandang", typed, outcome !== null, (value) => change({ percents: [value] }))} %
+              </span>
+            </div>
+          </div>
+          {desk}
+        </div>
+      </section>
+    );
+  } else {
+    const pens = lastCaseOf(round);
+    const results = sent ? lastResults(pens, answers) : null;
+    if (results) {
+      const missed = results.filter(({ right }) => !right).length;
+      if (missed > 0) {
+        feedback = { kind: "wrong", label: `${COUNT_WORDS[missed]} permintaan belum pas.` };
+        primaryLabel = "Terima permintaan baru";
+        onPrimary = nextRound;
+      } else {
+        feedback = {
+          kind: "right",
+          label: "Ketiga permintaan pas.",
+          whyText:
+            "Obat memakai jumlah sapinya, kandang memakai persennya. Persen gabungan dihitung lagi dari jumlahnya.",
+        };
+        primaryLabel = "Lihat ringkasan";
+        onPrimary = () => {
+          clearStep();
+          setIsCompleteView(true);
+        };
+      }
+      screen = <Results results={results} />;
     } else {
-      primaryLabel = "Periksa";
-      primaryDisabled = s3.selectedId === null;
-      onPrimary = () => {
-        const result = evaluateScreen3Choice(s3.selectedId, s3.attempts);
-        setS3((prev) => ({
-          ...prev,
-          verdict: result.kind,
-          attempts: result.nextAttempts,
-          locked: result.locked,
-          showWhy: result.showWhy,
-          whyText: result.whyText,
-        }));
+      const answer = (next: Partial<Answers>) => change({ answers: { ...answers, ...next } });
+      instruction = {
+        task: round === 0 ? "Tiga permintaan masuk bersamaan." : "Tiga permintaan baru masuk bersamaan.",
+        how: "Jawab ketiganya dari satu tabel, lalu kirim sekaligus.",
       };
-    }
-  } else if (step === 3) {
-    prompt = "Berapa persen cakupan imunisasi balita yang tepat dilaporkan dari nagari ini?";
-
-    if (s4.verdict === "right") {
-      feedback = {
-        kind: "right",
-        label: "Tepat!",
-        showWhy: true,
-        whyText: s4.whyText || FEEDBACK_COPY_2_2.screen4RightWhy,
-      };
-      primaryLabel = "Lihat ringkasan";
-      onPrimary = () => {
-        setShowSummary(true);
-        clearStep();
-      };
-    } else if (s4.verdict === "wrong") {
-      feedback = {
-        kind: "wrong",
-        label: "Belum tepat.",
-        showWhy: s4.showWhy,
-        whyText: s4.whyText,
-      };
-      primaryLabel = "Coba lagi";
-      onPrimary = () =>
-        setS4((prev) => ({
-          ...prev,
-          selectedId: null,
-          verdict: "idle",
-          locked: false,
-          whyText: "",
-        }));
-    } else {
-      primaryLabel = "Periksa";
-      primaryDisabled = s4.selectedId === null;
-      onPrimary = () => {
-        const result = evaluateScreen4Choice(s4.selectedId, s4.attempts);
-        setS4((prev) => ({
-          ...prev,
-          verdict: result.kind,
-          attempts: result.nextAttempts,
-          locked: result.locked,
-          showWhy: result.showWhy,
-          whyText: result.whyText,
-        }));
-      };
+      primaryLabel = "Kirim ketiganya";
+      primaryDisabled = !canSendAll(answers);
+      const [first, second] = answers.doses;
+      screen = (
+        <section className="ila-card l22-stage" aria-label="Tiga permintaan">
+          <div className="l22-desk">
+            <div className="l22-column">
+              <table className="l22-table">
+                <caption>Sapi yang sakit hari ini</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Kandang</th>
+                    <th scope="col">Semua sapi</th>
+                    <th scope="col">Sakit</th>
+                    <th scope="col">Persen</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pens.map((pen) => (
+                    <tr key={pen.name}>
+                      <th scope="row">{pen.name}</th>
+                      <td>{pen.cattle}</td>
+                      <td>{pen.part}</td>
+                      <td>{writePercent(percentOf(pen))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <ul className="l22-requests">
+                <li>
+                  <RequestArt id="doses" />
+                  <p>Kirim obat, satu dosis untuk tiap sapi yang sakit.</p>
+                  <div className="l22-fields">
+                    <label>
+                      <span>{pens[0].name}</span>
+                      {amount(`Dosis untuk ${pens[0].name}`, first, false, (value) => answer({ doses: [value, second] }))}
+                    </label>
+                    <label>
+                      <span>{pens[1].name}</span>
+                      {amount(`Dosis untuk ${pens[1].name}`, second, false, (value) => answer({ doses: [first, value] }))}
+                    </label>
+                  </div>
+                </li>
+                <li>
+                  <RequestArt id="pen" />
+                  <p>Tutup kandang yang lebih dari separuh sapinya sakit.</p>
+                  <div className="l22-fields" role="group" aria-label="Kandang yang ditutup">
+                    {pens.map(({ name }, i) => (
+                      <button
+                        key={name}
+                        type="button"
+                        className="l22-choice"
+                        aria-label={`Tutup kandang ${name}`}
+                        aria-pressed={answers.pen === i}
+                        onClick={() => answer({ pen: answers.pen === i ? null : i })}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                </li>
+                <li>
+                  <RequestArt id="percent" />
+                  <p>Laporkan berapa persen sapi yang sakit di kedua kandang.</p>
+                  <div className="l22-fields">
+                    <span className="l22-with-unit">
+                      {amount("Persen kedua kandang", answers.percent, false, (value) => answer({ percent: value }))} %
+                    </span>
+                  </div>
+                </li>
+              </ul>
+            </div>
+            {desk}
+          </div>
+        </section>
+      );
     }
   }
 
   return (
     <IlaShell
       title={title}
-      currentStep={isSummary ? TOTAL_STEPS_2_2 - 1 : step}
-      totalSteps={TOTAL_STEPS_2_2}
-      isCompleteView={isSummary}
-      prompt={isSummary ? undefined : prompt}
-      subprompt={isSummary ? undefined : subprompt}
-      canGoBack={step > 0 && !isSummary}
-      onBack={handleBack}
-      feedback={isSummary ? null : feedback}
+      stepId="2.2"
+      resultCard
+      currentStep={step}
+      totalSteps={LESSON_22_TOTAL_STEPS}
+      isCompleteView={isCompleteView}
+      instruction={isCompleteView ? undefined : instruction}
+      prompt={instruction || isCompleteView ? undefined : "Ini yang terjadi dengan kirimanmu."}
+      canGoBack={step > 0}
+      onBack={() => goTo(step - 1)}
+      feedback={feedback}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
     >
-      {!isSummary && step === 0 ? (
-        <section className="ila-card ila22-panel" aria-label="Pengubah angka pembanding">
-          <div className="ila22-fact-row">
-            <span className="ila22-fact-label">Posyandu aktif di Sangir</span>
-            <span className="ila22-fact-value">
-              {formatIdNumber(SCREEN_1_ACTIVE_POSYANDU)} posyandu
-            </span>
-          </div>
-
-          <div className="ila22-percent-head">
-            <p
-              className={`ila22-percent-readout ${
-                selectedBase ? "" : "ila22-percent-readout--idle"
-              }`}
-              aria-live="polite"
-            >
-              {selectedBase ? `${formatIdNumber(selectedBase.percent)}%` : "0%"}
-            </p>
-            <p className="ila22-percent-base">
-              {selectedBase
-                ? `dari ${selectedBase.shortLabel}`
-                : "Pilih salah satu pembanding di bawah"}
-            </p>
-          </div>
-
-          <LivePercentBar
-            percent={selectedBase ? selectedBase.percent : 0}
-            label={
-              selectedBase
-                ? `Bar menunjukkan ${formatIdNumber(selectedBase.percent)} persen dari ${selectedBase.shortLabel}`
-                : "Bar persentase masih kosong"
-            }
-            prefersReduced={prefersReduced}
-          />
-
-          <p className="ila22-bar-caption">
-            {selectedBase
-              ? getDenominatorCaption(selectedBase.id)
-              : "Tekan satu tombol pembanding untuk melihat berapa persen posyandu aktif di dalamnya."}
-          </p>
-
-          <div className="ila22-toggle-grid">
-            {SCREEN_1_BASES.map((base) => {
-              const isSelected = activeBase === base.id;
-              return (
-                <button
-                  key={base.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => handleSelectBase(base.id)}
-                  className="ila22-toggle-btn"
-                >
-                  <span>{base.label}</span>
-                  <span className="ila22-toggle-dot" aria-hidden="true" />
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
-      {!isSummary && step === 1 ? (
-        <section className="ila-card ila22-panel" aria-label="Hitung persentase siswa penerima beasiswa">
-          <div className="ila22-data-card">
-            <div className="ila22-data-row">
-              <span className="ila22-data-label">Siswa penerima beasiswa di kecamatan</span>
-              <span className="ila22-data-value">
-                {formatIdNumber(SCREEN_2_CONTEXT.scholarshipCount)}
-              </span>
-            </div>
-            <div className="ila22-data-row">
-              <span className="ila22-data-label">Jumlah siswa di kecamatan tersebut</span>
-              <span className="ila22-data-value">
-                {formatIdNumber(SCREEN_2_CONTEXT.kecamatanStudents)}
-              </span>
-            </div>
-            <div className="ila22-data-row">
-              <span className="ila22-data-label">Jumlah siswa se-kabupaten</span>
-              <span className="ila22-data-value">
-                {formatIdNumber(SCREEN_2_CONTEXT.kabupatenStudents)}
-              </span>
-            </div>
-          </div>
-
-          <IlaNumberAnswer
-            id="ila22-percent"
-            label="Persentase penerima beasiswa"
-            unit="%"
-            value={s2Value}
-            status={s2Status}
-            onChange={setS2Value}
-          />
-
-          {s2Status !== "idle" && s2Result ? (
-            <div className="ila22-preview-box">
-              <div className="ila22-preview-head">
-                <span className="ila22-preview-label">Gambar dari hitunganmu</span>
-                <span className="ila22-preview-value">{formatIdNumber(s2Result.percent)}%</span>
-              </div>
-              <LivePercentBar
-                percent={s2Result.percent}
-                label={`Bar sebesar ${formatIdNumber(s2Result.percent)} persen`}
-                prefersReduced={prefersReduced}
-              />
-            </div>
-          ) : null}
-        </section>
-      ) : null}
-
-      {!isSummary && step === 2 ? (
-        <section className="ila-card ila22-panel" aria-label="Evaluasi kutipan laporan persentase">
-          <div className="ila22-clipping">
-            <p className="ila22-clipping-quote">
-              &ldquo;50% desa di Kecamatan X terdampak banjir&rdquo;
-            </p>
-            <p className="ila22-clipping-fact">
-              Fakta di lapangan: Kecamatan X hanya memiliki 2 desa, dan 1 desa terdampak.
-            </p>
-          </div>
-
-          <div className="ila-choice-list" role="radiogroup" aria-label="Alasan angka 50% bisa menyesatkan">
-            {s3Choices.map((choice) => {
-              const isSelected = s3.selectedId === choice.id;
-              const verdictClass =
-                isSelected && s3.verdict === "right"
-                  ? "ila-choice-card--right"
-                  : isSelected && s3.verdict === "wrong"
-                    ? "ila-choice-card--wrong"
-                    : isSelected
-                      ? "ila-choice-card--selected"
-                      : "";
-
-              return (
-                <button
-                  key={choice.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  disabled={s3.locked}
-                  onClick={() => setS3((prev) => ({ ...prev, selectedId: choice.id }))}
-                  className={`ila-choice-card ${verdictClass}`}
-                >
-                  {choice.label}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
-      {!isSummary && step === 3 ? (
-        <section className="ila-card ila22-panel" aria-label="Pilih persentase cakupan imunisasi balita">
-          <div className="ila22-data-card">
-            <div className="ila22-data-row">
-              <span className="ila22-data-label">Balita sudah diimunisasi</span>
-              <span className="ila22-data-value">
-                {formatIdNumber(SCREEN_4_CONTEXT.immunizedCount)}
-              </span>
-            </div>
-            <div className="ila22-data-row">
-              <span className="ila22-data-label">Balita sasaran di nagari</span>
-              <span className="ila22-data-value">
-                {formatIdNumber(SCREEN_4_CONTEXT.targetToddlers)}
-              </span>
-            </div>
-            <div className="ila22-data-row">
-              <span className="ila22-data-label">Total penduduk nagari</span>
-              <span className="ila22-data-value">
-                {formatIdNumber(SCREEN_4_CONTEXT.totalResidents)}
-              </span>
-            </div>
-          </div>
-
-          <div className="ila22-preview-box">
-            <div className="ila22-preview-head">
-              <span className="ila22-preview-label">Pratinjau pilihanmu</span>
-              <span
-                className={`ila22-preview-value ${
-                  s4PreviewChoice ? "" : "ila22-preview-value--idle"
-                }`}
-              >
-                {s4PreviewChoice ? s4PreviewChoice.label : "Belum dipilih"}
-              </span>
-            </div>
-            <LivePercentBar
-              percent={s4PreviewPercent}
-              label={
-                s4PreviewChoice
-                  ? `Pratinjau bar sebesar ${s4PreviewChoice.label}`
-                  : "Bar pratinjau kosong"
-              }
-              prefersReduced={prefersReduced}
-            />
-          </div>
-
-          <div className="ila-choice-grid" role="radiogroup" aria-label="Pilihan persentase cakupan imunisasi">
-            {s4Choices.map((choice) => {
-              const isSelected = s4.selectedId === choice.id;
-              const verdictClass =
-                isSelected && s4.verdict === "right"
-                  ? "ila-choice-card--right"
-                  : isSelected && s4.verdict === "wrong"
-                    ? "ila-choice-card--wrong"
-                    : isSelected
-                      ? "ila-choice-card--selected"
-                      : "";
-
-              return (
-                <button
-                  key={choice.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  disabled={s4.locked}
-                  onClick={() => setS4((prev) => ({ ...prev, selectedId: choice.id }))}
-                  className={`ila-choice-card ila22-choice-pct ${verdictClass}`}
-                >
-                  {choice.label}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
-      {isSummary ? (
+      {isCompleteView ? (
         <IlaSummaryCard
-          conceptTitle="Persentase dan Penyebut"
+          conceptTitle="Persentase"
           visual={<SummaryArt />}
-          ruleText="Persentase selalu bergantung pada penyebutnya, jadi sertakan jumlah pembandingnya."
+          ruleText="Persen baru berarti kalau tahu dari berapa. Kalau beberapa tempat digabung, hitung ulang dari jumlahnya."
           conceptNote={
             <>
-              Saat kamu mengganti pembanding dari 25 ke 100 posyandu, <strong>persentase</strong> ikut
-              berubah walau jumlahnya tetap 20; angka pembanding inilah yang disebut{" "}
-              <strong>penyebut</strong>.
+              Jadi tulis juga jumlah semuanya di sebelah persennya. Di standar data, <strong>Persentase</strong> itu
+              ukurannya dan <strong>Persen</strong> satuannya.
             </>
           }
           saveState={saveState}
-          onRetrySave={handleRetrySave}
+          onRetrySave={() => {
+            setSaveState("saving");
+            save();
+          }}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}
         />
-      ) : null}
+      ) : (
+        screen
+      )}
     </IlaShell>
   );
 }

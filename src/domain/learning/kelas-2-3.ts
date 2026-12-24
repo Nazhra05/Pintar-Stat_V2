@@ -1,251 +1,302 @@
-import { parseIdNumber } from "./id-number";
+import { writeNumber } from "./calculator";
+import { seededRandom, shuffled } from "./practice-queue";
 
-export const TOTAL_STEPS = 4;
+/**
+ * Rata-rata dan Median. The learner shares files equally, writes on a board how long people usually
+ * wait, finds the visitor in the middle, then answers three requests at once.
+ * Desk practice, not in the modules. Card: `docs/content/v3/11-rata-rata-dan-median.md`.
+ */
 
-export const OUTLIER_SLIDER_BASE = [2, 3, 3, 4] as const;
-export const OUTLIER_SLIDER_MIN = 4;
-export const OUTLIER_SLIDER_MAX = 40;
-export const OUTLIER_SLIDER_INITIAL = 4;
-export const OUTLIER_UNLOCK_THRESHOLD = 15;
+export const LESSON_23_TOTAL_STEPS = 4;
 
-export interface SliderStats {
-  readonly fifthValue: number;
-  readonly values: readonly number[];
-  readonly sum: number;
-  readonly mean: number;
-  readonly median: number;
-  readonly gap: number;
+type Values = readonly number[];
+
+function sum(values: Values): number {
+  return values.reduce((a, b) => a + b, 0);
 }
 
-export interface DotStripDataset {
-  readonly id: string;
-  readonly unit: string;
-  readonly caption: string;
-  readonly values: readonly number[];
-  readonly min: number;
-  readonly max: number;
-  readonly ticks: readonly number[];
-  readonly outlierIndex?: number;
+export function averageOf(values: Values): number {
+  return sum(values) / values.length;
 }
 
-export interface ChoiceOption {
-  readonly id: string;
+/** For an odd number of values. */
+export function medianOf(values: Values): number {
+  return [...values].sort((a, b) => a - b)[(values.length - 1) / 2];
+}
+
+/** What happened, for the result card. */
+export interface Outcome {
   readonly label: string;
+  readonly why: string;
 }
 
-export type ChoiceScreenKey = "stalls" | "puskesmas";
+/* ---------- Cases: the first one is on the card, every next one is new ---------- */
 
-export interface ChoiceScreenConfig {
-  readonly prompt: string;
-  readonly options: readonly ChoiceOption[];
-  readonly correctId: string;
-  readonly wrongHint: string;
-  readonly wrongHints: Readonly<Record<string, string>>;
-  readonly rightExplanation: string;
+function pick<T>(random: () => number, values: readonly T[]): T {
+  return values[Math.floor(random() * values.length)];
 }
 
-export type ChoiceStatus = "idle" | "wrong_locked" | "right";
-
-export interface ChoiceScreenState {
-  readonly selectedId: string | null;
-  readonly status: ChoiceStatus;
-  readonly attempts: number;
-  readonly showWhy: boolean;
+function until<T>(make: () => T, good: (made: T) => boolean): T {
+  let made = make();
+  while (!good(made)) made = make();
+  return made;
 }
 
-export const SKEWED_STALLS_DATA: DotStripDataset = {
-  id: "stalls",
-  unit: "juta rupiah",
-  caption: "Omzet per bulan (juta rupiah)",
-  values: [2, 2, 2, 2, 50],
-  min: 0,
-  max: 52,
-  ticks: [0, 10, 20, 30, 40, 50],
-  outlierIndex: 4,
-};
-
-export const BALANCED_PUSKESMAS_DATA: DotStripDataset = {
-  id: "puskesmas",
-  unit: "kunjungan",
-  caption: "Kunjungan harian di 5 puskesmas",
-  values: [22, 24, 25, 26, 28],
-  min: 20,
-  max: 30,
-  ticks: [20, 22, 24, 26, 28, 30],
-};
-
-/** Days to repair five road sections, in the order the report lists them. */
-export const ROAD_REPAIR_DAYS = [7, 45, 4, 6, 5] as const;
-
-export const SCREEN_CHOICES: Record<ChoiceScreenKey, ChoiceScreenConfig> = {
-  stalls: {
-    prompt:
-      "Untuk menggambarkan omzet yang mewakili warung kebanyakan di pasar ini, angka mana yang lebih jujur?",
-    options: [
-      { id: "median", label: "Median (nilai tengah)" },
-      { id: "mean", label: "Rata-rata" },
-      { id: "total", label: "Total omzet semua toko" },
-    ],
-    correctId: "median",
-    wrongHint:
-      "Satu toko Rp 50 juta ikut mendorong hitungan yang menjumlahkan seluruh angka hingga jauh dari Rp 2 juta.",
-    wrongHints: {
-      mean: "Rata-rata ikut tertarik naik oleh satu toko Rp 50 juta menjadi Rp 11,6 juta, jauh di atas omzet empat warung lainnya.",
-      total: "Total omzet menjumlahkan semua toko menjadi satu angka besar, bukan menggambarkan omzet satu warung kebanyakan.",
+/** Five amounts with a whole average, another one every time, and one amount far above the rest. */
+function sharedCase(round: number, seed: number, averages: Values): Values {
+  const random = seededRandom(round + seed);
+  const average = averages[round % averages.length];
+  const small = Array.from({ length: average }, (_, i) => i + 1);
+  const values = until(
+    () => {
+      const four = [1, 2, 3, 4].map(() => pick(random, small));
+      return [...four, 5 * average - sum(four)];
     },
-    rightExplanation:
-      "Median hanya melihat posisi tengah saat data berurut (Rp 2 juta), jadi tidak ikut melonjak oleh satu toko besar Rp 50 juta. Rata-rata menjadi Rp 11,6 juta dan jauh di atas empat warung lainnya.",
-  },
-  puskesmas: {
-    prompt:
-      "Lihat sebaran kunjungan harian di 5 puskesmas ini. Apakah rata-rata di sini adil untuk dipakai?",
-    options: [
-      { id: "yes", label: "Adil dipakai karena seluruh nilai berdekatan di kisaran 25" },
-      { id: "no-not-identical", label: "Kurang adil karena angka tiap puskesmas masih berbeda-beda" },
-      { id: "no-median-only", label: "Kurang adil karena data layanan harus selalu memakai median" },
-    ],
-    correctId: "yes",
-    wrongHint:
-      "Amati jarak antarangka 22 sampai 28. Saat semua nilai saling berdekatan, tidak ada satu titik yang menarik hitungan menjauh dari kelompoknya.",
-    wrongHints: {
-      "no-not-identical":
-        "Data tidak harus sama persis agar rata-rata adil. Di sini semua angka berdekatan (22 sampai 28), sehingga rata-rata dan median sama-sama 25.",
-      "no-median-only":
-        "Median bukan satu-satunya pilihan. Saat sebaran nilai berdekatan tanpa lonjakan jauh, rata-rata tetap mewakili kondisi kelompok secara adil.",
-    },
-    rightExplanation:
-      "Rata-rata dan median sama-sama jatuh di 25 kunjungan per hari. Tanpa nilai yang melonjak jauh, rata-rata tetap mewakili kondisi kelima puskesmas secara adil.",
-  },
-};
-
-export function getChoiceWrongHint(
-  screenKey: ChoiceScreenKey,
-  selectedId: string | null
-): string {
-  const config = SCREEN_CHOICES[screenKey];
-  if (selectedId && config.wrongHints[selectedId]) {
-    return config.wrongHints[selectedId];
-  }
-  return config.wrongHint;
+    (made) =>
+      made[4] >= average + 3 &&
+      made[4] <= 10 &&
+      medianOf(made) < average &&
+      Math.min(...made) + made[4] !== 2 * average
+  );
+  return shuffled(values, random);
 }
 
-export function computeMean(values: readonly number[]): number {
-  if (values.length === 0) return 0;
-  let total = 0;
-  for (const value of values) {
-    total += value;
-  }
-  return total / values.length;
+/** Up to this much above the middle value is still what people usually see: four of the five stay below it. */
+export const USUAL_MARGIN = 5;
+
+/** Four values close together and one far above; the average of all five lies above the usual ones. */
+function usualCase(round: number, seed: number, medians: Values): Values {
+  const random = seededRandom(round + seed);
+  const median = medians[round % medians.length];
+  const far = pick(random, [60, 75, 90].filter((value) => value >= median + 35));
+  return shuffled([median - 5, median, median, median + USUAL_MARGIN, far], random);
 }
 
-export function computeMedian(values: readonly number[]): number {
-  if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  if (sorted.length % 2 === 1) {
-    return sorted[mid];
-  }
-  return (sorted[mid - 1] + sorted[mid]) / 2;
+function isUsual(values: Values, answer: number): boolean {
+  const median = medianOf(values);
+  return answer >= median && answer <= median + USUAL_MARGIN;
 }
 
-/** The learner works out the median. Null while the text is not a number. */
-export function evaluateMedianAnswer(
-  text: string
-): { readonly correct: boolean; readonly whyText: string } | null {
-  const answer = parseIdNumber(text);
-  if (answer === null) return null;
-  if (answer === computeMedian(ROAD_REPAIR_DAYS)) {
+/* ---------- Screen 1: the same share of files for every desk ---------- */
+
+export const STAFF = ["Ani", "Budi", "Citra", "Dedi", "Eka"] as const;
+
+export function filesCaseOf(round: number): Values {
+  return round === 0 ? [2, 3, 3, 4, 8] : sharedCase(round, 251, [4, 6, 5, 3]);
+}
+
+/** What every desk gets, from the first to the last, until the files run out. */
+export function handOut(piles: Values, share: number): Values {
+  let left = sum(piles);
+  return piles.map(() => {
+    const given = Math.min(share, left);
+    left -= given;
+    return given;
+  });
+}
+
+export interface FilePlace {
+  /** Null on the floor. */
+  readonly desk: number | null;
+  readonly level: number;
+}
+
+export interface MovedFile {
+  readonly id: string;
+  readonly from: FilePlace;
+  readonly to: FilePlace;
+}
+
+/** Every file with its place before and after, the lowest first. Null while nothing has been shared out. */
+export function moveFiles(piles: Values, share: number | null): readonly MovedFile[] {
+  const given = share === null || !Number.isInteger(share) ? piles : handOut(piles, share);
+  const files = piles.flatMap((pile, desk) =>
+    Array.from({ length: pile }, (_, level) => ({ id: `${desk}-${level}`, from: { desk, level } }))
+  );
+  const stays = files.filter(({ from }) => from.level < given[from.desk]).map((file) => ({ ...file, to: file.from }));
+  const free = given.flatMap((most, desk) =>
+    Array.from({ length: Math.max(0, most - piles[desk]) }, (_, i) => ({ desk, level: piles[desk] + i }))
+  );
+  const moves = files
+    .filter(({ from }) => from.level >= given[from.desk])
+    .map((file, i) => ({ ...file, to: free[i] ?? { desk: null, level: i - free.length } }));
+  return [...stays, ...moves];
+}
+
+function listed(names: readonly string[]): string {
+  if (names.length < 3) return names.join(" dan ");
+  return `${names.slice(0, -1).join(", ")}, dan ${names[names.length - 1]}`;
+}
+
+export interface ShareOutcome extends Outcome {
+  /** The desks that the text is about. */
+  readonly desks: readonly number[];
+  readonly floor: boolean;
+}
+
+export function shareOutcome(piles: Values, share: number): ShareOutcome | null {
+  const total = sum(piles);
+  if (!Number.isInteger(share)) {
     return {
-      correct: true,
-      whyText:
-        "Setelah diurutkan: 4, 5, 6, 7, 45. Angka di tengah adalah 6 hari. Rata-ratanya 13,4 hari karena tertarik ruas yang longsor.",
+      label: "Berkasnya tidak bisa dibelah.",
+      why: `Kamu menjatah ${writeNumber(share)} berkas untuk tiap petugas.`,
+      desks: [],
+      floor: false,
     };
   }
-  let whyText =
-    "Dengan angka itu, ruas yang lebih cepat dan ruas yang lebih lama tidak sama banyaknya.";
-  if (answer === ROAD_REPAIR_DAYS[2]) {
-    whyText =
-      "Angka itu ada di tengah daftar seperti yang tertulis. Posisi tengah baru berarti setelah angkanya diurutkan dari yang terkecil.";
-  } else if (Math.abs(answer - computeMean(ROAD_REPAIR_DAYS)) <= 0.5) {
-    whyText = "Itu rata-ratanya. Ruas yang longsor ikut menariknya jauh di atas empat ruas lain.";
-  }
-  return { correct: false, whyText };
-}
-
-export function clampFifthIncome(raw: number): number {
-  if (!Number.isFinite(raw)) return OUTLIER_SLIDER_INITIAL;
-  return Math.min(OUTLIER_SLIDER_MAX, Math.max(OUTLIER_SLIDER_MIN, Math.round(raw)));
-}
-
-export function computeSliderStats(rawFifthIncome: number): SliderStats {
-  const fifthValue = clampFifthIncome(rawFifthIncome);
-  const values = [...OUTLIER_SLIDER_BASE, fifthValue];
-  const sum = values.reduce((acc, item) => acc + item, 0);
-  const mean = computeMean(values);
-  const median = computeMedian(values);
-  return {
-    fifthValue,
-    values,
-    sum,
-    mean,
-    median,
-    gap: Math.abs(mean - median),
-  };
-}
-
-export function hasUnlockedOutlierSlider(rawFifthIncome: number): boolean {
-  return clampFifthIncome(rawFifthIncome) > OUTLIER_UNLOCK_THRESHOLD;
-}
-
-export function createInitialChoiceState(): ChoiceScreenState {
-  return {
-    selectedId: null,
-    status: "idle",
-    attempts: 0,
-    showWhy: false,
-  };
-}
-
-export function selectChoiceOption(
-  state: ChoiceScreenState,
-  optionId: string
-): ChoiceScreenState {
-  if (state.status !== "idle") return state;
-  return {
-    ...state,
-    selectedId: optionId,
-  };
-}
-
-export function evaluateChoice(
-  state: ChoiceScreenState,
-  screenKey: ChoiceScreenKey
-): ChoiceScreenState {
-  if (state.status !== "idle" || state.selectedId === null) {
-    return state;
-  }
-  const config = SCREEN_CHOICES[screenKey];
-  if (state.selectedId === config.correctId) {
+  const given = handOut(piles, share);
+  const left = total - sum(given);
+  if (left > 0) {
     return {
-      ...state,
-      status: "right",
-      attempts: state.attempts + 1,
-      showWhy: true,
+      label: `${left} berkas tersisa di lantai.`,
+      why: `Kamu menjatah ${share} berkas untuk ${piles.length} petugas, jadi baru ${sum(given)} dari ${total} berkas yang punya meja.`,
+      desks: [],
+      floor: true,
+    };
+  }
+  const desks = given.flatMap((files, desk) => (files < share ? [desk] : []));
+  if (desks.length === 0) return null;
+  const empty = desks.filter((desk) => given[desk] === 0);
+  const last = given.filter((files) => files > 0).length - 1;
+  return {
+    label:
+      empty.length > 0
+        ? `${listed(empty.map((desk) => STAFF[desk]))} tidak kebagian berkas.`
+        : `${STAFF[last]} hanya kebagian ${given[last]} berkas.`,
+    why: `Kamu menjatah ${writeNumber(share)} berkas untuk tiap petugas, dan ${total} berkas sudah habis di meja ${STAFF[last]}.`,
+    desks: empty.length > 0 ? empty : desks,
+    floor: false,
+  };
+}
+
+/* ---------- Screen 2: how long people usually wait ---------- */
+
+export function waitsCaseOf(round: number): Values {
+  return round === 0 ? [5, 10, 10, 15, 60] : usualCase(round, 257, [10, 25, 15, 30]);
+}
+
+/** Bu Rina's turn comes after the time most people waited yesterday; her name is called once more a little later. */
+export function turnOf(waits: Values): { readonly first: number; readonly again: number } {
+  const first = medianOf(waits);
+  return { first, again: first + USUAL_MARGIN };
+}
+
+/** Bu Rina plans by the board: she goes to the market first, or she waits that long and no longer. */
+export function boardOutcome(waits: Values, minutes: number): Outcome | null {
+  if (isUsual(waits, minutes)) return null;
+  const { first, again } = turnOf(waits);
+  const written = writeNumber(minutes);
+  if (minutes > again) {
+    return {
+      label: "Giliran Bu Rina lewat.",
+      why: `Di papan tertulis ${written} menit, jadi ia ke pasar dulu dan kembali di menit ke-${written}. Namanya dipanggil di menit ke-${first}, lalu sekali lagi di menit ke-${again}.`,
     };
   }
   return {
-    ...state,
-    status: "wrong_locked",
-    attempts: state.attempts + 1,
-    showWhy: true,
+    label: "Bu Rina pergi sebelum dipanggil.",
+    why: `Di papan tertulis ${written} menit, jadi ia tidak menunggu lebih lama dari itu. Namanya baru dipanggil di menit ke-${first}.`,
   };
 }
 
-export function resetChoiceForRetry(state: ChoiceScreenState): ChoiceScreenState {
-  if (state.status !== "wrong_locked") return state;
+/* ---------- Screen 3: the visitor in the middle ---------- */
+
+/** Seven visitors as they stand. The one who stands in the middle never has the middle waiting time. */
+export function lineCaseOf(round: number): Values {
+  if (round === 0) return [20, 5, 10, 90, 15, 25, 10];
+  const random = seededRandom(round + 263);
+  const median = [15, 25, 20, 30][round % 4];
+  const steps = Array.from({ length: median / 5 - 1 }, (_, i) => (i + 1) * 5);
+  const [twice, once] = shuffled(steps, random);
+  const [near, further] = shuffled([5, 10, 15], random);
+  const visitors = [twice, twice, once, median, median + near, median + further, pick(random, [60, 75, 90])];
+  return until(
+    () => shuffled(visitors, random),
+    (line) => line[3] !== median
+  );
+}
+
+/** The visitor at `from` goes to stand at `to`; the others close up. */
+export function moveInLine(line: readonly number[], from: number, to: number): readonly number[] {
+  const others = line.filter((_, i) => i !== from);
+  return [...others.slice(0, to), line[from], ...others.slice(to)];
+}
+
+export function lineOutcome(line: Values, minutes: number): Outcome | null {
+  const median = medianOf(line);
+  if (minutes === median) return null;
+  const shorter = line.filter((wait) => wait < minutes).length;
+  const longer = line.filter((wait) => wait > minutes).length;
+  const count = (many: number, how: string) => `${many === 0 ? "tidak ada yang" : many} menunggu lebih ${how}`;
+  const around = `Dari tujuh warga ini, ${count(shorter, "sebentar")} dan ${count(longer, "lama")}.`;
+  if (minutes > median) {
+    return {
+      label: "Warga berikutnya langsung pulang.",
+      why: `Di papan tertulis ${minutes} menit, dan ia tidak punya waktu selama itu. ${around}`,
+    };
+  }
   return {
-    ...state,
-    selectedId: null,
-    status: "idle",
+    label: "Warga berikutnya pulang sebelum dilayani.",
+    why: `Di papan tertulis ${minutes} menit, dan ia hanya menyediakan waktu selama itu. ${around}`,
   };
+}
+
+/* ---------- Screen 4: three requests, sent together ---------- */
+
+export type RequestId = "road" | "walk" | "chairs";
+export const REQUEST_IDS: readonly RequestId[] = ["road", "walk", "chairs"];
+
+export function requestCaseOf(id: RequestId, round: number): Values {
+  if (id === "road") return round === 0 ? [2, 3, 3, 4, 8] : sharedCase(round, 269, [4, 5, 3, 6]);
+  if (id === "walk") return round === 0 ? [10, 15, 15, 20, 90] : usualCase(round, 271, [15, 30, 20, 35]);
+  if (round === 0) return [30, 30, 5, 30, 30];
+  const random = seededRandom(round + 277);
+  const guests = [30, 50, 40, 60][round % 4];
+  return shuffled([guests, guests, guests, guests + pick(random, [0, USUAL_MARGIN]), pick(random, [5, 10])], random);
+}
+
+/** The figure that lies far from the others: its row on the list has a remark, in all three requests. */
+export function farOff(values: Values): number {
+  const median = medianOf(values);
+  return values.reduce((far, value, i) => (Math.abs(value - median) > Math.abs(values[far] - median) ? i : far), 0);
+}
+
+export function requestAnswer(id: RequestId, values: Values): number {
+  return id === "road" ? averageOf(values) : medianOf(values);
+}
+
+/** What became of the answer that was sent. Null when it does what was asked. */
+export function requestProblem(id: RequestId, values: Values, answer: number): string | null {
+  if (id === "road") {
+    const gap = values.length * answer - sum(values);
+    if (gap < 0) return `Uang jalannya kurang Rp${writeNumber(-gap)} juta.`;
+    return gap > 0 ? `Terkumpul Rp${writeNumber(gap)} juta lebih banyak dari biayanya.` : null;
+  }
+  const median = medianOf(values);
+  if (id === "walk") {
+    if (isUsual(values, answer)) return null;
+    const early = answer > median;
+    const many = values.filter((minutes) => (early ? minutes < answer : minutes > answer)).length;
+    const who = many === values.length ? "semua warga" : `${many} dari ${values.length} warga`;
+    return early
+      ? `Puskesmas belum buka, padahal ${who} sudah sampai.`
+      : `Puskesmas sudah buka, padahal ${who} masih di jalan.`;
+  }
+  // As many people come as usual
+  const chairs = Math.floor(answer);
+  if (isUsual(values, chairs)) return null;
+  const count = `${writeNumber(chairs)} kursi untuk ${median} orang`;
+  return chairs < median ? `${count}, jadi ${median - chairs} orang berdiri.` : `${count}, jadi ${writeNumber(chairs - median)} kursi kosong.`;
+}
+
+/** Where the right figure comes from, shown once it is over. */
+export function requestReason(id: RequestId, values: Values): string {
+  const [average, median, total] = [writeNumber(averageOf(values)), medianOf(values), sum(values)];
+  const far = values[farOff(values)];
+  if (id === "road") {
+    return `Biayanya Rp${total} juta dan harus tertutup semua, jadi dibagi rata: ${total} : ${values.length} = ${average}.`;
+  }
+  if (id === "walk") {
+    return `Rata-ratanya ${average} menit, tertarik satu warga yang berjalan ${far} menit. Yang di tengah ${median} menit.`;
+  }
+  return `Rata-ratanya ${average} orang, tertarik satu hari hujan yang hanya didatangi ${far} orang. Yang di tengah ${median} orang.`;
 }

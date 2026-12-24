@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
+import { AmountInput } from "@/components/langkah/ila/amount-input";
 import { DeskCalculator } from "@/components/langkah/ila/desk-calculator";
 import {
   IlaShell,
@@ -10,7 +11,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
-import { CALCULATOR_OFF, pressKey, type Calculator } from "@/domain/learning/calculator";
+import { CALCULATOR_OFF, pressKey, readNumber, writeNumber } from "@/domain/learning/calculator";
 import {
   BEND_AT,
   CLIFF_METERS,
@@ -19,20 +20,17 @@ import {
   ORDER_IDS,
   WATER_NEED,
   broughtLiters,
-  calculatorResult,
   fenceOutcome,
   harvestCaseOf,
   harvestOutcome,
   inTons,
   orderOf,
   orderProblem,
-  readNumber,
   tankEmptyAt,
   topPlace,
   waterCaseOf,
   waterOutcome,
   writeHarvest,
-  writeNumber,
   type HarvestNote,
   type HarvestOutcome,
   type Order,
@@ -45,50 +43,6 @@ const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", stro
 
 function isNumber(text: string): boolean {
   return !Number.isNaN(readNumber(text));
-}
-
-/** A tap writes down what the calculator says and clears it; typing works as well. */
-function AmountInput({
-  id,
-  name,
-  value,
-  locked,
-  framed = false,
-  calculator,
-  onChange,
-  onTaken,
-}: {
-  readonly id?: string;
-  /** For a field without a label of its own */
-  readonly name?: string;
-  readonly value: string;
-  readonly locked: boolean;
-  readonly framed?: boolean;
-  readonly calculator: Calculator;
-  readonly onChange: (value: string) => void;
-  readonly onTaken: () => void;
-}) {
-  return (
-    <input
-      id={id}
-      aria-label={name}
-      className={`l12-input ${framed ? "l12-here" : ""}`}
-      type="text"
-      // The calculator is the keyboard here; the one of the phone would cover it
-      inputMode="none"
-      autoComplete="off"
-      maxLength={8}
-      value={value}
-      disabled={locked}
-      onClick={() => {
-        const result = calculatorResult(calculator);
-        if (result === null) return;
-        onChange(result);
-        onTaken();
-      }}
-      onChange={(event) => onChange(event.target.value.replace(/[^\d.,]/g, ""))}
-    />
-  );
 }
 
 function PhoneButton({ who, off, onCall }: { readonly who: string; readonly off: boolean; readonly onCall: () => void }) {
@@ -780,7 +734,7 @@ export function Langkah12({
           <div className="l12-field">
             <label htmlFor="l12-fence">Total pagar yang dipesan</label>
             <span>
-              <AmountInput id="l12-fence" value={fence} locked={fenceSent} onChange={setFence} {...taking} /> meter
+              <AmountInput id="l12-fence" className="l12-amount" value={fence} locked={fenceSent} onChange={setFence} {...taking} /> meter
             </span>
           </div>
         }
@@ -821,7 +775,7 @@ export function Langkah12({
           <div className="l12-field">
             <label htmlFor="l12-water">Air yang masih harus dikirim</label>
             <span>
-              <AmountInput id="l12-water" value={water} locked={waterSent} onChange={setWater} {...taking} /> liter
+              <AmountInput id="l12-water" className="l12-amount" value={water} locked={waterSent} onChange={setWater} {...taking} /> liter
             </span>
           </div>
         }

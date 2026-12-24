@@ -1,4 +1,4 @@
-import { pressKey, type Calculator } from "./calculator";
+import { writeNumber } from "./calculator";
 
 /**
  * Satuan. The learner orders a fence from a recap of bare numbers, asks how much a jerigen holds,
@@ -8,39 +8,8 @@ import { pressKey, type Calculator } from "./calculator";
 
 export const LESSON_12_TOTAL_STEPS = 4;
 
-/* ---------- Numbers as the learner types them ---------- */
-
-/**
- * NaN when it is not a number. A dot before exactly three digits separates thousands, as in
- * "6.000"; every other dot is a decimal point. A number that starts with 0 has no thousands, so
- * "0.900" is 0,9.
- */
-export function readNumber(text: string): number {
-  const typed = text.trim();
-  if (/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(typed)) {
-    return Number(typed.replaceAll(".", "").replace(",", "."));
-  }
-  return /^\d+([.,]\d+)?$/.test(typed) ? Number(typed.replace(",", ".")) : NaN;
-}
-
-const INDONESIAN = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 4 });
-
-export function writeNumber(value: number): string {
-  return INDONESIAN.format(value);
-}
-
 function same(a: number, b: number): boolean {
   return Math.abs(a - b) < 1e-6;
-}
-
-/** What a tap on a field writes down, also when "=" was not pressed yet. Null while there is nothing to write. */
-export function calculatorResult(calculator: Calculator): string | null {
-  const { shown, pending, fresh } = calculator;
-  if (shown === "0" && fresh && !pending) return null;
-  const result = pending && fresh ? shown : pressKey(calculator, "=").shown;
-  if (result === "E") return null;
-  // Nobody orders less than nothing: more was brought than is needed
-  return result.startsWith("-") ? "0" : result;
 }
 
 /** What happened, for the result card. Null stands for the right answer. */

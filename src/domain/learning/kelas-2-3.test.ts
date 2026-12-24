@@ -1,172 +1,262 @@
 import { describe, expect, it } from "vitest";
-import { shuffled } from "./practice-queue";
 import {
-  BALANCED_PUSKESMAS_DATA,
-  OUTLIER_SLIDER_BASE,
-  OUTLIER_SLIDER_INITIAL,
-  OUTLIER_SLIDER_MAX,
-  OUTLIER_SLIDER_MIN,
-  OUTLIER_UNLOCK_THRESHOLD,
-  ROAD_REPAIR_DAYS,
-  SCREEN_CHOICES,
-  SKEWED_STALLS_DATA,
-  TOTAL_STEPS,
-  clampFifthIncome,
-  computeMean,
-  computeMedian,
-  computeSliderStats,
-  createInitialChoiceState,
-  evaluateChoice,
-  evaluateMedianAnswer,
-  getChoiceWrongHint,
-  hasUnlockedOutlierSlider,
-  resetChoiceForRetry,
-  selectChoiceOption,
+  REQUEST_IDS,
+  STAFF,
+  averageOf,
+  boardOutcome,
+  farOff,
+  filesCaseOf,
+  handOut,
+  lineCaseOf,
+  lineOutcome,
+  medianOf,
+  moveFiles,
+  moveInLine,
+  requestAnswer,
+  requestCaseOf,
+  requestProblem,
+  requestReason,
+  shareOutcome,
+  turnOf,
+  waitsCaseOf,
+  type RequestId,
 } from "./kelas-2-3";
 
-describe("kelas-2-3 statistics helpers", () => {
-  it("computes arithmetic mean accurately", () => {
-    expect(computeMean([2, 3, 3, 4, 4])).toBeCloseTo(3.2, 5);
-    expect(computeMean([2, 3, 3, 4, 40])).toBeCloseTo(10.4, 5);
-    expect(computeMean([22, 24, 25, 26, 28])).toBe(25);
-    expect(computeMean([4, 5, 5, 6, 45])).toBe(13);
-    expect(computeMean([])).toBe(0);
-  });
+const ROUNDS = Array.from({ length: 60 }, (_, round) => round);
+const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
+const sorted = (values: readonly number[]) => [...values].sort((a, b) => a - b);
+/** The average of those who are left when the far one is not counted. */
+const withoutFar = (values: readonly number[]) => averageOf(values.filter((_, i) => i !== farOff(values)));
 
-  it("computes median without mutating input", () => {
-    const unsorted = [45, 5, 4, 6, 5];
-    expect(computeMedian(unsorted)).toBe(5);
-    expect(unsorted).toEqual([45, 5, 4, 6, 5]);
-    expect(computeMedian([2, 3, 3, 4, 40])).toBe(3);
-    expect(computeMedian([10, 20, 30, 40])).toBe(25);
-    expect(computeMedian([])).toBe(0);
-  });
+interface Task {
+  readonly name: string;
+  readonly caseOf: (round: number) => readonly number[];
+  readonly right: (values: readonly number[]) => number;
+  readonly passes: (values: readonly number[], answer: number) => boolean;
+}
 
-  it("clamps fifth household income to slider bounds", () => {
-    expect(clampFifthIncome(1)).toBe(OUTLIER_SLIDER_MIN);
-    expect(clampFifthIncome(40)).toBe(OUTLIER_SLIDER_MAX);
-    expect(clampFifthIncome(99)).toBe(OUTLIER_SLIDER_MAX);
-    expect(clampFifthIncome(18.6)).toBe(19);
-    expect(clampFifthIncome(Number.NaN)).toBe(OUTLIER_SLIDER_INITIAL);
-  });
+const TASKS: readonly Task[] = [
+  { name: "files", caseOf: filesCaseOf, right: averageOf, passes: (values, answer) => shareOutcome(values, answer) === null },
+  { name: "board", caseOf: waitsCaseOf, right: medianOf, passes: (values, answer) => boardOutcome(values, answer) === null },
+  { name: "line", caseOf: lineCaseOf, right: medianOf, passes: (values, answer) => lineOutcome(values, answer) === null },
+  ...REQUEST_IDS.map(
+    (id): Task => ({
+      name: `request: ${id}`,
+      caseOf: (round) => requestCaseOf(id, round),
+      right: (values) => requestAnswer(id, values),
+      passes: (values, answer) => requestProblem(id, values, answer) === null,
+    })
+  ),
+];
 
-  it("keeps median steady at 3 while mean chases the 5th dot", () => {
-    const initial = computeSliderStats(OUTLIER_SLIDER_INITIAL);
-    expect(initial.values).toEqual([...OUTLIER_SLIDER_BASE, 4]);
-    expect(initial.median).toBe(3);
-    expect(initial.mean).toBeCloseTo(3.2, 5);
+describe.each(TASKS)("$name", ({ name, caseOf, right, passes }) => {
+  const shares = name === "files" || name === "request: road";
 
-    const dragged = computeSliderStats(30);
-    expect(dragged.median).toBe(3);
-    expect(dragged.mean).toBeCloseTo(8.4, 5);
-    expect(dragged.gap).toBeCloseTo(5.4, 5);
-  });
-
-  it("unlocks outlier state past 15 and unlatches when returned to 4", () => {
-    expect(OUTLIER_UNLOCK_THRESHOLD).toBe(15);
-    expect(hasUnlockedOutlierSlider(4)).toBe(false);
-    expect(hasUnlockedOutlierSlider(15)).toBe(false);
-    expect(hasUnlockedOutlierSlider(16)).toBe(true);
-    expect(hasUnlockedOutlierSlider(40)).toBe(true);
-    expect(hasUnlockedOutlierSlider(4)).toBe(false);
-  });
-});
-
-describe("kelas-2-3 scenarios, spoilers, and shuffling", () => {
-  it("defines 4 interactive screens total with consistent datasets", () => {
-    expect(TOTAL_STEPS).toBe(4);
-    expect(computeMedian(SKEWED_STALLS_DATA.values)).toBe(2);
-    expect(computeMean(SKEWED_STALLS_DATA.values)).toBeCloseTo(11.6, 5);
-
-    expect(computeMean(BALANCED_PUSKESMAS_DATA.values)).toBe(25);
-    expect(computeMedian(BALANCED_PUSKESMAS_DATA.values)).toBe(25);
-
-    expect(computeMedian(ROAD_REPAIR_DAYS)).toBe(6);
-    expect(computeMean(ROAD_REPAIR_DAYS)).toBeCloseTo(13.4, 5);
-  });
-
-  it("restores 3 plausible options per choice screen without verbal echoes, strawmen, or answer spoilers", () => {
-    expect(SCREEN_CHOICES.stalls.options).toHaveLength(3);
-    expect(SCREEN_CHOICES.puskesmas.options).toHaveLength(3);
-
-    expect(SCREEN_CHOICES.stalls.correctId).toBe("median");
-    expect(SCREEN_CHOICES.puskesmas.correctId).toBe("yes");
-
-    // S3 must not echo "ekstrem" between prompt and answer or include strawman "selalu menyesatkan"
-    expect(SCREEN_CHOICES.puskesmas.prompt.toLowerCase()).not.toContain("ekstrem");
-    for (const opt of SCREEN_CHOICES.puskesmas.options) {
-      expect(opt.label.toLowerCase()).not.toContain("ekstrem");
-      expect(opt.label.toLowerCase()).not.toContain("selalu menyesatkan");
-    }
-
-    // Shuffling moves correctId off index 0
-    for (const cfg of [SCREEN_CHOICES.stalls, SCREEN_CHOICES.puskesmas]) {
-      const reordered = shuffled(cfg.options, () => 0.1);
-      expect(reordered[0].id).not.toBe(cfg.correctId);
+  it("passes for the figure that fits the question, and not for the other one, in every case", () => {
+    for (const round of ROUNDS) {
+      const values = caseOf(round);
+      expect(passes(values, right(values))).toBe(true);
+      expect(passes(values, shares ? medianOf(values) : averageOf(values)), `${round}: ${values}`).toBe(false);
     }
   });
-});
 
-describe("kelas-2-3 explicit_commit state machine", () => {
-  it("locks on wrong attempt 1 and shows distractor-specific why immediately", () => {
-    let state = createInitialChoiceState();
-    state = selectChoiceOption(state, "mean");
-    expect(state.selectedId).toBe("mean");
-
-    state = evaluateChoice(state, "stalls");
-    expect(state.status).toBe("wrong_locked");
-    expect(state.attempts).toBe(1);
-    expect(state.showWhy).toBe(true);
-
-    const meanHint = getChoiceWrongHint("stalls", "mean");
-    const totalHint = getChoiceWrongHint("stalls", "total");
-    expect(meanHint).not.toBe(totalHint);
-    expect(meanHint).toContain("50 juta");
-
-    // Selection is ignored while locked.
-    const ignored = selectChoiceOption(state, "median");
-    expect(ignored.selectedId).toBe("mean");
-
-    state = resetChoiceForRetry(state);
-    expect(state.status).toBe("idle");
-    expect(state.selectedId).toBeNull();
-    expect(state.attempts).toBe(1);
-
-    state = selectChoiceOption(state, "total");
-    state = evaluateChoice(state, "stalls");
-    expect(state.status).toBe("wrong_locked");
-    expect(state.attempts).toBe(2);
-    expect(state.showWhy).toBe(true);
+  it("does not pass for the smallest, the total, or halfway between the smallest and the largest", () => {
+    for (const round of ROUNDS) {
+      const values = caseOf(round);
+      const [low, high] = [Math.min(...values), Math.max(...values)];
+      for (const guess of [0, low, sum(values), (low + high) / 2]) expect(passes(values, guess), `${round}: ${guess}`).toBe(false);
+    }
   });
 
-  it("marks correct answers as right with explanation unlocked", () => {
-    let state = createInitialChoiceState();
-    state = selectChoiceOption(state, "yes");
-    state = evaluateChoice(state, "puskesmas");
-    expect(state.status).toBe("right");
-    expect(state.showWhy).toBe(true);
-
-    // Selecting again after right answer does not change state.
-    const unchanged = selectChoiceOption(state, "no-not-identical");
-    expect(unchanged.selectedId).toBe("yes");
+  it("brings other figures the next time, for which no answer that fitted before works", () => {
+    for (const round of ROUNDS) {
+      const [now, next] = [caseOf(round), caseOf(round + 1)];
+      expect(sorted(next)).not.toEqual(sorted(now));
+      for (let answer = 0; answer <= 100; answer++) expect(passes(now, answer) && passes(next, answer)).toBe(false);
+    }
   });
 
-  it("ignores evaluateChoice when nothing is selected", () => {
-    const idle = createInitialChoiceState();
-    expect(evaluateChoice(idle, "stalls")).toEqual(idle);
+  it("has whole, positive figures", () => {
+    for (const round of ROUNDS) expect(caseOf(round).every((value) => Number.isInteger(value) && value > 0)).toBe(true);
   });
 });
 
-describe("kelas-2-3 median the learner works out", () => {
-  it("gives an unordered list", () => {
-    expect([...ROAD_REPAIR_DAYS]).not.toEqual([...ROAD_REPAIR_DAYS].sort((a, b) => a - b));
+it("cannot be finished with the same number on every screen", () => {
+  for (const round of ROUNDS) {
+    for (let same = 0; same <= 100; same++) {
+      expect(TASKS.every(({ caseOf, passes }) => passes(caseOf(round), same))).toBe(false);
+      expect(REQUEST_IDS.every((id) => requestProblem(id, requestCaseOf(id, round), same) === null)).toBe(false);
+    }
+  }
+});
+
+describe("files", () => {
+  const piles = filesCaseOf(0);
+  const spread = (share: number) => {
+    const files = moveFiles(piles, share);
+    return { desks: STAFF.map((_, desk) => files.filter(({ to }) => to.desk === desk).length), floor: files.filter(({ to }) => to.desk === null).length };
+  };
+
+  it("are the five piles of the card", () => expect(piles).toEqual([2, 3, 3, 4, 8]));
+
+  it.each<[number, string, string]>([
+    [3, "5 berkas tersisa di lantai.", "Kamu menjatah 3 berkas untuk 5 petugas, jadi baru 15 dari 20 berkas yang punya meja."],
+    [0, "20 berkas tersisa di lantai.", "Kamu menjatah 0 berkas untuk 5 petugas, jadi baru 0 dari 20 berkas yang punya meja."],
+    [5, "Eka tidak kebagian berkas.", "Kamu menjatah 5 berkas untuk tiap petugas, dan 20 berkas sudah habis di meja Dedi."],
+    [6, "Eka tidak kebagian berkas.", "Kamu menjatah 6 berkas untuk tiap petugas, dan 20 berkas sudah habis di meja Dedi."],
+    [8, "Dedi dan Eka tidak kebagian berkas.", "Kamu menjatah 8 berkas untuk tiap petugas, dan 20 berkas sudah habis di meja Citra."],
+    [20, "Budi, Citra, Dedi, dan Eka tidak kebagian berkas.", "Kamu menjatah 20 berkas untuk tiap petugas, dan 20 berkas sudah habis di meja Ani."],
+    [4.5, "Berkasnya tidak bisa dibelah.", "Kamu menjatah 4,5 berkas untuk tiap petugas."],
+  ])("share %s", (share, label, why) => expect(shareOutcome(piles, share)).toMatchObject({ label, why }));
+
+  it("says how many the last desk got when it is not empty", () =>
+    expect(shareOutcome([6, 6, 6, 6, 6], 7)).toMatchObject({ label: "Eka hanya kebagian 2 berkas.", desks: [4] }));
+
+  it("move to where the text says they are", () => {
+    expect(spread(4)).toEqual({ desks: [4, 4, 4, 4, 4], floor: 0 });
+    expect(spread(3)).toEqual({ desks: [3, 3, 3, 3, 3], floor: 5 });
+    expect(spread(5)).toEqual({ desks: [5, 5, 5, 5, 0], floor: 0 });
+    expect(spread(4.5)).toEqual({ desks: [2, 3, 3, 4, 8], floor: 0 });
   });
 
-  it("accepts the median and names the list-not-in-order and mean slips", () => {
-    expect(evaluateMedianAnswer("6")?.correct).toBe(true);
-    expect(evaluateMedianAnswer("4")?.whyText).toContain("diurutkan");
-    expect(evaluateMedianAnswer("13,4")?.whyText).toContain("rata-ratanya");
-    expect(evaluateMedianAnswer("45")?.correct).toBe(false);
-    expect(evaluateMedianAnswer("")).toBeNull();
+  it("never get lost or lie in the same place, and nothing that can stay moves", () => {
+    for (const round of ROUNDS) {
+      const now = filesCaseOf(round);
+      for (let share = 0; share <= sum(now) + 1; share++) {
+        const files = moveFiles(now, share);
+        const given = handOut(now, share);
+        expect(new Set(files.map(({ id }) => id)).size).toBe(sum(now));
+        expect(new Set(files.map(({ to }) => `${to.desk} ${to.level}`)).size).toBe(sum(now));
+        expect(files.filter(({ from, to }) => from === to)).toHaveLength(sum(now.map((pile, desk) => Math.min(pile, given[desk]))));
+        const levels = given.map((_, desk) => files.filter(({ to }) => to.desk === desk).map(({ to }) => to.level));
+        // From the lowest to the highest, without a gap: they are drawn in this order
+        expect(levels).toEqual(given.map((files_) => Array.from({ length: files_ }, (_, level) => level)));
+      }
+    }
+  });
+});
+
+describe("board", () => {
+  const waits = waitsCaseOf(0);
+
+  it("shows the five waiting times of the card", () => expect(waits).toEqual([5, 10, 10, 15, 60]));
+
+  // 10 is what most people waited; 15 is as true, because four of the five were helped within 15 minutes
+  it.each([10, 12, 12.5, 15])("%s minutes counts as usual", (minutes) => expect(boardOutcome(waits, minutes)).toBeNull());
+
+  it.each<[number, string, string]>([
+    [20, "Giliran Bu Rina lewat.", "Di papan tertulis 20 menit, jadi ia ke pasar dulu dan kembali di menit ke-20. Namanya dipanggil di menit ke-10, lalu sekali lagi di menit ke-15."],
+    [60, "Giliran Bu Rina lewat.", "Di papan tertulis 60 menit, jadi ia ke pasar dulu dan kembali di menit ke-60. Namanya dipanggil di menit ke-10, lalu sekali lagi di menit ke-15."],
+    [5, "Bu Rina pergi sebelum dipanggil.", "Di papan tertulis 5 menit, jadi ia tidak menunggu lebih lama dari itu. Namanya baru dipanggil di menit ke-10."],
+    [0, "Bu Rina pergi sebelum dipanggil.", "Di papan tertulis 0 menit, jadi ia tidak menunggu lebih lama dari itu. Namanya baru dipanggil di menit ke-10."],
+  ])("%s minutes does not", (minutes, label, why) => expect(boardOutcome(waits, minutes)).toEqual({ label, why }));
+
+  it("accepts every sensible way to find it, in every case", () => {
+    for (const round of ROUNDS) {
+      const values = waitsCaseOf(round);
+      const { first, again } = turnOf(values);
+      for (const usual of [first, again, withoutFar(values)]) expect(boardOutcome(values, usual)).toBeNull();
+      // Four of the five were helped before Bu Rina is called for the last time
+      expect(values.filter((wait) => wait <= again)).toHaveLength(4);
+    }
+  });
+});
+
+describe("line", () => {
+  const line = lineCaseOf(0);
+
+  it("is the line of the card", () => expect(line).toEqual([20, 5, 10, 90, 15, 25, 10]));
+
+  it("never has the middle one standing in the middle, nor stands in order", () => {
+    for (const round of ROUNDS) {
+      const now = lineCaseOf(round);
+      expect(now).toHaveLength(7);
+      expect(lineOutcome(now, now[3])).not.toBeNull();
+      expect(now).not.toEqual(sorted(now));
+      expect(now).not.toEqual(sorted(now).reverse());
+    }
+  });
+
+  it("has two equal ones, which are not in the middle, and exactly three on both sides", () => {
+    for (const round of ROUNDS) {
+      const now = lineCaseOf(round);
+      const middle = medianOf(now);
+      expect(new Set(now).size).toBe(6);
+      expect(now.filter((wait) => wait === middle)).toHaveLength(1);
+      expect(now.filter((wait) => wait < middle)).toHaveLength(3);
+      expect(now.filter((wait) => wait > middle)).toHaveLength(3);
+    }
+  });
+
+  it.each<[number, string, string]>([
+    [90, "Warga berikutnya langsung pulang.", "Di papan tertulis 90 menit, dan ia tidak punya waktu selama itu. Dari tujuh warga ini, 6 menunggu lebih sebentar dan tidak ada yang menunggu lebih lama."],
+    [20, "Warga berikutnya langsung pulang.", "Di papan tertulis 20 menit, dan ia tidak punya waktu selama itu. Dari tujuh warga ini, 4 menunggu lebih sebentar dan 2 menunggu lebih lama."],
+    [10, "Warga berikutnya pulang sebelum dilayani.", "Di papan tertulis 10 menit, dan ia hanya menyediakan waktu selama itu. Dari tujuh warga ini, 1 menunggu lebih sebentar dan 4 menunggu lebih lama."],
+    [5, "Warga berikutnya pulang sebelum dilayani.", "Di papan tertulis 5 menit, dan ia hanya menyediakan waktu selama itu. Dari tujuh warga ini, tidak ada yang menunggu lebih sebentar dan 6 menunggu lebih lama."],
+  ])("%s on the board", (minutes, label, why) => expect(lineOutcome(line, minutes)).toEqual({ label, why }));
+
+  it("can be put in order, one visitor at a time", () => {
+    expect(moveInLine([0, 1, 2, 3], 0, 2)).toEqual([1, 2, 0, 3]);
+    expect(moveInLine([0, 1, 2, 3], 3, 0)).toEqual([3, 0, 1, 2]);
+    expect(moveInLine([0, 1, 2, 3], 1, 1)).toEqual([0, 1, 2, 3]);
+  });
+});
+
+describe("three requests at once", () => {
+  const problem = (id: RequestId, answer: number) => requestProblem(id, requestCaseOf(id, 0), answer);
+
+  it("are the requests of the card", () => {
+    expect(REQUEST_IDS.map((id) => requestCaseOf(id, 0))).toEqual([[2, 3, 3, 4, 8], [10, 15, 15, 20, 90], [30, 30, 5, 30, 30]]);
+    expect(REQUEST_IDS.map((id) => requestAnswer(id, requestCaseOf(id, 0)))).toEqual([4, 15, 30]);
+  });
+
+  it("fail when all are averages, and when all are medians, in every case", () => {
+    for (const round of ROUNDS) {
+      const failed = (way: (values: readonly number[]) => number) =>
+        REQUEST_IDS.filter((id) => requestProblem(id, requestCaseOf(id, round), way(requestCaseOf(id, round))) !== null);
+      expect(failed(averageOf)).toEqual(["walk", "chairs"]);
+      expect(failed(medianOf)).toEqual(["road"]);
+    }
+  });
+
+  it("accept the usual figure when the far one was left out", () => {
+    for (const round of ROUNDS) {
+      for (const id of ["walk", "chairs"] as const) {
+        const values = requestCaseOf(id, round);
+        expect(requestProblem(id, values, withoutFar(values)), `${id} ${values}`).toBeNull();
+      }
+    }
+  });
+
+  it.each<[RequestId, number, string | null]>([
+    ["road", 3, "Uang jalannya kurang Rp5 juta."],
+    ["road", 4.5, "Terkumpul Rp2,5 juta lebih banyak dari biayanya."],
+    ["road", 0, "Uang jalannya kurang Rp20 juta."],
+    ["walk", 30, "Puskesmas belum buka, padahal 4 dari 5 warga sudah sampai."],
+    ["walk", 100, "Puskesmas belum buka, padahal semua warga sudah sampai."],
+    ["walk", 12, "Puskesmas sudah buka, padahal 4 dari 5 warga masih di jalan."],
+    ["walk", 5, "Puskesmas sudah buka, padahal semua warga masih di jalan."],
+    ["walk", 20, null],
+    ["chairs", 25, "25 kursi untuk 30 orang, jadi 5 orang berdiri."],
+    ["chairs", 27.5, "27 kursi untuk 30 orang, jadi 3 orang berdiri."],
+    ["chairs", 125, "125 kursi untuk 30 orang, jadi 95 kursi kosong."],
+    ["chairs", 35, null], // a few to spare
+  ])("%s: %s", (id, answer, expected) => expect(problem(id, answer)).toBe(expected));
+
+  it("say afterwards where the right figure comes from", () => {
+    expect(REQUEST_IDS.map((id) => requestReason(id, requestCaseOf(id, 0)))).toEqual([
+      "Biayanya Rp20 juta dan harus tertutup semua, jadi dibagi rata: 20 : 5 = 4.",
+      "Rata-ratanya 30 menit, tertarik satu warga yang berjalan 90 menit. Yang di tengah 15 menit.",
+      "Rata-ratanya 25 orang, tertarik satu hari hujan yang hanya didatangi 5 orang. Yang di tengah 30 orang.",
+    ]);
+  });
+
+  it("have one far figure to which the remark on the list belongs", () => {
+    for (const round of ROUNDS) {
+      const far = (id: RequestId) => requestCaseOf(id, round)[farOff(requestCaseOf(id, round))];
+      expect(far("road")).toBe(Math.max(...requestCaseOf("road", round)));
+      expect(far("walk")).toBe(Math.max(...requestCaseOf("walk", round)));
+      expect(far("chairs")).toBe(Math.min(...requestCaseOf("chairs", round)));
+    }
   });
 });

@@ -77,27 +77,27 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     },
   },
   "2.2": {
-    skill: "Membaca persentase bersama angka pembandingnya",
+    skill: "Menentukan persentase itu dari berapa",
     takeaway: {
-      title: "Persen dari apa?",
-      rule: "Selalu sebutkan angka pembandingnya saat memakai persentase agar maknanya tidak menyesatkan.",
-      learned: "persentase dan penyebut.",
+      title: "Persentase",
+      rule: "Persen baru berarti kalau tahu dari berapa. Sebutkan jumlah pembaginya, dan hitung ulang dari jumlahnya kalau beberapa kelompok digabung.",
+      learned: "persentase dan pembaginya.",
     },
   },
   "2.3": {
-    skill: "Memilih rata-rata atau median saat ada angka ekstrem",
+    skill: "Memilih angka yang mewakili data: rata-rata atau median",
     takeaway: {
-      title: "Rata-rata atau median",
-      rule: "Kalau satu angka jauh berbeda, cari tahu dulu sebabnya. Kalau angkanya benar, pakai median. Kalau datanya merata, rata-rata sudah cukup.",
-      learned: "rata-rata, median, dan pencilan.",
+      title: "Rata-rata dan Median",
+      rule: "Kalau yang dicari jatah yang sama besar, pakai rata-rata. Kalau yang dicari kebiasaan dan ada angka yang jauh sendiri, periksa dulu angka itu, lalu pakai median.",
+      learned: "rata-rata dan median.",
     },
   },
   "2.4": {
-    skill: "Menghitung kenaikan dalam jumlah dan persen",
+    skill: "Menghitung perubahan sebagai jumlah dan sebagai persen",
     takeaway: {
-      title: "Naik berapa?",
-      rule: "Cantumkan selisih jumlah sekaligus persentase pertumbuhannya agar perbandingan adil.",
-      learned: "perubahan dan pertumbuhan.",
+      title: "Pertumbuhan",
+      rule: "Pertumbuhan dihitung dari keadaan sebelumnya. Tulis selisihnya dan persennya, dan sebutkan dibanding kapan.",
+      learned: "pertumbuhan dan waktu pembandingnya.",
     },
   },
   "3.1": {

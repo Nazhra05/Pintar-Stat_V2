@@ -1,5 +1,5 @@
-// R-14 part B: 2.2 to 2.4 and Kelas 3 (2.1 has its own journey), each Langkah from the first screen to the summary. Run from `up --state course-done`.
-export default async function kelas23({ page, expect, step, shot }) {
+// R-14 part B: Kelas 3, each Langkah from the first screen to the summary. Run from `up --state course-done`.
+export default async function kelas3({ page, expect, step, shot }) {
   if (page.viewportSize().width < 500) await page.setViewportSize({ width: 360, height: 740 });
   const btn = (name) => page.getByRole("button", { name, exact: true });
   const radio = (name) => page.getByRole("radio", { name, exact: typeof name === "string" });
@@ -27,45 +27,7 @@ export default async function kelas23({ page, expect, step, shot }) {
     await snap(name);
     await btn(next).click();
   };
-  const smallestLabel = async (selector) => {
-    const size = await page.locator(selector).evaluate((svg) => {
-      const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
-      return Math.min(...[...svg.querySelectorAll("text")].map((t) => parseFloat(getComputedStyle(t).fontSize) * scale));
-    });
-    step(`${selector}: smallest label ${size.toFixed(1)} px`);
-    if (page.viewportSize().width < 500) expect(size).toBeGreaterThanOrEqual(11.9);
-  };
   const pick = (name) => () => radio(name).click();
-  const type = (id, value) => () => page.locator(id).fill(value);
-
-  await open(2, 2);
-  await page.getByRole("button", { name: "Dari 25 posyandu di Sangir" }).click();
-  await page.getByRole("button", { name: "Dari 100 posyandu se-Solok Selatan" }).click();
-  await btn("Lanjut").click();
-  await answer(type("#ila22-percent", "5"), type("#ila22-percent", "20"), "22-s2");
-  await radio(/tanpa jumlah pembandingnya/).click(); await btn("Periksa").click(); await btn("Lanjut").click();
-  await radio("90%").click(); await btn("Periksa").click(); await btn("Lihat ringkasan").click();
-
-  await open(2, 3);
-  await page.getByRole("slider").fill("30");
-  await smallestLabel(".ila23-beam-svg");
-  await snap("23-s1");
-  await btn("Lanjut").click();
-  await radio("Median (nilai tengah)").click(); await btn("Periksa").click(); await smallestLabel(".ila23-strip-svg"); await btn("Lanjut").click();
-  await radio(/^Adil dipakai/).click(); await btn("Periksa").click(); await btn("Lanjut").click();
-  await answer(type("#ila23-median", "4"), type("#ila23-median", "6"), "23-s4", "Lihat ringkasan");
-  await snap("23-summary");
-
-  await open(2, 4);
-  await smallestLabel(".ila24-slope-svg");
-  await btn("Persen pertumbuhan").click();
-  await smallestLabel(".ila24-slope-svg");
-  await snap("24-s1");
-  await btn("Lanjut").click();
-  await radio("Pauh Duo").click(); await btn("Periksa").click(); await snap("24-s2-wrong"); await btn("Coba lagi").click();
-  await radio("Sangir").click(); await btn("Periksa").click(); await btn("Lanjut").click();
-  await answer(type("#ila24-percent", "50"), type("#ila24-percent", "25"), "24-s3");
-  await radio("Turun 20 ton (25%) dibanding tahun lalu").click(); await btn("Periksa").click(); await btn("Lihat ringkasan").click();
 
   await open(3, 1);
   await page.getByRole("tab", { name: "Garis" }).click();

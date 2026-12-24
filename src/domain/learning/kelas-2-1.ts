@@ -1,5 +1,4 @@
-import { pressKey, type Calculator } from "./calculator";
-import { writeNumber } from "./kelas-1-2";
+import { pressKey, writeNumber, type Calculator } from "./calculator";
 import { seededRandom, shuffled } from "./practice-queue";
 
 /**

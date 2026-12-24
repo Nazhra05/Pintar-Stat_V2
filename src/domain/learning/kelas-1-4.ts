@@ -1,4 +1,5 @@
-import { writeNumber, type Outcome } from "./kelas-1-2";
+import { writeNumber } from "./calculator";
+import type { Outcome } from "./kelas-1-2";
 
 /**
  * Data Kosong dan Nol. On a night of floods the learner keeps the board that the crews read, finds

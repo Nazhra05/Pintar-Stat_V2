@@ -37,37 +37,10 @@
   gap: 8px;
 }
 
-.l12-input {
+.ila-amount.l12-amount {
   width: 104px;
   height: 50px;
-  padding: 0 6px;
-  border: 2px solid var(--color-brand-action);
-  border-radius: 12px;
-  background: var(--color-surface);
-  color: var(--color-ink-primary);
   font-size: 23px;
-  font-weight: 700;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.l12-input[value=""] {
-  border-style: dashed;
-  background: var(--color-brand-soft);
-}
-
-.l12-input:disabled {
-  border-color: var(--color-border-subtle);
-  opacity: 1;
-  cursor: default;
-}
-
-/* The place the result card is about */
-.l12-input.l12-here {
-  border-color: var(--color-accent-solid);
-  box-shadow: 0 0 0 3px var(--color-accent-solid);
 }
 
 /* ---------- Phone and what is said ---------- */
@@ -366,7 +339,7 @@
   white-space: nowrap;
 }
 
-.l12-harvest .l12-input {
+.l12-harvest .ila-amount {
   width: 100%;
   min-width: 84px;
   height: 44px;
@@ -418,7 +391,7 @@
   font-weight: 600;
 }
 
-.l12-order-total .l12-input {
+.l12-order-total .ila-amount {
   width: 92px;
   height: 44px;
   font-size: 20px;
@@ -541,7 +514,7 @@
     font-size: 14px;
   }
 
-  .l12-input {
+  .ila-amount.l12-amount {
     height: 44px;
     font-size: 21px;
   }

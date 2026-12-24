@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
+import { AmountInput } from "@/components/langkah/ila/amount-input";
 import { DeskCalculator } from "@/components/langkah/ila/desk-calculator";
 import {
   IlaShell,
@@ -10,8 +11,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
-import { CALCULATOR_OFF, pressKey, type Calculator } from "@/domain/learning/calculator";
-import { calculatorResult, readNumber } from "@/domain/learning/kelas-1-2";
+import { CALCULATOR_OFF, pressKey, readNumber } from "@/domain/learning/calculator";
 import {
   BOATS,
   CALLS,
@@ -76,46 +76,6 @@ function BoardCell({
       value={cell ?? ""}
       disabled={locked}
       onChange={(event) => onChange(typeInCell(event.target.value))}
-    />
-  );
-}
-
-/** A tap writes down what the calculator says and clears it; typing works as well. */
-function AmountInput({
-  name,
-  value,
-  locked,
-  framed = false,
-  calculator,
-  onChange,
-  onTaken,
-}: {
-  readonly name: string;
-  readonly value: string;
-  readonly locked: boolean;
-  readonly framed?: boolean;
-  readonly calculator: Calculator;
-  readonly onChange: (value: string) => void;
-  readonly onTaken: () => void;
-}) {
-  return (
-    <input
-      aria-label={name}
-      className={`l14-input ${value === "" ? "l14-input--untouched" : ""} ${framed ? "l14-here" : ""}`}
-      type="text"
-      // The calculator is the keyboard here; the one of the phone would cover it
-      inputMode="none"
-      autoComplete="off"
-      maxLength={6}
-      value={value}
-      disabled={locked}
-      onClick={() => {
-        const result = calculatorResult(calculator);
-        if (result === null) return;
-        onChange(result);
-        onTaken();
-      }}
-      onChange={(event) => onChange(event.target.value.replace(/[^\d.,]/g, ""))}
     />
   );
 }

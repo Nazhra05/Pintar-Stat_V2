@@ -104,7 +104,7 @@ export default async function satuan({ page, expect, step, shot, db }) {
   await expect(dock("Kirim tabel")).toBeDisabled();
   await fill(["900", "12", "4", "2.500"]);
   await says("Tempat jemurnya dibangun di Sangir Jujuan."); await says("Kopi Pauh Duo paling banyak, dan sekarang kehujanan.");
-  await expect(field("Panen Sangir Jujuan dalam ton")).toHaveClass(/l12-here/);
+  await expect(field("Panen Sangir Jujuan dalam ton")).toHaveClass(/ila-amount--here/);
   await view("harvest-copied");
   await dock("Isi tabel musim lain").click();
   await fill(["15", "3,2", "0.8", "5"]); // the second set: kuintal is left as it is

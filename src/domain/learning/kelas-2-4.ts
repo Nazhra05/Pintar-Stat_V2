@@ -1,323 +1,363 @@
-import { parseIdNumber } from "./id-number";
+import { pressKey, readNumber, writeNumber, type Calculator } from "./calculator";
 
-export const KELAS_2_4_ID = "kelas-2-4";
-export const KELAS_2_4_TOTAL_STEPS = 4;
+/**
+ * Pertumbuhan. The learner adds books by the percentage they typed, sets out chairs after a fall and
+ * a rise of the same percentage, chooses the month to compare with, then reports three reading posts
+ * at once and shares out chairs and a certificate.
+ * Desk practice, not in the modules. Card: `docs/content/v3/12-pertumbuhan.md`.
+ */
 
-export type SlopeViewMode = "absolute" | "percent";
+export const LESSON_24_TOTAL_STEPS = 4;
 
-export interface SlopeExplorerRow {
-  readonly id: "kec-a" | "kec-b";
-  readonly name: string;
-  readonly previousValue: number;
-  readonly currentValue: number;
-  readonly tone: "sky" | "amber";
+/** What happened, for the result card. Null stands for the right answer. */
+export interface Outcome {
+  readonly label: string;
+  readonly why: string;
 }
 
-export const SLOPE_EXPLORER_ROWS: readonly SlopeExplorerRow[] = [
-  {
-    id: "kec-a",
-    name: "Kecamatan A",
-    previousValue: 10,
-    currentValue: 20,
-    tone: "sky",
-  },
-  {
-    id: "kec-b",
-    name: "Kecamatan B",
-    previousValue: 100,
-    currentValue: 110,
-    tone: "amber",
-  },
-] as const;
+export type Direction = "up" | "down";
+export const DIRECTION_WORDS: Readonly<Record<Direction, string>> = { up: "naik", down: "turun" };
 
-export interface SlopeGeometryPoint {
-  readonly id: "kec-a" | "kec-b";
-  readonly name: string;
-  readonly tone: "sky" | "amber";
-  readonly previousValue: number;
-  readonly currentValue: number;
-  readonly delta: number;
-  readonly percentChange: number;
-  readonly yStart: number;
-  readonly yEnd: number;
-  readonly leftLabel: string;
-  readonly rightLabel: string;
-  readonly deltaBadge: string;
+interface Change {
+  readonly before: number;
+  readonly now: number;
 }
 
-export function computeAbsoluteChange(previousValue: number, currentValue: number): number {
-  return currentValue - previousValue;
+/** How many more or fewer; the direction says which. */
+export function differenceOf({ before, now }: Change): number {
+  return Math.abs(now - before);
 }
 
-export function computePercentChange(
-  previousValue: number,
-  currentValue: number
-): number | null {
-  if (previousValue === 0) return null;
-  const raw = ((currentValue - previousValue) / previousValue) * 100;
-  return Math.round(raw * 10) / 10;
+export function percentOf(change: Change): number {
+  return (differenceOf(change) / change.before) * 100;
 }
 
-export function recordSlopeView(
-  viewedModes: readonly SlopeViewMode[],
-  nextMode: SlopeViewMode
-): readonly SlopeViewMode[] {
-  if (viewedModes.includes(nextMode)) return viewedModes;
-  return [...viewedModes, nextMode];
+function directionOf({ before, now }: Change): Direction {
+  return now >= before ? "up" : "down";
 }
 
-export function hasViewedBothSlopeModes(viewedModes: readonly SlopeViewMode[]): boolean {
-  return viewedModes.includes("absolute") && viewedModes.includes("percent");
+function writePercent(value: number): string {
+  return `${writeNumber(Math.round(value * 10) / 10)}%`;
+}
+
+/** A whole number may be rounded either way: 2 and 3 are both fine for 2,6. */
+function closeTo(typed: number, real: number): boolean {
+  const gap = Math.abs(typed - real);
+  return gap <= 0.5 || (Number.isInteger(typed) && gap < 1);
 }
 
 /**
- * Computes SVG vertical coordinates inside a 264px-tall viewport.
- * - "absolute": separates baseline levels with an explicit broken-axis marker
- *   between 20 and 100 while preserving an identical vertical rise for +10 deltas.
- * - "percent": anchors both series at 0% on the left so growth rate slopes
- *   diverge proportionally to their percentage change.
+ * The calculator for a field that has Naik and Turun beside it: 80 − 100 is a difference of 20.
+ * Without this the shared field turns everything below zero into 0.
  */
-export function computeSlopeGeometry(
-  rows: readonly SlopeExplorerRow[],
-  mode: SlopeViewMode
-): readonly SlopeGeometryPoint[] {
-  const maxPercent = Math.max(
-    1,
-    ...rows.map((row) => Math.abs(computePercentChange(row.previousValue, row.currentValue) ?? 0))
-  );
-  const absRisePx = 56;
-  const percentBaselineY = 204;
-  const percentSpanPx = 148;
+export function withoutSign(calculator: Calculator): Calculator {
+  const done = calculator.pending && calculator.fresh ? calculator : pressKey(calculator, "=");
+  return done.shown.startsWith("-") ? { shown: done.shown.slice(1), pending: null, fresh: true } : calculator;
+}
 
-  return rows.map((row) => {
-    const delta = computeAbsoluteChange(row.previousValue, row.currentValue);
-    const percentChange = computePercentChange(row.previousValue, row.currentValue) ?? 0;
+/* ---------- Screen 1: more books for more visitors ---------- */
 
-    if (mode === "absolute") {
-      const yStart = row.id === "kec-b" ? 114 : 204;
-      const yEnd = yStart - absRisePx;
-      return {
-        id: row.id,
-        name: row.name,
-        tone: row.tone,
-        previousValue: row.previousValue,
-        currentValue: row.currentValue,
-        delta,
-        percentChange,
-        yStart,
-        yEnd,
-        leftLabel: `${row.previousValue}`,
-        rightLabel: `${row.currentValue}`,
-        deltaBadge: `+${delta}`,
-      };
-    }
+export const BOOKS_PER_VISITOR = 2;
 
-    const yStart = percentBaselineY;
-    const yEnd = percentBaselineY - (percentChange / maxPercent) * percentSpanPx;
-    return {
-      id: row.id,
-      name: row.name,
-      tone: row.tone,
-      previousValue: row.previousValue,
-      currentValue: row.currentValue,
-      delta,
-      percentChange,
-      yStart,
-      yEnd,
-      leftLabel: "0%",
-      rightLabel: `+${percentChange}%`,
-      deltaBadge: `+${percentChange}%`,
-    };
+const BOOK_CASES: readonly Change[] = [
+  { before: 200, now: 250 },
+  { before: 80, now: 120 },
+  { before: 200, now: 280 },
+  { before: 150, now: 240 },
+  { before: 300, now: 390 },
+  { before: 50, now: 90 },
+];
+
+export function bookCaseOf(round: number): Change {
+  return BOOK_CASES[round % BOOK_CASES.length];
+}
+
+/** The books of last year, raised by the percentage of the learner. */
+export function booksAfter({ before }: Change, percent: number): number {
+  return Math.round(before * BOOKS_PER_VISITOR * (1 + percent / 100));
+}
+
+export function bookOutcome(current: Change, percent: number): Outcome | null {
+  const books = booksAfter(current, percent);
+  const old = current.before * BOOKS_PER_VISITOR;
+  const over = books - current.now * BOOKS_PER_VISITOR;
+  if (over === 0) return null;
+  const came = `Yang datang ${current.now} orang, dan tiap orang meminjam dua.`;
+  const why =
+    books === old
+      ? `Bukunya tetap ${writeNumber(old)}. ${came}`
+      : `Naik ${writeNumber(percent)}% menambah ${writeNumber(books - old)} buku, jadi ${writeNumber(books)}. ${came}`;
+  if (over > 0) return { label: `${writeNumber(over)} buku menumpuk.`, why };
+  if (over === -1) return { label: "Satu orang hanya dapat satu buku.", why };
+  return {
+    label: `${Math.floor(-over / BOOKS_PER_VISITOR)} orang pulang tanpa buku.`,
+    why: over % BOOKS_PER_VISITOR === 0 ? why : `${why} Satu orang lagi hanya dapat satu.`,
+  };
+}
+
+/* ---------- Screen 2: the same percentage down and up ---------- */
+
+export interface ChairCase {
+  readonly usual: number;
+  /** Down by this percentage, and up again by the same one. */
+  readonly percent: number;
+}
+
+const CHAIR_CASES: readonly ChairCase[] = [
+  { usual: 80, percent: 50 },
+  { usual: 250, percent: 40 },
+  { usual: 120, percent: 50 },
+  { usual: 125, percent: 60 },
+  { usual: 100, percent: 50 },
+  { usual: 125, percent: 40 },
+];
+
+export function chairCaseOf(round: number): ChairCase {
+  return CHAIR_CASES[round % CHAIR_CASES.length];
+}
+
+/** Last month, when the van was broken. */
+export function lowOf({ usual, percent }: ChairCase): number {
+  return Math.round((usual * (100 - percent)) / 100);
+}
+
+export function guestsOf(current: ChairCase): number {
+  return Math.round((lowOf(current) * (100 + current.percent)) / 100);
+}
+
+export function chairOutcome(current: ChairCase, chairs: number): Outcome | null {
+  const guests = guestsOf(current);
+  if (chairs === guests) return null;
+  if (chairs < guests) {
+    return { label: `${guests - chairs} orang berdiri.`, why: `Yang datang ${guests} orang, kursinya ${writeNumber(chairs)}.` };
+  }
+  return {
+    label: `${writeNumber(chairs - guests)} kursi kosong.`,
+    why: `Yang datang ${guests} orang. Di balai nagari hari ini ada rapat, dan di sana kursinya kurang.`,
+  };
+}
+
+/* ---------- Screen 3: compared with which month ---------- */
+
+const MONTHS = [
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+];
+
+export interface Month {
+  readonly name: string;
+  readonly lastYear: boolean;
+  readonly visitors: number;
+  /** What was going on that month, as it stands in the calendar. */
+  readonly fact?: "libur sekolah" | "lomba membaca";
+}
+
+/** Thirteen months: the first has the same name as the last, and the last is now. */
+export type Calendar = readonly Month[];
+
+const CALENDAR_CASES: readonly (Change & { readonly month: string })[] = [
+  { month: "Agustus", before: 160, now: 120 },
+  { month: "Januari", before: 300, now: 240 },
+  { month: "November", before: 200, now: 120 },
+  { month: "Agustus", before: 200, now: 160 },
+  { month: "Januari", before: 200, now: 120 },
+  { month: "November", before: 250, now: 200 },
+];
+/** An ordinary month without that one nagari: almost the number of now, and never the same. */
+const WIGGLES = [-2, 3, -4, 2, 4, -3];
+
+export function calendarOf(round: number): Calendar {
+  const { month, before, now } = CALENDAR_CASES[round % CALENDAR_CASES.length];
+  const last = MONTHS.indexOf(month);
+  return Array.from({ length: 13 }, (_, i): Month => {
+    const name = MONTHS[(last + i) % 12];
+    const base = { name, lastYear: last + i < 12 };
+    if (i === 0) return { ...base, visitors: before };
+    if (i === 12) return { ...base, visitors: now };
+    if (name === "Juli") return { ...base, visitors: now / 8, fact: "libur sekolah" };
+    if (name === "Desember") return { ...base, visitors: now / 4, fact: "libur sekolah" };
+    if (name === "Oktober") return { ...base, visitors: now * 2, fact: "lomba membaca" };
+    return { ...base, visitors: now + WIGGLES[i % WIGGLES.length] };
   });
 }
 
-export interface TwoYearVisitRow {
-  readonly id: "sangir" | "pauh-duo";
-  readonly name: string;
-  readonly previousValue: number;
-  readonly currentValue: number;
+/** "Juli", "Agustus tahun lalu" */
+export function monthName({ name, lastYear }: Month): string {
+  return lastYear ? `${name} tahun lalu` : name;
 }
 
-export const VISIT_COMPARISON_ROWS: readonly TwoYearVisitRow[] = [
-  { id: "sangir", name: "Sangir", previousValue: 200, currentValue: 250 },
-  { id: "pauh-duo", name: "Pauh Duo", previousValue: 20, currentValue: 40 },
-] as const;
-
-export const HARVEST_DROP_CASE = {
-  commodity: "Panen jagung",
-  previousValue: 80,
-  currentValue: 60,
-  unit: "ton",
-} as const;
-
-export interface ChoiceOption {
-  readonly id: string;
-  readonly label: string;
+export interface MonthReport {
+  /** Position in the calendar. */
+  readonly month: number;
+  readonly direction: Direction;
+  readonly percent: number;
 }
 
-export interface ChoiceQuestion {
-  readonly id: string;
-  readonly prompt: string;
-  readonly choices: readonly ChoiceOption[];
-  readonly correctId: string;
-  readonly wrongWhy: string;
-  readonly wrongWhyByChoice: Readonly<Record<string, string>>;
-  readonly rightWhy: string;
+/** What the stage shows: a van in the garage, books that were swapped, a nagari that waits, or the report back on the desk. */
+export type MonthPicture = "garage" | "swapped" | "waiting" | "returned";
+
+function impliedVisitors(before: number, { direction, percent }: MonthReport): number {
+  return Math.round(before * (1 + ((direction === "up" ? 1 : -1) * percent) / 100));
 }
 
-export const ABSOLUTE_CHANGE_QUESTION: ChoiceQuestion = {
-  id: "absolute-change",
-  prompt:
-    "Dari dua kecamatan ini, mana yang mengalami pertambahan jumlah kunjungan lebih banyak?",
-  choices: [
-    { id: "sangir-50", label: "Sangir" },
-    { id: "pauh-duo-20", label: "Pauh Duo" },
-    { id: "same", label: "Keduanya sama banyak" },
-  ],
-  correctId: "sangir-50",
-  wrongWhy:
-    "Untuk mengetahui tambahan jumlah kunjungan, bandingkan selisih angka tahun ini dikurangi tahun lalu pada masing-masing kecamatan.",
-  wrongWhyByChoice: {
-    "pauh-duo-20":
-      "Pauh Duo bertambah 20 kunjungan, dari 20 ke 40. Hitung tambahan di setiap baris, lalu bandingkan.",
-    same: "Keduanya memang naik. Tetapi angka tahun ini dikurangi tahun lalu tidak sama di kedua baris.",
-  },
-  rightWhy:
-    "Selisih Sangir adalah 250 dikurangi 200 (bertambah 50), sedangkan Pauh Duo adalah 40 dikurangi 20 (bertambah 20). Jika yang ditanya adalah jumlah orang atau kunjungan, gunakan selisihnya.",
-};
-
-export const PERCENT_CHANGE_PROMPT =
-  "Berapa persen kunjungan di Sangir naik dibanding tahun lalu? Hitung dari tabel.";
-
-/** The learner works out the percent change. Null while the text is not a number. */
-export function evaluatePercentChangeAnswer(
-  text: string
-): { readonly correct: boolean; readonly whyText: string } | null {
-  const answer = parseIdNumber(text.replace(/%\s*$/, ""));
-  if (answer === null) return null;
-  const { previousValue, currentValue } = VISIT_COMPARISON_ROWS[0];
-  const delta = currentValue - previousValue;
-  const near = (value: number) => Math.abs(answer - value) <= 0.5;
-
-  if (near((delta / previousValue) * 100)) {
+export function monthOutcome(calendar: Calendar, report: MonthReport): (Outcome & { readonly picture: MonthPicture }) | null {
+  const chosen = calendar[report.month];
+  const change = { before: chosen.visitors, now: calendar[12].visitors };
+  const direction = directionOf(change);
+  const implied = impliedVisitors(change.before, report);
+  const fits = implied === change.now || (report.direction === direction && closeTo(report.percent, percentOf(change)));
+  if (!fits) {
+    const typed = `${DIRECTION_WORDS[report.direction]} ${writeNumber(report.percent)}%`;
     return {
-      correct: true,
-      whyText:
-        "Kunjungan bertambah 50 dari awalnya 200, jadi naik 25%. Pauh Duo hanya bertambah 20, tetapi naik 100% karena awalnya 20.",
+      picture: "returned",
+      label: "Laporanmu dikembalikan.",
+      why:
+        implied < 0
+          ? `Kamu menulis ${typed}. Dari ${change.before} pengunjung, paling banyak bisa turun 100%.`
+          : `Dari ${change.before} pengunjung, ${typed} berarti jadi ${writeNumber(implied)}. Padahal yang datang ${change.now}.`,
     };
   }
-  let whyText = "Kalau naiknya sebesar itu, 200 kunjungan tidak akan menjadi 250.";
-  if (near(delta)) {
-    whyText = "50 adalah tambahan kunjungannya, belum persen. Bandingkan tambahan itu dengan keadaan sebelum naik.";
-  } else if (near((delta / currentValue) * 100)) {
-    whyText = "20% didapat kalau tambahannya dibagi angka tahun ini. Kenaikan diukur dari keadaan sebelum naik.";
-  } else if (near((currentValue / previousValue) * 100)) {
-    whyText = "125% adalah angka tahun ini dibanding tahun lalu. Yang ditanyakan hanya bagian yang bertambah.";
+  if (report.month === 0) return null;
+  const compared = `Hitunganmu pas: dibanding ${monthName(chosen)} ${DIRECTION_WORDS[direction]} ${writePercent(percentOf(change))}.`;
+  if (chosen.fact === "libur sekolah") {
+    return {
+      picture: "garage",
+      label: "Mobil kedua disewa, lalu diam di garasi.",
+      why: `${compared} Tetapi waktu itu libur sekolah, jadi memang sepi.`,
+    };
   }
-  return { correct: false, whyText };
-}
-
-export const HARVEST_DROP_QUESTION: ChoiceQuestion = {
-  id: "harvest-drop",
-  prompt:
-    "Satu kasus lagi dari data panen. Kalimat laporan mana yang paling akurat dan tidak menyesatkan pimpinan?",
-  choices: [
-    { id: "both-change-percent", label: "Turun 20 ton (25%) dibanding tahun lalu" },
-    { id: "wrong-base-current", label: "Turun 20 ton (33,3%) dibanding tahun lalu" },
-    { id: "wrong-percent-delta", label: "Turun 20 ton (20%) dibanding tahun lalu" },
-  ],
-  correctId: "both-change-percent",
-  wrongWhy:
-    "Hitung persentase penurunan dengan membandingkan selisih ton terhadap capaian awal tahun lalu (80 ton).",
-  wrongWhyByChoice: {
-    "wrong-base-current":
-      "33,3% membagi penurunan 20 ton dengan hasil tahun ini (60 ton). Laju perubahan harus dihitung dari capaian awal tahun lalu (80 ton).",
-    "wrong-percent-delta":
-      "20 adalah selisih tonnya, bukan persentasenya. Hitung berapa persen penurunan 20 ton terhadap capaian awal tahun lalu (80 ton).",
-  },
-  rightWhy:
-    "Penurunan dari 80 ton ke 60 ton adalah turun 20 ton, atau turun 25% dari 80 ton. Menulis selisih bersama persentase dan tahun pembanding menjaga laporan tetap akurat.",
-};
-
-export function getQuestionWrongWhy(
-  question: ChoiceQuestion,
-  selectedId: string | null
-): string {
-  if (selectedId && question.wrongWhyByChoice[selectedId]) {
-    return question.wrongWhyByChoice[selectedId];
+  if (chosen.fact === "lomba membaca") {
+    return {
+      picture: "swapped",
+      label: "Semua buku diganti, padahal tidak perlu.",
+      why: `${compared} Tetapi waktu itu ada lomba membaca, jadi ramai sekali.`,
+    };
   }
-  return question.wrongWhy;
-}
-
-export type ChoiceStatus = "idle" | "wrong" | "right";
-
-export interface ChoiceStepState {
-  readonly selectedId: string | null;
-  readonly status: ChoiceStatus;
-  readonly attempts: number;
-  readonly whyOpen: boolean;
-}
-
-export function createInitialChoiceState(): ChoiceStepState {
   return {
-    selectedId: null,
-    status: "idle",
-    attempts: 0,
-    whyOpen: false,
+    picture: "waiting",
+    label: "Di kantor tidak ada yang bertanya.",
+    why: `${compared} Angkanya hampir sama. Padahal sejak ${monthName(calendar[1])} satu nagari tidak lagi didatangi.`,
   };
 }
 
-export function selectChoice(state: ChoiceStepState, choiceId: string): ChoiceStepState {
-  if (state.status !== "idle") return state;
+/* ---------- Screen 4: three reading posts, sent together ---------- */
+
+export interface Post extends Change {
+  readonly name: string;
+}
+
+export const POST_NAMES = ["Sangir", "Pauh Duo", "Sungai Pagu"] as const;
+
+/** The post with the most new visitors, the one that grew fastest, and the one that shrank. */
+const POST_CASES: readonly (readonly [Change, Change, Change])[] = [
+  [{ before: 200, now: 240 }, { before: 10, now: 15 }, { before: 50, now: 40 }],
+  [{ before: 150, now: 180 }, { before: 20, now: 32 }, { before: 80, now: 60 }],
+  [{ before: 200, now: 250 }, { before: 25, now: 35 }, { before: 40, now: 30 }],
+  [{ before: 300, now: 360 }, { before: 10, now: 18 }, { before: 60, now: 45 }],
+  [{ before: 150, now: 195 }, { before: 20, now: 35 }, { before: 50, now: 30 }],
+];
+
+/** The names stay in their order; which of them is which moves on every round. */
+export function postsOf(round: number): readonly Post[] {
+  const changes = POST_CASES[round % POST_CASES.length];
+  return POST_NAMES.map((name, i) => ({ name, ...changes[(i + round) % 3] }));
+}
+
+function highest(posts: readonly Post[], value: (post: Post) => number): number {
+  return posts.reduce((best, post, i) => (value(post) > value(posts[best]) ? i : best), 0);
+}
+
+/** Where the most people came on top of last year. */
+export function mostExtra(posts: readonly Post[]): number {
+  return highest(posts, ({ before, now }) => now - before);
+}
+
+export function fastest(posts: readonly Post[]): number {
+  return highest(posts, ({ before, now }) => (now - before) / before);
+}
+
+export function extraChairs(posts: readonly Post[]): number {
+  return differenceOf(posts[mostExtra(posts)]);
+}
+
+/** As the learner typed it. */
+export interface PostReport {
+  readonly direction: Direction | null;
+  readonly amount: string;
+  readonly percent: string;
+}
+
+export const EMPTY_REPORT: PostReport = { direction: null, amount: "", percent: "" };
+
+export type Gift = "chairs" | "certificate";
+export const GIFTS: readonly Gift[] = ["chairs", "certificate"];
+/** At which post each of them lies; null while it is still on the desk. */
+export type Sharing = Readonly<Record<Gift, number | null>>;
+
+/** "naik 40 orang, 20%", or null while something is missing. */
+export function reportWords({ direction, amount, percent }: PostReport): string | null {
+  const [people, share] = [readNumber(amount), readNumber(percent)];
+  if (direction === null || Number.isNaN(people) || Number.isNaN(share)) return null;
+  return `${DIRECTION_WORDS[direction]} ${writeNumber(people)} orang, ${writeNumber(share)}%`;
+}
+
+export function canSendPosts(reports: readonly PostReport[], sharing: Sharing): boolean {
+  return reports.every((report) => reportWords(report) !== null) && GIFTS.every((gift) => sharing[gift] !== null);
+}
+
+/** One line of the results. `yours` and `real` only when the figures of the learner differ. */
+export interface Result {
+  readonly right: boolean;
+  readonly label: string;
+  readonly why?: string;
+  readonly yours?: string;
+  readonly real?: string;
+}
+
+export function reportResult(post: Post, report: PostReport): Result {
+  const direction = directionOf(post);
+  const difference = differenceOf(post);
+  const real = `${DIRECTION_WORDS[direction]} ${difference} orang, ${writePercent(percentOf(post))}`;
+  const typed = readNumber(report.percent);
+  const percentRight = closeTo(typed, percentOf(post));
+  if (report.direction === direction && readNumber(report.amount) === difference && percentRight) {
+    return { right: true, label: `${post.name}: ${real}.` };
+  }
+  const byNow = !percentRight && closeTo(typed, (difference / post.now) * 100);
   return {
-    ...state,
-    selectedId: choiceId,
+    right: false,
+    label: `Laporan ${post.name} belum cocok.`,
+    yours: reportWords(report) ?? "",
+    real,
+    why: byNow
+      ? `${difference} dibagi ${post.now} itu sekitar ${writeNumber(typed)}%, tetapi ${post.now} angka tahun ini. Pembaginya angka sebelum berubah, ${post.before}.`
+      : `Dari ${post.before} ke ${post.now} selisihnya ${difference}. Persennya ${difference} dibagi ${post.before}.`,
   };
 }
 
-export function submitPercentChange(state: ChoiceStepState): ChoiceStepState {
-  if (state.status !== "idle") return state;
-  const result = evaluatePercentChangeAnswer(state.selectedId ?? "");
-  if (!result) return state;
+export function chairsResult(posts: readonly Post[], at: number): Result {
+  const most = posts[mostExtra(posts)];
+  const chairs = extraChairs(posts);
+  const given = posts[at];
+  if (given === most) return { right: true, label: `${chairs} orang baru di ${most.name} semua dapat kursi.` };
+  const used = Math.max(0, given.now - given.before);
   return {
-    ...state,
-    status: result.correct ? "right" : "wrong",
-    attempts: state.attempts + 1,
-    whyOpen: false,
+    right: false,
+    label: `${chairs - used} kursi kosong di ${given.name}, ${chairs} orang berdiri di ${most.name}.`,
+    why: `Yang bertambah paling banyak ${most.name}: ${chairs} orang. ${given.name} ${
+      used > 0 ? `bertambah ${used} orang` : "malah berkurang"
+    }.`,
   };
 }
 
-export function submitChoice(
-  state: ChoiceStepState,
-  question: ChoiceQuestion
-): ChoiceStepState {
-  if (state.status !== "idle" || state.selectedId === null) return state;
-  const isCorrect = state.selectedId === question.correctId;
+export function certificateResult(posts: readonly Post[], at: number): Result {
+  const best = posts[fastest(posts)];
+  const given = posts[at];
+  const growth = writePercent(percentOf(best));
+  if (given === best) return { right: true, label: `Piagam untuk ${best.name}, yang tumbuh ${growth}.` };
   return {
-    ...state,
-    status: isCorrect ? "right" : "wrong",
-    attempts: state.attempts + 1,
-    whyOpen: false,
+    right: false,
+    label: `Piagam jatuh ke ${given.name}, yang ${directionOf(given) === "up" ? "tumbuh" : "turun"} ${writePercent(percentOf(given))}.`,
+    why: `${best.name} tumbuh ${growth}, dari ${best.before} jadi ${best.now}.`,
   };
-}
-
-export function retryChoice(state: ChoiceStepState): ChoiceStepState {
-  if (state.status !== "wrong") return state;
-  return {
-    ...state,
-    selectedId: null,
-    status: "idle",
-    whyOpen: false,
-  };
-}
-
-export function toggleChoiceWhy(state: ChoiceStepState): ChoiceStepState {
-  return {
-    ...state,
-    whyOpen: !state.whyOpen,
-  };
-}
-
-export function shouldShowChoiceWhy(state: ChoiceStepState): boolean {
-  return state.status === "right" || (state.status === "wrong" && state.attempts >= 1);
 }

@@ -219,9 +219,9 @@ describe("account and learning data foundation", () => {
       .orderBy(asc(courseSteps.position));
     expect(k2Steps).toEqual([
       { position: 1, name: "Konsistensi Total" },
-      { position: 2, name: "Persen dari apa?" },
-      { position: 3, name: "Rata-rata atau median" },
-      { position: 4, name: "Naik berapa?" },
+      { position: 2, name: "Persentase" },
+      { position: 3, name: "Rata-rata dan Median" },
+      { position: 4, name: "Pertumbuhan" },
     ]);
 
     const [kelas3] = await db.select().from(courses).where(eq(courses.position, 3));
