@@ -1,553 +1,648 @@
+import { writeNumber, type Outcome } from "./kelas-1-2";
+
 /**
- * Domain model and pure state transitions for Kelas 1 Langkah 1.4:
- * "Tidak melapor bukan nol" (Missing Value dan Kelengkapan Data).
- *
- * Grounded solely in official curriculum modul-02-kualitas-data.md
- * (missing value, kelengkapan laporan, response rate).
+ * Data Kosong dan Nol. On a night of floods the learner keeps the board that the crews read, finds
+ * who is absent from a recap, averages only what was measured, then repairs the board of a colleague.
+ * Desk practice; missing value: `modul-02:291`, response rate: `modul-02:575-583`.
+ * Card: `docs/content/v3/08-data-kosong-dan-nol.md`.
  */
 
-import { parseIdNumber } from "./id-number";
+export const LESSON_14_TOTAL_STEPS = 4;
 
-export const TOTAL_LESSON_STEPS = 6;
+export const KECAMATAN = [
+  "Sangir",
+  "Sungai Pagu",
+  "Koto Parik Gadang Diateh",
+  "Sangir Jujuan",
+  "Sangir Batang Hari",
+  "Pauh Duo",
+  "Sangir Balai Janggo",
+] as const;
+export type Kecamatan = (typeof KECAMATAN)[number];
 
-export type TriageBucket = "nol" | "kosong";
+const NUMBER_WORDS = ["nol", "satu", "dua", "tiga", "empat"];
 
-export interface DiscoveryRow {
-  readonly id: string;
-  readonly unit: string;
-  readonly recordedValue: number;
-  readonly didReport: boolean;
+function caseOf<T>(cases: readonly T[], round: number): T {
+  return cases[round % cases.length];
 }
 
-export interface DiscoveryChoice {
-  readonly id: "lower" | "same" | "higher";
-  readonly label: string;
+function sum(numbers: readonly number[]): number {
+  return numbers.reduce((total, one) => total + one, 0);
 }
 
-export interface TriageCard {
-  readonly id: string;
-  readonly text: string;
-  readonly chipLabel: string;
-  readonly expected: TriageBucket;
-  readonly rightWhy: string;
-  readonly wrongWhyNoSpoiler: string;
+function listNames(names: readonly string[]): string {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} dan ${names.at(-1)}`;
 }
 
-export interface TriageState {
-  readonly placements: Readonly<Record<string, TriageBucket>>;
-  readonly attempts: Readonly<Record<string, number>>;
+/* ---------- A cell on the board ---------- */
+
+/** Null: never touched. "": something stood there and was taken away. Otherwise the digits, also "0". */
+export type Cell = string | null;
+
+export function typeInCell(typed: string): string {
+  return typed.replace(/\D/g, "");
 }
 
-export interface MeanRow {
-  readonly id: string;
-  readonly unit: string;
-  readonly value: number | null;
-  readonly note?: string;
+/** What the board says to whoever reads it: null when nothing stands there, which is not 0. */
+export function cellValue(cell: Cell): number | null {
+  return cell === null || cell === "" ? null : Number(cell);
 }
 
-export interface MeanChoice {
-  readonly id: "10" | "7,5" | "30";
-  readonly label: string;
+export function cellWords(cell: Cell): string {
+  if (cell === null) return "belum diisi";
+  return cell === "" ? "dikosongkan" : `tertulis ${cell}`;
 }
 
-export interface TransferRow {
-  readonly school: string;
-  readonly display: string;
-  readonly isBlank?: boolean;
-  readonly hasNoteMark?: boolean;
+/** How a kecamatan is found once the boats have left. `short`: a boat came, but not for everybody. */
+export type PlaceLook = "unknown" | "helped" | "short" | "waiting" | "dry" | "dry-visited";
+
+/* ---------- Screen 1: the board of tonight ---------- */
+
+export const BOATS = 4;
+
+export interface NightPlace {
+  readonly name: Kecamatan;
+  /** Houses under water as reported; null when nothing was heard. */
+  readonly reported: number | null;
+  /** What the boat finds. */
+  readonly houses: number;
 }
 
-export interface DiscoveryGateState {
-  readonly choiceId: string | null;
-  readonly revealed: boolean;
+export interface Night {
+  /** In the order of the board. */
+  readonly places: readonly NightPlace[];
+  /** The rows in the order in which the reports come in. */
+  readonly arrivals: readonly number[];
 }
 
-export interface MeanBeamVisualState {
-  readonly fulcrumValue: number | null;
-  readonly captionTone: "neutral" | "amber" | "right";
-  readonly captionText: string;
-}
+const heard = (name: Kecamatan, houses: number): NightPlace => ({ name, reported: houses, houses });
+const silent = (name: Kecamatan, houses: number): NightPlace => ({ name, reported: null, houses });
 
-export interface TransferOption {
-  readonly id: "all-zero" | "accurate" | "all-blank";
-  readonly rows: readonly TransferRow[];
-  readonly footnote: string;
-  readonly isCorrect: boolean;
-}
-
-export type ExplicitCommitPhase = "idle" | "wrong_locked" | "right";
-
-export interface ExplicitCommitState {
-  readonly selectedId: string | null;
-  readonly phase: ExplicitCommitPhase;
-  readonly attempts: number;
-}
-
-export interface ReportedAverageResult {
-  readonly total: number;
-  readonly reportedCount: number;
-  readonly totalCount: number;
-  readonly average: number | null;
-}
-
-// Screen 1: open_discovery
-export const DISCOVERY_ROWS: readonly DiscoveryRow[] = [
-  { id: "sangir", unit: "Sangir", recordedValue: 6, didReport: true },
-  { id: "sungai-pagu", unit: "Sungai Pagu", recordedValue: 4, didReport: true },
-  { id: "pauh-duo", unit: "Pauh Duo", recordedValue: 5, didReport: true },
-  { id: "sangir-jujuan", unit: "Sangir Jujuan", recordedValue: 0, didReport: false },
+/** Three places under water, one that reports 0, and below it on the board one that is silent. */
+export const NIGHTS: readonly Night[] = [
   {
-    id: "sangir-batang-hari",
-    unit: "Sangir Batang Hari",
-    recordedValue: 0,
-    didReport: false,
+    places: [
+      heard("Sangir", 12),
+      heard("Sungai Pagu", 8),
+      heard("Pauh Duo", 0),
+      heard("Sangir Jujuan", 5),
+      silent("Sangir Batang Hari", 20),
+    ],
+    arrivals: [0, 2, 1, 3],
+  },
+  {
+    places: [
+      heard("Sungai Pagu", 6),
+      heard("Koto Parik Gadang Diateh", 0),
+      silent("Pauh Duo", 18),
+      heard("Sangir", 9),
+      heard("Sangir Balai Janggo", 11),
+    ],
+    arrivals: [3, 0, 1, 4],
+  },
+  {
+    places: [
+      heard("Sangir", 0),
+      heard("Sangir Jujuan", 7),
+      heard("Sangir Balai Janggo", 14),
+      silent("Sungai Pagu", 16),
+      heard("Pauh Duo", 4),
+    ],
+    arrivals: [2, 4, 0, 1],
+  },
+  {
+    places: [
+      heard("Sangir Jujuan", 10),
+      heard("Sangir Batang Hari", 0),
+      heard("Sangir", 3),
+      silent("Koto Parik Gadang Diateh", 22),
+      heard("Sungai Pagu", 13),
+    ],
+    arrivals: [1, 0, 4, 2],
   },
 ];
 
-export const DISCOVERY_CHOICES: readonly DiscoveryChoice[] = [
-  {
-    id: "lower",
-    label: "Rata-rata terlihat lebih rendah dari kondisi nyata",
-  },
-  {
-    id: "same",
-    label: "Rata-rata tidak berubah sama sekali",
-  },
-  {
-    id: "higher",
-    label: "Rata-rata terlihat lebih tinggi",
-  },
-];
+export function nightOf(round: number): Night {
+  return caseOf(NIGHTS, round);
+}
 
-export const DISCOVERY_TYPED_ZERO_AVG = 3;
-export const DISCOVERY_REPORTED_ONLY_AVG = 5;
+/** 19.00 for the first report, half an hour later for every next one. */
+export function clockAt(report: number): string {
+  return `${19 + Math.floor(report / 2)}.${report % 2 === 0 ? "00" : "30"}`;
+}
 
-export function computeReportedAverage(
-  values: readonly (number | null)[]
-): ReportedAverageResult {
-  let total = 0;
-  let reportedCount = 0;
+/** The crews only have the board: first the rows with houses, the most first, then the empty rows from the top. */
+export function boatsGoTo(board: readonly Cell[]): readonly number[] {
+  const rows = board.map((cell, row) => ({ row, value: cellValue(cell) }));
+  const flooded = rows.filter(({ value }) => value !== null && value > 0).sort((a, b) => b.value! - a.value!);
+  const empty = rows.filter(({ value }) => value === null);
+  return [...flooded, ...empty].slice(0, BOATS).map(({ row }) => row);
+}
 
-  for (const value of values) {
-    if (value !== null) {
-      total += value;
-      reportedCount += 1;
+export function nightLooks({ places }: Night, board: readonly Cell[]): readonly PlaceLook[] {
+  const visited = boatsGoTo(board);
+  return places.map(({ houses }, row) => {
+    if (visited.includes(row)) return houses > 0 ? "helped" : "dry-visited";
+    return houses > 0 ? "waiting" : "dry";
+  });
+}
+
+export function nightOutcome(night: Night, board: readonly Cell[]): Outcome | null {
+  const { places } = night;
+  const looks = nightLooks(night, board);
+  const values = board.map(cellValue);
+  const silentRow = places.findIndex(({ reported }) => reported === null);
+  const dryRow = places.findIndex(({ houses }) => houses === 0);
+  const waiting = (row: number) => `Di ${places[row].name}, ${places[row].houses} rumah menunggu sampai pagi.`;
+
+  if (looks[silentRow] === "waiting") {
+    if (values[silentRow] === 0) {
+      const idle = BOATS - boatsGoTo(board).length;
+      return {
+        label: waiting(silentRow),
+        why: `Regu membaca 0 di papanmu dan mengira di sana kering.${
+          idle > 0 ? ` Padahal masih ada ${NUMBER_WORDS[idle]} perahu di pos.` : ""
+        }`,
+      };
     }
-  }
-
-  return {
-    total,
-    reportedCount,
-    totalCount: values.length,
-    average: reportedCount > 0 ? total / reportedCount : null,
-  };
-}
-
-export function evaluateDiscoveryChoice(choiceId: string): {
-  readonly choiceId: string;
-  readonly feedbackLabel: string;
-} {
-  const lead =
-    choiceId === "lower"
-      ? "Tepat sekali."
-      : "Justru terlihat lebih rendah.";
-
-  return {
-    choiceId,
-    feedbackLabel: `${lead} Angka 0 ikut menjadi pembagi: 15 dibagi 5 = 3,0, padahal yang melapor hanya 3 kecamatan (15 dibagi 3 = 5,0).`,
-  };
-}
-
-export function createInitialDiscoveryGateState(): DiscoveryGateState {
-  return { choiceId: null, revealed: false };
-}
-
-export function selectDiscoveryGateChoice(
-  state: DiscoveryGateState,
-  choiceId: string
-): DiscoveryGateState {
-  if (state.revealed) return state;
-  return { ...state, choiceId };
-}
-
-export function commitDiscoveryGate(state: DiscoveryGateState): DiscoveryGateState {
-  if (!state.choiceId) return state;
-  return { ...state, revealed: true };
-}
-
-// Screen 2: direct_instant triage (non-alternating: kosong, nol, nol, kosong)
-export const TRIAGE_CARDS: readonly TriageCard[] = [
-  {
-    id: "kecamatan-belum-kirim",
-    text: "Kecamatan belum mengirim laporan sampai batas waktu",
-    chipLabel: "Kecamatan belum melapor",
-    expected: "kosong",
-    rightWhy:
-      "Belum ada laporan bukan berarti kejadiannya nol. Biarkan kosong agar pembagi rata-rata tetap jujur.",
-    wrongWhyNoSpoiler:
-      "Bedakan apakah unit sudah memastikan tidak ada kejadian, atau datanya memang belum diterima.",
-  },
-  {
-    id: "puskesmas-dbd-nol",
-    text: "Laporan bulanan Puskesmas sudah masuk dan memastikan nihil kasus DBD bulan ini",
-    chipLabel: "Puskesmas: 0 kasus DBD",
-    expected: "nol",
-    rightWhy:
-      "Laporan resmi memastikan tidak ada kasus. Angka 0 di sini adalah fakta lapangan, bukan data hilang.",
-    wrongWhyNoSpoiler:
-      "Unit ini sudah mengirim konfirmasi resmi mengenai kondisi lapangan bulan ini.",
-  },
-  {
-    id: "bpbd-longsor-nol",
-    text: "Rekap mingguan BPBD telah diterima dengan keterangan bebas kejadian longsor",
-    chipLabel: "BPBD: 0 kejadian longsor",
-    expected: "nol",
-    rightWhy:
-      "Kejadian nol yang dikonfirmasi resmi dicatat 0 agar tetap ikut dihitung sebagai bukti pemantauan.",
-    wrongWhyNoSpoiler:
-      "Periksa apakah laporan minggu ini sudah diterima dan dikonfirmasi resmi oleh unit.",
-  },
-  {
-    id: "file-laporan-rusak",
-    text: "File laporan diterima tetapi rusak dan tidak bisa dibuka",
-    chipLabel: "File laporan rusak",
-    expected: "kosong",
-    rightWhy:
-      "File yang tidak terbaca belum memberi angka apa pun. Biarkan kosong sambil meminta kirim ulang.",
-    wrongWhyNoSpoiler:
-      "Tanyakan apakah kita sudah mengetahui jumlah kejadian sebenarnya dari file tersebut.",
-  },
-];
-
-export function createInitialTriageState(): TriageState {
-  return {
-    placements: {},
-    attempts: {},
-  };
-}
-
-export function attemptTriagePlacement(
-  state: TriageState,
-  cardId: string,
-  bucket: TriageBucket
-): {
-  readonly nextState: TriageState;
-  readonly result: "right" | "wrong";
-  readonly showWhy: boolean;
-  readonly whyText?: string;
-} {
-  const card = TRIAGE_CARDS.find((item) => item.id === cardId);
-  if (!card) {
     return {
-      nextState: state,
-      result: "wrong",
-      showWhy: false,
+      label: waiting(silentRow),
+      why: `Perahunya habis. Satu pergi ke ${places[dryRow].name}, karena barisnya ${
+        values[dryRow] === null ? "masih kosong" : `berisi ${values[dryRow]}`
+      }. Di sana semua rumah kering.`,
     };
   }
 
-  const nextAttempts = (state.attempts[cardId] ?? 0) + 1;
-  const attemptsMap = { ...state.attempts, [cardId]: nextAttempts };
-
-  if (card.expected === bucket) {
+  const left = places.findIndex((_, row) => looks[row] === "waiting");
+  if (left >= 0) {
     return {
-      nextState: {
-        placements: { ...state.placements, [cardId]: bucket },
-        attempts: attemptsMap,
-      },
-      result: "right",
-      showWhy: true,
-      whyText: card.rightWhy,
+      label: waiting(left),
+      why:
+        values[left] === 0
+          ? `Regu membaca 0 di papanmu, sedangkan kabarnya ${places[left].houses} rumah.`
+          : "Perahunya sudah habis untuk baris lain di papanmu.",
     };
   }
 
-  return {
-    nextState: {
-      placements: state.placements,
-      attempts: attemptsMap,
-    },
-    result: "wrong",
-    showWhy: true,
-    whyText: card.wrongWhyNoSpoiler,
-  };
-}
-
-export function isTriageComplete(state: TriageState): boolean {
-  return TRIAGE_CARDS.every((card) => state.placements[card.id] === card.expected);
-}
-
-// Screen 3: explicit_commit live mean comparison
-export const MEAN_ROWS: readonly MeanRow[] = [
-  { id: "sangir", unit: "Sangir", value: 12 },
-  { id: "sungai-pagu", unit: "Sungai Pagu", value: 8 },
-  { id: "pauh-duo", unit: "Pauh Duo", value: 10 },
-  { id: "sangir-jujuan", unit: "Sangir Jujuan", value: null, note: "belum lapor" },
-];
-
-export const MEAN_CHOICES: readonly MeanChoice[] = [
-  { id: "10", label: "10" },
-  { id: "7,5", label: "7,5" },
-  { id: "30", label: "30" },
-];
-
-export const MEAN_REPORTED_COUNT = 3;
-export const MEAN_TOTAL_COUNT = 4;
-export const MEAN_CORRECT_ID = "10";
-export const MEAN_CORRECT_VALUE = 10;
-export const MEAN_ZERO_FILLED_VALUE = 7.5;
-export const MEAN_BEAM_AXIS_MAX = 30;
-
-export const MEAN_WRONG_WHY =
-  "Jika pembagi tetap 4, kecamatan yang belum melapor ikut dianggap nol. Hitung rata-rata hanya dari unit yang sudah melapor.";
-export const MEAN_RIGHT_WHY =
-  "Jumlah 12 + 8 + 10 = 30 dibagi 3 kecamatan pelapor menghasilkan 10. Sangir Jujuan tetap kosong sampai laporannya masuk.";
-
-const MEAN_WRONG_BY_OPTION: Readonly<Record<string, string>> = {
-  "7,5": "Angka 7,5 muncul jika Sangir Jujuan ikut diisi 0 sehingga pembaginya menjadi 4, padahal kecamatan itu belum melapor.",
-  "30": "Angka 30 adalah jumlah total 3 kecamatan (12 + 8 + 10), bukan nilai rata-ratanya.",
-};
-
-export function getMeanWrongWhy(selectedId: string | null): string {
-  return (selectedId && MEAN_WRONG_BY_OPTION[selectedId]) || MEAN_WRONG_WHY;
-}
-
-export function getMeanBeamState(
-  phase: ExplicitCommitPhase,
-  selectedId: string | null
-): MeanBeamVisualState {
-  if (phase === "right") {
+  if (values[silentRow] !== null) {
     return {
-      fulcrumValue: MEAN_CORRECT_VALUE,
-      captionTone: "right",
-      captionText: "Titik tumpu tepat di 10 karena hanya 3 unit yang melapor (30 dibagi 3).",
+      label: `Regu bertanya dari mana angka ${values[silentRow]} itu.`,
+      why: `Malam ini tidak ada kabar dari ${places[silentRow].name}, jadi tidak ada yang bisa menjawab.`,
     };
   }
-  if (phase === "wrong_locked" && selectedId === "30") {
-    return {
-      fulcrumValue: 30,
-      captionTone: "amber",
-      captionText: "Titik 30 adalah jumlah total 3 kecamatan, bukan nilai rata-rata.",
-    };
-  }
-  if (phase === "wrong_locked" && selectedId === "7,5") {
-    return {
-      fulcrumValue: MEAN_ZERO_FILLED_VALUE,
-      captionTone: "amber",
-      captionText: "Titik tumpu 7,5 muncul bila Sangir Jujuan ikut diisi 0 (pembagi 4).",
-    };
-  }
-  return {
-    fulcrumValue: null,
-    captionTone: "neutral",
-    captionText: "Pilih jawabanmu lalu tekan Periksa untuk melihat posisi titik tumpu rata-rata.",
-  };
+
+  const off = places.findIndex(({ reported }, row) => values[row] !== reported);
+  if (off < 0) return null;
+  const { name, reported } = places[off];
+  return values[off] === null
+    ? {
+        label: `Regu ke ${name} tidak tahu harus membawa apa.`,
+        why: `Barisnya masih kosong, sedangkan kabarnya sudah masuk: ${reported} rumah.`,
+      }
+    : {
+        label: `Regu ke ${name} membawa bekal untuk ${values[off]} rumah.`,
+        why: `Itu yang tertulis di papanmu. Kabar yang masuk ${reported} rumah.`,
+      };
 }
 
-// Screen 4: explicit_commit transfer (education sector)
-export const TRANSFER_BRIEF_ROWS = [
-  { school: "Sekolah A", report: "Melaporkan resmi tidak ada meja rusak" },
-  { school: "Sekolah B", report: "Melaporkan 6 meja rusak" },
-  { school: "Sekolah C", report: "Belum mengirim laporan" },
-  { school: "Sekolah D", report: "Melaporkan 4 meja rusak" },
-] as const;
+/* ---------- Screen 2: breakfast for who is in the shelters ---------- */
 
-export const TRANSFER_OPTIONS: readonly TransferOption[] = [
+export const CALLS = 2;
+
+export interface Shelter {
+  readonly name: Kecamatan;
+  readonly people: number;
+}
+
+export interface ShelterRecap {
+  readonly rows: readonly Shelter[];
+  /** Not in the recap, and nothing there shows it. */
+  readonly absent: readonly (Shelter & { readonly answers: boolean })[];
+}
+
+export const SHELTER_RECAPS: readonly ShelterRecap[] = [
   {
-    id: "all-zero",
     rows: [
-      { school: "Sekolah A", display: "0" },
-      { school: "Sekolah B", display: "6" },
-      { school: "Sekolah C", display: "0" },
-      { school: "Sekolah D", display: "4" },
+      { name: "Sangir", people: 40 },
+      { name: "Sungai Pagu", people: 30 },
+      { name: "Pauh Duo", people: 0 },
+      { name: "Sangir Jujuan", people: 20 },
+      { name: "Sangir Batang Hari", people: 60 },
     ],
-    footnote: "4 unit terisi angka",
-    isCorrect: false,
+    absent: [
+      { name: "Sangir Balai Janggo", people: 50, answers: true },
+      { name: "Koto Parik Gadang Diateh", people: 30, answers: false },
+    ],
   },
   {
-    id: "accurate",
     rows: [
-      { school: "Sekolah A", display: "0" },
-      { school: "Sekolah B", display: "6" },
-      { school: "Sekolah C", display: "kosong", isBlank: true },
-      { school: "Sekolah D", display: "4" },
+      { name: "Pauh Duo", people: 50 },
+      { name: "Sangir", people: 30 },
+      { name: "Sangir Balai Janggo", people: 0 },
+      { name: "Sungai Pagu", people: 20 },
     ],
-    footnote: "3 unit terisi angka",
-    isCorrect: true,
+    absent: [
+      { name: "Koto Parik Gadang Diateh", people: 40, answers: true },
+      { name: "Sangir Jujuan", people: 25, answers: false },
+      { name: "Sangir Batang Hari", people: 35, answers: true },
+    ],
   },
   {
-    id: "all-blank",
     rows: [
-      { school: "Sekolah A", display: "kosong", isBlank: true },
-      { school: "Sekolah B", display: "6" },
-      { school: "Sekolah C", display: "kosong", isBlank: true },
-      { school: "Sekolah D", display: "4" },
+      { name: "Sungai Pagu", people: 40 },
+      { name: "Sangir Batang Hari", people: 20 },
+      { name: "Koto Parik Gadang Diateh", people: 10 },
+      { name: "Sangir", people: 0 },
+      { name: "Sangir Balai Janggo", people: 60 },
+      { name: "Pauh Duo", people: 30 },
     ],
-    footnote: "2 unit terisi angka",
-    isCorrect: false,
+    absent: [{ name: "Sangir Jujuan", people: 45, answers: true }],
+  },
+  {
+    rows: [
+      { name: "Sangir Batang Hari", people: 35 },
+      { name: "Sangir Jujuan", people: 0 },
+      { name: "Koto Parik Gadang Diateh", people: 25 },
+      { name: "Pauh Duo", people: 45 },
+      { name: "Sangir", people: 15 },
+    ],
+    absent: [
+      { name: "Sungai Pagu", people: 60, answers: false },
+      { name: "Sangir Balai Janggo", people: 40, answers: true },
+    ],
   },
 ];
 
-export const TRANSFER_CORRECT_ID = "accurate";
-export const TRANSFER_WRONG_WHY =
-  "Bedakan sekolah yang sudah melapor resmi tanpa kerusakan dengan sekolah yang sama sekali belum mengirim laporan.";
-export const TRANSFER_RIGHT_WHY =
-  "Sekolah A sudah melapor resmi sehingga diisi 0. Sekolah C belum melapor sehingga dibiarkan kosong dengan catatan agar kelengkapan laporan tetap jelas.";
-
-const TRANSFER_WRONG_BY_OPTION: Readonly<Record<string, string>> = {
-  "all-zero":
-    "Sekolah C belum mengirim laporan, sehingga tidak boleh diisi 0 seolah tidak ada meja rusak.",
-  "all-blank":
-    "Sekolah A sudah melapor resmi bahwa tidak ada meja rusak, sehingga nilainya harus 0 dan bukan kosong.",
-};
-
-export function getTransferWrongWhy(selectedId: string | null): string {
-  return (selectedId && TRANSFER_WRONG_BY_OPTION[selectedId]) || TRANSFER_WRONG_WHY;
+export function shelterRecapOf(round: number): ShelterRecap {
+  return caseOf(SHELTER_RECAPS, round);
 }
 
-// Screen 5: one table with faults from all of Kelas 1, none of them announced
-export const FINAL_HEADERS = [
-  "Kecamatan",
-  "Posyandu aktif",
-  "Jalan desa (km)",
-  "Kasus DBD",
-] as const;
+export function recapTotal({ rows }: ShelterRecap): number {
+  return sum(rows.map(({ people }) => people));
+}
 
-export const FINAL_TABLE_NOTE = "Semua Puskesmas sudah mengirim laporan bulan ini.";
+export function phoneAnswer({ rows, absent }: ShelterRecap, name: Kecamatan): string {
+  const row = rows.find((one) => one.name === name);
+  if (row) return row.people === 0 ? "Tetap tidak ada pengungsi" : `Tetap ${row.people} orang`;
+  const missing = absent.find((one) => one.name === name)!;
+  return missing.answers ? `Di sini ${missing.people} orang` : "Tidak tersambung";
+}
 
-export const FINAL_ROWS: readonly { readonly id: string; readonly cells: readonly string[] }[] = [
-  { id: "sangir", cells: ["Sangir", "12", "18,4", "3"] },
-  { id: "sungai-pagu", cells: ["Sungai Pagu", "9 pos", "14,2", "1"] },
-  { id: "pauh-duo", cells: ["Pauh Duo", "8", "9.600", "2"] },
-  { id: "kpgd", cells: ["KPGD", "6", "11,5", "0"] },
-  { id: "sangir-jujuan", cells: ["Sangir Jujuan", "7", "7,8", ""] },
+/** The recap together with what was said on the phone. */
+export function knownSoFar(recap: ShelterRecap, calls: readonly Kecamatan[]) {
+  const reached = recap.absent.filter(({ name, answers }) => answers && calls.includes(name));
+  return {
+    reached: reached.map(({ name }) => name),
+    people: recapTotal(recap) + sum(reached.map(({ people }) => people)),
+    kecamatan: recap.rows.length + reached.length,
+  };
+}
+
+export interface KitchenOutcome extends Outcome {
+  readonly look: "short" | "asking";
+  /** What was sent is true but not finished, and there is a call left: the learner goes on with the same recap. */
+  readonly goOn: boolean;
+}
+
+export function kitchenOutcome(
+  recap: ShelterRecap,
+  calls: readonly Kecamatan[],
+  people: number,
+  kecamatan: number
+): KitchenOutcome | null {
+  const known = knownSoFar(recap, calls);
+  const all = KECAMATAN.length;
+  const uncounted = recap.absent.filter(({ name }) => !known.reached.includes(name));
+
+  if (people > known.people) {
+    return {
+      look: "asking",
+      goOn: false,
+      label: `Dapur bertanya dari mana angka ${writeNumber(people)}.`,
+      why: `Semua yang sudah lapor kalau dijumlah baru ${known.people} orang.`,
+    };
+  }
+  if (people < known.people) {
+    // A kitchen that thinks everybody was counted cooks nothing more
+    const everybody = known.people + sum(uncounted.map((one) => one.people));
+    const onlyRecap = people === recapTotal(recap);
+    return {
+      look: "short",
+      goOn: false,
+      label: `${writeNumber((kecamatan >= all ? everybody : known.people) - people)} orang tidak kebagian sarapan.`,
+      why: `Dapur memasak ${writeNumber(people)} porsi. ${
+        onlyRecap
+          ? `Itu total di rekap, tanpa jawaban ${listNames(known.reached)} di telepon.`
+          : "Yang sudah lapor lebih banyak dari itu."
+      }`,
+    };
+  }
+  if (kecamatan > all) {
+    return {
+      look: "asking",
+      goOn: false,
+      label: "Dapur bertanya kecamatan mana lagi.",
+      why: `Kamu menulis ${writeNumber(kecamatan)}. Di Solok Selatan ada ${all} kecamatan.`,
+    };
+  }
+  if (kecamatan === all && uncounted.length > 0) {
+    return {
+      look: "short",
+      goOn: false,
+      label: `${sum(uncounted.map((one) => one.people))} orang tidak kebagian sarapan.`,
+      why: `Dapur mengira ${all} kecamatan sudah terhitung, lalu mematikan kompor. Yang tidak ada di angkamu: ${listNames(
+        uncounted.map(({ name }) => name)
+      )}.`,
+    };
+  }
+  if (kecamatan !== known.kecamatan) {
+    const zero = recap.rows.find((row) => row.people === 0)!;
+    return {
+      look: "asking",
+      goOn: false,
+      label: `Dapur menunggu kabar dari ${writeNumber(all - kecamatan)} kecamatan.`,
+      why: `${uncounted.length === 0 ? "Semuanya sudah berkabar." : `Yang belum berkabar ${uncounted.length}.`}${
+        kecamatan < known.kecamatan ? ` ${zero.name} juga sudah lapor, angkanya 0.` : ""
+      }`,
+    };
+  }
+
+  const calledAbsent = recap.absent.filter(({ name }) => calls.includes(name)).length;
+  const nobodyLeftToReach = uncounted.every(({ answers }) => !answers);
+  if (nobodyLeftToReach || calledAbsent === CALLS) return null;
+  return {
+    look: "asking",
+    goOn: calls.length < CALLS,
+    label: "Dapur bertanya siapa yang belum lapor.",
+    why: `Angkamu cocok, tetapi ${
+      uncounted.length === 1 ? "satu kecamatan" : `${NUMBER_WORDS[uncounted.length]} kecamatan`
+    } belum terhitung. Dapur mau tahu harus menunggu siapa.`,
+  };
+}
+
+/* ---------- Screen 3: one pump ---------- */
+
+export interface GaugedPlace {
+  readonly name: Kecamatan;
+  /** Water in cm at four gauges; null where nothing was heard. */
+  readonly gauges: readonly (number | null)[];
+  /** What the silent gauges say in the morning. */
+  readonly later: readonly number[];
+}
+
+const gauged = (
+  name: Kecamatan,
+  gauges: readonly (number | null)[],
+  later: readonly number[] = []
+): GaugedPlace => ({ name, gauges, later });
+
+/**
+ * One place with silent gauges, one with a true 0. The first needs the pump, and both careless ways
+ * (silent counted as 0, the true 0 left out) send it to the second.
+ */
+export const PUMP_CASES: readonly (readonly GaugedPlace[])[] = [
+  [
+    gauged("Sungai Pagu", [60, 50, 40, 50]),
+    gauged("Sangir Jujuan", [70, 70, null, null], [75, 65]),
+    gauged("Pauh Duo", [120, 0, 60, 60]),
+  ],
+  [
+    gauged("Sangir", [90, 90, 0, 60]),
+    gauged("Sangir Batang Hari", [40, 40, 50, 30]),
+    gauged("Sungai Pagu", [90, 60, null, 75], [75]),
+  ],
+  [
+    gauged("Pauh Duo", [50, null, null, 50], [45, 55]),
+    gauged("Sangir Balai Janggo", [0, 80, 40, 40]),
+    gauged("Sangir", [30, 20, 30, 40]),
+  ],
+  [
+    gauged("Sangir Jujuan", [40, 50, 30, 40]),
+    gauged("Koto Parik Gadang Diateh", [100, 50, 0, 50]),
+    gauged("Sangir Batang Hari", [null, 60, 60, 60], [60]),
+  ],
 ];
 
-/** Cell ids are `<row id>-<column index>`. */
-export const FINAL_FAULT_CELLS: readonly string[] = [
-  "sungai-pagu-1",
-  "pauh-duo-2",
-  "kpgd-0",
-  "sangir-jujuan-3",
+export function pumpCaseOf(round: number): readonly GaugedPlace[] {
+  return caseOf(PUMP_CASES, round);
+}
+
+export function measured({ gauges }: GaugedPlace): readonly number[] {
+  return gauges.filter((one) => one !== null);
+}
+
+export function averageOf(numbers: readonly number[]): number {
+  return sum(numbers) / numbers.length;
+}
+
+function near(a: number, b: number): boolean {
+  return Math.abs(a - b) < 0.01;
+}
+
+export interface PumpOutcome extends Outcome {
+  /** The row the text is about. */
+  readonly row: number;
+  /** Where the pump went; null when two places share the top. */
+  readonly sentTo: number | null;
+}
+
+/** Why a typed average is off, as far as the figure itself shows it. */
+function averageStory(place: GaugedPlace, typed: number): string {
+  const numbers = measured(place);
+  const total = sum(numbers);
+  const silentGauges = place.gauges.length - numbers.length;
+  const roughly = (value: number) => Math.abs(typed - value) < 0.5;
+  if (silentGauges > 0 && roughly(total / place.gauges.length)) {
+    return `Di ${place.name}, ${NUMBER_WORDS[silentGauges]} tongkat yang belum berkabar ikut terhitung sebagai 0. Paginya terbaca ${listNames(
+      place.later.map(String)
+    )} cm.`;
+  }
+  if (numbers.includes(0) && roughly(total / (numbers.length - 1))) {
+    return `Di ${place.name}, tongkat yang terbaca 0 tidak ikut dihitung, sedangkan di situ sudah diukur.`;
+  }
+  return `Untuk ${place.name} kamu menulis ${writeNumber(typed)} cm. Tongkat di sana tidak menunjukkan itu.`;
+}
+
+export function pumpOutcome(places: readonly GaugedPlace[], typed: readonly number[]): PumpOutcome | null {
+  const real = places.map((place) => averageOf(measured(place)));
+  const off = (row: number) => !near(typed[row], real[row]);
+  const firstOff = places.findIndex((_, row) => off(row));
+  if (firstOff < 0) return null;
+
+  const highest = Math.max(...typed);
+  const tops = places.flatMap((_, row) => (near(typed[row], highest) ? [row] : []));
+  const best = real.indexOf(Math.max(...real));
+  const about = (row: number) => ({ row, why: averageStory(places[row], typed[row]) });
+
+  if (tops.length > 1) {
+    return { ...about(tops.find(off) ?? firstOff), sentTo: null, label: "Pompanya belum berangkat, ada yang sama tinggi." };
+  }
+  const [sentTo] = tops;
+  if (sentTo === best) {
+    return { ...about(firstOff), sentTo, label: `Pompanya ke ${places[best].name}. Regu bertanya soal angkamu.` };
+  }
+  return {
+    // The place that needed the pump when it was put too low, or else the one that was put too high
+    ...about(off(best) ? best : sentTo),
+    sentTo,
+    label: `Pompanya ke ${places[sentTo].name}. ${places[best].name} masih tergenang.`,
+  };
+}
+
+/* ---------- Screen 4: the board of a colleague ---------- */
+
+export interface HandoverRow {
+  readonly name: Kecamatan;
+  /** What the colleague left on the board. */
+  readonly left: Cell;
+  /** Houses according to the message book; null when it holds no message. */
+  readonly message: number | null;
+  readonly houses: number;
+}
+
+export interface Handover {
+  readonly rows: readonly HandoverRow[];
+  /** Not on the board and not in the message book. */
+  readonly absent: readonly { readonly name: Kecamatan; readonly houses: number }[];
+}
+
+const told = (name: Kecamatan, houses: number, left: Cell = String(houses)): HandoverRow => ({
+  name,
+  left,
+  message: houses,
+  houses,
+});
+/** The figure on the board, when it is not 0, is the one of last year. */
+const untold = (name: Kecamatan, left: string, houses: number): HandoverRow => ({ name, left, message: null, houses });
+
+export const HANDOVERS: readonly Handover[] = [
+  {
+    rows: [
+      told("Sangir", 10),
+      told("Sungai Pagu", 0),
+      untold("Pauh Duo", "0", 20),
+      told("Sangir Jujuan", 0, null),
+      untold("Sangir Batang Hari", "15", 40),
+      told("Sangir Balai Janggo", 25),
+    ],
+    absent: [{ name: "Koto Parik Gadang Diateh", houses: 10 }],
+  },
+  {
+    rows: [
+      untold("Sungai Pagu", "8", 30),
+      untold("Sangir", "0", 12),
+      told("Pauh Duo", 20),
+      told("Koto Parik Gadang Diateh", 0, null),
+      told("Sangir Batang Hari", 0),
+    ],
+    absent: [
+      { name: "Sangir Jujuan", houses: 15 },
+      { name: "Sangir Balai Janggo", houses: 5 },
+    ],
+  },
+  {
+    rows: [
+      told("Koto Parik Gadang Diateh", 40),
+      told("Sangir Balai Janggo", 0, null),
+      untold("Sangir Jujuan", "12", 25),
+      told("Sangir", 5),
+      told("Pauh Duo", 0),
+      untold("Sungai Pagu", "0", 18),
+    ],
+    absent: [{ name: "Sangir Batang Hari", houses: 14 }],
+  },
+  {
+    rows: [
+      told("Sangir Batang Hari", 0),
+      told("Sungai Pagu", 15),
+      untold("Sangir Balai Janggo", "0", 9),
+      untold("Sangir", "20", 35),
+      told("Koto Parik Gadang Diateh", 0, null),
+    ],
+    absent: [
+      { name: "Pauh Duo", houses: 16 },
+      { name: "Sangir Jujuan", houses: 8 },
+    ],
+  },
 ];
 
-export const FINAL_PICK_PROMPT =
-  "Tabel ini akan dikirim ke walidata. Sel mana saja yang harus diperbaiki dulu?";
-export const FINAL_REPAIR_PROMPT = "Sekarang perbaiki satu sel: jalan desa di Pauh Duo.";
-
-export function evaluateFinalPick(selected: readonly string[]): {
-  readonly correct: boolean;
-  readonly whyText: string;
-} {
-  if (selected.some((id) => !FINAL_FAULT_CELLS.includes(id))) {
-    return {
-      correct: false,
-      whyText: "Ada sel pilihanmu yang sudah bisa dibaca dan dihitung apa adanya.",
-    };
-  }
-  if (!FINAL_FAULT_CELLS.every((id) => selected.includes(id))) {
-    return {
-      correct: false,
-      whyText: "Kalau tabel dikirim sekarang, masih ada sel yang membuat rekap keliru.",
-    };
-  }
-  return { correct: true, whyText: "" };
+export function handoverOf(round: number): Handover {
+  return caseOf(HANDOVERS, round);
 }
 
-export function evaluateFinalRepair(text: string): {
-  readonly correct: boolean;
-  readonly whyText: string;
-} {
-  const value = parseIdNumber(text);
-  if (value === 9.6) {
+/** What the message book adds up to. */
+export function toldInBook({ rows }: Handover): { readonly houses: number; readonly kecamatan: number } {
+  const messages = rows.flatMap(({ message }) => (message === null ? [] : [message]));
+  return { houses: sum(messages), kecamatan: messages.length };
+}
+
+export interface HandoverReport {
+  readonly board: readonly Cell[];
+  readonly total: number;
+  readonly reported: number;
+  /** "4 dari 7": the 7. */
+  readonly outOf: number;
+}
+
+export interface PlaceResult {
+  readonly name: Kecamatan;
+  readonly look: PlaceLook;
+  /** What happened there. Null when the board said what was known. */
+  readonly problem: string | null;
+}
+
+function rowResult({ name, left, message, houses }: HandoverRow, cell: Cell): PlaceResult {
+  const value = cellValue(cell);
+  if (message === null) {
+    if (value === null) return { name, look: "helped", problem: null };
+    if (value === 0) {
+      return { name, look: "waiting", problem: `Tertulis 0, jadi tidak ada yang ke sana. ${houses} rumah menunggu.` };
+    }
     return {
-      correct: true,
-      whyText:
-        "Judul kolomnya km, jadi 9.600 meter ditulis 9,6. Di sel lain, kata dibuang dari angka, KPGD ditulis lengkap, dan sel DBD yang kosong ditanyakan dulu: nol kasus atau lupa diisi?",
+      name,
+      look: value < houses ? "short" : "helped",
+      problem: `Regu bersiap untuk ${value} rumah. ${
+        value === cellValue(left) ? "Itu angka tahun lalu" : "Tidak ada kabar yang menyebut angka itu"
+      }, malam ini ${houses} rumah.`,
     };
   }
-  if (value === null) {
-    return { correct: false, whyText: "Sel angka hanya boleh berisi angka, tanpa kata atau satuan." };
-  }
-  if (value === 9600) {
+  if (houses === 0) {
+    if (value === 0) return { name, look: "dry", problem: null };
     return {
-      correct: false,
-      whyText: "Dengan 9.600 di kolom ini, Pauh Duo terbaca punya jalan desa 9.600 kilometer.",
+      name,
+      look: "dry-visited",
+      problem: `${value === null ? "Barisnya kosong" : `Tertulis ${value}`}, jadi perahu ke sana. Semua rumah kering.`,
     };
+  }
+  if (value === message) return { name, look: "helped", problem: null };
+  if (value === 0) {
+    return { name, look: "waiting", problem: `Tertulis 0, sedangkan di buku pesan ${message} rumah.` };
   }
   return {
-    correct: false,
-    whyText: `Angka ${text.trim()} km tidak sama panjangnya dengan yang tercatat. Perhatikan satuan di judul kolom.`,
+    name,
+    look: value !== null && value < message ? "short" : "helped",
+    problem: `${value === null ? "Barisnya kosong" : `Tertulis ${value}`}, sedangkan di buku pesan ${message} rumah.`,
   };
 }
 
-// Shared explicit_commit FSM
-export function createInitialExplicitCommitState(): ExplicitCommitState {
-  return {
-    selectedId: null,
-    phase: "idle",
-    attempts: 0,
-  };
+export function handoverResults(handover: Handover, { board, outOf }: HandoverReport): readonly PlaceResult[] {
+  // Only who knows that there are seven misses the ones that are not on the board
+  const remembered = outOf === KECAMATAN.length;
+  return [
+    ...handover.rows.map((row, i) => rowResult(row, board[i])),
+    ...handover.absent.map(({ name, houses }) => ({
+      name,
+      look: remembered ? ("helped" as const) : ("waiting" as const),
+      problem: remembered ? null : `Namanya tidak ada di papan, dan tidak ada yang menengok. ${houses} rumah menunggu.`,
+    })),
+  ];
 }
 
-export function selectExplicitOption(
-  state: ExplicitCommitState,
-  optionId: string
-): ExplicitCommitState {
-  if (state.phase !== "idle") {
-    return state;
-  }
-  return {
-    ...state,
-    selectedId: optionId,
-  };
-}
-
-export function commitExplicitAnswer(
-  state: ExplicitCommitState,
-  correctOptionId: string,
-  wrongWhyText: string
-): {
-  readonly nextState: ExplicitCommitState;
-  readonly result: "right" | "wrong";
-  readonly showWhy: boolean;
-  readonly whyText?: string;
-} {
-  if (!state.selectedId) {
-    return {
-      nextState: state,
-      result: "wrong",
-      showWhy: false,
-    };
-  }
-
-  const nextAttempts = state.attempts + 1;
-  if (state.selectedId === correctOptionId) {
-    return {
-      nextState: {
-        ...state,
-        phase: "right",
-        attempts: nextAttempts,
-      },
-      result: "right",
-      showWhy: true,
-    };
-  }
-
-  return {
-    nextState: {
-      ...state,
-      phase: "wrong_locked",
-      attempts: nextAttempts,
-    },
-    result: "wrong",
-    showWhy: true,
-    whyText: wrongWhyText,
-  };
-}
-
-export function retryExplicitCommit(state: ExplicitCommitState): ExplicitCommitState {
-  return {
-    selectedId: null,
-    phase: "idle",
-    attempts: state.attempts,
-  };
+export function handoverRight(handover: Handover, report: HandoverReport): boolean {
+  const book = toldInBook(handover);
+  return (
+    report.total === book.houses &&
+    report.reported === book.kecamatan &&
+    handoverResults(handover, report).every(({ problem }) => problem === null)
+  );
 }

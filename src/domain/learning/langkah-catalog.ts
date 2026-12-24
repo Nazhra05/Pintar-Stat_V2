@@ -53,27 +53,27 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     },
   },
   "1.3": {
-    skill: "Memakai kode resmi supaya satu wilayah tidak terhitung dua kali",
+    skill: "Menggabungkan dua tabel lewat kode, bukan lewat nama",
     takeaway: {
-      title: "Satu nama untuk satu wilayah",
-      rule: "Satu wilayah ditulis dengan satu kode resmi, bukan diketik bebas. Tabel dari OPD lain bisa digabung kalau memakai sistem kode yang sama.",
-      learned: "kode referensi dan data induk, serta kode wilayah tiap kecamatan.",
+      title: "Kode Referensi",
+      rule: "Gabungkan tabel lewat kode, bukan lewat nama. Kodenya harus dari daftar yang sama. Kalau daftarnya beda, pakai tabel penghubung.",
+      learned: "kode referensi dan data induk, serta menghubungkan dua daftar kode.",
     },
   },
   "1.4": {
     skill: "Membedakan angka nol dan data yang belum dilaporkan",
     takeaway: {
-      title: "Tidak melapor bukan nol",
-      rule: "Sel yang belum ada laporannya dikosongkan dan alasannya ditulis di catatan. Angka 0 hanya untuk unit yang melapor nol. Sebutkan juga berapa unit yang sudah melapor.",
+      title: "Data Kosong dan Nol",
+      rule: "Angka 0 hanya untuk yang melapor nol. Yang belum melapor dibiarkan kosong dengan catatan, dan total selalu menyebut berapa yang sudah melapor.",
       learned: "missing value dan kelengkapan data.",
     },
   },
   "2.1": {
-    skill: "Memastikan total baris dan kolom cocok",
+    skill: "Menemukan angka yang membuat total tidak cocok",
     takeaway: {
-      title: "Total yang cocok",
-      rule: "Jumlahkan mendatar dan menurun sebelum data dikirim ke walidata. Kalau tidak cocok, sumber datanya yang menentukan angka yang benar.",
-      learned: "konsistensi data.",
+      title: "Konsistensi Total",
+      rule: "Kalau total tidak cocok, jangan ganti totalnya supaya pas. Telusuri baris dan kolomnya, lalu kembali ke sumber datanya. Total yang cocok pun belum tentu isinya benar.",
+      learned: "konsistensi total baris dan kolom.",
     },
   },
   "2.2": {

@@ -22,10 +22,10 @@ describe("Langkah catalog", () => {
     expect(builtLangkah(1, 1)?.takeaway.title).toBe("Tabel Rapi");
     expect(builtLangkah(0, 5)).toBeNull();
     expect(builtLangkah(1, 2)?.takeaway.title).toBe("Satuan");
-    expect(builtLangkah(1, 3)?.takeaway.title).toBe("Satu nama untuk satu wilayah");
-    expect(builtLangkah(1, 4)?.takeaway.title).toBe("Tidak melapor bukan nol");
+    expect(builtLangkah(1, 3)?.takeaway.title).toBe("Kode Referensi");
+    expect(builtLangkah(1, 4)?.takeaway.title).toBe("Data Kosong dan Nol");
     expect(builtLangkah(1, 5)).toBeNull();
-    expect(builtLangkah(2, 1)?.takeaway.title).toBe("Total yang cocok");
+    expect(builtLangkah(2, 1)?.takeaway.title).toBe("Konsistensi Total");
     expect(builtLangkah(2, 2)?.takeaway.title).toBe("Persen dari apa?");
     expect(builtLangkah(2, 3)?.takeaway.title).toBe("Rata-rata atau median");
     expect(builtLangkah(2, 4)?.takeaway.title).toBe("Naik berapa?");

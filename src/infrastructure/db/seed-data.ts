@@ -37,8 +37,8 @@ const COURSES = [
     steps: [
       "Tabel Rapi",
       "Satuan",
-      "Satu nama untuk satu wilayah",
-      "Tidak melapor bukan nol",
+      "Kode Referensi",
+      "Data Kosong dan Nol",
     ],
   },
   {
@@ -46,7 +46,7 @@ const COURSES = [
     name: "Angka Ringkasan",
     title: "Detektif Data",
     steps: [
-      "Total yang cocok",
+      "Konsistensi Total",
       "Persen dari apa?",
       "Rata-rata atau median",
       "Naik berapa?",

@@ -1,216 +1,443 @@
-export const LESSON_2_1_ID = "kelas-2-1";
-export const LESSON_2_1_TOTAL_STEPS = 4;
+import { pressKey, type Calculator } from "./calculator";
+import { writeNumber } from "./kelas-1-2";
+import { seededRandom, shuffled } from "./practice-queue";
 
-/** The row id of the written "Total" row at the foot of a table. */
-export const TOTAL_ROW_ID = "total";
+/**
+ * Konsistensi Total. The learner repairs a recap of tickets whose total does not fit, finds the one
+ * figure where a row and a column that are both off meet, compares cash with a recap that adds up,
+ * then sends three recaps at once. The ticket stubs decide what is true.
+ * Desk practice, not in the modules. Card: `docs/content/v3/09-konsistensi-total.md`.
+ */
 
-export type MatrixColumnKey = "colA" | "colB" | "jumlah";
+export const LESSON_21_TOTAL_STEPS = 4;
 
-export type MatrixRow = Readonly<Record<MatrixColumnKey, number>> & {
+/* ---------- A recap: every figure in it can be replaced, the totals too ---------- */
+
+export interface Figure {
+  /** Unique within the recap. */
   readonly id: string;
-  readonly label: string;
-};
-
-export interface MatrixCellRef {
-  readonly rowId: string;
-  readonly column: MatrixColumnKey;
+  readonly kind: "cell" | "row" | "column" | "total";
+  readonly name: string;
+  /** -1 for the figures that belong to no single row or column. */
+  readonly row: number;
+  readonly column: number;
+  readonly written: number;
+  /** What the ticket stubs say. */
+  readonly real: number;
 }
 
-/** Every number is as written in the document, the Total row too, so it can be wrong. */
-export interface MatrixTable {
-  readonly caption: string;
-  readonly unit: string;
-  readonly rowHeader: string;
-  readonly colALabel: string;
-  readonly colBLabel: string;
-  readonly totalLabel: string;
-  readonly rows: readonly MatrixRow[];
-  readonly total: Readonly<Record<MatrixColumnKey, number>>;
+export interface Recap {
+  readonly rows: readonly string[];
+  /** Empty when there is one column without a name. */
+  readonly columns: readonly string[];
+  readonly figures: readonly Figure[];
 }
 
-export interface ConsistencyMatrixConfig extends MatrixTable {
-  readonly wrongCell: MatrixCellRef;
-  readonly correctedValue: number;
-  /** The cell a learner is likely to blame instead of the wrong one. */
-  readonly nearMissCell: MatrixCellRef;
-  readonly nearMissWhyText: string;
-  readonly wrongWhyText: string;
-  readonly rightWhyText: string;
+export interface SentFigure extends Figure {
+  readonly sent: number;
 }
 
-export const SCREEN_PROMPTS_2_1 = {
-  s1: "Rekap ini akan dikirim ke walidata. Hitung dulu setiap barisnya. Baris mana yang tidak pas?",
-  s2: "Daftar penerima dari kecamatan: Sangir 20 laki-laki dan 15 perempuan, Sungai Pagu 12 dan 18, Pauh Duo 10 dan 15. Ketuk angka yang salah di rekap.",
-  s3: "Ini rencana, belum dibagikan. Kuotanya 100 paket, Sangir 40 dan Sungai Pagu 35. Atur sisa kuota untuk Pauh Duo.",
-  s4: "Angka tiap kecamatan sudah sama dengan laporan penyuluh. Masih ada satu angka yang salah. Ketuk angka itu.",
-} as const;
+/** What the learner typed over the recap, by figure id. */
+export type Edits = Readonly<Record<string, string>>;
 
-export const DISCOVERY_TABLE: MatrixTable = {
-  caption: "Rekap penerima bantuan (orang)",
-  unit: "orang",
-  rowHeader: "Kecamatan",
-  colALabel: "Laki-laki",
-  colBLabel: "Perempuan",
-  totalLabel: "Jumlah",
-  rows: [
-    { id: "sangir", label: "Sangir", colA: 25, colB: 15, jumlah: 40 },
-    { id: "sungai-pagu", label: "Sungai Pagu", colA: 18, colB: 17, jumlah: 45 },
-    { id: "pauh-duo", label: "Pauh Duo", colA: 12, colB: 13, jumlah: 25 },
-  ],
-  total: { colA: 55, colB: 45, jumlah: 110 },
-};
+type Grid = readonly (readonly number[])[];
 
-export const DISCOVERY_QUESTION = {
-  correctId: "sungai-pagu",
-  options: [
-    {
-      id: "sangir",
-      label: "Sangir",
-      whyText: "Di Sangir, 25 + 15 sama dengan angka di kolom Jumlah. Hitungan yang salah masih tersimpan di rekap.",
-    },
-    {
-      id: "sungai-pagu",
-      label: "Sungai Pagu",
-      whyText: "18 + 17 = 35, tetapi tertulis 45. Cek daftar penerima di sumbernya untuk tahu angka mana yang salah.",
-    },
-    {
-      id: "pauh-duo",
-      label: "Pauh Duo",
-      whyText: "Di Pauh Duo, 12 + 13 sama dengan angka di kolom Jumlah. Hitungan yang salah masih tersimpan di rekap.",
-    },
-    {
-      id: "semua-pas",
-      label: "Semua baris pas",
-      whyText: "Kalau dikirim sekarang, walidata menerima total yang tidak sama dengan jumlah laki-laki dan perempuan.",
-    },
-  ],
-} as const;
-
-/** A detail cell was copied wrongly: only the source shows it. */
-export const RECIPIENT_MATRIX: ConsistencyMatrixConfig = {
-  caption: "Penerima bantuan per kecamatan (orang)",
-  unit: "orang",
-  rowHeader: "Kecamatan",
-  colALabel: "Laki-laki",
-  colBLabel: "Perempuan",
-  totalLabel: "Jumlah",
-  rows: [
-    { id: "sangir", label: "Sangir", colA: 20, colB: 15, jumlah: 35 },
-    { id: "sungai-pagu", label: "Sungai Pagu", colA: 12, colB: 16, jumlah: 30 },
-    { id: "pauh-duo", label: "Pauh Duo", colA: 10, colB: 15, jumlah: 25 },
-  ],
-  total: { colA: 42, colB: 46, jumlah: 90 },
-  wrongCell: { rowId: "sungai-pagu", column: "colB" },
-  correctedValue: 18,
-  nearMissCell: { rowId: "sungai-pagu", column: "jumlah" },
-  nearMissWhyText:
-    "Kalau angka itu diubah mengikuti rinciannya, barisnya terlihat pas. Tetapi jumlah penerimanya jadi berbeda dari daftar kecamatan.",
-  wrongWhyText: "Angka itu sama dengan daftar dari kecamatan. Kalau diubah, rekap malah berbeda dari sumbernya.",
-  rightWhyText:
-    "Daftar kecamatan mencatat 18 perempuan di Sungai Pagu, bukan 16. Sumber yang menentukan angka mana yang benar.",
-};
-
-/** A written total is wrong while every row is right: only adding downwards shows it. */
-export const HARVEST_MATRIX: ConsistencyMatrixConfig = {
-  caption: "Hasil panen padi per kecamatan (ton)",
-  unit: "ton",
-  rowHeader: "Kecamatan",
-  colALabel: "Padi Sawah",
-  colBLabel: "Padi Ladang",
-  totalLabel: "Jumlah",
-  rows: [
-    { id: "sangir", label: "Sangir", colA: 45, colB: 15, jumlah: 60 },
-    { id: "sungai-pagu", label: "Sungai Pagu", colA: 30, colB: 20, jumlah: 50 },
-    { id: "pauh-duo", label: "Pauh Duo", colA: 25, colB: 10, jumlah: 35 },
-  ],
-  total: { colA: 100, colB: 35, jumlah: 145 },
-  wrongCell: { rowId: TOTAL_ROW_ID, column: "colB" },
-  correctedValue: 45,
-  nearMissCell: { rowId: TOTAL_ROW_ID, column: "jumlah" },
-  nearMissWhyText:
-    "Angka itu sama dengan jumlah ketiga kecamatan. Kalau diubah, total seluruh panen jadi salah.",
-  wrongWhyText:
-    "Angka itu sudah sama dengan laporan penyuluh. Coba juga jumlahkan setiap kolom dari atas ke bawah.",
-  rightWhyText: "15 + 20 + 10 = 45, bukan 35. Semua baris benar, jadi periksa juga baris Total.",
-};
-
-export const BALANCE_STEPPER_CONFIG = {
-  targetTotal: 100,
-  unit: "paket",
-  min: 10,
-  max: 40,
-  step: 5,
-  initialValue: 15,
-  answer: 25,
-  fixedRows: [
-    { id: "sangir", label: "Sangir", value: 40 },
-    { id: "sungai-pagu", label: "Sungai Pagu", value: 35 },
-  ],
-  adjustableLabel: "Pauh Duo",
-  wrongLowWhyText: "Dengan rencana ini, sebagian kuota belum punya tujuan.",
-  wrongHighWhyText: "Dengan rencana ini, paket yang dijanjikan lebih banyak daripada kuota.",
-  rightWhyText:
-    "40 + 35 = 75, jadi sisa kuota untuk Pauh Duo 25 paket. Ini boleh diatur karena masih rencana.",
-} as const;
-
-export function evaluateDiscoveryChoice(choiceId: string): {
-  readonly correct: boolean;
-  readonly whyText: string;
-} {
-  const option = DISCOVERY_QUESTION.options.find((item) => item.id === choiceId);
-  if (!option) throw new Error(`Unknown choice: ${choiceId}`);
-  return { correct: choiceId === DISCOVERY_QUESTION.correctId, whyText: option.whyText };
+function sum(numbers: readonly number[]): number {
+  return numbers.reduce((a, b) => a + b, 0);
 }
 
-function isSameCell(a: MatrixCellRef, b: MatrixCellRef): boolean {
-  return a.rowId === b.rowId && a.column === b.column;
-}
-
-export function evaluateMatrixCell(
-  config: ConsistencyMatrixConfig,
-  cell: MatrixCellRef
-): { readonly correct: boolean; readonly whyText: string } {
-  if (isSameCell(cell, config.wrongCell)) return { correct: true, whyText: config.rightWhyText };
-  return {
-    correct: false,
-    whyText: isSameCell(cell, config.nearMissCell) ? config.nearMissWhyText : config.wrongWhyText,
+/** The totals are the real ones, unless `total` says otherwise: only cells are copied wrongly. */
+function makeRecap(
+  rows: readonly string[],
+  columns: readonly string[],
+  real: Grid,
+  written: Grid,
+  options: { readonly rowTotals?: true; readonly columnTotals?: true; readonly total?: number } = {}
+): Recap {
+  const cells = real.flatMap((line, row) =>
+    line.map(
+      (value, column): Figure => ({
+        id: `cell-${row}-${column}`,
+        kind: "cell",
+        name: columns.length > 0 ? `${rows[row]}, ${columns[column]}` : rows[row],
+        row,
+        column,
+        written: written[row][column],
+        real: value,
+      })
+    )
+  );
+  const rowTotals = options.rowTotals
+    ? rows.map((name, row): Figure => {
+        const value = sum(real[row]);
+        return { id: `row-${row}`, kind: "row", name: `Jumlah ${name}`, row, column: -1, written: value, real: value };
+      })
+    : [];
+  const columnTotals = options.columnTotals
+    ? columns.map((name, column): Figure => {
+        const value = sum(real.map((line) => line[column]));
+        return { id: `column-${column}`, kind: "column", name: `Jumlah ${name}`, row: -1, column, written: value, real: value };
+      })
+    : [];
+  const all = sum(real.flat());
+  const total: Figure = {
+    id: "total",
+    kind: "total",
+    name: "Total",
+    row: -1,
+    column: -1,
+    written: options.total ?? all,
+    real: all,
   };
+  return { rows, columns, figures: [...cells, ...rowTotals, ...columnTotals, total] };
 }
 
-export function stepBalanceValue(current: number, direction: -1 | 1): number {
-  const next = current + direction * BALANCE_STEPPER_CONFIG.step;
-  return Math.max(BALANCE_STEPPER_CONFIG.min, Math.min(BALANCE_STEPPER_CONFIG.max, next));
+export function cellsOf<T extends Figure>(figures: readonly T[]): readonly T[] {
+  return figures.filter(({ kind }) => kind === "cell");
 }
 
-export function computeBalanceTotal(adjustableValue: number): number {
-  const fixedSum = BALANCE_STEPPER_CONFIG.fixedRows.reduce((sum, row) => sum + row.value, 0);
-  return fixedSum + adjustableValue;
+/** The figures that were copied or added up wrongly before the learner touched the recap. */
+export function miswritten({ figures }: Recap): readonly Figure[] {
+  return figures.filter(({ written, real }) => written !== real);
 }
 
-export function evaluateBalanceValue(
-  adjustableValue: number
-): {
-  readonly correct: boolean;
-  readonly total: number;
-  readonly showWhy: boolean;
-  readonly whyText: string;
-} {
-  const total = computeBalanceTotal(adjustableValue);
-  if (adjustableValue === BALANCE_STEPPER_CONFIG.answer && total === BALANCE_STEPPER_CONFIG.targetTotal) {
+/** An emptied figure is NaN: a recap with a hole in it cannot be sent. */
+export function sentFigures({ figures }: Recap, edits: Edits): readonly SentFigure[] {
+  return figures.map((figure) => {
+    const typed = edits[figure.id];
+    if (typed === undefined) return { ...figure, sent: figure.written };
+    return { ...figure, sent: typed === "" ? NaN : Number(typed) };
+  });
+}
+
+export function canSend(recap: Recap, edits: Edits): boolean {
+  return sentFigures(recap, edits).every(({ sent }) => !Number.isNaN(sent));
+}
+
+/** Whether every total fits what stands in the recap, true or not. */
+export function addsUp(figures: readonly SentFigure[]): boolean {
+  const cells = cellsOf(figures);
+  return figures.every(({ kind, row, column, sent }) => {
+    if (kind === "cell") return true;
+    const under = cells.filter((cell) => kind === "total" || (kind === "row" ? cell.row === row : cell.column === column));
+    return sent === sum(under.map((cell) => cell.sent));
+  });
+}
+
+function off({ sent, real }: SentFigure): boolean {
+  return sent !== real;
+}
+
+/** What a tap on a figure writes down, also when "=" was not pressed yet. Null when it is no number of tickets. */
+export function figureFrom(calculator: Calculator): string | null {
+  const { shown, pending, fresh } = calculator;
+  if (shown === "0" && fresh && !pending) return null;
+  const result = pending && fresh ? shown : pressKey(calculator, "=").shown;
+  return /^\d{1,4}$/.test(result) ? result : null;
+}
+
+/** What happened, for the result card. */
+export interface Outcome {
+  readonly label: string;
+  readonly why: string;
+  /** The figure that the text is about. */
+  readonly at: string;
+}
+
+const TIMES: readonly string[] = ["pagi", "siang", "sore"];
+
+/** "Timur", "Timur waktu pagi", "Utara untuk anak" */
+function placeOf({ name }: Figure): string {
+  const [loket, group] = name.split(", ");
+  if (!group) return loket;
+  return `${loket} ${TIMES.includes(group) ? "waktu" : "untuk"} ${group}`;
+}
+
+/** How a figure is called inside a sentence. */
+function inSentence(figure: Figure): string {
+  const { kind, name } = figure;
+  if (kind === "cell") return `di ${placeOf(figure)}`;
+  return kind === "total" ? "totalnya" : name.replace("Jumlah", "jumlah");
+}
+
+/** The figure with the biggest gap, and how to begin a sentence about it when there are more. */
+function worst(figures: readonly SentFigure[], gap: (figure: SentFigure) => number) {
+  const hit = figures.filter((figure) => gap(figure) > 0);
+  if (hit.length === 0) return null;
+  const figure = hit.reduce((most, one) => (gap(one) > gap(most) ? one : most));
+  return { figure, sum: sum(hit.map(gap)), count: hit.length, lead: hit.length > 1 ? "Misalnya di" : "Di" };
+}
+
+/* ---------- Cases: the first one is on the card, every next one is new ---------- */
+
+function pick<T>(random: () => number, values: readonly T[]): T {
+  return values[Math.floor(random() * values.length)];
+}
+
+function until<T>(make: () => T, good: (made: T) => boolean): T {
+  let made = make();
+  while (!good(made)) made = make();
+  return made;
+}
+
+const LOKETS = ["Utara", "Selatan", "Timur", "Barat"] as const;
+const column = (values: readonly number[]): Grid => values.map((value) => [value]);
+
+function replaced(grid: Grid, row: number, col: number, value: number): Grid {
+  return grid.map((line, r) => line.map((old, c) => (r === row && c === col ? value : old)));
+}
+
+/** Two rows changed places: the total still fits. Pair and total both differ from the round before. */
+function swappedCase(
+  rows: readonly string[],
+  pairs: readonly (readonly [number, number])[],
+  totals: readonly number[],
+  round: number,
+  random: () => number
+) {
+  const [a, b] = pairs[round % pairs.length];
+  const real = until(
+    () => shuffled([10, 20, 30, 40, 50], random).slice(0, rows.length),
+    (values) => Math.abs(values[a] - values[b]) >= 20 && sum(values) === totals[round % totals.length]
+  );
+  return makeRecap(rows, [], column(real), column(real.map((value, i) => (i === a ? real[b] : i === b ? real[a] : value))));
+}
+
+/* ---------- Screen 1: a costume for every guest ---------- */
+
+/** One figure is too low; another one, which is right, looks odd. */
+export function costumeCaseOf(round: number): Recap {
+  if (round === 0) return makeRecap(LOKETS, [], column([30, 5, 35, 20]), column([30, 5, 25, 20]));
+  const random = seededRandom(round + 211);
+  const wrong = (2 + round * 3) % 4;
+  const odd = (wrong + pick(random, [1, 2, 3])) % 4;
+  const others = shuffled([15, 20, 25, 30, 40], random);
+  const real = LOKETS.map((_, i) => (i === wrong ? pick(random, [30, 35, 40]) : i === odd ? 5 : others[i]));
+  const missing = pick(random, [10, 15]);
+  return makeRecap(LOKETS, [], column(real), replaced(column(real), wrong, 0, real[wrong] - missing));
+}
+
+/** Costumes go to every loket by its own figure; the rent is paid by the total. */
+export function costumeOutcome(figures: readonly SentFigure[]): Outcome | null {
+  const cells = cellsOf(figures);
+  const short = worst(cells, ({ real, sent }) => real - sent);
+  const over = worst(cells, ({ real, sent }) => sent - real);
+  if (short) {
+    const { figure, lead } = short;
+    const elsewhere = over ? ` Di ${over.figure.name} malah lebih ${over.figure.sent - over.figure.real} baju.` : "";
     return {
-      correct: true,
-      total,
-      showWhy: true,
-      whyText: BALANCE_STEPPER_CONFIG.rightWhyText,
+      at: figure.id,
+      label: `${short.sum} tamu tidak kebagian baju.`,
+      why: `${lead} ${figure.name} datang ${figure.real} tamu, bajunya ${figure.sent}.${elsewhere}${
+        addsUp(figures) ? " Padahal isi dan total di rekapmu cocok." : ""
+      }`,
     };
   }
+  if (over) {
+    const { figure, lead } = over;
+    return {
+      at: figure.id,
+      label: `${over.sum} baju tidak ada yang memakai.`,
+      why: `${lead} ${figure.name} datang ${figure.real} tamu, bajunya ${figure.sent}.`,
+    };
+  }
+  const total = figures.find((figure) => figure.kind === "total" && off(figure));
+  if (!total) return null;
   return {
-    correct: false,
-    total,
-    showWhy: true,
-    whyText:
-      total < BALANCE_STEPPER_CONFIG.targetTotal
-        ? BALANCE_STEPPER_CONFIG.wrongLowWhyText
-        : BALANCE_STEPPER_CONFIG.wrongHighWhyText,
+    at: total.id,
+    label: `Yang disewa ${total.real} baju, yang dibayar ${total.sent}.`,
+    why: "Semua tamu kebagian, tetapi sewanya dibayar menurut total di rekapmu.",
   };
+}
+
+/* ---------- Screen 2: a guide for every ten guests ---------- */
+
+export const GUESTS_PER_GUIDE = 10;
+
+export function guidesFor(guests: number): number {
+  return Math.ceil(guests / GUESTS_PER_GUIDE);
+}
+
+/** One figure is 20 too low, so its row and its column are both 20 off. A right figure is the biggest one. */
+export function guideCaseOf(round: number): Recap {
+  const rows = LOKETS.slice(0, 3);
+  const totals = { rowTotals: true, columnTotals: true } as const;
+  // Another place every time, and all nine in turn
+  const place = (6 + round * 5) % 9;
+  const [row, col] = [Math.floor(place / 3), place % 3];
+  const random = seededRandom(round + 223);
+  const real =
+    round === 0
+      ? [[20, 10, 30], [10, 20, 10], [40, 20, 10]]
+      : until(
+          () =>
+            rows.map((_, r) =>
+              TIMES.map((_time, c) => (r === row && c === col ? pick(random, [30, 40]) : pick(random, [10, 20, 30])))
+            ),
+          (grid) => replaced(grid, row, col, 0).flat().includes(30)
+        );
+  return makeRecap(rows, TIMES, real, replaced(real, row, col, real[row][col] - 20), totals);
+}
+
+export function guideOutcome(figures: readonly SentFigure[]): Outcome | null {
+  const cells = cellsOf(figures);
+  const short = worst(cells, ({ real, sent }) => real - guidesFor(sent) * GUESTS_PER_GUIDE);
+  if (short) {
+    const { figure, lead } = short;
+    return {
+      at: figure.id,
+      label: `${short.sum} tamu tanpa pemandu.`,
+      why: `${lead} ${placeOf(figure)} datang ${figure.real} tamu, pemandunya ${guidesFor(figure.sent)}.${
+        addsUp(figures) ? " Padahal isi dan total di rekapmu cocok." : ""
+      }`,
+    };
+  }
+  const idle = worst(cells, ({ real, sent }) => guidesFor(sent) - guidesFor(real));
+  if (idle) {
+    const { figure, lead } = idle;
+    return {
+      at: figure.id,
+      label: `${idle.sum} pemandu tidak punya tamu.`,
+      why: `${lead} ${placeOf(figure)} datang ${figure.real} tamu, pemandunya ${guidesFor(figure.sent)}.`,
+    };
+  }
+  const other = figures.find(off);
+  if (!other) return null;
+  return {
+    at: other.id,
+    label: "Laporannya menyebut angka lain.",
+    why: `Pemandunya cukup. Tetapi di rekapmu ${inSentence(other)} tertulis ${other.sent} tamu, padahal yang datang ${other.real}.`,
+  };
+}
+
+/* ---------- Screen 3: the cash of every loket ---------- */
+
+const TICKET_THOUSANDS = 10;
+const KEEPERS: Readonly<Record<string, string>> = { Utara: "Wati", Selatan: "Hendri", Timur: "Lina", Barat: "Yusuf" };
+
+export function writeMoney(tickets: number): string {
+  const thousands = tickets * TICKET_THOUSANDS;
+  return thousands >= 1000 ? `Rp${writeNumber(thousands / 1000)} juta` : `Rp${thousands} ribu`;
+}
+
+const CASH_PAIRS = [[0, 3], [1, 2], [2, 3], [0, 1], [1, 3], [0, 2]] as const;
+
+/** Two lokets changed places, so everything adds up; only the boxes and the stubs differ. */
+export function cashCaseOf(round: number): Recap {
+  if (round === 0) return makeRecap(LOKETS, [], column([20, 10, 30, 40]), column([40, 10, 30, 20]));
+  return swappedCase(LOKETS, CASH_PAIRS, [100, 130, 110, 140, 120], round, seededRandom(round + 227));
+}
+
+/** Whoever has less in the box than the recap says pays the difference. */
+export function cashOutcome(figures: readonly SentFigure[]): Outcome | null {
+  const cells = cellsOf(figures);
+  const total = figures.filter(({ kind }) => kind === "total");
+  const payer = worst(cells, ({ real, sent }) => sent - real);
+  if (payer) {
+    const { figure } = payer;
+    return {
+      at: figure.id,
+      label:
+        payer.count === 1
+          ? `${KEEPERS[figure.name]} di loket ${figure.name} menombok ${writeMoney(payer.sum)}.`
+          : `${payer.count} penjaga loket menombok ${writeMoney(payer.sum)}.`,
+      why: `${payer.lead} ${figure.name} tertulis ${figure.sent} tiket, jadi dicari ${writeMoney(figure.sent)}. Isi kotaknya ${writeMoney(
+        figure.real
+      )}.${addsUp(figures) && !total.some(off) ? " Totalnya cocok, jadi tidak ada yang bertanya." : ""}`,
+    };
+  }
+  const extra = worst(cells, ({ real, sent }) => real - sent);
+  if (extra) {
+    const { figure, lead } = extra;
+    return {
+      at: figure.id,
+      label: `${writeMoney(extra.sum)} tidak jelas dari mana.`,
+      why: `${lead} ${figure.name} tertulis ${figure.sent} tiket, tetapi isi kotaknya ${writeMoney(figure.real)}.`,
+    };
+  }
+  const wrongTotal = total.find(off);
+  if (!wrongTotal) return null;
+  return {
+    at: wrongTotal.id,
+    label: "Bendahara mengembalikan rekapmu.",
+    why: `Tiap kotak sudah pas. Tetapi totalnya tertulis ${wrongTotal.sent} tiket, padahal yang terjual ${wrongTotal.real}.`,
+  };
+}
+
+/* ---------- Screen 4: three recaps, sent together ---------- */
+
+export type RecapId = "umbrella" | "water" | "cash";
+export const RECAP_IDS: readonly RecapId[] = ["umbrella", "water", "cash"];
+export const RECAP_NAMES: Readonly<Record<RecapId, string>> = {
+  umbrella: "Payung",
+  water: "Air minum",
+  cash: "Uang",
+};
+/** For the three recaps together: one for the umbrellas, two for the cash, one to spare. */
+export const LAST_BUNDLES = 4;
+
+const LAST_CASH_PAIRS = [[1, 2], [0, 2], [0, 1]] as const;
+
+export function lastCaseOf(id: RecapId, round: number): Recap {
+  const two = LOKETS.slice(0, 2);
+  if (id === "umbrella") {
+    const random = seededRandom(round + 229);
+    const place = (1 + round) % 4;
+    const [row, col] = [Math.floor(place / 2), place % 2];
+    const amounts = [10, 15, 20, 25, 30, 35, 40];
+    const real =
+      round === 0
+        ? [[10, 25], [30, 20]]
+        : [0, 1].map((r) => [0, 1].map((c) => pick(random, r === row && c === col ? amounts.slice(2) : amounts)));
+    return makeRecap(two, TIMES.slice(0, 2), real, replaced(real, row, col, real[row][col] - 10), {
+      rowTotals: true,
+      columnTotals: true,
+    });
+  }
+  if (id === "water") {
+    const random = seededRandom(round + 233);
+    const some = () => pick(random, [10, 20, 30, 40]);
+    // Only the total has to be replaced, so it is another one every time
+    const guests = [80, 110, 70, 100, 90][round % 5];
+    const real =
+      round === 0
+        ? [[20, 10], [30, 20]]
+        : until(
+            () => [[some(), some()], [some(), some()]],
+            (grid) => sum(grid.flat()) === guests
+          );
+    // Cells and subtotals were added up together
+    return makeRecap(two, ["dewasa", "anak"], real, real, { rowTotals: true, total: 2 * sum(real.flat()) });
+  }
+  if (round === 0) return makeRecap(LOKETS.slice(0, 3), [], column([30, 20, 50]), column([30, 50, 20]));
+  return swappedCase(LOKETS.slice(0, 3), LAST_CASH_PAIRS, [100, 80, 110, 90, 70], round, seededRandom(round + 239));
+}
+
+/** What became of the recap that was sent. Null when every figure in it is true. */
+export function lastProblem(id: RecapId, figures: readonly SentFigure[]): string | null {
+  if (id === "cash") return cashOutcome(figures)?.label ?? null;
+  const other = figures.find(off);
+  if (!other) return null;
+  const elsewhere = `${inSentence(other)} tertulis ${other.sent}, padahal tamunya ${other.real}.`;
+  if (id === "umbrella") {
+    const short = worst(cellsOf(figures), ({ real, sent }) => real - sent);
+    if (short) return `${short.sum} tamu kehujanan.`;
+    const over = worst(cellsOf(figures), ({ real, sent }) => sent - real);
+    return over ? `${over.sum} payung tidak terpakai.` : `Payungnya pas, tetapi ${elsewhere}`;
+  }
+  // Water is ordered by the total
+  const total = figures.filter(({ kind }) => kind === "total")[0];
+  if (total.sent > total.real) return `${total.sent - total.real} botol tidak ada yang minum, tetapi tetap dibayar.`;
+  if (total.sent < total.real) return `${total.real - total.sent} tamu tidak dapat air.`;
+  return `Airnya pas, tetapi ${elsewhere}`;
+}
+
+/** What was off in the recap as it came, shown once it is over. */
+export function lastReason(id: RecapId, recap: Recap): string {
+  const [first, second] = miswritten(recap);
+  if (id === "water") return "Di rekap awal, jumlah tiap loket ikut dihitung lagi, jadi totalnya dua kali lipat.";
+  if (id === "cash") return `Di rekap awal, isi ${first.name} dan ${second.name} tertukar.`;
+  return `Di rekap awal, jumlah ${recap.rows[first.row]} dan jumlah ${recap.columns[first.column]} sama-sama tidak cocok, selisihnya ${
+    first.real - first.written
+  }.`;
 }

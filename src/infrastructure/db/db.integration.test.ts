@@ -203,8 +203,8 @@ describe("account and learning data foundation", () => {
     expect(steps).toEqual([
       { position: 1, name: "Tabel Rapi" },
       { position: 2, name: "Satuan" },
-      { position: 3, name: "Satu nama untuk satu wilayah" },
-      { position: 4, name: "Tidak melapor bukan nol" },
+      { position: 3, name: "Kode Referensi" },
+      { position: 4, name: "Data Kosong dan Nol" },
     ]);
   });
 
@@ -218,7 +218,7 @@ describe("account and learning data foundation", () => {
       .where(eq(courseSteps.courseId, kelas2.id))
       .orderBy(asc(courseSteps.position));
     expect(k2Steps).toEqual([
-      { position: 1, name: "Total yang cocok" },
+      { position: 1, name: "Konsistensi Total" },
       { position: 2, name: "Persen dari apa?" },
       { position: 3, name: "Rata-rata atau median" },
       { position: 4, name: "Naik berapa?" },

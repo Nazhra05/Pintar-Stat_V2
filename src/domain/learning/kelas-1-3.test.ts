@@ -1,201 +1,306 @@
 import { describe, expect, it } from "vitest";
 import {
-  CODE_BUCKETS,
-  DISCOVERY_BARS,
-  DISCOVERY_CHOICES,
-  DISCOVERY_REVEAL_TOTAL,
-  LESSON_TOTAL_STEPS,
-  MATCHER_BASELINE_ROWS,
-  MATCHER_ENTRIES,
-  MISLED_CHOICES,
-  MISLED_CORRECT_ID,
-  TRANSFER_CHOICES,
-  TRANSFER_CORRECT_ID,
-  TRANSFER_RAW_ROWS,
-  computeLiveChartRows,
-  evaluateExplicitChoice,
-  evaluateMatcherDrop,
-  evaluateStep13Discovery,
-  evaluateStep13Misled,
-  evaluateStep13Transfer,
-  isMatcherComplete,
+  BOX_CASES,
+  GLASSES_CASES,
+  KECAMATAN,
+  NOTHING_HANDED_OUT,
+  OFFICE_CODES,
+  OFFICE_CODE_LIST,
+  PACKET_ROUNDS,
+  VAN_CASES,
+  boxCaseOf,
+  boxOutcome,
+  codeOf,
+  countGlasses,
+  glassesCaseOf,
+  glassesOutcome,
+  handOut,
+  leftBehind,
+  packetResult,
+  packetsOf,
+  placeOf,
+  readCode,
+  searchRows,
+  seesClearly,
+  vanCaseOf,
+  vanOutcome,
+  type GlassesCase,
+  type Handout,
+  type Office,
+  type VanCase,
 } from "./kelas-1-3";
-import { CODE_SYSTEM_NOTE, CODE_SYSTEM_PROMPT, TRANSFER_WHY_RIGHT, formatLiveValue } from "./kelas-1-3";
-import { requeueFirst } from "./practice-queue";
 
-describe("kelas-1-3 data integrity", () => {
-  it("models three fragmented Sangir rows totaling 47 alongside Sungai Pagu 32", () => {
-    const labels = DISCOVERY_BARS.map((row) => row.label);
-    expect(labels).toEqual(["Sangir", "Kec. Sangir", "SANGIR", "Sungai Pagu"]);
+const ROUNDS = [0, 1, 2, 3, 4, 5, 6, 7];
+const PLACES = [0, 1, 2, 3];
 
-    const sangirSum = DISCOVERY_BARS.filter((row) => row.group === "sangir").reduce(
-      (sum, row) => sum + row.value,
-      0
-    );
-    const sungaiPagu = DISCOVERY_BARS.find((row) => row.label === "Sungai Pagu")?.value;
+/** A typing error of the other: the same digits in another order, or only one digit changed. */
+const lookAlike = (a: string, b: string) =>
+  [...a].sort().join() === [...b].sort().join() || [...a].filter((digit, i) => digit !== b[i]).length < 2;
 
-    expect(sangirSum).toBe(47);
-    expect(DISCOVERY_REVEAL_TOTAL).toBe(47);
-    expect(sungaiPagu).toBe(32);
-    expect(sangirSum).toBeGreaterThan(sungaiPagu ?? 0);
-    expect(DISCOVERY_CHOICES).toHaveLength(3);
+function expectClearNumbers(numbers: readonly string[]) {
+  numbers.forEach((a, i) => {
+    expect(a).toMatch(/^\d{3}$/);
+    numbers.slice(i + 1).forEach((b) => expect(lookAlike(a, b), `${a} and ${b}`).toBe(false));
+  });
+}
+
+const byNumber = ({ glasses, children }: GlassesCase): Handout =>
+  glasses.map((pair) => children.findIndex(({ number }) => number === pair.number));
+
+/** From the top: the first child with that name who has no glasses yet. */
+const byName = ({ glasses, children }: GlassesCase): Handout =>
+  glasses.reduce<number[]>(
+    (given, pair) => [...given, children.findIndex(({ name }, i) => name === pair.name && !given.includes(i))],
+    []
+  );
+
+describe("handing out the glasses", () => {
+  it.each(ROUNDS)("round %i: the number brings every pair to its owner", (round) => {
+    const current = glassesCaseOf(round);
+    const handout = byNumber(current);
+    expect(new Set(handout).size).toBe(4);
+    expect(glassesOutcome(current, handout)).toBeNull();
+    expect(current.children.every((_, child) => seesClearly(current, handout, child))).toBe(true);
   });
 
-  it("defines official Solok Selatan code buckets and five matcher entries", () => {
-    expect(CODE_BUCKETS.map((b) => b.code)).toEqual([
-      "13.11.01",
-      "13.11.03",
-      "13.11.04",
-      "13.11.06",
-    ]);
+  it.each(ROUNDS)("round %i: by name, from the top, only one pair arrives", (round) => {
+    const current = glassesCaseOf(round);
+    const handout = byName(current);
+    expect(handout).not.toContain(-1);
+    expect(glassesOutcome(current, handout)).toEqual({
+      label: "Baru 1 dari 4 kacamata sampai ke pemiliknya.",
+      why: expect.stringContaining("namanya sama persis"),
+    });
+    // Somebody with healthy eyes wears glasses now, and the owner still sees nothing
+    expect(current.children.filter((_, child) => seesClearly(current, handout, child))).toHaveLength(1);
+  });
 
-    expect(MATCHER_ENTRIES).toHaveLength(5);
-    expect(MATCHER_BASELINE_ROWS.map((r) => [r.code, r.value])).toEqual([
-      ["13.11.01", 18],
-      ["13.11.02", 32],
-    ]);
-
-    const entryCodes = new Set(MATCHER_ENTRIES.map((e) => e.targetCode));
-    const bucketCodes = new Set(CODE_BUCKETS.map((b) => b.code));
-    for (const code of entryCodes) {
-      expect(bucketCodes.has(code)).toBe(true);
+  it("only one of the 120 ways is right, in every case", () => {
+    for (const current of GLASSES_CASES) {
+      let ways = 0;
+      let right = 0;
+      const walk = (given: readonly number[]) => {
+        if (given.length === 4) {
+          ways += 1;
+          const outcome = glassesOutcome(current, given);
+          if (outcome === null) right += 1;
+          else expect(outcome.label).toMatch(/^(Tidak satu pun|Baru [123] dari 4)/);
+          return;
+        }
+        current.children.forEach((_, child) => !given.includes(child) && walk([...given, child]));
+      };
+      walk([]);
+      expect([ways, right]).toEqual([120, 1]);
     }
   });
 
-  it("defines three choices for consequence and transfer screens with valid answer IDs", () => {
-    expect(MISLED_CHOICES).toHaveLength(3);
-    expect(MISLED_CHOICES.some((c) => c.id === MISLED_CORRECT_ID)).toBe(true);
+  it("tells the story of the pair it talks about", () => {
+    const current = glassesCaseOf(0);
+    // Fajar's glasses on the child with healthy eyes, the others where they belong
+    expect(glassesOutcome(current, [3, 1, 0, 2])).toEqual({
+      label: "Baru 3 dari 4 kacamata sampai ke pemiliknya.",
+      why: "Kacamata Fajar dipakai Rizki Ananda. Pemiliknya masih belum bisa membaca papan.",
+    });
+    expect(glassesOutcome(current, [3, 1, 0, null])?.why).toContain("belum dipakai siapa pun");
+  });
 
-    expect(TRANSFER_RAW_ROWS).toHaveLength(3);
-    expect(TRANSFER_CHOICES).toHaveLength(3);
-    expect(TRANSFER_CHOICES.some((c) => c.id === TRANSFER_CORRECT_ID)).toBe(true);
-    expect(LESSON_TOTAL_STEPS).toBe(5);
-    for (const choice of TRANSFER_CHOICES) {
-      expect(choice.caption).not.toMatch(/buatan sendiri|resmi/i);
+  it("a second try cannot use the answer of the first", () => {
+    for (const round of ROUNDS) {
+      const next = glassesCaseOf(round + 1);
+      expect(glassesOutcome(next, byNumber(glassesCaseOf(round)))).not.toBeNull();
     }
   });
 
-  it("acknowledges each Screen 1 hypothesis explicitly", () => {
-    const rightHyp = evaluateStep13Discovery("sangir-split");
-    expect(rightHyp.label).toMatch(/tepat/i);
-    expect(rightHyp.label).toContain("47");
-
-    const wrongHighest = evaluateStep13Discovery("sungai-pagu-highest");
-    expect(wrongHighest.label).not.toMatch(/tepat!/i);
-    expect(wrongHighest.label).toContain("Sungai Pagu");
-
-    const wrongOrder = evaluateStep13Discovery("unsorted");
-    expect(wrongOrder.label).toMatch(/urutan/i);
+  it("has no two numbers that look like a typing error", () => {
+    for (const { children } of GLASSES_CASES) expectClearNumbers(children.map(({ number }) => number));
   });
 
-  it("requeues missed matcher entries without losing them", () => {
-    const reordered = requeueFirst([...MATCHER_ENTRIES]);
-    expect(reordered[0]?.id).toBe(MATCHER_ENTRIES[1]?.id);
-    expect(reordered[reordered.length - 1]?.id).toBe(MATCHER_ENTRIES[0]?.id);
+  it("gives a child one pair, and takes everything back", () => {
+    const first = handOut(NOTHING_HANDED_OUT, 0, 2);
+    expect(handOut(first, 1, 2)).toEqual([null, 2, null, null]);
+    expect(handOut(first, 0, 4)).toEqual([4, null, null, null]);
+    expect(handOut(first, 0, null)).toEqual(NOTHING_HANDED_OUT);
   });
 });
 
-describe("computeLiveChartRows", () => {
-  it("starts with baseline Sangir 18 and Sungai Pagu 32", () => {
-    const rows = computeLiveChartRows([]);
-    const sangir = rows.find((r) => r.code === "13.11.01");
-    const sungaiPagu = rows.find((r) => r.code === "13.11.02");
+describe("loading the van", () => {
+  const load = (current: VanCase, text: string) => vanOutcome(current, searchRows(current, text));
+  const pieces = (text: string) =>
+    [...text].flatMap((_, from) => [...text].slice(from).map((__, i) => text.slice(from, from + i + 1)));
 
-    expect(sangir?.value).toBe(18);
-    expect(sungaiPagu?.value).toBe(32);
-    expect(isMatcherComplete([])).toBe(false);
+  it.each(ROUNDS)("round %i: the code brings up exactly the right rows", (round) => {
+    const current = vanCaseOf(round);
+    expect(searchRows(current, current.target)).toHaveLength(3);
+    expect(load(current, current.target)).toBeNull();
+    expect(load(current, ` ${current.target.slice(-2)} `)).toBeNull(); // judged by what came up, not by the word
   });
 
-  it("grows Sangir from 18 to 33 to 47 and overtakes Sungai Pagu immediately on first match", () => {
-    const afterFirst = computeLiveChartRows(["sangir-upper"]);
-    expect(afterFirst.find((r) => r.code === "13.11.01")?.value).toBe(33);
-    expect(afterFirst.find((r) => r.code === "13.11.01")?.overtookBaseline).toBe(true);
-
-    const afterSecond = computeLiveChartRows(["sangir-upper", "sangir-kec"]);
-    expect(afterSecond.find((r) => r.code === "13.11.01")?.value).toBe(47);
-  });
-
-  it("computes final merged totals across all five entries", () => {
-    const allIds = MATCHER_ENTRIES.map((e) => e.id);
-    const rows = computeLiveChartRows(allIds);
-
-    expect(rows.find((r) => r.code === "13.11.01")?.value).toBe(47);
-    expect(rows.find((r) => r.code === "13.11.02")?.value).toBe(32);
-    expect(rows.find((r) => r.code === "13.11.04")?.value).toBe(11);
-    expect(rows.find((r) => r.code === "13.11.03")?.value).toBe(9);
-    expect(rows.find((r) => r.code === "13.11.06")?.value).toBe(12);
-    expect(isMatcherComplete(allIds)).toBe(true);
-  });
-});
-
-describe("evaluateMatcherDrop", () => {
-  it("accepts a correct bucket drop immediately with why text", () => {
-    const result = evaluateMatcherDrop("kpgd-abbr", "13.11.03", {});
-    expect(result.correct).toBe(true);
-    expect(result.showWhy).toBe(true);
-    expect(result.whyText).toBeTruthy();
-  });
-
-  it("hides why text on first miss for an item and reveals non-spoiling clue on second miss", () => {
-    const firstMiss = evaluateMatcherDrop("kpgd-abbr", "13.11.01", {});
-    expect(firstMiss.correct).toBe(false);
-    expect(firstMiss.missCount).toBe(1);
-    expect(firstMiss.showWhy).toBe(false);
-    expect(firstMiss.whyText).toBeUndefined();
-
-    const secondMiss = evaluateMatcherDrop("kpgd-abbr", "13.11.04", {
-      "kpgd-abbr": 1,
+  it("has the figures of the card when the name is typed", () => {
+    const current = vanCaseOf(0);
+    const loaded = searchRows(current, "Sangir");
+    expect([countGlasses(loaded), countGlasses(leftBehind(current, loaded))]).toEqual([26, 4]);
+    expect(vanOutcome(current, loaded)).toEqual({
+      label: "13 kacamata milik kecamatan lain ikut terbawa.",
+      why: 'Itu untuk Sangir Jujuan dan Sangir Batang Hari, sedangkan 4 kacamata untuk Sangir tertinggal di baris "SGR".',
     });
-    expect(secondMiss.correct).toBe(false);
-    expect(secondMiss.missCount).toBe(2);
-    expect(secondMiss.showWhy).toBe(true);
-    expect(secondMiss.whyText).toBeTruthy();
-    expect(secondMiss.whyText).not.toContain("13.11.03");
+    expect(countGlasses(searchRows(current, "13.11.01"))).toBe(17);
+  });
+
+  it("no name, and no piece of a name, brings up exactly the right rows", () => {
+    for (const current of VAN_CASES) {
+      const texts = [KECAMATAN[current.target], ...current.rows.map(({ written }) => written)];
+      for (const piece of new Set(texts.flatMap(pieces))) {
+        if (piece.trim() === "") continue;
+        expect(load(current, piece), `"${piece}" for ${current.target}`).not.toBeNull();
+      }
+    }
+  });
+
+  it("tells what stayed behind when nothing strayed", () => {
+    expect(load(vanCaseOf(0), "sgr")).toEqual({
+      label: "13 kacamata untuk Sangir tertinggal.",
+      why: 'Di daftar tertulis "Sangir" dan "Kec. Sangir", jadi tidak ikut termuat.',
+    });
+    expect(load(vanCaseOf(0), "")?.why).toContain("anak-anak di sana masih menunggu");
+  });
+
+  it("a second try cannot use the search of the first", () => {
+    for (const round of ROUNDS) expect(load(vanCaseOf(round + 1), vanCaseOf(round).target)).not.toBeNull();
+  });
+
+  it("finds nothing for a word that is not in the list", () => {
+    expect(searchRows(vanCaseOf(0), "Padang")).toEqual([]);
   });
 });
 
-describe("evaluateExplicitChoice", () => {
-  it("shows option-specific diagnostic feedback on the very first wrong attempt and when right", () => {
-    const firstWrong = evaluateExplicitChoice("auto-merge", MISLED_CORRECT_ID, 0, "hint", "ok");
-    expect(firstWrong).toEqual({
-      status: "wrong",
-      attempts: 1,
-      showWhy: true,
-      whyText: "hint",
-    });
+describe("two lists of codes", () => {
+  const offices = Object.keys(OFFICE_CODES) as Office[];
+  const bridge = (round: number) => {
+    const { from, to } = boxCaseOf(round);
+    return OFFICE_CODES[from].map((place) => codeOf(to, place));
+  };
 
-    const misledWrongA = evaluateStep13Misled("auto-merge", 0);
-    const misledWrongB = evaluateStep13Misled("deleted", 0);
-    expect(misledWrongA.showWhy).toBe(true);
-    expect(misledWrongB.showWhy).toBe(true);
-    expect(misledWrongA.whyText).not.toBe(misledWrongB.whyText);
+  it("holds the same places in every office, and no code twice for the same place", () => {
+    for (const office of offices) {
+      expect([...OFFICE_CODES[office]].sort()).toEqual([...OFFICE_CODES["Dinas Kesehatan"]].sort());
+    }
+    for (const code of OFFICE_CODE_LIST) {
+      expect(new Set(offices.map((office) => placeOf(office, code))).size).toBe(offices.length);
+    }
+  });
 
-    const transferWrongA = evaluateStep13Transfer("mixed-text", 0);
-    const transferWrongB = evaluateStep13Transfer("abbreviations", 0);
-    expect(transferWrongA.showWhy).toBe(true);
-    expect(transferWrongB.showWhy).toBe(true);
-    expect(transferWrongA.whyText).not.toBe(transferWrongB.whyText);
+  it.each(ROUNDS)("round %i: the bridge delivers everything, the copied codes nothing", (round) => {
+    const current = boxCaseOf(round);
+    expect(boxOutcome(current, bridge(round))).toBeNull();
+    const all = current.glasses.reduce((a, b) => a + b, 0);
+    expect(boxOutcome(current, OFFICE_CODE_LIST)?.label).toBe(`${all} kacamata tidak sampai ke kecamatannya.`);
+  });
 
-    const right = evaluateExplicitChoice(MISLED_CORRECT_ID, MISLED_CORRECT_ID, 1, "hint", "ok");
-    expect(right).toEqual({
-      status: "right",
-      attempts: 2,
-      showWhy: true,
-      whyText: "ok",
+  it("has the figures of the card", () => {
+    expect(bridge(0)).toEqual(["02", "04", "01", "03"]);
+    expect(boxOutcome(boxCaseOf(0), OFFICE_CODE_LIST)).toEqual({
+      label: "41 kacamata tidak sampai ke kecamatannya.",
+      why: "Kotak 01 dari Dinas Kesehatan itu untuk Sangir. Di daftar Dinas Pendidikan, kode 01 itu Pauh Duo.",
     });
   });
-});
 
-describe("which region codes are used", () => {
-  it("names the source of the codes and the other number BPS uses", () => {
-    expect(CODE_SYSTEM_PROMPT).toContain("Kementerian Dalam Negeri");
-    expect(CODE_SYSTEM_NOTE).toContain("13.11");
-    expect(CODE_SYSTEM_NOTE).toContain("1310");
-    expect(TRANSFER_WHY_RIGHT).toContain("sistem kode yang sama");
+  it("only one of the 256 ways is right, and one code for all boxes is not", () => {
+    for (const current of BOX_CASES) {
+      const ways = PLACES.flatMap((a) => PLACES.flatMap((b) => PLACES.flatMap((c) => PLACES.map((d) => [a, b, c, d]))));
+      const right = ways.filter((way) => boxOutcome(current, way.map((i) => OFFICE_CODE_LIST[i])) === null);
+      expect([ways.length, right.length]).toEqual([256, 1]);
+      expect(new Set(right[0]).size).toBe(4);
+    }
   });
 
-  it("shows a kecamatan without coded records as not there yet, not as zero", () => {
-    expect(formatLiveValue(0)).toBe("belum ada");
-    expect(formatLiveValue(18)).toBe("18");
+  it("a second try cannot use the codes of the first", () => {
+    for (const round of ROUNDS) expect(boxOutcome(boxCaseOf(round + 1), bridge(round))).not.toBeNull();
+  });
+
+  it("brings a box home when the code does not exist", () => {
+    expect(boxOutcome(boxCaseOf(0), ["02", "04", "01", "07"])).toEqual({
+      label: "6 kacamata tidak sampai ke kecamatannya.",
+      why: "Kotak 04 dari Dinas Kesehatan itu untuk Sangir Jujuan. Kode 07 tidak ada di daftar Dinas Pendidikan, jadi kotaknya dibawa pulang.",
+    });
+    expect(boxOutcome(boxCaseOf(0), ["00", "04", "01", "03"])?.why).toContain("Kode 00 tidak ada");
+  });
+
+  it("reads one digit as a code", () => {
+    expect(["2", "02", ""].map(readCode)).toEqual(["02", "02", ""]);
+  });
+});
+
+describe("three packets", () => {
+  const rightWay = (round: number) => packetsOf(round).map(({ right }) => right);
+  const arrivesAll = (round: number, chosen: readonly number[]) =>
+    packetsOf(round).every((packet, i) => packetResult(packet, chosen[i]).meant === null);
+
+  it.each(ROUNDS)("round %i: the codes bring all three to the right address", (round) => {
+    for (const { tag, addresses, right, offices } of packetsOf(round)) {
+      expect(addresses).toHaveLength(4);
+      if (offices) expect(placeOf(offices[1], addresses[right].name)).toBe(placeOf(offices[0], tag.name));
+      else expect(addresses.filter(({ code }) => code === tag.code)).toEqual([addresses[right]]);
+    }
+    expect(arrivesAll(round, rightWay(round))).toBe(true);
+  });
+
+  it.each(ROUNDS)("round %i: the same name and the same number of another office miss", (round) => {
+    const [pupil, , box] = packetsOf(round);
+    const sameName = pupil.addresses.findIndex(({ name }) => name === pupil.tag.name);
+    expect(sameName).toBeGreaterThanOrEqual(0);
+    expect(packetResult(pupil, sameName).meant).not.toBeNull();
+    const sameCode = box.addresses.findIndex(({ name }) => name === box.tag.name);
+    expect(packetResult(box, sameCode).meant).not.toBeNull();
+  });
+
+  it("the shortened kecamatan fits more than one address, so only the code tells", () => {
+    const fits = (short: string, name: string) => {
+      const words = short.replace(".", "").split(" ");
+      const parts = words.length > 1 ? words : [...short];
+      const rest = name.split(" ");
+      return parts.every((part) => {
+        const at = rest.findIndex((word) => word.startsWith(part));
+        if (at < 0) return false;
+        rest.splice(0, at + 1);
+        return true;
+      });
+    };
+    for (const round of ROUNDS) {
+      const { tag, addresses, right } = packetsOf(round)[1];
+      const candidates = addresses.filter(({ name }) => fits(tag.name, name));
+      expect(candidates).toContain(addresses[right]);
+      expect(candidates.length).toBeGreaterThan(1);
+    }
+  });
+
+  it("the same place for all three never finishes, and neither does the answer of the try before", () => {
+    for (const round of ROUNDS) {
+      for (const place of PLACES) expect(arrivesAll(round, [place, place, place])).toBe(false);
+      const now = rightWay(round);
+      rightWay(round + 1).forEach((right, i) => expect(right).not.toBe(now[i]));
+    }
+  });
+
+  it("says what happened and where it belonged", () => {
+    const [pupil, place, box] = packetsOf(0);
+    expect(packetResult(pupil, 0)).toEqual({
+      arrived: "Kacamatanya dipakai Rizki Ananda, nomor 340.",
+      meant: "Pemiliknya Riski A., nomor 126.",
+    });
+    expect(packetResult(place, 1)).toEqual({
+      arrived: "5 kacamata turun di Sangir Batang Hari.",
+      meant: "Kode 13.11.07 itu Sangir Balai Janggo.",
+    });
+    expect(packetResult(box, 2)).toEqual({
+      arrived: "10 kacamata turun di Sangir Jujuan.",
+      meant: "Kode 03 di Dinas Kesehatan itu Pauh Duo. Di Dinas Pendidikan, Pauh Duo berkode 01.",
+    });
+    expect(packetResult(box, 0)).toEqual({ arrived: "10 kacamata turun di Pauh Duo.", meant: null });
+  });
+
+  it("has no two numbers that look like a typing error", () => {
+    for (let round = 0; round < PACKET_ROUNDS; round++) {
+      expectClearNumbers(packetsOf(round)[0].addresses.map(({ code }) => code.replace("nomor ", "")));
+    }
   });
 });

@@ -1,4 +1,4 @@
-// R-14 part B: Kelas 2 and 3, each Langkah from the first screen to the summary. Run from `up --state course-done`.
+// R-14 part B: 2.2 to 2.4 and Kelas 3 (2.1 has its own journey), each Langkah from the first screen to the summary. Run from `up --state course-done`.
 export default async function kelas23({ page, expect, step, shot }) {
   if (page.viewportSize().width < 500) await page.setViewportSize({ width: 360, height: 740 });
   const btn = (name) => page.getByRole("button", { name, exact: true });
@@ -35,19 +35,8 @@ export default async function kelas23({ page, expect, step, shot }) {
     step(`${selector}: smallest label ${size.toFixed(1)} px`);
     if (page.viewportSize().width < 500) expect(size).toBeGreaterThanOrEqual(11.9);
   };
-  const cell = (name) => () => btn(name).click();
   const pick = (name) => () => radio(name).click();
   const type = (id, value) => () => page.locator(id).fill(value);
-
-  await open(2, 1);
-  await answer(pick("Sangir"), pick("Sungai Pagu"), "21-s1");
-  await answer(cell("Sungai Pagu, Jumlah, 30 orang"), cell("Sungai Pagu, Perempuan, 16 orang"), "21-s2");
-  await answer(async () => {}, async () => {
-    await btn("Tambah paket Pauh Duo").click();
-    await btn("Tambah paket Pauh Duo").click();
-  }, "21-s3");
-  await answer(cell("Total, Jumlah, 145 ton"), cell("Total, Padi Ladang, 35 ton"), "21-s4", "Lihat ringkasan");
-  await snap("21-summary");
 
   await open(2, 2);
   await page.getByRole("button", { name: "Dari 25 posyandu di Sangir" }).click();

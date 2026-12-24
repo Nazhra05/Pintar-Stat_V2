@@ -1,226 +1,375 @@
 import { describe, expect, it } from "vitest";
 import {
-  DISCOVERY_CHOICES,
-  DISCOVERY_ROWS,
-  FINAL_FAULT_CELLS,
-  FINAL_PICK_PROMPT,
-  FINAL_ROWS,
-  evaluateFinalPick,
-  evaluateFinalRepair,
-  MEAN_BEAM_AXIS_MAX,
-  MEAN_CHOICES,
-  MEAN_CORRECT_VALUE,
-  MEAN_REPORTED_COUNT,
-  MEAN_ROWS,
-  MEAN_TOTAL_COUNT,
-  MEAN_ZERO_FILLED_VALUE,
-  TOTAL_LESSON_STEPS,
-  TRANSFER_OPTIONS,
-  TRIAGE_CARDS,
-  attemptTriagePlacement,
-  commitDiscoveryGate,
-  commitExplicitAnswer,
-  computeReportedAverage,
-  createInitialDiscoveryGateState,
-  createInitialExplicitCommitState,
-  createInitialTriageState,
-  evaluateDiscoveryChoice,
-  getMeanBeamState,
-  getMeanWrongWhy,
-  getTransferWrongWhy,
-  isTriageComplete,
-  retryExplicitCommit,
-  selectDiscoveryGateChoice,
-  selectExplicitOption,
-} from "@/domain/learning/kelas-1-4";
-import { requeueFirst } from "@/domain/learning/practice-queue";
+  BOATS,
+  CALLS,
+  HANDOVERS,
+  KECAMATAN,
+  NIGHTS,
+  PUMP_CASES,
+  SHELTER_RECAPS,
+  averageOf,
+  boatsGoTo,
+  cellValue,
+  cellWords,
+  clockAt,
+  handoverOf,
+  handoverResults,
+  handoverRight,
+  kitchenOutcome,
+  knownSoFar,
+  measured,
+  nightLooks,
+  nightOf,
+  nightOutcome,
+  phoneAnswer,
+  pumpCaseOf,
+  pumpOutcome,
+  recapTotal,
+  shelterRecapOf,
+  toldInBook,
+  typeInCell,
+  type Cell,
+  type GaugedPlace,
+  type Handover,
+  type HandoverReport,
+  type Night,
+  type ShelterRecap,
+} from "./kelas-1-4";
 
-describe("kelas-1-4 domain", () => {
-  it("defines a 6-screen lesson arc with official non-spoiler data", () => {
-    expect(TOTAL_LESSON_STEPS).toBe(6);
-    expect(DISCOVERY_ROWS).toHaveLength(5);
-    expect(DISCOVERY_CHOICES).toHaveLength(3);
-    expect(TRIAGE_CARDS.map((card) => card.expected)).toEqual([
-      "kosong",
-      "nol",
-      "nol",
-      "kosong",
-    ]);
-    expect(MEAN_ROWS).toHaveLength(4);
-    expect(MEAN_REPORTED_COUNT).toBe(3);
-    expect(MEAN_TOTAL_COUNT).toBe(4);
-    expect(MEAN_CORRECT_VALUE).toBe(10);
-    expect(MEAN_ZERO_FILLED_VALUE).toBe(7.5);
-    expect(MEAN_CHOICES.map((c) => c.id)).toEqual(["10", "7,5", "30"]);
-    expect(MEAN_BEAM_AXIS_MAX).toBeGreaterThanOrEqual(30);
-    expect(TRANSFER_OPTIONS.filter((opt) => opt.isCorrect)).toHaveLength(1);
-    expect(TRANSFER_OPTIONS.find((opt) => opt.isCorrect)?.id).toBe("accurate");
-    for (const card of TRIAGE_CARDS) {
-      expect(card.text).not.toMatch(/melapor resmi: tidak ada/i);
-    }
-    for (const opt of TRANSFER_OPTIONS) {
-      expect(opt.footnote).not.toMatch(/^\*/);
-      expect(opt.rows.some((r) => r.hasNoteMark)).toBe(false);
-    }
+const ROUNDS = [0, 1, 2, 3, 4, 5];
+const ANYWHERE = Array.from({ length: 251 }, (_, n) => n);
+const sum = (numbers: readonly number[]) => numbers.reduce((a, b) => a + b, 0);
+const write = (value: number | null): Cell => (value === null ? null : String(value));
+/** Every way to fill `length` places from `options`. */
+function fillings<T>(options: readonly T[], length: number): readonly (readonly T[])[] {
+  return length === 0 ? [[]] : fillings(options, length - 1).flatMap((rest) => options.map((one) => [...rest, one]));
+}
+
+describe("a cell on the board", () => {
+  it("keeps never touched, emptied and 0 apart", () => {
+    const cells: readonly Cell[] = [null, "", "0"];
+    expect(cells.map(cellWords)).toEqual(["belum diisi", "dikosongkan", "tertulis 0"]);
+    expect(cells.map(cellValue)).toEqual([null, null, 0]);
   });
 
-  it("computes reported-only average without treating null as zero", () => {
-    expect(computeReportedAverage([6, 4, 5, null, null])).toEqual({
-      total: 15,
-      reportedCount: 3,
-      totalCount: 5,
-      average: 5,
-    });
-    expect(computeReportedAverage([6, 4, 5, 0, 0])).toEqual({
-      total: 15,
-      reportedCount: 5,
-      totalCount: 5,
-      average: 3,
-    });
-    expect(computeReportedAverage([12, 8, 10, null])).toEqual({
-      total: 30,
-      reportedCount: 3,
-      totalCount: 4,
-      average: 10,
-    });
-    expect(computeReportedAverage([12, 8, 10, 0])).toEqual({
-      total: 30,
-      reportedCount: 4,
-      totalCount: 4,
-      average: 7.5,
-    });
-    expect(computeReportedAverage([null, null])).toEqual({
-      total: 0,
-      reportedCount: 0,
-      totalCount: 2,
-      average: null,
-    });
-  });
-
-  it("accepts every discovery choice and explains both 3,0 and 5,0 averages", () => {
-    for (const choice of DISCOVERY_CHOICES) {
-      const result = evaluateDiscoveryChoice(choice.id);
-      expect(result.choiceId).toBe(choice.id);
-      expect(result.feedbackLabel).toContain("3,0");
-      expect(result.feedbackLabel).toContain("5,0");
-      expect(result.feedbackLabel).toContain("3 kecamatan");
-    }
-  });
-
-  it("gates Screen 1 discovery reveal behind explicit Periksa commit", () => {
-    let gate = createInitialDiscoveryGateState();
-    expect(gate.revealed).toBe(false);
-    gate = selectDiscoveryGateChoice(gate, "lower");
-    expect(gate.choiceId).toBe("lower");
-    expect(gate.revealed).toBe(false);
-    gate = commitDiscoveryGate(gate);
-    expect(gate.revealed).toBe(true);
-    // Selection is locked after reveal
-    gate = selectDiscoveryGateChoice(gate, "higher");
-    expect(gate.choiceId).toBe("lower");
-  });
-
-  it("keeps MeanBeamVisual spoiler-free before Periksa and allows 30 on axis", () => {
-    const idleBeam = getMeanBeamState("idle", null);
-    expect(idleBeam.fulcrumValue).toBeNull();
-    expect(idleBeam.captionText).not.toContain("7,5");
-    expect(idleBeam.captionText).not.toContain("10");
-
-    const wrong30 = getMeanBeamState("wrong_locked", "30");
-    expect(wrong30.fulcrumValue).toBe(30);
-
-    const rightBeam = getMeanBeamState("right", "10");
-    expect(rightBeam.fulcrumValue).toBe(10);
-  });
-
-  it("runs direct_instant triage with first-miss wrongWhyNoSpoiler and requeue support", () => {
-    let state = createInitialTriageState();
-    expect(isTriageComplete(state)).toBe(false);
-
-    const firstCard = TRIAGE_CARDS[0];
-    const miss1 = attemptTriagePlacement(state, firstCard.id, "nol");
-    expect(miss1.result).toBe("wrong");
-    expect(miss1.showWhy).toBe(true);
-    expect(miss1.whyText).toBe(firstCard.wrongWhyNoSpoiler);
-    expect(miss1.nextState.placements[firstCard.id]).toBeUndefined();
-    expect(miss1.nextState.attempts[firstCard.id]).toBe(1);
-
-    const requeued = requeueFirst([...TRIAGE_CARDS]);
-    expect(requeued[requeued.length - 1]?.id).toBe(firstCard.id);
-
-    state = miss1.nextState;
-    for (const card of TRIAGE_CARDS) {
-      const hit = attemptTriagePlacement(state, card.id, card.expected);
-      expect(hit.result).toBe("right");
-      expect(hit.showWhy).toBe(true);
-      expect(hit.whyText).toBe(card.rightWhy);
-      state = hit.nextState;
-    }
-
-    expect(isTriageComplete(state)).toBe(true);
-  });
-
-  it("enforces explicit_commit lock on wrong and shows option-specific diagnostic feedback on 1st miss", () => {
-    let state = createInitialExplicitCommitState();
-    expect(commitExplicitAnswer(state, "10", "Hint")).toMatchObject({
-      result: "wrong",
-      showWhy: false,
-    });
-
-    state = selectExplicitOption(state, "7,5");
-    const firstCommit = commitExplicitAnswer(state, "10", getMeanWrongWhy("7,5"));
-    expect(firstCommit.result).toBe("wrong");
-    expect(firstCommit.showWhy).toBe(true);
-    expect(firstCommit.whyText).toBe(getMeanWrongWhy("7,5"));
-    expect(firstCommit.nextState.phase).toBe("wrong_locked");
-    expect(firstCommit.nextState.attempts).toBe(1);
-
-    // Selection is ignored while locked.
-    expect(selectExplicitOption(firstCommit.nextState, "10").selectedId).toBe("7,5");
-
-    const retried = retryExplicitCommit(firstCommit.nextState);
-    expect(retried.phase).toBe("idle");
-    expect(retried.selectedId).toBeNull();
-    expect(retried.attempts).toBe(1);
-
-    const secondTry = selectExplicitOption(retried, "30");
-    const secondCommit = commitExplicitAnswer(secondTry, "10", getMeanWrongWhy("30"));
-    expect(secondCommit.result).toBe("wrong");
-    expect(secondCommit.showWhy).toBe(true);
-    expect(secondCommit.whyText).toBe(getMeanWrongWhy("30"));
-    expect(secondCommit.whyText).not.toBe(getMeanWrongWhy("7,5"));
-    expect(getTransferWrongWhy("all-zero")).not.toBe(getTransferWrongWhy("all-blank"));
-
-    const retryAgain = retryExplicitCommit(secondCommit.nextState);
-    const rightTry = selectExplicitOption(retryAgain, "10");
-    const rightCommit = commitExplicitAnswer(rightTry, "10", getMeanWrongWhy("7,5"));
-    expect(rightCommit.result).toBe("right");
-    expect(rightCommit.showWhy).toBe(true);
-    expect(rightCommit.nextState.phase).toBe("right");
+  it("takes digits only, and is emptied rather than untouched afterwards", () => {
+    expect(typeInCell("1a2-")).toBe("12");
+    expect(typeInCell("")).toBe("");
   });
 });
 
-describe("the closing table with unannounced faults", () => {
-  const cellText = (id: string) => {
-    const split = id.lastIndexOf("-");
-    return FINAL_ROWS.find((row) => row.id === id.slice(0, split))?.cells[Number(id.slice(split + 1))];
+describe("the board of tonight", () => {
+  const thoughtful = ({ places }: Night) => places.map(({ reported }) => write(reported));
+  const silentRow = ({ places }: Night) => places.findIndex(({ reported }) => reported === null);
+  const dryRow = ({ places }: Night) => places.findIndex(({ houses }) => houses === 0);
+  const withRow = (board: readonly Cell[], row: number, cell: Cell) => board.map((one, i) => (i === row ? cell : one));
+
+  it.each(NIGHTS.map((night, i) => [i, night] as const))("night %i has one silent row below one true 0", (_, night) => {
+    expect(night.places.filter(({ reported }) => reported === null)).toHaveLength(1);
+    expect(night.places.filter(({ houses }) => houses === 0)).toHaveLength(1);
+    expect(silentRow(night)).toBeGreaterThan(dryRow(night));
+    expect(night.places[silentRow(night)].houses).toBeGreaterThan(0);
+    expect([...night.arrivals, silentRow(night)].sort()).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it.each(ROUNDS)("round %i: what was heard, and nothing for who was silent, reaches everybody", (round) => {
+    const night = nightOf(round);
+    for (const nothing of [null, ""]) {
+      const board = withRow(thoughtful(night), silentRow(night), nothing);
+      expect(nightOutcome(night, board)).toBeNull();
+      expect(nightLooks(night, board).filter((look) => look === "helped")).toHaveLength(BOATS);
+    }
+  });
+
+  it.each(ROUNDS)("round %i: a 0 for who was silent leaves a boat at the post", (round) => {
+    const night = nightOf(round);
+    const board = withRow(thoughtful(night), silentRow(night), "0");
+    expect(boatsGoTo(board)).toHaveLength(BOATS - 1);
+    expect(nightLooks(night, board)[silentRow(night)]).toBe("waiting");
+    expect(nightOutcome(night, board)?.why).toContain("satu perahu di pos");
+  });
+
+  it.each(ROUNDS)("round %i: an empty row for the true 0 sends the last boat to dry houses", (round) => {
+    const night = nightOf(round);
+    const board = withRow(thoughtful(night), dryRow(night), null);
+    expect(nightLooks(night, board)[dryRow(night)]).toBe("dry-visited");
+    expect(nightOutcome(night, board)?.label).toContain(night.places[silentRow(night)].name);
+    expect(nightOutcome(night, board)?.why).toContain("masih kosong");
+  });
+
+  it("only passes with exactly what was heard, and tells what the drawing shows", () => {
+    for (const night of NIGHTS) {
+      const right = thoughtful(night);
+      for (const wrong of fillings<Cell | "right">(["right", null, "0", "1", "99"], 5)) {
+        const board = wrong.map((cell, row) => (cell === "right" ? right[row] : cell));
+        const outcome = nightOutcome(night, board);
+        const same = board.every((cell, row) => cellValue(cell) === night.places[row].reported);
+        expect(outcome === null).toBe(same);
+        const waiting = night.places.filter((_, row) => nightLooks(night, board)[row] === "waiting");
+        if (waiting.length > 0) {
+          expect(waiting.map(({ name, houses }) => `Di ${name}, ${houses} rumah menunggu sampai pagi.`)).toContain(
+            outcome!.label
+          );
+        }
+        if (outcome) expect(outcome.label + outcome.why).not.toMatch(/null|undefined|NaN|kabarnya 0|masuk 0/);
+      }
+    }
+  });
+
+  it("does not take the same thing in every row, nor the board of the night before", () => {
+    for (const round of ROUNDS) {
+      const night = nightOf(round);
+      for (const cell of [null, "", ...ANYWHERE.map(String)]) {
+        expect(nightOutcome(night, night.places.map(() => cell))).not.toBeNull();
+      }
+      expect(nightOutcome(nightOf(round + 1), thoughtful(night))).not.toBeNull();
+    }
+  });
+
+  it("moves the clock by half an hour per report", () => {
+    expect([0, 1, 2, 3, 4].map(clockAt)).toEqual(["19.00", "19.30", "20.00", "20.30", "21.00"]);
+  });
+});
+
+describe("breakfast for the shelters", () => {
+  const send = (recap: ShelterRecap, calls: Parameters<typeof knownSoFar>[1]) => {
+    const { people, kecamatan } = knownSoFar(recap, calls);
+    return kitchenOutcome(recap, calls, people, kecamatan);
   };
+  const callAbsent = ({ absent }: ShelterRecap) => absent.slice(0, CALLS).map(({ name }) => name);
 
-  it("holds one fault of each kind and does not announce them", () => {
-    expect(FINAL_FAULT_CELLS.map(cellText)).toEqual(["9 pos", "9.600", "KPGD", ""]);
-    expect(FINAL_PICK_PROMPT).not.toMatch(/satuan|kosong|singkatan|kata/i);
+  it.each(SHELTER_RECAPS.map((recap, i) => [i, recap] as const))("recap %i and who is absent make seven", (_, recap) => {
+    const names = [...recap.rows, ...recap.absent].map(({ name }) => name);
+    expect([...names].sort()).toEqual([...KECAMATAN].sort());
+    expect(recap.rows.filter(({ people }) => people === 0)).toHaveLength(1);
+    expect(recap.absent.some(({ answers }) => answers)).toBe(true);
+    expect(recap.absent.every(({ people }) => people > 0)).toBe(true);
   });
 
-  it("accepts exactly the cells that must be repaired", () => {
-    expect(evaluateFinalPick(FINAL_FAULT_CELLS).correct).toBe(true);
-    expect(evaluateFinalPick(FINAL_FAULT_CELLS.slice(1)).correct).toBe(false);
-    expect(evaluateFinalPick([...FINAL_FAULT_CELLS, "sangir-1"]).correct).toBe(false);
+  it("has the figures of the card in the first round", () => {
+    const recap = shelterRecapOf(0);
+    expect(recapTotal(recap)).toBe(150);
+    expect(kitchenOutcome(recap, [], 150, 7)?.label).toBe("80 orang tidak kebagian sarapan.");
+    expect(knownSoFar(recap, callAbsent(recap))).toMatchObject({ people: 200, kecamatan: 6 });
   });
 
-  it("accepts the repair in the unit of the column and names the likely slips", () => {
-    expect(evaluateFinalRepair("9,6").correct).toBe(true);
-    expect(evaluateFinalRepair("9.600").whyText).toContain("9.600 kilometer");
-    expect(evaluateFinalRepair("9,6 km").whyText).toContain("hanya boleh berisi angka");
-    expect(evaluateFinalRepair("96").correct).toBe(false);
+  it.each(ROUNDS)("round %i: calling who is absent and sending what is known feeds everybody", (round) => {
+    const recap = shelterRecapOf(round);
+    const names = recap.absent.map(({ name }) => name);
+    for (const a of names) {
+      for (const b of names) {
+        if (names.length > 1 && a === b) continue;
+        expect(send(recap, [a, b])).toBeNull();
+      }
+    }
+  });
+
+  it.each(ROUNDS)("round %i: the total of the recap as if it were everybody", (round) => {
+    const recap = shelterRecapOf(round);
+    const outcome = kitchenOutcome(recap, [], recapTotal(recap), KECAMATAN.length);
+    expect(outcome?.label).toBe(`${sum(recap.absent.map(({ people }) => people))} orang tidak kebagian sarapan.`);
+    for (const { name } of recap.absent) expect(outcome?.why).toContain(name);
+  });
+
+  it.each(ROUNDS)("round %i: a true answer without looking for who is absent is asked about, not passed", (round) => {
+    const recap = shelterRecapOf(round);
+    expect(send(recap, [])).toMatchObject({ look: "asking", goOn: true });
+    const present = recap.rows.map(({ name }) => name);
+    expect(send(recap, [present[0]])).toMatchObject({ look: "asking", goOn: true });
+    expect(send(recap, [present[0], present[1]])).toMatchObject({ look: "asking", goOn: false });
+  });
+
+  it.each(ROUNDS)("round %i: who reported 0 counts as having reported", (round) => {
+    const recap = shelterRecapOf(round);
+    const calls = callAbsent(recap);
+    const { people, kecamatan } = knownSoFar(recap, calls);
+    const zero = recap.rows.find((row) => row.people === 0)!;
+    expect(kitchenOutcome(recap, calls, people, kecamatan - 1)?.why).toContain(`${zero.name} juga sudah lapor`);
+  });
+
+  it.each(ROUNDS)("round %i: an answer on the phone that is left out is missed at breakfast", (round) => {
+    const recap = shelterRecapOf(round);
+    const calls = callAbsent(recap);
+    const { people, kecamatan, reached } = knownSoFar(recap, calls);
+    const outcome = kitchenOutcome(recap, calls, recapTotal(recap), Math.min(kecamatan, KECAMATAN.length - 1));
+    expect(outcome?.label).toBe(`${people - recapTotal(recap)} orang tidak kebagian sarapan.`);
+    expect(outcome?.why).toContain(reached.at(-1));
+  });
+
+  it("only passes with what is known, and never tells of nobody or of less than nobody", () => {
+    for (const recap of SHELTER_RECAPS) {
+      for (const calls of [[], callAbsent(recap).slice(0, 1), callAbsent(recap), [recap.rows[0].name]]) {
+        const known = knownSoFar(recap, calls);
+        for (const people of [0, recapTotal(recap), known.people - 1, known.people, known.people + 1, 999]) {
+          for (const kecamatan of [0, 1, 4, 5, 6, 7, 8]) {
+            const outcome = kitchenOutcome(recap, calls, people, kecamatan);
+            if (outcome === null) expect([people, kecamatan]).toEqual([known.people, known.kecamatan]);
+            else expect(outcome.label + outcome.why).not.toMatch(/-\d|\b0 orang|undefined|NaN|: \.|jawaban {2}/);
+          }
+        }
+      }
+    }
+  });
+
+  it("does not take one number for everything, nor the answer of the time before", () => {
+    for (const round of ROUNDS) {
+      const recap = shelterRecapOf(round);
+      const next = shelterRecapOf(round + 1);
+      for (const n of ANYWHERE) expect(kitchenOutcome(recap, callAbsent(recap), n, n)).not.toBeNull();
+      const { people, kecamatan } = knownSoFar(recap, callAbsent(recap));
+      expect(kitchenOutcome(next, callAbsent(next), people, kecamatan)).not.toBeNull();
+    }
+  });
+
+  it("answers on the phone what is true", () => {
+    const recap = shelterRecapOf(0);
+    expect(phoneAnswer(recap, "Sangir")).toBe("Tetap 40 orang");
+    expect(phoneAnswer(recap, "Pauh Duo")).toBe("Tetap tidak ada pengungsi");
+    expect(phoneAnswer(recap, "Sangir Balai Janggo")).toBe("Di sini 50 orang");
+    expect(phoneAnswer(recap, "Koto Parik Gadang Diateh")).toBe("Tidak tersambung");
+  });
+});
+
+describe("one pump", () => {
+  const thoughtful = (places: readonly GaugedPlace[]) => places.map((place) => averageOf(measured(place)));
+  const silentAsZero = (places: readonly GaugedPlace[]) =>
+    places.map(({ gauges }) => averageOf(gauges.map((one) => one ?? 0)));
+  const zeroLeftOut = (places: readonly GaugedPlace[]) =>
+    places.map((place) => averageOf(measured(place).filter((one) => one > 0)));
+  const bothMistakes = (places: readonly GaugedPlace[]) =>
+    places.map((place) =>
+      place.gauges.includes(null) ? silentAsZero([place])[0] : zeroLeftOut([place])[0]
+    );
+  const silentPlace = (places: readonly GaugedPlace[]) => places.findIndex(({ gauges }) => gauges.includes(null));
+  const zeroPlace = (places: readonly GaugedPlace[]) => places.findIndex(({ gauges }) => gauges.includes(0));
+
+  it.each(PUMP_CASES.map((places, i) => [i, places] as const))("case %i can be done in the head", (_, places) => {
+    const real = thoughtful(places);
+    expect(real.every(Number.isInteger)).toBe(true);
+    expect(real.indexOf(Math.max(...real))).toBe(silentPlace(places));
+    expect(new Set(real).size).toBe(3);
+    // The morning does not contradict the average of who had reported
+    const place = places[silentPlace(places)];
+    expect(place.later).toHaveLength(place.gauges.filter((one) => one === null).length);
+    expect(averageOf([...measured(place), ...place.later])).toBe(real[silentPlace(places)]);
+  });
+
+  it.each(ROUNDS)("round %i: dividing by who has reported passes", (round) => {
+    expect(pumpOutcome(pumpCaseOf(round), thoughtful(pumpCaseOf(round)))).toBeNull();
+  });
+
+  it.each(ROUNDS)("round %i: every careless average sends the pump to the place with the true 0", (round) => {
+    const places = pumpCaseOf(round);
+    for (const careless of [silentAsZero, zeroLeftOut, bothMistakes]) {
+      const typed = careless(places).map((one) => Math.round(one * 100) / 100); // as the calculator writes it
+      expect(pumpOutcome(places, typed)?.sentTo).toBe(zeroPlace(places));
+    }
+    expect(pumpOutcome(places, silentAsZero(places))?.why).toContain("ikut terhitung sebagai 0");
+    expect(pumpOutcome(places, zeroLeftOut(places))?.why).toContain("tidak ikut dihitung");
+  });
+
+  it("has a text of its own for the right place with a wrong average", () => {
+    const places = pumpCaseOf(0);
+    expect(pumpOutcome(places, [50, 65, 60])).toMatchObject({ sentTo: 1, row: 1 });
+    expect(pumpOutcome(places, [50, 65, 60])?.label).toContain("Regu bertanya soal angkamu");
+    expect(pumpOutcome(places, [70, 70, 60])).toMatchObject({ sentTo: null, row: 0 });
+  });
+
+  it("does not take one number for everything, nor the answer of the time before", () => {
+    for (const round of ROUNDS) {
+      const places = pumpCaseOf(round);
+      for (const n of ANYWHERE) expect(pumpOutcome(places, [n, n, n])).not.toBeNull();
+      expect(pumpOutcome(pumpCaseOf(round + 1), thoughtful(places))).not.toBeNull();
+    }
+  });
+});
+
+describe("the board of a colleague", () => {
+  const thoughtful = (handover: Handover, nothing: Cell = ""): HandoverReport => {
+    const { houses, kecamatan } = toldInBook(handover);
+    return {
+      board: handover.rows.map(({ message }) => (message === null ? nothing : String(message))),
+      total: houses,
+      reported: kecamatan,
+      outOf: KECAMATAN.length,
+    };
+  };
+  const problems = (handover: Handover, report: HandoverReport) =>
+    handoverResults(handover, report).filter(({ problem }) => problem !== null);
+  const changed = (handover: Handover, name: string, cell: Cell): HandoverReport => ({
+    ...thoughtful(handover),
+    board: thoughtful(handover).board.map((one, i) => (handover.rows[i].name === name ? cell : one)),
+  });
+
+  it.each(HANDOVERS.map((handover, i) => [i, handover] as const))("board %i holds every trap", (_, handover) => {
+    const names = [...handover.rows, ...handover.absent].map(({ name }) => name);
+    expect([...names].sort()).toEqual([...KECAMATAN].sort());
+    const { rows } = handover;
+    expect(rows.some(({ left, message }) => left === "0" && message === null)).toBe(true);
+    expect(rows.some(({ left, message }) => left === null && message === 0)).toBe(true);
+    expect(rows.some(({ left, message }) => left === "0" && message === 0)).toBe(true);
+    expect(rows.some(({ left, message }) => Number(left) > 0 && message === null)).toBe(true);
+    // Who stayed silent has houses under water, and more than the figure of last year
+    expect(rows.every(({ left, message, houses }) => message !== null || houses > Number(left))).toBe(true);
+  });
+
+  it("has the figures of the card in the first round", () => {
+    const handover = handoverOf(0);
+    expect(toldInBook(handover)).toEqual({ houses: 35, kecamatan: 4 });
+    expect(sum(handover.rows.map(({ left }) => Number(left)))).toBe(50);
+  });
+
+  it.each(ROUNDS)("round %i: the book followed row by row, and seven in all, passes", (round) => {
+    for (const nothing of [null, ""]) {
+      expect(handoverRight(handoverOf(round), thoughtful(handoverOf(round), nothing))).toBe(true);
+    }
+  });
+
+  it.each(ROUNDS)("round %i: the board sent as it was found goes wrong in three rows and for everybody who is not on it", (round) => {
+    const handover = handoverOf(round);
+    const report = {
+      board: handover.rows.map(({ left }) => left),
+      total: sum(handover.rows.map(({ left }) => Number(left))),
+      reported: handover.rows.length,
+      outOf: handover.rows.length,
+    };
+    expect(handoverRight(handover, report)).toBe(false);
+    expect(problems(handover, report)).toHaveLength(3 + handover.absent.length);
+  });
+
+  it("tells per row what came of it", () => {
+    const handover = handoverOf(0);
+    const only = (name: string, cell: Cell) => problems(handover, changed(handover, name, cell));
+    expect(only("Pauh Duo", "0")).toMatchObject([{ name: "Pauh Duo", look: "waiting" }]);
+    expect(only("Sangir Jujuan", null)).toMatchObject([{ name: "Sangir Jujuan", look: "dry-visited" }]);
+    expect(only("Sangir Batang Hari", "15")[0].problem).toContain("angka tahun lalu, malam ini 40 rumah");
+    expect(only("Sangir Batang Hari", "16")[0].problem).not.toContain("tahun lalu");
+    expect(only("Sangir", "0")).toMatchObject([{ look: "waiting" }]);
+    expect(only("Sangir", "")).toMatchObject([{ look: "helped" }]);
+    expect(only("Sangir", "9")).toMatchObject([{ look: "short" }]);
+  });
+
+  it("does not pass on a total or a coverage that is off", () => {
+    for (const handover of HANDOVERS) {
+      const right = thoughtful(handover);
+      expect(handoverRight(handover, { ...right, total: right.total + 1 })).toBe(false);
+      expect(handoverRight(handover, { ...right, reported: right.reported + 1 })).toBe(false);
+      expect(handoverRight(handover, { ...right, outOf: handover.rows.length })).toBe(false);
+    }
+  });
+
+  it("does not take the same thing everywhere, nor the answer of the time before", () => {
+    for (const round of ROUNDS) {
+      const handover = handoverOf(round);
+      for (const cell of [null, "", ...ANYWHERE.map(String)]) {
+        const board = handover.rows.map(() => cell);
+        const n = cellValue(cell) ?? 0;
+        expect(handoverRight(handover, { board, total: n, reported: n, outOf: n })).toBe(false);
+        expect(handoverRight(handover, { ...thoughtful(handover), board })).toBe(false);
+      }
+      const { total, reported } = thoughtful(handover);
+      const next = handoverOf(round + 1);
+      expect(handoverRight(next, { ...thoughtful(next), total, reported })).toBe(false);
+    }
   });
 });

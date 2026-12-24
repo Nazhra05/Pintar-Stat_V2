@@ -1,395 +1,441 @@
-export type RegionCode =
-  | "13.11.01"
-  | "13.11.02"
-  | "13.11.03"
-  | "13.11.04"
-  | "13.11.06";
+/**
+ * Kode Referensi. The learner hands out glasses from two lists, loads a van by searching a list,
+ * sends boxes between two offices that each have their own codes, then addresses three packets.
+ * Definitions: `modul-01` 2.2.4. Card: `docs/content/v3/07-kode-referensi.md`.
+ */
 
-export interface DiscoveryBar {
-  readonly id: string;
+export const LESSON_13_TOTAL_STEPS = 4;
+
+/** What happened, for the result card. Null stands for the right answer. */
+export interface Outcome {
   readonly label: string;
-  readonly value: number;
-  readonly group: "sangir" | "sungai-pagu";
+  readonly why: string;
 }
 
-export interface LessonChoice {
-  readonly id: string;
-  readonly label: string;
+function caseOf<T>(cases: readonly T[], round: number): T {
+  return cases[round % cases.length];
 }
 
-export interface CodeBucket {
-  readonly code: Exclude<RegionCode, "13.11.02">;
+function sum(numbers: readonly number[]): number {
+  return numbers.reduce((a, b) => a + b, 0);
+}
+
+/** "Sangir, Pauh Duo dan Sungai Pagu" */
+function spoken(words: readonly string[]): string {
+  return words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} dan ${words[words.length - 1]}`;
+}
+
+/* ---------- Screen 1: hand out the glasses ---------- */
+
+export interface Pupil {
   readonly name: string;
+  /** An invented pupil number of three digits: NIK is personal data. */
+  readonly number: string;
 }
 
-export interface MatcherEntry {
-  readonly id: string;
-  readonly rawLabel: string;
-  readonly count: number;
-  readonly targetCode: Exclude<RegionCode, "13.11.02">;
-  readonly whyRight: string;
-  readonly whyMiss: string;
+export interface GlassesCase {
+  /** From the eye test: every pair was made for one pupil. */
+  readonly glasses: readonly Pupil[];
+  /** From the school. One of them has healthy eyes and no glasses. */
+  readonly children: readonly Pupil[];
 }
 
-export interface BaselineChartRow {
-  readonly code: RegionCode;
-  readonly name: string;
-  readonly value: number;
-}
+const pupils = (...list: readonly (readonly [string, string])[]): readonly Pupil[] =>
+  list.map(([name, number]) => ({ name, number }));
 
-export interface LiveChartRow {
-  readonly code: RegionCode;
-  readonly name: string;
-  readonly value: number;
-  readonly baselineValue: number;
-  readonly addedValue: number;
-  readonly matchedCount: number;
-  readonly overtookBaseline: boolean;
-}
-
-export interface MatcherDropResult {
-  readonly correct: boolean;
-  readonly missCount: number;
-  readonly showWhy: boolean;
-  readonly whyText?: string;
-}
-
-export interface ExplicitChoiceResult {
-  readonly status: "right" | "wrong";
-  readonly attempts: number;
-  readonly showWhy: boolean;
-  readonly whyText?: string;
-}
-
-export interface MiniTableRow {
-  readonly name: string;
-  readonly value: number;
-}
-
-export interface TransferChoice {
-  readonly id: string;
-  readonly caption: string;
-  readonly headers: readonly [string, string];
-  readonly rows: readonly MiniTableRow[];
-}
-
-export const LESSON_TOTAL_STEPS = 5;
-
-// Screen 1: Open discovery (zero pre-highlights before Periksa)
-export const DISCOVERY_BARS: readonly DiscoveryBar[] = [
-  { id: "bar-sangir-title", label: "Sangir", value: 18, group: "sangir" },
-  { id: "bar-sangir-kec", label: "Kec. Sangir", value: 14, group: "sangir" },
-  { id: "bar-sangir-upper", label: "SANGIR", value: 15, group: "sangir" },
-  { id: "bar-sungai-pagu", label: "Sungai Pagu", value: 32, group: "sungai-pagu" },
-];
-
-export const DISCOVERY_REVEAL_TOTAL = 47;
-
-export const DISCOVERY_CHOICES: readonly LessonChoice[] = [
-  { id: "sungai-pagu-highest", label: "Sungai Pagu benar paling tinggi" },
+/**
+ * In every case two pupils share a name, and the glasses of a third carry exactly the name of
+ * somebody else. No two numbers of a case look like a typing error of each other.
+ */
+export const GLASSES_CASES: readonly GlassesCase[] = [
   {
-    id: "sangir-split",
-    label: "Penulisan nama Sangir tidak seragam sehingga terpecah",
-  },
-  { id: "unsorted", label: "Datanya belum diurutkan" },
-];
-
-export const DISCOVERY_INFO_LABEL =
-  "Tiga baris Sangir (18 + 14 + 15) sebenarnya berjumlah 47 penerima.";
-export const DISCOVERY_INFO_WHY =
-  "Karena ejaan dan huruf kapitalnya berbeda, aplikasi menganggap ketiganya tiga wilayah terpisah. Akibatnya Sungai Pagu (32) tampak paling tinggi padahal Sangir jauh lebih besar.";
-
-export function evaluateStep13Discovery(choiceId: string): {
-  readonly label: string;
-  readonly whyText: string;
-} {
-  const lead =
-    choiceId === "sangir-split"
-      ? "Tebakanmu tepat!"
-      : choiceId === "sungai-pagu-highest"
-        ? "Ternyata bukan Sungai Pagu yang tertinggi."
-        : "Masalahnya bukan pada urutan tabel.";
-  return {
-    label: `${lead} ${DISCOVERY_INFO_LABEL}`,
-    whyText: DISCOVERY_INFO_WHY,
-  };
-}
-
-// Screen 2: Direct-instant code-tag matcher + live merging chart
-export const CODE_BUCKETS: readonly CodeBucket[] = [
-  { code: "13.11.01", name: "Sangir" },
-  { code: "13.11.03", name: "Koto Parik G. D." },
-  { code: "13.11.04", name: "Sangir Jujuan" },
-  { code: "13.11.06", name: "Pauh Duo" },
-];
-
-export const CODE_SYSTEM_PROMPT =
-  "Pasangkan tiap catatan dengan kode wilayah dari Kementerian Dalam Negeri.";
-export const CODE_SYSTEM_NOTE =
-  "Di sistem ini Kabupaten Solok Selatan berkode 13.11. BPS memberi nomor lain untuk kabupaten yang sama, yaitu 1310.";
-
-/** A kecamatan without coded records has no figure yet. That is not the same as zero. */
-export function formatLiveValue(value: number): string {
-  return value > 0 ? String(value) : "belum ada";
-}
-
-export const MATCHER_BASELINE_ROWS: readonly BaselineChartRow[] = [
-  { code: "13.11.01", name: "Sangir", value: 18 },
-  { code: "13.11.02", name: "Sungai Pagu", value: 32 },
-];
-
-export const MATCHER_ENTRIES: readonly MatcherEntry[] = [
-  {
-    id: "sangir-upper",
-    rawLabel: "SANGIR",
-    count: 15,
-    targetCode: "13.11.01",
-    whyRight:
-      "Teks huruf kapital penuh tetap merujuk ke kecamatan yang sama, sehingga Sangir langsung naik menjadi 33 dan melampaui Sungai Pagu.",
-    whyMiss:
-      "Abaikan perbedaan huruf besar atau kecil. Periksa nama inti wilayah yang tertulis pada kartu ini.",
+    glasses: pupils(["Rizki Ananda", "417"], ["Nayla Sari", "205"], ["Nayla Sari", "362"], ["Fajar", "318"]),
+    children: pupils(
+      ["Nayla Sari", "362"],
+      ["Nayla Sari", "205"],
+      ["Rizki Ananda", "153"],
+      ["Riski Ananda", "417"],
+      ["Fajar", "318"]
+    ),
   },
   {
-    id: "sangir-kec",
-    rawLabel: "Kec. Sangir",
-    count: 14,
-    targetCode: "13.11.01",
-    whyRight:
-      "Tambahan awalan Kec. tidak mengubah identitas wilayahnya. Dengan satu kode resmi, total Sangir menyatu menjadi 47.",
-    whyMiss:
-      "Awalan Kec. hanya penanda tingkat wilayah, bukan nama kecamatan yang berbeda.",
+    glasses: pupils(["Dinda Putri", "746"], ["Kevin", "126"], ["Syifa Amelia", "589"], ["Dinda Putri", "830"]),
+    children: pupils(
+      ["Syifa Amelia", "274"],
+      ["Dinda Putri", "830"],
+      ["Kevin", "126"],
+      ["Dinda Putri", "746"],
+      ["Shifa Amelia", "589"]
+    ),
   },
   {
-    id: "sangir-jujuan",
-    rawLabel: "Sangir Jujuan",
-    count: 11,
-    targetCode: "13.11.04",
-    whyRight:
-      "Meski sama-sama memuat kata Sangir, Sangir Jujuan adalah kecamatan berbeda sehingga memakai kode referensi tersendiri.",
-    whyMiss:
-      "Hati-hati dengan nama yang mirip. Pastikan seluruh nama kecamatan cocok dengan label kartu ini.",
+    glasses: pupils(["Laras", "691"], ["Alif Pratama", "340"], ["Alif Pratama", "508"], ["Fikri Hamdani", "275"]),
+    children: pupils(
+      ["Fikry Hamdani", "275"],
+      ["Laras", "691"],
+      ["Alif Pratama", "508"],
+      ["Fikri Hamdani", "914"],
+      ["Alif Pratama", "340"]
+    ),
   },
   {
-    id: "kpgd-abbr",
-    rawLabel: "KPGD",
-    count: 9,
-    targetCode: "13.11.03",
-    whyRight:
-      "Singkatan bebas seperti KPGD langsung terbaca sebagai satu wilayah yang sama begitu dipasangkan ke kode resminya.",
-    whyMiss:
-      "Perhatikan huruf awal setiap kata pada singkatan tersebut lalu cocokkan dengan nama kecamatan.",
-  },
-  {
-    id: "pauh-duo",
-    rawLabel: "Pauh Duo",
-    count: 12,
-    targetCode: "13.11.06",
-    whyRight:
-      "Nama yang sudah rapi tetap diberi kode resmi agar tidak pecah saat digabung dengan tabel dari OPD lain.",
-    whyMiss:
-      "Cari nama kecamatan yang sama persis dengan teks yang tampil pada kartu aktif.",
+    glasses: pupils(["Intan Lestari", "863"], ["Aisyah Nabila", "102"], ["Intan Lestari", "427"], ["Yoga", "359"]),
+    children: pupils(
+      ["Yoga", "359"],
+      ["Aisyah Nabila", "746"],
+      ["Intan Lestari", "427"],
+      ["Aisya Nabila", "102"],
+      ["Intan Lestari", "863"]
+    ),
   },
 ];
 
-const CHART_REGION_ORDER: readonly { readonly code: RegionCode; readonly name: string }[] = [
-  { code: "13.11.01", name: "Sangir" },
-  { code: "13.11.02", name: "Sungai Pagu" },
-  { code: "13.11.04", name: "Sangir Jujuan" },
-  { code: "13.11.03", name: "Koto Parik G. D." },
-  { code: "13.11.06", name: "Pauh Duo" },
-];
+export function glassesCaseOf(round: number): GlassesCase {
+  return caseOf(GLASSES_CASES, round);
+}
 
-export function computeLiveChartRows(matchedIds: readonly string[]): readonly LiveChartRow[] {
-  const matchedSet = new Set(matchedIds);
-  const baselineMap = new Map<RegionCode, number>();
-  for (const row of MATCHER_BASELINE_ROWS) {
-    baselineMap.set(row.code, row.value);
-  }
-  const sungaiBaseline = baselineMap.get("13.11.02") ?? 32;
+/** Per pair of glasses the child that wears it, or null while it lies on the table. */
+export type Handout = readonly (number | null)[];
+export const NOTHING_HANDED_OUT: Handout = [null, null, null, null];
 
-  return CHART_REGION_ORDER.map((region) => {
-    const baselineValue = baselineMap.get(region.code) ?? 0;
-    let addedValue = 0;
-    let matchedCount = 0;
-    for (const entry of MATCHER_ENTRIES) {
-      if (entry.targetCode === region.code && matchedSet.has(entry.id)) {
-        addedValue += entry.count;
-        matchedCount += 1;
-      }
-    }
-    const value = baselineValue + addedValue;
-    return {
-      code: region.code,
-      name: region.name,
-      value,
-      baselineValue,
-      addedValue,
-      matchedCount,
-      overtookBaseline: region.code === "13.11.01" && value > sungaiBaseline,
-    };
+/** A child wears one pair: the pair it had goes back to the table. Null takes the pair back. */
+export function handOut(handout: Handout, pair: number, child: number | null): Handout {
+  return handout.map((other, i) => (i === pair ? child : other === child ? null : other));
+}
+
+export function seesClearly({ glasses, children }: GlassesCase, handout: Handout, child: number): boolean {
+  const wears = handout.indexOf(child);
+  const made = glasses.findIndex(({ number }) => number === children[child].number);
+  return wears === made;
+}
+
+export function glassesOutcome(current: GlassesCase, handout: Handout): Outcome | null {
+  const { glasses, children } = current;
+  const strayed = glasses.flatMap((pair, i) => {
+    const child = handout[i];
+    return child !== null && children[child].number === pair.number ? [] : [{ pair, wearer: child }];
   });
-}
+  if (strayed.length === 0) return null;
+  const arrived = glasses.length - strayed.length;
+  const label =
+    arrived === 0
+      ? "Tidak satu pun kacamata sampai ke pemiliknya."
+      : `Baru ${arrived} dari ${glasses.length} kacamata sampai ke pemiliknya.`;
 
-export function isMatcherComplete(matchedIds: readonly string[]): boolean {
-  const matchedSet = new Set(matchedIds);
-  return MATCHER_ENTRIES.every((entry) => matchedSet.has(entry.id));
-}
-
-export function evaluateMatcherDrop(
-  entryId: string,
-  bucketCode: Exclude<RegionCode, "13.11.02">,
-  wrongCounts: Readonly<Record<string, number>>
-): MatcherDropResult {
-  const entry = MATCHER_ENTRIES.find((item) => item.id === entryId);
-  if (!entry) {
-    return { correct: false, missCount: 0, showWhy: false };
-  }
-  if (entry.targetCode === bucketCode) {
+  const namesake = strayed.find(({ pair, wearer }) => wearer !== null && children[wearer].name === pair.name);
+  if (namesake) {
     return {
-      correct: true,
-      missCount: wrongCounts[entryId] ?? 0,
-      showWhy: true,
-      whyText: entry.whyRight,
+      label,
+      why: `Kacamata ${namesake.pair.name} dipakai anak lain yang namanya sama persis. Pemiliknya masih belum bisa membaca papan.`,
     };
   }
-  const nextMissCount = (wrongCounts[entryId] ?? 0) + 1;
+  const [{ pair, wearer }] = strayed;
   return {
-    correct: false,
-    missCount: nextMissCount,
-    showWhy: nextMissCount >= 2,
-    whyText: nextMissCount >= 2 ? entry.whyMiss : undefined,
+    label,
+    why: `Kacamata ${pair.name} ${wearer === null ? "belum dipakai siapa pun" : `dipakai ${children[wearer].name}`}. Pemiliknya masih belum bisa membaca papan.`,
   };
 }
 
-// Screen 3: Misled-system consequence (explicit_commit)
-export const MISLED_OPD_A_ROWS: readonly MiniTableRow[] = [
-  { name: "Koto Parik Gadang Diateh", value: 14 },
-  { name: "Pauh Duo", value: 9 },
+/* ---------- Kecamatan and their codes ---------- */
+
+/** Kemendagri codes, `docs/content/README.md`. */
+export const KECAMATAN = {
+  "13.11.01": "Sangir",
+  "13.11.02": "Sungai Pagu",
+  "13.11.03": "Koto Parik Gadang Diateh",
+  "13.11.04": "Sangir Jujuan",
+  "13.11.05": "Sangir Batang Hari",
+  "13.11.06": "Pauh Duo",
+  "13.11.07": "Sangir Balai Janggo",
+} as const;
+export type KecamatanCode = keyof typeof KECAMATAN;
+
+/* ---------- Screen 2: load the van ---------- */
+
+export interface ListRow {
+  /** The kecamatan as somebody happened to write it. */
+  readonly written: string;
+  readonly code: KecamatanCode;
+  readonly glasses: number;
+}
+
+export interface VanCase {
+  readonly target: KecamatanCode;
+  readonly rows: readonly ListRow[];
+}
+
+const vanCase = (target: KecamatanCode, ...rows: readonly (readonly [string, KecamatanCode, number])[]): VanCase => ({
+  target,
+  rows: rows.map(([written, code, glasses]) => ({ written, code, glasses })),
+});
+
+/** In no case is there a piece of a name that brings up exactly the rows of the target. */
+export const VAN_CASES: readonly VanCase[] = [
+  vanCase(
+    "13.11.01",
+    ["Sangir", "13.11.01", 8],
+    ["Sangir Jujuan", "13.11.04", 6],
+    ["Kec. Sangir", "13.11.01", 5],
+    ["Sungai Pagu", "13.11.02", 9],
+    ["Sangir Batang Hari", "13.11.05", 7],
+    ["SGR", "13.11.01", 4]
+  ),
+  vanCase(
+    "13.11.04",
+    ["Kec. Sangir Jujuan", "13.11.04", 4],
+    ["Sangir", "13.11.01", 9],
+    ["SJ", "13.11.04", 6],
+    ["Sangir Balai Janggo", "13.11.07", 5],
+    ["Sangir Jujuan", "13.11.04", 7],
+    ["Pauh Duo", "13.11.06", 8]
+  ),
+  vanCase(
+    "13.11.03",
+    ["Kec. Pauh Duo", "13.11.06", 7],
+    ["KPGD", "13.11.03", 9],
+    ["Sungai Pagu", "13.11.02", 8],
+    ["Koto Parik Gadang Diateh", "13.11.03", 6],
+    ["Sangir", "13.11.01", 4],
+    ["Kec. Koto Parik", "13.11.03", 5]
+  ),
+  vanCase(
+    "13.11.02",
+    ["S. Pagu", "13.11.02", 5],
+    ["Sangir", "13.11.01", 9],
+    ["Sungai Pagu", "13.11.02", 8],
+    ["Pauh Duo", "13.11.06", 6],
+    ["SP", "13.11.02", 7],
+    ["Kec. Sangir", "13.11.01", 4]
+  ),
 ];
 
-export const MISLED_OPD_B_ROWS: readonly MiniTableRow[] = [
-  { name: "KPGD", value: 11 },
-  { name: "Pauh Duo", value: 7 },
-];
+export function vanCaseOf(round: number): VanCase {
+  return caseOf(VAN_CASES, round);
+}
 
-export const MISLED_CORRECT_ID = "split-two-rows";
+/** The rows in which the text occurs, in the name or in the code. All of them while nothing is typed. */
+export function searchRows({ rows }: VanCase, text: string): readonly ListRow[] {
+  const wanted = text.trim().toLowerCase();
+  return rows.filter(({ written, code }) => written.toLowerCase().includes(wanted) || code.includes(wanted));
+}
 
-export const MISLED_CHOICES: readonly LessonChoice[] = [
-  { id: "auto-merge", label: "Otomatis dikenali sebagai wilayah yang sama" },
-  { id: MISLED_CORRECT_ID, label: "Terpecah menjadi dua baris terpisah" },
-  { id: "deleted", label: "Angkanya langsung terhapus" },
-];
+export function countGlasses(rows: readonly ListRow[]): number {
+  return sum(rows.map(({ glasses }) => glasses));
+}
 
-export const MISLED_WHY_RIGHT =
-  "Tanpa kode referensi, komputer hanya membandingkan rangkaian huruf. Teks lengkap dan singkatannya dibaca sebagai dua objek berbeda sehingga terpecah menjadi dua baris.";
-export const MISLED_WHY_WRONG =
-  "Komputer tidak menebak singkatan tanpa kode acuan dan tidak langsung menghapus baris yang berbeda. Pikirkan bagaimana pencocokan teks biasa memperlakukan dua ejaan yang tidak persis sama.";
+/** The rows of the van's own kecamatan that were not loaded. */
+export function leftBehind({ target, rows }: VanCase, loaded: readonly ListRow[]): readonly ListRow[] {
+  return rows.filter((row) => row.code === target && !loaded.includes(row));
+}
 
-// Screen 4: Transfer on health sector (explicit_commit)
-export const TRANSFER_RAW_ROWS: readonly MiniTableRow[] = [
-  { name: "Sungai Pagu", value: 21 },
-  { name: "Kec. Sungai Pagu", value: 14 },
-  { name: "Pauh Duo", value: 18 },
-];
-
-export const TRANSFER_CORRECT_ID = "official-codes";
-
-export const TRANSFER_CHOICES: readonly TransferChoice[] = [
-  {
-    id: "mixed-text",
-    caption: "Nama lengkap dan awalan",
-    headers: ["Wilayah", "Kasus"],
-    rows: [
-      { name: "Sungai Pagu", value: 21 },
-      { name: "Kec. Sungai Pagu", value: 14 },
-      { name: "Pauh Duo", value: 18 },
-    ],
-  },
-  {
-    id: "abbreviations",
-    caption: "Singkatan wilayah",
-    headers: ["Wilayah", "Kasus"],
-    rows: [
-      { name: "S. Pagu", value: 35 },
-      { name: "PD", value: 18 },
-    ],
-  },
-  {
-    id: TRANSFER_CORRECT_ID,
-    caption: "Kode wilayah",
-    headers: ["Kode Wilayah", "Kasus"],
-    rows: [
-      { name: "13.11.02", value: 35 },
-      { name: "13.11.06", value: 18 },
-    ],
-  },
-];
-
-export const TRANSFER_WHY_RIGHT =
-  "Kode wilayah membuat tiap kecamatan hanya punya satu tanda. Tabel OPD lain bisa digabung kalau memakai sistem kode yang sama, misalnya sama-sama kode Kementerian Dalam Negeri.";
-export const TRANSFER_WHY_WRONG =
-  "Jumlah yang tampak rapi belum cukup jika kuncinya masih bergantung pada kebiasaan menulis di satu unit kerja. Pilih susunan yang identitas wilayahnya unik dan diakui lintas OPD.";
-
-const MISLED_WHY_BY_OPTION: Readonly<Record<string, string>> = {
-  "auto-merge":
-    "Komputer tidak menebak singkatan tanpa kode acuan; teks 'Koto Parik Gadang Diateh' dan 'KPGD' dianggap berbeda sehingga tidak otomatis menyatu.",
-  deleted:
-    "Nilai yang tidak cocok teksnya tidak langsung dihapus. Setiap penulisan teks yang berbeda tetap disimpan sebagai barisnya sendiri.",
-};
-
-const TRANSFER_WHY_BY_OPTION: Readonly<Record<string, string>> = {
-  "mixed-text":
-    "Penulisan 'Sungai Pagu' dan 'Kec. Sungai Pagu' membuat satu kecamatan masih terpecah dua baris saat digabung dengan tabel lain.",
-  abbreviations:
-    "Singkatan seperti 'S. Pagu' dan 'PD' bergantung pada kebiasaan satu unit kerja dan bisa berbeda di OPD lain.",
-};
-
-export function evaluateExplicitChoice(
-  selectedId: string,
-  correctId: string,
-  previousAttempts: number,
-  whyWrongText: string,
-  whyRightText: string
-): ExplicitChoiceResult {
-  const attempts = previousAttempts + 1;
-  if (selectedId === correctId) {
+export function vanOutcome(current: VanCase, loaded: readonly ListRow[]): Outcome | null {
+  const place = KECAMATAN[current.target];
+  const strays = loaded.filter(({ code }) => code !== current.target);
+  const left = leftBehind(current, loaded);
+  const written = spoken(left.map((row) => `"${row.written}"`));
+  if (strays.length > 0) {
+    const owners = spoken([...new Set(strays.map(({ code }) => KECAMATAN[code]))]);
+    const behind =
+      left.length > 0
+        ? `, sedangkan ${countGlasses(left)} kacamata untuk ${place} tertinggal di baris ${written}`
+        : ", dan anak-anak di sana masih menunggu";
     return {
-      status: "right",
-      attempts,
-      showWhy: true,
-      whyText: whyRightText,
+      label: `${countGlasses(strays)} kacamata milik kecamatan lain ikut terbawa.`,
+      why: `Itu untuk ${owners}${behind}.`,
     };
   }
+  if (left.length > 0) {
+    return {
+      label: `${countGlasses(left)} kacamata untuk ${place} tertinggal.`,
+      why: `Di daftar tertulis ${written}, jadi tidak ikut termuat.`,
+    };
+  }
+  return null;
+}
+
+/* ---------- Screen 3: two offices, two lists of codes ---------- */
+
+/**
+ * Example codes: every office numbered the same four kecamatan by itself, and no number means the
+ * same place in two offices.
+ */
+export const OFFICE_CODES = {
+  "Dinas Kesehatan": ["Sangir", "Sungai Pagu", "Pauh Duo", "Sangir Jujuan"],
+  "Dinas Pendidikan": ["Pauh Duo", "Sangir", "Sangir Jujuan", "Sungai Pagu"],
+  "Dinas Sosial": ["Sungai Pagu", "Sangir Jujuan", "Sangir", "Pauh Duo"],
+  "Dinas Perhubungan": ["Sangir Jujuan", "Pauh Duo", "Sungai Pagu", "Sangir"],
+} as const;
+export type Office = keyof typeof OFFICE_CODES;
+
+export const OFFICE_CODE_LIST = ["01", "02", "03", "04"] as const;
+
+/** Undefined for a code that the office does not have. */
+export function placeOf(office: Office, code: string): string | undefined {
+  return OFFICE_CODES[office][Number(code) - 1];
+}
+
+export function codeOf(office: Office, place: string): string {
+  return OFFICE_CODE_LIST[OFFICE_CODES[office].findIndex((other) => other === place)];
+}
+
+export interface BoxCase {
+  /** Packed the boxes and wrote its own codes on them. */
+  readonly from: Office;
+  /** Drives them out and knows only its own codes. */
+  readonly to: Office;
+  /** Glasses per box; box 01 comes first. */
+  readonly glasses: readonly number[];
+}
+
+export const BOX_CASES: readonly BoxCase[] = [
+  { from: "Dinas Kesehatan", to: "Dinas Pendidikan", glasses: [14, 9, 12, 6] },
+  { from: "Dinas Sosial", to: "Dinas Perhubungan", glasses: [8, 13, 7, 11] },
+  { from: "Dinas Kesehatan", to: "Dinas Perhubungan", glasses: [10, 7, 15, 9] },
+];
+
+export function boxCaseOf(round: number): BoxCase {
+  return caseOf(BOX_CASES, round);
+}
+
+/** "2" is read as "02". Empty while there is nothing to read. */
+export function readCode(typed: string): string {
+  return typed === "" ? "" : typed.padStart(2, "0");
+}
+
+export function boxArrives({ from, to }: BoxCase, box: number, sentTo: string): boolean {
+  return placeOf(to, sentTo) === OFFICE_CODES[from][box];
+}
+
+export function boxOutcome(current: BoxCase, sentTo: readonly string[]): Outcome | null {
+  const { from, to, glasses } = current;
+  const strayed = glasses.flatMap((_, box) => (boxArrives(current, box, sentTo[box]) ? [] : [box]));
+  if (strayed.length === 0) return null;
+  const [box] = strayed;
+  const code = sentTo[box];
+  const place = placeOf(to, code);
+  const meant = `Kotak ${OFFICE_CODE_LIST[box]} dari ${from} itu untuk ${OFFICE_CODES[from][box]}.`;
   return {
-    status: "wrong",
-    attempts,
-    showWhy: true,
-    whyText: whyWrongText,
+    label: `${sum(strayed.map((i) => glasses[i]))} kacamata tidak sampai ke kecamatannya.`,
+    why: place
+      ? `${meant} Di daftar ${to}, kode ${code} itu ${place}.`
+      : `${meant} Kode ${code} tidak ada di daftar ${to}, jadi kotaknya dibawa pulang.`,
   };
 }
 
-export function evaluateStep13Misled(
-  selectedId: string,
-  previousAttempts: number
-): ExplicitChoiceResult {
-  return evaluateExplicitChoice(
-    selectedId,
-    MISLED_CORRECT_ID,
-    previousAttempts,
-    MISLED_WHY_BY_OPTION[selectedId] ?? MISLED_WHY_WRONG,
-    MISLED_WHY_RIGHT
-  );
+/* ---------- Screen 4: three packets, sent together ---------- */
+
+export type PacketId = "pupil" | "place" | "box";
+
+/** What stands on a packet or on an address: the name in large, the code beside it. */
+export interface Tag {
+  readonly name: string;
+  readonly code: string;
 }
 
-export function evaluateStep13Transfer(
-  selectedId: string,
-  previousAttempts: number
-): ExplicitChoiceResult {
-  return evaluateExplicitChoice(
-    selectedId,
-    TRANSFER_CORRECT_ID,
-    previousAttempts,
-    TRANSFER_WHY_BY_OPTION[selectedId] ?? TRANSFER_WHY_WRONG,
-    TRANSFER_WHY_RIGHT
-  );
+export interface Packet {
+  readonly id: PacketId;
+  readonly tag: Tag;
+  readonly glasses: number;
+  readonly addresses: readonly Tag[];
+  readonly right: number;
+  /** Only for the box, whose codes come from two offices. */
+  readonly offices?: readonly [from: Office, to: Office];
+}
+
+interface PacketCase {
+  readonly pupil: { readonly tag: Pupil; readonly addresses: readonly Pupil[] };
+  readonly place: { readonly written: string; readonly code: KecamatanCode; readonly addresses: readonly KecamatanCode[]; readonly glasses: number };
+  readonly box: { readonly round: number; readonly code: string; readonly glasses: number };
+}
+
+const PACKET_CASES: readonly PacketCase[] = [
+  {
+    pupil: {
+      tag: { name: "Rizki Ananda", number: "126" },
+      addresses: pupils(["Rizki Ananda", "340"], ["Riski A.", "126"], ["Rizki Amanda", "589"], ["Ananda Rizki", "274"]),
+    },
+    place: { written: "Sangir B.", code: "13.11.07", addresses: ["13.11.01", "13.11.05", "13.11.07", "13.11.04"], glasses: 5 },
+    box: { round: 0, code: "03", glasses: 10 },
+  },
+  {
+    pupil: {
+      tag: { name: "Siti Zahra", number: "691" },
+      addresses: pupils(["Siti Azzahra", "830"], ["Siti Zahra", "205"], ["Zahra Siti", "417"], ["St. Zahra", "691"]),
+    },
+    place: { written: "Sangir B.", code: "13.11.05", addresses: ["13.11.07", "13.11.05", "13.11.04", "13.11.01"], glasses: 8 },
+    box: { round: 1, code: "04", glasses: 6 },
+  },
+  {
+    pupil: {
+      tag: { name: "Daffa Akbar", number: "508" },
+      addresses: pupils(["Dafa A.", "508"], ["Daffa Akbar", "746"], ["Akbar Daffa", "362"], ["Daffa Abrar", "915"]),
+    },
+    place: { written: "Sangir J.", code: "13.11.07", addresses: ["13.11.04", "13.11.05", "13.11.01", "13.11.07"], glasses: 6 },
+    box: { round: 2, code: "01", glasses: 9 },
+  },
+  {
+    pupil: {
+      tag: { name: "Wulan Dari", number: "274" },
+      addresses: pupils(["Wulan Dari", "830"], ["Dara Wulan", "153"], ["Wulandari", "274"], ["Wulan Sari", "691"]),
+    },
+    place: { written: "SB", code: "13.11.07", addresses: ["13.11.07", "13.11.01", "13.11.05", "13.11.04"], glasses: 7 },
+    box: { round: 0, code: "04", glasses: 8 },
+  },
+];
+export const PACKET_ROUNDS = PACKET_CASES.length;
+
+export function packetsOf(round: number): readonly Packet[] {
+  const { pupil, place, box } = caseOf(PACKET_CASES, round);
+  const { from, to } = boxCaseOf(box.round);
+  const pupilTag = ({ name, number }: Pupil): Tag => ({ name, code: `nomor ${number}` });
+  return [
+    {
+      id: "pupil",
+      tag: pupilTag(pupil.tag),
+      glasses: 1,
+      addresses: pupil.addresses.map(pupilTag),
+      right: pupil.addresses.findIndex(({ number }) => number === pupil.tag.number),
+    },
+    {
+      id: "place",
+      tag: { name: place.written, code: place.code },
+      glasses: place.glasses,
+      addresses: place.addresses.map((code) => ({ name: KECAMATAN[code], code })),
+      right: place.addresses.indexOf(place.code),
+    },
+    {
+      id: "box",
+      tag: { name: box.code, code: from },
+      glasses: box.glasses,
+      addresses: OFFICE_CODE_LIST.map((code) => ({ name: code, code: to })),
+      right: OFFICE_CODES[to].findIndex((name) => name === placeOf(from, box.code)),
+      offices: [from, to],
+    },
+  ];
+}
+
+/** Where the packet ended up and, now that everything is over, where it belonged. */
+export function packetResult(packet: Packet, chosen: number): { readonly arrived: string; readonly meant: string | null } {
+  const { id, tag, glasses, addresses, right, offices } = packet;
+  const address = addresses[chosen];
+  const goal = addresses[right];
+  const correct = chosen === right;
+  if (offices) {
+    const [from, to] = offices;
+    const place = placeOf(from, tag.name);
+    return {
+      arrived: `${glasses} kacamata turun di ${placeOf(to, address.name)}.`,
+      meant: correct ? null : `Kode ${tag.name} di ${from} itu ${place}. Di ${to}, ${place} berkode ${goal.name}.`,
+    };
+  }
+  if (id === "pupil") {
+    return {
+      arrived: `Kacamatanya dipakai ${address.name}, ${address.code}.`,
+      meant: correct ? null : `Pemiliknya ${goal.name}, ${goal.code}.`,
+    };
+  }
+  return {
+    arrived: `${glasses} kacamata turun di ${address.name}.`,
+    meant: correct ? null : `Kode ${tag.code} itu ${goal.name}.`,
+  };
 }

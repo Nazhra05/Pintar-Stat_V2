@@ -1,570 +1,985 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion, type PanInfo } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
+import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import {
   IlaShell,
   IlaSummaryCard,
-  formatIdNumber,
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
-import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
-  CODE_SYSTEM_NOTE,
-  CODE_SYSTEM_PROMPT,
-  formatLiveValue,
-  CODE_BUCKETS,
-  DISCOVERY_BARS,
-  DISCOVERY_CHOICES,
-  DISCOVERY_REVEAL_TOTAL,
-  LESSON_TOTAL_STEPS,
-  MATCHER_ENTRIES,
-  MISLED_CHOICES,
-  MISLED_OPD_A_ROWS,
-  MISLED_OPD_B_ROWS,
-  TRANSFER_CHOICES,
-  TRANSFER_RAW_ROWS,
-  computeLiveChartRows,
-  evaluateMatcherDrop,
-  evaluateStep13Discovery,
-  evaluateStep13Misled,
-  evaluateStep13Transfer,
-  isMatcherComplete,
-  type CodeBucket,
-  type ExplicitChoiceResult,
-  type MatcherEntry,
-  type RegionCode,
+  KECAMATAN,
+  LESSON_13_TOTAL_STEPS,
+  NOTHING_HANDED_OUT,
+  OFFICE_CODES,
+  OFFICE_CODE_LIST,
+  boxArrives,
+  boxCaseOf,
+  boxOutcome,
+  countGlasses,
+  glassesCaseOf,
+  glassesOutcome,
+  handOut,
+  leftBehind,
+  packetResult,
+  packetsOf,
+  placeOf,
+  readCode,
+  searchRows,
+  seesClearly,
+  vanCaseOf,
+  vanOutcome,
+  type BoxCase,
+  type GlassesCase,
+  type Handout,
+  type ListRow,
+  type Office,
+  type Packet,
+  type PacketId,
+  type Pupil,
+  type VanCase,
 } from "@/domain/learning/kelas-1-3";
-import { requeueFirst, seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import "./langkah-1-3.css";
 
-interface Langkah13Props {
-  readonly title: string;
-  readonly nextHref: string;
-  readonly nextLabel: string;
+const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
+
+/* ---------- Drawing ---------- */
+
+type Point = readonly [x: number, y: number];
+
+/** From a place on the floor (along, across, up) to the picture. */
+function iso(a: number, b: number, up: number): Point {
+  return [(a - b) * 0.866, (a + b) * 0.5 - up];
 }
 
-const DISCOVERY_MAX = 36;
-const LIVE_CHART_MAX = 50;
-const LIVE_BAR_X = 112;
-const LIVE_BAR_WIDTH = 218;
-const SUNGAI_PAGU_REF_X = LIVE_BAR_X + (32 / LIVE_CHART_MAX) * LIVE_BAR_WIDTH;
+const corners = (...points: readonly Point[]) => points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
 
-function SummaryConvergenceSvg() {
+type Faces = readonly [top: string, left: string, right: string];
+const BLUE: Faces = ["#BAE6FD", "#009FE3", "#0073A8"];
+const AMBER: Faces = ["#FFF1C9", "#FFC857", "#F59E0B"];
+const WHITE: Faces = ["#FFFFFF", "#EEF3F8", "#DCE5EE"];
+
+function Block({
+  at: [a, b, up],
+  size: [long, wide, high],
+  faces: [top, left, right],
+}: {
+  readonly at: readonly [number, number, number];
+  readonly size: readonly [number, number, number];
+  readonly faces: Faces;
+}) {
+  const [a2, b2, up2] = [a + long, b + wide, up + high];
   return (
-    <svg
-      className="ila13-summary-svg"
-      viewBox="0 0 440 164"
-      role="img"
-      aria-label="Tiga ejaan Sangir menyatu ke satu kode referensi 13.11.01 dan menghasilkan total 47"
-    >
-      {/* Subtle geometric accents */}
-      <circle cx="42" cy="122" r="5" fill="#f59e0b" />
-      <circle cx="404" cy="40" r="4" fill="#bae6fd" />
-      <rect
-        x="388"
-        y="112"
-        width="10"
-        height="10"
-        rx="2.5"
-        transform="rotate(18 393 117)"
-        fill="none"
-        stroke="#009fe3"
-        strokeWidth="1.8"
-      />
+    <g {...INK}>
+      <polygon points={corners(iso(a, b2, up), iso(a2, b2, up), iso(a2, b2, up2), iso(a, b2, up2))} fill={left} />
+      <polygon points={corners(iso(a2, b, up), iso(a2, b2, up), iso(a2, b2, up2), iso(a2, b, up2))} fill={right} />
+      <polygon points={corners(iso(a, b, up2), iso(a2, b, up2), iso(a2, b2, up2), iso(a, b2, up2))} fill={top} />
+    </g>
+  );
+}
 
-      {/* Converging vertical ink connectors */}
-      <path
-        d="M84 44 C84 68, 178 62, 198 78"
-        fill="none"
-        stroke="#0e1a2b"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      <path
-        d="M220 46 L220 74"
-        fill="none"
-        stroke="#0e1a2b"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      <path
-        d="M356 44 C356 68, 262 62, 242 78"
-        fill="none"
-        stroke="#0e1a2b"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
+const BOX = 21;
 
-      {/* Stem from badge into unified bar */}
-      <path
-        d="M220 108 L220 123"
-        fill="none"
-        stroke="#0e1a2b"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      <circle cx="220" cy="123" r="3" fill="#0e1a2b" />
+/** A box with its text on the lid. */
+function Box({ at, text, faces }: { readonly at: readonly [number, number, number]; readonly text: string; readonly faces: Faces }) {
+  const [x, y] = iso(at[0] + BOX / 2, at[1] + BOX / 2, at[2] + BOX * 0.75);
+  return (
+    <>
+      <Block at={at} size={[BOX, BOX, BOX * 0.75]} faces={faces} />
+      <text x={x} y={y + 4} fontSize="11.5" fontWeight="700" textAnchor="middle" fill="#0E1A2B">
+        {text}
+      </text>
+    </>
+  );
+}
 
-      {/* Tag 1: Sangir (tilted slightly left) */}
-      <g transform="translate(84 26) rotate(-5)">
-        <rect x="-41" y="-13" width="88" height="30" rx="10" fill="#0e1a2b" opacity="0.14" />
-        <rect
-          x="-44"
-          y="-16"
-          width="88"
-          height="30"
-          rx="10"
-          fill="#fffbeb"
-          stroke="#0e1a2b"
-          strokeWidth="1.8"
-        />
-        <text
-          x="0"
-          y="4"
-          textAnchor="middle"
-          fill="#0e1a2b"
-          fontSize="12.5"
-          fontWeight="700"
-        >
-          Sangir
-        </text>
+function GlassesArt() {
+  return (
+    <svg className="l13-glasses-art" viewBox="0 0 48 20" aria-hidden="true">
+      <g {...INK} strokeWidth="2">
+        <path d="M4 6 1 3M44 6l3-3M21 9q3-3 6 0" fill="none" />
+        <rect x="4" y="3" width="17" height="14" rx="6" fill="#BAE6FD" />
+        <rect x="27" y="3" width="17" height="14" rx="6" fill="#BAE6FD" />
       </g>
+    </svg>
+  );
+}
 
-      {/* Tag 2: Kec. Sangir (center) */}
-      <g transform="translate(220 30)">
-        <rect x="-51" y="-13" width="108" height="30" rx="10" fill="#0e1a2b" opacity="0.14" />
-        <rect
-          x="-54"
-          y="-16"
-          width="108"
-          height="30"
-          rx="10"
-          fill="#fffbeb"
-          stroke="#0e1a2b"
-          strokeWidth="1.8"
-        />
-        <text
-          x="0"
-          y="4"
-          textAnchor="middle"
-          fill="#0e1a2b"
-          fontSize="12.5"
-          fontWeight="700"
-        >
-          Kec. Sangir
-        </text>
-      </g>
+const GIRLS = ["Nayla", "Dinda", "Syifa", "Shifa", "Laras", "Intan", "Aisyah", "Aisya"];
+const isGirl = ({ name }: Pupil) => GIRLS.includes(name.split(" ")[0]);
 
-      {/* Tag 3: SANGIR (tilted slightly right) */}
-      <g transform="translate(356 26) rotate(5)">
-        <rect x="-43" y="-13" width="92" height="30" rx="10" fill="#0e1a2b" opacity="0.14" />
-        <rect
-          x="-46"
-          y="-16"
-          width="92"
-          height="30"
-          rx="10"
-          fill="#fffbeb"
-          stroke="#0e1a2b"
-          strokeWidth="1.8"
-        />
-        <text
-          x="0"
-          y="4"
-          textAnchor="middle"
-          fill="#0e1a2b"
-          fontSize="12.5"
-          fontWeight="700"
-        >
-          SANGIR
-        </text>
-      </g>
+interface Look {
+  /** Drawn behind the shoulders and the face. */
+  readonly back?: ReactNode;
+  readonly front: ReactNode;
+}
 
-      {/* Unified Sky Azure Reference Code Badge */}
-      <g transform="translate(220 91)">
-        <rect x="-61" y="-14" width="128" height="34" rx="12" fill="#0e1a2b" />
-        <rect
-          x="-64"
-          y="-17"
-          width="128"
-          height="34"
-          rx="12"
-          fill="#009fe3"
-          stroke="#0e1a2b"
-          strokeWidth="1.8"
-        />
-        <text
-          x="0"
-          y="5"
-          textAnchor="middle"
-          fill="#0e1a2b"
-          fontSize="15"
-          fontWeight="800"
-          style={{ fontVariantNumeric: "tabular-nums" }}
-        >
-          13.11.01
-        </text>
-      </g>
-
-      {/* Unified bottom bar anchored to baseline */}
-      <line
-        x1="92"
-        y1="154"
-        x2="348"
-        y2="154"
-        stroke="#0e1a2b"
-        strokeWidth="1.8"
-        strokeLinecap="round"
+const longHair = (fill: string): Look => ({
+  back: <path d="M12 26C10 9 20 4 30 4s20 5 18 22l3 25H9Z" fill={fill} />,
+  front: <path d="M13 27C12 11 20 5 30 5s18 6 17 22c-3-5-5-9-6-13-7 5-16 6-22 5-2 2-4 5-6 8Z" fill={fill} />,
+});
+const hijab = (fill: string): Look => ({
+  front: (
+    <path
+      d="M30 3C16 3 9 13 10 27c0 10-3 17-5 24 8 6 17 8 25 8s17-2 25-8c-2-7-5-14-5-24C51 13 44 3 30 3ZM30 12c10 0 15 6 15 15s-7 15-15 15-15-6-15-15 5-15 15-15Z"
+      fill={fill}
+      fillRule="evenodd"
+    />
+  ),
+});
+const GIRL_LOOKS: readonly Look[] = [hijab("#FFFFFF"), longHair("#0E1A2B"), hijab("#BAE6FD"), longHair("#7A4A21")];
+const BOY_LOOKS: readonly Look[] = [
+  { front: <path d="M13 26C11 10 20 5 30 5s19 5 17 21c-3-7-7-11-9-12-7 5-17 6-22 5-1 2-2 4-3 7Z" fill="#0E1A2B" /> },
+  { front: <path d="M13 24C12 11 20 6 30 6s18 5 17 18c-2-5-4-8-7-9-7-2-13-2-20 0-3 1-5 4-7 9Z" fill="#7A4A21" /> },
+  {
+    front: (
+      <path
+        d="M13 25c-4-3-3-8 0-9 0-5 4-8 8-7 3-5 9-5 12-2 4-2 9 0 10 4 5 1 7 6 4 14-2-3-3-6-5-8-4 2-7 1-9-1-3 3-7 3-9 1-3 3-6 3-7 2-2 1-3 3-4 6Z"
+        fill="#0E1A2B"
       />
-      <rect x="103" y="129" width="234" height="25" rx="8" fill="#0e1a2b" opacity="0.12" />
-      <rect
-        x="100"
-        y="126"
-        width="234"
-        height="26"
-        rx="8"
-        fill="#ebf8fe"
-        stroke="#0e1a2b"
-        strokeWidth="1.8"
-      />
-      <rect
-        x="102"
-        y="128"
-        width="196"
-        height="22"
-        rx="6"
-        fill="#009fe3"
-      />
-      <rect x="298" y="128" width="10" height="22" rx="3" fill="#f59e0b" />
+    ),
+  },
+  { front: <path d="M47 26C49 10 40 5 30 5S11 10 13 26c3-7 7-11 9-12 7 5 17 6 22 5 1 2 2 4 3 7Z" fill="#4A5B70" /> },
+];
+
+/** Counted among the girls or the boys of the class, so two with the same name never look the same. */
+function lookOf(children: readonly Pupil[], child: number): Look {
+  const girl = isGirl(children[child]);
+  const before = children.slice(0, child).filter((other) => isGirl(other) === girl).length;
+  return (girl ? GIRL_LOOKS : BOY_LOOKS)[before % 4];
+}
+
+function ChildArt({ look, wearing }: { readonly look: Look; readonly wearing: boolean }) {
+  return (
+    <svg className="l13-child-art" viewBox="0 0 60 62" aria-hidden="true">
+      <g {...INK}>
+        {look.back}
+        <path d="M8 62c0-13 8-19 22-19s22 6 22 19Z" fill="#FFFFFF" />
+        <path d="M24 43l6 8 6-8" fill="#009FE3" />
+        <circle cx="30" cy="26" r="17" fill="#F6CFA6" />
+        {look.front}
+        <path d="M26 36q4 3 8 0" fill="none" />
+        <circle cx="23" cy="27" r="1.6" fill="#0E1A2B" />
+        <circle cx="37" cy="27" r="1.6" fill="#0E1A2B" />
+        {wearing ? (
+          <g className="l13-put-on" strokeWidth="2">
+            <path d="M28.5 26q1.5-1.5 3 0" fill="none" />
+            <rect x="16.5" y="21" width="12" height="11.5" rx="5" fill="#BAE6FD" fillOpacity="0.6" />
+            <rect x="31.5" y="21" width="12" height="11.5" rx="5" fill="#BAE6FD" fillOpacity="0.6" />
+          </g>
+        ) : null}
+      </g>
+    </svg>
+  );
+}
+
+/** The blackboard; `blurred` is how a child sees it who has not got the right glasses. */
+function BoardArt({ wide = false, blurred = false }: { readonly wide?: boolean; readonly blurred?: boolean }) {
+  const width = wide ? 220 : 66;
+  return (
+    <svg className="l13-board" viewBox={`0 0 ${width} 50`} aria-hidden="true">
+      <rect x="1.5" y="1.5" width={width - 3} height="47" rx="5" fill="#0F766E" {...INK} strokeWidth="2.4" />
       <text
-        x="322"
-        y="144"
-        textAnchor="end"
-        fill="#0e1a2b"
-        fontSize="13.5"
-        fontWeight="800"
-        style={{ fontVariantNumeric: "tabular-nums" }}
+        className={blurred ? "l13-blurred" : undefined}
+        x={width / 2}
+        y="33"
+        fontSize="22"
+        fontWeight="700"
+        textAnchor="middle"
+        fill="#FFFFFF"
       >
-        47
+        {wide ? "8 + 5 = 13" : "8+5"}
       </text>
     </svg>
   );
 }
 
-export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
-  const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-1-3", LESSON_TOTAL_STEPS);
+/* ---------- Screen 1 ---------- */
+
+function targetAt(event: Event, info: PanInfo): number | null {
+  const stage = (event.target as Element).closest(".l13-stage");
+  return dropTargetAt(stage?.querySelectorAll("[data-child]"), info);
+}
+
+/** A pair of glasses: tap it and then a child, or drag it there. With `wearer`, a tap takes it back. */
+function GlassesTile({
+  pair,
+  held,
+  locked,
+  wearer,
+  onTap,
+  onLift,
+  onHover,
+  onDrop,
+}: {
+  readonly pair: Pupil;
+  readonly held: boolean;
+  readonly locked: boolean;
+  readonly wearer?: Pupil;
+  readonly onTap: () => void;
+  readonly onLift: () => void;
+  readonly onHover: (child: number | null) => void;
+  readonly onDrop: (child: number | null) => void;
+}) {
+  const dragged = useRef(false);
+  const name = `kacamata ${pair.name}, nomor ${pair.number}`;
+  return (
+    <motion.button
+      type="button"
+      className={`l13-tile ${wearer ? "l13-tile--worn" : ""}`}
+      aria-label={wearer ? `Ambil kembali ${name}, dari ${wearer.name}, nomor ${wearer.number}` : `Pegang ${name}`}
+      aria-pressed={wearer ? undefined : held}
+      disabled={locked}
+      drag={!locked}
+      dragSnapToOrigin
+      dragMomentum={false}
+      whileDrag={{ scale: 1.06, zIndex: 20 }}
+      onPointerDown={() => {
+        dragged.current = false;
+      }}
+      onDragStart={() => {
+        dragged.current = true;
+        onLift();
+      }}
+      onDrag={(event, info) => onHover(targetAt(event, info))}
+      onDragEnd={(event, info) => onDrop(targetAt(event, info))}
+      onClick={(event) => {
+        // The click that follows a drag is not a tap; one from the keyboard has no detail
+        if (dragged.current && event.detail > 0) return;
+        onTap();
+      }}
+    >
+      {wearer ? null : <GlassesArt />}
+      <span>
+        <strong>{pair.name}</strong>
+        <small>{pair.number}</small>
+      </span>
+    </motion.button>
+  );
+}
+
+function GlassesScreen({
+  current,
+  handout,
+  sent,
+  onHandOut,
+}: {
+  readonly current: GlassesCase;
+  readonly handout: Handout;
+  readonly sent: boolean;
+  readonly onHandOut: (pair: number, child: number | null) => void;
+}) {
+  const [held, setHeld] = useState<number | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  const give = (pair: number, child: number | null) => {
+    if (child !== null) onHandOut(pair, child);
+    setHeld(null);
+    setOver(null);
+  };
+  const tile = (pair: number, wearer?: Pupil) => (
+    <GlassesTile
+      key={current.glasses[pair].number}
+      pair={current.glasses[pair]}
+      held={held === pair}
+      locked={sent}
+      wearer={wearer}
+      onTap={() => (wearer ? onHandOut(pair, null) : setHeld(held === pair ? null : pair))}
+      onLift={() => setHeld(pair)}
+      onHover={setOver}
+      onDrop={(child) => give(pair, child)}
+    />
+  );
+
+  return (
+    <section className="ila-card l13-stage" aria-label="Kelas dan kacamatanya">
+      <div className="l13-class">
+        {sent ? null : (
+          <div className="l13-class-board">
+            <BoardArt wide />
+          </div>
+        )}
+        {current.children.map((child, i) => {
+          const pair = handout.indexOf(i);
+          const clear = seesClearly(current, handout, i);
+          return (
+            <div
+              key={child.number}
+              data-child={i}
+              className={`l13-child ${over === i ? "l13-child--over" : ""}`}
+              role="group"
+              aria-label={`${child.name}, nomor ${child.number}${
+                sent ? `, melihat papan dengan ${clear ? "jelas" : "buram"}` : ""
+              }`}
+            >
+              {sent ? (
+                <div className={`l13-view ${clear ? "" : "l13-view--blurred"}`} style={{ animationDelay: `${i * 90}ms` }}>
+                  <BoardArt blurred={!clear} />
+                </div>
+              ) : null}
+              <ChildArt look={lookOf(current.children, i)} wearing={pair >= 0} />
+              <strong>{child.name}</strong>
+              <small>{child.number}</small>
+              <div className="l13-slot">{pair >= 0 ? tile(pair, child) : null}</div>
+              {held !== null && !sent ? (
+                <button
+                  type="button"
+                  className="l13-give"
+                  aria-label={`Berikan ke ${child.name}, nomor ${child.number}`}
+                  onClick={() => give(held, i)}
+                />
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+      <div className="l13-tray" role="group" aria-label="Kacamata di meja">
+        {current.glasses.map((pair, i) =>
+          handout[i] === null ? tile(i) : <span key={pair.number} className="l13-tile-gone" />
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Screen 2 ---------- */
+
+/** Boxes on the van and, once it has left, the ones that should have been on it. */
+function VanArt({
+  current,
+  loaded,
+}: {
+  readonly current: VanCase;
+  /** Null until the van leaves. */
+  readonly loaded: readonly ListRow[] | null;
+}) {
+  const left = loaded ? leftBehind(current, loaded) : [];
+  const place = KECAMATAN[current.target];
+  const wheel = (along: number) => {
+    const [x, y] = iso(along, 46, 5);
+    return (
+      <g key={along} {...INK}>
+        <ellipse cx={x} cy={y} rx="6.5" ry="8" fill="#0E1A2B" />
+        <ellipse cx={x} cy={y} rx="2.4" ry="3" fill="#FFFFFF" />
+      </g>
+    );
+  };
+  return (
+    <svg
+      className="l13-van"
+      viewBox="0 0 360 128"
+      role="img"
+      aria-label={
+        loaded
+          ? `Mobil ke ${place} membawa ${countGlasses(loaded)} kacamata. Tertinggal ${countGlasses(left)} kacamata untuk ${place}.`
+          : `Mobil ke ${place}, masih kosong.`
+      }
+    >
+      {left.map((row, i) => (
+        <g key={row.written} className="l13-left" transform={`translate(${36 + i * 48} 78)`}>
+          <Box at={[0, 0, 0]} text={String(row.glasses)} faces={WHITE} />
+          <rect x="-23" y="-22" width="46" height="50" rx="10" fill="none" stroke="#F59E0B" strokeWidth="2.6" />
+        </g>
+      ))}
+      <g transform="translate(236 46)">
+        {wheel(16)}
+        <Block at={[0, 0, 4]} size={[70, 46, 6]} faces={WHITE} />
+        {loaded?.map((row, i) => (
+          <g key={row.written} className="l13-loaded" style={{ animationDelay: `${i * 110}ms` }}>
+            <Box
+              at={[1 + Math.floor(i / 2) * 23, 1 + (i % 2) * 22, 10]}
+              text={String(row.glasses)}
+              faces={row.code === current.target ? BLUE : AMBER}
+            />
+          </g>
+        ))}
+        <Block at={[72, 0, 4]} size={[26, 46, 38]} faces={BLUE} />
+        <polygon
+          points={corners(iso(98, 5, 22), iso(98, 41, 22), iso(98, 41, 37), iso(98, 5, 37))}
+          fill="#FFFFFF"
+          {...INK}
+        />
+        <polygon
+          points={corners(iso(78, 46, 22), iso(93, 46, 22), iso(93, 46, 37), iso(78, 46, 37))}
+          fill="#FFFFFF"
+          {...INK}
+        />
+        {wheel(84)}
+      </g>
+    </svg>
+  );
+}
+
+function VanScreen({
+  current,
+  search,
+  found,
+  sent,
+  onSearch,
+}: {
+  readonly current: VanCase;
+  readonly search: string;
+  readonly found: readonly ListRow[];
+  readonly sent: boolean;
+  readonly onSearch: (text: string) => void;
+}) {
+  return (
+    <section className="ila-card l13-stage" aria-label="Mobil dan daftar kacamata">
+      <div className="l13-road">
+        <p>
+          Mobil ini ke <strong>{KECAMATAN[current.target]}</strong> <small>{current.target}</small>
+        </p>
+        <VanArt current={current} loaded={sent ? found : null} />
+      </div>
+      <div className="l13-list">
+        <label htmlFor="l13-search">Cari di daftar</label>
+        <input
+          id="l13-search"
+          className="l13-input"
+          type="text"
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          maxLength={30}
+          value={search}
+          disabled={sent}
+          onChange={(event) => onSearch(event.target.value)}
+        />
+        <div className="l13-rows" aria-live="polite">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Kecamatan</th>
+                <th scope="col">Kode</th>
+                <th scope="col">Kacamata</th>
+              </tr>
+            </thead>
+            <tbody>
+              {found.map(({ written, code, glasses }) => (
+                <tr key={written}>
+                  <th scope="row">{written}</th>
+                  <td>{code}</td>
+                  <td>{glasses}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {found.length === 0 ? <p>Tidak ada yang cocok.</p> : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Screen 3 ---------- */
+
+function SchoolArt({ code }: { readonly code: string }) {
+  return (
+    <svg className="l13-school-art" viewBox="-36 -46 72 82" aria-hidden="true">
+      <Block at={[-14, -18, 0]} size={[30, 34, 20]} faces={WHITE} />
+      <Block at={[-17, -21, 20]} size={[36, 40, 5]} faces={BLUE} />
+      <g {...INK}>
+        <polygon points={corners(iso(16, -6, 0), iso(16, 4, 0), iso(16, 4, 13), iso(16, -6, 13))} fill="#FFC857" />
+        <rect x="-15" y="-27" width="30" height="19" rx="4" fill="#FFFFFF" />
+      </g>
+      <text x="0" y="-12.6" fontSize="14" fontWeight="700" textAnchor="middle" fill="#0E1A2B">
+        {code}
+      </text>
+    </svg>
+  );
+}
+
+function BoxArt({ code }: { readonly code: string }) {
+  return (
+    <svg className="l13-box-art" viewBox="-20 -17 40 40" aria-hidden="true">
+      <Box at={[0, 0, 0]} text={code} faces={AMBER} />
+    </svg>
+  );
+}
+
+/** The code lists of the two offices, each behind its own button. */
+function CodeLists({
+  offices,
+  open,
+  onToggle,
+}: {
+  readonly offices: readonly Office[];
+  readonly open: readonly Office[];
+  readonly onToggle: (office: Office) => void;
+}) {
+  return (
+    <div className="l13-codes">
+      {offices.map((office) => {
+        const isOpen = open.includes(office);
+        return (
+          <div key={office}>
+            <button type="button" className="l13-codes-button" aria-expanded={isOpen} onClick={() => onToggle(office)}>
+              <span>Kode {office}</span>
+              <svg viewBox="0 0 12 8" aria-hidden="true">
+                <path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+              </svg>
+            </button>
+            {isOpen ? (
+              <ul aria-label={`Kode ${office}`}>
+                {OFFICE_CODES[office].map((place, i) => (
+                  <li key={place}>
+                    <strong>{OFFICE_CODE_LIST[i]}</strong> {place}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function BoxScreen({
+  current,
+  typed,
+  sent,
+  lists,
+  onType,
+}: {
+  readonly current: BoxCase;
+  readonly typed: readonly string[];
+  readonly sent: boolean;
+  readonly lists: ReactNode;
+  readonly onType: (box: number, code: string) => void;
+}) {
+  const { from, to, glasses } = current;
+  return (
+    <section className="ila-card l13-stage" aria-label="Kotak dan sekolah tujuannya">
+      <div className="l13-four l13-schools">
+        {OFFICE_CODE_LIST.map((code) => {
+          const boxes = sent ? glasses.flatMap((_, box) => (readCode(typed[box]) === code ? [box] : [])) : [];
+          return (
+            <div key={code} role="group" aria-label={`Sekolah berkode ${code}${sent ? `, ${placeOf(to, code)}` : ""}`}>
+              <SchoolArt code={code} />
+              <p>{sent ? placeOf(to, code) : null}</p>
+              {boxes.map((box) => (
+                <p
+                  key={box}
+                  className={`l13-came ${boxArrives(current, box, code) ? "" : "l13-came--astray"}`}
+                  style={{ animationDelay: `${box * 110}ms` }}
+                >
+                  dapat kotak {OFFICE_CODES[from][box]}
+                </p>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+      <p className="l13-ask">Tiap kotak ke sekolah berkode berapa?</p>
+      <div className="l13-four">
+        {glasses.map((count, box) => (
+          <div key={box} role="group" aria-label={`Kotak ${OFFICE_CODE_LIST[box]}`}>
+            <BoxArt code={OFFICE_CODE_LIST[box]} />
+            <p>{count} kacamata</p>
+            <input
+              className="l13-input"
+              aria-label={`Kirim kotak ${OFFICE_CODE_LIST[box]} ke sekolah berkode`}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={2}
+              value={typed[box]}
+              disabled={sent}
+              onChange={(event) => onType(box, event.target.value.replace(/\D/g, ""))}
+            />
+          </div>
+        ))}
+      </div>
+      {lists}
+    </section>
+  );
+}
+
+/* ---------- Screen 4 ---------- */
+
+type Chosen = Readonly<Partial<Record<PacketId, number>>>;
+
+function PacketArt({ id }: { readonly id: PacketId }) {
+  return (
+    <span className="l13-packet-art">
+      {id === "pupil" ? (
+        <GlassesArt />
+      ) : (
+        <svg viewBox="-20 -17 40 40" aria-hidden="true">
+          <Block at={[0, 0, 0]} size={[BOX, BOX, BOX * 0.75]} faces={id === "place" ? BLUE : AMBER} />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+function PacketScreen({
+  packets,
+  chosen,
+  lists,
+  onChoose,
+}: {
+  readonly packets: readonly Packet[];
+  readonly chosen: Chosen;
+  readonly lists: (offices: readonly Office[]) => ReactNode;
+  readonly onChoose: (id: PacketId, address: number) => void;
+}) {
+  return (
+    <section className="ila-card l13-stage" aria-label="Paket">
+      {packets.map(({ id, tag, glasses, addresses, offices }) => (
+        <div key={id} className="l13-packet" role="group" aria-label={`Paket ${tag.name}, ${tag.code}`}>
+          <div className="l13-packet-tag">
+            <PacketArt id={id} />
+            <p>
+              <strong>{tag.name}</strong> <small>{tag.code}</small>
+            </p>
+            <p>{glasses} kacamata</p>
+          </div>
+          <div className="l13-addresses">
+            {addresses.map((address, i) => (
+              <button
+                key={`${address.name} ${address.code}`}
+                type="button"
+                className="l13-address"
+                aria-pressed={chosen[id] === i}
+                onClick={() => onChoose(id, i)}
+              >
+                <strong>{address.name}</strong> <small>{address.code}</small>
+              </button>
+            ))}
+          </div>
+          {offices ? lists(offices) : null}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function PacketResults({ packets, chosen }: { readonly packets: readonly Packet[]; readonly chosen: Chosen }) {
+  return (
+    <section className="ila-card" aria-label="Hasil kirimanmu">
+      <ul className="l13-outcomes">
+        {packets.map((packet) => {
+          const { arrived, meant } = packetResult(packet, chosen[packet.id] ?? -1);
+          return (
+            <li key={packet.id} className={meant ? "l13-outcome--astray" : "l13-outcome--arrived"}>
+              <PacketArt id={packet.id} />
+              <div>
+                <p>
+                  {packet.tag.name}, {packet.tag.code}
+                </p>
+                <p>
+                  <strong>{arrived}</strong>
+                </p>
+                <p>{meant ?? "Tujuannya pas."}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/* ---------- Summary ---------- */
+
+/** Two lists that write the name differently and meet in the code. */
+function SummaryArt() {
+  const lists = [
+    { x: 20, name: "Kec. Sangir", fill: "#BAE6FD" },
+    { x: 270, name: "SGR", fill: "#FFC857" },
+  ];
+  return (
+    <svg
+      className="l13-summary-art"
+      viewBox="0 0 440 150"
+      role="img"
+      aria-label="Dua daftar menulis Kec. Sangir dan SGR. Keduanya bertemu lewat kode 13.11.01."
+    >
+      <path d="M165 97h110" stroke="#009FE3" strokeWidth="7" strokeLinecap="round" />
+      {lists.map(({ x, name, fill }) => (
+        <g key={name} {...INK} strokeWidth="1.8">
+          <path d={`M${x} 130l10 10h140V28l-10-10v112Z`} fill="#DCE5EE" />
+          <rect x={x} y="18" width="140" height="112" fill="#FFFFFF" />
+          <rect x={x} y="18" width="140" height="44" fill={fill} />
+          <rect x={x + 14} y="79" width="112" height="36" rx="10" fill="#009FE3" />
+          <g stroke="none" textAnchor="middle" fontWeight="700" fill="#0E1A2B">
+            <text x={x + 70} y="46" fontSize="17">
+              {name}
+            </text>
+            <text x={x + 70} y="103" fontSize="18">
+              13.11.01
+            </text>
+          </g>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+const AMOUNT_WORDS = ["", "Satu", "Dua", "Tiga"];
+const NO_CODES: readonly string[] = ["", "", "", ""];
+
+export function Langkah13({
+  title,
+  nextHref,
+  nextLabel,
+}: {
+  readonly title: string;
+  readonly nextHref: string;
+  readonly nextLabel: string;
+}) {
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-1-3", LESSON_13_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [shuffleSeed, setShuffleSeed] = useState(0);
-  const saveAttemptedRef = useRef(false);
+  const saveTriggeredRef = useRef(false);
 
-  const activeStep = Math.min(step, 3);
+  const [glassesRound, setGlassesRound] = useState(0);
+  const [handout, setHandout] = useState(NOTHING_HANDED_OUT);
+  const [glassesSent, setGlassesSent] = useState(false);
 
-  // Screen 1: Open discovery state
-  const [discoveryChoice, setDiscoveryChoice] = useState<string | null>(null);
-  const [discoveryRevealed, setDiscoveryRevealed] = useState(false);
+  const [vanRound, setVanRound] = useState(0);
+  const [search, setSearch] = useState("");
+  const [vanSent, setVanSent] = useState(false);
 
-  // Screen 2: Direct-instant code matcher state with requeue on miss
-  const [matcherQueue, setMatcherQueue] = useState<readonly MatcherEntry[]>(() => [
-    ...MATCHER_ENTRIES,
-  ]);
-  const [matchedIds, setMatchedIds] = useState<string[]>([]);
-  const [wrongCounts, setWrongCounts] = useState<Record<string, number>>({});
-  const [matcherFeedback, setMatcherFeedback] = useState<IlaDockFeedback | null>(null);
-  const [dragOverCode, setDragOverCode] = useState<CodeBucket["code"] | null>(null);
-  const [flashBucket, setFlashBucket] = useState<{
-    readonly code: CodeBucket["code"];
-    readonly tone: "right" | "wrong";
-  } | null>(null);
-  const [glideToken, setGlideToken] = useState(0);
-  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [boxRound, setBoxRound] = useState(0);
+  const [codes, setCodes] = useState(NO_CODES);
+  const [boxesSent, setBoxesSent] = useState(false);
 
-  // Screen 3: Misled-system consequence state (shuffled options)
-  const misledChoices = useMemo(
-    () => shuffled(MISLED_CHOICES, seededRandom(1303 + shuffleSeed)),
-    [shuffleSeed]
-  );
-  const [misledChoice, setMisledChoice] = useState<string | null>(null);
-  const [misledAttempts, setMisledAttempts] = useState(0);
-  const [misledResult, setMisledResult] = useState<ExplicitChoiceResult | null>(null);
+  const [packetRound, setPacketRound] = useState(0);
+  const [chosen, setChosen] = useState<Chosen>({});
+  const [packetsSent, setPacketsSent] = useState(false);
 
-  // Screen 4: Transfer health-sector state (shuffled options)
-  const transferChoices = useMemo(
-    () => shuffled(TRANSFER_CHOICES, seededRandom(1304 + shuffleSeed)),
-    [shuffleSeed]
-  );
-  const [transferChoice, setTransferChoice] = useState<string | null>(null);
-  const [transferAttempts, setTransferAttempts] = useState(0);
-  const [transferResult, setTransferResult] = useState<ExplicitChoiceResult | null>(null);
+  const [openLists, setOpenLists] = useState<readonly Office[]>([]);
 
-  // Cleanup flash timer on unmount
-  useEffect(() => {
-    return () => {
-      if (flashTimerRef.current !== null) {
-        clearTimeout(flashTimerRef.current);
-      }
-    };
-  }, []);
-
-  // Persist completion once asynchronously on entering the summary card
-  useEffect(() => {
-    if (!isCompleteView || saveAttemptedRef.current) return;
-    saveAttemptedRef.current = true;
-    setSaveState("saving");
+  const save = () => {
     completeLangkah(1, 3)
-      .then(() => {
-        setSaveState("saved");
-      })
-      .catch(() => {
-        setSaveState("error");
-      });
+      .then(() => setSaveState("saved"))
+      .catch(() => setSaveState("error"));
+  };
+
+  useEffect(() => {
+    if (!isCompleteView || saveTriggeredRef.current) return;
+    saveTriggeredRef.current = true;
+    save();
   }, [isCompleteView]);
 
-  const handleRetrySave = useCallback(() => {
-    setSaveState("saving");
-    completeLangkah(1, 3)
-      .then(() => {
-        setSaveState("saved");
-      })
-      .catch(() => {
-        setSaveState("error");
-      });
-  }, []);
+  const goTo = (next: number) => {
+    setOpenLists([]);
+    setStep(next);
+  };
 
-  const liveChartRows = useMemo(() => computeLiveChartRows(matchedIds), [matchedIds]);
-  const matcherComplete = useMemo(() => isMatcherComplete(matchedIds), [matchedIds]);
-  const activeEntry = matcherQueue[0] ?? null;
+  // What happens is drawn at the top of the stage
+  const send = (setSent: (sent: boolean) => void) => {
+    setSent(true);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
 
-  const bucketMatchedCounts = useMemo(() => {
-    const counts: Partial<Record<RegionCode, number>> = {};
-    for (const entry of MATCHER_ENTRIES) {
-      if (matchedIds.includes(entry.id)) {
-        counts[entry.targetCode] = (counts[entry.targetCode] ?? 0) + 1;
+  const nextGlasses = () => {
+    setGlassesRound(glassesRound + 1);
+    setHandout(NOTHING_HANDED_OUT);
+    setGlassesSent(false);
+  };
+
+  const nextVan = () => {
+    setVanRound(vanRound + 1);
+    setSearch("");
+    setVanSent(false);
+  };
+
+  const nextBoxes = () => {
+    setBoxRound(boxRound + 1);
+    setCodes(NO_CODES);
+    setBoxesSent(false);
+    setOpenLists([]);
+  };
+
+  const nextPackets = () => {
+    setPacketRound(packetRound + 1);
+    setChosen({});
+    setPacketsSent(false);
+    setOpenLists([]);
+  };
+
+  const handleReplay = () => {
+    saveTriggeredRef.current = false;
+    setSaveState("idle");
+    nextGlasses();
+    nextVan();
+    nextBoxes();
+    nextPackets();
+    setIsCompleteView(false);
+    clearStep();
+  };
+
+  const lists = (offices: readonly Office[]) => (
+    <CodeLists
+      offices={offices}
+      open={openLists}
+      onToggle={(office) =>
+        setOpenLists(openLists.includes(office) ? openLists.filter((other) => other !== office) : [...openLists, office])
       }
-    }
-    return counts;
-  }, [matchedIds]);
-
-  const triggerBucketFlash = useCallback((code: CodeBucket["code"], tone: "right" | "wrong") => {
-    if (flashTimerRef.current !== null) {
-      clearTimeout(flashTimerRef.current);
-    }
-    setFlashBucket({ code, tone });
-    flashTimerRef.current = setTimeout(() => {
-      setFlashBucket(null);
-    }, 360);
-  }, []);
-
-  const handleMatcherAssign = useCallback(
-    (bucketCode: CodeBucket["code"]) => {
-      if (!activeEntry) return;
-      const result = evaluateMatcherDrop(activeEntry.id, bucketCode, wrongCounts);
-      setDragOverCode(null);
-
-      if (result.correct) {
-        setMatchedIds((prev) => (prev.includes(activeEntry.id) ? prev : [...prev, activeEntry.id]));
-        setMatcherQueue((prev) => prev.slice(1));
-        setMatcherFeedback({
-          kind: "right",
-          label: "Tepat!",
-          showWhy: true,
-          whyText: result.whyText,
-        });
-        triggerBucketFlash(bucketCode, "right");
-      } else {
-        setWrongCounts((prev) => ({
-          ...prev,
-          [activeEntry.id]: result.missCount,
-        }));
-        setMatcherQueue((prev) => requeueFirst([...prev]));
-        setMatcherFeedback({
-          kind: "wrong",
-          label: "Belum tepat.",
-          showWhy: result.showWhy,
-          whyText: result.whyText,
-        });
-        setGlideToken((prev) => prev + 1);
-        triggerBucketFlash(bucketCode, "wrong");
-      }
-    },
-    [activeEntry, wrongCounts, triggerBucketFlash]
+    />
   );
 
-  const handleBack = useCallback(() => {
-    setStep(Math.max(0, activeStep - 1));
-  }, [activeStep, setStep]);
-
-  const handleReplay = useCallback(() => {
-    setIsCompleteView(false);
-    setSaveState("idle");
-    saveAttemptedRef.current = false;
-    setShuffleSeed((s) => s + 1);
-    setDiscoveryChoice(null);
-    setDiscoveryRevealed(false);
-    setMatcherQueue([...MATCHER_ENTRIES]);
-    setMatchedIds([]);
-    setWrongCounts({});
-    setMatcherFeedback(null);
-    setDragOverCode(null);
-    setFlashBucket(null);
-    setGlideToken(0);
-    setMisledChoice(null);
-    setMisledAttempts(0);
-    setMisledResult(null);
-    setTransferChoice(null);
-    setTransferAttempts(0);
-    setTransferResult(null);
-    clearStep();
-  }, [clearStep]);
-
-  // Screen-scoped prompt, feedback, and primary dock action
-  let prompt = "";
-  let subprompt: string | undefined;
-  let wide = false;
+  let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
-  let onPrimary: () => void = () => {};
+  let onPrimary = () => goTo(step + 1);
+  let screen: ReactNode = null;
 
-  if (activeStep === 0) {
-    prompt =
-      "Menurut grafik ini, kecamatan mana yang tampak menerima bantuan paling banyak? Mengapa grafik ini bisa menipu?";
-    if (discoveryRevealed && discoveryChoice) {
-      const discoveryRes = evaluateStep13Discovery(discoveryChoice);
-      feedback = {
-        kind: "info",
-        label: discoveryRes.label,
-        showWhy: true,
-        whyText: discoveryRes.whyText,
-      };
-      primaryLabel = "Lanjut";
-      primaryDisabled = false;
-      onPrimary = () => {
-        setStep(1);
-      };
-    } else {
-      primaryLabel = "Periksa";
-      primaryDisabled = discoveryChoice === null;
-      onPrimary = () => {
-        if (!discoveryChoice) return;
-        setDiscoveryRevealed(true);
-      };
-    }
-  } else if (activeStep === 1) {
-    wide = true;
-    prompt = CODE_SYSTEM_PROMPT;
-    subprompt = CODE_SYSTEM_NOTE;
-    feedback = matcherFeedback;
-    primaryLabel = "Lanjut";
-    primaryDisabled = !matcherComplete;
-    onPrimary = () => {
-      if (!matcherComplete) return;
-      setStep(2);
+  if (step === 0) {
+    const current = glassesCaseOf(glassesRound);
+    const outcome = glassesSent ? glassesOutcome(current, handout) : null;
+    instruction = {
+      task: "Siapa pemilik kacamata ini?",
+      how: "Dinas Kesehatan membuat empat kacamata dari hasil periksa mata. Berikan ke anak-anak di kelas, supaya mereka bisa membaca papan.",
     };
-  } else if (activeStep === 2) {
-    prompt =
-      "Komputer menggabungkan dua tabel OPD secara otomatis hanya berdasarkan teks nama wilayah (tanpa kode). Apa yang terjadi pada data Koto Parik Gadang Diateh?";
-    if (misledResult) {
-      feedback =
-        misledResult.status === "right"
-          ? {
-              kind: "right",
-              label: "Tepat!",
-              showWhy: true,
-              whyText: misledResult.whyText,
-            }
-          : {
-              kind: "wrong",
-              label: "Belum tepat.",
-              showWhy: misledResult.showWhy,
-              whyText: misledResult.whyText,
-            };
-      if (misledResult.status === "right") {
-        primaryLabel = "Lanjut";
-        primaryDisabled = false;
-        onPrimary = () => {
-          setStep(3);
-        };
-      } else {
-        primaryLabel = "Coba lagi";
-        primaryDisabled = false;
-        onPrimary = () => {
-          setMisledResult(null);
-          setMisledChoice(null);
-        };
-      }
+    if (!glassesSent) {
+      primaryLabel = "Bagikan kacamata";
+      primaryDisabled = handout.includes(null);
+      onPrimary = () => send(setGlassesSent);
+    } else if (outcome) {
+      feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
+      primaryLabel = "Bantu kelas lain";
+      onPrimary = nextGlasses;
     } else {
-      primaryLabel = "Periksa";
-      primaryDisabled = misledChoice === null;
-      onPrimary = () => {
-        if (!misledChoice) return;
-        const result = evaluateStep13Misled(misledChoice, misledAttempts);
-        setMisledAttempts(result.attempts);
-        setMisledResult(result);
+      feedback = {
+        kind: "right",
+        label: "Semua anak bisa membaca papan.",
+        whyText: "Nama bisa kembar atau beda ejaan. Nomornya hanya menunjuk satu anak.",
+        term: {
+          lead: "Tanda unik seperti ini namanya",
+          name: "Kode Referensi",
+          note: "Untuk penduduk, kodenya NIK.",
+        },
       };
     }
+    screen = (
+      <GlassesScreen
+        key={glassesRound}
+        current={current}
+        handout={handout}
+        sent={glassesSent}
+        onHandOut={(pair, child) => setHandout(handOut(handout, pair, child))}
+      />
+    );
+  } else if (step === 1) {
+    const current = vanCaseOf(vanRound);
+    const found = searchRows(current, search);
+    const outcome = vanSent ? vanOutcome(current, found) : null;
+    instruction = {
+      task: "Baris mana yang ikut mobil ini?",
+      how: "Cari di daftar. Semua baris yang muncul dimuat, dan mobilnya hanya berangkat sekali.",
+    };
+    if (!vanSent) {
+      primaryLabel = "Muat dan berangkat";
+      primaryDisabled = search.trim() === "" || found.length === 0;
+      onPrimary = () => send(setVanSent);
+    } else if (outcome) {
+      feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
+      primaryLabel = "Muat mobil lain";
+      onPrimary = nextVan;
+    } else {
+      feedback = {
+        kind: "right",
+        label: `${countGlasses(found)} kacamata turun di ${KECAMATAN[current.target]}.`,
+        whyText: `Namanya ditulis dengan tiga cara, tetapi kodenya tetap ${current.target}.`,
+      };
+    }
+    screen = <VanScreen current={current} search={search} found={found} sent={vanSent} onSearch={setSearch} />;
+  } else if (step === 2) {
+    const current = boxCaseOf(boxRound);
+    const outcome = boxesSent ? boxOutcome(current, codes.map(readCode)) : null;
+    instruction = {
+      task: "Ke mana kotak-kotak ini dikirim?",
+      how: `${current.from} mengemas empat kotak kacamata, lalu mobil ${current.to} mengantarnya ke sekolah. Tulis kode sekolahnya di bawah tiap kotak.`,
+    };
+    if (!boxesSent) {
+      primaryLabel = "Kirim kotak";
+      primaryDisabled = codes.includes("");
+      onPrimary = () => send(setBoxesSent);
+    } else if (outcome) {
+      feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
+      primaryLabel = "Kirim kotak lain";
+      onPrimary = nextBoxes;
+    } else {
+      feedback = {
+        kind: "right",
+        label: `Semua ${current.glasses.reduce((a, b) => a + b, 0)} kacamata sampai.`,
+        whyText: "Kedua dinas memberi kode sendiri. Isianmu menghubungkannya, dan bisa dipakai lagi untuk kiriman berikutnya.",
+        term: {
+          lead: "Menghubungkan dua daftar kode namanya",
+          name: "Bridging",
+          note: "Solok Selatan berkode 13.11 di Kemendagri dan 1310 di BPS. Di BPS, 1311 itu Dharmasraya.",
+        },
+      };
+    }
+    screen = (
+      <BoxScreen
+        current={current}
+        typed={codes}
+        sent={boxesSent}
+        lists={lists([current.from, current.to])}
+        onType={(box, code) => setCodes(codes.map((other, i) => (i === box ? code : other)))}
+      />
+    );
   } else {
-    wide = true;
-    prompt =
-      "Satu kasus lagi dari data Puskesmas. Susunan tabel mana yang aman untuk digabungkan dengan data OPD lain?";
-    if (transferResult) {
-      feedback =
-        transferResult.status === "right"
-          ? {
-              kind: "right",
-              label: "Tepat!",
-              showWhy: true,
-              whyText: transferResult.whyText,
-            }
-          : {
-              kind: "wrong",
-              label: "Belum tepat.",
-              showWhy: transferResult.showWhy,
-              whyText: transferResult.whyText,
-            };
-      if (transferResult.status === "right") {
+    const packets = packetsOf(packetRound);
+    if (!packetsSent) {
+      instruction = {
+        task: "Tiga paket menunggu alamatnya.",
+        how: "Pilih satu alamat untuk tiap paket, lalu kirim sekaligus. Akibatnya terlihat sesudah itu.",
+      };
+      primaryLabel = "Kirim paket";
+      primaryDisabled = packets.some(({ id }) => chosen[id] === undefined);
+      onPrimary = () => send(setPacketsSent);
+      screen = (
+        <PacketScreen
+          packets={packets}
+          chosen={chosen}
+          lists={lists}
+          onChoose={(id, address) => setChosen({ ...chosen, [id]: address })}
+        />
+      );
+    } else {
+      const astray = packets.filter(({ id, right }) => chosen[id] !== right).length;
+      if (astray > 0) {
+        feedback = { kind: "wrong", label: `${AMOUNT_WORDS[astray]} paket tidak sampai ke tujuannya.` };
+        primaryLabel = "Kirim tiga paket baru";
+        onPrimary = nextPackets;
+      } else {
+        feedback = {
+          kind: "right",
+          label: "Ketiga paket sampai.",
+          whyText: "Kalau kodenya dari daftar yang sama, langsung dicocokkan. Kalau daftarnya beda, hubungkan dulu.",
+        };
         primaryLabel = "Lihat ringkasan";
-        primaryDisabled = false;
         onPrimary = () => {
-          setSaveState("saving");
           clearStep();
           setIsCompleteView(true);
         };
-      } else {
-        primaryLabel = "Coba lagi";
-        primaryDisabled = false;
-        onPrimary = () => {
-          setTransferResult(null);
-          setTransferChoice(null);
-        };
       }
-    } else {
-      primaryLabel = "Periksa";
-      primaryDisabled = transferChoice === null;
-      onPrimary = () => {
-        if (!transferChoice) return;
-        const result = evaluateStep13Transfer(transferChoice, transferAttempts);
-        setTransferAttempts(result.attempts);
-        setTransferResult(result);
-      };
+      screen = <PacketResults packets={packets} chosen={chosen} />;
     }
   }
 
   return (
     <IlaShell
       title={title}
-      currentStep={isCompleteView ? LESSON_TOTAL_STEPS - 1 : activeStep}
-      totalSteps={LESSON_TOTAL_STEPS}
+      stepId="1.3"
+      resultCard
+      currentStep={step}
+      totalSteps={LESSON_13_TOTAL_STEPS}
       isCompleteView={isCompleteView}
-      prompt={prompt}
-      subprompt={subprompt}
-      wide={wide}
-      canGoBack={activeStep > 0 && !isCompleteView}
-      onBack={handleBack}
+      instruction={isCompleteView ? undefined : instruction}
+      prompt={instruction || isCompleteView ? undefined : "Ini yang terjadi dengan paketmu."}
+      canGoBack={step > 0}
+      onBack={() => goTo(step - 1)}
       feedback={feedback}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
@@ -572,445 +987,26 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
     >
       {isCompleteView ? (
         <IlaSummaryCard
-          conceptTitle="Kode Referensi dan Data Induk"
-          visual={<SummaryConvergenceSvg />}
-          ruleText="Pakai satu sistem kode referensi agar satu wilayah selalu dikenali sebagai satu wilayah yang sama."
+          conceptTitle="Kode Referensi"
+          visual={<SummaryArt />}
+          ruleText="Gabungkan tabel lewat kode, bukan lewat nama. Kodenya harus dari daftar yang sama. Kalau daftarnya beda, pakai tabel penghubung."
           conceptNote={
             <>
-              Tadi kamu menyatukan ejaan berbeda memakai kode wilayah Kementerian Dalam Negeri. BPS
-              memakai nomor lain, jadi dua tabel baru bisa digabung kalau sistem kodenya sama. Dalam
-              Satu Data Indonesia, tanda unik itu disebut <strong>kode referensi</strong> yang
-              merujuk pada <strong>data induk</strong> wilayah.
+              Data yang disepakati untuk dipakai bersama, misalnya data penduduk, namanya <strong>data induk</strong>.
+              Kode hanya menandai barisnya, jadi angkanya tetap perlu diperiksa.
             </>
           }
           saveState={saveState}
-          onRetrySave={handleRetrySave}
+          onRetrySave={() => {
+            setSaveState("saving");
+            save();
+          }}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}
         />
-      ) : activeStep === 0 ? (
-        <>
-          <section className="ila-card ila13-chart-card" aria-label="Grafik penerima bantuan">
-            <div className="ila13-chart-header">
-              <h2 className="ila13-chart-title">Rekap Penerima Bantuan per Kecamatan</h2>
-              <span className="ila13-chart-unit">Jumlah orang</span>
-            </div>
-
-            <div className="ila13-bar-list">
-              {DISCOVERY_BARS.map((bar) => {
-                const ratio = bar.value / DISCOVERY_MAX;
-                const fillClass = discoveryRevealed
-                  ? bar.group === "sangir"
-                    ? "ila13-bar-fill ila13-bar-fill--reveal-sangir"
-                    : "ila13-bar-fill ila13-bar-fill--reveal-pagu"
-                  : "ila13-bar-fill";
-                return (
-                  <div key={bar.id} className="ila13-bar-row">
-                    <span className="ila13-bar-label">{bar.label}</span>
-                    <div className="ila13-bar-track">
-                      <motion.div
-                        className={fillClass}
-                        initial={prefersReduced ? false : { scaleX: 0 }}
-                        animate={{ scaleX: ratio }}
-                        transition={resolveMotionTransition("springLayout", prefersReduced)}
-                      />
-                    </div>
-                    <span className="ila13-bar-value">{formatIdNumber(bar.value)}</span>
-                  </div>
-                );
-              })}
-            </div>
-
-            {discoveryRevealed ? (
-              <motion.div
-                className="ila13-reveal-strip"
-                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={resolveMotionTransition("springSnappy", prefersReduced)}
-              >
-                <span>Jika ketiga penulisan Sangir digabung:</span>
-                <span className="ila13-reveal-math">
-                  18 + 14 + 15 = {formatIdNumber(DISCOVERY_REVEAL_TOTAL)}
-                </span>
-              </motion.div>
-            ) : null}
-          </section>
-
-          <div className="ila-choice-list" role="radiogroup" aria-label="Pilih alasan yang paling sesuai">
-            {DISCOVERY_CHOICES.map((choice) => {
-              const selected = discoveryChoice === choice.id;
-              return (
-                <button
-                  key={choice.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  disabled={discoveryRevealed}
-                  onClick={() => setDiscoveryChoice(choice.id)}
-                  className={`ila-choice-card ${selected ? "ila-choice-card--selected" : ""}`}
-                >
-                  {choice.label}
-                </button>
-              );
-            })}
-          </div>
-        </>
-      ) : activeStep === 1 ? (
-        <div className="ila13-matcher-grid">
-          <div className="ila13-matcher-left">
-            <div className={`ila13-tray ${matcherComplete ? "ila13-tray--done" : ""}`}>
-              {activeEntry ? (
-                <>
-                  <span className="ila13-tray-label">
-                    Catatan masuk berikut
-                  </span>
-                  <motion.div
-                    key={`${activeEntry.id}-${glideToken}`}
-                    initial={
-                      prefersReduced
-                        ? { opacity: 0.7 }
-                        : glideToken > 0 && (wrongCounts[activeEntry.id] ?? 0) > 0
-                          ? { y: 18, scale: 0.96, opacity: 0.92 }
-                          : { opacity: 0, y: 10, scale: 0.96 }
-                    }
-                    animate={{ y: 0, scale: 1, opacity: 1 }}
-                    transition={resolveMotionTransition("springSnappy", prefersReduced)}
-                  >
-                    <div
-                      className={`ila13-chip ${
-                        (wrongCounts[activeEntry.id] ?? 0) > 0 && flashBucket?.tone === "wrong"
-                          ? "ila13-chip--wrong"
-                          : ""
-                      }`}
-                      draggable
-                      onDragStart={(event) => {
-                        event.dataTransfer.setData("text/plain", activeEntry.id);
-                      }}
-                    >
-                      <span>{activeEntry.rawLabel}</span>
-                      <span className="ila13-chip-count">+{formatIdNumber(activeEntry.count)}</span>
-                    </div>
-                  </motion.div>
-                </>
-              ) : (
-                <span className="ila13-tray-done-text">
-                  Semua catatan sudah terpasang ke kode wilayah resmi.
-                </span>
-              )}
-            </div>
-
-            <div className="ila13-bucket-grid" role="group" aria-label="Pilih kode wilayah resmi">
-              {CODE_BUCKETS.map((bucket) => {
-                const isOver = dragOverCode === bucket.code;
-                const isFlashing = flashBucket?.code === bucket.code;
-                const matchedHere = bucketMatchedCounts[bucket.code] ?? 0;
-                const cls = [
-                  "ila13-bucket",
-                  isOver ? "ila13-bucket--over" : "",
-                  isFlashing && flashBucket.tone === "right" ? "ila13-bucket--flash-right" : "",
-                  isFlashing && flashBucket.tone === "wrong" ? "ila13-bucket--flash-wrong" : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ");
-
-                return (
-                  <button
-                    key={bucket.code}
-                    type="button"
-                    disabled={matcherComplete}
-                    onClick={() => handleMatcherAssign(bucket.code)}
-                    onDragOver={(event) => {
-                      event.preventDefault();
-                      if (dragOverCode !== bucket.code) {
-                        setDragOverCode(bucket.code);
-                      }
-                    }}
-                    onDragLeave={() => {
-                      setDragOverCode((prev) => (prev === bucket.code ? null : prev));
-                    }}
-                    onDrop={(event) => {
-                      event.preventDefault();
-                      handleMatcherAssign(bucket.code);
-                    }}
-                    className={cls}
-                    aria-label={`${bucket.code} ${bucket.name}`}
-                  >
-                    <div className="ila13-bucket-top">
-                      <span className="ila13-bucket-code">{bucket.code}</span>
-                      {matchedHere > 0 ? (
-                        <span className="ila13-bucket-badge">+{formatIdNumber(matchedHere)}</span>
-                      ) : null}
-                    </div>
-                    <span className="ila13-bucket-name">{bucket.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <section className="ila-card ila13-live-chart-wrap" aria-label="Grafik gabungan langsung">
-            <div className="ila13-chart-header">
-              <h2 className="ila13-chart-title">Grafik Langsung per Kode Wilayah</h2>
-              <span className="ila13-chart-unit">Total penerima</span>
-            </div>
-
-            <svg
-              className="ila13-live-svg"
-              viewBox="0 0 380 226"
-              role="img"
-              aria-label="Grafik batang langsung yang menggabungkan penerima bantuan ke kode wilayah resmi"
-            >
-              {/* Baseline reference line at Sungai Pagu 32 */}
-              <line
-                x1={SUNGAI_PAGU_REF_X}
-                y1="14"
-                x2={SUNGAI_PAGU_REF_X}
-                y2="206"
-                stroke="#7b8ca0"
-                strokeWidth="1.2"
-                strokeDasharray="4 4"
-              />
-              <text
-                x={SUNGAI_PAGU_REF_X}
-                y="219"
-                textAnchor="middle"
-                fill="#4a5b70"
-                fontSize="10.5"
-                fontWeight="600"
-                style={{ fontVariantNumeric: "tabular-nums" }}
-              >
-                Acuan 32
-              </text>
-
-              {liveChartRows.map((row, index) => {
-                const y = 20 + index * 38;
-                const barH = 22;
-                const valueRatio = Math.min(1, row.value / LIVE_CHART_MAX);
-                const barWidth = valueRatio * LIVE_BAR_WIDTH;
-                const fill = row.overtookBaseline
-                  ? "#0073a8"
-                  : row.value > 0
-                    ? "#009fe3"
-                    : "#dce5ee";
-
-                return (
-                  <g key={row.code}>
-                    <text
-                      x="0"
-                      y={y + 15}
-                      fill="#0e1a2b"
-                      fontSize="11.5"
-                      fontWeight={row.overtookBaseline ? "700" : "600"}
-                    >
-                      {row.name}
-                    </text>
-
-                    <rect
-                      x={LIVE_BAR_X}
-                      y={y}
-                      width={LIVE_BAR_WIDTH}
-                      height={barH}
-                      rx="6"
-                      fill="#eef3f8"
-                    />
-
-                    <motion.rect
-                      x={LIVE_BAR_X}
-                      y={y}
-                      width={LIVE_BAR_WIDTH}
-                      height={barH}
-                      rx="6"
-                      fill={fill}
-                      style={{ originX: 0 }}
-                      initial={false}
-                      animate={{ scaleX: valueRatio }}
-                      transition={resolveMotionTransition("springSnappy", prefersReduced)}
-                    />
-
-                    <motion.g
-                      initial={false}
-                      animate={{ x: barWidth }}
-                      transition={resolveMotionTransition("springSnappy", prefersReduced)}
-                    >
-                      <text
-                        x={LIVE_BAR_X + 8}
-                        y={y + 15}
-                        fill={row.overtookBaseline ? "#0073a8" : "#0e1a2b"}
-                        fontSize="12"
-                        fontWeight="700"
-                        style={{ fontVariantNumeric: "tabular-nums" }}
-                      >
-                        {formatLiveValue(row.value)}
-                      </text>
-                    </motion.g>
-                  </g>
-                );
-              })}
-            </svg>
-
-            <p className="ila13-chart-caption">
-              Data awal yang sudah berkode: Sangir 18 dan Sungai Pagu 32.
-            </p>
-
-            {matchedIds.length > 0 ? (
-              <div className="ila13-matched-strip" aria-label="Catatan yang sudah masuk">
-                {MATCHER_ENTRIES.filter((entry) => matchedIds.includes(entry.id)).map((entry) => (
-                  <span key={entry.id} className="ila13-matched-pill">
-                    {entry.rawLabel} = {entry.targetCode}
-                  </span>
-                ))}
-              </div>
-            ) : null}
-          </section>
-        </div>
-      ) : activeStep === 2 ? (
-        <>
-          <div className="ila13-pair-grid">
-            <section className="ila13-opd-card" aria-label="Tabel OPD A">
-              <h2 className="ila13-opd-heading">Tabel OPD A</h2>
-              <div className="ila-table-wrap">
-                <table className="ila-table">
-                  <thead>
-                    <tr>
-                      <th>Nama Wilayah</th>
-                      <th className="ila-num-col">Jumlah</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {MISLED_OPD_A_ROWS.map((row) => (
-                      <tr key={row.name}>
-                        <td>{row.name}</td>
-                        <td className="ila-num-col">{formatIdNumber(row.value)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
-            <section className="ila13-opd-card" aria-label="Tabel OPD B">
-              <h2 className="ila13-opd-heading">Tabel OPD B</h2>
-              <div className="ila-table-wrap">
-                <table className="ila-table">
-                  <thead>
-                    <tr>
-                      <th>Nama Wilayah</th>
-                      <th className="ila-num-col">Jumlah</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {MISLED_OPD_B_ROWS.map((row) => (
-                      <tr key={row.name}>
-                        <td>{row.name}</td>
-                        <td className="ila-num-col">{formatIdNumber(row.value)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </div>
-
-          <div className="ila-choice-list" role="radiogroup" aria-label="Pilih dampak penggabungan">
-            {misledChoices.map((choice) => {
-              const selected = misledChoice === choice.id;
-              const isLocked = misledResult !== null;
-              const toneClass =
-                isLocked && selected
-                  ? misledResult.status === "right"
-                    ? "ila-choice-card--right"
-                    : "ila-choice-card--wrong"
-                  : selected
-                    ? "ila-choice-card--selected"
-                    : "";
-
-              return (
-                <button
-                  key={choice.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  disabled={isLocked}
-                  onClick={() => setMisledChoice(choice.id)}
-                  className={`ila-choice-card ${toneClass}`}
-                >
-                  {choice.label}
-                </button>
-              );
-            })}
-          </div>
-        </>
       ) : (
-        <>
-          <section className="ila-card ila13-raw-box" aria-label="Rekap mentah Puskesmas">
-            <h2 className="ila13-raw-heading">Rekap Mentah dari Puskesmas</h2>
-            <div className="ila-table-wrap">
-              <table className="ila-table">
-                <thead>
-                  <tr>
-                    <th>Wilayah</th>
-                    <th className="ila-num-col">Kasus</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {TRANSFER_RAW_ROWS.map((row) => (
-                    <tr key={row.name}>
-                      <td>{row.name}</td>
-                      <td className="ila-num-col">{formatIdNumber(row.value)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <div className="ila-choice-grid" role="radiogroup" aria-label="Pilih susunan tabel yang aman">
-            {transferChoices.map((option) => {
-              const selected = transferChoice === option.id;
-              const isLocked = transferResult !== null;
-              const toneClass =
-                isLocked && selected
-                  ? transferResult.status === "right"
-                    ? "ila-choice-card--right"
-                    : "ila-choice-card--wrong"
-                  : selected
-                    ? "ila-choice-card--selected"
-                    : "";
-
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  disabled={isLocked}
-                  onClick={() => setTransferChoice(option.id)}
-                  className={`ila-choice-card ${toneClass}`}
-                  style={{ justifyContent: "flex-start" }}
-                >
-                  <span className="ila13-preview-caption">{option.caption}</span>
-                  <table className="ila-mini-table">
-                    <thead className="ila13-mini-head">
-                      <tr>
-                        <th scope="col">{option.headers[0]}</th>
-                        <th scope="col">{option.headers[1]}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {option.rows.map((row) => (
-                        <tr key={row.name}>
-                          <td>{row.name}</td>
-                          <td>{formatIdNumber(row.value)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </button>
-              );
-            })}
-          </div>
-        </>
+        screen
       )}
     </IlaShell>
   );
