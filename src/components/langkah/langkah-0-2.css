@@ -223,12 +223,28 @@
   gap: 12px 10px;
 }
 
-/* The floor of the warehouse */
-.l02-yard::after {
-  content: "";
+/* The floor of the warehouse: a truck can come back here */
+.l02-warehouse {
   grid-area: 2 / 1 / 3 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding: 0;
+  border: 2px dashed transparent;
   border-radius: 18px;
   background: var(--color-surface-muted);
+  color: var(--color-brand-action);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  cursor: default;
+  touch-action: manipulation;
+}
+
+.l02-warehouse--open {
+  border-color: var(--color-brand-core);
+  cursor: pointer;
 }
 
 .l02-place {
@@ -501,8 +517,58 @@
   margin: 0;
 }
 
-.l02-outcomes .l02-outcome-result {
-  margin-top: 4px;
+/* What was sent beside what was needed: the difference is the lesson */
+.l02-recap-papers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.l02-recap-paper {
+  padding: 8px 12px 6px;
+  border: 1.3px solid var(--color-ink-primary);
+  border-top-width: 5px;
+  border-radius: 9px;
+  background: var(--color-surface);
+}
+
+.l02-recap-paper--needed {
+  border-color: var(--color-brand-action);
+}
+
+.l02-recap-paper h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.l02-recap-paper--needed h3 {
+  color: var(--color-brand-action);
+}
+
+.l02-recap-paper p {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-ink-secondary);
+}
+
+.l02-recap-paper dl {
+  margin: 4px 0 0;
+}
+
+.l02-recap-paper dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.l02-recap-paper dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .l02-outcomes .l02-outcome--right {
@@ -633,12 +699,30 @@
   }
 
   .l02-truck-size {
-    padding: 0 4px;
-    font-size: 12px;
+    padding: 0 3px;
+    font-size: 11.5px;
   }
 
-  .l02-left p {
+  .l02-left p,
+  .l02-warehouse {
     font-size: 13px;
+  }
+
+  .l02-outcomes li {
+    padding: 10px 11px;
+  }
+
+  .l02-recap-papers {
+    gap: 7px;
+  }
+
+  .l02-recap-paper {
+    padding: 6px 9px 4px;
+    font-size: 13.5px;
+  }
+
+  .l02-recap-paper p {
+    font-size: 12.5px;
   }
 
   .l02-desk {

@@ -84,6 +84,10 @@ export default async function mengolahData({ page, expect, step, shot }) {
   };
   await truck(40).click(); await view("trucks"); await truck(40).click();
   await load((all) => all.length); await view("trucks-parked");
+  await truck(20).click(); await view("truck-back");
+  await page.getByRole("button", { name: "Gudang, taruh kembali truk muatan 20 karung" }).click();
+  await expect(truck(20)).toHaveAccessibleName(/di gudang/); await expect(dock("Berangkatkan truk")).toBeDisabled();
+  await load((all) => all.length);
   await dock("Berangkatkan truk").click();
   await says("30 karung tertinggal di gudang."); await view("trucks-wrong");
   await dock("Coba pengiriman lain").click();
@@ -107,6 +111,7 @@ export default async function mengolahData({ page, expect, step, shot }) {
   await start(/^Tiga pihak butuh rekap/); await view("request");
   await answerAll(() => ["Per kecamatan", "Jumlah pertemuan"], "request-careless");
   await says("Ada yang belum mendapat angka"); await expect(page.locator(".l02-outcome--wrong")).toHaveCount(3);
+  await expect(page.locator(".l02-recap-paper--needed").first()).toContainText("Jumlah peserta per kecamatanSangir40Sungai Pagu15Pauh Duo15");
   await view("requests-wrong");
   await dock("Terima permintaan baru").click(); await start(/^Tiga permintaan baru masuk/);
   await answerAll((text) => NEEDS.find(([words]) => words.test(text))[1], "request-new");

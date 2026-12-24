@@ -32,6 +32,7 @@ import {
   missedRequests,
   nextRequests,
   outcomeOf,
+  parkTruck,
   pileUp,
   recapRows,
   repairedWith,
@@ -416,6 +417,7 @@ function TruckScreen({
   sent,
   onTruck,
   onPlace,
+  onWarehouse,
 }: {
   readonly fertilizer: Fertilizer;
   readonly destinations: Destinations;
@@ -423,8 +425,10 @@ function TruckScreen({
   readonly sent: boolean;
   readonly onTruck: (truck: Truck) => void;
   readonly onPlace: (kecamatan: Kecamatan) => void;
+  readonly onWarehouse: () => void;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
+  const canReturn = held !== null && destinationOf(destinations, held) !== undefined;
   const deliveries = deliver(fertilizer, destinations);
   return (
     <section className="ila-card l02-yard" aria-label="Pengajuan pupuk dan tiga truk">
@@ -453,6 +457,18 @@ function TruckScreen({
           </button>
         );
       })}
+
+      <button
+        type="button"
+        className={`l02-warehouse ${canReturn ? "l02-warehouse--open" : ""}`}
+        aria-label={canReturn ? `Gudang, taruh kembali truk muatan ${held} karung` : "Gudang"}
+        aria-disabled={!canReturn}
+        onClick={onWarehouse}
+      >
+        {canReturn ? (
+          <span style={{ gridColumn: TRUCKS.indexOf(held) + 1 }}>Taruh kembali di sini</span>
+        ) : null}
+      </button>
 
       {TRUCKS.map((truck, own) => {
         const destination = destinationOf(destinations, truck);
@@ -595,6 +611,36 @@ function RequestScreen({
   );
 }
 
+/** A recap as a small paper: what is counted, per what, and the numbers. */
+function RecapPaper({
+  title,
+  recipe,
+  trainings,
+  needed = false,
+}: {
+  readonly title: string;
+  readonly recipe: Recipe;
+  readonly trainings: readonly Training[];
+  readonly needed?: boolean;
+}) {
+  return (
+    <div className={`l02-recap-paper ${needed ? "l02-recap-paper--needed" : ""}`}>
+      <h3>{title}</h3>
+      <p>
+        {COUNTED_NAMES[recipe.counted]} {PER_NAMES[recipe.per].toLowerCase()}
+      </p>
+      <dl>
+        {recapRows(trainings, recipe.per).map((row) => (
+          <div key={row.name}>
+            <dt>{row.name}</dt>
+            <dd>{row[recipe.counted]}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 function Outcomes({
   requests,
   sent,
@@ -607,19 +653,23 @@ function Outcomes({
   return (
     <section className="ila-card" aria-label="Hasil dari rekapmu">
       <ul className="l02-outcomes">
-        {requests.map((request, i) => (
-          <li key={request.id} className={answers(request, sent[i]) ? "l02-outcome--right" : "l02-outcome--wrong"}>
-            <p>
-              <strong>{request.from}:</strong> {request.text}
-            </p>
-            <p className="l02-outcome-result">
-              <strong>
-                {PER_NAMES[sent[i].per]}, {COUNTED_NAMES[sent[i].counted].toLowerCase()}.
-              </strong>{" "}
-              {outcomeOf(request, sent[i], trainings)}
-            </p>
-          </li>
-        ))}
+        {requests.map((request, i) => {
+          const right = answers(request, sent[i]);
+          return (
+            <li key={request.id} className={right ? "l02-outcome--right" : "l02-outcome--wrong"}>
+              <p>
+                <strong>{request.from}:</strong> {request.text}
+              </p>
+              <div className="l02-recap-papers">
+                <RecapPaper title="Rekapmu" recipe={sent[i]} trainings={trainings} needed={right} />
+                {right ? null : (
+                  <RecapPaper title="Yang dibutuhkan" recipe={request.needs} trainings={trainings} needed />
+                )}
+              </div>
+              <p>{outcomeOf(request, sent[i], trainings)}</p>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -909,6 +959,11 @@ export function Langkah02({
           else setHeld(held === truck ? null : truck);
         }}
         onPlace={sendHeldTo}
+        onWarehouse={() => {
+          if (trucksSent || held === null) return;
+          setDestinations(parkTruck(destinations, held));
+          setHeld(null);
+        }}
       />
     );
   } else {

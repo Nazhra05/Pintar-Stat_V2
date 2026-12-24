@@ -30,6 +30,8 @@ export interface IlaShellProps {
    * again from the top bar. Use it instead of `prompt`, so that the stage holds only the activity.
    */
   readonly instruction?: { readonly task: string; readonly how: string };
+  /** For a screen with a clock, which waits while the instruction is read. */
+  readonly onInstructionToggle?: (open: boolean) => void;
   /**
    * Feedback is a card that floats above the button bar, so that it reads as content and the
    * buttons stay where they are. Card and primary button share one color: amber to try again, blue
@@ -147,6 +149,7 @@ export function IlaShell({
   prompt,
   subprompt,
   instruction,
+  onInstructionToggle,
   resultCard = false,
   wide = false,
   canGoBack = false,
@@ -190,6 +193,10 @@ export function IlaShell({
     setReopened(false);
     if (instruction && !readTasks.includes(instruction.task)) setReadTasks([...readTasks, instruction.task]);
   };
+
+  useEffect(() => {
+    onInstructionToggle?.(instructionOpen);
+  }, [instructionOpen, onInstructionToggle]);
 
   // A new screen starts at its question, not at the scroll position of the previous one
   const screenKey = isCompleteView ? "summary" : `step-${currentStep}`;

@@ -52,9 +52,11 @@ Take the way of thinking, **not the houses, the slider or the requests**. Anothe
 ## Rules for the activity
 - A wrong try brings a new situation or new figures, unless the learner repairs their own work. A puzzle that shows live whether it fits is "try until it fits": take the live display away, or use it only to explore.
 - An estimate is right when the reasoning behind it is right: accept a range, and prove with a test that a careless guess rarely lands in it.
-- Feedback says what happened, not which answer is right. The place it talks about gets a frame on the stage, except when that would give away what is still missing.
+- Feedback says what happened, not which answer is right. Exception: when the last task is over and the next try brings new cases, show the right result beside theirs, so that they see the difference (0.2, owner 2026-12-24). The place it talks about gets a frame on the stage, except when that would give away what is still missing.
 - In the last task, results show only after everything has been sent, and what was missed comes back with a new case.
 - Every wrong text must be true for every way to get there. Every right path must really be right: test all of them.
+- Everything that can be placed can be taken back. What lies on the stage can be dragged as well as tapped (0.1).
+- Longer sums get a calculator on the stage, and the formula only for who asks. A clock may add excitement, never a penalty (0.1).
 - Figures are small and invented, with the names of Solok Selatan. No real person.
 - Words: "kamu", short everyday sentences, one task per screen, no em dash, no "·", no labels above content. The title is the name of the material.
 

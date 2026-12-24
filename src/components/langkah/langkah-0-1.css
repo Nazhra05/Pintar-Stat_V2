@@ -49,11 +49,6 @@
   animation: l01-pop 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-/* The average follows the total */
-.l01-changed--average {
-  animation-delay: 450ms;
-}
-
 .l01-scene {
   flex-shrink: 0;
   width: 86px;
@@ -97,6 +92,14 @@
   }
 }
 
+/* The paper that is dragged hangs over this guest */
+.l01-guest--over {
+  border-color: var(--color-brand-action);
+  border-style: solid;
+  background: var(--color-brand-border);
+  transform: scale(1.03);
+}
+
 .l01-guest--right {
   border: 2px solid var(--color-brand-core);
 }
@@ -119,19 +122,63 @@
   height: 66px;
 }
 
+/* The guest has a paper: which one shows in its color and its name */
+.l01-guest--served {
+  border-style: solid;
+}
+
 .l01-held {
-  width: 36px;
-  height: 45px;
+  width: 68px;
+  overflow: hidden;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 5px;
+  background: var(--color-surface);
+  box-shadow: 0 2px 0 var(--color-ink-primary);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.l01-held > span {
+  display: block;
+  border-bottom: 1.3px solid var(--color-ink-primary);
+}
+
+.l01-held svg {
+  display: block;
+  width: 100%;
+  height: 36px;
+  padding: 4px 6px;
+}
+
+.l01-held--list > span,
+.l01-paper--list strong {
+  background: var(--color-brand-border);
+}
+
+.l01-held--recap > span,
+.l01-paper--recap strong {
+  background: var(--color-yellow);
 }
 
 /* ---------- Screen 1: the papers ---------- */
+.l01-desk-paper {
+  position: relative;
+  align-self: start;
+  cursor: grab;
+}
+
+.l01-desk-paper:active {
+  cursor: grabbing;
+}
+
 .l01-paper {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 6px;
-  align-self: start;
-  padding: 14px 16px 12px;
+  width: 100%;
+  padding: 0 0 8px;
+  overflow: hidden;
   border: 1.5px solid var(--color-ink-primary);
   border-radius: 6px;
   background: var(--color-surface);
@@ -140,12 +187,13 @@
   font-size: 14px;
   line-height: 1.4;
   text-align: left;
-  cursor: pointer;
-  touch-action: manipulation;
+  cursor: inherit;
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease;
 }
 
 .l01-paper strong {
+  padding: 10px 16px;
+  border-bottom: 1.5px solid var(--color-ink-primary);
   font-size: 15px;
   line-height: 1.35;
 }
@@ -168,6 +216,11 @@
 .l01-rows {
   display: flex;
   flex-direction: column;
+  padding: 0 16px;
+}
+
+.l01-rows > :first-child {
+  border-top: 0;
 }
 
 .l01-row {
@@ -180,6 +233,29 @@
 
 .l01-row--person {
   flex-wrap: wrap;
+}
+
+.l01-row--place {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+
+/* One dot per person: the list knows everybody */
+.l01-row--person > :first-child::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--color-brand-action);
+}
+
+.l01-bar {
+  grid-column: 1 / -1;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--color-accent-solid);
 }
 
 .l01-address {
@@ -243,6 +319,20 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
+}
+
+/* The board with the calculator under it, the notebook beside them */
+.l01-desk--counting .l01-board {
+  grid-area: 1 / 1;
+}
+
+.l01-desk--counting .l01-tools {
+  grid-area: 2 / 1;
+}
+
+.l01-desk--counting .l01-notebook {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: start;
 }
 
 .l01-board,
@@ -318,41 +408,161 @@
 }
 
 /* Calculated from the old record */
-.l01-number--stale {
-  border-style: dashed;
-  box-shadow: none;
+.l01-old {
+  margin-left: auto;
+  font-size: 19px;
+  font-weight: 600;
   color: var(--color-ink-secondary);
 }
 
-.l01-number--stale span {
-  text-decoration: line-through;
-}
-
-.l01-new-total {
+.l01-new {
   display: flex;
-  flex-basis: 100%;
   align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  border-radius: 10px;
+  gap: 8px;
 }
 
-.l01-new-total label {
-  margin-right: auto;
-  font-weight: 700;
-}
-
-.l01-new-total input {
+.l01-new input {
   width: 104px;
   height: 52px;
   border: 2px solid var(--color-brand-action);
   border-radius: 12px;
   background: var(--color-surface);
   color: inherit;
-  font-size: 26px;
+  font-size: 25px;
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.l01-new input[value=""] {
+  border-style: dashed;
+  background: var(--color-brand-soft);
+}
+
+/* ---------- Screen 2: the calculator and the formula ---------- */
+.l01-tools {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.l01-calculator {
+  flex: 0 1 236px;
+  min-width: 0;
+  padding: 12px 12px 14px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 16px;
+  background: #33475f;
+  box-shadow: 0 6px 0 var(--color-ink-primary);
+  animation: l01-rise 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes l01-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+.l01-display {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 7px;
+  background: #d5e6cf;
+  box-shadow: inset 0 3px 0 rgb(14 26 43 / 0.16);
+  color: var(--color-ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.l01-display span {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.l01-display strong {
+  font-size: 25px;
+  line-height: 1.35;
+}
+
+.l01-keys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px 7px;
+}
+
+.l01-key {
+  height: 40px;
+  padding: 0;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 9px;
+  background: var(--color-surface);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
+  color: var(--color-ink-primary);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l01-key--operator {
+  background: var(--color-brand-border);
+}
+
+.l01-key--clear {
+  background: var(--color-yellow);
+}
+
+.l01-key:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+.l01-help {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.l01-help-button {
+  width: 48px;
+  height: 48px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 50%;
+  background: var(--color-yellow);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
+  color: var(--color-ink-primary);
+  font-size: 23px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l01-help-button:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+/* A small paper, stuck beside the calculator */
+.l01-formula {
+  max-width: 150px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1.3px solid var(--color-ink-primary);
+  border-radius: 3px 3px 14px 3px;
+  background: var(--color-yellow-soft);
+  font-size: 14px;
+  line-height: 1.45;
+  rotate: -2deg;
+  animation: l01-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l01-notebook {
@@ -390,11 +600,62 @@
 
 /* ---------- Screen 3: the cabinet ---------- */
 .l01-cabinet {
+  position: relative;
+  overflow: hidden;
   border-radius: 0 0 18px 18px;
   background: var(--color-surface-muted);
 }
 
+/* Rises with the clock; nothing happens when it is full */
+.l01-water {
+  position: absolute;
+  inset: 21px 0 0;
+  background: var(--color-brand-border);
+  border-top: 3px solid var(--color-brand-core);
+  transform: translateY(calc((1 - var(--l01-level)) * 100%));
+  transition: transform 1s linear;
+}
+
+.l01-clock {
+  position: absolute;
+  top: 5px;
+  right: 10px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 11px 1px 7px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 12px;
+  background: var(--color-surface);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+.l01-clock svg {
+  width: 18px;
+  height: 18px;
+}
+
+.l01-cabinet--late .l01-clock {
+  background: var(--color-yellow);
+  animation: l01-beat 1s ease-in-out infinite;
+}
+
+.l01-cabinet--late .l01-drop {
+  animation-duration: 0.7s;
+}
+
+@keyframes l01-beat {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
 .l01-roof {
+  position: relative;
   display: block;
   width: 100%;
   height: 46px;
@@ -427,6 +688,7 @@
 }
 
 .l01-folders {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 26px 16px;
@@ -555,12 +817,26 @@
   }
 
   .l01-paper {
-    padding: 10px 10px 8px;
     font-size: 13px;
   }
 
   .l01-paper strong {
+    padding: 7px 10px;
     font-size: 14px;
+  }
+
+  .l01-rows {
+    padding: 0 10px;
+  }
+
+  .l01-held {
+    width: 60px;
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  .l01-held svg {
+    height: 32px;
   }
 
   .l01-row {
@@ -612,6 +888,54 @@
 
   .l01-record {
     min-height: 46px;
+  }
+
+  /* Everything that is needed to count fits on one phone screen */
+  .l01-desk--counting {
+    gap: 14px;
+  }
+
+  .l01-desk--counting .l01-board,
+  .l01-desk--counting .l01-tools,
+  .l01-desk--counting .l01-notebook {
+    grid-area: auto;
+  }
+
+  .l01-desk--counting .l01-notebook {
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .l01-desk--counting .l01-notebook h2 {
+    grid-column: 1 / -1;
+  }
+
+  .l01-desk--counting .l01-record {
+    min-height: 36px;
+    padding: 2px 9px;
+    font-size: 13px;
+  }
+
+  .l01-desk--counting .l01-record strong {
+    font-size: 16px;
+  }
+
+  .l01-desk--counting .l01-record s {
+    display: none;
+  }
+
+  .l01-new input {
+    height: 42px;
+    font-size: 21px;
+  }
+
+  .l01-calculator {
+    padding: 9px 10px 11px;
+  }
+
+  .l01-key {
+    height: 36px;
   }
 
   .l01-roof {

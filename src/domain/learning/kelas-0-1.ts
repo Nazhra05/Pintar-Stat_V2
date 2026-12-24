@@ -1,3 +1,4 @@
+import { parseDecimal, writeDecimal } from "./calculator";
 import { seededRandom, shuffled } from "./practice-queue";
 
 /**
@@ -232,12 +233,15 @@ export interface HarvestCase {
   readonly correct: number;
 }
 
-/** The average on the board equals the old record of the caller, so the number alone does not tell which to change. */
+/**
+ * The average on the board equals the old record of the caller, so the number alone does not tell which
+ * to change. In every record two digits were swapped, and the sums ask for the calculator.
+ */
 export const HARVEST_CASES: readonly HarvestCase[] = [
-  { crop: "ikan", farmers: ["Pak Andi", "Bu Rina", "Pak Joni", "Bu Siti"], records: [24, 20, 30, 22], caller: 0, correct: 44 },
-  { crop: "kopi", farmers: ["Bu Mira", "Pak Tono", "Pak Dedi", "Bu Ratih"], records: [50, 36, 42, 40], caller: 2, correct: 22 },
-  { crop: "jagung", farmers: ["Pak Heri", "Bu Yeni", "Bu Nur", "Pak Zul"], records: [45, 35, 28, 32], caller: 1, correct: 55 },
-  { crop: "cabai", farmers: ["Pak Jon", "Bu Wati", "Pak Anto", "Bu Lina"], records: [34, 19, 31, 28], caller: 3, correct: 48 },
+  { crop: "ikan", farmers: ["Pak Andi", "Bu Rina", "Pak Joni", "Bu Siti"], records: [246, 225, 274, 239], caller: 0, correct: 426 },
+  { crop: "kopi", farmers: ["Bu Mira", "Pak Tono", "Pak Dedi", "Bu Ratih"], records: [683, 597, 648, 664], caller: 2, correct: 468 },
+  { crop: "jagung", farmers: ["Pak Heri", "Bu Yeni", "Bu Nur", "Pak Zul"], records: [257, 248, 226, 261], caller: 1, correct: 428 },
+  { crop: "cabai", farmers: ["Pak Jon", "Bu Wati", "Pak Anto", "Bu Lina"], records: [384, 326, 361, 357], caller: 3, correct: 537 },
 ];
 
 export function harvestCase(round: number): HarvestCase {
@@ -293,13 +297,42 @@ export function tapConsequence(
   };
 }
 
-export function isNewTotal(current: HarvestCase, typed: string): boolean {
-  return Number(typed) === boardOf(correctedRecords(current)).total;
+/** What the learner writes on the board, as typed or taken over from the calculator. */
+export interface BoardInput {
+  readonly total: string;
+  readonly average: string;
+}
+export const EMPTY_BOARD: BoardInput = { total: "", average: "" };
+
+/** Null when the new total and the new average both follow from the records. */
+export function boardProblem(
+  current: HarvestCase,
+  input: BoardInput
+): { readonly which: "total" | "average"; readonly label: string; readonly why: string } | null {
+  const { total, average } = boardOf(correctedRecords(current));
+  const people = current.records.length;
+  const typed = { total: parseDecimal(input.total), average: parseDecimal(input.average) };
+  if (typed.total !== total) {
+    return {
+      which: "total",
+      label: `Total di papan sekarang ${input.total} kg.`,
+      why: "Itu belum cocok dengan empat catatan di buku.",
+    };
+  }
+  return typed.average === average
+    ? null
+    : {
+        which: "average",
+        label: `Rata-rata di papan sekarang ${input.average} kg.`,
+        why: `Kalau ${people} orang masing-masing mendapat ${input.average} kg, totalnya ${writeDecimal(typed.average * people)} kg, bukan ${total}.`,
+      };
 }
 
 /* ---------- Screen 3: a leaking roof, room for three folders ---------- */
 
 export const HANDS_FULL = 3;
+/** Enough to read six folders, short enough to feel it. When it is over, nothing is lost. */
+export const LEAK_SECONDS = 45;
 
 interface Topic {
   readonly id: string;

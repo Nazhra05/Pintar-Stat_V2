@@ -20,6 +20,7 @@ import {
   missedRequests,
   nextRequests,
   outcomeOf,
+  parkTruck,
   pileUp,
   recapRows,
   repairedWith,
@@ -145,6 +146,14 @@ describe("three trucks: add up what the slips ask for", () => {
         if (i !== j) expect(leftBehind(other, byScore(solved, total))).toBeGreaterThan(0);
       });
     });
+  });
+
+  it("takes a truck back to the warehouse", () => {
+    const all = sendTruck(sendTruck(sendTruck({}, 40, "Sangir"), 20, "Pauh Duo"), 10, "Sungai Pagu");
+    const back = parkTruck(all, 20);
+    expect(back).toEqual({ Sangir: 40, "Sungai Pagu": 10 });
+    expect(areTrucksReady(back)).toBe(false);
+    expect(parkTruck(back, 20)).toBe(back);
   });
 
   it("sends each truck to one place: trades places, or goes back to the garage", () => {

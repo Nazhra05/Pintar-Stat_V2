@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   CABINETS,
+  EMPTY_BOARD,
   GUEST_CASES,
   HANDS_FULL,
   HARVEST_CASES,
   NOTHING_GIVEN,
   boardOf,
+  boardProblem,
   cabinetFolders,
   carryFolder,
   correctedRecords,
@@ -13,7 +15,6 @@ import {
   givePaper,
   guestCase,
   harvestCase,
-  isNewTotal,
   leakLoss,
   tapConsequence,
   unhelpedGuests,
@@ -81,16 +82,16 @@ describe("correct the record, then the board", () => {
     }
   });
 
-  it("can be worked out in the head: whole averages, a difference in tens, a new total above 100", () => {
+  it("swapped two digits of the record; the new average is a whole number", () => {
     for (const current of HARVEST_CASES) {
       const after = boardOf(correctedRecords(current));
       expect(Number.isInteger(after.average)).toBe(true);
-      expect(Math.abs(current.correct - current.records[current.caller]) % 10).toBe(0);
-      expect(after.total).toBeGreaterThan(100);
+      const digits = (number: number) => [...String(number)].sort().join("");
+      expect(digits(current.correct)).toBe(digits(current.records[current.caller]));
       // The text about a changed total says that the harvest seems to have failed
       expect(current.correct).toBeLessThan(boardOf(current.records).total / 2);
     }
-    expect(boardOf(correctedRecords(HARVEST_CASES[0]))).toEqual({ total: 116, average: 29 });
+    expect(boardOf(correctedRecords(HARVEST_CASES[0]))).toEqual({ total: 1164, average: 291 });
   });
 
   it("accepts only the caller's record out of the six numbers", () => {
@@ -111,13 +112,25 @@ describe("correct the record, then the board", () => {
     for (const round of ROUNDS) expect(harvestCase(round + 1).caller).not.toBe(harvestCase(round).caller);
   });
 
-  it("does not accept the old total, the new record or an empty field as the new total", () => {
+  it("accepts only the new total with the new average", () => {
     for (const current of HARVEST_CASES) {
-      expect(isNewTotal(current, String(boardOf(correctedRecords(current)).total))).toBe(true);
-      for (const typed of ["", String(current.correct), String(boardOf(current.records).total)]) {
-        expect(isNewTotal(current, typed)).toBe(false);
+      const before = boardOf(current.records);
+      const after = boardOf(correctedRecords(current));
+      const right = { total: String(after.total), average: String(after.average) };
+      expect(boardProblem(current, right)).toBeNull();
+      expect(boardProblem(current, EMPTY_BOARD)?.which).toBe("total");
+      for (const total of [before.total, current.correct, after.total + 1]) {
+        expect(boardProblem(current, { ...right, total: String(total) })?.which).toBe("total");
+      }
+      for (const average of [before.average, current.correct, after.average + 1]) {
+        expect(boardProblem(current, { ...right, average: String(average) })?.which).toBe("average");
       }
     }
+  });
+
+  it("says what a wrong average would add up to", () => {
+    const problem = boardProblem(HARVEST_CASES[0], { total: "1164", average: "246" });
+    expect(problem?.why).toBe("Kalau 4 orang masing-masing mendapat 246 kg, totalnya 984 kg, bukan 1164.");
   });
 });
 

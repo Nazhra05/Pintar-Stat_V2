@@ -183,6 +183,12 @@ export function sendTruck(destinations: Destinations, truck: Truck, to: Kecamata
   return next;
 }
 
+/** Back to the warehouse. */
+export function parkTruck(destinations: Destinations, truck: Truck): Destinations {
+  const from = destinationOf(destinations, truck);
+  return from ? { ...destinations, [from]: undefined } : destinations;
+}
+
 export function areTrucksReady(destinations: Destinations): boolean {
   return KECAMATAN.every((name) => destinations[name] !== undefined);
 }
