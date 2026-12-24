@@ -1,226 +1,173 @@
-// Langkah 0.4 end to end (L-25): Beranda and Belajar open it, every screen is worked with real input
-// (a tap on a bar in Kasus, a real mouse drag for the first Namai pill), and saving adds exactly one row.
-// Each check records a failure and the journey goes on, so one run shows every red check; it fails
-// at the end if any check failed. Needs `up --state step-4`: 0.1 to 0.3 are done, 0.4 is current.
-const CASES = [
-  // [text the sentence starts with, right choice]
-  ["Sangir Batang Hari:", "Tidak, sasarannya bergeser"],
-  ["Sangir:", "Ya, sasarannya sama"],
-  ["Pauh Duo:", "Tidak, sasarannya bergeser"],
-  ["Sungai Pagu:", "Ya, sasarannya sama"],
-];
-const SAME = "Ya, sasarannya sama";
-const SHIFT = "Tidak, sasarannya bergeser";
+// 0.4 Statistik Dasar, Sektoral, Khusus: the careless way on every screen, then the thoughtful one,
+// up to the summary and the saved step. Run from `up --state step-4` (0.4 is current, so the save adds the
+// row) or `course-done` (the row is there and stays single).
 
-export default async function langkah04({ page, expect, step, shot, snap, db }) {
-  const failures = [];
-  async function check(name, fn) {
-    step(`check: ${name}`);
-    try {
-      await fn();
-    } catch (e) {
-      failures.push(`${name}: ${String(e.message).split("\n")[0]}`);
-      step(`FAILED: ${name}`);
-    }
-  }
-  const dock = page.locator(".lk-dock");
-  const intro = page.getByRole("dialog", { name: "Pengantar layar" });
-  const taskLine = page.locator(".lk-task-line");
-  const slot = page.locator(".lk-result-slot");
-  const button = (name) => dock.getByRole("button", { name, exact: true });
-  async function closeIntro() {
-    await page.waitForTimeout(400);
-    if (await intro.isVisible()) {
-      await intro.getByRole("button", { name: "Mulai" }).click();
-      await expect(intro).toBeHidden();
-    }
-  }
+// Who makes a figure of the profile; everything else belongs to the agent's own office
+const FROM_BPS = /^(Dari 100 |Indeks )/;
+const FROM_OTHERS = /universitas|politeknik|hitung cepat/;
 
-  // The element sits fully above the dock (waits for the smooth scroll to settle).
-  async function clearOfDock(locator) {
-    await expect
-      .poll(async () => {
-        const [el, d] = [await locator.boundingBox(), await dock.boundingBox()];
-        return el.y + el.height <= d.y + 1;
-      })
-      .toBe(true);
-  }
+// The primary button when something has to be tried again
+const AMBER = "rgb(245, 158, 11)";
 
-  const before = await db("select count(*)::int as n from step_completions");
+export default async function statistikDasarSektoralKhusus({ page, expect, step, shot, db }) {
+  page.setDefaultTimeout(6000);
+  const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
+  const says = (text) => expect(page.locator(".ila-result").last()).toContainText(text);
+  const button = (name) => page.getByRole("button", { name });
+  const start = async (task) => {
+    const dialog = page.getByRole("dialog", { name: task });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Mulai" }).click();
+    await expect(dialog).toBeHidden();
+  };
+  // Nothing moves any more: a shot shows the state and not the way to it
+  const settled = async () => {
+    await page.evaluate(() => { window.stillFrames = 0; });
+    await page.waitForFunction(() => {
+      for (let el = document.querySelector("main .ila-card, .ila-summary"); el; el = el.parentElement) {
+        if (getComputedStyle(el).opacity !== "1") return false;
+      }
+      const now = [...document.querySelectorAll(".ila-main > *, .ila-result-slide, .ila-summary, .l04-officer")]
+        .map((el) => { const box = el.getBoundingClientRect(); return [box.x, box.y, box.width, getComputedStyle(el).opacity]; })
+        .join();
+      window.stillFrames = now === window.lastFrame ? window.stillFrames + 1 : 0;
+      window.lastFrame = now;
+      const running = document.getAnimations().some((a) => a.playState === "running" && a.effect?.getComputedTiming().endTime !== Infinity);
+      return window.stillFrames > 5 && !running;
+    });
+  };
+  const view = async (name) => {
+    await settled();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await shot(name, { fullPage: true });
+  };
+  // Rows of the learner for this Langkah: 0 before the first save, never more than 1
+  const saved = async () => {
+    const [{ n }] = await db(
+      "select count(*)::int as n from step_completions c join users u on u.id = c.user_id join course_steps s on s.id = c.step_id where u.email = 'rahmi@pintar-stat.local' and s.name = 'Statistik Dasar, Sektoral, Khusus'"
+    );
+    return n;
+  };
 
-  step("Beranda: Lanjutkan opens 0.4");
-  await page.goto("/beranda");
-  await check("Beranda: Lanjutkan leads into 0.4", async () => {
-    await expect(page.getByText("Segera hadir").first()).toBeHidden();
-    await page.getByRole("link", { name: "Lanjutkan" }).click();
-    await expect(page).toHaveURL(/\/belajar\/kelas-0\/langkah-4/);
-  });
+  const officer = (name) => button(new RegExp(`^Petugas ${name},`));
+  const place = (name) => button(new RegExp(`^${name},`));
+  const send = async (name, to) => { await officer(name).click(); await place(to).click(); };
+  const field = (name) => page.getByLabel(name);
+  const RATE = /^Dari 100 warga usia kerja/;
+  const REGISTERED = /^Berapa pencari kerja/;
+
+  step("officers: one goes round the houses and a counter stays closed");
+  const before = await saved();
   await page.goto("/belajar/kelas-0/langkah-4");
-  await check("Kasus opens with the intro dialog", async () => {
-    await expect(intro).toBeVisible();
-  });
-  await closeIntro();
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("dialog")).toBeVisible(); await shot("instruction", { fullPage: false });
+  await start(/^Bupati butuh dua angka/); await view("officers");
+  await expect(dock("Mulai minggu ini")).toBeDisabled();
+  await officer("Rina").click(); await expect(officer("Rina")).toHaveAttribute("aria-pressed", "true"); await view("officer-in-hand");
+  await place("Loket Sangir").click();
+  await expect(officer("Rina")).toHaveAccessibleName("Petugas Rina, loket sangir");
+  // Taken back to the office, by a tap
+  await officer("Rina").click(); await button("Kantor, taruh petugas kembali").click({ position: { x: 6, y: 6 } });
+  await expect(officer("Rina")).toHaveAccessibleName("Petugas Rina, masih di kantor");
+  await send("Rina", "Loket Sangir"); await send("Yusuf", "Loket Sungai Pagu"); await send("Mira", "Keliling rumah");
+  await expect(page.locator(".l04-came")).toHaveCount(0); // no figures before the week
+  await view("officers-placed");
+  await dock("Mulai minggu ini").click();
+  await says("Bupati memegang dua angka, 64 dan 70."); await says("7 pencari kerja pulang tanpa tercatat.");
+  await expect(field(REGISTERED)).toHaveValue("23");
+  await page.mouse.move(5, 5);
+  await expect(dock("Coba minggu lain")).toHaveCSS("background-color", AMBER); await view("officers-wrong");
 
-  await check("Kasus: the rule and the chart are on screen, Lanjut waits for a tap on a bar", async () => {
-    await expect(page.getByText("Tambahan jadwal posyandu keliling diberikan ke kecamatan dengan cakupan terendah.")).toBeVisible();
-    await expect(page.getByText("Cakupan imunisasi dasar lengkap menurut kecamatan (%)")).toBeVisible();
-    await expect(page.getByText("Target contoh 80%")).toBeVisible();
-    await expect(page.getByText("Angka contoh")).toBeVisible();
-    await expect(button("Lanjut")).toBeDisabled();
-  });
-  await check("Kasus: the instruction is one short sentence", async () => {
-    await expect(taskLine).toHaveText("Kecamatan mana yang mendapat tambahan jadwal posyandu?");
-  });
-  await shot("kasus");
-  await check("Kasus: tapping a wrong bar is accepted and names the lowest kecamatan in the result area", async () => {
-    await page.getByRole("button", { name: "Pauh Duo, 84%" }).click();
-    await expect(slot.getByText(/Sangir Batang Hari, 68%, yang terendah/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Sangir Batang Hari, 68%" })).toHaveAttribute("data-state", "right");
-    await expect(button("Lanjut")).toBeEnabled();
-  });
-  await shot("kasus-answered");
-  await button("Lanjut").click();
-  await closeIntro();
+  step("officers: another week, dragged to the three counters, then a guessed paper");
+  await dock("Coba minggu lain").click();
+  await expect(page.getByRole("dialog")).toBeHidden(); // same task: not told twice
+  const drag = async (name, to) => {
+    await officer(name).scrollIntoViewIfNeeded(); await settled();
+    const from = await officer(name).boundingBox();
+    const box = to ? await place(to).boundingBox() : null;
+    await page.mouse.move(from.x + 20, from.y + 20); await page.mouse.down();
+    await page.mouse.move(from.x + 28, from.y + 8, { steps: 5 });
+    await page.mouse.move(box ? box.x + box.width / 2 : 3, box ? box.y + box.height / 2 : from.y - 60, { steps: 10 });
+  };
+  await drag("Rina", null); await page.mouse.up(); // dropped beside every place
+  await expect(officer("Rina")).toHaveAccessibleName("Petugas Rina, masih di kantor");
+  await drag("Rina", "Loket Pauh Duo"); await expect(page.locator(".l04-target--over")).toHaveCount(1);
+  await shot("dragging", { fullPage: false }); await page.mouse.up();
+  await expect(officer("Rina")).toHaveAccessibleName("Petugas Rina, loket pauh duo");
+  await drag("Yusuf", "Loket Sangir"); await page.mouse.up();
+  await expect(officer("Yusuf")).toHaveAccessibleName("Petugas Yusuf, loket sangir");
+  // The last one with the keyboard
+  await officer("Mira").focus(); await page.keyboard.press("Enter");
+  await place("Loket Sungai Pagu").focus(); await page.keyboard.press("Enter");
+  await expect(officer("Mira")).toHaveAccessibleName("Petugas Mira, loket sungai pagu");
+  await dock("Mulai minggu ini").click();
+  await expect(page.locator(".l04-came")).toHaveText([/^12 mendaftar/, /^8 mendaftar/, /^6 mendaftar/]);
+  await expect(page.locator(".ila-result")).toHaveCount(0); await view("week-played");
+  await expect(dock("Kirim ke bupati")).toBeDisabled();
+  await field(RATE).fill("50"); await field(REGISTERED).fill("26"); await dock("Kirim ke bupati").click();
+  await says("Bupati bertanya dari mana angka 50 itu."); await view("paper-wrong");
+  await dock("Perbaiki").click();
+  await button("Buku BPS").click();
+  await expect(page.locator("#l04-book-page")).toContainText("Dari 100 warga usia kerja, 68 bekerja"); await view("book-open");
+  await field(RATE).fill("68"); await dock("Kirim ke bupati").click();
+  await says("Bupati berangkat rapat dengan dua angka."); await says("Statistik sektoral"); await says("Statistik dasar");
+  await view("paper-right"); await dock("Lanjut").click();
 
-  const seen = [];
-  const returned = [];
-  for (let i = 0; i < 5; i++) {
-    const sentence = await page.locator(".lk04-typo").innerText();
-    const found = CASES.find(([start]) => sentence.startsWith(start));
-    if (!found) throw new Error(`unknown case sentence: ${sentence}`);
-    const [start, right] = found;
-    const wrong = right === SAME ? SHIFT : SAME;
-    if (seen.includes(start)) returned.push(start);
-    seen.push(start);
-    if (i === 0) {
-      await check("Coba: the typo'd bar is orange and the sentence names the true and the typed value", async () => {
-        await expect(page.locator(".lk04-bar[data-typo]")).toHaveCount(1);
-        await expect(page.locator(".lk04-typo")).toContainText("yang benar");
-        await expect(page.locator(".lk04-typo")).toContainText("terketik");
-      });
-      await check("Coba: the instruction is one short sentence", async () => {
-        await expect(taskLine).toHaveText("Setelah angka salah ketik ini dipakai, apakah kecamatan penerimanya tetap sama?");
-      });
-      await shot("coba");
-      await check("Coba: a wrong choice locks both choices, and shows Belum tepat with Kenapa?", async () => {
-        await page.getByRole("button", { name: wrong, exact: true }).click();
-        await expect(slot.getByText(/Belum tepat/)).toBeVisible();
-        await expect(page.getByRole("button", { name: wrong, exact: true })).toHaveAttribute("data-state", "wrong");
-        await page.getByRole("button", { name: right, exact: true }).click({ force: true });
-        await expect(page.getByRole("button", { name: right, exact: true })).not.toHaveAttribute("data-state", "right");
-        await slot.getByRole("button", { name: "Kenapa?" }).click();
-        await expect(slot.getByRole("button", { name: "Kenapa?" })).toBeHidden();
-      });
-      await check("Coba: after Kenapa? the longer result clears the dock", async () => {
-        await clearOfDock(slot.locator(".lk-feedback"));
-      });
-      await shot("coba-wrong");
-      await button("Berikutnya").click();
-      continue;
+  step("rooms: the two sources swapped, then each for the room it was made for");
+  const chairs = async (room, count) => {
+    await page.getByRole("slider", { name: `Kursi di ruang ${room}` }).fill(String(count - 1));
+    await button(`Tambah kursi ruang ${room}`).click();
+    await expect(page.getByRole("group", { name: `Ruang ${room}` }).locator("output")).toHaveText(`${count} kursi`);
+  };
+  await start(/^Siapkan kursi untuk dua acara/); await view("rooms");
+  await expect(dock("Buka pintu")).toBeDisabled();
+  await chairs("A", 10); await chairs("B", 20); await view("rooms-filled");
+  await dock("Buka pintu").click();
+  await says("10 pemuda berdiri, 12 kursi kosong."); await view("rooms-wrong");
+  await dock("Siapkan acara lain").click();
+  await expect(page.locator(".l04-source").first()).toContainText("24 orang");
+  await chairs("A", 24); await chairs("B", 9); await dock("Buka pintu").click();
+  await says("Semua dapat kursi."); await says("Statistik khusus"); await view("rooms-right");
+  await dock("Lanjut").click();
+
+  step("profile: everything at the own office, then every figure at its maker");
+  const rows = page.locator(".l04-profile li");
+  const texts = () => page.locator(".l04-profile li > p:first-child").allInnerTexts();
+  const makerOf = (text) =>
+    FROM_BPS.test(text) ? "BPS" : FROM_OTHERS.test(text) ? "Kampus atau organisasi" : "Kantormu";
+  const answer = async (choose) => {
+    for (const [i, text] of (await texts()).entries()) {
+      await rows.nth(i).getByRole("button", { name: choose(text), exact: true }).click();
     }
-    await check(`Coba: case ${i + 1} (${start}) right`, async () => {
-      await page.getByRole("button", { name: right, exact: true }).click();
-      await expect(slot.getByText("Tepat!")).toBeVisible();
-      await expect(page.getByRole("button", { name: right, exact: true })).toHaveAttribute("data-state", "right");
-    });
-    if (i === 1) await shot("coba-right");
-    const lastCase = await button("Lanjut").isVisible();
-    await button(lastCase ? "Lanjut" : "Berikutnya").click();
-    if (lastCase) break;
-  }
-  await check("Coba: all four cases were shown, the missed one came back once, the school case was last", async () => {
-    const unique = new Set(seen);
-    if (unique.size !== 4) throw new Error(`cases seen: ${seen.join(" | ")}`);
-    if (returned.length !== 1 || returned[0] !== seen[0]) throw new Error(`repeats: ${returned.join(", ")}`);
-    if (seen[seen.length - 1] !== "Sungai Pagu:") throw new Error(`last case: ${seen[seen.length - 1]}`);
-  });
+  };
+  await start(/^Bupati butuh enam angka/); await view("profile");
+  await expect(rows).toHaveCount(6); await expect(dock("Kirim semua")).toBeDisabled();
+  const first = await texts();
+  expect(first).toContain("Jumlah pengaduan warga yang masuk ke kantormu");
+  expect(first.filter((text) => makerOf(text) === "Kantormu")).toHaveLength(2);
+  await answer(() => "Kantormu");
+  await expect(page.locator(".l04-outcome")).toHaveCount(0); // nothing is told before everything is sent
+  await view("profile-careless"); await dock("Kirim semua").click();
+  await says("4 dari 6 baris belum beres."); await expect(page.locator(".l04-figure--wrong")).toHaveCount(4);
+  await view("profile-wrong");
+  await dock("Kerjakan angka lain").click(); await start(/^Bupati butuh lima angka lain/);
+  const second = await texts();
+  expect(second.filter((text) => first.includes(text))).toEqual([]);
+  await answer(makerOf); await view("profile-again"); await dock("Kirim semua").click();
+  await says("Profilnya lengkap."); await expect(page.locator(".l04-figure--wrong")).toHaveCount(0); await view("profile-right");
 
-  await check("Lihat: the path shows its order between the stops", async () => {
-    const stops = page.locator(".lk04-stops li");
-    const marks = await stops.evaluateAll((els) => els.map((el) => getComputedStyle(el, "::after").content));
-    expect(marks.slice(0, -1).every((m) => m !== "none" && m !== "normal")).toBe(true);
-    expect(marks.at(-1)).toBe("none");
-  });
-  await check("Lihat: the four stops, a wrong one then the right one", async () => {
-    await expect(taskLine).toHaveText("Sebelum angka itu pergi dari mejamu, siapa yang masih bisa mencocokkannya dengan buku register?");
-    await expect(button("Lanjut")).toBeDisabled();
-    await page.getByRole("button", { name: "Diskominfo (walidata)", exact: true }).click();
-    await expect(slot.getByText("Belum tepat. Coba lagi.")).toBeVisible();
-    await expect(button("Lanjut")).toBeDisabled();
-    await shot("lihat-wrong");
-    await page.getByRole("button", { name: "Kamu, di Dinas Kesehatan", exact: true }).click();
-    await expect(slot.getByText("Tepat!")).toBeVisible();
-    await expect(button("Lanjut")).toBeEnabled();
-  });
-  await shot("lihat");
-  await button("Lanjut").click();
+  step("summary, saved exactly once");
+  expect(await saved()).toBe(before); // nothing is saved on the way
+  await dock("Lihat ringkasan").click();
+  await expect(button("Ulangi")).toBeVisible();
+  await expect(page.locator(".ila-summary")).toContainText("Rekap yang kamu susun di OPD adalah statistik sektoral.");
+  await view("summary");
+  await expect.poll(saved).toBe(1);
+  await expect(page.locator(".ila-summary-error")).toHaveCount(0);
 
-  await check("Namai: a wrong pill shows Belum tepat and does not move the definition", async () => {
-    const def = page.locator(".lk04-def");
-    const y0 = (await def.boundingBox()).y;
-    const text = await def.innerText();
-    const wrong = text.startsWith("Statistik yang") ? "Pemanfaatan data" : "Statistik sektoral";
-    await page.getByRole("button", { name: wrong, exact: true }).click();
-    await expect(slot.getByText("Belum tepat. Coba lagi.")).toBeVisible();
-    expect(Math.round((await def.boundingBox()).y)).toBe(Math.round(y0));
-  });
-  step("first definition by a real mouse drag onto the blank");
-  {
-    const text = await page.locator(".lk04-def").innerText();
-    const right = text.startsWith("Statistik yang") ? "Statistik sektoral" : "Pemanfaatan data";
-    const pill = await page.getByRole("button", { name: right, exact: true }).boundingBox();
-    const blank = await page.locator(".lk-blank").boundingBox();
-    await page.mouse.move(pill.x + pill.width / 2, pill.y + pill.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(blank.x + blank.width / 2, blank.y + blank.height / 2, { steps: 12 });
-    await page.mouse.up();
-    await check("Namai: the drop names the definition", async () => {
-      await expect(slot.getByText(`Tepat! Ini definisi ${right}.`)).toBeVisible();
-      await expect(page.locator(".lk-blank")).toHaveAttribute("data-state", "right");
-      await expect(button("Berikutnya")).toBeVisible();
-    });
-    await shot("namai-right-drop");
-    await button("Berikutnya").click();
-  }
-  step("name the second definition by tap");
-  {
-    const text = await page.locator(".lk04-def").innerText();
-    const right = text.startsWith("Statistik yang") ? "Statistik sektoral" : "Pemanfaatan data";
-    await page.getByRole("button", { name: right, exact: true }).click();
-    await button("Lihat ringkasan").click();
-  }
-  await check("Namai: both terms are shown with their definitions", async () => {
-    await expect(page.getByRole("heading", { name: "Statistik sektoral" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Pemanfaatan data" })).toBeVisible();
-    await expect(button("Lanjut")).toBeEnabled();
-  });
-  await shot("namai");
-  await button("Lanjut").click();
-
-  await check("Simpan: Kembali and the finish button sit in the dock", async () => {
-    await expect(button("Kembali")).toBeVisible();
-    await expect(button("Selesai")).toBeVisible();
-    await expect(page.getByText("Angkamu dipakai orang lain")).toBeVisible();
-  });
-  await snap("simpan");
-  await shot("simpan");
-
-  step("save the Langkah");
-  await check("Selesai saves and the dock links onward", async () => {
-    await button("Selesai").click();
-    await expect(page.getByText("Tersimpan di Pustaka.")).toBeVisible();
-    await expect(dock.getByRole("link", { name: /^(Lanjut: |Kembali ke Beranda)/ })).toBeVisible();
-  });
-  await shot("simpan-saved");
-  const after = await db("select count(*)::int as n from step_completions");
-  if (after[0].n !== before[0].n + 1) failures.push(`step_completions ${before[0].n} -> ${after[0].n}, expected exactly one new row`);
-
-  step("Pustaka shows the takeaway");
-  await check("Pustaka card", async () => {
-    await page.getByRole("link", { name: "Buka Pustaka" }).click();
-    await expect(page).toHaveURL(/\/pustaka/);
-    await expect(page.getByRole("link", { name: "Buka lagi: Angkamu dipakai orang lain" })).toBeVisible();
-  });
-
-  if (failures.length) throw new Error(`${failures.length} check(s) failed:\n- ${failures.join("\n- ")}`);
+  step("Ulangi starts again with another week");
+  await button("Ulangi").click();
+  await start(/^Bupati butuh dua angka/);
+  await expect(officer("Rina")).toHaveAccessibleName("Petugas Rina, masih di kantor");
+  await expect(field(RATE)).toHaveValue("");
 }

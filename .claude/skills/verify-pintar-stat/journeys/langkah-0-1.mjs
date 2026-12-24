@@ -77,11 +77,11 @@ export default async function dataDanStatistik({ page, expect, step, shot }) {
   await button("Catatan Pak Dedi, 648 kg").click();
   await expect(page.locator(".l01-note")).toContainText("Papannya masih memakai hitungan lama.");
   const press = async (keys) => {
-    for (const key of keys) await page.locator(".l01-key", { hasText: key }).click();
+    for (const key of keys) await page.locator(".ila-calculator-key", { hasText: key }).click();
   };
   const field = (name) => page.getByLabel(name, { exact: true });
   await field("Total").click(); await expect(field("Total")).toHaveValue(""); // the calculator still says 0
-  await button("Rumus rata-rata").click(); await expect(page.locator(".l01-formula")).toContainText("total ÷ banyaknya orang");
+  await button("Rumus rata-rata").click(); await expect(page.locator(".ila-calculator-paper")).toContainText("total ÷ banyaknya orang");
   await press("683+597+468+664"); await view("calculator");
   await field("Total").click(); await expect(field("Total")).toHaveValue("2412"); // also without "="
   await expect(dock("Tulis di papan")).toBeDisabled();

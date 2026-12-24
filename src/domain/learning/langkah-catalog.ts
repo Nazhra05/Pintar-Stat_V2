@@ -29,27 +29,27 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     },
   },
   "0.4": {
-    skill: "Mengecek angka sebelum dipakai orang untuk mengambil keputusan",
+    skill: "Mengenali data mana yang dikerjakan kantormu dan mana yang diminta",
     takeaway: {
-      title: "Angkamu dipakai orang lain",
-      rule: "Angka dari OPD dipakai untuk rencana dan keputusan. Satu salah ketik bisa memindahkan layanan ke tempat yang salah, jadi cek di mejamu sebelum dikirim.",
-      learned: "statistik sektoral dan pemanfaatan data, serta mengecek angka sebelum dikirim.",
+      title: "Statistik Dasar, Sektoral, Khusus",
+      rule: "Statistik dasar dibuat BPS untuk keperluan luas. Statistik sektoral dibuat instansi pemerintah untuk tugasnya. Statistik khusus dibuat lembaga atau masyarakat untuk kebutuhannya sendiri.",
+      learned: "tiga jenis statistik, dan bahwa rekap yang kamu susun di OPD adalah statistik sektoral.",
     },
   },
   "1.1": {
-    skill: "Mengisi tabel supaya setiap angkanya ikut terhitung",
+    skill: "Mengisi tabel supaya tidak ada baris yang terlewat",
     takeaway: {
-      title: "Satu sel, satu nilai",
-      rule: "Sel angka hanya berisi angka, satuannya ditulis di judul kolom, dan satu baris hanya untuk satu unit. Kalau tidak, rumus melewati selnya tanpa memberi tanda.",
+      title: "Tabel Rapi",
+      rule: "Satu baris untuk satu hal, satu sel untuk satu nilai. Satuannya ditulis di judul kolom, dan setiap baris lengkap sendiri.",
       learned: "tabel rapi, dan interoperabilitas data.",
     },
   },
   "1.2": {
     skill: "Menyamakan satuan sebelum menjumlahkan",
     takeaway: {
-      title: "Satuan yang sama",
-      rule: "Satu kolom, satu satuan, tertulis di judul kolom. Ubah dulu baris yang satuannya beda sebelum menjumlah.",
-      learned: "satuan dan ukuran, serta bahwa 52,6 km sama dengan 52.600 m.",
+      title: "Satuan",
+      rule: "Satu kolom, satu satuan, tertulis di judul kolom. Samakan dulu satuannya sebelum menjumlahkan, dan tanyakan kalau isinya belum jelas.",
+      learned: "satuan dan ukuran, serta menyamakan satuan sebelum menjumlahkan.",
     },
   },
   "1.3": {

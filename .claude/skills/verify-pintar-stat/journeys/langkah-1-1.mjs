@@ -1,299 +1,234 @@
-// Langkah 1.1 "Satu sel, satu nilai" end to end (L-27): Belajar and Beranda open it, every screen is worked with real input
-// (taps on cells, a wrong beat that comes back once, a real mouse drag for the first Namai pill), and saving adds exactly one row.
-// Each check records a failure and the journey goes on, so one run shows every red check; it fails at the end if any check failed.
-// Needs `up --state kelas-1`: Kelas 0 is done, 1.1 is current.
-export default async function langkah11({ page, expect, step, shot, snap, db }) {
-  const failures = [];
-  async function check(name, fn) {
-    step(`check: ${name}`);
-    try {
-      await fn();
-    } catch (e) {
-      failures.push(`${name}: ${String(e.message).split("\n")[0]}`);
-      step(`FAILED: ${name}`);
-    }
-  }
-  const dock = page.locator(".lk-dock");
-  const intro = page.getByRole("dialog", { name: "Pengantar layar" });
-  const taskLine = page.locator(".lk-task-line");
-  const slot = page.locator(".lk-result-slot");
-  const bars = page.getByRole("list", { name: "Grafik batang" }).getByRole("listitem");
-  const button = (name) => dock.getByRole("button", { name, exact: true });
-  const cell = (name) => page.getByRole("button", { name, exact: true });
-  async function closeIntro() {
-    await page.waitForTimeout(400);
-    if (await intro.isVisible()) {
-      await intro.getByRole("button", { name: "Mulai" }).click();
-      await expect(intro).toBeHidden();
-    }
-  }
-  async function inView(locator) {
+// 1.1 Tabel Rapi: the careless way on every screen, then the thoughtful one, up to the saved summary.
+// Run from `up --state kelas-1`, in which 1.1 is the current Langkah and not completed yet.
+
+// The primary button when something has to be tried again
+const AMBER = "rgb(245, 158, 11)";
+
+export default async function tabelRapi({ page, expect, step, shot, db }) {
+  page.setDefaultTimeout(6000);
+  const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
+  const says = (text) => expect(page.locator(".ila-dock")).toContainText(text);
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const sheet = page.locator(".l11-sheet");
+  const start = async (task) => {
+    const dialog = page.getByRole("dialog", { name: task });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Mulai" }).click();
+    await expect(dialog).toBeHidden();
+  };
+  // Waits until nothing moves any more, then checks that the page does not scroll sideways
+  const view = async (name) => {
+    await page.evaluate(() => { window.lastSeen = null; });
+    await page.waitForFunction(() => {
+      for (let el = document.querySelector("main .l11-stage"); el; el = el.parentElement) {
+        if (getComputedStyle(el).opacity !== "1") return false;
+      }
+      const seen = JSON.stringify([...document.querySelectorAll(".l11-row, .ila-result, main > div")].map((el) => {
+        const { x, y } = el.getBoundingClientRect();
+        return [x, y, getComputedStyle(el).opacity];
+      }));
+      const still = seen === window.lastSeen;
+      window.lastSeen = seen;
+      return still;
+    }, null, { polling: 120 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await shot(name, { fullPage: true });
+  };
+  // Every button on the stage is at least 44px, and none sticks out of the screen
+  const fits = async () => {
+    const small = await page.locator(".l11-stage button").evaluateAll((all) =>
+      all
+        .map((el) => ({ name: el.getAttribute("aria-label") ?? el.textContent, box: el.getBoundingClientRect() }))
+        .filter(({ box }) => box.width < 43.5 || box.height < 43.5 || box.left < 0 || box.right > innerWidth)
+        .map(({ name, box }) => `${name} ${Math.round(box.width)}x${Math.round(box.height)}`)
+    );
+    expect(small).toEqual([]);
+  };
+  const write = async (word, place) => {
+    await button(word).click();
+    await button(`Tulis ${word} di ${place}`).click();
+  };
+  const middle = async (locator) => {
     const box = await locator.boundingBox();
-    const dockBox = await dock.boundingBox();
-    const height = page.viewportSize().height;
-    if (!box || box.y < 0 || box.y + box.height > Math.min(height, dockBox.y + 1)) {
-      throw new Error(`not fully visible above the dock: ${JSON.stringify(box)} dock ${dockBox.y}`);
-    }
-  }
-
-  // The options of a question must be reachable where the learner looks: the first 48px of the first option
-  // sit above the dock without scrolling (page scrolled to the top).
-  async function optionsAboveDock(locator) {
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(150);
-    const box = await locator.first().boundingBox();
-    const dockBox = await dock.boundingBox();
-    if (!box || box.y + Math.min(box.height, 48) > dockBox.y) {
-      throw new Error(`options start at y=${Math.round(box?.y ?? -1)}, dock top is ${Math.round(dockBox.y)}`);
-    }
-  }
-  const choices = page.locator(".lk11-choice");
-
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const before = await db("select count(*)::int as n from step_completions");
-
-  step("Beranda: Lanjutkan opens 1.1");
-  await page.goto("/beranda");
-  await check("Beranda: Lanjutkan leads into 1.1", async () => {
-    await page.getByRole("link", { name: "Lanjutkan" }).click();
-    await expect(page).toHaveURL(/\/belajar\/kelas-1\/langkah-1/);
-  });
-  await page.goto("/belajar/kelas-1/langkah-1");
-  await check("Kasus opens with the intro dialog", async () => {
-    await expect(intro).toBeVisible();
-  });
-  await closeIntro();
-
-  await check("Kasus: sheet with total 68 and a chart of three bars, Lanjut waits for an answer", async () => {
-    await expect(taskLine).toHaveText("Total di bawah tabel tertulis 68. Apakah rumus sudah menjumlah keenam baris?");
-    await expect(page.getByText("Jumlah SD negeri menurut kecamatan, 2025")).toBeVisible();
-    await expect(page.locator("[data-total]")).toHaveText("68");
-    await expect(bars).toHaveCount(3);
-    await expect(page.getByText("Angka contoh")).toBeVisible();
-    await expect(button("Lanjut")).toBeDisabled();
-  });
-  await shot("kasus");
-  await check("Kasus: options sit above the dock", () => optionsAboveDock(choices));
-  await check("Kasus: a wrong guess is accepted and the result says which cells were skipped", async () => {
-    await cell("Sudah, keenamnya").click();
-    await expect(slot.getByText(/Rumus hanya menjumlah 13, 24 dan 31, jadi 68/)).toBeVisible();
-    await inView(slot.locator(".lk-feedback"));
-    await expect(button("Lanjut")).toBeEnabled();
-  });
-  await shot("kasus-answered");
-  await button("Lanjut").click();
-  await closeIntro();
-
-  // Coba: A, B and C are each missed once on purpose, so they come back in the same order (A, B, C), then D.
-  await check("Coba A: instruction, six cells, Periksa waits for a cell", async () => {
-    await expect(taskLine).toHaveText("Ketuk sel di kolom B yang tidak ikut dijumlahkan rumus.");
-    await expect(page.getByRole("button", { name: /^(Sangir|Sangir Jujuan|Sangir Balai Janggo|Sangir Batang Hari|Sungai Pagu|Pauh Duo dan Koto Parik Gadang Diateh): / })).toHaveCount(6);
-    await expect(button("Periksa")).toBeDisabled();
-  });
-  await shot("coba-a");
-  await check("Coba A: a number cell tapped and a text cell missed are named, the beat locks", async () => {
-    await cell("Sangir: 28 sekolah").click();
-    await cell("Sangir Balai Janggo: 13").click();
-    await expect(cell("Sangir: 28 sekolah")).toHaveAttribute("aria-pressed", "true");
-    await button("Periksa").click();
-    await expect(slot.getByText(/Belum tepat/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Sangir Balai Janggo: 13, salah", exact: true })).toHaveAttribute("data-state", "wrong");
-    await slot.getByRole("button", { name: "Kenapa?" }).click();
-    await expect(slot).toContainText("'13' murni angka, rumus sudah menghitungnya.");
-    await expect(slot).toContainText("Sel dengan tulisan setelah angka dilewati rumus.");
-    await cell("Sangir Jujuan: 14 sekolah").click({ force: true });
-    await expect(cell("Sangir Jujuan: 14 sekolah")).not.toHaveAttribute("aria-pressed", "true");
-    await inView(slot.locator(".lk-feedback"));
-  });
-  await shot("coba-a-wrong");
-  await button("Berikutnya").click();
-
-  await check("Coba B: options sit above the dock", () => optionsAboveDock(choices));
-  await check("Coba B: the total reads ... and a right answer makes it 125", async () => {
-    await expect(taskLine).toHaveText("Ketiga sel itu dijadikan angka saja: 28, 14 dan 15. Berapa total barunya?");
-    await expect(page.locator("[data-total]")).toHaveText("...");
-    await expect(bars).toHaveCount(6);
-    await cell("68").click();
-    await expect(slot.getByText(/Belum tepat/)).toBeVisible();
-    await slot.getByRole("button", { name: "Kenapa?" }).click();
-    await expect(slot).toContainText("68 adalah total saat sel bertulisan masih dilewati.");
-    await expect(cell("68")).toHaveAttribute("data-state", "wrong");
-    await cell("125").click({ force: true });
-    await expect(cell("125")).not.toHaveAttribute("data-state", "right");
-    await expect(page.locator("[data-total]")).toHaveText("...");
-  });
-  await shot("coba-b-wrong");
-  await button("Berikutnya").click();
-
-  await check("Coba C: options sit above the dock", () => optionsAboveDock(choices));
-  await check("Coba C: note, three small sheets, the wrong one names the consequence", async () => {
-    await expect(taskLine).toHaveText("Kabid ingin grafik yang membandingkan kecamatan. Bagaimana baris 7 ditulis ulang?");
-    await expect(page.getByText("Dari laporan: Pauh Duo 13 sekolah, Koto Parik Gadang Diateh 18 sekolah.")).toBeVisible();
-    await expect(page.locator("[data-total]")).toHaveText("125");
-    await page.getByRole("button", { name: /^Satu baris:/ }).click();
-    await expect(slot.getByText(/Belum tepat/)).toBeVisible();
-    await slot.getByRole("button", { name: "Kenapa?" }).click();
-    await expect(slot).toContainText("total turun jadi 94");
-  });
-  await shot("coba-c-wrong");
-  await button("Berikutnya").click();
-
-  let heights = [0, 0];
-  await check("Coba A returns whole; a right answer turns the cells into numbers and adds bars", async () => {
-    await expect(taskLine).toHaveText("Ketuk sel di kolom B yang tidak ikut dijumlahkan rumus.");
-    await expect(page.locator("[data-total]")).toHaveText("68");
-    await expect(bars).toHaveCount(3);
-    for (const name of ["Sangir: 28 sekolah", "Sangir Jujuan: 14 sekolah", "Sangir Batang Hari: 15 sekolah"]) await cell(name).click();
-    const sheetHeight = async () => Math.round((await page.locator(".lk11-sheet").boundingBox()).height);
-    const heightBefore = await sheetHeight();
-    await button("Periksa").click();
-    await expect(slot.getByText("Tepat!")).toBeVisible();
-    await expect(bars).toHaveCount(6);
-    await expect(cell("Sangir: 28 sekolah")).toBeHidden();
-    heights = [heightBefore, await sheetHeight()];
-  });
-  await check("Coba A: the table keeps its height when the beat is solved", async () => {
-    expect(heights[1], `table height ${heights[0]} -> ${heights[1]}: the rows jumped when the beat was solved`).toBe(heights[0]);
-  });
-  await shot("coba-a-right");
-  await button("Berikutnya").click();
-
-  await check("Coba B returns whole; the right answer counts the total up to 125", async () => {
-    await expect(taskLine).toHaveText("Ketiga sel itu dijadikan angka saja: 28, 14 dan 15. Berapa total barunya?");
-    await expect(page.locator("[data-total]")).toHaveText("...");
-    // With reduced motion (set before the first load) the total jumps to the end value instead of counting up for 600ms.
-    await cell("125").click();
-    await expect(slot.getByText("Tepat!")).toBeVisible();
-    await expect(page.locator("[data-total]")).toHaveText("125", { timeout: 150 });
-    await expect(cell("125")).toHaveAttribute("data-state", "right");
-  });
-  await shot("coba-b-right");
-  await button("Berikutnya").click();
-
-  await check("Coba C returns whole; the right answer splits row 7 into seven bars", async () => {
-    await expect(bars).toHaveCount(6);
-    await page.getByRole("button", { name: /^Dua baris:/ }).click();
-    await expect(slot.getByText("Tepat!")).toBeVisible();
-    await expect(bars).toHaveCount(7);
-    await expect(page.locator("[data-total]")).toHaveText("125");
-    await inView(slot.locator(".lk-feedback"));
-  });
-  await shot("coba-c-right");
-  await button("Berikutnya").click();
-
-  await check("Coba D: the health table, two text cells among five, right answer", async () => {
-    await expect(taskLine).toHaveText("Satu lagi, dari kesehatan: ketuk sel di kolom B yang tidak ikut dijumlahkan.");
-    await expect(page.getByText("Jumlah posyandu aktif menurut kecamatan")).toBeVisible();
-    await expect(bars).toHaveCount(0);
-    await cell("Sungai Pagu: 9 pos").click();
-    await cell("Pauh Duo: 8 pos").click();
-    await button("Periksa").click();
-    await expect(slot.getByText("Tepat!")).toBeVisible();
-    await expect(button("Lanjut")).toBeEnabled();
-  });
-  await shot("coba-d");
-  await button("Lanjut").click();
-
-  await check("Lihat: the sheet is fixed (total 125) and the chart still shows three bars", async () => {
-    await expect(taskLine).toHaveText("Sekarang semua sel berisi satu nilai. Berapa batang yang digambar grafik?");
-    await expect(page.locator("[data-total]")).toHaveText("125");
-    await expect(bars).toHaveCount(3);
-    await expect(button("Lanjut")).toBeDisabled();
-  });
-  await check("Lihat: options sit above the dock", () => optionsAboveDock(choices));
-  await shot("lihat");
-  let reason6 = "";
-  await check("Lihat: wrong 3 and 6 stay marked, 7 animates the chart to seven bars", async () => {
-    await cell("3").click();
-    await expect(slot.getByText("Belum tepat. Coba lagi.")).toBeVisible();
-    await slot.getByRole("button", { name: "Kenapa?" }).click();
-    await expect(slot).toContainText("Tiga batang adalah grafik tadi");
-    await expect(button("Lanjut")).toBeDisabled();
-    await cell("6").click();
-    await slot.getByRole("button", { name: "Kenapa?" }).click();
-    reason6 = await slot.innerText();
-    await expect(cell("3")).toHaveAttribute("data-state", "wrong");
-    await cell("7").click();
-    await expect(slot.getByText("Tepat! Totalnya 125, dan sekarang setiap kecamatan terlihat sendiri.")).toBeVisible();
-    await expect(bars).toHaveCount(7);
-    await expect(button("Lanjut")).toBeEnabled();
-  });
-  await check("Lihat: the wrong 6 explains the mistake without naming the answer", async () => {
-    expect(reason6).toContain("baris 7 tadi memuat dua");
-    expect(reason6).not.toContain("tujuh");
-  });
-  await shot("lihat-right");
-  await button("Lanjut").click();
-
-  await check("Namai: a wrong pill shows Belum tepat and does not move the definition", async () => {
-    const def = page.locator(".lk11-def");
-    const pageY = () => def.evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
-    await page.waitForTimeout(800); // let the screen settle after the previous screen's scroll
-    const y0 = await pageY();
-    const text = await def.innerText();
-    const wrong = text.startsWith("Tabel yang") ? "Interoperabilitas data" : "Tabel rapi";
-    await cell(wrong).click();
-    await expect(slot.getByText("Belum tepat. Coba lagi.")).toBeVisible();
-    { const y1 = await pageY(); expect(y1, `def moved ${y0} -> ${y1}`).toBe(y0); }
-  });
-  step("first definition by a real mouse drag onto the blank");
-  {
-    const text = await page.locator(".lk11-def").innerText();
-    const right = text.startsWith("Tabel yang") ? "Tabel rapi" : "Interoperabilitas data";
-    const pill = await cell(right).boundingBox();
-    const blank = await page.locator(".lk-blank").boundingBox();
-    await page.mouse.move(pill.x + pill.width / 2, pill.y + pill.height / 2);
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const drag = async (word, target) => {
+    await word.scrollIntoViewIfNeeded();
+    const from = await middle(word);
+    const to = await middle(target);
+    await page.mouse.move(from.x, from.y);
     await page.mouse.down();
-    await page.mouse.move(blank.x + blank.width / 2, blank.y + blank.height / 2, { steps: 12 });
+    await page.mouse.move(from.x + 8, from.y + 12, { steps: 4 });
+    await page.mouse.move(to.x, to.y, { steps: 10 });
     await page.mouse.up();
-    await check("Namai: the drop names the definition", async () => {
-      await expect(slot.getByText(`Tepat! Ini definisi ${right}.`)).toBeVisible();
-      await expect(page.locator(".lk-blank")).toHaveAttribute("data-state", "right");
-      await expect(button("Berikutnya")).toBeVisible();
-    });
-    await shot("namai-right-drop");
-    await button("Berikutnya").click();
-  }
-  step("name the second definition by tap");
-  {
-    const text = await page.locator(".lk11-def").innerText();
-    const right = text.startsWith("Tabel yang") ? "Tabel rapi" : "Interoperabilitas data";
-    await cell(right).click();
-    await button("Lihat ringkasan").click();
-  }
-  await check("Namai: both terms are shown with their definitions", async () => {
-    await expect(page.getByRole("heading", { name: "Tabel rapi" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Interoperabilitas data" })).toBeVisible();
-    await expect(button("Lanjut")).toBeEnabled();
-  });
-  await shot("namai");
-  await button("Lanjut").click();
+  };
+  const completions = async () =>
+    (await db("select count(*)::int as n from step_completions sc join course_steps cs on cs.id = sc.step_id where cs.name = 'Tabel Rapi'"))[0].n;
+  step(`completions of 1.1 before: ${await completions()}`); // 0 on the first run after `up`
 
-  await check("Simpan: Kembali and the finish button sit in the dock", async () => {
-    await expect(button("Kembali")).toBeVisible();
-    await expect(button("Selesai")).toBeVisible();
-    await expect(page.getByText("Satu sel, satu nilai", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText("Kamu baru belajar: tabel rapi, dan interoperabilitas data.")).toBeVisible();
-  });
-  await snap("simpan");
-  await shot("simpan");
+  step("messages: both children in the one empty row, both messages pass over it");
+  await page.goto("/belajar/kelas-1/langkah-1");
+  await page.waitForLoadState("networkidle");
+  await shot("instruction", { fullPage: false });
+  await start(/^Salin catatan terakhir/);
+  await expect(dock("Kirim pesan campak")).toBeDisabled();
+  await view("messages");
+  await button("Reza").click();
+  await expect(button("Tulis Reza di Anak, baris 4")).toBeVisible();
+  await view("word-in-hand");
+  await button("Tulis Reza di Anak, baris 4").click();
+  await write("Hana", "Anak, baris 4");
+  await write("Bu Nila", "Orang tua, baris 4");
+  await write("campak", "Vaksin, baris 4");
+  await write("polio", "Vaksin, baris 4");
+  await fits();
+  await view("messages-one-row");
+  await dock("Kirim pesan campak").click();
+  await expect(page.locator(".l11-note")).toContainText("Pesan campak terkirim ke Bu Rani dan Bu Wati.");
+  await view("message-campak");
+  await dock("Kirim pesan polio").click();
+  await says("3 dari 5 anak mendapat vaksinnya.");
+  await says("Bu Nila tidak mendapat pesan untuk Reza dan Hana, jadi mereka tidak datang.");
+  await page.mouse.move(5, 5);
+  await expect(dock("Salin catatan lain")).toHaveCSS("background-color", AMBER);
+  await view("messages-wrong");
 
-  step("save the Langkah");
-  await check("Selesai saves and the dock links onward", async () => {
-    await button("Selesai").click();
-    await expect(page.getByText("Tersimpan di Pustaka.")).toBeVisible();
-    await expect(dock.getByRole("link", { name: /^(Lanjut: |Kembali ke Beranda)/ })).toBeVisible();
-  });
-  await shot("simpan-saved");
-  const after = await db("select count(*)::int as n from step_completions");
-  if (after[0].n !== before[0].n + 1) failures.push(`step_completions ${before[0].n} -> ${after[0].n}, expected exactly one new row`);
+  step("messages: another note, a word taken back, a word dragged, a row for each child");
+  await dock("Salin catatan lain").click();
+  await expect(page.getByRole("dialog")).toBeHidden(); // same task: not told twice
+  await write("Farel", "Anak, baris 4");
+  await button("Farel, Anak, baris 4, ambil kembali").click();
+  await expect(dock("Kirim pesan campak")).toBeDisabled();
+  await button("Tambah baris").click();
+  await drag(button("Kirana"), page.locator('[data-target="0:child"]'));
+  await expect(button("Kirana, Anak, baris 4, ambil kembali")).toBeVisible();
+  // From one cell to another, and back
+  await drag(button("Kirana, Anak, baris 4, ambil kembali"), page.locator('[data-target="1:child"]'));
+  await expect(button("Kirana, Anak, baris 5, ambil kembali")).toBeVisible();
+  await expect(button("Kirana, Anak, baris 4, ambil kembali")).toHaveCount(0);
+  await write("Farel", "Anak, baris 4");
+  await write("campak", "Vaksin, baris 4");
+  await write("polio", "Vaksin, baris 5");
+  await write("Pak Yusuf", "Orang tua, baris 4");
+  await write("Pak Yusuf", "Orang tua, baris 5");
+  await view("messages-two-rows");
+  await dock("Kirim pesan campak").click();
+  await dock("Kirim pesan polio").click();
+  await says("Semua 5 anak mendapat vaksinnya.");
+  await view("messages-right");
+  await dock("Lanjut").click();
 
-  step("Pustaka shows the takeaway");
-  await check("Pustaka card", async () => {
-    await page.getByRole("link", { name: "Buka Pustaka" }).click();
-    await expect(page).toHaveURL(/\/pustaka/);
-    await expect(page.getByRole("link", { name: "Buka lagi: Satu sel, satu nilai" })).toBeVisible();
-  });
+  step("meals: trust the total, then count every child");
+  await start(/^Berapa porsi/);
+  const total = page.locator(".l11-total .l11-cell--number");
+  await expect(total).toHaveText("20");
+  await expect(dock("Pesan")).toBeDisabled();
+  await fits();
+  await view("meals");
+  await page.locator("#l11-order").fill("20");
+  await dock("Pesan").click();
+  await says("20 anak tidak kebagian makanan.");
+  await says("Sel “9 anak” dan “11 anak” berisi kata");
+  await expect(page.locator(".l11-row--here")).toHaveCount(2);
+  await view("meals-wrong");
+  await dock("Terima tabel lain").click();
+  await expect(total).toHaveText("19");
+  await button("anak, Dahlia").click();
+  await expect(total).toHaveText("25");
+  await button("anak, Dahlia, dicoret").click();
+  await expect(total).toHaveText("19");
+  await button("anak, Dahlia").click();
+  await button("anak, Teratai").click();
+  await expect(total).toHaveText("35");
+  await page.locator("#l11-order").fill("35");
+  await view("meals-crossed");
+  await dock("Pesan").click();
+  await says("35 porsi, semua anak kebagian.");
+  await expect(sheet.getByRole("columnheader", { name: "Jumlah anak" })).toBeVisible();
+  await view("meals-right");
+  await dock("Lanjut").click();
 
-  if (failures.length) throw new Error(`${failures.length} check(s) failed:\n- ${failures.join("\n- ")}`);
+  step("ages: sort at once, then fill in the empty cells first");
+  await start(/^Kirim kartu ke setiap anak/);
+  const names = () => sheet.getByRole("row").evaluateAll((rows) => rows.slice(1).map((row) => row.children[1].textContent));
+  await expect(dock("Kirim kartu")).toBeDisabled();
+  await fits();
+  await view("ages");
+  await button("Urutkan dari termuda").click();
+  await expect.poll(names).toEqual(["Putri", "Ilham", "Gilang", "Zahra", "Salsa"]);
+  await dock("Kirim kartu").click();
+  await says("3 dari 5 kartu tidak punya alamat.");
+  await expect(sheet.getByText("tanpa alamat")).toHaveCount(3);
+  await view("ages-wrong");
+  await dock("Terima tabel lain").click();
+  await expect.poll(names).toEqual(["Alif", "Tika", "Rafa", "Sinta", "Yoga"]);
+  await button("Urutkan dari termuda").click();
+  await button("Kembalikan urutan").click();
+  await expect.poll(names).toEqual(["Alif", "Tika", "Rafa", "Sinta", "Yoga"]);
+  await write("Kenanga", "baris Tika");
+  await write("Anggrek", "baris Sinta");
+  await drag(button("Anggrek"), page.locator('[data-target="Yoga"]'));
+  await expect(button("Anggrek, baris Yoga, ambil kembali")).toBeVisible();
+  await view("ages-filled");
+  await button("Urutkan dari termuda").click();
+  await dock("Kirim kartu").click();
+  await says("Semua 5 kartu sampai di posyandunya.");
+  await view("ages-right");
+  await dock("Lanjut").click();
+
+  step("kader: sent as it is, then tidy but with a name split, then right");
+  await start(/^Tiga orang mau memakai/);
+  await fits();
+  await view("kader");
+  await dock("Kirim ke ketiganya").click();
+  const uses = page.locator(".l11-uses");
+  await expect(uses).toContainText("4 kartu nama untuk 5 kader");
+  await expect(uses).toContainText("15 porsi untuk 30 anak");
+  await expect(uses).toContainText("Paket untuk Yanti tidak punya alamat.");
+  await expect(page.getByRole("table", { name: "Tabel yang rapi" })).toBeVisible();
+  await view("kader-wrong");
+
+  await dock("Terima tabel lain").click();
+  const repairSecond = async () => {
+    await button("Salin baris 1").click();
+    for (const word of ["Wati, baris 1", "6, baris 1", "Lila, baris 2", "4, baris 2", "anak, baris 5"]) await button(word).click();
+    await write("Dahlia", "Posyandu, baris 4");
+  };
+  await repairSecond();
+  await button("Salin baris 3").click(); // Siti Aminah in two rows
+  await button("Aminah, baris 3").click();
+  await button("Siti, baris 4").click();
+  await fits();
+  await view("kader-name-split");
+  await dock("Kirim ke ketiganya").click();
+  await expect(uses).toContainText("Ada kartu untuk “Siti” dan untuk “Aminah”, dua orang yang tidak ada.");
+  await expect(uses).toContainText("41 porsi untuk 32 anak");
+  await view("kader-name-split-wrong");
+
+  await dock("Terima tabel lain").click();
+  await button("Salin baris 1").click();
+  await button("Buang baris 2").click(); // a copy can be thrown away again
+  await button("Salin baris 2").click();
+  for (const word of ["Reni, baris 2", "7, baris 2", "Ani, baris 3", "5, baris 3", "anak, baris 1"]) await button(word).click();
+  await write("Seroja", "Posyandu, baris 5");
+  await fits();
+  await view("kader-tidy");
+  await dock("Kirim ke ketiganya").click();
+  await says("Ketiganya beres.");
+  await says("Tabel rapi");
+  await expect(page.locator(".l11-use--fine")).toHaveCount(3);
+  await view("kader-right");
+
+  step("the summary saves the Langkah");
+  await dock("Lihat ringkasan").click();
+  await expect(page.getByRole("heading", { name: "Tabel Rapi" })).toBeVisible();
+  await expect.poll(completions).toBe(1);
+  await expect(page.getByText("Hasil belajar belum tersimpan.")).toHaveCount(0);
+  await view("summary");
+
+  step("Ulangi starts again with another note");
+  await button("Ulangi").click();
+  await start(/^Salin catatan terakhir/);
+  await expect(button("Laras")).toBeVisible();
+  await expect(dock("Kirim pesan campak")).toBeDisabled();
 }

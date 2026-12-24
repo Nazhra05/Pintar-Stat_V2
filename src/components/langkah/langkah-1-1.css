@@ -1,0 +1,550 @@
+/* Langkah 1.1, Tabel Rapi: four tables that are filled in, repaired and used. */
+
+.l11-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--color-ink-primary);
+}
+
+.l11-art {
+  flex-shrink: 0;
+  width: 76px;
+  height: 62px;
+}
+
+/* What the learner keeps in mind while working */
+.l11-note {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 84px;
+  padding: 10px 18px;
+  border-radius: 18px;
+  background: var(--color-brand-soft);
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.l11-note p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.l11-hint {
+  min-height: 24px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 24px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---------- Tables. Nothing is cut off here: a word is dragged out of its cell ---------- */
+.l11-sheet {
+  width: 100%;
+  margin: 0 auto;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 14px;
+  background: var(--color-surface);
+  font-size: 15px;
+}
+
+.l11-sheet--messages {
+  --l11-columns: 1fr 1fr 1fr;
+}
+
+.l11-sheet--order {
+  --l11-columns: 1fr 1fr;
+  max-width: 440px;
+}
+
+.l11-sheet--ages {
+  --l11-columns: 1.2fr 1fr 1fr;
+  max-width: 560px;
+}
+
+.l11-sheet--kader {
+  --l11-columns: 1fr 1.3fr 1.1fr 56px;
+}
+
+.l11-sheet--tidy {
+  --l11-columns: 1fr 1fr 1fr;
+  max-width: 480px;
+}
+
+.l11-row {
+  display: grid;
+  grid-template-columns: var(--l11-columns);
+  position: relative;
+  border-top: 1px solid var(--color-border-subtle);
+  background: var(--color-surface);
+}
+
+.l11-row:last-child {
+  border-radius: 0 0 13px 13px;
+}
+
+.l11-head {
+  border-top: 0;
+  border-radius: 13px 13px 0 0;
+  background: var(--color-brand-border);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.l11-cell {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 2px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 2px 14px;
+}
+
+.l11-head .l11-cell {
+  min-height: 40px;
+}
+
+/* The word in the cell has room around it; its text lines up with the head of the column */
+.l11-cell--write,
+.l11-sheet--kader .l11-row:not(.l11-head) .l11-cell {
+  padding-inline: 6px;
+}
+
+.l11-cell--number {
+  font-variant-numeric: tabular-nums;
+}
+
+.l11-cell--over {
+  background: var(--color-brand-border);
+}
+
+.l11-total {
+  border-top: 2px solid var(--color-ink-primary);
+  font-weight: 700;
+}
+
+.l11-total .l11-cell--number {
+  font-size: 22px;
+}
+
+.l11-row--copy {
+  animation: l11-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* The message went out for this row */
+.l11-row--done {
+  background: var(--color-brand-soft);
+  box-shadow: inset 5px 0 0 var(--color-brand-core);
+  transition: background-color 260ms ease;
+}
+
+/* The place the result card is about */
+.l11-row--here::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  border: 3.5px solid var(--color-accent-solid);
+  border-radius: 12px;
+  pointer-events: none;
+  animation: l11-in 320ms cubic-bezier(0.22, 1, 0.36, 1) 160ms backwards;
+}
+
+@keyframes l11-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* ---------- Words ---------- */
+.l11-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 6px;
+}
+
+.l11-words--tray {
+  justify-content: center;
+}
+
+/* A word that can be picked up */
+.l11-word {
+  position: relative;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: grab;
+}
+
+.l11-word:active {
+  cursor: grabbing;
+}
+
+.l11-word[aria-pressed="true"] {
+  border-color: var(--color-brand-action);
+  background: var(--color-yellow);
+  box-shadow: 0 3px 0 var(--color-brand-action);
+}
+
+/* Words in a cell: the finger has 44px, the look is a bit smaller */
+.l11-word--written,
+.l11-cross {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 7px;
+  border: solid transparent;
+  border-width: 5px 1px;
+  border-radius: 13px;
+  background: var(--color-surface-muted);
+  background-clip: padding-box;
+  box-shadow: none;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.l11-word--written {
+  background-color: var(--color-brand-border);
+}
+
+.l11-cross {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l11-word:disabled,
+.l11-cross:disabled {
+  background-color: transparent;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .l11-cross:hover:not(:disabled) {
+    background-color: var(--color-brand-border);
+  }
+}
+
+.l11-cross[aria-pressed="true"],
+.l11-and--off {
+  color: var(--color-ink-secondary);
+  text-decoration: line-through;
+}
+
+.l11-cross[aria-pressed="true"] {
+  background-color: transparent;
+  text-decoration-thickness: 2.5px;
+}
+
+.l11-crossable {
+  display: inline-flex;
+  align-items: center;
+}
+
+.l11-and {
+  padding: 0 3px;
+  font-size: 13px;
+}
+
+/* A word is in the hand: the whole cell takes it */
+.l11-place {
+  position: absolute;
+  inset: 2px;
+  border: 2px dashed var(--color-brand-core);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-brand-soft) 45%, transparent);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .l11-place:hover {
+    border-style: solid;
+  }
+}
+
+.l11-lost {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-accent-text);
+}
+
+/* ---------- Tools ---------- */
+.l11-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.l11-tool {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--color-brand-action);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-brand-action);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.l11-tool:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.l11-tool:disabled {
+  border-color: var(--color-border-subtle);
+  color: var(--color-ink-secondary);
+  cursor: default;
+}
+
+.l11-copy {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-brand-action);
+  cursor: pointer;
+}
+
+.l11-copy:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.l11-copy svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.l11-sheet--kader .l11-cell:last-child {
+  justify-content: center;
+  padding: 2px 0;
+}
+
+/* ---------- Screen 2: the order ---------- */
+.l11-order input {
+  width: 84px;
+  height: 48px;
+  border: 2px solid var(--color-brand-action);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: inherit;
+  font-size: 23px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.l11-order > span {
+  white-space: nowrap;
+}
+
+/* The word moves from the cells to the head of the column */
+.l11-unit {
+  display: inline-block;
+  white-space: pre;
+  animation: l11-unit 520ms cubic-bezier(0.22, 1, 0.36, 1) 200ms backwards;
+}
+
+@keyframes l11-unit {
+  from {
+    opacity: 0;
+    transform: translateY(70px);
+  }
+}
+
+/* ---------- Screen 4: what the three made of the table ---------- */
+.l11-uses {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.l11-uses li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-left: 5px solid;
+  border-radius: 0 12px 12px 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.l11-uses strong {
+  font-size: 17px;
+}
+
+.l11-uses p,
+.l11-tidy p {
+  margin: 0;
+}
+
+.l11-uses .l11-use--fine {
+  border-color: var(--color-brand-core);
+  background: var(--color-brand-soft);
+}
+
+.l11-uses .l11-use--wrong {
+  border-color: var(--color-accent-solid);
+  background: var(--color-accent-soft);
+}
+
+.l11-tidy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.l11-tidy .l11-row {
+  font-weight: 400;
+  text-align: left;
+}
+
+.l11-tidy .l11-head {
+  font-weight: 700;
+}
+
+.l11-tidy .l11-cell {
+  min-height: 38px;
+}
+
+.l11-summary-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 720px) {
+  .l11-stage {
+    gap: 10px;
+  }
+
+  .l11-art {
+    width: 56px;
+    height: 46px;
+  }
+
+  .l11-note {
+    gap: 10px;
+    min-height: 66px;
+    padding: 8px 12px;
+    font-size: 14.5px;
+  }
+
+  .l11-hint {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .l11-sheet {
+    font-size: 14px;
+  }
+
+  .l11-sheet--messages {
+    --l11-columns: 1fr 90px 148px;
+  }
+
+  /* 360px: "Dewi dan Siska" and "6 dan 4" stay on one line, with 44px for each word */
+  .l11-sheet--kader {
+    --l11-columns: 75px 1fr 119px 44px;
+  }
+
+  .l11-head {
+    font-size: 13px;
+  }
+
+  .l11-cell {
+    gap: 0 1px;
+    min-height: 48px;
+    padding: 1px 8px;
+  }
+
+  .l11-head .l11-cell {
+    min-height: 34px;
+  }
+
+  .l11-sheet--messages .l11-cell:not(.l11-cell--write) {
+    min-height: 36px;
+  }
+
+  .l11-sheet--messages .l11-cell--write,
+  .l11-sheet--kader .l11-row:not(.l11-head) .l11-cell {
+    padding: 1px 2px;
+  }
+
+  .l11-sheet--kader .l11-row:not(.l11-head) .l11-cell:last-child {
+    padding: 0;
+  }
+
+  .l11-word {
+    padding: 0 10px;
+    font-size: 14px;
+  }
+
+  .l11-word--written,
+  .l11-cross {
+    padding: 0 3px;
+  }
+
+  .l11-and {
+    padding: 0;
+    font-size: 11.5px;
+  }
+
+  .l11-words {
+    gap: 7px 5px;
+  }
+
+  .l11-tool {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .l11-uses li {
+    gap: 10px;
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+
+  .l11-uses strong {
+    font-size: 15.5px;
+  }
+}

@@ -27,7 +27,7 @@ const COURSES = [
       "Data dan Statistik",
       "Mengolah Data",
       "Sensus, Survei, Kompromin",
-      "Siapa yang memakai angkamu",
+      "Statistik Dasar, Sektoral, Khusus",
     ],
   },
   {
@@ -35,8 +35,8 @@ const COURSES = [
     name: "Tabel yang Rapi",
     title: "Penjernih Data",
     steps: [
-      "Satu sel, satu nilai",
-      "Satuan yang sama",
+      "Tabel Rapi",
+      "Satuan",
       "Satu nama untuk satu wilayah",
       "Tidak melapor bukan nol",
     ],

@@ -1,0 +1,620 @@
+/* Langkah 1.2, Satuan: the fence, the water, the drying floor and the three orders. */
+
+.l12-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* What is worked on left, the calculator right */
+.l12-desk {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+}
+
+.l12-count {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------- Field ---------- */
+.l12-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.l12-field > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.l12-input {
+  width: 104px;
+  height: 50px;
+  padding: 0 6px;
+  border: 2px solid var(--color-brand-action);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-ink-primary);
+  font-size: 23px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l12-input[value=""] {
+  border-style: dashed;
+  background: var(--color-brand-soft);
+}
+
+.l12-input:disabled {
+  border-color: var(--color-border-subtle);
+  opacity: 1;
+  cursor: default;
+}
+
+/* The place the result card is about */
+.l12-input.l12-here {
+  border-color: var(--color-accent-solid);
+  box-shadow: 0 0 0 3px var(--color-accent-solid);
+}
+
+/* ---------- Phone and what is said ---------- */
+.l12-phone {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  padding: 9px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 50%;
+  background: var(--color-brand-core);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l12-phone svg {
+  display: block;
+  width: 100%;
+}
+
+.l12-phone:active:not([aria-disabled="true"]) {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+.l12-phone[aria-disabled="true"] {
+  border-color: var(--color-ink-muted);
+  background: var(--color-border-subtle);
+  box-shadow: none;
+  cursor: default;
+}
+
+.l12-said {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.l12-said span {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 4px 12px 12px;
+  background: var(--color-yellow-soft);
+  box-shadow: inset 0 0 0 1.3px var(--color-ink-primary);
+  animation: l12-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes l12-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.9);
+  }
+}
+
+/* ---------- Screen 1: the road along the cliff ---------- */
+.l12-road {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.l12-road svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.l12-rail {
+  stroke-dasharray: 1;
+  animation: l12-draw var(--l12-draw) linear backwards;
+}
+
+@keyframes l12-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.l12-post,
+.l12-gap {
+  animation: l12-fade 160ms ease-out backwards;
+}
+
+.l12-gap {
+  animation-delay: 900ms;
+}
+
+@keyframes l12-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Each name under its own stretch of the cliff */
+.l12-road-places {
+  position: relative;
+  height: 20px;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.l12-road-places span {
+  position: absolute;
+  left: 7%;
+  width: 18%;
+}
+
+.l12-road-places span:nth-child(2) {
+  left: 25.5%;
+  width: 12%;
+}
+
+.l12-road-places span:nth-child(3) {
+  left: 38%;
+  width: 56%;
+}
+
+.l12-papers {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.l12-recap,
+.l12-harvest {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-border-subtle);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.l12-recap caption {
+  padding-bottom: 8px;
+  font-size: 15.5px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.l12-recap :is(th, td),
+.l12-harvest :is(th, td) {
+  padding: 9px 14px;
+  border-top: 1px solid var(--color-border-subtle);
+  text-align: left;
+}
+
+.l12-recap th {
+  font-weight: 500;
+}
+
+.l12-recap td {
+  font-size: 19px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.l12-notes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.l12-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 112px;
+  padding: 9px 6px;
+  border: 1.4px solid var(--color-ink-primary);
+  border-radius: 3px 3px 14px 3px;
+  background: var(--color-surface);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
+  color: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l12-note svg {
+  width: 48px;
+  margin-top: auto;
+}
+
+.l12-note--open {
+  background: var(--color-yellow-soft);
+}
+
+.l12-note strong {
+  font-size: 14px;
+  animation: l12-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.l12-note:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+/* ---------- What is needed and what came of it (screens 2 and 3) ---------- */
+.l12-strip {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 92px;
+  padding: 10px 18px;
+  border-radius: 18px;
+  background: var(--color-brand-soft);
+}
+
+.l12-strip--wrong {
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--color-accent-solid);
+}
+
+.l12-strip p {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.l12-strip-art {
+  width: 96px;
+  flex-shrink: 0;
+}
+
+/* ---------- Screen 2: the jerigens ---------- */
+.l12-nagari {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.l12-sender {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.l12-sender h2,
+.l12-order h2 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.l12-sender p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.l12-can {
+  transform-origin: bottom;
+  transition: scale 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.l12-can svg {
+  display: block;
+  width: 58px;
+}
+
+/* Room for the answer, so that nothing moves when it comes */
+.l12-sender .l12-said {
+  min-height: 30px;
+  font-size: 14px;
+}
+
+/* ---------- Screen 3: the column ---------- */
+.l12-harvest thead th {
+  border-top: 0;
+  background: var(--color-surface-muted);
+  font-size: 14px;
+}
+
+.l12-harvest tbody th {
+  font-weight: 600;
+}
+
+.l12-harvest :is(th, td) {
+  padding: 7px 10px;
+}
+
+.l12-harvest td:nth-child(2) {
+  white-space: nowrap;
+}
+
+.l12-harvest .l12-input {
+  width: 100%;
+  min-width: 84px;
+  height: 44px;
+  font-size: 20px;
+}
+
+/* ---------- Screen 4: the orders ---------- */
+.l12-orders {
+  display: flex;
+  flex-direction: column;
+}
+
+.l12-order {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.l12-order:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.l12-order p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+
+.l12-order-art {
+  width: 52px;
+  flex-shrink: 0;
+}
+
+.l12-order .l12-said {
+  grid-column: 1 / 3;
+  font-size: 13.5px;
+}
+
+.l12-order-total {
+  display: flex;
+  grid-column: 3;
+  align-items: center;
+  gap: 6px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.l12-order-total .l12-input {
+  width: 92px;
+  height: 44px;
+  font-size: 20px;
+}
+
+/* The phone stands above the total, at the end of the row */
+.l12-order .l12-phone {
+  justify-self: end;
+}
+
+.l12-outcomes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.l12-outcomes li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-left: 5px solid;
+  border-radius: 0 12px 12px 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.l12-outcomes p {
+  margin: 0;
+}
+
+.l12-outcomes strong {
+  font-size: 16.5px;
+}
+
+.l12-outcomes .l12-outcome--right {
+  border-color: var(--color-brand-core);
+  background: var(--color-brand-soft);
+}
+
+.l12-outcomes .l12-outcome--wrong {
+  border-color: var(--color-accent-solid);
+  background: var(--color-accent-soft);
+}
+
+.l12-summary-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (hover: hover) {
+  .l12-note:hover {
+    background: var(--color-brand-soft);
+  }
+
+  .l12-note--open:hover {
+    background: var(--color-yellow-soft);
+  }
+}
+
+@media (max-width: 720px) {
+  .l12-stage {
+    gap: 8px;
+  }
+
+  .l12-desk {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .l12-count,
+  .l12-papers {
+    gap: 10px;
+  }
+
+  .l12-road-places {
+    height: 32px;
+    margin-top: 2px;
+    font-size: 12.5px;
+  }
+
+  .l12-recap caption {
+    padding-bottom: 4px;
+    font-size: 14.5px;
+  }
+
+  .l12-recap :is(th, td) {
+    padding: 1px 12px;
+    font-size: 14px;
+  }
+
+  .l12-recap td {
+    font-size: 16px;
+  }
+
+  .l12-notes {
+    gap: 8px;
+  }
+
+  .l12-note {
+    min-height: 74px;
+    padding: 6px 4px;
+    font-size: 12.5px;
+  }
+
+  .l12-note svg {
+    width: 34px;
+  }
+
+  .l12-note strong {
+    font-size: 13px;
+  }
+
+  .l12-field {
+    flex-wrap: nowrap;
+    font-size: 14px;
+  }
+
+  .l12-input {
+    height: 44px;
+    font-size: 21px;
+  }
+
+  .l12-strip {
+    gap: 12px;
+    min-height: 74px;
+    padding: 6px 12px;
+  }
+
+  .l12-strip p {
+    font-size: 14.5px;
+  }
+
+  .l12-strip-art {
+    width: 72px;
+  }
+
+  .l12-nagari {
+    gap: 8px;
+  }
+
+  .l12-sender {
+    gap: 5px;
+  }
+
+  .l12-sender h2 {
+    font-size: 14px;
+  }
+
+  /* Two lines for the note that also says what one jerigen holds */
+  .l12-sender p:not(.l12-said) {
+    min-height: 38px;
+    font-size: 14px;
+  }
+
+  .l12-can svg {
+    width: 44px;
+  }
+
+  .l12-sender .l12-said {
+    font-size: 13px;
+  }
+
+  .l12-sender .l12-said span {
+    padding: 5px 7px;
+  }
+
+  .l12-harvest {
+    font-size: 14px;
+  }
+
+  .l12-harvest :is(th, td) {
+    padding: 4px 8px;
+  }
+
+  .l12-order {
+    padding: 8px 0;
+  }
+
+  .l12-order-art {
+    width: 44px;
+  }
+
+  .l12-outcomes li {
+    padding: 10px 12px;
+    font-size: 14.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .l12-post,
+  .l12-gap {
+    animation-delay: 0s !important;
+  }
+}

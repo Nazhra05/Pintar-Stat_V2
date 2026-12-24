@@ -1,4 +1,4 @@
-// R-14 part A: Kelas 0 and 1, each changed Langkah from its first screen to the summary.
+// R-14 part A: 1.3 and 1.4, each from its first screen to the summary.
 // One mistake on each new screen, an overflow check, and a screenshot per changed screen. Run from `up --state course-done`.
 export default async function r14({ page, expect, step, shot }) {
   page.setDefaultTimeout(6000);
@@ -37,42 +37,7 @@ export default async function r14({ page, expect, step, shot }) {
     await next();
   };
 
-  // 0.1, 0.2 and 0.3 have their own journeys: langkah-0-1.mjs, langkah-0-2.mjs, sensus-survei-kompromin.mjs
-
-  // 0.4: the judgement about the typo
-  await open(0, 4);
-  await page.locator(".ila04-bar-row", { hasText: "Sangir Jujuan" }).click(); await check(); await next();
-  await radio(/^Tidak berubah/).click(); await check();
-  await expect(page.getByText("Belum tepat.")).toBeVisible(); await view("04-typo-wrong"); await retry();
-  await radio(/^Pindah ke Koto Parik/).click(); await check(); await view("04-typo-moves"); await next();
-  await radio(/^Tidak berubah/).click(); await check(); await view("04-typo-stays"); await next();
-  await radio(/^Pindah ke Pauh Duo/).click(); await check(); await view("04-typo-school"); await next();
-  await page.getByRole("radio", { name: /^Pengolah data di OPD/ }).click(); await check();
-  await dock("Lihat ringkasan").click();
-  await summary("04-summary");
-
-  // 1.1: the wrong rewrite is drawn
-  await open(1, 1);
-  for (const cell of ["28 sekolah", "14 sekolah", "15 sekolah"]) await btn(cell).click();
-  await check(); await next();
-  await radio(/^Tulis kedua angkanya/).click(); await check();
-  await expect(page.getByText("Total 94")).toBeVisible(); await view("11-inline-wrong"); await retry();
-  await radio(/^Pisahkan jadi dua/).click(); await check(); await next();
-  for (const cell of ["9 pos", "8 pos"]) await btn(cell).click();
-  await check(); await dock("Lihat ringkasan").click();
-  await summary("11-summary");
-
-  // 1.2: wrong values reach the table and the chart
-  await open(1, 2);
-  await page.getByRole("radio").first().click(); await check(); await next();
-  await radio("5.260").click(); await check(); await view("12-s2-wrong"); await retry();
-  await pickAndGo("52.600");
-  await pickAndGo(/^Tetap 0,8/);
-  await radio(/satu baris yang paling kecil/).click(); await check(); await view("12-s4-wrong"); await retry();
-  await pickAndGo(/sesuaikan semua angka/);
-  await radio("850.000").click(); await check(); await view("12-s5-wrong"); await retry();
-  await radio("0,85").click(); await check(); await dock("Lihat ringkasan").click();
-  await summary("12-summary");
+  // Kelas 0, 1.1 and 1.2 have their own journeys: langkah-K-L.mjs, and sensus-survei-kompromin.mjs for 0.3
 
   // 1.3: whose codes, and "belum ada"
   await open(1, 3);

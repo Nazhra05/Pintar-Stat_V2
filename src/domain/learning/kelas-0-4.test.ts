@@ -1,161 +1,248 @@
 import { describe, expect, it } from "vitest";
+import { DATAKU_SEEDS } from "./dataku-store";
 import {
-  BAR_DECISION_SCREENS_0_4,
-  HANDOVER_CORRECT_ID,
-  HANDOVER_STOPS,
-  SCREEN_5_PROMPT,
-  SUMMARY_0_4,
-  TOTAL_STEPS_0_4,
-  createInitialScreenState,
-  getDiscoveryFeedbackText,
-  getDockFeedback04,
-  getExtremeBarId,
-  retryScreen04,
-  selectOption04,
-  submitCommit04,
-  submitDiscovery04,
-  toggleWhy04,
+  COUNTERS,
+  COUNTER_NAMES,
+  MAKERS,
+  MAX_CHAIRS,
+  NOBODY_PLACED,
+  PLACES,
+  figureOutcome,
+  figuresFor,
+  firstFigures,
+  missedFigures,
+  nextFigures,
+  placeOfficer,
+  reportProblem,
+  roomsCase,
+  roomsProblem,
+  visitorsOf,
+  weekCase,
+  weekProblem,
+  weekResult,
+  type Figure,
+  type Maker,
+  type MakerPicks,
+  type Placement,
 } from "./kelas-0-4";
+import { seededRandom } from "./practice-queue";
 
-describe("kelas-0-4 domain data integrity", () => {
-  it("defines 5 interactive screens", () => {
-    expect(TOTAL_STEPS_0_4).toBe(5);
-    expect(BAR_DECISION_SCREENS_0_4).toHaveLength(4);
-    expect(HANDOVER_STOPS).toHaveLength(4);
+const ROUNDS = [0, 1, 2, 3];
+const ALL_PLACEMENTS: readonly Placement[] = PLACES.flatMap((a) =>
+  PLACES.flatMap((b) => PLACES.map((c) => [a, b, c]))
+);
+
+describe("three officers, two figures", () => {
+  it("places an officer and takes the officer back", () => {
+    const placed = placeOfficer(NOBODY_PLACED, 1, "houses");
+    expect(placed).toEqual([null, "houses", null]);
+    expect(placeOfficer(placed, 1, null)).toEqual(NOBODY_PLACED);
   });
 
-  it("asks whether the typo moves the decision, with at least one case where it does not", () => {
-    // Which kecamatan the leader takes from the typed table, and which one the true figure gives.
-    const trueValues: Record<string, readonly [string, number]> = {
-      "typo-shift": ["sangir-jujuan", 64],
-      "typo-same": ["sungai-pagu", 89],
-      "transfer-education": ["pauh-duo", 11],
-    };
-    for (const screen of BAR_DECISION_SCREENS_0_4.slice(1)) {
-      const [typoId, value] = trueValues[screen.id];
-      const trueBars = screen.bars.map((bar) => (bar.id === typoId ? { ...bar, value } : bar));
-      const real = getExtremeBarId(trueBars, screen.direction);
-      const seen = getExtremeBarId(screen.bars, screen.direction);
-      expect(screen.correctId).toBe(real === seen ? "stays" : `to-${seen}`);
+  it("passes only with one officer at every counter: 6 of 64 placements", () => {
+    for (const round of ROUNDS) {
+      const passing = ALL_PLACEMENTS.filter((p) => weekProblem(weekCase(round), p) === null);
+      expect(passing).toHaveLength(6);
+      for (const p of passing) expect([...p].sort()).toEqual([...COUNTERS].sort());
     }
-    expect(BAR_DECISION_SCREENS_0_4.some((screen) => screen.correctId === "stays")).toBe(true);
-    expect(BAR_DECISION_SCREENS_0_4[0].correctId).toBe(
-      getExtremeBarId(BAR_DECISION_SCREENS_0_4[0].bars, "lowest")
-    );
   });
 
-  it("ensures every typo screen explicitly states the leader only sees the submitted table", () => {
-    const typoScreens = BAR_DECISION_SCREENS_0_4.slice(1);
-    for (const screen of typoScreens) {
-      expect(screen.tableTitle).toBe("Tabel yang diterima pimpinan");
-      expect(screen.prompt.toLowerCase()).toContain("tidak tahu angka aslinya");
-      expect(screen.prompt.toLowerCase()).toContain("hanya melihat tabel ini");
-    }
-    expect(SCREEN_5_PROMPT.toLowerCase()).not.toContain("walidata");
-    expect(SCREEN_5_PROMPT.toLowerCase()).not.toContain("pimpinan");
-    const opdStop = HANDOVER_STOPS.find((stop) => stop.id === HANDOVER_CORRECT_ID);
-    expect(opdStop?.title.toLowerCase()).not.toContain("kamu");
-    expect(opdStop?.title.toLowerCase()).not.toContain("produsen data");
+  it("shows two figures and a closed counter when one officer goes round", () => {
+    expect(weekProblem(weekCase(0), ["sangir", "sungai-pagu", "houses"])).toEqual({
+      label: "Bupati memegang dua angka, 64 dan 70.",
+      text: "Petugasmu mendapat 32 dari 50 orang, jadi 64 dari 100. Buku BPS menulis 70, dan bupati bertanya mana yang dipakai. Loket Pauh Duo tutup, 7 pencari kerja pulang tanpa tercatat.",
+    });
+    expect(weekResult(weekCase(0), ["sangir", "sungai-pagu", "houses"]).recorded).toBe(23);
+    expect(weekProblem(weekCase(0), ["houses", "houses", "houses"])?.text).toContain("Ketiga loket tutup, 30 pencari");
   });
 
-  it("keeps Step 2 Sungai Pagu 81% comparison factually accurate against Sangir 84%", () => {
-    const step2Why = BAR_DECISION_SCREENS_0_4[2].rightWhyText;
-    expect(step2Why.toLowerCase()).not.toContain("lebih tinggi daripada kecamatan lain");
-    expect(step2Why).toContain("64%");
-  });
-
-  it("keeps the right judgement out of a fixed position and explains every wrong one", () => {
-    const positions = BAR_DECISION_SCREENS_0_4.slice(1).map((screen) =>
-      screen.choices?.findIndex((choice) => choice.id === screen.correctId)
-    );
-    expect(new Set(positions).size).toBeGreaterThan(1);
-    expect(positions).not.toContain(-1);
-    for (const screen of BAR_DECISION_SCREENS_0_4.slice(1)) {
-      for (const choice of screen.choices ?? []) {
-        expect(Boolean(choice.whyWrong)).toBe(choice.id !== screen.correctId);
+  it("tells the truth about every other placement", () => {
+    for (const round of ROUNDS) {
+      const week = weekCase(round);
+      for (const placement of ALL_PLACEMENTS) {
+        const problem = weekProblem(week, placement);
+        if (!problem) continue;
+        const said = `${problem.label} ${problem.text}`;
+        const closed = COUNTERS.filter((c) => !placement.includes(c));
+        const gone = closed.reduce((sum, c) => sum + week.seekers[c], 0);
+        const total = COUNTERS.reduce((sum, c) => sum + week.seekers[c], 0);
+        expect(said).toContain(`${gone} pencari kerja pulang tanpa tercatat`);
+        const shut = said.match(/[Ll]oket [^,]*tutup/)?.[0] ?? "";
+        if (closed.length < 3) {
+          for (const c of COUNTERS) expect(shut.includes(COUNTER_NAMES[c])).toBe(closed.includes(c));
+        }
+        const walking = placement.filter((p) => p === "houses").length;
+        expect(said.includes("dua angka")).toBe(walking > 0);
+        if (walking > 0) {
+          expect(said).toContain(`${week.foundPerOfficer * walking} dari ${50 * walking} orang`);
+          expect(week.foundPerOfficer * 2).not.toBe(week.bpsRate);
+        } else {
+          const crowded = COUNTERS.find((c) => placement.filter((p) => p === c).length > 1)!;
+          const many = placement.filter((p) => p === crowded).length === 3 ? "tiga" : "dua";
+          expect(said).toContain(`loket ${COUNTER_NAMES[crowded]} dijaga ${many} petugas`);
+          expect(said).toContain(`hanya ${total - gone} orang`);
+        }
       }
     }
-    expect(HANDOVER_CORRECT_ID).toBe("opd");
   });
 
-  it("uses official Statistik Sektoral title and scoped pemanfaatan data keywords in summary", () => {
-    expect(SUMMARY_0_4.conceptTitle).toBe("Statistik Sektoral");
-    const note = SUMMARY_0_4.conceptNote.toLowerCase();
-    expect(note).toContain("statistik sektoral");
-    expect(note).toContain("perencanaan");
-    expect(note).toContain("kebijakan");
-    expect(note).not.toContain("monitoring");
-    expect(note).not.toContain("evaluasi");
+  it("accepts only the figure of BPS and the sum of the counters", () => {
+    const week = weekCase(0);
+    expect(reportProblem(week, { rate: "70", registered: "30" })).toBeNull();
+    expect(reportProblem(week, { rate: "64", registered: "30" })).toMatchObject({
+      fields: ["rate"],
+      label: "Bupati bertanya dari mana angka 64 itu.",
+    });
+    expect(reportProblem(week, { rate: "70", registered: "23" })).toMatchObject({
+      fields: ["registered"],
+      text: "Ketiga loket mencatat 14, 9, dan 7 orang, di kertas tertulis 23.",
+    });
+    expect(reportProblem(week, { rate: "30", registered: "70" })?.fields).toEqual(["rate", "registered"]);
+  });
+
+  it("does not accept the paper of one week in the next", () => {
+    for (const round of ROUNDS) {
+      const week = weekCase(round);
+      const paper = {
+        rate: String(week.bpsRate),
+        registered: String(COUNTERS.reduce((sum, c) => sum + week.seekers[c], 0)),
+      };
+      expect(reportProblem(week, paper)).toBeNull();
+      expect(reportProblem(weekCase(round + 1), paper)?.fields).toEqual(["rate", "registered"]);
+    }
   });
 });
 
-describe("kelas-0-4 interaction state machine", () => {
-  it("accepts any pick on open_discovery screen with calm info reveal", () => {
-    const start = createInitialScreenState();
-    expect(submitDiscovery04(start).status).toBe("idle");
-
-    const picked = selectOption04(start, "sangir");
-    const done = submitDiscovery04(picked);
-    expect(done.status).toBe("info");
-    expect(done.wrongAttempts).toBe(0);
-
-    const feedback = getDockFeedback04(0, done);
-    expect(feedback?.kind).toBe("info");
-    expect(feedback?.label).toContain("Sangir Jujuan");
-    expect(feedback?.label).toContain("64%");
-    expect(getDiscoveryFeedbackText("sangir-jujuan")).toContain("64%");
+describe("chairs for two rooms", () => {
+  it("passes when each room uses the source made for it", () => {
+    expect(visitorsOf(roomsCase(0))).toEqual({ a: 20, b: 8 });
+    for (const round of ROUNDS) {
+      const { a, b } = visitorsOf(roomsCase(round));
+      expect(Number.isInteger(b)).toBe(true);
+      expect(Math.max(a, b)).toBeLessThanOrEqual(MAX_CHAIRS);
+      expect(roomsProblem(roomsCase(round), { a, b })).toBeNull();
+      expect(roomsProblem(roomsCase(round + 1), { a, b })).not.toBeNull();
+    }
   });
 
-  it("locks choices on wrong commit and shows the consequence of the chosen judgement", () => {
-    const screen = BAR_DECISION_SCREENS_0_4[1];
-    const s0 = selectOption04(createInitialScreenState(), "stays");
-
-    const wrong1 = submitCommit04(s0, screen.correctId);
-    expect(wrong1.status).toBe("wrong");
-    expect(wrong1.wrongAttempts).toBe(1);
-    expect(selectOption04(wrong1, screen.correctId).selectedId).toBe("stays");
-
-    const fb1 = getDockFeedback04(1, wrong1);
-    expect(fb1?.label).toBe("Belum tepat.");
-    expect(fb1?.whyText).toBe(screen.choices?.find((c) => c.id === "stays")?.whyWrong);
-    expect(fb1?.whyText).not.toContain("Koto Parik");
-
-    const retried = retryScreen04(wrong1);
-    expect(retried.status).toBe("idle");
-    expect(retried.selectedId).toBeNull();
-
-    const wrong2 = submitCommit04(selectOption04(retried, "to-sungai-pagu"), screen.correctId);
-    expect(wrong2.wrongAttempts).toBe(2);
-    expect(getDockFeedback04(1, wrong2)?.whyText).not.toBe(fb1?.whyText);
-    expect(toggleWhy04(wrong2).whyOpen).toBe(true);
+  it("leaves people standing or chairs empty when the sources are swapped", () => {
+    expect(roomsProblem(roomsCase(0), { a: 10, b: 20 })).toEqual({
+      label: "10 pemuda berdiri, 12 kursi kosong.",
+      text: "Kursi ruang A cocok dengan lembar kampus. Kampus membuatnya untuk lulusannya, bukan untuk pemuda Pauh Duo. Kursi ruang B cocok dengan catatan loket. Catatan itu tentang pemuda Pauh Duo, bukan lulusan kampus.",
+    });
+    for (const round of ROUNDS) {
+      const rooms = roomsCase(round);
+      const right = visitorsOf(rooms);
+      const campusForA = (rooms.youth * (10 - rooms.employedOfTen)) / 10;
+      expect(roomsProblem(rooms, { ...right, a: campusForA })?.text).toContain("lembar kampus");
+      expect(roomsProblem(rooms, { ...right, b: rooms.registered })?.text).toContain("catatan loket");
+      expect(roomsProblem(rooms, { ...right, b: 10 - rooms.employedOfTen })?.text).toContain("setiap 10 lulusan");
+      expect(roomsProblem(rooms, { ...right, b: (rooms.graduates * rooms.employedOfTen) / 10 })?.text).toContain(
+        "sudah bekerja"
+      );
+    }
   });
 
-  it("returns right feedback with Kenapa? on correct commit and keeps dock empty while idle", () => {
-    const idle = createInitialScreenState();
-    expect(getDockFeedback04(2, idle)).toBeNull();
+  it("counts who stands and what stays empty for every number of chairs", () => {
+    for (const round of ROUNDS) {
+      const rooms = roomsCase(round);
+      const came = visitorsOf(rooms);
+      for (let a = 0; a <= MAX_CHAIRS; a++) {
+        for (let b = 0; b <= MAX_CHAIRS; b++) {
+          const problem = roomsProblem(rooms, { a, b });
+          if (a === came.a && b === came.b) continue;
+          const number = (words: string) => Number(problem?.label.match(new RegExp(`(\\d+) ${words}`))?.[1] ?? 0);
+          expect(number("pemuda berdiri")).toBe(Math.max(0, came.a - a));
+          expect(number("lulusan berdiri")).toBe(Math.max(0, came.b - b));
+          expect(number("kursi kosong")).toBe(Math.max(0, a - came.a) + Math.max(0, b - came.b));
+          // A room that went well is not blamed
+          expect(problem?.text.includes("ruang A")).toBe(a !== came.a);
+        }
+      }
+    }
+  });
+});
 
-    const correct = submitCommit04(selectOption04(idle, "stays"), "stays");
-    expect(correct.status).toBe("right");
-    expect(selectOption04(correct, "to-sungai-pagu").selectedId).toBe("stays");
+describe("figures for the regency profile", () => {
+  const OFFICES = [...Object.values(DATAKU_SEEDS).map((seed) => seed.producer), "Dinas Perhubungan Kabupaten Solok Selatan"];
+  const pickAll = (figures: readonly Figure[], pick: (figure: Figure) => Maker): MakerPicks =>
+    Object.fromEntries(figures.map((figure) => [figure.id, pick(figure)]));
+  const count = (figures: readonly Figure[], maker: Maker) => figures.filter((f) => f.maker === maker).length;
 
-    const fb = getDockFeedback04(2, correct);
-    expect(fb?.kind).toBe("right");
-    expect(fb?.label).toBe("Tepat!");
-    expect(fb?.showWhy).toBe(true);
-    expect(fb?.whyText).toContain("64%");
+  it("always holds two figures of the agent's own office", () => {
+    for (const office of OFFICES) {
+      const seed = Object.values(DATAKU_SEEDS).find((s) => s.producer === office);
+      const own = firstFigures(figuresFor(office), seededRandom(4)).filter((f) => f.maker === "own");
+      expect(own).toHaveLength(2);
+      expect(own.map((f) => f.text)).toContain("Jumlah pengaduan warga yang masuk ke kantormu");
+      if (seed) expect(own.map((f) => f.text)).toContain(seed.name);
+    }
   });
 
-  it("evaluates handover screen 5 correctly", () => {
-    const wrong = submitCommit04(selectOption04(createInitialScreenState(), "walidata"), HANDOVER_CORRECT_ID);
-    expect(wrong.status).toBe("wrong");
-    expect(getDockFeedback04(4, wrong)?.label).toBe("Belum tepat.");
+  it("changes how many figures belong to BPS and to others", () => {
+    const pool = figuresFor(OFFICES[0]);
+    const numbers = new Set<number>();
+    for (let seed = 0; seed < 60; seed++) {
+      const figures = firstFigures(pool, seededRandom(seed));
+      expect(new Set(figures.map((f) => f.id)).size).toBe(6);
+      expect(count(figures, "other")).toBe(4 - count(figures, "bps"));
+      numbers.add(count(figures, "bps"));
+    }
+    expect([...numbers].sort()).toEqual([1, 2, 3]);
+  });
 
-    const right = submitCommit04(
-      selectOption04(retryScreen04(wrong), "opd"),
-      HANDOVER_CORRECT_ID
-    );
-    expect(right.status).toBe("right");
-    expect(getDockFeedback04(4, right)?.label).toBe("Tepat!");
-    expect(getDockFeedback04(4, right)?.whyText?.toLowerCase()).toContain("produsen data");
+  it("never finishes with the same answer on every row, and passes when each maker is right", () => {
+    for (const office of [OFFICES[0], OFFICES.at(-1)!]) {
+      const pool = figuresFor(office);
+      for (const same of MAKERS) {
+        const random = seededRandom(17);
+        let figures = firstFigures(pool, random);
+        let used: readonly string[] = [];
+        for (let attempt = 0; attempt < 40; attempt++) {
+          expect(missedFigures(figures, pickAll(figures, (f) => f.maker))).toEqual([]);
+          const missed = missedFigures(figures, pickAll(figures, () => same));
+          expect(missed.length).toBeGreaterThan(0);
+          used = [...used, ...figures.map((f) => f.id)];
+          figures = nextFigures(pool, figures, missed, used, random);
+        }
+      }
+    }
+  });
+
+  it("brings a new figure for every miss and none of the try before", () => {
+    for (const office of [OFFICES[0], OFFICES.at(-1)!]) {
+      const pool = figuresFor(office);
+      for (let seed = 0; seed < 80; seed++) {
+        const random = seededRandom(seed);
+        let figures = firstFigures(pool, random);
+        let used: readonly string[] = [];
+        for (let attempt = 0; attempt < 6; attempt++) {
+          const picks = pickAll(figures, (f) => (random() < 0.3 ? f.maker : MAKERS[Math.floor(random() * 3)]));
+          const missed = missedFigures(figures, picks);
+          if (missed.length === 0) break;
+          used = [...used, ...figures.map((f) => f.id)];
+          const next = nextFigures(pool, figures, missed, used, random);
+          expect(next.filter((f) => figures.includes(f))).toEqual([]);
+          expect(next.length).toBeGreaterThanOrEqual(4);
+          expect(next.length).toBeLessThanOrEqual(6);
+          for (const maker of MAKERS) {
+            expect(count(next, maker)).toBeGreaterThanOrEqual(Math.max(1, count(missed, maker)));
+          }
+          figures = next;
+        }
+      }
+    }
+  });
+
+  it("gives every wrong maker a consequence of its own", () => {
+    for (const figure of figuresFor(OFFICES[0])) {
+      const outcomes = MAKERS.map((pick) => figureOutcome(figure, pick));
+      expect(new Set(outcomes).size).toBe(3);
+      for (const pick of MAKERS) {
+        const wentWrong = /kosong|dua angka berbeda/.test(figureOutcome(figure, pick));
+        expect(wentWrong).toBe(pick !== figure.maker);
+      }
+      expect(outcomes.join()).not.toContain("undefined");
+    }
   });
 });

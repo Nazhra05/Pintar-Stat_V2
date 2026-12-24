@@ -1,788 +1,974 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
+import { DeskCalculator } from "@/components/langkah/ila/desk-calculator";
 import {
   IlaShell,
   IlaSummaryCard,
-  formatIdNumber,
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
-import { resolveMotionTransition } from "@/domain/learning/ila-motion";
+import { CALCULATOR_OFF, pressKey, type Calculator } from "@/domain/learning/calculator";
 import {
-  DAMAGED_ROAD_ROWS,
-  SCREEN_1_OPTIONS,
-  SCREEN_2_OPTIONS,
-  SCREEN_3_OPTIONS,
-  SCREEN_4_OPTIONS,
-  SCREEN_5_OPTIONS,
-  evaluateStep12Screen1,
-  evaluateStep12Screen2,
-  evaluateStep12Screen3,
-  evaluateStep12Screen4,
-  evaluateStep12Screen5,
-  projectPuskesmasChart,
-  projectRoadChart,
-  projectRoadUnitView,
-  type Screen1ChoiceId,
-  type Screen2ChoiceId,
-  type Screen3ChoiceId,
-  type Screen4ChoiceId,
-  type Screen5ChoiceId,
-  type UnitBarRow,
+  BEND_AT,
+  CLIFF_METERS,
+  FENCE_PLACES,
+  LESSON_12_TOTAL_STEPS,
+  ORDER_IDS,
+  WATER_NEED,
+  broughtLiters,
+  calculatorResult,
+  fenceOutcome,
+  harvestCaseOf,
+  harvestOutcome,
+  inTons,
+  orderOf,
+  orderProblem,
+  readNumber,
+  tankEmptyAt,
+  topPlace,
+  waterCaseOf,
+  waterOutcome,
+  writeHarvest,
+  writeNumber,
+  type HarvestNote,
+  type HarvestOutcome,
+  type Order,
+  type OrderId,
+  type WaterCase,
 } from "@/domain/learning/kelas-1-2";
-import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
+import "./langkah-1-2.css";
 
-export interface Langkah12Props {
-  readonly title: string;
-  readonly nextHref: string;
-  readonly nextLabel: string;
+const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
+
+function isNumber(text: string): boolean {
+  return !Number.isNaN(readNumber(text));
 }
 
-const TOTAL_STEPS = 6;
-
-type CheckStatus = "idle" | "wrong" | "right";
-
-function CleanUnitBarChart({
-  rows,
-  maxValue,
-  unitSuffix,
-  highlightFocus = true,
+/** A tap writes down what the calculator says and clears it; typing works as well. */
+function AmountInput({
+  id,
+  name,
+  value,
+  locked,
+  framed = false,
+  calculator,
+  onChange,
+  onTaken,
 }: {
-  readonly rows: readonly UnitBarRow[];
-  readonly maxValue: number;
-  readonly unitSuffix?: string;
-  readonly highlightFocus?: boolean;
+  readonly id?: string;
+  /** For a field without a label of its own */
+  readonly name?: string;
+  readonly value: string;
+  readonly locked: boolean;
+  readonly framed?: boolean;
+  readonly calculator: Calculator;
+  readonly onChange: (value: string) => void;
+  readonly onTaken: () => void;
 }) {
-  const prefersReduced = Boolean(useReducedMotion());
-  const safeMax = Math.max(maxValue, 0.001);
-  const barWidth = 172;
-
   return (
-    <svg
-      viewBox={`0 0 380 ${Math.max(120, rows.length * 38 + 16)}`}
-      width="100%"
-      role="img"
-      aria-label="Grafik perbandingan antar kecamatan"
-      style={{ display: "block", overflow: "visible" }}
-    >
-      {rows.map((row, idx) => {
-        const y = 8 + idx * 38;
-        const ratio = Math.max(0.015, Math.min(1, row.value / safeMax));
-        const isFocused = highlightFocus && Boolean(row.focus);
-        return (
-          <g key={row.id} transform={`translate(0, ${y})`}>
-            <text
-              x="0"
-              y="18"
-              fontSize="12"
-              fontWeight={isFocused ? "700" : "600"}
-              fill="var(--color-ink-primary, #0e1a2b)"
-            >
-              {row.region.length > 18 ? `${row.region.slice(0, 17)}…` : row.region}
-            </text>
-            <rect
-              x="126"
-              y="4"
-              width={barWidth}
-              height="18"
-              rx="6"
-              fill="var(--color-surface-muted, #eef3f8)"
-            />
-            <motion.rect
-              x="126"
-              y="4"
-              width={barWidth}
-              height="18"
-              rx="6"
-              fill={
-                isFocused
-                  ? "var(--color-brand-action, #0073a8)"
-                  : "var(--color-brand-core, #009fe3)"
-              }
-              style={{ originX: 0 }}
-              initial={false}
-              animate={{ scaleX: ratio }}
-              transition={resolveMotionTransition("springLayout", prefersReduced)}
-            />
-            <text
-              x="306"
-              y="18"
-              fontSize="11.5"
-              fontWeight="700"
-              fill="var(--color-ink-secondary, #4a5b70)"
-              style={{ fontVariantNumeric: "tabular-nums" }}
-            >
-              {formatIdNumber(row.value)}
-              {unitSuffix ? ` ${unitSuffix}` : ""}
-            </text>
+    <input
+      id={id}
+      aria-label={name}
+      className={`l12-input ${framed ? "l12-here" : ""}`}
+      type="text"
+      // The calculator is the keyboard here; the one of the phone would cover it
+      inputMode="none"
+      autoComplete="off"
+      maxLength={8}
+      value={value}
+      disabled={locked}
+      onClick={() => {
+        const result = calculatorResult(calculator);
+        if (result === null) return;
+        onChange(result);
+        onTaken();
+      }}
+      onChange={(event) => onChange(event.target.value.replace(/[^\d.,]/g, ""))}
+    />
+  );
+}
+
+function PhoneButton({ who, off, onCall }: { readonly who: string; readonly off: boolean; readonly onCall: () => void }) {
+  return (
+    <button type="button" className="l12-phone" aria-label={`Telepon ${who}`} aria-disabled={off} onClick={onCall}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M7.2 3.5 9.8 8 7.9 10c1.2 2.7 3.4 4.9 6.1 6.1l2-1.9 4.5 2.6c-.3 2.3-2 3.9-4.2 3.7C9.5 19.9 4.1 14.5 3.5 7.7 3.3 5.5 4.9 3.8 7.2 3.5Z"
+          fill="#FFFFFF"
+          {...INK}
+        />
+      </svg>
+    </button>
+  );
+}
+
+/* ---------- Screen 1 ---------- */
+
+type Point = readonly [x: number, y: number];
+
+/** The edge of the cliff at so many meters from Sangir: straight up to the bend, then around it. */
+function edgeAt(meters: number): Point {
+  if (meters <= BEND_AT) {
+    const part = meters / BEND_AT;
+    return [28 + 276 * part, 60 + 22 * part];
+  }
+  const t = (meters - BEND_AT) / (CLIFF_METERS - BEND_AT);
+  const bezier = (a: number, b: number, c: number, d: number) =>
+    a * (1 - t) ** 3 + 3 * b * t * (1 - t) ** 2 + 3 * c * t ** 2 * (1 - t) + d * t ** 3;
+  return [bezier(304, 332, 354, 358), bezier(82, 84, 74, 46)];
+}
+
+function edgeTo(meters: number): readonly Point[] {
+  const steps = Array.from({ length: Math.floor(meters / 20) + 1 }, (_, i) => i * 20);
+  return [...steps, meters].map(edgeAt);
+}
+
+function line(points: readonly Point[], dx = 0, dy = 0): string {
+  return points.map(([x, y]) => `${(x + dx).toFixed(1)},${(y + dy).toFixed(1)}`).join(" ");
+}
+
+const EDGE = edgeTo(CLIFF_METERS);
+const EDGE_BACK = [...EDGE].reverse();
+
+function CliffRoad({ ordered }: { readonly ordered: number }) {
+  const prefersReduced = Boolean(useReducedMotion());
+  const built = Math.min(ordered, CLIFF_METERS);
+  const complete = built === CLIFF_METERS;
+  const posts = Array.from({ length: Math.floor(built / 20) + 1 }, (_, i) => edgeAt(i * 20));
+  const rail = edgeTo(built);
+  return (
+    <div className="l12-road">
+      <svg
+        viewBox="0 18 380 94"
+        role="img"
+        aria-label={`Jalan di tepi jurang dengan tikungan di Sungai Pagu. ${
+          ordered === 0
+            ? "Belum ada pagar."
+            : complete
+              ? "Pagarnya sampai di ujung jurang."
+              : `Pagarnya baru ${writeNumber(built)} meter dari Sangir.`
+        }`}
+      >
+        <polygon points={`${line(EDGE)} ${line(EDGE_BACK, 0, 27)}`} fill="#BFE9DE" {...INK} />
+        <polygon points={`${line(EDGE)} ${line(EDGE_BACK, -20, -17)}`} fill="#EEF3F8" {...INK} />
+        <polyline
+          points={line(EDGE, -10, -8.5)}
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth="1.8"
+          strokeDasharray="8 6"
+        />
+        {[120, 200].map((meters) => {
+          const [x, y] = edgeAt(meters);
+          return <path key={meters} d={`M${x} ${y}v27`} {...INK} strokeDasharray="3 3" />;
+        })}
+
+        <motion.g
+          initial={false}
+          animate={complete ? { x: [248, 300, 328], y: [70, 73, 64] } : { x: 248, y: 70 }}
+          transition={{ duration: complete && !prefersReduced ? 1.3 : 0, delay: complete && !prefersReduced ? 1.2 : 0 }}
+        >
+          <g {...INK} strokeWidth="1.2">
+            <path d="M-17-17 13-14.6V0L-17-2.4Z" fill="#FFC857" />
+            <path d="M13-14.6 19-18V-3.4L13 0Z" fill="#F59E0B" />
+            <path d="M-17-17-11-20.4 19-18 13-14.6Z" fill="#FFFFFF" />
+            <path d="M-14-14.2 9-12.4v5L-14-9.2Z" fill="#BAE6FD" />
+            <circle cx="-10" cy="-1.5" r="2.6" fill="#0E1A2B" />
+            <circle cx="7" cy="-.2" r="2.6" fill="#0E1A2B" />
           </g>
-        );
-      })}
+        </motion.g>
+
+        {ordered > CLIFF_METERS ? (
+          <g {...INK}>
+            {[0, 1, 2].map((i) => (
+              <path key={i} d={`M232 ${52 - i * 7}l22-9 26 6-22 9Z`} fill="#009FE3" />
+            ))}
+          </g>
+        ) : null}
+
+        {built > 0 ? (
+          <g key={built} style={{ "--l12-draw": `${(1.3 * built) / CLIFF_METERS}s` } as CSSProperties}>
+            {posts.map(([x, y], i) => (
+              <path
+                key={i}
+                className="l12-post"
+                style={{ animationDelay: `${(1.3 * i * 20) / CLIFF_METERS}s` }}
+                d={`M${x} ${y}v-13`}
+                {...INK}
+              />
+            ))}
+            {[-4, -9].map((height) => (
+              <g key={height} fill="none" strokeLinejoin="round">
+                <polyline className="l12-rail" pathLength={1} points={line(rail, 0, height)} stroke="#0E1A2B" strokeWidth="4.4" />
+                <polyline className="l12-rail" pathLength={1} points={line(rail, 0, height)} stroke="#009FE3" strokeWidth="2.2" />
+              </g>
+            ))}
+          </g>
+        ) : null}
+
+        {built > 0 && !complete ? (
+          <rect className="l12-gap" x="297" y="24" width="74" height="85" rx="16" fill="none" stroke="#F59E0B" strokeWidth="3" />
+        ) : null}
+      </svg>
+      <div className="l12-road-places" aria-hidden="true">
+        {FENCE_PLACES.map(({ place }) => (
+          <span key={place}>{place}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FenceScreen({
+  built,
+  openNotes,
+  field,
+  tools,
+  onNote,
+}: {
+  /** What stands along the cliff: the order once it was sent. */
+  readonly built: number;
+  readonly openNotes: readonly number[];
+  readonly field: ReactNode;
+  readonly tools: ReactNode;
+  readonly onNote: (note: number) => void;
+}) {
+  return (
+    <section className="ila-card l12-stage" aria-label="Pagar tepi jurang">
+      <CliffRoad ordered={built} />
+      <div className="l12-desk">
+        <div className="l12-papers">
+          <table className="l12-recap">
+            <caption>Rekap pagar tepi jurang</caption>
+            <tbody>
+              {FENCE_PLACES.map(({ place, recap }) => (
+                <tr key={place}>
+                  <th scope="row">{place}</th>
+                  <td>{recap}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="l12-notes">
+            {FENCE_PLACES.map(({ place, note }, i) => {
+              const open = openNotes.includes(i);
+              return (
+                <button
+                  key={place}
+                  type="button"
+                  className={`l12-note ${open ? "l12-note--open" : ""}`}
+                  aria-expanded={open}
+                  aria-label={`Catatan ${place}${open ? `: ${note.join(", ")}` : ""}`}
+                  onClick={() => onNote(i)}
+                >
+                  <span>Catatan {place}</span>
+                  {open ? (
+                    note.map((words) => <strong key={words}>{words}</strong>)
+                  ) : (
+                    <svg viewBox="0 0 48 30" aria-hidden="true">
+                      <path d="M4 8 24 2l20 6v16l-20 4L4 24Z" fill="#FFF8E6" {...INK} />
+                      <path d="M4 8l20 6 20-6M24 14v14" fill="none" {...INK} />
+                    </svg>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="l12-count">
+          {field}
+          {tools}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Screen 2 ---------- */
+
+type TankLook = "closed" | "full" | "empty";
+
+function Tank({ look }: { readonly look: TankLook }) {
+  return (
+    <svg className="l12-strip-art" viewBox="0 0 96 74" aria-hidden="true">
+      <g {...INK}>
+        {look === "empty" ? <circle cx="83" cy="11" r="7" fill="#FFC857" /> : null}
+        <path d="M8 32 48 50v21L8 53Z" fill="#DCE5EE" />
+        <path d="M88 32 48 50v21l40-18Z" fill="#B8C6D6" />
+        <path d="M48 14 88 32 48 50 8 32Z" fill="#FFFFFF" />
+        {look === "closed" ? (
+          <path d="M42 30.5l6-2.7 6 2.7-6 2.7Z" fill="#0073A8" />
+        ) : (
+          <path d="M48 20 75 32 48 44 21 32Z" fill={look === "full" ? "#009FE3" : "#7B8CA0"} />
+        )}
+        {look === "full" ? <path d="M38 32l7-3M48 36l8-3.5" stroke="#FFFFFF" /> : null}
+      </g>
     </svg>
   );
 }
 
-export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
-  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-1-2", TOTAL_STEPS);
+function Jerigen() {
+  return (
+    <svg viewBox="0 0 44 48" aria-hidden="true">
+      <g {...INK}>
+        <path d="M6 18 26 25v20L6 38Z" fill="#009FE3" />
+        <path d="M38 19 26 25v20l12-6Z" fill="#0073A8" />
+        <path d="M6 18l12-6 20 7-12 6Z" fill="#BAE6FD" />
+        <path d="M13 15v-6l12 4v6" fill="none" strokeWidth="3" />
+        <path d="M30 17.5v-5l4 1v5Z" fill="#FFC857" />
+      </g>
+    </svg>
+  );
+}
+
+function WaterScreen({
+  current,
+  phoned,
+  total,
+  field,
+  tools,
+  onCall,
+}: {
+  readonly current: WaterCase;
+  readonly phoned: readonly number[];
+  /** All the water in the tank, once the order was sent. */
+  readonly total: number | null;
+  readonly field: ReactNode;
+  readonly tools: ReactNode;
+  readonly onCall: (nagari: number) => void;
+}) {
+  const sent = total !== null;
+  const emptyAt = sent ? tankEmptyAt(total) : null;
+  const dry = emptyAt !== null;
+  let words = `Posko butuh ${WATER_NEED} liter sehari, dan baknya hanya muat segitu.`;
+  if (dry) words = `Pukul ${emptyAt}, orang di posko mengantre di bak yang kosong.`;
+  else if (sent) words = "Baknya penuh, cukup sampai sore.";
+  return (
+    <section className="ila-card l12-stage" aria-label="Air untuk posko">
+      <div className={`l12-strip ${dry ? "l12-strip--wrong" : ""}`} aria-live="polite">
+        <Tank look={dry ? "empty" : sent ? "full" : "closed"} />
+        <p>{words}</p>
+      </div>
+      <div className="l12-nagari">
+        {current.nagari.map(({ name, liters, written }, i) => {
+          const known = phoned.includes(i) || sent;
+          return (
+            <div key={name} className="l12-sender" role="group" aria-label={name}>
+              <h2>{name}</h2>
+              {/* The can takes its real size once the content is known */}
+              <span className="l12-can" style={{ scale: known ? 0.55 + liters / 45 : 1 }}>
+                <Jerigen />
+              </span>
+              <p>
+                {current.jerigens} jerigen{written ? `, isi ${liters} liter` : ""}
+              </p>
+              <PhoneButton who={name} off={known} onCall={() => onCall(i)} />
+              <p className="l12-said" role="status">
+                {known ? <span>Isinya {liters} liter</span> : null}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+      <div className="l12-desk">
+        {field}
+        {tools}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Screen 3 ---------- */
+
+type FloorLook = "planned" | "rain" | "beans";
+
+function DryingFloor({ look }: { readonly look: FloorLook }) {
+  return (
+    <svg className="l12-strip-art" viewBox="0 0 96 74" aria-hidden="true">
+      {look === "planned" ? (
+        <path d="M48 24 86 42 48 60 10 42Z" fill="#FFFFFF" {...INK} strokeDasharray="5 4" />
+      ) : (
+        <g {...INK}>
+          <path d="M10 42 48 60v7L10 49Z" fill="#DCE5EE" />
+          <path d="M86 42 48 60v7l38-18Z" fill="#B8C6D6" />
+          <path d="M48 24 86 42 48 60 10 42Z" fill="#FFFFFF" />
+        </g>
+      )}
+      {look === "beans" ? (
+        <g {...INK}>
+          <path d="M48 30 73 42 48 54 23 42Z" fill="#C2783A" />
+          <path d="M40 40l3 1M50 37l3 1M48 45l3 1M58 42l3 1" stroke="#FFFFFF" />
+          <circle cx="83" cy="12" r="7" fill="#FFC857" />
+        </g>
+      ) : null}
+      {look === "rain" ? (
+        <g {...INK}>
+          <path d="M30 20a9 9 0 0 1 9-9 11 11 0 0 1 20-1 8 8 0 0 1 7 10Z" fill="#B8C6D6" />
+          <path d="M36 26l-3 8M48 26l-3 8M60 26l-3 8" stroke="#009FE3" strokeWidth="2.2" />
+        </g>
+      ) : null}
+    </svg>
+  );
+}
+
+function HarvestScreen({
+  notes,
+  outcome,
+  solved,
+  field,
+  tools,
+}: {
+  readonly notes: readonly HarvestNote[];
+  readonly outcome: HarvestOutcome | null;
+  readonly solved: boolean;
+  readonly field: (row: number) => ReactNode;
+  readonly tools: ReactNode;
+}) {
+  const best = topPlace(notes.map(inTons));
+  const builtAt = solved ? best : (outcome?.builtAt ?? null);
+  let look: FloorLook = "planned";
+  let words = "Tempat jemur kopi dibangun di kecamatan dengan panen terbanyak.";
+  if (builtAt !== null) {
+    look = builtAt === best ? "beans" : "rain";
+    words = `Dibangun di ${notes[builtAt].place}.${builtAt === best ? "" : ` Kopi ${notes[best].place} kehujanan.`}`;
+  } else if (outcome) {
+    words = "Belum ada yang dibangun.";
+  }
+  return (
+    <section className="ila-card l12-stage" aria-label="Panen kopi">
+      <div className={`l12-strip ${outcome ? "l12-strip--wrong" : ""}`} aria-live="polite">
+        <DryingFloor look={look} />
+        <p>{words}</p>
+      </div>
+      <div className="l12-desk">
+        <table className="l12-harvest">
+          <thead>
+            <tr>
+              <th scope="col">Kecamatan</th>
+              <th scope="col">Catatan</th>
+              <th scope="col">Panen (ton)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {notes.map((note, row) => (
+              <tr key={note.place}>
+                <th scope="row">{note.place}</th>
+                <td>{writeHarvest(note)}</td>
+                <td>{field(row)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {tools}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Screen 4 ---------- */
+
+const ORDER_ART: Readonly<Record<OrderId, ReactNode>> = {
+  road: (
+    <>
+      <path d="M4 26 34 6l14 6-30 22Z" fill="#7B8CA0" />
+      <path d="M4 26v5l14 8v-5ZM18 34v5l30-22v-5Z" fill="#4A5B70" />
+      <path d="M13 28l6-4.5M25 19.5l6-4.5" stroke="#FFFFFF" strokeWidth="2.2" />
+    </>
+  ),
+  rice: (
+    <>
+      <path d="M9 14c-3 8-3 16 0 22 9 4 21 4 30 0 3-6 3-14 0-22-9 4-21 4-30 0Z" fill="#FFF8E6" />
+      <path d="M9 14c4-4 8-3 9-9h12c1 6 5 5 9 9-9 4-21 4-30 0Z" fill="#FFC857" />
+      <path d="M18 26h12" stroke="#B45309" strokeWidth="2.4" />
+    </>
+  ),
+  blankets: (
+    <>
+      <path d="M4 26 24 34v7L4 33ZM44 24 24 34v7l20-10Z" fill="#4C3EC4" />
+      <path d="M4 19 24 27v7L4 26ZM44 17 24 27v7l20-10Z" fill="#6758E8" />
+      <path d="M4 19l20-10 20 8-20 10Z" fill="#C7C0FA" />
+    </>
+  ),
+};
+
+function OrderArt({ id }: { readonly id: OrderId }) {
+  return (
+    <svg className="l12-order-art" viewBox="0 0 52 44" aria-hidden="true">
+      <g {...INK}>{ORDER_ART[id]}</g>
+    </svg>
+  );
+}
+
+function OrderScreen({
+  orders,
+  asked,
+  field,
+  tools,
+  onCall,
+}: {
+  readonly orders: readonly Order[];
+  readonly asked: readonly OrderId[];
+  readonly field: (order: Order) => ReactNode;
+  readonly tools: ReactNode;
+  readonly onCall: (id: OrderId) => void;
+}) {
+  return (
+    <section className="ila-card l12-stage" aria-label="Pesanan">
+      <div className="l12-desk">
+        <div className="l12-orders">
+          {orders.map((order) => (
+            <div key={order.id} className="l12-order" role="group" aria-label={order.name}>
+              <OrderArt id={order.id} />
+              <div>
+                <h2>{order.name}</h2>
+                <p>{order.note}</p>
+              </div>
+              <PhoneButton
+                who={`pencatat ${order.name.toLowerCase()}`}
+                off={asked.includes(order.id)}
+                onCall={() => onCall(order.id)}
+              />
+              <p className="l12-said" role="status">
+                {asked.includes(order.id) ? <span>{order.answer}</span> : null}
+              </p>
+              <span className="l12-order-total">
+                {field(order)} {order.unit}
+              </span>
+            </div>
+          ))}
+        </div>
+        {tools}
+      </div>
+    </section>
+  );
+}
+
+function OrderResults({
+  orders,
+  totals,
+}: {
+  readonly orders: readonly Order[];
+  readonly totals: Readonly<Partial<Record<OrderId, string>>>;
+}) {
+  return (
+    <section className="ila-card" aria-label="Hasil pesananmu">
+      <ul className="l12-outcomes">
+        {orders.map((order) => {
+          const sent = readNumber(totals[order.id] ?? "");
+          const problem = orderProblem(order, sent);
+          return (
+            <li key={order.id} className={problem ? "l12-outcome--wrong" : "l12-outcome--right"}>
+              <OrderArt id={order.id} />
+              <div>
+                <p>
+                  {order.name}: kamu menulis {writeNumber(sent)} {order.unit}.
+                </p>
+                <p>
+                  <strong>{problem ?? "Jumlahnya pas."}</strong>
+                </p>
+                {problem ? (
+                  <p>
+                    {order.id === "blankets" ? `${order.answer} ` : ""}
+                    Hitungannya {order.sum}.
+                  </p>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/* ---------- Summary ---------- */
+
+/** The same column twice: another unit in the head, so every figure changes along. */
+function SummaryArt() {
+  const columns = [
+    { x: 24, head: "Panjang (m)", figures: ["2.000", "800", "3.500"], fill: "#BAE6FD" },
+    { x: 266, head: "Panjang (km)", figures: ["2", "0,8", "3,5"], fill: "#FFC857" },
+  ];
+  return (
+    <svg
+      className="l12-summary-art"
+      viewBox="0 0 440 164"
+      role="img"
+      aria-label="Kolom Panjang (m) berisi 2.000, 800, dan 3.500. Sebagai Panjang (km) isinya 2, 0,8, dan 3,5."
+    >
+      {columns.map(({ x, head, figures, fill }) => (
+        <g key={head} {...INK} strokeWidth="1.8">
+          <path d={`M${x} 144l10 10h150V26l-10-10v128Z`} fill="#DCE5EE" />
+          <rect x={x} y="16" width="150" height="128" fill="#FFFFFF" />
+          <rect x={x} y="16" width="150" height="35" fill={fill} />
+          <path d={`M${x} 82h150M${x} 113h150`} stroke="#DCE5EE" />
+          <g stroke="none" fill="#0E1A2B" textAnchor="middle" fontWeight="700">
+            <text x={x + 75} y="39" fontSize="16">
+              {head}
+            </text>
+            {figures.map((figure, i) => (
+              <text key={figure} x={x + 75} y={73 + i * 31} fontSize="18">
+                {figure}
+              </text>
+            ))}
+          </g>
+        </g>
+      ))}
+      <path d="M200 76h30v-9l18 15-18 15v-9h-30Z" fill="#009FE3" {...INK} strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+const HOW_TO_COUNT = "Hitung di sini, lalu ketuk kotak yang mau diisi.";
+const AMOUNT_WORDS = ["", "Satu", "Dua", "Tiga"];
+const NO_TONS: readonly string[] = ["", "", "", ""];
+
+export function Langkah12({
+  title,
+  nextHref,
+  nextLabel,
+}: {
+  readonly title: string;
+  readonly nextHref: string;
+  readonly nextLabel: string;
+}) {
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-1-2", LESSON_12_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
-  const [shuffleSeed, setShuffleSeed] = useState(0);
-
-  const activeStep = Math.min(step, 4);
-
-  // Shuffled option orders (SSR-safe deterministic seed, rotated on replay)
-  const s2Options = useMemo(
-    () => shuffled(SCREEN_2_OPTIONS, seededRandom(1202 + shuffleSeed)),
-    [shuffleSeed]
-  );
-  const s3Options = useMemo(
-    () => shuffled(SCREEN_3_OPTIONS, seededRandom(1203 + shuffleSeed)),
-    [shuffleSeed]
-  );
-  const s4Options = useMemo(
-    () => shuffled(SCREEN_4_OPTIONS, seededRandom(1204 + shuffleSeed)),
-    [shuffleSeed]
-  );
-  const s5Options = useMemo(
-    () => shuffled(SCREEN_5_OPTIONS, seededRandom(1205 + shuffleSeed)),
-    [shuffleSeed]
-  );
-
-  // Screen 1: open prediction (any choice accepted)
-  const [s1Choice, setS1Choice] = useState<Screen1ChoiceId | null>(null);
-  const [s1Revealed, setS1Revealed] = useState(false);
-
-  // Screen 2: fix Pauh Duo (km inside m column)
-  const [s2Choice, setS2Choice] = useState<Screen2ChoiceId | null>(null);
-  const [s2Status, setS2Status] = useState<CheckStatus>("idle");
-  const [s2Why, setS2Why] = useState("");
-
-  // Screen 3: healthy trap (already matching km)
-  const [s3Choice, setS3Choice] = useState<Screen3ChoiceId | null>(null);
-  const [s3Status, setS3Status] = useState<CheckStatus>("idle");
-  const [s3Why, setS3Why] = useState("");
-
-  // Screen 4: changing column unit touches every row
-  const [s4Choice, setS4Choice] = useState<Screen4ChoiceId | null>(null);
-  const [s4Status, setS4Status] = useState<CheckStatus>("idle");
-  const [s4Why, setS4Why] = useState("");
-
-  // Screen 5: transfer (Puskesmas distance)
-  const [s5Choice, setS5Choice] = useState<Screen5ChoiceId | null>(null);
-  const [s5Status, setS5Status] = useState<CheckStatus>("idle");
-  const [s5Why, setS5Why] = useState("");
-
-  // Persistence on final summary card
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const savedOnceRef = useRef(false);
+  const saveTriggeredRef = useRef(false);
+  const [calculator, setCalculator] = useState(CALCULATOR_OFF);
 
-  const persistCompletion = async () => {
-    setSaveState("saving");
-    try {
-      await completeLangkah(1, 2);
-      setSaveState("saved");
-    } catch {
-      setSaveState("error");
-    }
+  const [openNotes, setOpenNotes] = useState<readonly number[]>([]);
+  const [fence, setFence] = useState("");
+  const [fenceSent, setFenceSent] = useState(false);
+
+  const [waterRound, setWaterRound] = useState(0);
+  const [phoned, setPhoned] = useState<readonly number[]>([]);
+  const [water, setWater] = useState("");
+  const [waterSent, setWaterSent] = useState(false);
+
+  const [harvestRound, setHarvestRound] = useState(0);
+  const [tons, setTons] = useState(NO_TONS);
+  const [tonsSent, setTonsSent] = useState(false);
+
+  const [orderRound, setOrderRound] = useState(0);
+  const [orderIds, setOrderIds] = useState(ORDER_IDS);
+  const [asked, setAsked] = useState<readonly OrderId[]>([]);
+  const [totals, setTotals] = useState<Readonly<Partial<Record<OrderId, string>>>>({});
+  const [ordersSent, setOrdersSent] = useState(false);
+
+  const save = () => {
+    completeLangkah(1, 2)
+      .then(() => setSaveState("saved"))
+      .catch(() => setSaveState("error"));
   };
 
   useEffect(() => {
-    if (!isCompleteView || savedOnceRef.current) return;
-    savedOnceRef.current = true;
-    void persistCompletion();
+    if (!isCompleteView || saveTriggeredRef.current) return;
+    saveTriggeredRef.current = true;
+    save();
   }, [isCompleteView]);
 
+  const clearCalculator = () => setCalculator(CALCULATOR_OFF);
+
+  const goTo = (next: number) => {
+    clearCalculator();
+    setStep(next);
+  };
+
+  // What happens is drawn at the top of the stage; on a phone the learner may have scrolled down to the calculator
+  const send = (setSent: (sent: boolean) => void) => {
+    setSent(true);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+
+  const nextWater = () => {
+    clearCalculator();
+    setWaterRound(waterRound + 1);
+    setPhoned([]);
+    setWater("");
+    setWaterSent(false);
+  };
+
+  const nextHarvest = () => {
+    clearCalculator();
+    setHarvestRound(harvestRound + 1);
+    setTons(NO_TONS);
+    setTonsSent(false);
+  };
+
+  const nextOrders = (ids: readonly OrderId[]) => {
+    clearCalculator();
+    setOrderRound(orderRound + 1);
+    setOrderIds(ids);
+    setAsked([]);
+    setTotals({});
+    setOrdersSent(false);
+  };
+
   const handleReplay = () => {
-    savedOnceRef.current = false;
+    saveTriggeredRef.current = false;
     setSaveState("idle");
+    setOpenNotes([]);
+    setFence("");
+    setFenceSent(false);
+    nextWater();
+    nextHarvest();
+    nextOrders(ORDER_IDS);
     setIsCompleteView(false);
-    setShuffleSeed((s) => s + 1);
-    setS1Choice(null);
-    setS1Revealed(false);
-    setS2Choice(null);
-    setS2Status("idle");
-    setS2Why("");
-    setS3Choice(null);
-    setS3Status("idle");
-    setS3Why("");
-    setS4Choice(null);
-    setS4Status("idle");
-    setS4Why("");
-    setS5Choice(null);
-    setS5Status("idle");
-    setS5Why("");
     clearStep();
   };
 
-  // ---------- Screen 6: Summary Flashcard ----------
-  if (isCompleteView) {
-    return (
-      <IlaShell
-        title={title}
-        currentStep={TOTAL_STEPS - 1}
-        totalSteps={TOTAL_STEPS}
-        isCompleteView
-        primaryLabel={nextLabel}
-        primaryHref={nextHref}
-      >
-        <IlaSummaryCard
-          conceptTitle="Standar Data: Ukuran dan Satuan"
-          saveState={saveState}
-          onRetrySave={() => void persistCompletion()}
-          nextHref={nextHref}
-          nextLabel={nextLabel}
-          onReplay={handleReplay}
-          visual={
-            <svg
-              viewBox="0 0 440 164"
-              width="100%"
-              role="img"
-              aria-label="Ilustrasi menyamakan satuan agar perbandingan grafik adil"
-              style={{ display: "block" }}
-            >
-              {/* Subtle orbital background path inspired by editorial vector style */}
-              <ellipse
-                cx="220"
-                cy="86"
-                rx="186"
-                ry="54"
-                fill="none"
-                stroke="#0e1a2b"
-                strokeWidth="1.2"
-                strokeDasharray="4 5"
-                opacity="0.22"
-                transform="rotate(3 220 86)"
-              />
+  const tools = (locked: boolean, paperName: string, paper: ReactNode) => (
+    <DeskCalculator
+      calculator={calculator}
+      onKey={(key) => !locked && setCalculator(pressKey(calculator, key))}
+      paperName={paperName}
+      paper={paper}
+    />
+  );
+  const taking = { calculator, onTaken: clearCalculator };
 
-              {/* Small floating geometric accents */}
-              <g transform="translate(382 18)">
-                <polygon points="10,0 20,6 10,12 0,6" fill="#ebf8fe" stroke="#0e1a2b" strokeWidth="1.4" strokeLinejoin="round" />
-                <polygon points="0,6 10,12 10,22 0,16" fill="#bae6fd" stroke="#0e1a2b" strokeWidth="1.4" strokeLinejoin="round" />
-                <polygon points="20,6 10,12 10,22 20,16" fill="#009fe3" stroke="#0e1a2b" strokeWidth="1.4" strokeLinejoin="round" />
-              </g>
-              <circle cx="38" cy="30" r="5" fill="#f59e0b" stroke="#0e1a2b" strokeWidth="1.4" />
-              <rect x="206" y="18" width="10" height="10" rx="2.5" fill="#bae6fd" stroke="#0e1a2b" strokeWidth="1.2" transform="rotate(24 211 23)" />
-
-              {/* Left tilted chart card: mixed unit sliver */}
-              <g transform="rotate(-3.5 102 88)">
-                <rect x="30" y="42" width="144" height="96" rx="14" fill="#0e1a2b" />
-                <rect x="26" y="38" width="144" height="96" rx="14" fill="#ffffff" stroke="#0e1a2b" strokeWidth="1.8" />
-                <rect x="36" y="48" width="124" height="18" rx="6" fill="#fffbeb" stroke="#f59e0b" strokeWidth="1" />
-                <text x="44" y="61" fontSize="9.5" fontWeight="700" fill="#b45309">Kolom m (campur)</text>
-
-                <line x1="42" y1="112" x2="154" y2="112" stroke="#0e1a2b" strokeWidth="1.4" />
-                <rect x="48" y="76" width="22" height="36" rx="4" fill="#bae6fd" stroke="#0e1a2b" strokeWidth="1.2" />
-                <rect x="82" y="84" width="22" height="28" rx="4" fill="#009fe3" stroke="#0e1a2b" strokeWidth="1.2" />
-                <rect x="116" y="106" width="22" height="6" rx="2" fill="#f59e0b" stroke="#0e1a2b" strokeWidth="1.2" />
-                <text x="127" y="126" textAnchor="middle" fontSize="9" fontWeight="700" fill="#b45309">52,6 km</text>
-              </g>
-
-              {/* Center curved sync button */}
-              <g transform="translate(194 64)">
-                <rect x="3" y="3" width="46" height="46" rx="14" fill="#0e1a2b" />
-                <rect x="0" y="0" width="46" height="46" rx="14" fill="#0073a8" stroke="#0e1a2b" strokeWidth="1.8" />
-                <path
-                  d="M15 20a9 9 0 0 1 15-4l2 2m-1-5v5h-5M31 26a9 9 0 0 1-15 4l-2-2m1 5v-5h5"
-                  fill="none"
-                  stroke="#ffffff"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </g>
-
-              {/* Right crisp chart card: unified meter scale */}
-              <g transform="rotate(2.5 338 86)">
-                <rect x="266" y="36" width="150" height="102" rx="14" fill="#0e1a2b" />
-                <rect x="262" y="32" width="150" height="102" rx="14" fill="#ffffff" stroke="#0e1a2b" strokeWidth="1.8" />
-                <rect x="272" y="42" width="130" height="18" rx="6" fill="#ebf8fe" stroke="#bae6fd" strokeWidth="1" />
-                <text x="280" y="55" fontSize="9.5" fontWeight="700" fill="#0073a8">Kolom m (seragam)</text>
-
-                <line x1="278" y1="112" x2="396" y2="112" stroke="#0e1a2b" strokeWidth="1.4" />
-                <rect x="286" y="70" width="24" height="42" rx="4" fill="#bae6fd" stroke="#0e1a2b" strokeWidth="1.2" />
-                <rect x="322" y="78" width="24" height="34" rx="4" fill="#009fe3" stroke="#0e1a2b" strokeWidth="1.2" />
-                <rect x="358" y="88" width="24" height="24" rx="4" fill="#0073a8" stroke="#0e1a2b" strokeWidth="1.2" />
-                <text x="337" y="126" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#047857">Skala adil dan seimbang</text>
-              </g>
-            </svg>
-          }
-          ruleText="Satu kolom wajib satu satuan. Jika judul kolom berubah, seluruh angka ikut menyesuaikan."
-          conceptNote={
-            <>
-              Menyamakan <strong>satuan</strong> (meter, km) pada satu <strong>ukuran</strong>{" "}
-              (panjang jalan) adalah bagian dari <strong>Standar Data</strong> agar perbandingan
-              antar kecamatan di grafik tetap adil.
-            </>
-          }
-        />
-      </IlaShell>
-    );
-  }
-
-  let prompt = "";
-  let subprompt: string | undefined;
-  let wide = false;
+  let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
-  let primaryLabel = "Periksa";
+  let primaryLabel = "Lanjut";
   let primaryDisabled = false;
-  let onPrimary = () => {};
+  let onPrimary = () => goTo(step + 1);
+  let screen: ReactNode = null;
 
-  if (activeStep === 0) {
-    prompt = "Menurut grafik ini, Pauh Duo hampir tidak punya jalan kabupaten yang baik. Apa penyebab yang paling mungkin?";
-    wide = true;
-    if (s1Revealed && s1Choice) {
+  if (step === 0) {
+    const ordered = readNumber(fence);
+    instruction = {
+      task: "Berapa meter pagar yang kamu pesan?",
+      how: "Tepi jurang di tiga kecamatan akan dipagari, dan rekapnya sudah di mejamu. Hitung di kalkulator, lalu ketuk kotak pesanan.",
+    };
+    const outcome = fenceSent ? fenceOutcome(ordered) : null;
+    if (!fenceSent) {
+      primaryLabel = "Kirim pesanan";
+      primaryDisabled = !(ordered > 0);
+      onPrimary = () => send(setFenceSent);
+    } else if (outcome) {
+      feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
+      primaryLabel = "Ganti pesanan";
+      onPrimary = () => {
+        clearCalculator();
+        setFenceSent(false);
+      };
+    } else {
       feedback = {
-        kind: "info",
-        label: evaluateStep12Screen1(s1Choice).revealText,
-      };
-      primaryLabel = "Lanjut";
-      onPrimary = () => setStep(1);
-    } else {
-      primaryLabel = "Periksa";
-      primaryDisabled = !s1Choice;
-      onPrimary = () => setS1Revealed(true);
-    }
-  } else if (activeStep === 1) {
-    prompt = "Kolom ini memakai satuan meter. Berapa nilai yang tepat untuk baris Pauh Duo?";
-    subprompt = "Catatan petugas lapangan menyebutkan panjang jalan Pauh Duo adalah 52,6 km.";
-    wide = true;
-
-    if (s2Status === "wrong") {
-      feedback = { kind: "wrong", label: "Belum tepat.", showWhy: true, whyText: s2Why };
-      primaryLabel = "Coba lagi";
-      onPrimary = () => {
-        setS2Choice(null);
-        setS2Status("idle");
-      };
-    } else if (s2Status === "right") {
-      feedback = { kind: "right", label: "Tepat!", showWhy: true, whyText: s2Why };
-      primaryLabel = "Lanjut";
-      onPrimary = () => setStep(2);
-    } else {
-      primaryLabel = "Periksa";
-      primaryDisabled = !s2Choice;
-      onPrimary = () => {
-        if (!s2Choice) return;
-        const res = evaluateStep12Screen2(s2Choice);
-        setS2Why(res.whyText);
-        setS2Status(res.correct ? "right" : "wrong");
+        kind: "right",
+        label: "Pagarnya sampai di ujung jurang.",
+        whyText: "Angka 100 di rekap itu lembar, bukan meter. 100 lembar × 4 meter = 400 meter.",
+        term: {
+          lead: "Meter dan lembar namanya",
+          name: "Satuan",
+          note: "Yang diukur, misalnya panjang, namanya ukuran.",
+        },
       };
     }
-  } else if (activeStep === 2) {
-    prompt = "Lihat baris Sangir Balai Janggo yang nilainya kecil dibanding kecamatan lain. Apakah nilainya perlu diubah?";
-    subprompt = "Catatan petugas lapangan: panjang jalan rusak ringan Sangir Balai Janggo adalah 0,8 km.";
-
-    if (s3Status === "wrong") {
-      feedback = { kind: "wrong", label: "Belum tepat.", showWhy: true, whyText: s3Why };
-      primaryLabel = "Coba lagi";
-      onPrimary = () => {
-        setS3Choice(null);
-        setS3Status("idle");
-      };
-    } else if (s3Status === "right") {
-      feedback = { kind: "right", label: "Tepat!", showWhy: true, whyText: s3Why };
-      primaryLabel = "Lanjut";
-      onPrimary = () => setStep(3);
+    screen = (
+      <FenceScreen
+        built={fenceSent ? ordered : 0}
+        openNotes={openNotes}
+        onNote={(note) =>
+          setOpenNotes(openNotes.includes(note) ? openNotes.filter((other) => other !== note) : [...openNotes, note])
+        }
+        field={
+          <div className="l12-field">
+            <label htmlFor="l12-fence">Total pagar yang dipesan</label>
+            <span>
+              <AmountInput id="l12-fence" value={fence} locked={fenceSent} onChange={setFence} {...taking} /> meter
+            </span>
+          </div>
+        }
+        tools={tools(fenceSent, "Cara memakai kalkulator", HOW_TO_COUNT)}
+      />
+    );
+  } else if (step === 1) {
+    const current = waterCaseOf(waterRound);
+    const extra = readNumber(water);
+    instruction = {
+      task: "Berapa liter air lagi yang harus dikirim ke posko?",
+      how: `Tiga nagari sudah mengirim masing-masing ${current.jerigens} jerigen. Kalau itu sudah cukup, tulis 0.`,
+    };
+    const outcome = waterSent ? waterOutcome(current, extra) : null;
+    if (!waterSent) {
+      primaryLabel = "Kirim";
+      primaryDisabled = Number.isNaN(extra);
+      onPrimary = () => send(setWaterSent);
+    } else if (outcome) {
+      feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
+      primaryLabel = "Bantu posko lain";
+      onPrimary = nextWater;
     } else {
-      primaryLabel = "Periksa";
-      primaryDisabled = !s3Choice;
-      onPrimary = () => {
-        if (!s3Choice) return;
-        const res = evaluateStep12Screen3(s3Choice);
-        setS3Why(res.whyText);
-        setS3Status(res.correct ? "right" : "wrong");
+      const [a, b, c] = current.nagari.map(({ liters }) => liters);
+      feedback = {
+        kind: "right",
+        label: "Airnya cukup sampai sore.",
+        whyText: `Sama-sama jerigen, tetapi isinya ${a}, ${b}, dan ${c} liter. Kalau isinya tidak ditulis, tanyakan dulu.`,
       };
     }
-  } else if (activeStep === 3) {
-    prompt = "Jika pimpinan meminta tabel jalan baik tadi ditampilkan dalam kilometer, apa yang harus diubah?";
-    wide = true;
-
-    if (s4Status === "wrong") {
-      feedback = { kind: "wrong", label: "Belum tepat.", showWhy: true, whyText: s4Why };
-      primaryLabel = "Coba lagi";
-      onPrimary = () => {
-        setS4Choice(null);
-        setS4Status("idle");
-      };
-    } else if (s4Status === "right") {
-      feedback = { kind: "right", label: "Tepat!", showWhy: true, whyText: s4Why };
-      primaryLabel = "Lanjut";
-      onPrimary = () => setStep(4);
+    screen = (
+      <WaterScreen
+        current={current}
+        phoned={phoned}
+        total={waterSent ? broughtLiters(current) + extra : null}
+        onCall={(nagari) => !waterSent && !phoned.includes(nagari) && setPhoned([...phoned, nagari])}
+        field={
+          <div className="l12-field">
+            <label htmlFor="l12-water">Air yang masih harus dikirim</label>
+            <span>
+              <AmountInput id="l12-water" value={water} locked={waterSent} onChange={setWater} {...taking} /> liter
+            </span>
+          </div>
+        }
+        tools={tools(waterSent, "Cara memakai kalkulator", HOW_TO_COUNT)}
+      />
+    );
+  } else if (step === 2) {
+    const notes = harvestCaseOf(harvestRound);
+    const outcome = tonsSent ? harvestOutcome(notes, tons.map(readNumber)) : null;
+    instruction = {
+      task: "Di mana tempat jemur kopi dibangun?",
+      how: "Isi kolom Panen (ton) dari catatan tiap kecamatan. Yang panennya paling banyak mendapat tempat jemur.",
+    };
+    if (!tonsSent) {
+      primaryLabel = "Kirim tabel";
+      primaryDisabled = !tons.every(isNumber);
+      onPrimary = () => send(setTonsSent);
+    } else if (outcome) {
+      feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
+      primaryLabel = "Isi tabel musim lain";
+      onPrimary = nextHarvest;
     } else {
-      primaryLabel = "Periksa";
-      primaryDisabled = !s4Choice;
-      onPrimary = () => {
-        if (!s4Choice) return;
-        const res = evaluateStep12Screen4(s4Choice);
-        setS4Why(res.whyText);
-        setS4Status(res.correct ? "right" : "wrong");
+      const smallest = notes.reduce((least, note) => (inTons(note) < inTons(least) ? note : least));
+      const small = writeNumber(inTons(smallest));
+      feedback = {
+        kind: "right",
+        label: `Tempat jemurnya dibangun di ${notes[topPlace(notes.map(inTons))].place}.`,
+        whyText: `Satu kolom, satu satuan. Angka ${small} memang kecil, tetapi tidak keliru: ${writeHarvest(smallest)} sama dengan ${small} ton.`,
       };
     }
+    screen = (
+      <HarvestScreen
+        notes={notes}
+        outcome={outcome}
+        solved={tonsSent && outcome === null}
+        field={(row) => (
+          <AmountInput
+            name={`Panen ${notes[row].place} dalam ton`}
+            value={tons[row]}
+            locked={tonsSent}
+            framed={outcome?.row === row}
+            onChange={(value) => setTons(tons.map((other, i) => (i === row ? value : other)))}
+            {...taking}
+          />
+        )}
+        tools={tools(
+          tonsSent,
+          "Kertas satuan berat",
+          <>
+            1 ton = 10 kuintal
+            <br />1 ton = 1.000 kg
+          </>
+        )}
+      />
+    );
   } else {
-    prompt = "Satu kasus lagi dari data kesehatan. Berapa nilai yang tepat untuk baris Pauh Duo di kolom kilometer ini?";
-    subprompt = "Catatan petugas lapangan menyebutkan jarak rata-rata rumah ke Puskesmas Pauh Duo adalah 850 m.";
-    wide = true;
-
-    if (s5Status === "wrong") {
-      feedback = { kind: "wrong", label: "Belum tepat.", showWhy: true, whyText: s5Why };
-      primaryLabel = "Coba lagi";
-      onPrimary = () => {
-        setS5Choice(null);
-        setS5Status("idle");
+    const orders = orderIds.map((id) => orderOf(id, orderRound));
+    if (!ordersSent) {
+      const first = orderIds.length === ORDER_IDS.length;
+      instruction = {
+        task: `${AMOUNT_WORDS[orders.length]} pesanan ${first ? "menunggu totalnya" : "datang dengan angka baru"}.`,
+        how: first
+          ? "Isi totalnya, lalu kirim sekaligus. Akibatnya terlihat sesudah itu."
+          : "Isi totalnya, lalu kirim lagi.",
       };
-    } else if (s5Status === "right") {
-      feedback = { kind: "right", label: "Tepat!", showWhy: true, whyText: s5Why };
-      primaryLabel = "Lihat ringkasan";
-      onPrimary = () => {
-        setSaveState("saving");
-        clearStep();
-        setIsCompleteView(true);
-      };
+      primaryLabel = "Kirim pesanan";
+      primaryDisabled = !orders.every(({ id }) => isNumber(totals[id] ?? ""));
+      onPrimary = () => send(setOrdersSent);
+      screen = (
+        <OrderScreen
+          orders={orders}
+          asked={asked}
+          onCall={(id) => !asked.includes(id) && setAsked([...asked, id])}
+          field={({ id, name, unit }) => (
+            <AmountInput
+              name={`Total ${name.toLowerCase()} dalam ${unit}`}
+              value={totals[id] ?? ""}
+              locked={false}
+              onChange={(value) => setTotals({ ...totals, [id]: value })}
+              {...taking}
+            />
+          )}
+          tools={tools(false, "Kertas satuan panjang", "1 km = 1.000 m")}
+        />
+      );
     } else {
-      primaryLabel = "Periksa";
-      primaryDisabled = !s5Choice;
-      onPrimary = () => {
-        if (!s5Choice) return;
-        const res = evaluateStep12Screen5(s5Choice);
-        setS5Why(res.whyText);
-        setS5Status(res.correct ? "right" : "wrong");
-      };
+      const missed = orders.filter((order) => orderProblem(order, readNumber(totals[order.id] ?? "")) !== null);
+      if (missed.length > 0) {
+        feedback = { kind: "wrong", label: `${AMOUNT_WORDS[missed.length]} pesanan belum pas.` };
+        primaryLabel = "Terima pesanan baru";
+        onPrimary = () => nextOrders(missed.map(({ id }) => id));
+      } else {
+        feedback = {
+          kind: "right",
+          label: "Semua pesanan pas.",
+          whyText: "Km selalu bisa diubah ke m. KK tidak, karena isi tiap keluarga beda, jadi harus ditanyakan.",
+        };
+        primaryLabel = "Lihat ringkasan";
+        onPrimary = () => {
+          clearStep();
+          setIsCompleteView(true);
+        };
+      }
+      screen = <OrderResults orders={orders} totals={totals} />;
     }
   }
 
   return (
     <IlaShell
       title={title}
-      currentStep={activeStep}
-      totalSteps={TOTAL_STEPS}
-      prompt={prompt}
-      subprompt={subprompt}
-      wide={wide}
-      canGoBack={activeStep > 0}
-      onBack={() => setStep(Math.max(0, activeStep - 1))}
+      stepId="1.2"
+      resultCard
+      currentStep={step}
+      totalSteps={LESSON_12_TOTAL_STEPS}
+      isCompleteView={isCompleteView}
+      instruction={isCompleteView ? undefined : instruction}
+      prompt={instruction || isCompleteView ? undefined : "Ini yang terjadi dengan pesananmu."}
+      canGoBack={step > 0}
+      onBack={() => goTo(step - 1)}
       feedback={feedback}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
     >
-      {/* Screen 1: Discovery chart */}
-      {activeStep === 0 ? (() => {
-        const proj = projectRoadChart(null);
-        return (
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div className="ila-stage-grid">
-              <div className="ila-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div className="ila-table-wrap">
-                  <table className="ila-table">
-                    <thead>
-                      <tr>
-                        <th>Kecamatan</th>
-                        <th className="ila-num-col">{proj.header}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {proj.rows.map((r) => (
-                        <tr key={r.id}>
-                          <td>{r.region}</td>
-                          <td className="ila-num-col ila-metric">{formatIdNumber(r.value)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <p className="ila-table-note">Angka contoh</p>
-              </div>
-              <div className="ila-card" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 10 }}>
-                <strong style={{ fontSize: 14 }}>Grafik panjang jalan baik</strong>
-                <CleanUnitBarChart rows={proj.rows} maxValue={proj.maxValue} />
-              </div>
-            </div>
-
-            <div className="ila-choice-list" role="radiogroup" aria-label="Pilih penyebab yang paling mungkin">
-              {SCREEN_1_OPTIONS.map((opt) => {
-                const isSelected = s1Choice === opt.id;
-                let cls = "ila-choice-card";
-                if (isSelected) cls += " ila-choice-card--selected";
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    disabled={s1Revealed}
-                    onClick={() => setS1Choice(opt.id)}
-                    className={cls}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })() : null}
-
-      {/* Screen 2: Fix Pauh Duo in meter column */}
-      {activeStep === 1 ? (() => {
-        const proj = projectRoadChart(s2Status === "idle" ? null : s2Choice);
-        const locked = s2Status !== "idle";
-        return (
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div className="ila-stage-grid">
-              <div className="ila-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div className="ila-table-wrap">
-                  <table className="ila-table">
-                    <thead>
-                      <tr>
-                        <th>Kecamatan</th>
-                        <th className="ila-num-col">{proj.header}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {proj.rows.map((r) => (
-                        <tr key={r.id} className={r.focus ? "ila-row-focus" : undefined}>
-                          <td>{r.region}</td>
-                          <td className="ila-num-col ila-metric">{formatIdNumber(r.value)}</td>
-                        </tr>
-                      ))}
-                      <tr className="ila-sum-row">
-                        <td>Total</td>
-                        <td className="ila-num-col ila-metric">{formatIdNumber(proj.total)}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <p className="ila-table-note">Angka contoh</p>
-              </div>
-              <div className="ila-card" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 10 }}>
-                <strong style={{ fontSize: 14 }}>Grafik panjang jalan baik</strong>
-                <CleanUnitBarChart rows={proj.rows} maxValue={proj.maxValue} />
-              </div>
-            </div>
-
-            <div className="ila-choice-grid" role="radiogroup" aria-label="Pilih nilai yang benar untuk Pauh Duo dalam meter">
-              {s2Options.map((opt) => {
-                const isSelected = s2Choice === opt.id;
-                let cls = "ila-choice-card";
-                if (s2Status === "right" && isSelected) cls += " ila-choice-card--right";
-                else if (s2Status === "wrong" && isSelected) cls += " ila-choice-card--wrong";
-                else if (isSelected) cls += " ila-choice-card--selected";
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    disabled={locked}
-                    onClick={() => setS2Choice(opt.id)}
-                    className={cls}
-                    style={{ alignItems: "center", textAlign: "center", fontSize: 18 }}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })() : null}
-
-      {/* Screen 3: Healthy trap (already km) */}
-      {activeStep === 2 ? (() => {
-        const locked = s3Status !== "idle";
-        return (
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div className="ila-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <div className="ila-table-wrap">
-                <table className="ila-table">
-                  <thead>
-                    <tr>
-                      <th>Kecamatan</th>
-                      <th className="ila-num-col">Panjang jalan rusak ringan (km)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {DAMAGED_ROAD_ROWS.map((r) => (
-                      <tr key={r.id} className={r.focus ? "ila-row-focus" : undefined}>
-                        <td>{r.region}</td>
-                        <td className="ila-num-col ila-metric">{formatIdNumber(r.value)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="ila-table-note">Angka contoh</p>
-            </div>
-
-            <div className="ila-choice-list" role="radiogroup" aria-label="Pilih keputusan untuk nilai Sangir Balai Janggo">
-              {s3Options.map((opt) => {
-                const isSelected = s3Choice === opt.id;
-                let cls = "ila-choice-card";
-                if (s3Status === "right" && isSelected) cls += " ila-choice-card--right";
-                else if (s3Status === "wrong" && isSelected) cls += " ila-choice-card--wrong";
-                else if (isSelected) cls += " ila-choice-card--selected";
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    disabled={locked}
-                    onClick={() => setS3Choice(opt.id)}
-                    className={cls}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })() : null}
-
-      {/* Screen 4: Changing column unit touches every row */}
-      {activeStep === 3 ? (() => {
-        const applied = s4Status === "idle" ? null : s4Choice;
-        const proj = projectRoadUnitView(applied);
-        const locked = s4Status !== "idle";
-        return (
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div className="ila-stage-grid">
-              <div className="ila-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div className="ila-table-wrap">
-                  <table className="ila-table">
-                    <thead>
-                      <tr>
-                        <th>Kecamatan</th>
-                        <th className="ila-num-col">{proj.header}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {proj.rows.map((r) => (
-                        <tr key={r.id}>
-                          <td>{r.region}</td>
-                          <td className="ila-num-col ila-metric">{formatIdNumber(r.value)}</td>
-                        </tr>
-                      ))}
-                      <tr className="ila-sum-row">
-                        <td>Total</td>
-                        <td className="ila-num-col ila-metric">{formatIdNumber(proj.total)}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <p className="ila-table-note">Angka contoh</p>
-              </div>
-              <div className="ila-card" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 10 }}>
-                <strong style={{ fontSize: 14 }}>
-                  {applied === null
-                    ? "Grafik saat ini (meter)"
-                    : applied === "all"
-                      ? "Bentuk grafik tetap sama"
-                      : "Grafik menurut pilihanmu"}
-                </strong>
-                <CleanUnitBarChart
-                  rows={proj.rows}
-                  maxValue={proj.maxValue}
-                  unitSuffix={applied === null ? "m" : "km"}
-                />
-              </div>
-            </div>
-
-            <div className="ila-choice-list" role="radiogroup" aria-label="Pilih apa yang harus diubah">
-              {s4Options.map((opt) => {
-                const isSelected = s4Choice === opt.id;
-                let cls = "ila-choice-card";
-                if (s4Status === "right" && isSelected) cls += " ila-choice-card--right";
-                else if (s4Status === "wrong" && isSelected) cls += " ila-choice-card--wrong";
-                else if (isSelected) cls += " ila-choice-card--selected";
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    disabled={locked}
-                    onClick={() => setS4Choice(opt.id)}
-                    className={cls}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })() : null}
-
-      {/* Screen 5: Health transfer (Puskesmas distance) */}
-      {activeStep === 4 ? (() => {
-        const proj = projectPuskesmasChart(s5Status === "idle" ? null : s5Choice);
-        const locked = s5Status !== "idle";
-        const revealFocus = locked;
-        return (
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div className="ila-stage-grid">
-              <div className="ila-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div className="ila-table-wrap">
-                  <table className="ila-table">
-                    <thead>
-                      <tr>
-                        <th>Kecamatan</th>
-                        <th className="ila-num-col">{proj.header}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {proj.rows.map((r) => (
-                        <tr key={r.id} className={revealFocus && r.focus ? "ila-row-focus" : undefined}>
-                          <td>{r.region}</td>
-                          <td className="ila-num-col ila-metric">{formatIdNumber(r.value)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <p className="ila-table-note">Angka contoh</p>
-              </div>
-              <div className="ila-card" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 10 }}>
-                <strong style={{ fontSize: 14 }}>Grafik jarak ke Puskesmas</strong>
-                <CleanUnitBarChart
-                  rows={proj.rows}
-                  maxValue={proj.maxValue}
-                  unitSuffix="km"
-                  highlightFocus={revealFocus}
-                />
-              </div>
-            </div>
-
-            <div className="ila-choice-grid" role="radiogroup" aria-label="Pilih nilai yang benar untuk Pauh Duo dalam km">
-              {s5Options.map((opt) => {
-                const isSelected = s5Choice === opt.id;
-                let cls = "ila-choice-card";
-                if (s5Status === "right" && isSelected) cls += " ila-choice-card--right";
-                else if (s5Status === "wrong" && isSelected) cls += " ila-choice-card--wrong";
-                else if (isSelected) cls += " ila-choice-card--selected";
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    disabled={locked}
-                    onClick={() => setS5Choice(opt.id)}
-                    className={cls}
-                    style={{ alignItems: "center", textAlign: "center", fontSize: 18 }}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })() : null}
+      {isCompleteView ? (
+        <IlaSummaryCard
+          conceptTitle="Satuan"
+          visual={<SummaryArt />}
+          ruleText="Satu kolom, satu satuan, tertulis di judul kolom. Samakan dulu satuannya sebelum menjumlahkan, dan tanyakan kalau isinya belum jelas."
+          conceptNote={
+            <>
+              Kalau satuan di judul kolom diganti, <strong>semua angkanya ikut diganti</strong>. Panjang adalah
+              ukuran, yaitu apa yang diukur; m dan km adalah satuannya.
+            </>
+          }
+          saveState={saveState}
+          onRetrySave={() => {
+            setSaveState("saving");
+            save();
+          }}
+          nextHref={nextHref}
+          nextLabel={nextLabel}
+          onReplay={handleReplay}
+        />
+      ) : (
+        screen
+      )}
     </IlaShell>
   );
 }

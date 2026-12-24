@@ -201,8 +201,8 @@ describe("account and learning data foundation", () => {
       .where(eq(courseSteps.courseId, kelas1.id))
       .orderBy(asc(courseSteps.position));
     expect(steps).toEqual([
-      { position: 1, name: "Satu sel, satu nilai" },
-      { position: 2, name: "Satuan yang sama" },
+      { position: 1, name: "Tabel Rapi" },
+      { position: 2, name: "Satuan" },
       { position: 3, name: "Satu nama untuk satu wilayah" },
       { position: 4, name: "Tidak melapor bukan nol" },
     ]);

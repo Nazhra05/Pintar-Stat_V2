@@ -18,10 +18,10 @@ describe("Langkah catalog", () => {
     expect(builtLangkah(0, 1)?.takeaway.title).toBe("Data dan Statistik");
     expect(builtLangkah(0, 2)?.takeaway.title).toBe("Mengolah Data");
     expect(builtLangkah(0, 3)?.takeaway.title).toBe("Sensus, Survei, Kompromin");
-    expect(builtLangkah(0, 4)?.takeaway.title).toBe("Angkamu dipakai orang lain");
-    expect(builtLangkah(1, 1)?.takeaway.title).toBe("Satu sel, satu nilai");
+    expect(builtLangkah(0, 4)?.takeaway.title).toBe("Statistik Dasar, Sektoral, Khusus");
+    expect(builtLangkah(1, 1)?.takeaway.title).toBe("Tabel Rapi");
     expect(builtLangkah(0, 5)).toBeNull();
-    expect(builtLangkah(1, 2)?.takeaway.title).toBe("Satuan yang sama");
+    expect(builtLangkah(1, 2)?.takeaway.title).toBe("Satuan");
     expect(builtLangkah(1, 3)?.takeaway.title).toBe("Satu nama untuk satu wilayah");
     expect(builtLangkah(1, 4)?.takeaway.title).toBe("Tidak melapor bukan nol");
     expect(builtLangkah(1, 5)).toBeNull();

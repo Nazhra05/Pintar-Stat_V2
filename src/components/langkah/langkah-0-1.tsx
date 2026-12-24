@@ -10,7 +10,8 @@ import {
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
-import { CALCULATOR_KEYS, CALCULATOR_OFF, pressKey, writeDecimal, type Calculator } from "@/domain/learning/calculator";
+import { DeskCalculator } from "@/components/langkah/ila/desk-calculator";
+import { CALCULATOR_OFF, pressKey, type Calculator } from "@/domain/learning/calculator";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   EMPTY_BOARD,
@@ -393,66 +394,6 @@ function GuestScreen({
 
 /* ---------- Screen 2 ---------- */
 
-/** The calculator from the desk, with the formula on a small paper for who asks. */
-function DeskCalculator({
-  calculator,
-  onKey,
-}: {
-  readonly calculator: Calculator;
-  readonly onKey: (key: (typeof CALCULATOR_KEYS)[number]) => void;
-}) {
-  const [formulaOpen, setFormulaOpen] = useState(false);
-  const { pending, shown } = calculator;
-  return (
-    <div className="l01-tools">
-      <div className="l01-calculator" role="group" aria-label="Kalkulator">
-        <output className="l01-display" aria-label="Layar kalkulator">
-          <span>{pending ? `${writeDecimal(pending.value)} ${pending.operator}` : ""}</span>
-          <strong>{shown}</strong>
-        </output>
-        <div className="l01-keys">
-          {CALCULATOR_KEYS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              className={`l01-key ${/\d/.test(key) ? "" : key === "C" ? "l01-key--clear" : "l01-key--operator"}`}
-              aria-label={KEY_NAMES[key]}
-              onClick={() => onKey(key)}
-            >
-              {key}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="l01-help">
-        <button
-          type="button"
-          className="l01-help-button"
-          aria-label="Rumus rata-rata"
-          aria-expanded={formulaOpen}
-          onClick={() => setFormulaOpen(!formulaOpen)}
-        >
-          ?
-        </button>
-        {formulaOpen ? (
-          <p className="l01-formula" role="status">
-            <strong>Rata-rata</strong> = total ÷ banyaknya orang
-          </p>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-const KEY_NAMES: Readonly<Record<string, string>> = {
-  "+": "tambah",
-  "−": "kurang",
-  "×": "kali",
-  "÷": "bagi",
-  "=": "sama dengan",
-  C: "hapus",
-};
-
 function HarvestScreen({
   current,
   tap,
@@ -561,6 +502,8 @@ function HarvestScreen({
           <DeskCalculator
             calculator={calculator}
             onKey={(key) => !sent && onCalculator(pressKey(calculator, key))}
+            paperName="Rumus rata-rata"
+            paper={<><strong>Rata-rata</strong> = total ÷ banyaknya orang</>}
           />
         ) : null}
 
