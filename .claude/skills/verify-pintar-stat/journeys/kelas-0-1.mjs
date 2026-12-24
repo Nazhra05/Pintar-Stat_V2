@@ -37,42 +37,7 @@ export default async function r14({ page, expect, step, shot }) {
     await next();
   };
 
-  // 0.1: the ranked list replaces the map
-  await open(0, 1);
-  await page.getByRole("button", { name: /^Belum, masih catatan/ }).click();
-  if (await dock("Periksa").count()) await check();
-  await next();
-  const buckets01 = [page.getByRole("button", { name: /^Masukkan kartu ke Catatan mentah/ }), page.getByRole("button", { name: /^Masukkan kartu ke Ringkasan/ })];
-  for (let i = 0; i < 40 && (await dock("Lanjut").isDisabled()); i++) {
-    if (await page.locator(".ila01-preview-rank").count()) await view("01-ranked-list");
-    const raw = await page.getByText(/Struk timbangan gabah petani|Daftar absen kehadiran|Formulir isian pendaftaran/).count();
-    await buckets01[raw > 0 ? 0 : 1].click();
-    await page.waitForTimeout(500);
-  }
-  await next();
-  await btn("Catatan mentah").click(); await check();
-  await page.locator(".ila-dock .ila-cta").last().click();
-  await summary("01-summary");
-
-  // 0.2: four slips, then the learner's own recap
-  await open(0, 2);
-  await btn("Sangir").click(); await next();
-  for (const name of ["Sangir", "Sungai Pagu", "Sangir", "Pauh Duo"]) {
-    await page.getByRole("button", { name: new RegExp(`^${name}, `) }).click();
-    await page.waitForTimeout(350);
-  }
-  const fill = async (values) => {
-    for (const [id, value] of Object.entries(values)) await page.locator(`#l02-recap-${id}`).fill(value);
-  };
-  await fill({ sangir: "3", "sungai-pagu": "2", "pauh-duo": "1" }); await check();
-  await expect(page.getByText("Belum tepat.")).toBeVisible(); await view("02-recap-wrong"); await retry();
-  await fill({ sangir: "4" }); await check(); await view("02-recap"); await next();
-  await btn("Tetap 3 baris kecamatan").click(); await check(); await next();
-  for (let i = 0; i < 3; i++) await btn("Tambah jumlah").click();
-  await check(); await view("02-fertilizer"); await dock("Lihat ringkasan").click();
-  await summary("02-summary");
-
-  // 0.3 has its own journey: sensus-survei-kompromin.mjs
+  // 0.1, 0.2 and 0.3 have their own journeys: langkah-0-1.mjs, langkah-0-2.mjs, sensus-survei-kompromin.mjs
 
   // 0.4: the judgement about the typo
   await open(0, 4);

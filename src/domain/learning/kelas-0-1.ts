@@ -1,328 +1,441 @@
-import { requeueFirst } from "./practice-queue";
+import { seededRandom, shuffled } from "./practice-queue";
 
-export const TOTAL_STEPS = 4;
-export const LESSON_STORAGE_ID = "kelas-0-1";
+/**
+ * Data dan Statistik. The learner feels the difference between raw records and processed results by
+ * using them: gives papers to two guests, corrects a record and its board, saves folders from a leak.
+ * Definitions: `docs/kurikulum/ringkasan-pembelajaran-pss.md` section 01; `modul-01` page 24
+ * (statistical data is expressed in numbers).
+ */
 
-export type BucketId = "mentah" | "ringkasan";
-export type DiscoveryChoiceId = "bisa" | "belum";
+export const LESSON_01_TOTAL_STEPS = 3;
 
-export interface FeedbackMessage {
-  readonly kind: "wrong" | "right" | "info";
-  readonly label: string;
-  readonly showWhy: boolean;
-  readonly whyText: string;
+/** Names of the small pictures that show what happened. */
+export type Scene = "delivered" | "returned" | "sent" | "answered" | "late" | "lost";
+
+/* ---------- Screen 1: two guests, two papers ---------- */
+
+export type Paper = "list" | "recap";
+
+export interface Guest {
+  readonly who: string;
+  readonly look: "field" | "office";
+  readonly says: string;
+  readonly needs: Paper;
+  readonly outcomes: Readonly<Record<Paper, { readonly scene: Scene; readonly text: string }>>;
+  /** Why the other paper does not help. */
+  readonly missing: string;
 }
 
-export interface LicensingLogRow {
-  readonly applicant: string;
-  readonly kecamatan: string;
-  readonly businessType: string;
+export interface GuestCase {
+  readonly goods: string;
+  readonly total: number;
+  /** Whom one row of the list stands for. */
+  readonly receiver: string;
+  readonly rows: readonly { readonly name: string; readonly address: string; readonly gets: string }[];
+  readonly recapUnit: string;
+  readonly recap: readonly { readonly place: string; readonly count: number }[];
+  readonly guests: readonly [Guest, Guest];
 }
 
-export interface DiscoveryChoice {
-  readonly id: DiscoveryChoiceId;
-  readonly label: string;
-}
+const NO_ADDRESS = "Di rekap tidak tertulis nama dan alamat.";
 
-export const DISCOVERY_LOG_ROWS: readonly LicensingLogRow[] = [
-  { applicant: "Bpk. R", kecamatan: "Sangir", businessType: "Warung makan" },
-  { applicant: "Ibu D", kecamatan: "Sungai Pagu", businessType: "Konveksi" },
-  { applicant: "Bpk. A", kecamatan: "Koto Parik Gadang Diateh", businessType: "Bengkel motor" },
-  { applicant: "Ibu S", kecamatan: "Sangir Jujuan", businessType: "Toko kelontong" },
-  { applicant: "Bpk. M", kecamatan: "Pauh Duo", businessType: "Depot air minum" },
-  { applicant: "Ibu N", kecamatan: "Sangir Batang Hari", businessType: "Kedai kopi" },
+export const GUEST_CASES: readonly GuestCase[] = [
+  {
+    goods: "seragam",
+    total: 48,
+    receiver: "anak",
+    rows: [
+      { name: "Aldi", address: "Jorong Koto, Sangir", gets: "M" },
+      { name: "Nisa", address: "Jorong Pasar, Pauh Duo", gets: "S" },
+      { name: "Fikri", address: "Jorong Balai, Sungai Pagu", gets: "L" },
+      { name: "Salma", address: "Jorong Koto, Sangir", gets: "M" },
+    ],
+    recapUnit: "anak",
+    recap: [
+      { place: "Sangir", count: 21 },
+      { place: "Sungai Pagu", count: 15 },
+      { place: "Pauh Duo", count: 12 },
+    ],
+    guests: [
+      {
+        who: "Kurir",
+        look: "field",
+        says: "Seragamnya saya antar sekarang, dari rumah ke rumah.",
+        needs: "list",
+        outcomes: {
+          list: { scene: "delivered", text: "48 seragam sampai di rumah masing-masing." },
+          recap: { scene: "returned", text: "48 seragam kembali ke kantor." },
+        },
+        missing: NO_ADDRESS,
+      },
+      {
+        who: "Kepala dinas",
+        look: "office",
+        says: "Rapat mulai lima menit lagi. Kecamatan mana yang paling banyak menerima?",
+        needs: "recap",
+        outcomes: {
+          list: { scene: "late", text: "Rapat sudah mulai, daftarnya masih dihitung." },
+          recap: { scene: "answered", text: "Sangir, 21 anak. Terjawab sebelum rapat." },
+        },
+        missing: "Daftar 48 baris harus dihitung dulu satu per satu.",
+      },
+    ],
+  },
+  {
+    goods: "beras",
+    total: 36,
+    receiver: "keluarga",
+    rows: [
+      { name: "Bu Ani", address: "Jorong Balai, Sangir", gets: "1 karung" },
+      { name: "Pak Bujang", address: "Jorong Koto, Pauh Duo", gets: "1 karung" },
+      { name: "Bu Desi", address: "Jorong Pasar, Pauh Duo", gets: "1 karung" },
+      { name: "Pak Hasan", address: "Jorong Koto, Sangir", gets: "1 karung" },
+    ],
+    recapUnit: "karung",
+    recap: [
+      { place: "Sangir", count: 9 },
+      { place: "Sangir Jujuan", count: 16 },
+      { place: "Pauh Duo", count: 11 },
+    ],
+    guests: [
+      {
+        who: "Petugas loket",
+        look: "office",
+        says: "Ada seorang ibu bertanya, apakah namanya terdaftar?",
+        needs: "list",
+        outcomes: {
+          list: { scene: "delivered", text: "Namanya ketemu. Ibu itu pulang dengan lega." },
+          recap: { scene: "lost", text: "Ibu itu pulang tanpa jawaban." },
+        },
+        missing: "Di rekap tidak ada satu nama pun.",
+      },
+      {
+        who: "Kurir",
+        look: "field",
+        says: "Berasnya saya antar hari ini, dari rumah ke rumah.",
+        needs: "list",
+        outcomes: {
+          list: { scene: "delivered", text: "36 karung beras sampai di rumah masing-masing." },
+          recap: { scene: "returned", text: "36 karung beras kembali ke gudang." },
+        },
+        missing: NO_ADDRESS,
+      },
+    ],
+  },
+  {
+    goods: "bibit kopi",
+    total: 40,
+    receiver: "petani",
+    rows: [
+      { name: "Pak Edi", address: "Jorong Pasar, Sangir", gets: "1 peti" },
+      { name: "Bu Yusna", address: "Jorong Koto, Sungai Pagu", gets: "1 peti" },
+      { name: "Pak Malin", address: "Jorong Balai, Sungai Pagu", gets: "1 peti" },
+      { name: "Bu Erna", address: "Jorong Koto, Sangir", gets: "1 peti" },
+    ],
+    recapUnit: "peti",
+    recap: [
+      { place: "Sangir", count: 8 },
+      { place: "Sungai Pagu", count: 13 },
+      { place: "Koto Parik Gadang Diateh", count: 19 },
+    ],
+    guests: [
+      {
+        who: "Sopir truk",
+        look: "field",
+        says: "Tiga truk siap berangkat, satu untuk setiap kecamatan. Berapa peti isinya?",
+        needs: "recap",
+        outcomes: {
+          list: { scene: "late", text: "Sudah sore, dan petinya masih dihitung." },
+          recap: { scene: "sent", text: "Ketiga truk berangkat dengan isi yang pas." },
+        },
+        missing: "Daftar 40 baris harus dipilah dan dihitung dulu.",
+      },
+      {
+        who: "Penyiar radio",
+        look: "office",
+        says: "Sebentar lagi saya siaran. Kecamatan mana yang paling banyak menerima?",
+        needs: "recap",
+        outcomes: {
+          list: { scene: "late", text: "Siaran selesai, daftarnya belum selesai dihitung." },
+          recap: { scene: "answered", text: "Koto Parik Gadang Diateh, 19 peti. Terjawab di siaran." },
+        },
+        missing: "Dari daftar itu, jumlah tiap kecamatan belum kelihatan.",
+      },
+    ],
+  },
+  {
+    goods: "kelambu",
+    total: 45,
+    receiver: "keluarga",
+    rows: [
+      { name: "Bu Lena", address: "Jorong Koto, Pauh Duo", gets: "1 kelambu" },
+      { name: "Pak Syaf", address: "Jorong Balai, Sangir", gets: "1 kelambu" },
+      { name: "Bu Rosna", address: "Jorong Pasar, Pauh Duo", gets: "1 kelambu" },
+      { name: "Pak Uda", address: "Jorong Koto, Sangir", gets: "1 kelambu" },
+    ],
+    recapUnit: "kelambu",
+    recap: [
+      { place: "Sangir", count: 12 },
+      { place: "Sangir Batang Hari", count: 15 },
+      { place: "Pauh Duo", count: 18 },
+    ],
+    guests: [
+      {
+        who: "Petugas gudang",
+        look: "field",
+        says: "Saya isi tiga kardus, satu untuk setiap kecamatan. Berapa kelambu isinya?",
+        needs: "recap",
+        outcomes: {
+          list: { scene: "late", text: "Gudang hampir tutup, kelambunya masih dihitung." },
+          recap: { scene: "sent", text: "Ketiga kardus terisi pas dan langsung berangkat." },
+        },
+        missing: "Daftar 45 baris harus dipilah dan dihitung dulu.",
+      },
+      {
+        who: "Kepala dinas",
+        look: "office",
+        says: "Saya mau mampir ke rumah dua penerima. Kelambunya sudah dipakai atau belum?",
+        needs: "list",
+        outcomes: {
+          list: { scene: "delivered", text: "Dua rumah dikunjungi. Kelambunya sudah terpasang." },
+          recap: { scene: "lost", text: "Mobilnya berputar-putar, rumahnya tidak ketemu." },
+        },
+        missing: NO_ADDRESS,
+      },
+    ],
+  },
 ];
 
-export const DISCOVERY_CHOICES: readonly DiscoveryChoice[] = [
-  { id: "bisa", label: "Bisa, langsung terlihat" },
-  { id: "belum", label: "Belum, masih catatan satu per satu" },
+export function guestCase(round: number): GuestCase {
+  return GUEST_CASES[round % GUEST_CASES.length];
+}
+
+export type GivenPapers = readonly [Paper | null, Paper | null];
+export const NOTHING_GIVEN: GivenPapers = [null, null];
+
+export function givePaper(given: GivenPapers, guest: number, paper: Paper): GivenPapers {
+  return guest === 0 ? [paper, given[1]] : [given[0], paper];
+}
+
+export function unhelpedGuests(current: GuestCase, given: GivenPapers): readonly Guest[] {
+  return current.guests.filter((guest, i) => given[i] !== guest.needs);
+}
+
+/* ---------- Screen 2: correct the record, then the board ---------- */
+
+export interface HarvestCase {
+  readonly crop: string;
+  readonly farmers: readonly string[];
+  readonly records: readonly number[];
+  readonly caller: number;
+  /** What the caller really harvested. */
+  readonly correct: number;
+}
+
+/** The average on the board equals the old record of the caller, so the number alone does not tell which to change. */
+export const HARVEST_CASES: readonly HarvestCase[] = [
+  { crop: "ikan", farmers: ["Pak Andi", "Bu Rina", "Pak Joni", "Bu Siti"], records: [24, 20, 30, 22], caller: 0, correct: 44 },
+  { crop: "kopi", farmers: ["Bu Mira", "Pak Tono", "Pak Dedi", "Bu Ratih"], records: [50, 36, 42, 40], caller: 2, correct: 22 },
+  { crop: "jagung", farmers: ["Pak Heri", "Bu Yeni", "Bu Nur", "Pak Zul"], records: [45, 35, 28, 32], caller: 1, correct: 55 },
+  { crop: "cabai", farmers: ["Pak Jon", "Bu Wati", "Pak Anto", "Bu Lina"], records: [34, 19, 31, 28], caller: 3, correct: 48 },
 ];
 
-export function evaluateDiscoveryChoice(choice: DiscoveryChoiceId): FeedbackMessage {
-  if (choice === "bisa") {
+export function harvestCase(round: number): HarvestCase {
+  return HARVEST_CASES[round % HARVEST_CASES.length];
+}
+
+export function boardOf(records: readonly number[]) {
+  const total = records.reduce((sum, record) => sum + record, 0);
+  return { total, average: total / records.length };
+}
+
+export function correctedRecords(current: HarvestCase): readonly number[] {
+  return current.records.map((record, i) => (i === current.caller ? current.correct : record));
+}
+
+/** A record by its position, or one of the two numbers on the board. */
+export type NumberTap = number | "total" | "average";
+
+/** What follows when another number than the caller's record is changed; null for the caller's record. */
+export function tapConsequence(
+  current: HarvestCase,
+  tap: NumberTap
+): { readonly scene: Scene; readonly stage: string; readonly label: string; readonly why: string } | null {
+  if (tap === current.caller) return null;
+  if (tap === "average") {
+    return current.correct > current.records[current.caller]
+      ? {
+          scene: "returned",
+          stage: `Bantuan bibit ${current.crop} dihentikan.`,
+          label: `Rata-rata di papan sekarang ${current.correct} kg.`,
+          why: "Panen dikira melimpah, seolah-olah semua orang mendapat sebanyak itu.",
+        }
+      : {
+          scene: "sent",
+          stage: "Bantuan dikirim ke nagari yang tidak membutuhkannya.",
+          label: `Rata-rata di papan sekarang ${current.correct} kg.`,
+          why: "Panen dikira gagal, seolah-olah semua orang hanya mendapat sebanyak itu.",
+        };
+  }
+  if (tap === "total") {
     return {
-      kind: "info",
-      label: "Perlu diolah dulu.",
-      showWhy: true,
-      whyText:
-        "Daftar ini hanya memuat berkas harian satu per satu. Untuk tahu total izin usaha bulan ini, seluruh catatan harus dihimpun dan dihitung dulu.",
+      scene: "sent",
+      stage: "Bantuan dikirim ke nagari yang tidak membutuhkannya.",
+      label: `Total di papan sekarang ${current.correct} kg.`,
+      why: "Panen dikira gagal, karena panen satu orang terbaca sebagai panen empat orang.",
     };
   }
-
   return {
-    kind: "info",
-    label: "Pengamatan yang jeli.",
-    showWhy: true,
-    whyText:
-      "Daftar ini memang masih berupa catatan per pemohon. Sebelum memberi gambaran bulanan, seluruh catatan harian perlu dihimpun dan diolah dulu.",
+    scene: "lost",
+    stage: `${current.farmers[tap]} datang ke kantor dengan bingung.`,
+    label: `Panen ${current.farmers[tap]} sekarang tertulis ${current.correct} kg.`,
+    why: `Padahal panennya ${current.records[tap]} kg, dan ia tidak pernah menelepon.`,
   };
 }
 
-export type TriagePreviewKind =
-  | "hero_number"
-  | "raw_weights"
-  | "attendance_list"
-  | "rank_list"
-  | "single_stat"
-  | "umkm_form";
+export function isNewTotal(current: HarvestCase, typed: string): boolean {
+  return Number(typed) === boardOf(correctedRecords(current)).total;
+}
 
-export interface TriageCard {
+/* ---------- Screen 3: a leaking roof, room for three folders ---------- */
+
+export const HANDS_FULL = 3;
+
+interface Topic {
   readonly id: string;
+  readonly raw: { readonly title: string; readonly lines: readonly string[] };
+  readonly result: { readonly title: string; readonly lines: readonly string[] };
+  /** What the result still tells, and what only the raw records knew. */
+  readonly kept: string;
+  readonly nobodyKnows: string;
+}
+
+/** One of the three raw folders of every cabinet is full of numbers, the other two are plain. */
+export const CABINETS: readonly (readonly Topic[])[] = [
+  [
+    {
+      id: "vaksin",
+      raw: { title: "Suhu kulkas vaksin tiap pagi", lines: ["1 Juni 4,2", "2 Juni 8,6", "3 Juni 3,9"] },
+      result: { title: "Suhu tertinggi kulkas vaksin", lines: ["Juni 8,6"] },
+      kept: "Suhu tertingginya",
+      nobodyKnows: "hari apa kulkasnya terlalu panas",
+    },
+    {
+      id: "jalan",
+      raw: { title: "Laporan jalan rusak", lines: ["Jalan pasar, Sangir", "Jalan sekolah, Pauh Duo"] },
+      result: { title: "Jalan rusak per kecamatan", lines: ["Sangir 14", "Sungai Pagu 9", "Pauh Duo 11"] },
+      kept: "Jumlahnya",
+      nobodyKnows: "jalan mana yang rusak",
+    },
+    {
+      id: "usaha",
+      raw: { title: "Formulir usaha warga", lines: ["Bu Ida, warung", "Pak Roni, bengkel"] },
+      result: { title: "Banyaknya usaha menurut jenis", lines: ["Warung 120", "Bengkel 35", "Penjahit 28"] },
+      kept: "Jumlahnya",
+      nobodyKnows: "usaha itu milik siapa saja",
+    },
+  ],
+  [
+    {
+      id: "balita",
+      raw: { title: "Timbangan balita di posyandu", lines: ["Naya 9,1 kg", "Rafi 7,4 kg", "Tiara 10,2 kg"] },
+      result: { title: "Rata-rata berat balita", lines: ["8,9 kg"] },
+      kept: "Rata-ratanya",
+      nobodyKnows: "balita mana yang beratnya kurang",
+    },
+    {
+      id: "air",
+      raw: { title: "Buku keluhan air", lines: ["April, rumah Pak Adi", "Mei, rumah Bu Sari"] },
+      result: { title: "Grafik keluhan air per bulan", lines: ["April 12", "Mei 19", "Juni 23"] },
+      kept: "Grafiknya",
+      nobodyKnows: "rumah siapa yang airnya mati",
+    },
+    {
+      id: "pelatihan",
+      raw: { title: "Daftar hadir pelatihan", lines: ["Yuni, puskesmas", "Hendra, sekolah"] },
+      result: { title: "Peserta pelatihan per kantor", lines: ["Puskesmas 18", "Sekolah 25", "Kecamatan 12"] },
+      kept: "Jumlah pesertanya",
+      nobodyKnows: "siapa saja yang sudah dilatih",
+    },
+  ],
+  [
+    {
+      id: "hujan",
+      raw: { title: "Catatan hujan harian", lines: ["1 Juli 12 mm", "2 Juli 48 mm", "3 Juli 5 mm"] },
+      result: { title: "Total hujan sebulan", lines: ["Juli 310 mm"] },
+      kept: "Totalnya",
+      nobodyKnows: "hari apa hujannya paling deras",
+    },
+    {
+      id: "rumah",
+      raw: { title: "Laporan rumah rusak", lines: ["Pak Udin, Sangir", "Bu Marni, Pauh Duo"] },
+      result: { title: "Rumah rusak per kecamatan", lines: ["Sangir 31", "Sungai Pagu 26", "Pauh Duo 17"] },
+      kept: "Jumlahnya",
+      nobodyKnows: "rumah siapa yang harus diperbaiki",
+    },
+    {
+      id: "pasien",
+      raw: { title: "Buku pasien puskesmas", lines: ["Bu Erna, demam", "Pak Doni, batuk"] },
+      result: { title: "Banyaknya pasien menurut penyakit", lines: ["Demam 64", "Batuk 51", "Diare 22"] },
+      kept: "Jumlahnya",
+      nobodyKnows: "siapa saja yang sakit",
+    },
+  ],
+];
+
+export interface Folder {
+  readonly id: string;
+  readonly topic: Topic;
+  readonly kind: "raw" | "result";
   readonly title: string;
-  readonly shortLabel: string;
-  readonly bucket: BucketId;
-  readonly previewKind: TriagePreviewKind;
-  readonly rightWhy: string;
-  readonly wrongWhyNoSpoiler: string;
+  readonly lines: readonly string[];
 }
 
-export const BUCKET_OPTIONS: readonly { readonly id: BucketId; readonly label: string }[] = [
-  { id: "mentah", label: "Catatan mentah" },
-  { id: "ringkasan", label: "Ringkasan" },
-];
-
-export const TRIAGE_CARDS: readonly TriageCard[] = [
-  {
-    id: "bibit-sangir",
-    title: "Total penerima bantuan bibit di Sangir: 164 kelompok",
-    shortLabel: "Total bantuan bibit (164)",
-    bucket: "ringkasan",
-    previewKind: "hero_number",
-    rightWhy:
-      "Angka 164 kelompok sudah merangkum seluruh catatan penerima bantuan bibit di Sangir menjadi satu gambaran.",
-    wrongWhyNoSpoiler:
-      "Ini bukan lagi catatan satu per satu tiap kelompok. Semua penerima sudah dihitung menjadi satu angka total.",
-  },
-  {
-    id: "timbangan-gabah",
-    title: "Struk timbangan gabah petani: 420 kg, 385 kg, 510 kg, 290 kg",
-    shortLabel: "Struk timbangan gabah",
-    bucket: "mentah",
-    previewKind: "raw_weights",
-    rightWhy:
-      "Meski berisi angka kilogram, setiap baris masih berupa hasil timbangan per petani yang belum diolah.",
-    wrongWhyNoSpoiler:
-      "Deretan angka ini belum dihitung atau digabung. Kamu masih perlu mengolahnya agar tampak gambaran utuhnya.",
-  },
-  {
-    id: "absen-rapat",
-    title: "Daftar absen kehadiran peserta rapat pagi ini",
-    shortLabel: "Daftar absen rapat",
-    bucket: "mentah",
-    previewKind: "attendance_list",
-    rightWhy:
-      "Setiap baris mencatat kehadiran satu peserta rapat secara langsung, belum dihitung menjadi total atau persentase.",
-    wrongWhyNoSpoiler:
-      "Daftar ini hanya merekam siapa saja yang hadir satu per satu, belum memberi gambaran total atau pola kehadiran.",
-  },
-  {
-    id: "urutan-jalan",
-    title: "Urutan kecamatan menurut banyaknya laporan jalan rusak bulan ini",
-    shortLabel: "Urutan laporan jalan",
-    bucket: "ringkasan",
-    previewKind: "rank_list",
-    rightWhy:
-      "Walau tanpa angka jumlah, urutan ini lahir dari menghitung semua laporan jalan rusak per kecamatan lalu membandingkannya.",
-    wrongWhyNoSpoiler:
-      "Daftar ini bukan satu laporan jalan rusak. Semua laporan sudah dihitung per kecamatan lalu diurutkan.",
-  },
-  {
-    id: "perbaikan-jalan",
-    title: "Rata-rata lama perbaikan jalan kabupaten tahun ini: 18 hari",
-    shortLabel: "Rata-rata perbaikan (18 hr)",
-    bucket: "ringkasan",
-    previewKind: "single_stat",
-    rightWhy:
-      "Rata-rata 18 hari berasal dari pengolahan banyak catatan durasi perbaikan jalan menjadi satu ukuran utama.",
-    wrongWhyNoSpoiler:
-      "Angka 18 hari tidak merekam satu ruas jalan saja. Ini hasil perhitungan gabungan dari berbagai pekerjaan jalan.",
-  },
-  {
-    id: "formulir-umkm",
-    title: "Formulir isian pendaftaran UMKM baru (Bpk. H)",
-    shortLabel: "Formulir UMKM (Bpk. H)",
-    bucket: "mentah",
-    previewKind: "umkm_form",
-    rightWhy:
-      "Satu formulir ini menyimpan fakta awal milik satu pendaftar saja sebelum digabungkan dengan pendaftar lain.",
-    wrongWhyNoSpoiler:
-      "Formulir tunggal ini belum digabung atau diolah bersama pendaftar lain sehingga belum menggambarkan keseluruhan UMKM.",
-  },
-];
-
-export interface TriageState {
-  readonly queue: readonly string[];
-  readonly placed: {
-    readonly mentah: readonly string[];
-    readonly ringkasan: readonly string[];
-  };
-  readonly missesByCard: Readonly<Record<string, number>>;
-  readonly feedback: FeedbackMessage | null;
-  readonly wrongAttemptTick: number;
+/**
+ * The six folders of a round, mixed so that two folders about the same thing never follow each other.
+ * The first place holds records in one round and a result in the next, so places cannot be reused.
+ */
+export function cabinetFolders(round: number): readonly Folder[] {
+  const folders = CABINETS[round % CABINETS.length].flatMap((topic): Folder[] => [
+    { id: `${topic.id}-raw`, topic, kind: "raw", ...topic.raw },
+    { id: `${topic.id}-result`, topic, kind: "result", ...topic.result },
+  ]);
+  const firstKind = round % 2 === 0 ? "result" : "raw";
+  const isMixed = (order: readonly Folder[]) =>
+    order[0].kind === firstKind && order.every((folder, i) => folder.topic !== order[i + 1]?.topic);
+  const random = seededRandom(round + 11);
+  let order = shuffled(folders, random);
+  while (!isMixed(order)) order = shuffled(folders, random);
+  return order;
 }
 
-export function createInitialTriageState(): TriageState {
+export function carryFolder(carried: readonly string[], id: string): readonly string[] {
+  if (carried.includes(id)) return carried.filter((other) => other !== id);
+  return carried.length < HANDS_FULL ? [...carried, id] : carried;
+}
+
+export type Fate = "saved" | "remade" | "lost";
+
+/** A wet result can be made again from its records; wet records cannot be made again from anything. */
+export function fateOf(folder: Folder, carried: readonly string[]): Fate {
+  if (carried.includes(folder.id)) return "saved";
+  return folder.kind === "result" && carried.includes(`${folder.topic.id}-raw`) ? "remade" : "lost";
+}
+
+/** Null when all three raw folders are out. Prefers a loss of which the result was carried. */
+export function leakLoss(
+  folders: readonly Folder[],
+  carried: readonly string[]
+): { readonly folder: Folder; readonly why: string } | null {
+  const lost = folders.filter((folder) => folder.kind === "raw" && fateOf(folder, carried) === "lost");
+  const resultOut = (folder: Folder) => carried.includes(`${folder.topic.id}-result`);
+  const folder = lost.find(resultOut) ?? lost[0];
+  if (!folder) return null;
+  const { kept, nobodyKnows } = folder.topic;
   return {
-    queue: TRIAGE_CARDS.map((card) => card.id),
-    placed: {
-      mentah: [],
-      ringkasan: [],
-    },
-    missesByCard: {},
-    feedback: null,
-    wrongAttemptTick: 0,
-  };
-}
-
-export const INITIAL_TRIAGE_STATE: TriageState = createInitialTriageState();
-
-export function isTriageComplete(state: TriageState): boolean {
-  return state.queue.length === 0;
-}
-
-export function getActiveTriageCard(state: TriageState): TriageCard | null {
-  const activeId = state.queue[0];
-  if (!activeId) return null;
-  return TRIAGE_CARDS.find((card) => card.id === activeId) ?? null;
-}
-
-export function evaluateTriageDrop(state: TriageState, bucket: BucketId): TriageState {
-  const card = getActiveTriageCard(state);
-  if (!card) {
-    return state;
-  }
-
-  if (card.bucket === bucket) {
-    return {
-      ...state,
-      queue: state.queue.slice(1),
-      placed: {
-        mentah: bucket === "mentah" ? [...state.placed.mentah, card.id] : state.placed.mentah,
-        ringkasan:
-          bucket === "ringkasan" ? [...state.placed.ringkasan, card.id] : state.placed.ringkasan,
-      },
-      feedback: {
-        kind: "right",
-        label: "Tepat!",
-        showWhy: true,
-        whyText: card.rightWhy,
-      },
-    };
-  }
-
-  const nextMissCount = (state.missesByCard[card.id] ?? 0) + 1;
-  return {
-    ...state,
-    queue: requeueFirst([...state.queue]),
-    missesByCard: {
-      ...state.missesByCard,
-      [card.id]: nextMissCount,
-    },
-    feedback: {
-      kind: "wrong",
-      label: "Belum tepat.",
-      showWhy: true,
-      whyText: card.wrongWhyNoSpoiler,
-    },
-    wrongAttemptTick: state.wrongAttemptTick + 1,
-  };
-}
-
-export interface VaccineTempLog {
-  readonly day: string;
-  readonly temp: string;
-}
-
-export const TRANSFER_LOGS: readonly VaccineTempLog[] = [
-  { day: "Senin", temp: "4,2°C" },
-  { day: "Selasa", temp: "4,5°C" },
-  { day: "Rabu", temp: "3,9°C" },
-  { day: "Kamis", temp: "4,1°C" },
-  { day: "Jumat", temp: "4,4°C" },
-  { day: "Sabtu", temp: "4,0°C" },
-  { day: "Minggu", temp: "4,3°C" },
-];
-
-export const TRANSFER_CHOICES: readonly { readonly id: BucketId; readonly label: string }[] = [
-  { id: "mentah", label: "Catatan mentah" },
-  { id: "ringkasan", label: "Ringkasan" },
-];
-
-const TRANSFER_ANSWER: BucketId = "mentah";
-const TRANSFER_RIGHT_WHY =
-  "Meski penuh angka desimal, setiap baris masih merupakan rekaman suhu harian yang belum diolah menjadi rata-rata atau simpulan mingguan.";
-const TRANSFER_WRONG_WHY_NO_SPOILER =
-  "Baris suhu ini masih tercatat per hari apa adanya. Belum ada rata-rata, nilai tertinggi, atau rentang yang memadatkan tujuh hari tersebut.";
-
-export interface TransferState {
-  readonly selected: BucketId | null;
-  readonly locked: boolean;
-  readonly solved: boolean;
-  readonly attempts: number;
-  readonly feedback: FeedbackMessage | null;
-}
-
-export const INITIAL_TRANSFER_STATE: TransferState = {
-  selected: null,
-  locked: false,
-  solved: false,
-  attempts: 0,
-  feedback: null,
-};
-
-export function selectTransferChoice(state: TransferState, choice: BucketId): TransferState {
-  if (state.locked || state.solved) {
-    return state;
-  }
-  return {
-    ...state,
-    selected: choice,
-  };
-}
-
-export function submitTransfer(state: TransferState): TransferState {
-  if (state.selected === null || state.locked || state.solved) {
-    return state;
-  }
-
-  if (state.selected === TRANSFER_ANSWER) {
-    return {
-      ...state,
-      locked: true,
-      solved: true,
-      attempts: state.attempts + 1,
-      feedback: {
-        kind: "right",
-        label: "Tepat!",
-        showWhy: true,
-        whyText: TRANSFER_RIGHT_WHY,
-      },
-    };
-  }
-
-  const nextAttempts = state.attempts + 1;
-  return {
-    ...state,
-    locked: true,
-    solved: false,
-    attempts: nextAttempts,
-    feedback: {
-      kind: "wrong",
-      label: "Belum tepat.",
-      showWhy: true,
-      whyText: TRANSFER_WRONG_WHY_NO_SPOILER,
-    },
-  };
-}
-
-export function retryTransfer(state: TransferState): TransferState {
-  if (state.solved) {
-    return state;
-  }
-  return {
-    ...state,
-    selected: null,
-    locked: false,
-    feedback: null,
+    folder,
+    why: resultOut(folder)
+      ? `${kept} masih ada, tetapi ${nobodyKnows} tidak ada yang tahu lagi.`
+      : `Tidak ada yang tahu lagi ${nobodyKnows}.`,
   };
 }

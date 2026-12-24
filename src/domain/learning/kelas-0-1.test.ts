@@ -1,190 +1,202 @@
 import { describe, expect, it } from "vitest";
 import {
-  DISCOVERY_CHOICES,
-  DISCOVERY_LOG_ROWS,
-  INITIAL_TRANSFER_STATE,
-  INITIAL_TRIAGE_STATE,
-  TOTAL_STEPS,
-  TRANSFER_CHOICES,
-  TRANSFER_LOGS,
-  TRIAGE_CARDS,
-  createInitialTriageState,
-  evaluateDiscoveryChoice,
-  evaluateTriageDrop,
-  getActiveTriageCard,
-  isTriageComplete,
-  retryTransfer,
-  selectTransferChoice,
-  submitTransfer,
+  CABINETS,
+  GUEST_CASES,
+  HANDS_FULL,
+  HARVEST_CASES,
+  NOTHING_GIVEN,
+  boardOf,
+  cabinetFolders,
+  carryFolder,
+  correctedRecords,
+  fateOf,
+  givePaper,
+  guestCase,
+  harvestCase,
+  isNewTotal,
+  leakLoss,
+  tapConsequence,
+  unhelpedGuests,
+  type Folder,
+  type GivenPapers,
+  type NumberTap,
+  type Paper,
 } from "./kelas-0-1";
 
-describe("kelas-0-1 domain invariants", () => {
-  it("defines 4 lesson screens and 6 discovery log rows", () => {
-    expect(TOTAL_STEPS).toBe(4);
-    expect(DISCOVERY_LOG_ROWS).toHaveLength(6);
-    expect(DISCOVERY_CHOICES.map((c) => c.id)).toEqual(["bisa", "belum"]);
-    for (const row of DISCOVERY_LOG_ROWS) {
-      expect(row.applicant.trim().length).toBeGreaterThan(0);
-      expect(row.kecamatan.trim().length).toBeGreaterThan(0);
-      expect(row.businessType.trim().length).toBeGreaterThan(0);
+const PAPERS: readonly Paper[] = ["list", "recap"];
+const ROUNDS = Array.from({ length: 12 }, (_, i) => i);
+
+describe("two guests, two papers", () => {
+  const passes = (round: number, given: GivenPapers) => unhelpedGuests(guestCase(round), given).length === 0;
+
+  it("has a recap that adds up to the list, with one kecamatan that received the most", () => {
+    for (const current of GUEST_CASES) {
+      const counts = current.recap.map((row) => row.count);
+      expect(counts.reduce((a, b) => a + b)).toBe(current.total);
+      expect(counts.filter((count) => count === Math.max(...counts))).toHaveLength(1);
+      const places = current.recap.map((row) => row.place);
+      for (const row of current.rows) expect(places).toContain(row.address.split(", ")[1]);
     }
   });
 
-  it("orders 6 unique triage cards with balanced, non-alternating buckets and no 3 consecutive matches", () => {
-    expect(TRIAGE_CARDS).toHaveLength(6);
-    const ids = new Set(TRIAGE_CARDS.map((card) => card.id));
-    expect(ids.size).toBe(6);
-
-    const buckets = TRIAGE_CARDS.map((card) => card.bucket);
-    const mentahCount = buckets.filter((b) => b === "mentah").length;
-    const ringkasanCount = buckets.filter((b) => b === "ringkasan").length;
-    expect(mentahCount).toBe(3);
-    expect(ringkasanCount).toBe(3);
-
-    let strictlyAlternating = true;
-    for (let i = 1; i < buckets.length; i += 1) {
-      if (buckets[i] === buckets[i - 1]) {
-        strictlyAlternating = false;
-      }
-      if (i >= 2 && buckets[i] === buckets[i - 1] && buckets[i - 1] === buckets[i - 2]) {
-        throw new Error(`Found 3 consecutive identical buckets at index ${i}`);
-      }
+  it("lets exactly one of the four ways to hand out the papers pass", () => {
+    for (const round of GUEST_CASES.keys()) {
+      const passing = PAPERS.flatMap((a) => PAPERS.map((b): GivenPapers => [a, b])).filter((given) => passes(round, given));
+      expect(passing).toEqual([guestCase(round).guests.map((guest) => guest.needs)]);
     }
-    expect(strictlyAlternating).toBe(false);
   });
 
-  it("keeps wrong-hint copy free of spoilers and forbidden symbols", () => {
-    for (const card of TRIAGE_CARDS) {
-      const lowerHint = card.wrongWhyNoSpoiler.toLowerCase();
-      if (card.bucket === "ringkasan") {
-        expect(lowerHint).not.toContain("ringkasan");
-        expect(lowerHint).not.toContain("statistik");
-      } else {
-        expect(lowerHint).not.toContain("mentah");
-      }
-      expect(card.rightWhy).not.toMatch(/[·✓✕]/);
-      expect(card.wrongWhyNoSpoiler).not.toMatch(/[·✓✕]/);
+  it("does not let the answer of one try pass the next", () => {
+    for (const round of ROUNDS) {
+      const [first, second] = guestCase(round).guests;
+      expect(passes(round + 1, [first.needs, second.needs])).toBe(false);
     }
+  });
 
-    expect(TRANSFER_LOGS).toHaveLength(7);
-    expect(TRANSFER_CHOICES.map((c) => c.id)).toEqual(["mentah", "ringkasan"]);
-    const transferWrong = submitTransfer(selectTransferChoice(INITIAL_TRANSFER_STATE, "ringkasan"));
-    const transferWrong2 = submitTransfer(
-      selectTransferChoice(retryTransfer(transferWrong), "ringkasan")
-    );
-    expect(transferWrong2.feedback?.whyText?.toLowerCase()).not.toContain("mentah");
+  it("defeats rules of thumb: the recap for everybody, or the list for whoever goes out", () => {
+    const wins = (rule: (look: "field" | "office") => Paper) =>
+      GUEST_CASES.filter((current) => current.guests.every((guest) => rule(guest.look) === guest.needs)).length;
+    expect(wins(() => "recap")).toBe(1);
+    expect(wins(() => "list")).toBe(1);
+    expect(wins((look) => (look === "field" ? "list" : "recap"))).toBe(1);
+  });
+
+  it("gives one paper per guest, and the same paper may go to both", () => {
+    const first = givePaper(NOTHING_GIVEN, 0, "list");
+    expect(first).toEqual(["list", null]);
+    expect(givePaper(first, 1, "list")).toEqual(["list", "list"]);
+    expect(givePaper(first, 0, "recap")).toEqual(["recap", null]);
   });
 });
 
-describe("screen 1 open_discovery", () => {
-  it("accepts either discovery choice with calm info reveal", () => {
-    const bisa = evaluateDiscoveryChoice("bisa");
-    const belum = evaluateDiscoveryChoice("belum");
+describe("correct the record, then the board", () => {
+  const taps = (records: readonly number[]): readonly NumberTap[] => [...records.keys(), "total", "average"];
 
-    expect(bisa.kind).toBe("info");
-    expect(bisa.showWhy).toBe(true);
-    expect(bisa.whyText.length).toBeGreaterThan(20);
+  it("shows the old record of the caller twice: in the records and as the average", () => {
+    for (const current of HARVEST_CASES) {
+      const { total, average } = boardOf(current.records);
+      const old = current.records[current.caller];
+      expect(average).toBe(old);
+      expect([...current.records, total, average].filter((number) => number === old)).toHaveLength(2);
+    }
+  });
 
-    expect(belum.kind).toBe("info");
-    expect(belum.showWhy).toBe(true);
-    expect(belum.whyText.length).toBeGreaterThan(20);
+  it("can be worked out in the head: whole averages, a difference in tens, a new total above 100", () => {
+    for (const current of HARVEST_CASES) {
+      const after = boardOf(correctedRecords(current));
+      expect(Number.isInteger(after.average)).toBe(true);
+      expect(Math.abs(current.correct - current.records[current.caller]) % 10).toBe(0);
+      expect(after.total).toBeGreaterThan(100);
+      // The text about a changed total says that the harvest seems to have failed
+      expect(current.correct).toBeLessThan(boardOf(current.records).total / 2);
+    }
+    expect(boardOf(correctedRecords(HARVEST_CASES[0]))).toEqual({ total: 116, average: 29 });
+  });
+
+  it("accepts only the caller's record out of the six numbers", () => {
+    for (const current of HARVEST_CASES) {
+      const accepted = taps(current.records).filter((tap) => tapConsequence(current, tap) === null);
+      expect(accepted).toEqual([current.caller]);
+    }
+  });
+
+  it("tells whether the changed average makes the harvest look rich or failed", () => {
+    for (const current of HARVEST_CASES) {
+      const raised = current.correct > current.records[current.caller];
+      expect(tapConsequence(current, "average")?.why).toMatch(raised ? /melimpah/ : /gagal/);
+    }
+  });
+
+  it("moves the right number to another place in the next case", () => {
+    for (const round of ROUNDS) expect(harvestCase(round + 1).caller).not.toBe(harvestCase(round).caller);
+  });
+
+  it("does not accept the old total, the new record or an empty field as the new total", () => {
+    for (const current of HARVEST_CASES) {
+      expect(isNewTotal(current, String(boardOf(correctedRecords(current)).total))).toBe(true);
+      for (const typed of ["", String(current.correct), String(boardOf(current.records).total)]) {
+        expect(isNewTotal(current, typed)).toBe(false);
+      }
+    }
   });
 });
 
-describe("screen 2 direct_instant triage", () => {
-  it("requeues missed card to the back of the queue and shows item-specific why on first miss", () => {
-    const firstCard = TRIAGE_CARDS[0];
-    const secondCard = TRIAGE_CARDS[1];
-    expect(firstCard.bucket).toBe("ringkasan");
+describe("the leaking roof", () => {
+  const ids = (folders: readonly Folder[]) => folders.map((folder) => folder.id);
+  const raws = (folders: readonly Folder[]) => ids(folders.filter((folder) => folder.kind === "raw"));
+  const triples = (all: readonly string[]) =>
+    all.flatMap((a, i) => all.slice(i + 1).flatMap((b, j) => all.slice(i + j + 2).map((c) => [a, b, c])));
+  const text = (folder: Folder) => [folder.title, ...folder.lines].join(" ");
+  const digits = (folder: Folder) => text(folder).replace(/\D/g, "").length;
 
-    const miss1 = evaluateTriageDrop(INITIAL_TRIAGE_STATE, "mentah");
-    expect(miss1.placed.mentah).toHaveLength(0);
-    expect(miss1.placed.ringkasan).toHaveLength(0);
-    expect(miss1.missesByCard[firstCard.id]).toBe(1);
-    expect(miss1.feedback?.kind).toBe("wrong");
-    expect(miss1.feedback?.label).toBe("Belum tepat.");
-    expect(miss1.feedback?.showWhy).toBe(true);
-    expect(miss1.feedback?.whyText).toBe(firstCard.wrongWhyNoSpoiler);
-
-    // Requeued: active card advances to secondCard, firstCard moves to back of queue
-    expect(getActiveTriageCard(miss1)?.id).toBe(secondCard.id);
-    expect(miss1.queue[miss1.queue.length - 1]).toBe(firstCard.id);
-  });
-
-  it("places card immediately on right drop, advances queue, and tracks miss counts per card", () => {
-    const card0 = TRIAGE_CARDS[0];
-    const card1 = TRIAGE_CARDS[1];
-
-    // Miss card0 once -> requeued to end, card1 becomes active
-    let state = evaluateTriageDrop(createInitialTriageState(), "mentah");
-    expect(getActiveTriageCard(state)?.id).toBe(card1.id);
-
-    // Place remaining cards 1..5 accurately
-    for (let i = 1; i < TRIAGE_CARDS.length; i += 1) {
-      const card = TRIAGE_CARDS[i];
-      state = evaluateTriageDrop(state, card.bucket);
+  it("mixes the folders: two about the same thing never follow each other", () => {
+    for (const round of ROUNDS) {
+      const folders = cabinetFolders(round);
+      expect(new Set(ids(folders)).size).toBe(6);
+      folders.slice(1).forEach((folder, i) => expect(folder.topic).not.toBe(folders[i].topic));
     }
-
-    // Now requeued card0 is back at front of queue
-    expect(isTriageComplete(state)).toBe(false);
-    expect(getActiveTriageCard(state)?.id).toBe(card0.id);
-
-    state = evaluateTriageDrop(state, card0.bucket);
-    expect(isTriageComplete(state)).toBe(true);
-    expect(state.placed.ringkasan).toContain(card0.id);
-    expect(state.feedback?.kind).toBe("right");
-    expect(state.feedback?.label).toBe("Tepat!");
-    expect(state.feedback?.showWhy).toBe(true);
-    expect(state.feedback?.whyText).toBe(card0.rightWhy);
   });
 
-  it("completes cleanly when all 6 cards are sorted and ignores extra drops", () => {
-    let state = createInitialTriageState();
-    for (const card of TRIAGE_CARDS) {
-      state = evaluateTriageDrop(state, card.bucket);
+  it("lets only the three raw folders pass, out of 20 ways to carry three", () => {
+    for (const round of ROUNDS) {
+      const folders = cabinetFolders(round);
+      const passing = triples(ids(folders)).filter((carried) => leakLoss(folders, carried) === null);
+      expect(triples(ids(folders))).toHaveLength(20);
+      expect(passing).toEqual([raws(folders)]);
     }
-
-    expect(isTriageComplete(state)).toBe(true);
-    expect(state.placed.mentah).toHaveLength(3);
-    expect(state.placed.ringkasan).toHaveLength(3);
-
-    const afterDone = evaluateTriageDrop(state, "mentah");
-    expect(afterDone).toBe(state);
-  });
-});
-
-describe("screen 3 explicit_commit transfer", () => {
-  it("ignores submit when no option is selected", () => {
-    const result = submitTransfer(INITIAL_TRANSFER_STATE);
-    expect(result).toBe(INITIAL_TRANSFER_STATE);
   });
 
-  it("locks on wrong attempt #1 and shows diagnostic why immediately on first miss", () => {
-    const pickedWrong = selectTransferChoice(INITIAL_TRANSFER_STATE, "ringkasan");
-    const wrong1 = submitTransfer(pickedWrong);
+  it("defeats choosing by length or by the amount of numbers, in both directions", () => {
+    for (const round of CABINETS.keys()) {
+      const folders = cabinetFolders(round);
+      for (const size of [digits, (folder: Folder) => text(folder).length, (folder: Folder) => folder.title.length]) {
+        for (const direction of [1, -1]) {
+          const order = [...folders].sort((a, b) => direction * (size(a) - size(b)));
+          expect(leakLoss(folders, ids(order.slice(0, HANDS_FULL)))).not.toBeNull();
+        }
+      }
+      for (const size of [digits, (folder: Folder) => text(folder).length]) {
+        const biggestOfEachPair = CABINETS[round].map((topic) => {
+          const [a, b] = folders.filter((folder) => folder.topic === topic);
+          return size(a) > size(b) ? a.id : b.id;
+        });
+        expect(leakLoss(folders, biggestOfEachPair)).not.toBeNull();
+      }
+    }
+  });
 
-    expect(wrong1.locked).toBe(true);
-    expect(wrong1.solved).toBe(false);
-    expect(wrong1.attempts).toBe(1);
-    expect(wrong1.feedback?.kind).toBe("wrong");
-    expect(wrong1.feedback?.label).toBe("Belum tepat.");
-    expect(wrong1.feedback?.showWhy).toBe(true);
-    expect(wrong1.feedback?.whyText).toBeTruthy();
+  it("puts other folders in other places in the next cabinet", () => {
+    for (const round of ROUNDS) {
+      const places = (folders: readonly Folder[]) => folders.map((folder) => folder.kind).join();
+      expect(places(cabinetFolders(round + 1))).not.toBe(places(cabinetFolders(round)));
+      expect(ids(cabinetFolders(round + 1)).some((id) => ids(cabinetFolders(round)).includes(id))).toBe(false);
+    }
+  });
 
-    // Changing selection while locked is ignored
-    expect(selectTransferChoice(wrong1, "mentah")).toBe(wrong1);
+  it("names a folder that was really lost, and says that its result is left only when it is", () => {
+    for (const round of CABINETS.keys()) {
+      const folders = cabinetFolders(round);
+      for (const carried of triples(ids(folders))) {
+        const loss = leakLoss(folders, carried);
+        if (!loss) continue;
+        expect(fateOf(loss.folder, carried)).toBe("lost");
+        expect(loss.folder.kind).toBe("raw");
+        expect(/masih ada/.test(loss.why)).toBe(carried.includes(`${loss.folder.topic.id}-result`));
+      }
+    }
+  });
 
-    const retried = retryTransfer(wrong1);
-    expect(retried.locked).toBe(false);
-    expect(retried.selected).toBeNull();
-    expect(retried.attempts).toBe(1);
-    expect(retried.feedback).toBeNull();
+  it("can make a wet result again from its records, but not the other way round", () => {
+    const folders = cabinetFolders(0);
+    const find = (id: string) => folders.find((folder) => folder.id === id)!;
+    expect(fateOf(find("jalan-result"), ["jalan-raw"])).toBe("remade");
+    expect(fateOf(find("jalan-raw"), ["jalan-result"])).toBe("lost");
+    expect(fateOf(find("jalan-result"), ["usaha-raw"])).toBe("lost");
+  });
 
-    const right = submitTransfer(selectTransferChoice(retried, "mentah"));
-    expect(right.solved).toBe(true);
-    expect(right.locked).toBe(true);
-    expect(right.feedback?.kind).toBe("right");
-    expect(right.feedback?.label).toBe("Tepat!");
-    expect(right.feedback?.showWhy).toBe(true);
+  it("holds three folders, and a folder can be put back", () => {
+    const full = ["a", "b", "c", "d"].reduce<readonly string[]>(carryFolder, []);
+    expect(full).toEqual(["a", "b", "c"]);
+    expect(carryFolder(full, "b")).toEqual(["a", "c"]);
   });
 });

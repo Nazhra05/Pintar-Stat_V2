@@ -14,7 +14,7 @@ export interface IlaDockFeedback {
   readonly showWhy?: boolean;
   readonly whyText?: string;
   /** The official name of what the learner has just done, in its own strip of the result card. */
-  readonly term?: { readonly name: string; readonly note?: string };
+  readonly term?: { readonly name: string; readonly lead?: string; readonly note?: string };
 }
 
 export interface IlaShellProps {
@@ -351,7 +351,7 @@ export function IlaShell({
                         {feedback?.term ? (
                           <div className="ila-result-term">
                             <p>
-                              Cara ini namanya <strong>{feedback.term.name}</strong>
+                              {feedback.term.lead ?? "Cara ini namanya"} <strong>{feedback.term.name}</strong>
                             </p>
                             {feedback.term.note ? <p>{feedback.term.note}</p> : null}
                           </div>

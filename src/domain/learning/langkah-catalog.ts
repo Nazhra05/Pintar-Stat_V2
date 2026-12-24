@@ -7,16 +7,16 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
   "0.1": {
     skill: "Membedakan data mentah dan statistik di pekerjaanmu",
     takeaway: {
-      title: "Data atau statistik?",
-      rule: "Data adalah catatan mentah yang belum diolah. Statistik adalah data yang sudah diolah menjadi ringkasan.",
-      learned: "membedakan data dan statistik di pekerjaanmu sehari-hari.",
+      title: "Data dan Statistik",
+      rule: "Data mentah adalah catatan satu per satu. Statistik adalah data yang sudah diolah, hasilnya berupa angka.",
+      learned: "membedakan data mentah dan statistik di pekerjaanmu sehari-hari.",
     },
   },
   "0.2": {
     skill: "Mengolah catatan menjadi angka yang menjawab pertanyaan",
     takeaway: {
-      title: "Mengolah data jadi statistik",
-      rule: "Hitung catatan per kelompok, pastikan totalnya sama dengan jumlah catatan. Hasilnya statistik yang menjawab pertanyaan.",
+      title: "Mengolah Data",
+      rule: "Mengolah data berarti mengubah banyak catatan menjadi rekap (tabulasi) yang menjawab pertanyaan.",
       learned: "mengolah data mentah menjadi statistik yang bisa dibaca orang lain.",
     },
   },

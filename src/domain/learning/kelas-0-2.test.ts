@@ -1,183 +1,260 @@
 import { describe, expect, it } from "vitest";
 import {
-  ANNUAL_SCALE_RECAP,
-  ANNUAL_SCALE_TOTAL,
-  EMPTY_RECAP_INPUT,
-  FERTILIZER_REQUESTS,
-  GROUPING_SLIPS,
-  IRRIGATION_REPORTS,
-  KECAMATAN_LIST,
-  TRANSFER_TARGET_KECAMATAN,
-  applyGroupingChoice,
-  buildGroupingWhyText,
-  countByKecamatan,
-  evaluateScaleChoice,
-  evaluateTransferCount,
-  getInitialGroupingState,
-  getRecapWhy,
-  getTransferExpectedCount,
-  getTransferWrongWhy,
-  isRecapRight,
+  EMPTY_COUNTS,
+  FERTILIZER_SETS,
+  FIRST_REQUESTS,
+  KECAMATAN,
+  PILE_CHOICES,
+  REPORT_SETS,
+  REQUESTS,
+  TOOLS,
+  TRAINING_SETS,
+  TRUCKS,
+  answers,
+  areTrucksReady,
+  countProblem,
+  deliver,
+  fertilizerOf,
+  isBestTool,
+  isCountInputReady,
+  missedRequests,
+  nextRequests,
+  outcomeOf,
+  pileUp,
+  recapRows,
+  repairedWith,
+  reportsOf,
+  sendTruck,
+  trainingsOf,
+  type Counted,
+  type Destinations,
+  type Fertilizer,
+  type Kecamatan,
+  type Per,
+  type Recipe,
 } from "./kelas-0-2";
+import { seededRandom } from "./practice-queue";
 
-describe("kelas-0-2 domain data integrity", () => {
-  it("defines 7 irrigation damage reports with counts 4, 2, 1", () => {
-    expect(IRRIGATION_REPORTS).toHaveLength(7);
-    const counts = countByKecamatan(IRRIGATION_REPORTS);
-    expect(counts).toEqual({
-      sangir: 4,
-      "sungai-pagu": 2,
-      "pauh-duo": 1,
-    });
-    expect(KECAMATAN_LIST.map((item) => item.id)).toEqual([
-      "sangir",
-      "sungai-pagu",
-      "pauh-duo",
-    ]);
+const SEEDS = Array.from({ length: 60 }, (_, i) => i);
+
+describe("one crew: count seven reports per kecamatan", () => {
+  it("accepts only Sangir 4, Sungai Pagu 2, Pauh Duo 1", () => {
+    const accepted: string[] = [];
+    for (let a = 0; a <= 8; a++)
+      for (let b = 0; b <= 8; b++)
+        for (let c = 0; c <= 8; c++)
+          if (countProblem([a, b, c].map(String)) === null) accepted.push(`${a} ${b} ${c}`);
+    expect(accepted).toEqual(["4 2 1"]);
   });
 
-  it("defines annual scale recap summing to 360 across 3 kecamatan rows", () => {
-    expect(ANNUAL_SCALE_TOTAL).toBe(360);
-    expect(ANNUAL_SCALE_RECAP).toHaveLength(3);
-    const sum = ANNUAL_SCALE_RECAP.reduce((acc, row) => acc + row.count, 0);
-    expect(sum).toBe(360);
-    expect(ANNUAL_SCALE_RECAP).toEqual([
-      { id: "sangir", label: "Sangir", count: 195 },
-      { id: "sungai-pagu", label: "Sungai Pagu", count: 102 },
-      { id: "pauh-duo", label: "Pauh Duo", count: 63 },
-    ]);
+  it("says what happened: one missed, too many, or in the wrong place", () => {
+    expect(countProblem(["3", "2", "1"])?.label).toBe("Baru 6 dari 7 laporan yang terhitung.");
+    expect(countProblem(["5", "2", "1"])?.label).toMatch(/mencatat 8 laporan/);
+    expect(countProblem(["3", "3", "1"])?.label).toMatch(/tertukar/);
   });
 
-  it("defines 6 fertilizer aid requests with Pauh Duo appearing 3 times", () => {
-    expect(FERTILIZER_REQUESTS).toHaveLength(6);
-    const counts = countByKecamatan(FERTILIZER_REQUESTS);
-    expect(counts).toEqual({
-      "pauh-duo": 3,
-      sangir: 2,
-      "sungai-pagu": 1,
-    });
-    expect(TRANSFER_TARGET_KECAMATAN).toBe("pauh-duo");
-    expect(getTransferExpectedCount()).toBe(3);
+  it("waits for three whole numbers", () => {
+    expect(isCountInputReady(EMPTY_COUNTS)).toBe(false);
+    expect(isCountInputReady(["4", "2", ""])).toBe(false);
+    expect(isCountInputReady(["4", "dua", "1"])).toBe(false);
+    expect(isCountInputReady(["4", " 2", "0"])).toBe(true);
   });
 });
 
-describe("direct_instant grouping evaluation", () => {
-  it("accepts a matching bucket immediately, grows count by 1, and advances slip", () => {
-    const start = getInitialGroupingState();
-    const firstSlip = IRRIGATION_REPORTS[0];
-    const result = applyGroupingChoice(start, firstSlip.kecamatanId);
-
-    expect(result.outcome).toBe("right");
-    expect(result.completedNow).toBe(false);
-    expect(result.state.currentIndex).toBe(1);
-    expect(result.state.counts[firstSlip.kecamatanId]).toBe(1);
-    expect(result.showWhy).toBe(true);
+describe("one kind of tool: the same reports in other piles", () => {
+  it("starts with the reports of the first screen: 5 clogged, 1 leaking, 1 stuck gate", () => {
+    const sizes = (by: (typeof PILE_CHOICES)[number]) => pileUp(reportsOf(0), by, null).map((p) => p.reports.length);
+    expect(sizes("kecamatan")).toEqual([4, 2, 1]);
+    expect(sizes("kerusakan")).toEqual([5, 1, 1]);
+    expect(sizes("pelapor")).toEqual([1, 1, 1, 1, 1, 1, 1]);
   });
 
-  it("rejects a mismatch without advancing and unlocks why clue only from the 2nd miss", () => {
-    const start = getInitialGroupingState();
-    const firstSlip = IRRIGATION_REPORTS[0];
-    const wrongTarget = firstSlip.kecamatanId === "sangir" ? "pauh-duo" : "sangir";
-
-    const miss1 = applyGroupingChoice(start, wrongTarget);
-    expect(miss1.outcome).toBe("wrong");
-    expect(miss1.missCount).toBe(1);
-    expect(miss1.showWhy).toBe(false);
-    expect(miss1.state.currentIndex).toBe(0);
-    expect(miss1.state.counts[wrongTarget]).toBe(0);
-
-    const miss2 = applyGroupingChoice(miss1.state, wrongTarget);
-    expect(miss2.outcome).toBe("wrong");
-    expect(miss2.missCount).toBe(2);
-    expect(miss2.showWhy).toBe(true);
-    expect(miss2.state.currentIndex).toBe(0);
-    expect(miss2.state.counts[wrongTarget]).toBe(0);
-
-    const clue = buildGroupingWhyText("wrong", wrongTarget);
-    expect(clue.toLowerCase()).not.toContain("sangir");
-    expect(clue.toLowerCase()).not.toContain("pauh duo");
-    expect(clue.toLowerCase()).not.toContain("sungai pagu");
-  });
-
-  it("asks the learner to sort at most 4 slips", () => {
-    expect(GROUPING_SLIPS.length).toBeLessThanOrEqual(4);
-    let state = getInitialGroupingState();
-    let lastResult = null;
-
-    for (const report of GROUPING_SLIPS) {
-      lastResult = applyGroupingChoice(state, report.kecamatanId);
-      state = lastResult.state;
+  it("keeps all seven reports in every way of stacking, and puts the pulled one on top", () => {
+    for (const reports of REPORT_SETS) {
+      expect(new Set(reports.map((r) => r.reporter)).size).toBe(7);
+      for (const by of PILE_CHOICES) {
+        const pulled = reports[0].reporter;
+        const piles = pileUp(reports, by, pulled);
+        expect(piles.flatMap((p) => p.reports)).toHaveLength(7);
+        expect(piles.some((p) => p.reports.at(-1)?.reporter === pulled)).toBe(true);
+      }
     }
-
-    expect(lastResult?.completedNow).toBe(true);
-    expect(state.completed).toBe(true);
-    expect(applyGroupingChoice(state, "sangir").state).toEqual(state);
   });
 
-  it("accepts only the learner's own correct recap of all reports", () => {
-    const right = { sangir: "4", "sungai-pagu": "2", "pauh-duo": "1" };
-    expect(isRecapRight(EMPTY_RECAP_INPUT)).toBe(false);
-    expect(isRecapRight(right)).toBe(true);
-    expect(isRecapRight({ ...right, sangir: "2" })).toBe(false);
+  it("has one best tool per set, and another one after a wrong try", () => {
+    const best = REPORT_SETS.map((reports) => TOOLS.filter((tool) => isBestTool(reports, tool.name)).map((t) => t.name));
+    expect(best).toEqual([["Sekop"], ["Semen"], ["Kunci pintu air"]]);
+    expect(reportsOf(REPORT_SETS.length)).toBe(REPORT_SETS[0]);
+  });
 
-    expect(getRecapWhy({ ...right, sangir: "3" }, null)).toContain("memuat 6 laporan");
-    expect(getRecapWhy({ sangir: "3", "sungai-pagu": "3", "pauh-duo": "1" }, null)).toContain(
-      "baris kecamatan lain"
-    );
-    expect(getRecapWhy(right, "sangir")).toContain("Tebakan awalmu tepat");
-    expect(getRecapWhy(right, "pauh-duo")).toContain("Pauh Duo");
+  it("does not show the answer on top of the tallest kecamatan pile", () => {
+    for (const reports of REPORT_SETS) {
+      const [tallest] = [...pileUp(reports, "kecamatan", null)].sort((a, b) => b.reports.length - a.reports.length);
+      const tool = TOOLS.find((t) => t.repairs === tallest.reports.at(-1)?.damage)!;
+      expect(isBestTool(reports, tool.name)).toBe(false);
+    }
+  });
+
+  it("repairs 1 of 7 with cement in the first set", () => {
+    expect(repairedWith(reportsOf(0), "Semen")).toHaveLength(1);
   });
 });
 
-describe("explicit_commit scale compression & transfer checks", () => {
-  it("evaluates scale compression and surfaces why on first wrong attempt", () => {
-    const wrong1 = evaluateScaleChoice("360-rows", 0);
-    expect(wrong1).toEqual({
-      correct: false,
-      wrongAttempts: 1,
-      showWhy: true,
-      locked: true,
-    });
+describe("three trucks: add up what the slips ask for", () => {
+  const PERMUTATIONS = [[10, 20, 40], [10, 40, 20], [20, 10, 40], [20, 40, 10], [40, 10, 20], [40, 20, 10]] as const;
+  const leftBehind = (fertilizer: Fertilizer, destinations: Destinations) =>
+    deliver(fertilizer, destinations).reduce((total, d) => total + d.left, 0);
+  /** The largest truck to the kecamatan that scores highest, and so on. */
+  const byScore = (fertilizer: Fertilizer, score: (slips: readonly number[]) => number): Destinations => {
+    const ranked = [...KECAMATAN].sort((a, b) => score(fertilizer[a]) - score(fertilizer[b]));
+    return Object.fromEntries(ranked.map((name, i) => [name, TRUCKS[i]]));
+  };
+  const total = (slips: readonly number[]) => slips.reduce((a, b) => a + b, 0);
 
-    const right = evaluateScaleChoice("three-rows", wrong1.wrongAttempts);
-    expect(right).toEqual({
-      correct: true,
-      wrongAttempts: 1,
-      showWhy: true,
-      locked: true,
+  it("follows the card: 10, 20 and 40 sacks; the big truck to the tallest pile leaves 30", () => {
+    const first = fertilizerOf(0);
+    expect(KECAMATAN.map((name) => total(first[name]))).toEqual([40, 20, 10]);
+    expect(leftBehind(first, byScore(first, (slips) => slips.length))).toBe(30);
+  });
+
+  it("leaves nothing behind when the slips are added up, and that is the only way", () => {
+    for (const fertilizer of FERTILIZER_SETS) {
+      expect(leftBehind(fertilizer, byScore(fertilizer, total))).toBe(0);
+      const good = PERMUTATIONS.filter(
+        (trucks) => leftBehind(fertilizer, Object.fromEntries(KECAMATAN.map((name, i) => [name, trucks[i]]))) === 0
+      );
+      expect(good).toHaveLength(1);
+    }
+  });
+
+  it("fails for the tallest pile, the largest slip and the slip on either end", () => {
+    const careless: ((slips: readonly number[]) => number)[] = [
+      (slips) => slips.length,
+      (slips) => Math.max(...slips),
+      (slips) => slips[0],
+      (slips) => slips[slips.length - 1],
+    ];
+    for (const fertilizer of FERTILIZER_SETS) {
+      for (const score of careless) expect(leftBehind(fertilizer, byScore(fertilizer, score))).toBeGreaterThan(0);
+    }
+  });
+
+  it("cannot reuse the solution of one try in any other", () => {
+    FERTILIZER_SETS.forEach((solved, i) => {
+      FERTILIZER_SETS.forEach((other, j) => {
+        if (i !== j) expect(leftBehind(other, byScore(solved, total))).toBeGreaterThan(0);
+      });
     });
   });
 
-  it("evaluates transfer fertilizer count on first miss with distractor-aware feedback", () => {
-    const wrong0 = evaluateTransferCount(0, 0);
-    expect(wrong0).toEqual({
-      correct: false,
-      wrongAttempts: 1,
-      showWhy: true,
-      locked: true,
-    });
-
-    const wrong2 = evaluateTransferCount(2, wrong0.wrongAttempts);
-    expect(wrong2).toEqual({
-      correct: false,
-      wrongAttempts: 2,
-      showWhy: true,
-      locked: true,
-    });
-
-    const why0 = getTransferWrongWhy(0);
-    const why2 = getTransferWrongWhy(2);
-    const why6 = getTransferWrongWhy(6);
-    expect(why0).not.toBe(why2);
-    expect(why2).not.toBe(why6);
-    expect(why6).toContain("6");
-
-    const right = evaluateTransferCount(3, wrong2.wrongAttempts);
-    expect(right).toEqual({
-      correct: true,
-      wrongAttempts: 2,
-      showWhy: true,
-      locked: true,
-    });
+  it("sends each truck to one place: trades places, or goes back to the garage", () => {
+    const one = sendTruck({}, 40, "Sangir");
+    expect(sendTruck(one, 10, "Sangir")).toEqual({ Sangir: 10 });
+    const two = sendTruck(one, 20, "Pauh Duo");
+    expect(sendTruck(two, 40, "Pauh Duo")).toEqual({ Sangir: 20, "Pauh Duo": 40 });
+    expect(areTrucksReady(two)).toBe(false);
+    expect(areTrucksReady(sendTruck(two, 10, "Sungai Pagu"))).toBe(true);
+    expect(areTrucksReady(sendTruck(one, 40, "Pauh Duo"))).toBe(false);
   });
+});
+
+describe("three requests: choose the recap", () => {
+  const PERS: readonly Per[] = ["kecamatan", "materi", "digabung"];
+  const COUNTED: readonly Counted[] = ["pertemuan", "peserta"];
+  const RECIPES: readonly Recipe[] = PERS.flatMap((per) => COUNTED.map((counted) => ({ per, counted })));
+
+  it("adds the first six records up to the figures of the card", () => {
+    const rows = (per: Per) => recapRows(trainingsOf(0), per).map((r) => [r.name, r.pertemuan, r.peserta]);
+    expect(rows("kecamatan")).toEqual([["Sangir", 3, 40], ["Sungai Pagu", 1, 15], ["Pauh Duo", 2, 15]]);
+    expect(rows("materi")).toEqual([["Menjahit", 4, 45], ["Komputer", 2, 25]]);
+    expect(rows("digabung")).toEqual([["Semua", 6, 70]]);
+  });
+
+  it("answers every request with exactly one of six different recaps", () => {
+    for (const trainings of TRAINING_SETS) {
+      expect(trainings).toHaveLength(6);
+      const shown = RECIPES.map((recipe) =>
+        JSON.stringify(recapRows(trainings, recipe.per).map((row) => [row.name, row[recipe.counted]]))
+      );
+      expect(new Set(shown).size).toBe(6);
+    }
+    for (const request of REQUESTS) expect(RECIPES.filter((recipe) => answers(request, recipe))).toHaveLength(1);
+  });
+
+  it("does not name the grouping or the measure in a request, but asks for a number each", () => {
+    for (const request of REQUESTS) {
+      expect(request.text).not.toMatch(/kecamatan|materi|peserta|pertemuan/i);
+      expect(request.text).toContain(`tiap ${request.each}`);
+    }
+  });
+
+  it("tells what happened with each recap, never the same as when it fits", () => {
+    const [kitchen, printer, trainers] = FIRST_REQUESTS;
+    const trainings = trainingsOf(0);
+    const screenOne: Recipe = { per: "kecamatan", counted: "pertemuan" };
+    expect(outcomeOf(kitchen, screenOne, trainings)).toBe(
+      "Yang disiapkan hanya 6 nasi kotak, padahal yang ikut 70 orang."
+    );
+    expect(outcomeOf(printer, screenOne, trainings)).toBe(
+      "Yang disiapkan hanya 6 buku, padahal yang ikut 70 orang. Angka untuk tiap judul tidak ada di rekapmu."
+    );
+    expect(outcomeOf(trainers, { per: "materi", counted: "peserta" }, trainings)).toBe(
+      "Mereka mengira pelatihannya 70 kali, padahal hanya 6 kali."
+    );
+    for (const request of REQUESTS) {
+      const fits = outcomeOf(request, request.needs, trainings);
+      for (const recipe of RECIPES) {
+        if (!answers(request, recipe)) expect(outcomeOf(request, recipe, trainings)).not.toBe(fits);
+      }
+    }
+  });
+
+  it("cannot be passed with the same recap every time, in the first or a later round", () => {
+    for (const seed of SEEDS) {
+      const random = seededRandom(seed);
+      for (const recipe of RECIPES) {
+        let requests = FIRST_REQUESTS;
+        let used: readonly string[] = [];
+        for (let round = 0; round < 5; round++) {
+          const missed = missedRequests(requests, requests.map(() => recipe));
+          expect(missed.length).toBeGreaterThanOrEqual(1);
+          used = [...used, ...requests.map((r) => r.id)];
+          requests = nextRequests(missed, used, random);
+        }
+      }
+    }
+  });
+
+  it("misses all three with the recap of the first screen", () => {
+    const sent = FIRST_REQUESTS.map((): Recipe => ({ per: "kecamatan", counted: "pertemuan" }));
+    expect(missedRequests(FIRST_REQUESTS, sent)).toEqual(FIRST_REQUESTS);
+  });
+
+  it("brings what was missed back as another request, with at most three at a time", () => {
+    const used = FIRST_REQUESTS.map((r) => r.id);
+    for (const seed of SEEDS) {
+      for (const missed of [FIRST_REQUESTS.slice(0, 1), FIRST_REQUESTS.slice(1), FIRST_REQUESTS]) {
+        const next = nextRequests(missed, used, seededRandom(seed));
+        expect(next).toHaveLength(Math.min(3, missed.length + 1));
+        expect(next.some((r) => used.includes(r.id))).toBe(false);
+        for (const miss of missed) expect(next.some((r) => answers(r, miss.needs))).toBe(true);
+      }
+    }
+    expect(trainingsOf(1)).not.toEqual(trainingsOf(0));
+  });
+
+  it("is passed by the recap each request needs, in every round", () => {
+    for (const seed of SEEDS) {
+      const next = nextRequests(FIRST_REQUESTS.slice(2), FIRST_REQUESTS.map((r) => r.id), seededRandom(seed));
+      expect(missedRequests(next, next.map((r) => r.needs))).toEqual([]);
+    }
+  });
+});
+
+it("uses the three kecamatan in every set", () => {
+  const all: readonly Kecamatan[][] = [
+    ...REPORT_SETS.map((set) => set.map((r) => r.kecamatan)),
+    ...TRAINING_SETS.map((set) => set.map((t) => t.kecamatan)),
+  ];
+  for (const names of all) expect(new Set(names)).toEqual(new Set(KECAMATAN));
 });

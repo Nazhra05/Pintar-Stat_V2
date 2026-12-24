@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
   IlaShell,
@@ -11,283 +11,538 @@ import {
 } from "@/components/langkah/ila/ila-shell";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
-  BUCKET_OPTIONS,
-  DISCOVERY_CHOICES,
-  DISCOVERY_LOG_ROWS,
-  INITIAL_TRANSFER_STATE,
-  INITIAL_TRIAGE_STATE,
-  LESSON_STORAGE_ID,
-  TOTAL_STEPS,
-  TRANSFER_CHOICES,
-  TRANSFER_LOGS,
-  TRIAGE_CARDS,
-  createInitialTriageState,
-  evaluateDiscoveryChoice,
-  evaluateTriageDrop,
-  getActiveTriageCard,
-  isTriageComplete,
-  retryTransfer,
-  selectTransferChoice,
-  submitTransfer,
-  type BucketId,
-  type DiscoveryChoiceId,
-  type FeedbackMessage,
-  type TriageCard,
+  HANDS_FULL,
+  LESSON_01_TOTAL_STEPS,
+  NOTHING_GIVEN,
+  boardOf,
+  cabinetFolders,
+  carryFolder,
+  correctedRecords,
+  fateOf,
+  givePaper,
+  guestCase,
+  harvestCase,
+  isNewTotal,
+  leakLoss,
+  tapConsequence,
+  unhelpedGuests,
+  type Fate,
+  type Folder,
+  type GivenPapers,
+  type Guest,
+  type GuestCase,
+  type HarvestCase,
+  type NumberTap,
+  type Paper,
+  type Scene,
 } from "@/domain/learning/kelas-0-1";
 import "./langkah-0-1.css";
 
-const TEMP_BAR_WIDTHS: Record<string, string> = {
-  "3,9°C": "78%",
-  "4,0°C": "80%",
-  "4,1°C": "82%",
-  "4,2°C": "84%",
-  "4,3°C": "86%",
-  "4,4°C": "88%",
-  "4,5°C": "90%",
-};
+const INK = "#0E1A2B";
 
-const WEIGHT_PREVIEW_ROWS = [
-  { label: "Petani A", value: "420 kg" },
-  { label: "Petani B", value: "385 kg" },
-  { label: "Petani C", value: "510 kg" },
-  { label: "Petani D", value: "290 kg" },
-] as const;
+/* ---------- Drawings ---------- */
 
-const ATTENDANCE_PREVIEW_ROWS = [
-  { initial: "R", name: "Bpk. R", path: "M2 10 Q14 2 24 9 T46 8 T68 10" },
-  { initial: "D", name: "Ibu D", path: "M2 9 C12 2, 18 13, 30 6 C40 1, 52 12, 66 7" },
-  { initial: "A", name: "Bpk. A", path: "M2 11 Q12 4 22 10 Q36 3 48 9 Q58 5 68 8" },
-  { initial: "S", name: "Ibu S", path: "M2 8 C14 13, 24 2, 36 9 C48 13, 58 4, 68 9" },
-] as const;
-
-function TriageCardPreview({ card }: { readonly card: TriageCard }) {
-  switch (card.previewKind) {
-    case "hero_number":
-      return (
-        <div className="ila01-preview-box ila01-preview-hero">
-          <span className="ila01-hero-num">164</span>
-          <span className="ila01-hero-unit">kelompok penerima</span>
-        </div>
-      );
-    case "raw_weights":
-      return (
-        <div className="ila01-preview-box ila01-preview-weights">
-          {WEIGHT_PREVIEW_ROWS.map((row) => (
-            <div key={row.label} className="ila01-weight-row">
-              <span>{row.label}</span>
-              <span className="ila01-weight-val">{row.value}</span>
-            </div>
-          ))}
-        </div>
-      );
-    case "attendance_list":
-      return (
-        <div className="ila01-preview-box ila01-preview-attend">
-          {ATTENDANCE_PREVIEW_ROWS.map((person) => (
-            <div key={person.name} className="ila01-attend-row">
-              <span className="ila01-avatar" aria-hidden="true">
-                {person.initial}
-              </span>
-              <span className="ila01-attend-name">{person.name}</span>
-              <svg
-                className="ila01-attend-sig"
-                viewBox="0 0 70 14"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d={person.path}
-                  stroke="#4A5B70"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-          ))}
-        </div>
-      );
-    case "rank_list":
-      return (
-        <ol className="ila01-preview-box ila01-preview-rank">
-          <li>1. Sangir (paling banyak)</li>
-          <li>2. Pauh Duo</li>
-          <li>3. Sungai Pagu (paling sedikit)</li>
-        </ol>
-      );
-    case "single_stat":
-      return (
-        <div className="ila01-preview-box ila01-preview-stat">
-          <div className="ila01-stat-line">
-            <span className="ila01-hero-num">18</span>
-            <span className="ila01-hero-unit">hari rata-rata</span>
-          </div>
-          <div className="ila01-stat-track" aria-hidden="true">
-            <div className="ila01-stat-fill" />
-          </div>
-        </div>
-      );
-    case "umkm_form":
-      return (
-        <div className="ila01-preview-box ila01-preview-form">
-          <div className="ila01-form-field">
-            <span className="ila01-form-label">Pemilik</span>
-            <span className="ila01-form-line ila01-form-line--filled">Bpk. H</span>
-          </div>
-          <div className="ila01-form-field">
-            <span className="ila01-form-label">Usaha</span>
-            <span className="ila01-form-line" aria-hidden="true" />
-          </div>
-          <div className="ila01-form-field">
-            <span className="ila01-form-label">Alamat</span>
-            <span className="ila01-form-line" aria-hidden="true" />
-          </div>
-          <div className="ila01-form-field">
-            <span className="ila01-form-label">Telepon</span>
-            <span className="ila01-form-line" style={{ maxWidth: "58%" }} aria-hidden="true" />
-          </div>
-        </div>
-      );
-  }
+function Parcel({ x, y }: { readonly x: number; readonly y: number }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <path d="M0-6 12 0 0 6-12 0Z" fill="#FFF0CC" />
+      <path d="M-12 0 0 6V20L-12 14Z" fill="#FFC857" />
+      <path d="M12 0 0 6V20L12 14Z" fill="#F59E0B" />
+      <path d="M-6-3 6 3V9" fill="none" />
+    </g>
+  );
 }
 
-function SummaryArtwork() {
+function House({ light, dark }: { readonly light: string; readonly dark: string }) {
   return (
-    <svg
-      viewBox="0 0 440 164"
-      width="100%"
-      height="164"
-      fill="none"
-      role="img"
-      aria-label="Ilustrasi tumpukan catatan mentah yang merapat di belakang lencana angka ringkasan 164"
-      style={{ maxWidth: 440, display: "block", margin: "0 auto" }}
+    <g transform="translate(2 4)">
+      <path d="M6 22 22 30V42L6 34Z" fill="#FFFFFF" />
+      <path d="M38 22 22 30V42l16-8Z" fill="#EEF3F8" />
+      <path d="M27 33.4l5-2.5v7.6l-5 2.5Z" fill="#FFFFFF" />
+      <path d="M3 21.5 22 8v22.5Z" fill={light} />
+      <path d="M41 21.5 22 8v22.5Z" fill={dark} />
+    </g>
+  );
+}
+
+const SCENES: Readonly<Record<Scene, ReactNode>> = {
+  delivered: (
+    <>
+      <House light="#009FE3" dark="#0073A8" />
+      <Parcel x={57} y={28} />
+    </>
+  ),
+  returned: (
+    <>
+      <Parcel x={23} y={28} />
+      <Parcel x={49} y={28} />
+      <Parcel x={36} y={13} />
+    </>
+  ),
+  sent: (
+    <>
+      <path d="M4 14 11 8h34l-7 6Z" fill="#BAE6FD" />
+      <path d="M4 14h34v26H4Z" fill="#009FE3" />
+      <path d="M38 14l7-6v26l-7 6Z" fill="#0073A8" />
+      <path d="M45 20h12l9 10v10H45Z" fill="#FFC857" />
+      <path d="M50 24h6l5 6H50Z" fill="#FFFFFF" />
+      <circle cx="17" cy="41" r="6" fill={INK} />
+      <circle cx="54" cy="41" r="6" fill={INK} />
+    </>
+  ),
+  answered: (
+    <>
+      <path d="M12 5h48a7 7 0 0 1 7 7v20a7 7 0 0 1-7 7H32L20 49V39h-8a7 7 0 0 1-7-7V12a7 7 0 0 1 7-7Z" fill="#EBF8FE" />
+      <path d="M20 32V22h8v10Z" fill="#BAE6FD" />
+      <path d="M32 32V12h8v20Z" fill="#FFC857" />
+      <path d="M44 32V18h8v14Z" fill="#009FE3" />
+    </>
+  ),
+  late: (
+    <>
+      <path d="M34 10 58 4l10 36-24 7Z" fill="#FFFFFF" />
+      <path d="m43 15 14-4M46 23l14-4M48 31l14-4" fill="none" stroke="#B8C6D6" strokeWidth="2.6" strokeLinecap="round" />
+      <circle cx="25" cy="28" r="19" fill="#FFF0CC" />
+      <path d="M25 16v12l9 6" fill="none" strokeWidth="2.6" strokeLinecap="round" />
+    </>
+  ),
+  lost: (
+    <>
+      <House light="#DCE5EE" dark="#B8C6D6" />
+      <circle cx="56" cy="17" r="11" fill="#FFC857" />
+      <path d="M52.6 14.4c.2-2 1.6-3.2 3.5-3.2 2 0 3.4 1.2 3.4 3 0 2.4-3.4 2.5-3.4 4.7M56 22.6v.2" fill="none" strokeWidth="2.2" strokeLinecap="round" />
+    </>
+  ),
+};
+
+/** What happened, sliding in where the person stood. */
+function SceneArt({ scene }: { readonly scene: Scene }) {
+  const prefersReduced = Boolean(useReducedMotion());
+  return (
+    <motion.svg
+      className="l01-scene"
+      viewBox="0 0 72 52"
+      aria-hidden="true"
+      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -22 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={resolveMotionTransition("springLayout", prefersReduced)}
     >
-      {/* Subtle orbital arc and geometric accents */}
-      <path
-        d="M54 118 C110 14, 326 8, 392 94"
-        stroke="#BAE6FD"
-        strokeWidth="2"
-        strokeDasharray="6 6"
-        strokeLinecap="round"
-      />
-      <circle cx="96" cy="40" r="5" fill="#F59E0B" />
-      <circle cx="378" cy="52" r="4" fill="#009FE3" />
-      <rect
-        x="350"
-        y="26"
-        width="10"
-        height="10"
-        rx="2"
-        transform="rotate(24 355 31)"
-        fill="#EBF8FE"
-        stroke="#0073A8"
-        strokeWidth="1.6"
-      />
-      <ellipse cx="220" cy="148" rx="154" ry="8" fill="#EEF3F8" />
-
-      {/* Asymmetric tall fanned deck of raw record slips on the left/back */}
-      <g transform="translate(86 24) rotate(-14)">
-        <rect x="4" y="4" width="84" height="108" rx="10" fill="#DCE5EE" />
-        <rect x="0" y="0" width="84" height="108" rx="10" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.8" strokeLinejoin="round" />
-        <line x1="14" y1="22" x2="64" y2="22" stroke="#DCE5EE" strokeWidth="4" strokeLinecap="round" />
-        <line x1="14" y1="38" x2="70" y2="38" stroke="#EEF3F8" strokeWidth="3.5" strokeLinecap="round" />
-        <line x1="14" y1="52" x2="58" y2="52" stroke="#EEF3F8" strokeWidth="3.5" strokeLinecap="round" />
-        <line x1="14" y1="66" x2="66" y2="66" stroke="#EEF3F8" strokeWidth="3.5" strokeLinecap="round" />
-        <line x1="14" y1="80" x2="52" y2="80" stroke="#EEF3F8" strokeWidth="3.5" strokeLinecap="round" />
+      <g stroke={INK} strokeWidth="1.4" strokeLinejoin="round">
+        {SCENES[scene]}
       </g>
+    </motion.svg>
+  );
+}
 
-      <g transform="translate(122 18) rotate(-6)">
-        <rect x="4" y="4" width="86" height="112" rx="10" fill="#DCE5EE" />
-        <rect x="0" y="0" width="86" height="112" rx="10" fill="#F7FAFC" stroke="#0E1A2B" strokeWidth="1.8" strokeLinejoin="round" />
-        <circle cx="19" cy="21" r="6" fill="#FFFBEB" stroke="#F59E0B" strokeWidth="1.6" />
-        <line x1="32" y1="21" x2="70" y2="21" stroke="#4A5B70" strokeWidth="3" strokeLinecap="round" />
-        <line x1="14" y1="42" x2="72" y2="42" stroke="#DCE5EE" strokeWidth="3.5" strokeLinecap="round" />
-        <line x1="14" y1="56" x2="60" y2="56" stroke="#DCE5EE" strokeWidth="3.5" strokeLinecap="round" />
-        <line x1="14" y1="70" x2="68" y2="70" stroke="#DCE5EE" strokeWidth="3.5" strokeLinecap="round" />
-        <line x1="14" y1="84" x2="50" y2="84" stroke="#DCE5EE" strokeWidth="3.5" strokeLinecap="round" />
+function Person({ look }: { readonly look: Guest["look"] }) {
+  return (
+    <svg className="l01-person" viewBox="0 0 44 52" aria-hidden="true">
+      <g stroke={INK} strokeWidth="1.5" strokeLinejoin="round">
+        <path d="M4 50c0-14 7-21 18-21s18 7 18 21Z" fill={look === "field" ? "#009FE3" : "#6758E8"} />
+        <path d="M22 29c11 0 18 7 18 21H22Z" fill={look === "field" ? "#0073A8" : "#4C3EC4"} />
+        <circle cx="22" cy="18" r="11" fill="#FFFFFF" />
+        {look === "field" ? (
+          <path d="M11 16c0-8 5-11 11-11s11 3 11 9l7 2v2H11Z" fill="#FFC857" />
+        ) : (
+          <>
+            <path d="M11 15C11 7 16 4 22 4s11 3 11 11Z" fill={INK} />
+            <path d="m22 31-3.5 4L22 46l3.5-11Z" fill="#FFC857" />
+          </>
+        )}
       </g>
-
-      <g transform="translate(160 22) rotate(3)">
-        <rect x="4" y="5" width="88" height="112" rx="10" fill="#DCE5EE" />
-        <rect x="0" y="0" width="88" height="112" rx="10" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.8" strokeLinejoin="round" />
-        <rect x="12" y="13" width="64" height="14" rx="5" fill="#EBF8FE" stroke="#BAE6FD" strokeWidth="1.4" />
-        <line x1="14" y1="42" x2="74" y2="42" stroke="#4A5B70" strokeWidth="2.8" strokeLinecap="round" />
-        <line x1="14" y1="56" x2="62" y2="56" stroke="#DCE5EE" strokeWidth="3.2" strokeLinecap="round" />
-        <line x1="14" y1="70" x2="70" y2="70" stroke="#DCE5EE" strokeWidth="3.2" strokeLinecap="round" />
-        <line x1="14" y1="84" x2="54" y2="84" stroke="#DCE5EE" strokeWidth="3.2" strokeLinecap="round" />
-        <line x1="14" y1="98" x2="46" y2="98" stroke="#F59E0B" strokeWidth="3" strokeLinecap="round" />
-      </g>
-
-      {/* Bold elevated Sky Azure Hero Stat Badge overlapping the fanned deck */}
-      <g transform="translate(216 40)">
-        <rect x="6" y="7" width="144" height="92" rx="18" fill="#0E1A2B" />
-        <rect
-          x="0"
-          y="0"
-          width="144"
-          height="92"
-          rx="18"
-          fill="#0073A8"
-          stroke="#0E1A2B"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-        <rect x="10" y="10" width="124" height="12" rx="6" fill="#009FE3" opacity="0.55" />
-
-        <text
-          x="20"
-          y="63"
-          fill="#FFFFFF"
-          fontSize="36"
-          fontWeight="800"
-          fontFamily="inherit"
-        >
-          164
-        </text>
-        <text
-          x="21"
-          y="80"
-          fill="#EBF8FE"
-          fontSize="11"
-          fontWeight="700"
-          fontFamily="inherit"
-        >
-          total kelompok
-        </text>
-
-        {/* Rising mini bars inside right side of hero badge */}
-        <rect x="98" y="54" width="8" height="22" rx="3" fill="#BAE6FD" />
-        <rect x="110" y="42" width="8" height="34" rx="3" fill="#FFFFFF" />
-        <rect x="122" y="30" width="8" height="46" rx="3" fill="#F59E0B" />
-      </g>
-
-      {/* Small floating Amber accent tag */}
-      <g transform="translate(68 106) rotate(-8)">
-        <rect x="2" y="2" width="38" height="18" rx="9" fill="#DCE5EE" />
-        <rect x="0" y="0" width="38" height="18" rx="9" fill="#FFFBEB" stroke="#0E1A2B" strokeWidth="1.6" />
-        <line x1="9" y1="9" x2="29" y2="9" stroke="#B45309" strokeWidth="2.4" strokeLinecap="round" />
-      </g>
+      <circle cx="18" cy="21" r="1.4" fill={INK} />
+      <circle cx="26" cy="21" r="1.4" fill={INK} />
     </svg>
   );
 }
 
-function isPointInRect(x: number, y: number, rect: DOMRect, pad = 20): boolean {
+/** The paper in the hand of a guest. */
+function HeldPaper({ paper }: { readonly paper: Paper }) {
+  const prefersReduced = Boolean(useReducedMotion());
   return (
-    x >= rect.left - pad &&
-    x <= rect.right + pad &&
-    y >= rect.top - pad &&
-    y <= rect.bottom + pad
+    <motion.svg
+      key={paper}
+      className="l01-held"
+      viewBox="0 0 34 42"
+      aria-hidden="true"
+      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 70, scale: 1.5 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={resolveMotionTransition("springLayout", prefersReduced)}
+    >
+      <path d="M4 5 27 2l4 34-23 4Z" fill="#FFFFFF" stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
+      {paper === "list" ? (
+        <path
+          d="m9 11 15-2M10 17l15-2M10.6 23l15-2M11.3 29l15-2M12 35l15-2"
+          stroke="#0073A8"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      ) : (
+        <path d="m13 34-1-11M20 33l-2-21M27 32l-1.5-14" stroke="#F59E0B" strokeWidth="4.5" strokeLinecap="round" />
+      )}
+    </motion.svg>
   );
 }
 
-function toDockFeedback(feedback: FeedbackMessage | null): IlaDockFeedback | null {
-  if (!feedback) return null;
-  return {
-    kind: feedback.kind,
-    label: feedback.label,
-    showWhy: feedback.showWhy,
-    whyText: feedback.whyText,
+function Phone() {
+  return (
+    <svg className="l01-scene l01-phone" viewBox="0 0 72 52" aria-hidden="true">
+      <g stroke={INK} strokeWidth="1.5" strokeLinejoin="round">
+        <path d="m25 6 20-3 6 5v38l-20 3-6-5Z" fill="#0073A8" />
+        <path d="m25 6 20-3v38l-20 3Z" fill="#009FE3" />
+        <path d="m28 10 14-2v26l-14 2Z" fill="#EBF8FE" />
+      </g>
+      <path
+        d="M17 15c-4 6-4 14 0 20M10 11c-6 9-6 19 0 28M57 13c4 6 4 14 0 20M64 9c6 9 6 19 0 28"
+        fill="none"
+        stroke="#F59E0B"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/* ---------- Screen 1 ---------- */
+
+const PAPER_NAMES: Readonly<Record<Paper, string>> = { list: "daftar", recap: "rekap" };
+
+function GuestScreen({
+  current,
+  given,
+  inHand,
+  sent,
+  onPick,
+  onGive,
+}: {
+  readonly current: GuestCase;
+  readonly given: GivenPapers;
+  readonly inHand: Paper | null;
+  readonly sent: boolean;
+  readonly onPick: (paper: Paper) => void;
+  readonly onGive: (guest: number) => void;
+}) {
+  let hint = "Ketuk kertas yang mau kamu berikan.";
+  if (sent) hint = "";
+  else if (inHand) hint = `Sekarang ketuk tamu yang menerima ${PAPER_NAMES[inHand]} itu.`;
+  else if (!given.includes(null)) hint = "Kertasnya masih bisa kamu tukar.";
+
+  return (
+    <section className="ila-card l01-stage" aria-label="Dua tamu dan dua kertas">
+      <div className="l01-pair">
+        {current.guests.map((guest, i) => {
+          const paper = given[i];
+          const outcome = sent && paper ? guest.outcomes[paper] : null;
+          const tone = !outcome ? "" : paper === guest.needs ? "l01-guest--right" : "l01-guest--wrong";
+          return (
+            <button
+              key={guest.who}
+              type="button"
+              className={`l01-guest ${inHand ? "l01-guest--open" : ""} ${tone}`}
+              aria-label={`${guest.who}, ${paper ? `membawa ${PAPER_NAMES[paper]}` : "belum membawa kertas"}`}
+              aria-describedby={`l01-guest-${i}`}
+              aria-disabled={sent || !inHand}
+              onClick={() => onGive(i)}
+            >
+              <span className="l01-guest-art">
+                {outcome ? <SceneArt scene={outcome.scene} /> : <Person look={guest.look} />}
+                {paper ? <HeldPaper paper={paper} /> : null}
+              </span>
+              <strong>{guest.who}</strong>
+              <span id={`l01-guest-${i}`}>{outcome ? outcome.text : `“${guest.says}”`}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="l01-hint" aria-live="polite">
+        {hint}
+      </p>
+
+      <div className="l01-pair">
+        <button
+          type="button"
+          className="l01-paper"
+          aria-labelledby="l01-list-title"
+          aria-describedby="l01-list-rows"
+          aria-pressed={inHand === "list"}
+          disabled={sent}
+          onClick={() => onPick("list")}
+        >
+          <strong id="l01-list-title">
+            Daftar {current.total} {current.receiver} penerima {current.goods}
+          </strong>
+          <span id="l01-list-rows" className="l01-rows">
+            {current.rows.map((row) => (
+              <span key={row.name} className="l01-row l01-row--person">
+                <span>{row.name}</span>
+                <span>{row.gets}</span>
+                <span className="l01-address">{row.address}</span>
+              </span>
+            ))}
+            <span className="l01-more">
+              dan {current.total - current.rows.length} {current.receiver} lagi
+            </span>
+          </span>
+        </button>
+        <button
+          type="button"
+          className="l01-paper"
+          aria-labelledby="l01-recap-title"
+          aria-describedby="l01-recap-rows"
+          aria-pressed={inHand === "recap"}
+          disabled={sent}
+          onClick={() => onPick("recap")}
+        >
+          <strong id="l01-recap-title">Rekap penerima {current.goods}</strong>
+          <span id="l01-recap-rows" className="l01-rows">
+            {current.recap.map((row) => (
+              <span key={row.place} className="l01-row">
+                <span>{row.place}</span>
+                <span className="l01-count">
+                  {row.count} {current.recapUnit}
+                </span>
+              </span>
+            ))}
+          </span>
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Screen 2 ---------- */
+
+function HarvestScreen({
+  current,
+  tap,
+  typed,
+  totalSent,
+  onTap,
+  onType,
+}: {
+  readonly current: HarvestCase;
+  readonly tap: NumberTap | null;
+  readonly typed: string;
+  readonly totalSent: boolean;
+  readonly onTap: (tap: NumberTap) => void;
+  readonly onType: (value: string) => void;
+}) {
+  const consequence = tap === null ? null : tapConsequence(current, tap);
+  const corrected = tap === current.caller;
+  const solved = corrected && totalSent && isNewTotal(current, typed);
+  const board = boardOf(solved ? correctedRecords(current) : current.records);
+  const caller = current.farmers[current.caller];
+
+  let art = <Phone />;
+  let note = `${caller} menelepon: “Panen ${current.crop} saya ${current.correct} kg, bukan ${current.records[current.caller]}.”`;
+  if (consequence) {
+    art = <SceneArt key="consequence" scene={consequence.scene} />;
+    note = consequence.stage;
+  } else if (solved) {
+    art = <SceneArt key="solved" scene="answered" />;
+    note = "Papan dan buku catatan cocok lagi.";
+  } else if (corrected) {
+    art = <SceneArt key="stale" scene="late" />;
+    note = `Catatan ${caller} sudah dibetulkan. Papannya masih memakai hitungan lama.`;
+  }
+
+  const boardNumber = (which: "total" | "average", name: string) => {
+    const changed = tap === which;
+    const value = changed ? current.correct : board[which];
+    const stale = corrected && !solved;
+    const state = changed ? ", baru kamu ganti" : stale ? ", hitungan lama" : solved ? ", hitungan baru" : "";
+    return (
+      <button
+        type="button"
+        className={`l01-number ${changed ? "l01-here" : ""} ${stale ? "l01-number--stale" : ""}`}
+        aria-label={`${name} di papan, ${value} kg${state}`}
+        aria-disabled={tap !== null}
+        onClick={() => onTap(which)}
+      >
+        <span key={value} className={changed || solved ? `l01-changed l01-changed--${which}` : ""}>
+          {value}
+        </span>{" "}
+        kg
+      </button>
+    );
   };
+
+  return (
+    <section className="ila-card l01-stage" aria-label={`Panen ${current.crop}`}>
+      <div className={`l01-note ${consequence ? "l01-note--wrong" : ""}`} aria-live="polite">
+        {art}
+        <p>{note}</p>
+      </div>
+
+      <div className="l01-desk">
+        <div className="l01-board" role="group" aria-label="Papan di kantor">
+          <h2>Papan panen {current.crop}</h2>
+          <div className="l01-board-item">
+            <span>Total</span>
+            {boardNumber("total", "Total")}
+            {corrected && !solved ? (
+              <span className={`l01-new-total ${totalSent ? "l01-here" : ""}`}>
+                <label htmlFor="l01-total">Total baru</label>
+                <input
+                  id="l01-total"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={4}
+                  value={typed}
+                  disabled={totalSent}
+                  onChange={(event) => onType(event.target.value.replace(/\D/g, ""))}
+                />
+                kg
+              </span>
+            ) : null}
+          </div>
+          <div className="l01-board-item">
+            <span>Rata-rata</span>
+            {boardNumber("average", "Rata-rata")}
+          </div>
+        </div>
+
+        <div className="l01-notebook" role="group" aria-label="Buku catatan">
+          <h2>Buku catatan panen {current.crop}</h2>
+          {current.farmers.map((farmer, i) => {
+            const changed = tap === i;
+            const value = changed ? current.correct : current.records[i];
+            return (
+              <button
+                key={farmer}
+                type="button"
+                className={`l01-record ${changed ? (corrected ? "l01-record--corrected" : "l01-here") : ""}`}
+                aria-label={`Catatan ${farmer}, ${value} kg${changed ? ", baru kamu ganti" : ""}`}
+                aria-disabled={tap !== null}
+                onClick={() => onTap(i)}
+              >
+                <span>{farmer}</span>
+                <span>
+                  {changed ? <s>{current.records[i]}</s> : null}{" "}
+                  <strong className={changed ? "l01-changed" : ""}>{value}</strong> kg
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Screen 3 ---------- */
+
+const FATE_NAMES: Readonly<Record<Fate, string>> = {
+  saved: "selamat",
+  remade: "bisa dibuat lagi",
+  lost: "hilang",
+};
+
+function LeakScreen({
+  folders,
+  carried,
+  sent,
+  mistake,
+  onToggle,
+}: {
+  readonly folders: readonly Folder[];
+  readonly carried: readonly string[];
+  readonly sent: boolean;
+  /** The folder the result card talks about */
+  readonly mistake?: string;
+  readonly onToggle: (id: string) => void;
+}) {
+  const full = carried.length === HANDS_FULL;
+  return (
+    <section className="ila-card l01-stage" aria-label="Lemari di bawah atap bocor">
+      <div className="l01-cabinet">
+        <svg className="l01-roof" viewBox="0 0 720 46" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g stroke={INK} strokeWidth="1.5" strokeLinejoin="round">
+            <path d="M0 2h720v12H0Z" fill="#009FE3" />
+            <path d="M0 14h720v7H0Z" fill="#0073A8" />
+            <path d="m262 2 9 8-6 5 8 6M352 2l-6 9 9 4-4 6M452 2l7 8-7 5 6 6" fill="none" stroke="#FFFFFF" strokeWidth="2.4" />
+          </g>
+          {[273, 351, 458].map((x) => (
+            <path
+              key={x}
+              className="l01-drop"
+              d={`M${x} 24c-3 5-5 7-5 10a5 5 0 0 0 10 0c0-3-2-5-5-10Z`}
+              fill="#BAE6FD"
+              stroke={INK}
+              strokeWidth="1.3"
+            />
+          ))}
+        </svg>
+        <div className="l01-folders" role="group" aria-label="Map di lemari">
+          {folders.map((folder) => {
+            const inHands = carried.includes(folder.id);
+            const fate = sent ? fateOf(folder, carried) : null;
+            const state = fate ? FATE_NAMES[fate] : inHands ? "kamu bawa" : "di lemari";
+            return (
+              <button
+                key={folder.id}
+                type="button"
+                className={`l01-folder ${fate ? `l01-folder--${fate}` : ""} ${folder.id === mistake ? "l01-here" : ""}`}
+                aria-label={`Map ${folder.title}, ${state}`}
+                aria-describedby={`l01-${folder.id}`}
+                aria-pressed={inHands}
+                aria-disabled={sent || (full && !inHands)}
+                onClick={() => onToggle(folder.id)}
+              >
+                <strong>{folder.title}</strong>
+                <span id={`l01-${folder.id}`} className="l01-sheet">
+                  {folder.lines.map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+                </span>
+                {fate || inHands ? <span className="l01-tag">{state}</span> : null}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <p className="l01-hint" aria-live="polite">
+        {sent
+          ? ""
+          : full
+            ? "Tanganmu penuh. Ketuk map yang kamu bawa kalau mau menukarnya."
+            : carried.length === 0
+              ? "Ketuk map yang mau kamu bawa."
+              : `Kamu membawa ${carried.length} map, masih cukup untuk ${HANDS_FULL - carried.length} lagi.`}
+      </p>
+    </section>
+  );
+}
+
+/* ---------- Summary ---------- */
+
+/** Records become a result; the way back does not exist. */
+function SummaryArt() {
+  return (
+    <svg
+      className="l01-summary-art"
+      viewBox="0 0 440 164"
+      role="img"
+      aria-label="Buku catatan diolah menjadi total dan rata-rata"
+    >
+      <ellipse cx="220" cy="150" rx="190" ry="8" fill="#EEF3F8" />
+      <g stroke={INK} strokeWidth="1.8" strokeLinejoin="round">
+        <path d="m34 40 108-16 12 9v100L46 149l-12-9Z" fill="#0073A8" />
+        <path d="m34 40 108-16v100L34 140Z" fill="#FFFFFF" />
+        <path d="m34 40 108-16v16L34 56Z" fill="#009FE3" />
+        <path d="m290 34 112-14 12 9v92l-112 16-12-9Z" fill="#0073A8" />
+        <path d="m290 34 112-14v92l-112 16Z" fill="#EBF8FE" />
+        <path d="M312 110V82l18-2.5V107.5ZM340 106V58l18-2.5V103.5ZM368 102V70l18-2.5V99.5Z" fill="#FFC857" />
+        <path d="M178 76h48V62l32 24-32 24V96h-48Z" fill="#FFC857" />
+      </g>
+      <g strokeWidth="4.5" strokeLinecap="round">
+        <path d="m46 72 44-6.5M46 90l36-5.5M46 108l48-7M46 125l38-5.5" stroke="#B8C6D6" />
+        <path d="m112 62 16-2.4M112 80l16-2.4M112 98l16-2.4M112 116l16-2.4" stroke="#0073A8" />
+      </g>
+    </svg>
+  );
 }
 
 export function Langkah01({
@@ -299,448 +554,242 @@ export function Langkah01({
   readonly nextHref: string;
   readonly nextLabel: string;
 }) {
-  const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep, clearStep] = useLessonStepPersistence(LESSON_STORAGE_ID, TOTAL_STEPS);
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-0-1", LESSON_01_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
-
-  // Screen 1 state
-  const [discoveryChoice, setDiscoveryChoice] = useState<DiscoveryChoiceId | null>(null);
-  const [discoveryFeedback, setDiscoveryFeedback] = useState<FeedbackMessage | null>(null);
-
-  // Screen 2 state (direct_instant)
-  const [triage, setTriage] = useState(INITIAL_TRIAGE_STATE);
-  const [hoverBucket, setHoverBucket] = useState<BucketId | null>(null);
-
-  // Screen 3 state (explicit_commit)
-  const [transfer, setTransfer] = useState(INITIAL_TRANSFER_STATE);
-
-  // Screen 4 save state
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const savedOnceRef = useRef(false);
+  const saveTriggeredRef = useRef(false);
 
-  const mentahBucketRef = useRef<HTMLButtonElement | null>(null);
-  const ringkasanBucketRef = useRef<HTMLButtonElement | null>(null);
+  const [guestRound, setGuestRound] = useState(0);
+  const [given, setGiven] = useState<GivenPapers>(NOTHING_GIVEN);
+  const [inHand, setInHand] = useState<Paper | null>(null);
+  const [papersSent, setPapersSent] = useState(false);
 
-  useEffect(() => {
-    if (!isCompleteView || savedOnceRef.current) return;
-    let cancelled = false;
-    savedOnceRef.current = true;
-    completeLangkah(0, 1)
-      .then(() => {
-        if (!cancelled) setSaveState("saved");
-      })
-      .catch(() => {
-        if (!cancelled) {
-          savedOnceRef.current = false;
-          setSaveState("error");
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isCompleteView]);
+  const [harvestRound, setHarvestRound] = useState(0);
+  const [tap, setTap] = useState<NumberTap | null>(null);
+  const [typed, setTyped] = useState("");
+  const [totalSent, setTotalSent] = useState(false);
 
-  const handleRetrySave = useCallback(() => {
-    savedOnceRef.current = true;
-    setSaveState("saving");
+  const [cabinetRound, setCabinetRound] = useState(0);
+  const [carried, setCarried] = useState<readonly string[]>([]);
+  const [foldersSent, setFoldersSent] = useState(false);
+
+  const save = () => {
     completeLangkah(0, 1)
       .then(() => setSaveState("saved"))
-      .catch(() => {
-        savedOnceRef.current = false;
-        setSaveState("error");
-      });
-  }, []);
+      .catch(() => setSaveState("error"));
+  };
 
-  const handleReplay = useCallback(() => {
-    savedOnceRef.current = false;
+  useEffect(() => {
+    if (!isCompleteView || saveTriggeredRef.current) return;
+    saveTriggeredRef.current = true;
+    save();
+  }, [isCompleteView]);
+
+  const nextGuests = () => {
+    setGuestRound(guestRound + 1);
+    setGiven(NOTHING_GIVEN);
+    setInHand(null);
+    setPapersSent(false);
+  };
+
+  const nextHarvest = () => {
+    setHarvestRound(harvestRound + 1);
+    setTap(null);
+    setTyped("");
+    setTotalSent(false);
+  };
+
+  const nextCabinet = () => {
+    setCabinetRound(cabinetRound + 1);
+    setCarried([]);
+    setFoldersSent(false);
+  };
+
+  const handleReplay = () => {
+    saveTriggeredRef.current = false;
     setSaveState("idle");
-    setDiscoveryChoice(null);
-    setDiscoveryFeedback(null);
-    setTriage(createInitialTriageState());
-    setHoverBucket(null);
-    setTransfer(INITIAL_TRANSFER_STATE);
+    nextGuests();
+    nextHarvest();
+    nextCabinet();
     setIsCompleteView(false);
     clearStep();
-  }, [clearStep]);
+  };
 
-  const detectBucketAtPoint = useCallback((x: number, y: number): BucketId | null => {
-    const mentahRect = mentahBucketRef.current?.getBoundingClientRect();
-    if (mentahRect && isPointInRect(x, y, mentahRect)) return "mentah";
-
-    const ringkasanRect = ringkasanBucketRef.current?.getBoundingClientRect();
-    if (ringkasanRect && isPointInRect(x, y, ringkasanRect)) return "ringkasan";
-
-    return null;
-  }, []);
-
-  const handleTriageDrop = useCallback((bucket: BucketId) => {
-    setHoverBucket(null);
-    setTriage((prev) => evaluateTriageDrop(prev, bucket));
-  }, []);
-
-  const handleCardDrag = useCallback(
-    (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-      setHoverBucket(detectBucketAtPoint(info.point.x, info.point.y));
-    },
-    [detectBucketAtPoint]
-  );
-
-  const handleCardDragEnd = useCallback(
-    (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-      const target = detectBucketAtPoint(info.point.x, info.point.y);
-      setHoverBucket(null);
-      if (target) {
-        handleTriageDrop(target);
-      }
-    },
-    [detectBucketAtPoint, handleTriageDrop]
-  );
-
-  const goBack = useCallback(() => {
-    setHoverBucket(null);
-    setStep(Math.max(0, step - 1));
-  }, [setStep, step]);
-
-  const activeCard = getActiveTriageCard(triage);
-  const triageDone = isTriageComplete(triage);
-
-  const cardById = new Map(TRIAGE_CARDS.map((card) => [card.id, card]));
-
-  // Derive shell props per screen
-  let prompt: string | undefined;
-  let subprompt: string | undefined;
+  let instruction: { task: string; how: string };
   let feedback: IlaDockFeedback | null = null;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
-  let onPrimary: (() => void) | undefined;
+  let onPrimary = () => setStep(step + 1);
+  let screen: ReactNode;
 
-  if (!isCompleteView && step === 0) {
-    prompt = "Dari daftar harian ini, bisakah kamu langsung tahu total izin usaha bulan ini dalam sekali lihat?";
-    feedback = toDockFeedback(discoveryFeedback);
-    if (!discoveryFeedback) {
-      primaryLabel = "Periksa";
-      primaryDisabled = discoveryChoice === null;
+  if (step === 0) {
+    const current = guestCase(guestRound);
+    const unhelped = unhelpedGuests(current, given);
+    instruction = {
+      task: "Dua tamu menunggu di mejamu. Kertas mana untuk siapa?",
+      how: "Beri setiap tamu satu kertas. Kertas yang sama boleh untuk keduanya.",
+    };
+    if (!papersSent) {
+      primaryLabel = "Serahkan";
+      primaryDisabled = given.includes(null);
       onPrimary = () => {
-        if (!discoveryChoice) return;
-        setDiscoveryFeedback(evaluateDiscoveryChoice(discoveryChoice));
+        setInHand(null);
+        setPapersSent(true);
       };
+    } else if (unhelped.length > 0) {
+      feedback = {
+        kind: "wrong",
+        label: unhelped.length === 2 ? "Kedua tamu belum terbantu." : `${unhelped[0].who} belum terbantu.`,
+        whyText: unhelped.map((guest) => guest.missing).join(" "),
+      };
+      primaryLabel = "Terima tamu lain";
+      onPrimary = nextGuests;
     } else {
-      primaryLabel = "Lanjut";
-      primaryDisabled = false;
-      onPrimary = () => {
-        setStep(1);
+      feedback = {
+        kind: "right",
+        label: "Kedua tamu terbantu.",
+        whyText: `Di daftar, satu baris untuk satu ${current.receiver}.`,
+        term: { lead: "Catatan yang belum diolah seperti itu namanya", name: "Data mentah" },
       };
     }
-  } else if (!isCompleteView && step === 1) {
-    prompt = "Pilah setiap kartu ke kelompok yang tepat";
-    subprompt = "Geser kartu ke salah satu kotak, atau langsung ketuk kotaknya.";
-    feedback = toDockFeedback(triage.feedback);
-    primaryLabel = "Lanjut";
-    primaryDisabled = !triageDone;
-    onPrimary = () => {
-      setStep(2);
+    screen = (
+      <GuestScreen
+        current={current}
+        given={given}
+        inHand={inHand}
+        sent={papersSent}
+        onPick={(paper) => setInHand(inHand === paper ? null : paper)}
+        onGive={(guest) => {
+          if (papersSent || !inHand) return;
+          setGiven(givePaper(given, guest, inHand));
+          setInHand(null);
+        }}
+      />
+    );
+  } else if (step === 1) {
+    const current = harvestCase(harvestRound);
+    const consequence = tap === null ? null : tapConsequence(current, tap);
+    instruction = {
+      task: `${current.farmers[current.caller]} menelepon: “Panen ${current.crop} saya ${current.correct} kg, bukan ${current.records[current.caller]}.”`,
+      how:
+        tap === current.caller
+          ? "Hitung total yang baru, lalu tulis di papan."
+          : "Ketuk satu angka yang harus diganti. Angka itu langsung berubah.",
     };
-  } else if (!isCompleteView && step === 2) {
-    prompt = "Rekaman suhu gudang vaksin ini memuat angka tiap hari. Termasuk catatan mentah atau ringkasan?";
-    feedback = toDockFeedback(transfer.feedback);
-    if (transfer.solved) {
-      primaryLabel = "Lihat ringkasan";
+    primaryLabel = "Tulis di papan";
+    primaryDisabled = typed === "";
+    onPrimary = () => setTotalSent(true);
+    if (consequence) {
+      feedback = { kind: "wrong", label: consequence.label, whyText: consequence.why };
+      primaryLabel = "Terima telepon lain";
       primaryDisabled = false;
+      onPrimary = nextHarvest;
+    } else if (totalSent && !isNewTotal(current, typed)) {
+      feedback = {
+        kind: "wrong",
+        label: `Total di papan sekarang ${Number(typed)} kg.`,
+        whyText: "Itu belum cocok dengan empat catatan di buku.",
+      };
+      primaryLabel = "Perbaiki total";
+      onPrimary = () => setTotalSent(false);
+    } else if (totalSent) {
+      const { total, average } = boardOf(correctedRecords(current));
+      feedback = {
+        kind: "right",
+        label: `Papannya ikut berubah, ${total} dan ${average}.`,
+        whyText: "Yang kamu betulkan adalah data mentah. Total dan rata-rata dihitung dari sana.",
+        term: { lead: "Hasil olahan seperti itu namanya", name: "Statistik" },
+      };
+      primaryLabel = "Lanjut";
+      onPrimary = () => setStep(2);
+    }
+    screen = (
+      <HarvestScreen
+        current={current}
+        tap={tap}
+        typed={typed}
+        totalSent={totalSent}
+        onTap={(next) => tap === null && setTap(next)}
+        onType={setTyped}
+      />
+    );
+  } else {
+    const folders = cabinetFolders(cabinetRound);
+    const loss = foldersSent ? leakLoss(folders, carried) : null;
+    instruction = {
+      task: "Atap bocor! Map mana yang kamu selamatkan?",
+      how: "Tanganmu cukup untuk tiga map. Bawa yang paling rugi kalau hilang.",
+    };
+    if (!foldersSent) {
+      primaryLabel = "Bawa keluar";
+      primaryDisabled = carried.length < HANDS_FULL;
+      onPrimary = () => setFoldersSent(true);
+    } else if (loss) {
+      feedback = { kind: "wrong", label: `${loss.folder.title} hilang.`, whyText: loss.why };
+      primaryLabel = "Coba di lemari lain";
+      onPrimary = nextCabinet;
+    } else {
+      feedback = {
+        kind: "right",
+        label: "Semua isinya masih bisa kamu dapatkan.",
+        whyText: "Statistik yang basah bisa dihitung lagi dari data mentah yang kamu bawa. Sebaliknya tidak bisa.",
+      };
+      primaryLabel = "Lihat ringkasan";
       onPrimary = () => {
-        setSaveState("saving");
         clearStep();
         setIsCompleteView(true);
       };
-    } else if (transfer.locked) {
-      primaryLabel = "Coba lagi";
-      primaryDisabled = false;
-      onPrimary = () => {
-        setTransfer((prev) => retryTransfer(prev));
-      };
-    } else {
-      primaryLabel = "Periksa";
-      primaryDisabled = transfer.selected === null;
-      onPrimary = () => {
-        setTransfer((prev) => submitTransfer(prev));
-      };
     }
+    screen = (
+      <LeakScreen
+        folders={folders}
+        carried={carried}
+        sent={foldersSent}
+        mistake={loss?.folder.id}
+        onToggle={(id) => !foldersSent && setCarried(carryFolder(carried, id))}
+      />
+    );
   }
 
   return (
     <IlaShell
       title={title}
-      currentStep={isCompleteView ? TOTAL_STEPS - 1 : step}
-      totalSteps={TOTAL_STEPS}
+      stepId="0.1"
+      resultCard
+      currentStep={step}
+      totalSteps={LESSON_01_TOTAL_STEPS}
       isCompleteView={isCompleteView}
-      prompt={prompt}
-      subprompt={subprompt}
-      canGoBack={step > 0 && !isCompleteView}
-      onBack={goBack}
+      instruction={isCompleteView ? undefined : instruction}
+      canGoBack={step > 0}
+      onBack={() => setStep(step - 1)}
       feedback={feedback}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
     >
-      {!isCompleteView && step === 0 ? (
-        <div className="ila01-screen">
-          <section className="ila01-card" aria-label="Catatan harian loket perizinan usaha">
-            <div className="ila01-card-head">
-              <span className="ila01-card-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <rect x="4" y="3" width="16" height="18" rx="3" stroke="currentColor" strokeWidth="2" />
-                  <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-              </span>
-              <div>
-                <h2 className="ila01-card-title">Catatan harian loket perizinan usaha: 14 berkas masuk</h2>
-                <p className="ila01-card-subtitle">Cuplikan berkas yang tercatat hari ini</p>
-              </div>
-            </div>
-
-            <div className="ila01-log-table">
-              <div className="ila01-log-row ila01-log-head" aria-hidden="true">
-                <span>Pemohon</span>
-                <span>Kecamatan</span>
-                <span style={{ textAlign: "right" }}>Jenis usaha</span>
-              </div>
-              {DISCOVERY_LOG_ROWS.map((row) => (
-                <div key={`${row.applicant}-${row.businessType}`} className="ila01-log-row">
-                  <span className="ila01-log-applicant">{row.applicant}</span>
-                  <span className="ila01-log-kec">{row.kecamatan}</span>
-                  <span className="ila01-log-type">{row.businessType}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <div className="ila01-choice-grid" role="group" aria-label="Pilihan jawaban">
-            {DISCOVERY_CHOICES.map((choice) => {
-              const selected = discoveryChoice === choice.id;
-              return (
-                <button
-                  key={choice.id}
-                  type="button"
-                  aria-pressed={selected}
-                  disabled={discoveryFeedback !== null}
-                  onClick={() => setDiscoveryChoice(choice.id)}
-                  className={`ila01-choice-btn ${selected ? "ila01-choice-btn--selected" : ""}`}
-                >
-                  {choice.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
-
-      {!isCompleteView && step === 1 ? (
-        <div className="ila01-screen">
-          <div className="ila01-deck-stage">
-            {triageDone ? (
-              <motion.div
-                className="ila01-deck-done"
-                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={resolveMotionTransition("springSnappy", prefersReduced)}
-              >
-                <p className="ila01-deck-done-title">Semua 6 kartu sudah masuk tempatnya.</p>
-                <p className="ila01-deck-done-sub">
-                  Bandingkan isi kedua kotak di bawah sebelum melanjutkan.
-                </p>
-              </motion.div>
-            ) : (
-              <>
-                {triage.queue.length > 2 ? (
-                  <div className="ila01-deck-ghost ila01-deck-ghost--back" aria-hidden="true" />
-                ) : null}
-                {triage.queue.length > 1 ? (
-                  <div className="ila01-deck-ghost" aria-hidden="true" />
-                ) : null}
-
-                <AnimatePresence mode="wait" initial={false}>
-                  {activeCard ? (
-                    <motion.article
-                      key={activeCard.id}
-                      className={`ila01-active-card ${
-                        triage.feedback?.kind === "wrong" &&
-                        triage.missesByCard[activeCard.id]
-                          ? "ila01-active-card--wrong"
-                          : ""
-                      }`}
-                      drag
-                      dragSnapToOrigin
-                      dragElastic={0.2}
-                      dragMomentum={false}
-                      dragTransition={{
-                        bounceStiffness: 420,
-                        bounceDamping: 32,
-                      }}
-                      onDrag={handleCardDrag}
-                      onDragEnd={handleCardDragEnd}
-                      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.96 }}
-                      animate={
-                        prefersReduced
-                          ? { opacity: 1 }
-                          : { opacity: 1, y: 0, scale: 1 }
-                      }
-                      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 16 }}
-                      whileDrag={prefersReduced ? undefined : { scale: 1.03, rotate: -1 }}
-                      transition={resolveMotionTransition("springSnappy", prefersReduced)}
-                      aria-label={`Kartu aktif: ${activeCard.title}`}
-                    >
-                      <motion.div
-                        key={triage.wrongAttemptTick}
-                        initial={false}
-                        animate={
-                          !prefersReduced &&
-                          triage.wrongAttemptTick > 0 &&
-                          triage.feedback?.kind === "wrong"
-                            ? { y: [0, -5, 0] }
-                            : { y: 0 }
-                        }
-                        transition={{ duration: 0.24, ease: "easeOut" }}
-                        style={{ display: "flex", flexDirection: "column", gap: 12 }}
-                      >
-                        <TriageCardPreview card={activeCard} />
-                        <p className="ila01-active-card-title">{activeCard.title}</p>
-                      </motion.div>
-                    </motion.article>
-                  ) : null}
-                </AnimatePresence>
-              </>
-            )}
-          </div>
-
-          <div className="ila01-bucket-grid" role="group" aria-label="Pilih kelompok kartu">
-            {BUCKET_OPTIONS.map((bucket) => {
-              const placedIds = triage.placed[bucket.id];
-              const isHover = hoverBucket === bucket.id;
-              return (
-                <button
-                  key={bucket.id}
-                  ref={bucket.id === "mentah" ? mentahBucketRef : ringkasanBucketRef}
-                  type="button"
-                  disabled={triageDone}
-                  onClick={() => handleTriageDrop(bucket.id)}
-                  className={`ila01-bucket ${isHover ? "ila01-bucket--hover" : ""} ${
-                    triageDone ? "ila01-bucket--done" : ""
-                  }`}
-                  aria-label={`Masukkan kartu ke ${bucket.label}, saat ini berisi ${placedIds.length} kartu`}
-                >
-                  <div className="ila01-bucket-head">
-                    <span className="ila01-bucket-title">{bucket.label}</span>
-                    <span className="ila01-bucket-count">{placedIds.length}</span>
-                  </div>
-
-                  {placedIds.length > 0 ? (
-                    <div className="ila01-bucket-chips">
-                      {placedIds.map((id) => {
-                        const card = cardById.get(id);
-                        if (!card) return null;
-                        return (
-                          <motion.span
-                            key={id}
-                            className="ila01-chip"
-                            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={resolveMotionTransition("springSnappy", prefersReduced)}
-                          >
-                            {card.shortLabel}
-                          </motion.span>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <span className="ila01-bucket-empty">Taruh atau ketuk di sini</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
-
-      {!isCompleteView && step === 2 ? (
-        <div className="ila01-screen">
-          <section className="ila01-card" aria-label="Rekaman suhu harian gudang vaksin">
-            <div className="ila01-card-head">
-              <span className="ila01-card-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M14 14.76V5a2 2 0 10-4 0v9.76a4 4 0 104 0z"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
-              <div>
-                <h2 className="ila01-card-title">
-                  Rekaman suhu gudang vaksin selama 7 hari: 4,2°C; 4,5°C; 3,9°C; 4,1°C...
-                </h2>
-                <p className="ila01-card-subtitle">Rekaman pengukuran suhu harian berturut-turut</p>
-              </div>
-            </div>
-
-            <div className="ila01-temp-list">
-              {TRANSFER_LOGS.map((entry) => (
-                <div key={entry.day} className="ila01-temp-row">
-                  <span className="ila01-temp-day">{entry.day}</span>
-                  <div className="ila01-temp-track" aria-hidden="true">
-                    <div
-                      className="ila01-temp-bar"
-                      style={{ width: TEMP_BAR_WIDTHS[entry.temp] ?? "55%" }}
-                    />
-                  </div>
-                  <span className="ila01-temp-val">{entry.temp}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <div className="ila01-choice-grid" role="group" aria-label="Pilihan kategori suhu harian">
-            {TRANSFER_CHOICES.map((choice) => {
-              const selected = transfer.selected === choice.id;
-              let toneClass = "";
-              if (selected && transfer.solved) {
-                toneClass = "ila01-choice-btn--right";
-              } else if (selected && transfer.locked && !transfer.solved) {
-                toneClass = "ila01-choice-btn--wrong";
-              } else if (selected) {
-                toneClass = "ila01-choice-btn--selected";
-              }
-
-              return (
-                <button
-                  key={choice.id}
-                  type="button"
-                  aria-pressed={selected}
-                  disabled={transfer.locked}
-                  onClick={() => setTransfer((prev) => selectTransferChoice(prev, choice.id))}
-                  className={`ila01-choice-btn ${toneClass}`}
-                >
-                  {choice.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
-
       {isCompleteView ? (
         <IlaSummaryCard
           conceptTitle="Data dan Statistik"
-          visual={<SummaryArtwork />}
-          ruleText="Catatan mentah adalah fakta satu per satu. Statistik adalah hasil olahan yang merangkumnya."
-          conceptNote="Tadi kamu memisahkan catatan mentah dari angka total, rata-rata, dan urutan kecamatan. Itulah batas antara data mentah dan statistik."
+          visual={<SummaryArt />}
+          ruleText="Data mentah adalah catatan satu per satu. Statistik adalah data yang sudah diolah, hasilnya berupa angka."
+          conceptNote={
+            <>
+              Rekap hanya bisa dibuat lagi kalau <strong>semua catatannya lengkap</strong>. Jadi simpan
+              catatannya, jangan hanya rekapnya.
+            </>
+          }
           saveState={saveState}
-          onRetrySave={handleRetrySave}
+          onRetrySave={() => {
+            setSaveState("saving");
+            save();
+          }}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}
         />
-      ) : null}
+      ) : (
+        screen
+      )}
     </IlaShell>
   );
 }

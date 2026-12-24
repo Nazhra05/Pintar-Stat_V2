@@ -24,8 +24,8 @@ const COURSES = [
     name: "Datamu Sudah Statistik",
     title: "Melek Data",
     steps: [
-      "Data atau statistik?",
-      "Mengolah data jadi statistik",
+      "Data dan Statistik",
+      "Mengolah Data",
       "Sensus, Survei, Kompromin",
       "Siapa yang memakai angkamu",
     ],

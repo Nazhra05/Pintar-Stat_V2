@@ -63,8 +63,8 @@ describe("kelas-meta helpers", () => {
 
   it("maps all 34 seeded step titles back to their StepKey", () => {
     const cases: [string, string][] = [
-      ["Data atau statistik?", "0.1"],
-      ["Mengolah data jadi statistik", "0.2"],
+      ["Data dan Statistik", "0.1"],
+      ["Mengolah Data", "0.2"],
       ["Sensus, Survei, Kompromin", "0.3"],
       ["Siapa yang memakai angkamu", "0.4"],
       ["Satu sel, satu nilai", "1.1"],

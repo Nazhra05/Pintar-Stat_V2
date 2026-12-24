@@ -1,558 +1,689 @@
-.ila02-stack {
+/* Langkah 0.2, Mengolah Data: the irrigation reports, the trucks and the training records. */
+
+.l02-stage {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 
-.ila02-card {
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  padding: 4px 0;
-  box-shadow: none;
+/* ---------- Screens 1 and 2: reports, loose or in piles ---------- */
+.l02-reports {
+  --l02-row: 34px;
+  display: grid;
+  grid-auto-rows: var(--l02-row);
+  column-gap: 6px;
 }
 
-.ila02-card-title {
-  margin: 0 0 12px;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  color: var(--color-ink-primary, #0e1a2b);
-  letter-spacing: -0.01em;
+/* As high as the highest way of stacking, so that what stands below does not move */
+.l02-reports--lines-2 {
+  min-height: calc(6 * var(--l02-row));
 }
 
-/* ---------- Screen 1: Discovery Intake List & Choices ---------- */
+.l02-reports--lines-3 {
+  min-height: calc(8 * var(--l02-row));
+}
 
-.ila02-intake-list {
-  list-style: none;
+.l02-reports--loose {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.l02-pile-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   margin: 0;
-  padding: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-ink-primary);
+}
+
+.l02-pile-name strong {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+.l02-slip {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  padding: 3px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l02-slip[aria-disabled="true"] {
+  cursor: default;
+}
+
+.l02-paper {
+  position: relative;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--color-border-subtle, #dce5ee);
-  border-radius: 12px;
-  overflow: hidden;
+  width: 100%;
+  max-width: 172px;
+  height: 100%;
+  padding: 5px 10px;
+  border: 1.3px solid var(--color-ink-primary);
+  border-radius: 9px;
+  background: var(--color-surface);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
+  color: var(--color-ink-primary);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  white-space: nowrap;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease;
 }
 
-.ila02-intake-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 11px 14px;
-  background: var(--color-surface, #ffffff);
-  border-bottom: 1px solid var(--color-border-subtle, #dce5ee);
-}
-
-.ila02-intake-row:last-child {
-  border-bottom: 0;
-}
-
-.ila02-intake-item {
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: var(--color-ink-primary, #0e1a2b);
-  line-height: 1.35;
-}
-
-.ila02-tag {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--color-surface-muted, #eef3f8);
-  color: var(--color-ink-secondary, #4a5b70);
-  font-size: 0.8125rem;
+.l02-paper-place {
   font-weight: 600;
-  line-height: 1.2;
 }
 
-.ila02-choice-grid {
+/* Only the first line shows under the next slip, not the upper half of the second */
+.l02-paper--covered > :not(.l02-paper-place) {
+  visibility: hidden;
+}
+
+.l02-paper strong {
+  margin-top: auto;
+  font-size: 14.5px;
+}
+
+.l02-reports--loose .l02-slip:nth-of-type(odd) .l02-paper {
+  transform: rotate(-1.6deg);
+}
+
+.l02-reports--loose .l02-slip:nth-of-type(3n) .l02-paper {
+  transform: rotate(1.8deg);
+}
+
+.l02-slip:active:not([aria-disabled="true"]) .l02-paper {
+  transform: translateY(2px);
+}
+
+@media (hover: hover) {
+  .l02-slip:hover:not([aria-disabled="true"]) .l02-paper {
+    transform: translateY(-3px);
+  }
+}
+
+.l02-paper--marked,
+.l02-paper--done {
+  background: var(--color-brand-border);
+}
+
+.l02-paper--waiting {
+  background: var(--color-yellow-border);
+}
+
+/* The tick of a report that is counted or repaired */
+.l02-paper--marked::after,
+.l02-paper--done::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 11px;
+  width: 6px;
+  height: 11px;
+  border: solid var(--color-brand-deep);
+  border-width: 0 2.6px 2.6px 0;
+  transform: rotate(42deg);
+  animation: l02-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes l02-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.8);
+  }
+}
+
+/* The three numbers stand under the three piles */
+.l02-counts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 14px;
 }
 
-.ila02-choice-grid--stacked {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-@media (max-width: 520px) {
-  .ila02-choice-grid,
-  .ila02-choice-grid--stacked {
-    grid-template-columns: 1fr;
-  }
-}
-
-.ila02-choice-btn {
-  appearance: none;
-  display: flex;
+.l02-counts .ila-number,
+.l02-counts .ila-number-row {
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  gap: 5px;
+}
+
+.l02-counts .ila-number-input {
+  width: min(100%, 140px);
   text-align: center;
-  min-height: 50px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  border-bottom-width: 3px;
-  background: var(--color-surface, #ffffff);
-  color: var(--color-ink-primary, #0e1a2b);
-  font-size: 0.9375rem;
-  font-weight: 700;
-  line-height: 1.3;
+}
+
+.l02-counts .ila-number-input--right {
+  border-color: var(--color-brand-core);
+  background: var(--color-brand-soft);
+}
+
+.l02-counts .ila-number-unit {
+  font-size: 13.5px;
+}
+
+.l02-choices {
+  display: flex;
+  gap: 8px;
+}
+
+.l02-choice {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 46px;
+  padding: 6px;
+  border-radius: 13px;
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.l02-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.l02-tool {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 12px 6px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.l02-tool-art {
+  width: 70px;
+  height: 60px;
+  margin-bottom: 6px;
+}
+
+.l02-tool-use {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-secondary);
+}
+
+/* ---------- Screen 3: three places above, the warehouse below ---------- */
+.l02-yard {
+  --l02-parking: 146px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto minmax(calc(var(--l02-parking) + 8px), auto);
+  gap: 12px 10px;
+}
+
+/* The floor of the warehouse */
+.l02-yard::after {
+  content: "";
+  grid-area: 2 / 1 / 3 / -1;
+  border-radius: 18px;
+  background: var(--color-surface-muted);
+}
+
+.l02-place {
+  position: relative;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 12px 8px calc(var(--l02-parking) + 8px);
+  border: 1.5px solid var(--color-border-subtle);
+  border-radius: 18px;
+  background: var(--color-surface);
+  color: var(--color-ink-primary);
   cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+  touch-action: manipulation;
+  transition: border-color 140ms ease, background-color 140ms ease;
 }
 
-.ila02-choice-btn:hover:not(:disabled) {
-  border-color: var(--color-brand-core, #009fe3);
-  background: var(--color-brand-soft, #ebf8fe);
-}
-
-.ila02-choice-btn:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.ila02-choice-btn:focus-visible {
-  outline: 2px solid var(--color-brand-core, #009fe3);
-  outline-offset: 2px;
-}
-
-.ila02-choice-btn:disabled {
+.l02-place[aria-disabled="true"] {
   cursor: default;
 }
 
-.ila02-choice-btn--selected {
-  border-color: var(--color-brand-action, #0073a8);
-  border-bottom-color: var(--color-brand-deep, #005a85);
-  background: var(--color-brand-soft, #ebf8fe);
-  color: var(--color-brand-deep, #005a85);
-}
-
-.ila02-choice-btn--wrong {
-  border-color: var(--color-accent-solid, #f59e0b);
-  border-bottom-color: var(--color-accent-text, #b45309);
-  background: var(--color-accent-soft, #fffbeb);
-  color: var(--color-accent-text, #b45309);
-}
-
-.ila02-choice-btn--right {
-  border-color: var(--color-mastery-solid, #10b981);
-  border-bottom-color: var(--color-mastery-text, #047857);
-  background: var(--color-mastery-soft, #ecfdf5);
-  color: var(--color-mastery-text, #047857);
-}
-
-/* ---------- Screen 2: Direct-Instant Slip Grouping ---------- */
-
-.ila02-slip-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-.ila02-deck-stage {
-  position: relative;
-  min-height: 112px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 0 12px;
-}
-
-.ila02-slip-ghost {
+/* Where the truck stops */
+.l02-place::after {
+  content: "";
   position: absolute;
-  inset: 12px 10px 6px;
-  border-radius: 16px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  background: var(--color-surface-muted, #eef3f8);
-  pointer-events: none;
+  inset: auto 6px 6px;
+  height: calc(var(--l02-parking) - 6px);
+  border: 2px dashed var(--color-brand-border);
+  border-radius: 13px;
+  background: var(--color-brand-soft);
 }
 
-.ila02-slip-ghost--back {
-  inset: 18px 20px 0;
-  opacity: 0.6;
+.l02-place--open,
+.l02-place--open::after {
+  border-color: var(--color-brand-core);
 }
 
-.ila02-slip-card {
-  position: relative;
-  z-index: 2;
+.l02-place--short {
+  border-color: var(--color-accent-solid);
+  box-shadow: 0 0 0 2px var(--color-accent-solid);
+}
+
+/* Room for five slips: the height of a pile is what the eye compares */
+.l02-place-slips {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
   width: 100%;
-  min-height: 90px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 18px;
-  border-radius: 16px;
-  border: 1.5px solid var(--color-brand-border, #bae6fd);
-  border-bottom: 3px solid var(--color-brand-core, #009fe3);
-  background: var(--color-surface, #ffffff);
-  box-shadow: 0 8px 20px rgba(14, 26, 43, 0.08);
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
+  min-height: 142px;
 }
 
-.ila02-slip-card:active {
-  cursor: grabbing;
-}
-
-.ila02-slip-card--wrong {
-  border-color: var(--color-accent-solid, #f59e0b);
-  border-bottom-color: var(--color-accent-text, #b45309);
-  background: var(--color-accent-soft, #fffbeb);
-}
-
-.ila02-slip-main {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.ila02-slip-body {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.ila02-grip {
-  flex-shrink: 0;
-  color: var(--color-ink-muted, #7b8ca0);
-  display: inline-flex;
-}
-
-.ila02-slip-text {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--color-ink-primary, #0e1a2b);
-  line-height: 1.3;
-}
-
-.ila02-slip-meta {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-ink-secondary, #4a5b70);
-  line-height: 1.3;
-}
-
-.ila02-buckets {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.ila02-bucket {
-  appearance: none;
-  width: 100%;
-  min-height: 64px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  border-bottom-width: 3px;
-  background: var(--color-surface, #ffffff);
-  color: var(--color-ink-primary, #0e1a2b);
-  text-align: left;
-  cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
-}
-
-.ila02-bucket:hover:not(:disabled) {
-  border-color: var(--color-brand-core, #009fe3);
-  background: var(--color-brand-soft, #ebf8fe);
-}
-
-.ila02-bucket:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.ila02-bucket:focus-visible {
-  outline: 2px solid var(--color-brand-core, #009fe3);
-  outline-offset: 2px;
-}
-
-.ila02-bucket--hover {
-  border-color: var(--color-brand-core, #009fe3);
-  background: var(--color-brand-soft, #ebf8fe);
-}
-
-.ila02-bucket--right {
-  border-color: var(--color-mastery-solid, #10b981);
-  background: var(--color-mastery-soft, #ecfdf5);
-}
-
-.ila02-bucket--wrong {
-  border-color: var(--color-accent-solid, #f59e0b);
-  background: var(--color-accent-soft, #fffbeb);
-}
-
-.ila02-bucket-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.ila02-bucket-name {
-  font-size: 0.9375rem;
-  font-weight: 700;
-  color: var(--color-ink-primary, #0e1a2b);
-}
-
-.ila02-bucket-count {
-  font-size: 1.0625rem;
-  font-weight: 800;
-  color: var(--color-brand-deep, #005a85);
+.l02-request-slip {
+  width: min(100%, 124px);
+  margin-top: -2px;
+  padding: 3px 4px;
+  border: 1.3px solid var(--color-ink-primary);
+  border-radius: 7px;
+  background: var(--color-surface);
+  box-shadow: 0 2px 0 var(--color-ink-primary);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 21px;
   font-variant-numeric: tabular-nums;
 }
 
-.ila02-bar-track {
-  position: relative;
-  width: 100%;
-  height: 12px;
-  border-radius: 999px;
-  background: var(--color-surface-muted, #eef3f8);
-  overflow: hidden;
+.l02-request-slip:nth-child(even) {
+  transform: translateX(4px);
 }
 
-.ila02-bar-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+.l02-place-name {
+  margin: 10px 0 8px;
+  font-size: 15px;
+  font-weight: 700;
 }
 
-/* ---------- Screen 3: Scale Compression ---------- */
+.l02-truck {
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-self: end;
+  min-width: 0;
+  height: var(--l02-parking);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-primary);
+  cursor: pointer;
+  touch-action: manipulation;
+}
 
-.ila02-scale-stage {
+.l02-truck[aria-disabled="true"] {
+  cursor: default;
+}
+
+.l02-truck-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-
-.ila02-scale-preview {
-  display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 16px;
-  border-radius: 14px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  background: var(--color-canvas, #f7fafc);
+  justify-content: center;
+  width: 100%;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@media (max-width: 520px) {
-  .ila02-scale-preview {
-    flex-direction: column;
-    text-align: center;
+.l02-truck-art {
+  width: min(92%, 124px);
+  height: auto;
+}
+
+.l02-truck-size {
+  padding: 1px 8px;
+  border: 1.3px solid transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.l02-truck-body--held {
+  transform: translateY(-8px);
+}
+
+.l02-truck-body--held .l02-truck-size {
+  border-color: var(--color-ink-primary);
+  background: var(--color-yellow);
+}
+
+@media (hover: hover) {
+  .l02-truck:hover:not([aria-disabled="true"]) .l02-truck-body:not(.l02-truck-body--held) {
+    transform: translateY(-3px);
   }
 }
 
-.ila02-scale-big {
-  margin: 0;
-  font-size: 1.625rem;
-  font-weight: 800;
-  color: var(--color-ink-primary, #0e1a2b);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.15;
+.l02-left {
+  z-index: 1;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 6px;
 }
 
-.ila02-scale-sub {
-  margin: 4px 0 0;
-  font-size: 0.875rem;
-  color: var(--color-ink-secondary, #4a5b70);
-  line-height: 1.4;
-}
-
-.ila02-recap-caption {
+.l02-left p {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--color-brand-deep, #005a85);
+  line-height: 1.35;
+  text-align: center;
+  color: var(--color-ink-primary);
 }
 
-.ila02-recap-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.l02-sacks {
+  width: min(100%, 130px);
 }
 
-.ila02-recap-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.l02-sack {
+  animation: l02-pop 240ms cubic-bezier(0.22, 1, 0.36, 1) var(--l02-delay) backwards;
 }
 
-/* ---------- Screen 4: Transfer Scratchpad & Stepper ---------- */
-
-.ila02-scratch-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+/* ---------- Screen 4: a request, the records and the recap made of them ---------- */
+.l02-desk {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 28px;
 }
 
-.ila02-scratch-hint {
-  margin: -6px 0 12px;
-  font-size: 0.875rem;
-  color: var(--color-ink-secondary, #4a5b70);
-  line-height: 1.4;
-}
-
-.ila02-scratch-row {
-  appearance: none;
-  width: 100%;
-  min-height: 48px;
+.l02-request {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  background: var(--color-surface, #ffffff);
-  color: var(--color-ink-primary, #0e1a2b);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.14s ease, background-color 0.14s ease;
-}
-
-.ila02-scratch-row:hover {
-  border-color: var(--color-brand-core, #009fe3);
-}
-
-.ila02-scratch-row:focus-visible {
-  outline: 2px solid var(--color-brand-core, #009fe3);
-  outline-offset: 2px;
-}
-
-.ila02-scratch-row--marked {
-  border-color: var(--color-brand-core, #009fe3);
-  background: var(--color-brand-soft, #ebf8fe);
-}
-
-.ila02-check-box {
-  flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  border-radius: 7px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  background: var(--color-surface, #ffffff);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  transition: border-color 0.14s ease, background-color 0.14s ease;
-}
-
-.ila02-scratch-row--marked .ila02-check-box {
-  border-color: var(--color-brand-action, #0073a8);
-  background: var(--color-brand-action, #0073a8);
-}
-
-.ila02-scratch-item {
-  flex: 1;
-  min-width: 0;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  line-height: 1.3;
-}
-
-.ila02-stepper-panel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 14px;
-  flex-wrap: wrap;
 }
 
-.ila02-stepper-label {
-  font-size: 0.9375rem;
-  font-weight: 700;
-  color: var(--color-ink-primary, #0e1a2b);
+.l02-request svg {
+  flex-shrink: 0;
+  width: 46px;
 }
 
-.ila02-stepper {
-  display: inline-flex;
-  align-items: center;
+.l02-request p {
+  margin: 0;
+  padding: 13px 18px;
+  border-radius: 4px 18px 18px;
+  border: 1.5px solid var(--color-border-subtle);
+  background: var(--color-surface);
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+  color: var(--color-ink-primary);
+}
+
+.l02-records {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
 
-.ila02-stepper-btn {
-  appearance: none;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  border-bottom-width: 3px;
-  background: var(--color-surface, #ffffff);
-  color: var(--color-ink-primary, #0e1a2b);
-  font-size: 1.375rem;
+.l02-compose {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Three rows high from the start, so choosing does not move anything */
+.l02-recap {
+  display: grid;
+  align-content: center;
+  min-height: 134px;
+  padding: 8px 16px;
+  border: 1.3px solid var(--color-ink-primary);
+  border-top-width: 6px;
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-ink-primary);
+}
+
+.l02-recap p {
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  color: var(--color-ink-secondary);
+}
+
+.l02-recap dl {
+  margin: 0;
+  animation: l02-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.l02-recap dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 15px;
+}
+
+.l02-recap dl > div + div {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.l02-recap dd {
+  margin: 0;
   font-weight: 700;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.12s ease;
-}
-
-.ila02-stepper-btn:hover:not(:disabled) {
-  border-color: var(--color-brand-core, #009fe3);
-  background: var(--color-brand-soft, #ebf8fe);
-}
-
-.ila02-stepper-btn:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.ila02-stepper-btn:focus-visible {
-  outline: 2px solid var(--color-brand-core, #009fe3);
-  outline-offset: 2px;
-}
-
-.ila02-stepper-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.ila02-stepper-value {
-  min-width: 56px;
-  height: 48px;
-  padding: 0 12px;
-  border-radius: 14px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  background: var(--color-canvas, #f7fafc);
-  color: var(--color-ink-primary, #0e1a2b);
-  font-size: 1.375rem;
-  font-weight: 800;
   font-variant-numeric: tabular-nums;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 
-.ila02-stepper-value--wrong {
-  border-color: var(--color-accent-solid, #f59e0b);
-  background: var(--color-accent-soft, #fffbeb);
-  color: var(--color-accent-text, #b45309);
+.l02-outcomes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.ila02-stepper-value--right {
-  border-color: var(--color-mastery-solid, #10b981);
-  background: var(--color-mastery-soft, #ecfdf5);
-  color: var(--color-mastery-text, #047857);
+.l02-outcomes li {
+  padding: 12px 16px;
+  border-left: 5px solid;
+  border-radius: 0 12px 12px 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--color-ink-primary);
 }
 
-/* ---------- Screen 5: Summary SVG Stage ---------- */
+.l02-outcomes p {
+  margin: 0;
+}
 
-.ila02-summary-svg {
+.l02-outcomes .l02-outcome-result {
+  margin-top: 4px;
+}
+
+.l02-outcomes .l02-outcome--right {
+  border-color: var(--color-brand-core);
+  background: var(--color-brand-soft);
+}
+
+.l02-outcomes .l02-outcome--wrong {
+  border-color: var(--color-accent-solid);
+  background: var(--color-accent-soft);
+}
+
+.l02-summary-svg {
   display: block;
   width: 100%;
-  max-width: 440px;
   height: auto;
-  margin: 0 auto;
+}
+
+@media (max-width: 720px) {
+  .l02-stage {
+    gap: 14px;
+  }
+
+  .l02-reports {
+    --l02-row: 30px;
+    column-gap: 2px;
+  }
+
+  .l02-reports--loose {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .l02-paper {
+    padding: 4px 8px;
+    font-size: 12.5px;
+    line-height: 17px;
+  }
+
+  .l02-paper strong {
+    font-size: 13px;
+  }
+
+  /* Seven piles, four in a row */
+  .l02-reports--narrow .l02-paper {
+    padding: 4px 4px 4px 5px;
+    font-size: 11.5px;
+    letter-spacing: -0.02em;
+  }
+
+  .l02-reports--narrow .l02-paper strong {
+    font-size: 12px;
+  }
+
+  /* The slip is as wide as its text there: the color alone says that it is repaired */
+  .l02-reports--narrow .l02-paper--done::after {
+    top: 21px;
+    right: 7px;
+  }
+
+  .l02-pile-name {
+    gap: 6px;
+    font-size: 13px;
+  }
+
+  .l02-pile-name strong {
+    font-size: 17px;
+  }
+
+  .l02-counts {
+    gap: 8px;
+  }
+
+  .l02-choices {
+    gap: 6px;
+  }
+
+  .l02-choice {
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+
+  .l02-tools {
+    gap: 8px;
+  }
+
+  .l02-tool {
+    padding: 8px 4px;
+    font-size: 13.5px;
+  }
+
+  .l02-tool-art {
+    width: 54px;
+    height: 46px;
+    margin-bottom: 2px;
+  }
+
+  .l02-tool-use {
+    font-size: 12px;
+  }
+
+  .l02-yard {
+    --l02-parking: 116px;
+    gap: 10px 6px;
+  }
+
+  .l02-place {
+    padding: 8px 4px calc(var(--l02-parking) + 4px);
+    border-radius: 14px;
+  }
+
+  .l02-place::after {
+    inset: auto 4px 4px;
+    height: calc(var(--l02-parking) - 4px);
+  }
+
+  .l02-place-name {
+    margin: 8px 0 6px;
+    font-size: 14px;
+  }
+
+  .l02-request-slip {
+    width: min(100%, 92px);
+    font-size: 13px;
+  }
+
+  .l02-truck-body {
+    padding-bottom: 8px;
+  }
+
+  .l02-truck-size {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+
+  .l02-left p {
+    font-size: 13px;
+  }
+
+  .l02-desk {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .l02-request {
+    gap: 10px;
+  }
+
+  .l02-request svg {
+    width: 36px;
+  }
+
+  .l02-request p {
+    padding: 9px 13px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .l02-records {
+    gap: 4px;
+  }
+
+  .l02-records .ila-table {
+    font-size: 13.5px;
+  }
+
+  .l02-records .ila-table th,
+  .l02-records .ila-table td {
+    padding: 5px 12px;
+  }
+
+  .l02-compose {
+    gap: 9px;
+  }
+
+  .l02-recap {
+    min-height: 112px;
+    padding: 4px 14px;
+  }
+
+  .l02-recap dl > div {
+    padding: 4px 0;
+    font-size: 14px;
+  }
 }

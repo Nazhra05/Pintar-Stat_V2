@@ -3,12 +3,9 @@
 Updated: 2026-12-24. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).** Latest session report: `docs/sessions/Session_2026-12-24_learning-review-closed.md`.
 
 ## When the owner says "mulai"
-0. **First: the test with 0.1 and 0.2 (owner, 2026-12-24; D-46, D-47, C-07).** 0.3 "Sensus, Survei, Kompromin" is rebuilt, liked by the owner and pushed. The question now: does a new session reach that level with the skill `interactive-learning-architect` alone?
-   - **Cards:** load the skill, then start two subagents in parallel on the model of the main session, one per material: 1 Data dan Statistik (0.1) and 2 Mengolah Data (0.2). Each writes only its draft in `docs/content/v3/` and drives nothing.
-   - **0.1 and 0.2 are already fairly good.** The owner likes in 0.1 that raw or processed can be felt in the thing itself. Each card says what stays, what is weaker than 0.3, and why the new activity is better; "leave it as it is" is an allowed answer.
-   - **Main session:** check every figure, cut, and show both cards to the owner briefly in Bahasa Indonesia. **No code before the owner says yes to a card.**
-   - **Building:** at most two subagents, each with only its own `kelas-0-<l>` and `langkah-0-<l>` files. Shared files (`ila/`, `kelas-meta.ts`, `langkah-catalog.ts`, `seed-data.ts`) and the browser on port 3100 belong to the main session. Send the owner pictures: they often look from their phone.
-   - Also waiting for the owner: `docs/content/v3/11-rata-rata-dan-median.md`. Not part of this test.
+0. **First: what the owner says after trying 0.1 and 0.2** (rebuilt on 2026-12-24 from the cards `docs/content/v3/01-data-dan-statistik.md` and `02-mengolah-data.md`, which the owner approved; D-46, D-47, C-07). Until then both are a trial. Known weak spots: in 0.1 screen 1 passes one random try in four; in 0.2 screen 2 passes one in three and screen 4 is the heaviest for a beginner.
+   - **Next material only on the owner's word.** `docs/content/v3/11-rata-rata-dan-median.md` waits for a yes. Way of working that held: card by a subagent, main session checks figures and cuts, owner approves, one subagent builds only its `kelas-<k>-<l>` and `langkah-<k>-<l>` files, main session does shared files, browser and pictures.
+   - Look in the modules before calling something open for BPS (owner, 2026-12-24).
 1. **Offer the review of R-14 (remaining findings of the learning review):** code and UI reviews were not done; on 2026-12-24 the owner asked for the documents first. Start it only on the owner's word.
 2. **Hosting, O-02:** Ubuntu, `pintar-stat.bps1310.cloud` (no DNS record yet, Ubuntu version unknown). The main domain already runs another Next.js site behind nginx, probably on the same VPS: it must not be disturbed. Do not start without a word from the owner; publishing on the VPS always needs the owner. O-07 (message and form) can run beside it.
 3. The owner may send display tweaks for the App Shell pages; V-03 waits for them.
@@ -17,8 +14,8 @@ Updated: 2026-12-24. **All work happens directly on `main` in the primary checko
 
 ## Current state (verified 2026-12-24)
 - All 9 Kelas (34 Langkah) are built. R-09 (learning review) is closed; what was left out and why is in `tickets/R-14.md`. Commit `ef02280` is on `origin/main`.
-- Type-check, lint and Oxlint exit 0. `npm test`: 459 of 460; "ranks Diskominfo 7 of 10" fails because the dev database holds real accounts.
-- Eleven journeys pass at both viewports, among them `kelas-0-1`, `kelas-2-3`, `kelas-4-6`, `kelas-7`, `kelas-8`. The older `langkah-0-*` and `langkah-1-*` are stale (V-03). `e2e/foundation.spec.ts:118` was red on 2026-12-23 for an old reason; E2E was not run since.
+- Type-check, lint and Oxlint exit 0. `npm test`: 481 of 482; "ranks Diskominfo 7 of 10" fails because the dev database holds real accounts.
+- Eleven journeys pass at both viewports, among them `kelas-0-1`, `kelas-2-3`, `kelas-4-6`, `kelas-7`, `kelas-8`. `langkah-0-1`, `langkah-0-2` and `sensus-survei-kompromin` drive the rebuilt Langkah; the older `langkah-0-4` and `langkah-1-*` are stale (V-03). `e2e/foundation.spec.ts:118` is red for an old reason since 2026-12-23; the other E2E tests passed on 2026-12-24 (16 of 18, both viewports).
 - **Not checked:** a real phone, Safari, a screen reader (O-06), real learners.
 - **Small, before the demo:** the landing FAQ still says only two Kelas are available (`docs/INBOX.md`, "Old number in the landing FAQ").
 
