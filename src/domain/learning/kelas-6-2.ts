@@ -63,7 +63,7 @@ export const LESSON_SUMMARY = {
   ruleText:
     "Metadata kegiatan menjelaskan penyelenggaraan, metadata variabel menjelaskan kolom data, dan metadata indikator menjelaskan cara membaca serta rumus angka ringkasan.",
   conceptNote:
-    "Kamu sudah membedah ketiga lapisan keterangan, mengelompokkan enam pertanyaan kerja OPD, dan memilih dokumen yang tepat untuk dua kasus berbeda.",
+    "Kamu sudah membedah ketiga lapisan keterangan, mengelompokkan enam pertanyaan kerja OPD, dan menyusun interpretasi satu indikator.",
 } as const;
 
 export const METADATA_KINDS: readonly MetadataKindMeta[] = [
@@ -210,26 +210,93 @@ export const S3_CASE: CommitChallenge = {
   },
 };
 
-export const S4_CASE: CommitChallenge = {
-  id: "s4-status-bantuan",
-  prompt:
-    "Dinas Sosial perlu mendokumentasikan nilai yang boleh diisi dan aturan validasi pada kolom status_bantuan. Bagian metadata mana yang harus diisi?",
-  subprompt: "Pilih satu jawaban, lalu periksa.",
-  options: [
-    { id: "indikator", label: "Metadata Indikator" },
-    { id: "variabel", label: "Metadata Variabel" },
-    { id: "kegiatan", label: "Metadata Kegiatan" },
-  ],
-  correctKind: "variabel",
+export type InterpretationPartId = "arti" | "perubahan" | "batasan";
+
+export interface InterpretationOption {
+  readonly id: string;
+  readonly text: string;
+  /** Why the sentence misleads the reader; absent on the right one. */
+  readonly whyWrong?: string;
+}
+
+export interface InterpretationPart {
+  readonly id: InterpretationPartId;
+  readonly label: string;
+  readonly options: readonly InterpretationOption[];
+}
+
+export type InterpretationPicks = Partial<Record<InterpretationPartId, string>>;
+
+export const INTERPRETATION_CASE = {
+  prompt: "Susun isian Interpretasi agar pembaca tidak salah membaca angka ini.",
+  subprompt: "Pilih satu kalimat di setiap bagian, lalu periksa.",
+  indicator: "Cakupan Kepemilikan Akta Kelahiran Anak",
+  value: "92%",
+  formula: "Anak yang punya akta kelahiran, dibagi semua anak usia 0 sampai 17 tahun, dikali 100",
   whyRight:
-    "Daftar klasifikasi isian dan aturan validasi untuk satu kolom data didokumentasikan pada metadata variabel.",
-  whyWrongByOption: {
-    indikator:
-      "Bagian itu menjelaskan rumus dan penafsiran angka ringkasan, bukan daftar nilai yang diizinkan pada satu kolom formulir.",
-    kegiatan:
-      "Bagian itu merangkum penyelenggaraan kegiatan secara umum, sehingga belum merinci batasan pengisian kolom tersebut.",
+    "Pembaca kini tahu siapa yang dihitung, apa arti kenaikannya, dan apa yang belum terlihat dari angka ini.",
+} as const;
+
+export const INTERPRETATION_PARTS: readonly InterpretationPart[] = [
+  {
+    id: "arti",
+    label: "Arti angkanya",
+    options: [
+      {
+        id: "jumlah",
+        text: "Ada 92 anak yang sudah punya akta kelahiran.",
+        whyWrong: "Lihat rumusnya: hasil pembagian dikali 100 adalah persen, bukan jumlah anak.",
+      },
+      { id: "per-anak", text: "Dari 100 anak, 92 sudah punya akta kelahiran." },
+      {
+        id: "per-penduduk",
+        text: "Dari 100 penduduk, 92 sudah punya akta kelahiran.",
+        whyWrong: "Lihat pembaginya: siapa saja yang masuk hitungan?",
+      },
+    ],
   },
-};
+  {
+    id: "perubahan",
+    label: "Arti kenaikannya",
+    options: [
+      {
+        id: "kelahiran",
+        text: "Bila naik, makin banyak bayi yang lahir.",
+        whyWrong: "Banyaknya kelahiran tidak dihitung di rumus ini. Yang dihitung kepemilikan aktanya.",
+      },
+      {
+        id: "kecepatan",
+        text: "Bila naik, makin cepat akta diterbitkan.",
+        whyWrong: "Rumusnya tidak memuat lama pengurusan, jadi angka ini tidak bisa menjawab soal kecepatan.",
+      },
+      { id: "bagian", text: "Bila naik, makin besar bagian anak yang punya akta." },
+    ],
+  },
+  {
+    id: "batasan",
+    label: "Batas bacanya",
+    options: [
+      { id: "wilayah", text: "Angka ini belum menunjukkan kecamatan mana yang tertinggal." },
+      {
+        id: "merata",
+        text: "Angka ini berarti semua kecamatan sudah di atas 90%.",
+        whyWrong: "Satu angka kabupaten bisa menutupi kecamatan yang jauh lebih rendah.",
+      },
+      {
+        id: "tahun",
+        text: "Angka ini tidak bisa dibandingkan dengan tahun lalu.",
+        whyWrong: "Selama rumusnya sama, angka dua tahun justru bisa dibandingkan.",
+      },
+    ],
+  },
+];
+
+/** The parts whose picked sentence would mislead a reader, in the order they are shown. */
+export function findMisleadingParts(picks: InterpretationPicks): readonly InterpretationPart[] {
+  return INTERPRETATION_PARTS.filter(
+    (part) => part.options.find((option) => option.id === picks[part.id])?.whyWrong !== undefined
+  );
+}
 
 export function hasInspectedAllLayers(inspected: readonly MetadataKind[]): boolean {
   const unique = new Set<MetadataKind>(inspected);

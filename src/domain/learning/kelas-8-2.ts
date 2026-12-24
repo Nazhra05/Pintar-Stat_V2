@@ -1,16 +1,14 @@
-export const TOTAL_STEPS = 4;
+export const TOTAL_STEPS = 5;
 
-export type ActivityRoute = "bps" | "internal";
-
-export interface ActivityCard {
+export interface RouteCard {
   readonly id: string;
   readonly label: string;
-  readonly correctRoute: ActivityRoute;
+  readonly correctRoute: string;
   readonly rightWhy: string;
   readonly wrongWhyHint: string;
 }
 
-export interface ActivityRouteEvaluation {
+export interface RouteEvaluation {
   readonly isCorrect: boolean;
   readonly feedbackText: string;
 }
@@ -47,7 +45,7 @@ export interface TerritoryBriefRow {
   readonly value: string;
 }
 
-export const ACTIVITY_CARDS: readonly ActivityCard[] = [
+export const ACTIVITY_CARDS: readonly RouteCard[] = [
   {
     id: "survei-puskesmas",
     label: "Survei Kepuasan Layanan Puskesmas ke 300 warga",
@@ -83,6 +81,40 @@ export const ACTIVITY_CARDS: readonly ActivityCard[] = [
       "Mencatat jumlah kursi ruang rapat adalah urusan pengelolaan sarana kantor sehari-hari, bukan rancangan kegiatan statistik sektoral.",
     wrongWhyHint:
       "Lihat objek yang dicatat: hanya kursi di ruang rapat dinas. Apakah kegiatan ini membutuhkan pemeriksaan metode statistik dan pencegahan duplikasi survei?",
+  },
+];
+
+/** Last screen: ROMANTIK controls the plan beforehand, metadata reports the activity (BPS, 2026-12-24). */
+export const DOCUMENT_CARDS: readonly RouteCard[] = [
+  {
+    id: "jadwal-nyata",
+    label: "Mencatat jadwal sebenarnya setelah petugas selesai di lapangan",
+    correctRoute: "metadata",
+    rightWhy:
+      "Metadata melaporkan kegiatan apa adanya, dari awal sampai akhir, supaya pemakai tahu bagaimana datanya dihasilkan.",
+    wrongWhyHint: "Petugas sudah selesai di lapangan. Masih adakah rancangan yang bisa dicegah kesalahannya?",
+  },
+  {
+    id: "periksa-metode",
+    label: "Meminta BPS memeriksa metode sebelum petugas turun",
+    correctRoute: "romantik",
+    rightWhy:
+      "ROMANTIK adalah kontrol di awal: BPS memastikan rancangan sesuai prosedur sebelum kegiatan berjalan.",
+    wrongWhyHint: "Lihat waktunya: petugas belum turun, jadi belum ada kegiatan yang bisa dilaporkan.",
+  },
+  {
+    id: "cek-serupa",
+    label: "Memastikan belum ada OPD lain yang membuat survei serupa",
+    correctRoute: "romantik",
+    rightWhy: "Survei ganda hanya bisa dicegah sebelum dimulai, lewat pemeriksaan rancangan.",
+    wrongWhyHint: "Kalau baru diketahui setelah survei selesai, biayanya sudah terpakai. Kapan ini harus dipastikan?",
+  },
+  {
+    id: "arti-kolom",
+    label: "Menjelaskan arti setiap kolom kepada pemakai data",
+    correctRoute: "metadata",
+    rightWhy: "Pemakai data membaca metadata untuk memahami isi tabel tanpa harus bertanya ke OPD.",
+    wrongWhyHint: "Lihat siapa yang memerlukannya: pemeriksa rancangan, atau orang yang memakai hasilnya?",
   },
 ];
 
@@ -204,20 +236,21 @@ export const TERRITORY_OPTIONS: readonly ChoiceOption[] = [
 export const SUMMARY_CONTENT = {
   conceptTitle: "Rekomendasi Kegiatan Statistik dan ROMANTIK",
   ruleText:
-    "Bila OPD merencanakan survei atau kegiatan statistik sektoral baru, beritahukan rancangannya ke BPS melalui aplikasi ROMANTIK sebelum pengumpulan data.",
+    "Beritahukan rancangan survei ke BPS lewat ROMANTIK sebelum pengumpulan data. Metadata berbeda: isinya melaporkan kegiatan dari awal sampai akhir.",
   conceptNote:
-    "Kamu sudah memilah survei sektoral dari catatan internal, menyusun alur pemeriksaan walidata hingga rekomendasi BPS di ROMANTIK, serta menentukan unit BPS sesuai cakupan wilayah.",
+    "Kamu sudah memilah survei sektoral dari catatan internal, menyusun alur pemeriksaan walidata hingga rekomendasi BPS di ROMANTIK, menentukan unit BPS sesuai cakupan wilayah, serta membedakan ROMANTIK dari metadata.",
 } as const;
 
 export function shouldUnlockWhy(missCount: number): boolean {
   return missCount >= 2;
 }
 
-export function evaluateActivityRoute(
+export function evaluateRoute(
+  cards: readonly RouteCard[],
   cardId: string,
-  chosenRoute: ActivityRoute
-): ActivityRouteEvaluation {
-  const card = ACTIVITY_CARDS.find((item) => item.id === cardId);
+  chosenRoute: string
+): RouteEvaluation {
+  const card = cards.find((item) => item.id === cardId);
   if (!card) {
     return {
       isCorrect: false,

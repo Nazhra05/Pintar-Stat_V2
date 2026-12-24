@@ -17,6 +17,7 @@ import {
   needsPersonalDataAnswer,
   resolveExplicitCommitFeedback,
   validateNamaVariabel,
+  evaluateMetadataTask,
 } from "./kelas-6-3";
 import {
   DATAKU_SEEDS,
@@ -31,7 +32,7 @@ const NON_NEGATIVE = "Nilai >= 0, sel kosong wajib diberi catatan";
 
 describe("Langkah 6.3 domain (Metadata variabel Dataku)", () => {
   it("defines 3 interactive screens and the 4 missing slots on Screen 1", () => {
-    expect(TOTAL_STEPS).toBe(3);
+    expect(TOTAL_STEPS).toBe(4);
     expect(MISSING_METADATA_SLOTS).toEqual([
       "Referensi Waktu",
       "Tipe Data",
@@ -311,5 +312,16 @@ describe("Langkah 6.3 domain (Metadata variabel Dataku)", () => {
       showWhy: true,
       whyText: "Benar.",
     });
+  });
+});
+
+describe("evaluateMetadataTask (S4 path to INDAH)", () => {
+  it("leaves writing and repairing with the OPD, entry with the walidata, checking with BPS", () => {
+    expect(evaluateMetadataTask("tulis", "opd").isCorrect).toBe(true);
+    expect(evaluateMetadataTask("perbaiki", "opd").isCorrect).toBe(true);
+    expect(evaluateMetadataTask("masukkan", "walidata").isCorrect).toBe(true);
+    expect(evaluateMetadataTask("periksa", "bps").isCorrect).toBe(true);
+    expect(evaluateMetadataTask("tulis", "walidata").isCorrect).toBe(false);
+    expect(evaluateMetadataTask("masukkan", "opd").isCorrect).toBe(false);
   });
 });

@@ -12,19 +12,22 @@ import {
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   ANATOMY_LAYERS,
+  INTERPRETATION_CASE,
+  INTERPRETATION_PARTS,
   LESSON_SUMMARY,
   METADATA_KINDS,
   S3_CASE,
-  S4_CASE,
   SORT_QUESTIONS,
   TOTAL_STEPS,
   countPlacedInSlot,
   evaluateCommitChoice,
   evaluateSortAttempt,
+  findMisleadingParts,
   getNextUnplacedQuestionId,
   hasInspectedAllLayers,
   isSortComplete,
-  type CommitChallenge,
+  type InterpretationPartId,
+  type InterpretationPicks,
   type MetadataKind,
 } from "@/domain/learning/kelas-6-2";
 import "./langkah-6-2.css";
@@ -50,12 +53,6 @@ const INITIAL_COMMIT_STATE: CommitScreenState = {
   solved: false,
   feedback: null,
 };
-
-const S4_SAMPLE_ROWS = [
-  { nik: "131102...001", kecamatan: "Sangir", status: "Aktif" },
-  { nik: "131104...014", kecamatan: "Sungai Pagu", status: "Tunda" },
-  { nik: "131105...029", kecamatan: "KPGD", status: "Selesai" },
-] as const;
 
 function MetadataTriadIllustration() {
   return (
@@ -210,9 +207,11 @@ export function Langkah62({ title, nextHref, nextLabel }: Langkah62Props) {
   } | null>(null);
   const [sortFeedback, setSortFeedback] = useState<IlaDockFeedback | null>(null);
 
-  // S3 & S4 state: explicit_commit challenges
+  // S3 & S4 state: explicit_commit
   const [s3State, setS3State] = useState<CommitScreenState>(INITIAL_COMMIT_STATE);
-  const [s4State, setS4State] = useState<CommitScreenState>(INITIAL_COMMIT_STATE);
+  const [picks, setPicks] = useState<InterpretationPicks>({});
+  const [s4Status, setS4Status] = useState<"idle" | "wrong" | "right">("idle");
+  const [s4Attempts, setS4Attempts] = useState(0);
 
   const persistCompletion = useCallback(async () => {
     if (savingRef.current) return;
@@ -285,56 +284,6 @@ export function Langkah62({ title, nextHref, nextLabel }: Langkah62Props) {
     [missesByQuestion, placed, selectedQuestionId]
   );
 
-  // S3 & S4 shared explicit_commit handlers
-  const handleCommitPrimary = useCallback(
-    (
-      challenge: CommitChallenge,
-      current: CommitScreenState,
-      setCurrent: (next: CommitScreenState) => void,
-      onAdvance: () => void
-    ) => {
-      if (current.solved) {
-        onAdvance();
-        return;
-      }
-
-      if (current.locked) {
-        setWhyOpen(false);
-        setCurrent({
-          ...current,
-          selected: null,
-          locked: false,
-          feedback: null,
-        });
-        return;
-      }
-
-      if (!current.selected) return;
-
-      const result = evaluateCommitChoice(challenge, current.selected, current.attempts);
-      setWhyOpen(false);
-      setCurrent({
-        ...current,
-        attempts: result.attempts,
-        locked: true,
-        solved: result.isCorrect,
-        feedback: {
-          kind: result.isCorrect ? "right" : "wrong",
-          label: result.label,
-          showWhy: result.showWhy,
-          whyText: result.whyText,
-        },
-      });
-    },
-    []
-  );
-
-  const handleBack = useCallback(() => {
-    if (step <= 0) return;
-    setWhyOpen(false);
-    updateStep(step - 1);
-  }, [step, updateStep]);
-
   const handleAdvanceStep = useCallback(
     (targetStep: number) => {
       setWhyOpen(false);
@@ -343,12 +292,75 @@ export function Langkah62({ title, nextHref, nextLabel }: Langkah62Props) {
     [updateStep]
   );
 
+  const handleS3Primary = () => {
+    setWhyOpen(false);
+    if (s3State.solved) {
+      handleAdvanceStep(3);
+      return;
+    }
+    if (s3State.locked) {
+      setS3State({ ...s3State, selected: null, locked: false, feedback: null });
+      return;
+    }
+    if (!s3State.selected) return;
+    const result = evaluateCommitChoice(S3_CASE, s3State.selected, s3State.attempts);
+    setS3State({
+      ...s3State,
+      attempts: result.attempts,
+      locked: true,
+      solved: result.isCorrect,
+      feedback: {
+        kind: result.isCorrect ? "right" : "wrong",
+        label: result.label,
+        showWhy: result.showWhy,
+        whyText: result.whyText,
+      },
+    });
+  };
+
+  const handleBack = useCallback(() => {
+    if (step <= 0) return;
+    setWhyOpen(false);
+    updateStep(step - 1);
+  }, [step, updateStep]);
+
   const handleFinishLesson = useCallback(() => {
     setWhyOpen(false);
     clearStep();
     setIsCompleteView(true);
     void persistCompletion();
   }, [clearStep, persistCompletion]);
+
+  // S4: a wrong part is cleared on "Coba lagi"; the right ones stay
+  const handleS4Primary = () => {
+    setWhyOpen(false);
+    if (s4Status === "right") {
+      handleFinishLesson();
+      return;
+    }
+    if (s4Status === "wrong") {
+      setPicks((prev) => {
+        const kept = { ...prev };
+        for (const part of misleadingParts) delete kept[part.id];
+        return kept;
+      });
+      setS4Status("idle");
+      return;
+    }
+    setS4Attempts((attempts) => attempts + 1);
+    setS4Status(misleadingParts.length === 0 ? "right" : "wrong");
+    // On a phone the wrong part can be far above the message in the bottom bar
+    if (misleadingParts.length > 0) {
+      document.getElementById(`l62-part-${misleadingParts[0].id}`)?.scrollIntoView({
+        block: "center",
+        behavior: prefersReduced ? "instant" : "smooth",
+      });
+    }
+  };
+
+  const handlePickSentence = (partId: InterpretationPartId, optionId: string) => {
+    setPicks((prev) => ({ ...prev, [partId]: optionId }));
+  };
 
   const handleReplay = useCallback(() => {
     setIsCompleteView(false);
@@ -362,7 +374,9 @@ export function Langkah62({ title, nextHref, nextLabel }: Langkah62Props) {
     setLastMissedPulse(null);
     setSortFeedback(null);
     setS3State(INITIAL_COMMIT_STATE);
-    setS4State(INITIAL_COMMIT_STATE);
+    setPicks({});
+    setS4Status("idle");
+    setS4Attempts(0);
     clearStep();
   }, [clearStep]);
 
@@ -375,6 +389,7 @@ export function Langkah62({ title, nextHref, nextLabel }: Langkah62Props) {
   const activeLayerMeta = activeLayer
     ? METADATA_KINDS.find((kind) => kind.id === activeLayer) ?? null
     : null;
+  const misleadingParts = findMisleadingParts(picks);
   const unplacedQuestions = SORT_QUESTIONS.filter((question) => placed[question.id] === undefined);
 
   let prompt = "";
@@ -424,19 +439,29 @@ export function Langkah62({ title, nextHref, nextLabel }: Langkah62Props) {
           ? "Coba lagi"
           : "Periksa";
       primaryDisabled = !s3State.solved && !s3State.locked && s3State.selected === null;
-      onPrimary = () =>
-        handleCommitPrimary(S3_CASE, s3State, setS3State, () => handleAdvanceStep(3));
+      onPrimary = handleS3Primary;
     } else {
-      prompt = S4_CASE.prompt;
-      subprompt = S4_CASE.subprompt;
-      feedback = s4State.feedback;
-      primaryLabel = s4State.solved
-        ? "Lanjut"
-        : s4State.locked
-          ? "Coba lagi"
-          : "Periksa";
-      primaryDisabled = !s4State.solved && !s4State.locked && s4State.selected === null;
-      onPrimary = () => handleCommitPrimary(S4_CASE, s4State, setS4State, handleFinishLesson);
+      prompt = INTERPRETATION_CASE.prompt;
+      subprompt = INTERPRETATION_CASE.subprompt;
+      if (s4Status === "right") {
+        feedback = {
+          kind: "right",
+          label: "Tepat!",
+          showWhy: true,
+          whyText: INTERPRETATION_CASE.whyRight,
+        };
+      } else if (s4Status === "wrong") {
+        const [first] = misleadingParts;
+        feedback = {
+          kind: "wrong",
+          label: `Belum tepat. Periksa ${first.label}.`,
+          showWhy: s4Attempts >= 2,
+          whyText: first.options.find((option) => option.id === picks[first.id])?.whyWrong,
+        };
+      }
+      primaryLabel = s4Status === "right" ? "Lanjut" : s4Status === "wrong" ? "Coba lagi" : "Periksa";
+      primaryDisabled = INTERPRETATION_PARTS.some((part) => picks[part.id] === undefined);
+      onPrimary = handleS4Primary;
     }
   }
 
@@ -684,68 +709,71 @@ export function Langkah62({ title, nextHref, nextLabel }: Langkah62Props) {
           </div>
         </section>
       ) : (
-        <section className="ila-card" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <div className="ila-table-wrap">
-              <table className="ila-table">
-                <thead>
-                  <tr>
-                    <th>nik</th>
-                    <th>kecamatan</th>
-                    <th className="l62-col-focus">status_bantuan</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {S4_SAMPLE_ROWS.map((row) => (
-                    <tr key={row.nik}>
-                      <td className="ila-metric">{row.nik}</td>
-                      <td>{row.kecamatan}</td>
-                      <td className="l62-col-focus">{row.status}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        <section className="ila-card l62-interpretation">
+          <div className="l62-slip" aria-label="Indikator yang dijelaskan">
+            <div className="l62-slip-row">
+              <span className="l62-slip-key">Indikator</span>
+              <span className="l62-slip-val">{INTERPRETATION_CASE.indicator}</span>
             </div>
-            <p className="l62-footnote">Isian contoh tabel penerima bantuan Dinas Sosial.</p>
+            <div className="l62-slip-row">
+              <span className="l62-slip-key">Nilai</span>
+              <span className="l62-slip-val ila-metric">{INTERPRETATION_CASE.value} (angka contoh)</span>
+            </div>
+            <div className="l62-slip-row">
+              <span className="l62-slip-key">Rumus</span>
+              <span className="l62-slip-val">{INTERPRETATION_CASE.formula}</span>
+            </div>
+            {s4Status === "right" ? (
+              <motion.div
+                className="l62-slip-row l62-slip-row--done"
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={resolveMotionTransition("springSnappy", prefersReduced)}
+              >
+                <span className="l62-slip-key">Interpretasi</span>
+                <span className="l62-slip-val">
+                  {INTERPRETATION_PARTS.map(
+                    (part) => part.options.find((option) => option.id === picks[part.id])?.text
+                  ).join(" ")}
+                </span>
+              </motion.div>
+            ) : null}
           </div>
 
-          <div
-            className="ila-choice-list"
-            role="radiogroup"
-            aria-label="Pilihan jenis metadata"
-          >
-            {S4_CASE.options.map((option) => {
-              const isSelected = s4State.selected === option.id;
-              const isRight = s4State.solved && isSelected;
-              const isWrong = s4State.locked && !s4State.solved && isSelected;
-              const classes = [
-                "ila-choice-card",
-                isRight
-                  ? "ila-choice-card--right"
-                  : isWrong
-                    ? "ila-choice-card--wrong"
-                    : isSelected
-                      ? "ila-choice-card--selected"
-                      : "",
-              ]
-                .filter(Boolean)
-                .join(" ");
-
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  disabled={s4State.locked || s4State.solved}
-                  className={classes}
-                  onClick={() => setS4State((prev) => ({ ...prev, selected: option.id }))}
-                >
-                  <span className="l62-option-title">{option.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          {s4Status === "right"
+            ? null
+            : INTERPRETATION_PARTS.map((part) => (
+                <div key={part.id} className="l62-part">
+                  <h2 id={`l62-part-${part.id}`} className="l62-part-label">
+                    {part.label}
+                  </h2>
+                  <div className="l62-part-options" role="radiogroup" aria-labelledby={`l62-part-${part.id}`}>
+                    {part.options.map((option) => {
+                      const isSelected = picks[part.id] === option.id;
+                      const stateClass = !isSelected
+                        ? ""
+                        : s4Status === "wrong"
+                          ? option.whyWrong
+                            ? "ila-choice-card--wrong"
+                            : "ila-choice-card--right"
+                          : "ila-choice-card--selected";
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={isSelected}
+                          disabled={s4Status === "wrong"}
+                          className={`ila-choice-card ${stateClass}`}
+                          onClick={() => handlePickSentence(part.id, option.id)}
+                        >
+                          {option.text}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
         </section>
       )}
     </IlaShell>

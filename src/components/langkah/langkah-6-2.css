@@ -351,11 +351,34 @@
   font-weight: 700;
 }
 
-/* ---------- S4 Focus Column ---------- */
-.ila-table .l62-col-focus {
-  background: var(--color-brand-soft, #ebf8fe);
-  color: var(--color-brand-action, #0073a8);
+/* Screen 4: the Interpretasi entry, put together from three sentences */
+.l62-interpretation {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.l62-slip-row--done {
+  background: var(--color-mastery-soft, #ecfdf5);
+}
+
+.l62-part {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.l62-part-label {
+  margin: 0;
+  font-size: 14px;
   font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.l62-part-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
 /* ---------- Summary SVG Container ---------- */
@@ -369,6 +392,10 @@
 
 /* ---------- Responsive (390px mobile) ---------- */
 @media (max-width: 720px) {
+  .l62-part-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .l62-layer-btn {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 10px 12px;

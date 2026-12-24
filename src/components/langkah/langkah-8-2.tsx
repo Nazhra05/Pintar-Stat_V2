@@ -6,20 +6,21 @@ import { completeLangkah } from "@/app/belajar/actions";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   ACTIVITY_CARDS,
+  DOCUMENT_CARDS,
   ROMANTIK_STAGES,
   SUMMARY_CONTENT,
   TERRITORY_BRIEF,
   TERRITORY_OPTIONS,
   TIMING_OPTIONS,
   TOTAL_STEPS,
-  evaluateActivityRoute,
+  evaluateRoute,
   evaluateSequencePick,
   evaluateTerritoryChoice,
   evaluateTimingChoice,
   getScrambledRomantikStages,
   shouldUnlockWhy,
-  type ActivityRoute,
   type ChoiceOption,
+  type RouteCard,
 } from "@/domain/learning/kelas-8-2";
 import {
   IlaShell,
@@ -48,6 +49,143 @@ const INITIAL_COMMIT_STATE: CommitState = {
   status: "idle",
   missCount: 0,
 };
+
+interface TriageState {
+  readonly routed: Readonly<Record<string, string>>;
+  readonly misses: Readonly<Record<string, number>>;
+  readonly wrong: { readonly cardId: string; readonly route: string; readonly seq: number } | null;
+  readonly feedback: IlaDockFeedback | null;
+}
+
+const INITIAL_TRIAGE_STATE: TriageState = { routed: {}, misses: {}, wrong: null, feedback: null };
+
+function routeCard(
+  state: TriageState,
+  cards: readonly RouteCard[],
+  cardId: string,
+  route: string
+): TriageState {
+  const result = evaluateRoute(cards, cardId, route);
+  if (result.isCorrect) {
+    return {
+      ...state,
+      routed: { ...state.routed, [cardId]: route },
+      wrong: null,
+      feedback: { kind: "right", label: "Tepat!", showWhy: true, whyText: result.feedbackText },
+    };
+  }
+  const misses = (state.misses[cardId] ?? 0) + 1;
+  return {
+    ...state,
+    misses: { ...state.misses, [cardId]: misses },
+    wrong: { cardId, route, seq: (state.wrong?.seq ?? 0) + 1 },
+    feedback: {
+      kind: "wrong",
+      label: "Belum tepat.",
+      showWhy: shouldUnlockWhy(misses),
+      whyText: result.feedbackText,
+    },
+  };
+}
+
+/** Cards that go to one of two trays: the first screen (BPS or internal) and the last (ROMANTIK or metadata). */
+function TriageBoard({
+  cards,
+  routes,
+  state,
+  queueLabel,
+  doneText,
+  prefersReduced,
+  onRoute,
+}: {
+  readonly cards: readonly RouteCard[];
+  readonly routes: readonly { readonly id: string; readonly label: string }[];
+  readonly state: TriageState;
+  readonly queueLabel: string;
+  readonly doneText: string;
+  readonly prefersReduced: boolean;
+  readonly onRoute: (cardId: string, route: string) => void;
+}) {
+  const open = cards.filter((card) => !state.routed[card.id]);
+  return (
+    <div className="k82-triage-grid">
+      <div className="k82-queue-list" aria-label={queueLabel}>
+        {open.length > 0 ? (
+          open.map((card) => {
+            const wrong = state.wrong?.cardId === card.id ? state.wrong : null;
+            return (
+              <motion.div
+                key={wrong ? `${card.id}-${wrong.seq}` : card.id}
+                layout={!prefersReduced}
+                className={`k82-activity-card ${wrong ? "k82-activity-card--amber" : ""}`}
+                initial={false}
+                animate={
+                  wrong
+                    ? prefersReduced
+                      ? { opacity: [0.75, 1] }
+                      : { x: [0, -5, 5, 0] }
+                    : { x: 0, opacity: 1 }
+                }
+                transition={resolveMotionTransition("fastEase", prefersReduced)}
+              >
+                <p className="k82-activity-title">{card.label}</p>
+                <div className="k82-route-actions">
+                  {routes.map((route) => (
+                    <button
+                      key={route.id}
+                      type="button"
+                      onClick={() => onRoute(card.id, route.id)}
+                      className={`k82-route-btn ${wrong?.route === route.id ? "k82-route-btn--wrong" : ""}`}
+                    >
+                      {route.label}
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
+            );
+          })
+        ) : (
+          <div className="k82-queue-done">{doneText}</div>
+        )}
+      </div>
+
+      <div className="k82-trays-col">
+        {routes.map((route) => {
+          const inTray = cards.filter((card) => state.routed[card.id] === route.id);
+          return (
+            <section
+              key={route.id}
+              className={`k82-tray ${inTray.length > 0 ? "k82-tray--filled" : ""}`}
+              aria-label={route.label}
+            >
+              <div className="k82-tray-header">
+                <h2 className="k82-tray-title">{route.label}</h2>
+                {inTray.length > 0 ? <span className="k82-tray-count">{inTray.length}</span> : null}
+              </div>
+              {inTray.length > 0 ? (
+                <div className="k82-snapped-list">
+                  {inTray.map((card) => (
+                    <motion.div
+                      key={card.id}
+                      className="k82-snapped-item"
+                      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={resolveMotionTransition("springSnappy", prefersReduced)}
+                    >
+                      {card.label}
+                    </motion.div>
+                  ))}
+                </div>
+              ) : (
+                <p className="k82-tray-empty">Belum ada yang ditempatkan di sini.</p>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 function RomantikSignalGateArtwork() {
   return (
@@ -222,15 +360,9 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
 
   const [whyOpen, setWhyOpen] = useState(false);
 
-  // S1 state (direct_instant activity triage)
-  const [routedCards, setRoutedCards] = useState<Record<string, ActivityRoute>>({});
-  const [cardMisses, setCardMisses] = useState<Record<string, number>>({});
-  const [s1WrongFlash, setS1WrongFlash] = useState<{
-    cardId: string;
-    route: ActivityRoute;
-    seq: number;
-  } | null>(null);
-  const [s1Feedback, setS1Feedback] = useState<IlaDockFeedback | null>(null);
+  // S1 and S5 state (direct_instant triage)
+  const [s1State, setS1State] = useState<TriageState>(INITIAL_TRIAGE_STATE);
+  const [s5State, setS5State] = useState<TriageState>(INITIAL_TRIAGE_STATE);
 
   // S2 state (explicit_commit timing & purpose)
   const [s2State, setS2State] = useState<CommitState>(INITIAL_COMMIT_STATE);
@@ -264,40 +396,6 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
   const handleToggleWhy = useCallback(() => {
     setWhyOpen((prev) => !prev);
   }, []);
-
-  // ---------- S1 Handlers ----------
-  const handleS1Route = (cardId: string, route: ActivityRoute) => {
-    if (routedCards[cardId]) return;
-    const result = evaluateActivityRoute(cardId, route);
-    setWhyOpen(false);
-
-    if (result.isCorrect) {
-      setRoutedCards((prev) => ({ ...prev, [cardId]: route }));
-      setS1WrongFlash(null);
-      setS1Feedback({
-        kind: "right",
-        label: "Tepat!",
-        showWhy: true,
-        whyText: result.feedbackText,
-      });
-      return;
-    }
-
-    const nextMisses = (cardMisses[cardId] ?? 0) + 1;
-    setCardMisses((prev) => ({ ...prev, [cardId]: nextMisses }));
-    setS1WrongFlash((prev) => ({
-      cardId,
-      route,
-      seq: (prev?.seq ?? 0) + 1,
-    }));
-    const unlockWhy = shouldUnlockWhy(nextMisses);
-    setS1Feedback({
-      kind: "wrong",
-      label: "Belum tepat.",
-      showWhy: unlockWhy,
-      whyText: unlockWhy ? result.feedbackText : undefined,
-    });
-  };
 
   // ---------- S3 Handlers ----------
   const handleS3Pick = (stageId: string) => {
@@ -334,10 +432,8 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
   };
 
   // ---------- Derived per-step dock config ----------
-  const unroutedCards = ACTIVITY_CARDS.filter((card) => !routedCards[card.id]);
-  const bpsCards = ACTIVITY_CARDS.filter((card) => routedCards[card.id] === "bps");
-  const internalCards = ACTIVITY_CARDS.filter((card) => routedCards[card.id] === "internal");
-  const s1Complete = unroutedCards.length === 0;
+  const s1Complete = ACTIVITY_CARDS.every((card) => s1State.routed[card.id]);
+  const s5Complete = DOCUMENT_CARDS.every((card) => s5State.routed[card.id]);
 
   const s3Complete = placedIds.length === ROMANTIK_STAGES.length;
   const remainingStages = SCRAMBLED_STAGES.filter((stage) => !placedIds.includes(stage.id));
@@ -377,7 +473,7 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
       wide = true;
       prompt = "Kegiatan mana yang perlu diajukan ke BPS sebelum dimulai?";
       subprompt = "Pilih jalur yang tepat untuk setiap rencana kegiatan OPD.";
-      feedback = s1Feedback;
+      feedback = s1State.feedback;
       primaryLabel = "Lanjut";
       primaryDisabled = !s1Complete;
     } else if (currentStep === 1) {
@@ -403,13 +499,20 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
       feedback = s3Feedback;
       primaryLabel = "Lanjut";
       primaryDisabled = !s3Complete;
+    } else if (currentStep === 4) {
+      wide = true;
+      prompt = "Survei petani jadi dilaksanakan. Mana urusan ROMANTIK, dan mana urusan metadata?";
+      subprompt = "Beberapa isiannya mirip, tetapi waktu dan tujuannya berbeda.";
+      feedback = s5State.feedback;
+      primaryLabel = "Lihat ringkasan";
+      primaryDisabled = !s5Complete;
     } else {
       prompt =
         "Dinas Pertanian merencanakan survei petani di satu kabupaten saja (Solok Selatan). Ke unit BPS mana pemberitahuan lewat ROMANTIK disampaikan?";
       subprompt = "Pilih unit BPS sesuai cakupan wilayah survei.";
       feedback = getCommitFeedback(s4State, evaluateTerritoryChoice);
       if (s4State.status === "right") {
-        primaryLabel = "Lihat ringkasan";
+        primaryLabel = "Lanjut";
         primaryDisabled = false;
       } else if (s4State.status === "wrong") {
         primaryLabel = "Coba lagi";
@@ -463,9 +566,7 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
 
     if (currentStep === 3) {
       if (s4State.status === "right") {
-        clearStep();
-        setIsCompleteView(true);
-        void saveProgress();
+        updateStep(4);
         return;
       }
       if (s4State.status === "wrong") {
@@ -479,15 +580,19 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
         status: result.isCorrect ? "right" : "wrong",
         missCount: result.isCorrect ? prev.missCount : prev.missCount + 1,
       }));
+      return;
     }
+
+    if (!s5Complete) return;
+    clearStep();
+    setIsCompleteView(true);
+    void saveProgress();
   };
 
   const handleReplay = () => {
     setWhyOpen(false);
-    setRoutedCards({});
-    setCardMisses({});
-    setS1WrongFlash(null);
-    setS1Feedback(null);
+    setS1State(INITIAL_TRIAGE_STATE);
+    setS5State(INITIAL_TRIAGE_STATE);
     setS2State(INITIAL_COMMIT_STATE);
     setPlacedIds([]);
     setSlotMisses({});
@@ -575,114 +680,21 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
       ) : null}
 
       {!isCompleteView && currentStep === 0 ? (
-        <div className="k82-triage-grid">
-          <div className="k82-queue-list" aria-label="Daftar rencana kegiatan OPD">
-            {unroutedCards.length > 0 ? (
-              unroutedCards.map((card) => {
-                const isFlashCard = s1WrongFlash?.cardId === card.id;
-                const flashRoute = isFlashCard ? s1WrongFlash.route : null;
-                return (
-                  <motion.div
-                    key={isFlashCard ? `${card.id}-${s1WrongFlash.seq}` : card.id}
-                    layout={!prefersReduced}
-                    className={`k82-activity-card ${isFlashCard ? "k82-activity-card--amber" : ""}`}
-                    initial={false}
-                    animate={
-                      isFlashCard
-                        ? prefersReduced
-                          ? { opacity: [0.75, 1] }
-                          : { x: [0, -5, 5, 0] }
-                        : { x: 0, opacity: 1 }
-                    }
-                    transition={resolveMotionTransition("fastEase", prefersReduced)}
-                  >
-                    <p className="k82-activity-title">{card.label}</p>
-                    <div className="k82-route-actions">
-                      <button
-                        type="button"
-                        onClick={() => handleS1Route(card.id, "bps")}
-                        className={`k82-route-btn ${flashRoute === "bps" ? "k82-route-btn--wrong" : ""}`}
-                      >
-                        Ajukan Rekomendasi BPS
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleS1Route(card.id, "internal")}
-                        className={`k82-route-btn ${flashRoute === "internal" ? "k82-route-btn--wrong" : ""}`}
-                      >
-                        Catatan Internal Saja
-                      </button>
-                    </div>
-                  </motion.div>
-                );
-              })
-            ) : (
-              <div className="k82-queue-done">
-                Semua 4 kegiatan sudah ditempatkan dengan tepat. Lanjut ke langkah berikutnya.
-              </div>
-            )}
-          </div>
-
-          <div className="k82-trays-col">
-            <section
-              className={`k82-tray ${bpsCards.length > 0 ? "k82-tray--filled" : ""}`}
-              aria-label="Ajukan Rekomendasi BPS"
-            >
-              <div className="k82-tray-header">
-                <h2 className="k82-tray-title">Ajukan Rekomendasi BPS</h2>
-                {bpsCards.length > 0 ? (
-                  <span className="k82-tray-count">{bpsCards.length}</span>
-                ) : null}
-              </div>
-              {bpsCards.length > 0 ? (
-                <div className="k82-snapped-list">
-                  {bpsCards.map((card) => (
-                    <motion.div
-                      key={card.id}
-                      className="k82-snapped-item"
-                      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      transition={resolveMotionTransition("springSnappy", prefersReduced)}
-                    >
-                      {card.label}
-                    </motion.div>
-                  ))}
-                </div>
-              ) : (
-                <p className="k82-tray-empty">Belum ada kegiatan di jalur ini.</p>
-              )}
-            </section>
-
-            <section
-              className={`k82-tray ${internalCards.length > 0 ? "k82-tray--filled" : ""}`}
-              aria-label="Catatan Internal Saja"
-            >
-              <div className="k82-tray-header">
-                <h2 className="k82-tray-title">Catatan Internal Saja</h2>
-                {internalCards.length > 0 ? (
-                  <span className="k82-tray-count">{internalCards.length}</span>
-                ) : null}
-              </div>
-              {internalCards.length > 0 ? (
-                <div className="k82-snapped-list">
-                  {internalCards.map((card) => (
-                    <motion.div
-                      key={card.id}
-                      className="k82-snapped-item"
-                      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      transition={resolveMotionTransition("springSnappy", prefersReduced)}
-                    >
-                      {card.label}
-                    </motion.div>
-                  ))}
-                </div>
-              ) : (
-                <p className="k82-tray-empty">Belum ada kegiatan di jalur ini.</p>
-              )}
-            </section>
-          </div>
-        </div>
+        <TriageBoard
+          cards={ACTIVITY_CARDS}
+          routes={[
+            { id: "bps", label: "Ajukan Rekomendasi BPS" },
+            { id: "internal", label: "Catatan Internal Saja" },
+          ]}
+          state={s1State}
+          queueLabel="Daftar rencana kegiatan OPD"
+          doneText="Semua 4 kegiatan sudah ditempatkan dengan tepat. Lanjut ke langkah berikutnya."
+          prefersReduced={prefersReduced}
+          onRoute={(cardId, route) => {
+            setWhyOpen(false);
+            setS1State((prev) => routeCard(prev, ACTIVITY_CARDS, cardId, route));
+          }}
+        />
       ) : null}
 
       {!isCompleteView && currentStep === 1 ? (
@@ -791,6 +803,24 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
             "Unit BPS penerima pemberitahuan ROMANTIK"
           )}
         </div>
+      ) : null}
+
+      {!isCompleteView && currentStep === 4 ? (
+        <TriageBoard
+          cards={DOCUMENT_CARDS}
+          routes={[
+            { id: "romantik", label: "ROMANTIK" },
+            { id: "metadata", label: "Metadata" },
+          ]}
+          state={s5State}
+          queueLabel="Daftar urusan survei"
+          doneText="ROMANTIK mengontrol rancangan sebelum mulai. Metadata melaporkan kegiatannya kepada pemakai data."
+          prefersReduced={prefersReduced}
+          onRoute={(cardId, route) => {
+            setWhyOpen(false);
+            setS5State((prev) => routeCard(prev, DOCUMENT_CARDS, cardId, route));
+          }}
+        />
       ) : null}
     </IlaShell>
   );

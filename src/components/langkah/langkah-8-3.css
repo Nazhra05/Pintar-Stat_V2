@@ -1,11 +1,11 @@
-/* Scoped layout styles for Langkah 8.3 (Catat, bakukan, reviu, perbarui).
+/* Scoped layout styles for Langkah 8.3 (the five maturity levels of EPSS).
    Uses shared tokens from globals.css / ila-shell.css with calm Warm Amber
    wrong states and zero red/rose error surfaces. */
 
-/* ---------- Screen 1: 4-Rung Maturity Staircase + Habit Cards ---------- */
+/* ---------- Screen 1: 5-Rung Maturity Staircase + Habit Cards ---------- */
 .l83-s1-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.9fr);
   gap: 28px;
   align-items: end;
 }
@@ -33,10 +33,9 @@
 
 .l83-staircase {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
   align-items: end;
-  min-height: 256px;
 }
 
 .l83-rung-col {
@@ -72,20 +71,19 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: 6px;
-  padding: 12px 10px;
+  padding: 12px 8px;
   border-radius: 14px 14px 8px 8px;
   min-width: 0;
   transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 
 .l83-rung-block--1 {
-  min-height: 92px;
+  min-height: 116px;
 }
 
 .l83-rung-block--2 {
-  min-height: 128px;
+  min-height: 140px;
 }
 
 .l83-rung-block--3 {
@@ -93,7 +91,11 @@
 }
 
 .l83-rung-block--4 {
-  min-height: 200px;
+  min-height: 188px;
+}
+
+.l83-rung-block--5 {
+  min-height: 212px;
 }
 
 .l83-rung-block--base {
@@ -144,7 +146,7 @@
 
 .l83-rung-detail {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.35;
   color: var(--color-ink-secondary, #4a5b70);
 }
@@ -407,42 +409,44 @@
     gap: 20px;
   }
 
-  .l83-staircase {
-    gap: 6px;
-    min-height: 220px;
-  }
-
-  .l83-rung-block {
-    padding: 10px 7px;
-  }
-
-  .l83-rung-block--1 {
-    min-height: 82px;
-  }
-
-  .l83-rung-block--2 {
-    min-height: 112px;
-  }
-
-  .l83-rung-block--3 {
-    min-height: 142px;
-  }
-
-  .l83-rung-block--4 {
-    min-height: 172px;
-  }
-
-  .l83-rung-label {
-    font-size: 11.5px;
-  }
-
-  .l83-rung-detail {
+  /* Five columns are too narrow for the names: the levels become rows, the highest on top. */
+  .l83-loop-crown {
     display: none;
   }
 
-  .l83-opd-marker {
-    font-size: 10.5px;
-    padding: 4px 7px;
+  .l83-staircase {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .l83-rung-col {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 48px;
+    align-items: center;
+  }
+
+  .l83-marker-slot {
+    grid-column: 2;
+    grid-row: 1;
+    align-items: center;
+    min-height: 0;
+  }
+
+  .l83-rung-block {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 0;
+    min-height: 0;
+    padding: 7px 10px;
+    border-radius: 12px;
+  }
+
+  .l83-rung-num {
+    grid-row: span 2;
+    align-self: center;
   }
 
   .l83-timeline {

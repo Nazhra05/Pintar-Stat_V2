@@ -197,7 +197,7 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     },
   },
   "6.2": {
-    skill: "Membedakan metadata kegiatan, variabel, dan indikator",
+    skill: "Membedakan tiga jenis metadata dan menyusun interpretasi indikator",
     takeaway: {
       title: "Tiga Jenis Metadata Statistik",
       rule: "Metadata kegiatan menjelaskan penyelenggaraan, metadata variabel menjelaskan kolom data, dan metadata indikator menjelaskan cara membaca serta rumus angka ringkasan.",
@@ -256,7 +256,7 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     skill: "Meminta rekomendasi BPS sebelum OPD membuat survei",
     takeaway: {
       title: "Rekomendasi Kegiatan Statistik dan ROMANTIK",
-      rule: "Bila OPD merencanakan survei atau kegiatan statistik sektoral baru, beritahukan rancangannya ke BPS melalui aplikasi ROMANTIK sebelum pengumpulan data.",
+      rule: "Beritahukan rancangan survei ke BPS lewat ROMANTIK sebelum pengumpulan data. Metadata berbeda: isinya melaporkan kegiatan dari awal sampai akhir.",
       learned: "kapan dan bagaimana mengajukan rekomendasi kegiatan statistik melalui ROMANTIK.",
     },
   },
@@ -264,8 +264,8 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     skill: "Menjadwalkan reviu data setiap tahun",
     takeaway: {
       title: "Kualitas Berkelanjutan dalam EPSS",
-      rule: "Kematangan statistik sektoral naik bertahap: catat prosesnya, bakukan prosedurnya, reviu minimal setahun sekali, lalu perbarui dari hasil evaluasi.",
-      learned: "empat tahapan peningkatan kualitas berkelanjutan dalam EPSS.",
+      rule: "Satu aturan untuk semua unit baru tingkat 3 dari 5. Reviu berkala membawa ke tingkat 4, dan perbaikan dari hasil reviu ke tingkat 5.",
+      learned: "lima tingkat kematangan statistik sektoral dalam EPSS.",
     },
   },
   "8.4": {

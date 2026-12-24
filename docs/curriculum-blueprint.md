@@ -188,8 +188,8 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 | # | Langkah | Mechanic | Visual | Named at the end |
 |---|---|---|---|---|
 | 6.1 | Tabel tanpa keterangan | Read a bare table as "the new staff member" | Question marks over cells | Why metadata (rotation) |
-| 6.2 | Tiga jenis keterangan | Sort 6 questions into 3 slots | The slots fill | Metadata kegiatan, variabel, indikator |
-| 6.3 | Metadata variabel Dataku | Kartu formulir: 4 to 5 fields | The question marks disappear | Metadata statistik |
+| 6.2 | Tiga jenis keterangan | Sort 6 questions into 3 slots; put together the interpretation of one indicator | The slots fill | Metadata kegiatan, variabel, indikator; interpretasi |
+| 6.3 | Metadata variabel Dataku | Kartu formulir: 4 to 5 fields; who writes, enters and checks it | The question marks disappear | Metadata statistik, INDAH |
 
 **Kelas 7: Cek Sebelum Kirim**
 
@@ -209,8 +209,8 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 | # | Langkah | Mechanic | Visual | Named at the end |
 |---|---|---|---|---|
 | 8.1 | Kirim paket Dataku | Alur: send it; the walidata checklist accepts or returns it with reasons | Pass or return | Pemeriksaan walidata |
-| 8.2 | Kalau OPD membuat survei | Branch: notify BPS before collecting | The recommendation flow | ROMANTIK, rekomendasi kegiatan statistik |
-| 8.3 | Catat, bakukan, reviu, perbarui | Garis waktu: add one review moment per year | The ladder climbs from level 3 to 4 | EPSS ladder, kualitas berkelanjutan |
+| 8.2 | Kalau OPD membuat survei | Branch: notify BPS before collecting; ROMANTIK or metadata | The recommendation flow | ROMANTIK, rekomendasi kegiatan statistik |
+| 8.3 | Catat, bakukan, reviu, perbarui | Garis waktu: add one review moment per year | The five official levels: from 3 (one rule for all) to 4 (review) and 5 (update) | EPSS ladder, kualitas berkelanjutan |
 | 8.4 | Peta besar | Place the year's tasks on the 8 phases | A GSBPM map lights up | GSBPM (awareness only) |
 
 ## 7. Relationship to earlier work

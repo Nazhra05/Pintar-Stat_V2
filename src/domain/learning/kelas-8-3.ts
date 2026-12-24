@@ -1,18 +1,21 @@
 export const TOTAL_STEPS = 4;
 
-export type MaturityRungId = "catat" | "bakukan" | "reviu" | "perbarui";
+export type MaturityRungId = "rintisan" | "terkelola" | "terdefinisi" | "terpadu" | "optimum";
 
 export interface MaturityRung {
-  readonly stepNumber: 1 | 2 | 3 | 4;
+  readonly stepNumber: 1 | 2 | 3 | 4 | 5;
   readonly id: MaturityRungId;
   readonly label: string;
+  readonly meaning: string;
 }
 
+// The five levels of Peraturan BPS 3/2022, article 5; meanings after the BPS slides on EPSS (2023).
 export const MATURITY_RUNGS: readonly MaturityRung[] = [
-  { stepNumber: 1, id: "catat", label: "Catat" },
-  { stepNumber: 2, id: "bakukan", label: "Bakukan" },
-  { stepNumber: 3, id: "reviu", label: "Reviu Berkala" },
-  { stepNumber: 4, id: "perbarui", label: "Perbarui" },
+  { stepNumber: 1, id: "rintisan", label: "Rintisan", meaning: "Belum semua unit melakukan" },
+  { stepNumber: 2, id: "terkelola", label: "Terkelola", meaning: "Semua unit, aturan sendiri-sendiri" },
+  { stepNumber: 3, id: "terdefinisi", label: "Terdefinisi", meaning: "Satu aturan untuk semua unit" },
+  { stepNumber: 4, id: "terpadu", label: "Terpadu dan Terukur", meaning: "Diukur lewat reviu" },
+  { stepNumber: 5, id: "optimum", label: "Optimum", meaning: "Terus diperbaiki dari hasil reviu" },
 ];
 
 export type S1HabitId = "perbarui" | "diam" | "reviu";
@@ -29,7 +32,7 @@ export const S1_HABIT_CARDS: readonly S1HabitCard[] = [
   {
     id: "perbarui",
     label: "Pemutakhiran SOP atau template dari hasil reviu",
-    targetRungId: "perbarui",
+    targetRungId: "optimum",
     whyText:
       "Hasil evaluasi baru berdampak nyata saat dipakai untuk memperbarui SOP atau template kerja.",
   },
@@ -38,12 +41,12 @@ export const S1_HABIT_CARDS: readonly S1HabitCard[] = [
     label: "Biarkan SOP lama dipakai terus tanpa evaluasi",
     targetRungId: null,
     whyText:
-      "Memakai SOP lama tanpa pengecekan membuat kendala lapangan terus berulang sehingga kematangan berhenti di tahap Bakukan.",
+      "Memakai SOP lama tanpa pengecekan membuat kendala lapangan terus berulang sehingga kematangan berhenti di tingkat 3.",
   },
   {
     id: "reviu",
     label: "Reviu dan evaluasi berkala minimal setahun sekali",
-    targetRungId: "reviu",
+    targetRungId: "terpadu",
     whyText:
       "Pemeriksaan rutin minimal setahun sekali membantu OPD menemukan celah sebelum berubah menjadi kesalahan berulang.",
   },
@@ -52,7 +55,7 @@ export const S1_HABIT_CARDS: readonly S1HabitCard[] = [
 export interface S1EvaluationResult {
   readonly ok: boolean;
   readonly nextPlacedIds: readonly S1HabitId[];
-  readonly reachedRung: 2 | 3 | 4;
+  readonly reachedRung: 3 | 4 | 5;
   readonly isComplete: boolean;
   readonly nextMissCount: number;
   readonly feedbackKind: "right" | "wrong";
@@ -61,12 +64,12 @@ export interface S1EvaluationResult {
   readonly whyText: string;
 }
 
-export function computeReachedRung(placedIds: readonly S1HabitId[]): 2 | 3 | 4 {
+export function computeReachedRung(placedIds: readonly S1HabitId[]): 3 | 4 | 5 {
   const hasReviu = placedIds.includes("reviu");
   const hasPerbarui = placedIds.includes("perbarui");
-  if (hasReviu && hasPerbarui) return 4;
-  if (hasReviu) return 3;
-  return 2;
+  if (hasReviu && hasPerbarui) return 5;
+  if (hasReviu) return 4;
+  return 3;
 }
 
 export function evaluateS1HabitTap(
@@ -113,7 +116,7 @@ export function evaluateS1HabitTap(
     ok: true,
     nextPlacedIds,
     reachedRung,
-    isComplete: reachedRung === 4,
+    isComplete: reachedRung === 5,
     nextMissCount: missCount,
     feedbackKind: "right",
     feedbackLabel: "Tepat!",
@@ -252,40 +255,48 @@ export interface S3EvidenceItem {
 // Interleaved order so learners match by meaning instead of top-to-bottom sequence.
 export const S3_EVIDENCE_ITEMS: readonly S3EvidenceItem[] = [
   {
-    id: "ev-reviu",
-    label: "Mengevaluasi kendala pelaporan minimal setahun sekali",
-    targetRungId: "reviu",
+    id: "ev-terpadu",
+    label: "Setiap tahun, hasil pencatatan semua bidang dinilai bersama",
+    targetRungId: "terpadu",
     rightWhyText:
-      "Evaluasi minimal setahun sekali adalah inti tahap Reviu Berkala agar celah pelaporan cepat terlihat.",
+      "Penilaian rutin menunjukkan seberapa baik aturan bersama berjalan, sehingga hasilnya bisa diukur.",
     wrongWhyText:
-      "Bukti ini memeriksa kendala yang terjadi selama setahun, bukan sekadar menyimpan catatan awal atau langsung mengganti dokumen.",
+      "Di sini hasil kerja semua bidang sudah dinilai rutin, tetapi belum disebut ada yang diubah sesudahnya.",
   },
   {
-    id: "ev-catat",
-    label: "Menyimpan catatan kerja dan daftar cek tahun ini",
-    targetRungId: "catat",
+    id: "ev-rintisan",
+    label: "Baru dua dari enam bidang yang mencatat datanya",
+    targetRungId: "rintisan",
     rightWhyText:
-      "Catatan kerja dan daftar cek menjadi bukti dasar bahwa kegiatan sudah terdokumentasi sejak awal.",
-    wrongWhyText:
-      "Bukti ini baru merekam apa yang dikerjakan tim sendiri, belum menetapkan aturan lintas unit atau menilai hasilnya.",
+      "Selama masih ada bidang yang belum mencatat, data OPD belum lengkap dan kegiatannya baru dirintis.",
+    wrongWhyText: "Hitung dulu bidang yang sudah mencatat. Empat bidang lain belum melakukannya.",
   },
   {
-    id: "ev-perbarui",
-    label: "Memperbaiki template dan aturan berdasarkan hasil reviu",
-    targetRungId: "perbarui",
+    id: "ev-optimum",
+    label: "Format tabel diganti karena penilaian tahun lalu menemukan kendala",
+    targetRungId: "optimum",
     rightWhyText:
-      "Tindak lanjut nyata dari evaluasi adalah memperbaiki template dan aturan kerja agar mutu meningkat.",
+      "Hasil penilaian dipakai untuk memperbaiki cara kerja, sehingga mutunya terus naik.",
     wrongWhyText:
-      "Bukti ini adalah tindak lanjut setelah evaluasi selesai, bukan tahap pencatatan awal atau penetapan pertama kali.",
+      "Perhatikan alasan formatnya diganti: ada temuan yang ditindaklanjuti, bukan sekadar dinilai.",
   },
   {
-    id: "ev-bakukan",
-    label: "Menetapkan SOP dan format tabel bersama lintas unit",
-    targetRungId: "bakukan",
+    id: "ev-terkelola",
+    label: "Keenam bidang mencatat, masing-masing dengan format buatannya",
+    targetRungId: "terkelola",
     rightWhyText:
-      "Kesepakatan SOP dan format tabel lintas unit memastikan semua produsen data memakai prosedur baku yang sama.",
+      "Semua bidang sudah mencatat, tetapi formatnya berbeda sehingga tabelnya sulit digabung.",
     wrongWhyText:
-      "Bukti ini menyeragamkan aturan untuk dipakai bersama, bukan merekam pekerjaan harian atau mengevaluasi kendala tahunan.",
+      "Semua bidang sudah mencatat. Sekarang lihat formatnya: apakah sudah sama antarbidang?",
+  },
+  {
+    id: "ev-terdefinisi",
+    label: "Keenam bidang memakai SOP dan format tabel yang sama",
+    targetRungId: "terdefinisi",
+    rightWhyText:
+      "SOP dan format yang sama membuat data semua bidang bisa langsung digabung dan dibandingkan.",
+    wrongWhyText:
+      "SOP dan formatnya sudah sama, tetapi belum disebut ada penilaian atas hasilnya.",
   },
 ];
 
@@ -354,7 +365,7 @@ export function evaluateS3Match(
 export const SUMMARY_CONTENT = {
   conceptTitle: "Kualitas Berkelanjutan dalam EPSS",
   ruleText:
-    "Kematangan statistik sektoral naik bertahap: catat prosesnya, bakukan prosedurnya, reviu minimal setahun sekali, lalu perbarui dari hasil evaluasi.",
+    "Satu aturan untuk semua unit baru tingkat 3 dari 5. Reviu berkala membawa ke tingkat 4, dan perbaikan dari hasil reviu ke tingkat 5.",
   conceptNote:
-    "Dari tangga yang kamu lengkapi tadi, SOP yang sudah dibakukan baru terus meningkat kualitasnya ketika direviu minimal setahun sekali dan diperbarui dari hasilnya.",
+    "Tadi kamu menaikkan OPD dari tingkat 3 ke tingkat 5 dengan dua kebiasaan: reviu minimal setahun sekali, lalu memperbarui SOP dari hasilnya.",
 } as const;

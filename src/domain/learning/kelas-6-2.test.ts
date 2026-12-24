@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   ANATOMY_LAYERS,
+  INTERPRETATION_PARTS,
   LESSON_SUMMARY,
   METADATA_KINDS,
   S3_CASE,
-  S4_CASE,
   SORT_QUESTIONS,
   TOTAL_STEPS,
   countPlacedInSlot,
   evaluateCommitChoice,
   evaluateSortAttempt,
+  findMisleadingParts,
   getNextUnplacedQuestionId,
   hasInspectedAllLayers,
   isSortComplete,
@@ -49,26 +50,18 @@ describe("kelas-6-2 domain data", () => {
     }
   });
 
-  it("keeps S3 and S4 correct options deterministic and non-index-0", () => {
+  it("keeps the S3 correct option deterministic and non-index-0", () => {
     const s3Index = S3_CASE.options.findIndex((o) => o.id === S3_CASE.correctKind);
     expect(S3_CASE.correctKind).toBe("indikator");
     expect(s3Index).toBeGreaterThan(0);
 
-    const s4Index = S4_CASE.options.findIndex((o) => o.id === S4_CASE.correctKind);
-    expect(S4_CASE.correctKind).toBe("variabel");
-    expect(s4Index).toBeGreaterThan(0);
-
     // Every wrong option has a non-spoiling explanation
-    for (const challenge of [S3_CASE, S4_CASE]) {
-      const targetLabel = METADATA_KINDS.find(
-        (k) => k.id === challenge.correctKind
-      )!.label.toLowerCase();
-      for (const option of challenge.options) {
-        if (option.id === challenge.correctKind) continue;
-        const why = challenge.whyWrongByOption[option.id];
-        expect(why).toBeTruthy();
-        expect(why!.toLowerCase()).not.toContain(targetLabel);
-      }
+    const targetLabel = METADATA_KINDS.find((k) => k.id === S3_CASE.correctKind)!.label.toLowerCase();
+    for (const option of S3_CASE.options) {
+      if (option.id === S3_CASE.correctKind) continue;
+      const why = S3_CASE.whyWrongByOption[option.id];
+      expect(why).toBeTruthy();
+      expect(why!.toLowerCase()).not.toContain(targetLabel);
     }
   });
 
@@ -169,5 +162,21 @@ describe("kelas-6-2 pure evaluators", () => {
     expect(() => evaluateSortAttempt("unknown-id", "kegiatan", 0)).toThrow(
       /Unknown sort question/
     );
+  });
+});
+
+describe("findMisleadingParts (S4 interpretation)", () => {
+  const right = { arti: "per-anak", perubahan: "bagian", batasan: "wilayah" };
+
+  it("accepts only the sentence that reads the number correctly in every part", () => {
+    expect(findMisleadingParts(right)).toEqual([]);
+    for (const part of INTERPRETATION_PARTS) {
+      expect(part.options.filter((option) => option.whyWrong === undefined)).toHaveLength(1);
+    }
+  });
+
+  it("names every misleading part, so the right ones can stay", () => {
+    const wrong = findMisleadingParts({ ...right, arti: "per-penduduk", batasan: "merata" });
+    expect(wrong.map((part) => part.id)).toEqual(["arti", "batasan"]);
   });
 });

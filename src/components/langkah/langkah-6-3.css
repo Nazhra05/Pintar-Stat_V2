@@ -342,8 +342,77 @@
   margin: 0 auto;
 }
 
+/* Screen 4: who does which task until the metadata is in INDAH */
+.l63-path {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.l63-path-tasks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.l63-path-actors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.l63-path-actor {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 120px;
+  padding: 14px;
+  border: 1.5px dashed var(--color-brand-core, #009fe3);
+  border-radius: 16px;
+  background: var(--color-brand-soft, #ebf8fe);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.l63-path-actor:hover:not(:disabled) {
+  border-style: solid;
+}
+
+.l63-path-actor:disabled {
+  border-style: solid;
+  cursor: default;
+}
+
+.l63-path-actor-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-ink-primary, #0e1a2b);
+}
+
+.l63-path-done {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--color-surface, #ffffff);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-mastery-text, #047857);
+}
+
 /* ---------- Responsive (<= 780px) ---------- */
 @media (max-width: 780px) {
+  .l63-path-tasks,
+  .l63-path-actors {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .l63-path-actor {
+    min-height: 0;
+  }
+
   .l63-builder {
     grid-template-columns: 1fr;
   }

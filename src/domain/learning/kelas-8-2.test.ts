@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   ACTIVITY_CARDS,
+  DOCUMENT_CARDS,
   ROMANTIK_STAGES,
   SUMMARY_CONTENT,
   TERRITORY_OPTIONS,
   TIMING_OPTIONS,
   TOTAL_STEPS,
-  evaluateActivityRoute,
+  evaluateRoute,
   evaluateSequencePick,
   evaluateTerritoryChoice,
   evaluateTimingChoice,
@@ -15,8 +16,8 @@ import {
 } from "./kelas-8-2";
 
 describe("kelas-8-2 domain logic", () => {
-  it("defines 4 interactive steps and official summary copy", () => {
-    expect(TOTAL_STEPS).toBe(4);
+  it("defines 5 interactive steps and official summary copy", () => {
+    expect(TOTAL_STEPS).toBe(5);
     expect(SUMMARY_CONTENT.conceptTitle).toBe("Rekomendasi Kegiatan Statistik dan ROMANTIK");
     expect(SUMMARY_CONTENT.ruleText).toContain("ROMANTIK");
     expect(SUMMARY_CONTENT.ruleText).toContain("sebelum pengumpulan data");
@@ -34,13 +35,13 @@ describe("kelas-8-2 domain logic", () => {
     expect(ACTIVITY_CARDS[0].correctRoute).not.toBe(ACTIVITY_CARDS[1].correctRoute);
 
     // Correct routes
-    expect(evaluateActivityRoute("survei-puskesmas", "bps").isCorrect).toBe(true);
-    expect(evaluateActivityRoute("survei-kopi", "bps").isCorrect).toBe(true);
-    expect(evaluateActivityRoute("daftar-hadir", "internal").isCorrect).toBe(true);
-    expect(evaluateActivityRoute("inventaris-kursi", "internal").isCorrect).toBe(true);
+    expect(evaluateRoute(ACTIVITY_CARDS, "survei-puskesmas", "bps").isCorrect).toBe(true);
+    expect(evaluateRoute(ACTIVITY_CARDS, "survei-kopi", "bps").isCorrect).toBe(true);
+    expect(evaluateRoute(ACTIVITY_CARDS, "daftar-hadir", "internal").isCorrect).toBe(true);
+    expect(evaluateRoute(ACTIVITY_CARDS, "inventaris-kursi", "internal").isCorrect).toBe(true);
 
     // Wrong routes return calm hint without throwing
-    const wrongResult = evaluateActivityRoute("survei-puskesmas", "internal");
+    const wrongResult = evaluateRoute(ACTIVITY_CARDS, "survei-puskesmas", "internal");
     expect(wrongResult.isCorrect).toBe(false);
     expect(wrongResult.feedbackText.length).toBeGreaterThan(10);
   });
@@ -104,5 +105,17 @@ describe("kelas-8-2 domain logic", () => {
     expect(shouldUnlockWhy(1)).toBe(false);
     expect(shouldUnlockWhy(2)).toBe(true);
     expect(shouldUnlockWhy(3)).toBe(true);
+  });
+});
+
+describe("ROMANTIK beside metadata (S5)", () => {
+  it("puts what happens before the survey in ROMANTIK and what reports it in metadata", () => {
+    const route = (id: string, to: string) => evaluateRoute(DOCUMENT_CARDS, id, to).isCorrect;
+    expect(route("periksa-metode", "romantik")).toBe(true);
+    expect(route("cek-serupa", "romantik")).toBe(true);
+    expect(route("jadwal-nyata", "metadata")).toBe(true);
+    expect(route("arti-kolom", "metadata")).toBe(true);
+    expect(route("jadwal-nyata", "romantik")).toBe(false);
+    expect(route("periksa-metode", "metadata")).toBe(false);
   });
 });

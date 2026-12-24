@@ -13,15 +13,15 @@ import {
 } from "./kelas-8-3";
 
 describe("kelas-8-3 metadata and anti-bias invariants", () => {
-  it("defines 4 learning steps and 4 maturity rungs in sequence", () => {
+  it("names the five levels of Peraturan BPS 3/2022, article 5, in their order", () => {
     expect(TOTAL_STEPS).toBe(4);
-    expect(MATURITY_RUNGS.map((r) => r.id)).toEqual([
-      "catat",
-      "bakukan",
-      "reviu",
-      "perbarui",
+    expect(MATURITY_RUNGS.map((r) => `${r.stepNumber} ${r.label}`)).toEqual([
+      "1 Rintisan",
+      "2 Terkelola",
+      "3 Terdefinisi",
+      "4 Terpadu dan Terukur",
+      "5 Optimum",
     ]);
-    expect(MATURITY_RUNGS.map((r) => r.stepNumber)).toEqual([1, 2, 3, 4]);
   });
 
   it("keeps correct answers off index 0 and interleaves evidence items", () => {
@@ -32,8 +32,9 @@ describe("kelas-8-3 metadata and anti-bias invariants", () => {
     expect(S4_OPTIONS.filter((o) => o.isCorrect)).toHaveLength(1);
 
     const evidenceOrder = S3_EVIDENCE_ITEMS.map((item) => item.targetRungId);
-    expect(evidenceOrder).not.toEqual(["catat", "bakukan", "reviu", "perbarui"]);
-    expect(new Set(evidenceOrder)).toEqual(new Set(["catat", "bakukan", "reviu", "perbarui"]));
+    const levels = MATURITY_RUNGS.map((rung) => rung.id);
+    expect(evidenceOrder).not.toEqual(levels);
+    expect([...evidenceOrder].sort()).toEqual([...levels].sort());
   });
 
   it("keeps summary copy free of middle dots, completion badges, and symbols", () => {
@@ -52,11 +53,11 @@ describe("evaluateS1HabitTap (direct_instant staircase)", () => {
     expect(S1_HABIT_CARDS.filter((c) => c.targetRungId === null)).toHaveLength(1);
   });
 
-  it("climbs smoothly to rung 3 then rung 4 when adding both annual habits", () => {
+  it("climbs from level 3 to 4 with the review, then to 5 with the update", () => {
     const first = evaluateS1HabitTap([], "reviu", 0);
     expect(first.ok).toBe(true);
     expect(first.nextPlacedIds).toEqual(["reviu"]);
-    expect(first.reachedRung).toBe(3);
+    expect(first.reachedRung).toBe(4);
     expect(first.isComplete).toBe(false);
     expect(first.feedbackKind).toBe("right");
     expect(first.feedbackLabel).toBe("Tepat!");
@@ -65,7 +66,7 @@ describe("evaluateS1HabitTap (direct_instant staircase)", () => {
     const second = evaluateS1HabitTap(first.nextPlacedIds, "perbarui", 0);
     expect(second.ok).toBe(true);
     expect(second.nextPlacedIds).toEqual(["reviu", "perbarui"]);
-    expect(second.reachedRung).toBe(4);
+    expect(second.reachedRung).toBe(5);
     expect(second.isComplete).toBe(true);
     expect(second.feedbackLabel).toBe("Tepat!");
   });
@@ -74,11 +75,11 @@ describe("evaluateS1HabitTap (direct_instant staircase)", () => {
     const first = evaluateS1HabitTap([], "perbarui", 0);
     expect(first.ok).toBe(true);
     expect(first.isComplete).toBe(false);
-    expect(first.reachedRung).toBe(2);
+    expect(first.reachedRung).toBe(3);
 
     const second = evaluateS1HabitTap(first.nextPlacedIds, "reviu", 0);
     expect(second.ok).toBe(true);
-    expect(second.reachedRung).toBe(4);
+    expect(second.reachedRung).toBe(5);
     expect(second.isComplete).toBe(true);
   });
 
@@ -131,7 +132,7 @@ describe("evaluateExplicitChoice (S2 & S4 explicit_commit)", () => {
 });
 
 describe("evaluateS3Match (direct_instant tap-to-match)", () => {
-  it("snaps matching evidence items and completes once all 4 rungs are filled", () => {
+  it("snaps matching evidence items and completes once every level is filled", () => {
     let matches: Record<string, string> = {};
     let misses: Record<string, number> = {};
 
@@ -168,8 +169,8 @@ describe("evaluateS3Match (direct_instant tap-to-match)", () => {
   });
 
   it("prevents re-matching an already filled rung", () => {
-    const filled = { "ev-catat": "catat" };
-    const result = evaluateS3Match(filled, "ev-reviu", "catat", {});
+    const filled = { "ev-rintisan": "rintisan" };
+    const result = evaluateS3Match(filled, "ev-terpadu", "rintisan", {});
     expect(result.ok).toBe(false);
     expect(result.nextMatches).toEqual(filled);
   });

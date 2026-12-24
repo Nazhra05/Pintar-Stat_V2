@@ -6,7 +6,7 @@ import {
   type MetadataVariabelFields,
 } from "./dataku-store";
 
-export const TOTAL_STEPS = 3;
+export const TOTAL_STEPS = 4;
 
 const MIN_VARIABLE_NAME_LENGTH = 4;
 const MIN_LETTER_COUNT = 3;
@@ -453,4 +453,63 @@ export function resolveExplicitCommitFeedback(input: {
     showWhy: input.wrongAttempts >= 2,
     whyText: input.wrongWhy,
   };
+}
+
+export type MetadataActor = "opd" | "walidata" | "bps";
+
+export const METADATA_ACTORS: readonly { readonly id: MetadataActor; readonly label: string }[] = [
+  { id: "opd", label: "OPD" },
+  { id: "walidata", label: "Walidata" },
+  { id: "bps", label: "BPS" },
+];
+
+export interface MetadataTask {
+  readonly id: string;
+  readonly label: string;
+  readonly actor: MetadataActor;
+  readonly whyRight: string;
+  readonly whyWrong: string;
+}
+
+// The flow as BPS Solok Selatan described it (2026-12-24): only the walidata and BPS have INDAH accounts.
+export const METADATA_TASKS: readonly MetadataTask[] = [
+  {
+    id: "masukkan",
+    label: "Memasukkan isian ke INDAH",
+    actor: "walidata",
+    whyRight: "Selain BPS, hanya walidata yang punya akun INDAH. Isiannya tetap berasal dari OPD.",
+    whyWrong: "Tugas ini memerlukan akun INDAH untuk memasukkan data dari semua OPD di kabupaten.",
+  },
+  {
+    id: "perbaiki",
+    label: "Memperbaiki isian yang dikembalikan",
+    actor: "opd",
+    whyRight: "Catatan perbaikan kembali ke OPD, karena OPD yang tahu bagaimana datanya dikumpulkan.",
+    whyWrong: "Pikirkan siapa yang tahu bagaimana data ini dikumpulkan, sehingga bisa membetulkannya.",
+  },
+  {
+    id: "periksa",
+    label: "Memeriksa isian sebagai Pembina Data",
+    actor: "bps",
+    whyRight: "BPS memeriksa isian di INDAH dan mengembalikan yang masih perlu diperbaiki.",
+    whyWrong: "Pemeriksanya adalah pembina statistik, bukan pihak yang mengisi atau memasukkan data.",
+  },
+  {
+    id: "tulis",
+    label: "Menulis arti, satuan, dan aturan setiap kolom",
+    actor: "opd",
+    whyRight:
+      "Hanya OPD yang tahu arti kolomnya. Bila isian ini siap, walidata tinggal memasukkannya ke INDAH.",
+    whyWrong: "Pihak lain bisa membantu, tetapi siapa yang membuat kolom ini dan tahu artinya?",
+  },
+];
+
+export function evaluateMetadataTask(
+  taskId: string,
+  actor: MetadataActor
+): { readonly isCorrect: boolean; readonly whyText: string } {
+  const task = METADATA_TASKS.find((item) => item.id === taskId);
+  if (!task) throw new Error(`Unknown metadata task: ${taskId}`);
+  const isCorrect = task.actor === actor;
+  return { isCorrect, whyText: isCorrect ? task.whyRight : task.whyWrong };
 }

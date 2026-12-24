@@ -13,7 +13,9 @@ import {
   AKSES_UMUM_OPTIONS,
   ATURAN_VALIDASI_OPTIONS,
   DISCOVERY_OPTIONS,
+  METADATA_ACTORS,
   METADATA_FIELD_LABELS,
+  METADATA_TASKS,
   MISSING_METADATA_SLOTS,
   PERSONAL_DATA_CHECK,
   REFERENSI_WAKTU_OPTIONS,
@@ -25,9 +27,11 @@ import {
   countFilledMetadataFields,
   evaluateChoice,
   evaluateMetadataForm,
+  evaluateMetadataTask,
   isMetadataFormFilled,
   needsPersonalDataAnswer,
   resolveExplicitCommitFeedback,
+  type MetadataActor,
   type PersonalDataAnswer,
 } from "@/domain/learning/kelas-6-3";
 import {
@@ -275,6 +279,11 @@ export function Langkah63({
   const [draft, setDraft] = useState<Partial<MetadataVariabelFields>>({});
   const [personalData, setPersonalData] = useState<PersonalDataAnswer | null>(null);
   const [s3, setS3] = useState<ChoiceScreenState>(INITIAL_CHOICE_STATE);
+  // Last screen: who does which task until the metadata is in INDAH (direct_instant)
+  const [assignedIds, setAssignedIds] = useState<readonly string[]>([]);
+  const [pickedTaskId, setPickedTaskId] = useState<string | null>(null);
+  const [taskMisses, setTaskMisses] = useState<Readonly<Record<string, number>>>({});
+  const [taskFeedback, setTaskFeedback] = useState<IlaDockFeedback | null>(null);
   const [whyOpen, setWhyOpen] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const savingRef = useRef(false);
@@ -312,6 +321,10 @@ export function Langkah63({
     setDraft({});
     setPersonalData(null);
     setS3(INITIAL_CHOICE_STATE);
+    setAssignedIds([]);
+    setPickedTaskId(null);
+    setTaskMisses({});
+    setTaskFeedback(null);
     setWhyOpen(false);
     setSaveState("idle");
     setIsCompleteView(false);
@@ -394,9 +407,7 @@ export function Langkah63({
   const handleS3Primary = () => {
     if (s3.verdict === "right") {
       setWhyOpen(false);
-      clearStep();
-      setIsCompleteView(true);
-      void saveCompletion();
+      setStep(3);
       return;
     }
     if (s3.verdict === "wrong") {
@@ -418,6 +429,31 @@ export function Langkah63({
       wrongAttempts: result.status === "wrong" ? prev.wrongAttempts + 1 : prev.wrongAttempts,
       whyText: result.whyText,
     }));
+  };
+
+  const openTasks = METADATA_TASKS.filter((task) => !assignedIds.includes(task.id));
+  const activeTask = openTasks.find((task) => task.id === pickedTaskId) ?? openTasks[0];
+
+  const handleAssignTask = (actor: MetadataActor) => {
+    if (!activeTask) return;
+    const result = evaluateMetadataTask(activeTask.id, actor);
+    const misses = (taskMisses[activeTask.id] ?? 0) + (result.isCorrect ? 0 : 1);
+    setWhyOpen(false);
+    setTaskMisses((prev) => ({ ...prev, [activeTask.id]: misses }));
+    if (result.isCorrect) setAssignedIds((prev) => [...prev, activeTask.id]);
+    setTaskFeedback({
+      kind: result.isCorrect ? "right" : "wrong",
+      label: result.isCorrect ? "Tepat!" : "Belum tepat.",
+      showWhy: result.isCorrect || misses >= 2,
+      whyText: result.whyText,
+    });
+  };
+
+  const handleS4Primary = () => {
+    setWhyOpen(false);
+    clearStep();
+    setIsCompleteView(true);
+    void saveCompletion();
   };
 
   // The consequence shows at once: the learner needs it to repair the form
@@ -447,7 +483,9 @@ export function Langkah63({
         })
       : step === 1
         ? builderFeedback
-        : resolveExplicitCommitFeedback({
+        : step === 3
+          ? taskFeedback
+          : resolveExplicitCommitFeedback({
             verdict: s3.verdict,
             wrongAttempts: s3.wrongAttempts,
             rightWhy: s3.whyText,
@@ -456,7 +494,7 @@ export function Langkah63({
 
   const activeVerdict = step === 0 ? s1.verdict : step === 1 ? s2.verdict : s3.verdict;
   const primaryLabel =
-    activeVerdict === "right" || activeVerdict === "unjudged"
+    step === 3 || activeVerdict === "right" || activeVerdict === "unjudged"
       ? "Lanjut"
       : activeVerdict === "wrong"
         ? "Coba lagi"
@@ -466,9 +504,10 @@ export function Langkah63({
       ? s1.verdict === "idle" && !s1.selectedId
       : step === 1
         ? s2.verdict === "idle" && !allFilled
-        : s3.verdict === "idle" && !s3.selectedId;
-  const onPrimary =
-    step === 0 ? handleS1Primary : step === 1 ? handleS2Primary : handleS3Primary;
+        : step === 2
+          ? s3.verdict === "idle" && !s3.selectedId
+          : openTasks.length > 0;
+  const onPrimary = [handleS1Primary, handleS2Primary, handleS3Primary, handleS4Primary][step];
 
   const promptCopy =
     step === 0
@@ -482,7 +521,13 @@ export function Langkah63({
             subprompt:
               "Perhatikan pratinjau pembaca baru di samping yang langsung terisi saat kamu memilih.",
           }
-        : {
+        : step === 3
+          ? {
+              prompt: "Siapa yang mengerjakan setiap tugas ini sampai metadata tercatat di INDAH?",
+              subprompt:
+                "INDAH adalah aplikasi BPS yang menghimpun metadata statistik. Pilih satu tugas, lalu ketuk pelakunya.",
+            }
+          : {
             prompt:
               'OPD lain menyiapkan tabel penerima bantuan berisi NIK dan alamat rumah. Apa isi "Apakah Variabel dapat Diakses Umum?"',
             subprompt: "Putuskan berdasarkan perlindungan data individu sebelum tabel masuk ke portal.",
@@ -515,7 +560,7 @@ export function Langkah63({
       isCompleteView={isCompleteView}
       prompt={isCompleteView ? undefined : promptCopy.prompt}
       subprompt={isCompleteView ? undefined : promptCopy.subprompt}
-      wide={!isCompleteView && step === 1}
+      wide={!isCompleteView && (step === 1 || step === 3)}
       canGoBack={!isCompleteView && step > 0}
       onBack={handleBack}
       feedback={isCompleteView ? null : activeFeedback}
@@ -910,6 +955,53 @@ export function Langkah63({
             })}
           </div>
         </>
+      ) : null}
+
+      {!isCompleteView && step === 3 ? (
+        <div className="l63-path">
+          {openTasks.length > 0 ? (
+            <div className="l63-path-tasks" role="group" aria-label="Tugas yang belum punya pelaku">
+              {openTasks.map((task) => (
+                <button
+                  key={task.id}
+                  type="button"
+                  aria-pressed={task === activeTask}
+                  className={`ila-choice-card ${task === activeTask ? "ila-choice-card--selected" : ""}`}
+                  onClick={() => setPickedTaskId(task.id)}
+                >
+                  {task.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          <div className="l63-path-actors">
+            {METADATA_ACTORS.map((actor) => (
+              <button
+                key={actor.id}
+                type="button"
+                className="l63-path-actor"
+                disabled={openTasks.length === 0}
+                onClick={() => handleAssignTask(actor.id)}
+              >
+                <span className="l63-path-actor-name">{actor.label}</span>
+                {METADATA_TASKS.filter(
+                  (task) => task.actor === actor.id && assignedIds.includes(task.id)
+                ).map((task) => (
+                  <motion.span
+                    key={task.id}
+                    className="l63-path-done"
+                    initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={transitionSnappy}
+                  >
+                    {task.label}
+                  </motion.span>
+                ))}
+              </button>
+            ))}
+          </div>
+        </div>
       ) : null}
     </IlaShell>
   );

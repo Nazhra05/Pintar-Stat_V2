@@ -117,6 +117,14 @@ function AnnualLoopCrown({
   );
 }
 
+const SUMMARY_BLOCKS = [
+  { height: 28, front: "#EEF3F8", top: "#FFFFFF", side: "#DCE5EE" },
+  { height: 42, front: "#EEF3F8", top: "#FFFFFF", side: "#DCE5EE" },
+  { height: 58, front: "#60A5FA", top: "#BFDBFE", side: "#1D4ED8" },
+  { height: 74, front: "#009FE3", top: "#7DD3FC", side: "#0073A8" },
+  { height: 94, front: "#36B9A0", top: "#99F6E4", side: "#0F766E" },
+];
+
 function MaturitySummaryArtwork() {
   return (
     <svg
@@ -124,7 +132,7 @@ function MaturitySummaryArtwork() {
       viewBox="0 0 460 184"
       fill="none"
       role="img"
-      aria-label="Ilustrasi tangga kematangan empat tahap dengan siklus reviu tahunan"
+      aria-label="Tangga lima tingkat kematangan, dengan reviu setiap tahun di tingkat 4 dan 5"
     >
       {/* Subtle geometric ground baseline */}
       <line
@@ -139,39 +147,25 @@ function MaturitySummaryArtwork() {
 
       {/* Orbital accent dots */}
       <circle cx="96" cy="52" r="4" fill="#009FE3" />
-      <circle cx="408" cy="40" r="3.5" fill="#F59E0B" />
+      <circle cx="416" cy="34" r="3.5" fill="#F59E0B" />
       <circle cx="244" cy="22" r="3" fill="#36B9A0" />
 
-      {/* Continuous circular annual-review loop crowning steps 3 and 4 */}
+      {/* Continuous circular annual-review loop crowning levels 4 and 5 */}
       <path
-        d="M276 74A46 46 0 1 1 364 56"
+        d="M288 72A46 46 0 1 1 376 54"
         stroke="#F59E0B"
         strokeWidth="3"
         strokeLinecap="round"
       />
       <path
-        d="M362 66A46 46 0 0 1 284 82"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeDasharray="5 5"
-      />
-      <path
-        d="M356 49L365 58L372 47"
-        stroke="#0E1A2B"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M286 89L276 80L272 91"
+        d="M368 45L377 54L384 43"
         stroke="#0E1A2B"
         strokeWidth="1.9"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <rect
-        x="284"
+        x="296"
         y="37"
         width="72"
         height="24"
@@ -181,7 +175,7 @@ function MaturitySummaryArtwork() {
         strokeWidth="1.6"
       />
       <text
-        x="320"
+        x="332"
         y="53"
         textAnchor="middle"
         fill="#B45309"
@@ -192,37 +186,20 @@ function MaturitySummaryArtwork() {
         1x / tahun
       </text>
 
-      {/* Step 1: Catat */}
-      <polygon points="122,126 132,120 132,158 122,164" fill="#DCE5EE" stroke="#0E1A2B" strokeWidth="1.8" strokeLinejoin="round" />
-      <polygon points="44,126 54,120 132,120 122,126" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.8" strokeLinejoin="round" />
-      <rect x="44" y="126" width="78" height="38" rx="4" fill="#EEF3F8" stroke="#0E1A2B" strokeWidth="1.8" />
-      <text x="83" y="150" textAnchor="middle" fill="#0E1A2B" fontSize="13" fontWeight="700" style={{ fontVariantNumeric: "tabular-nums" }}>
-        1 Catat
-      </text>
-
-      {/* Step 2: Bakukan */}
-      <polygon points="218,108 228,102 228,158 218,164" fill="#1D4ED8" stroke="#0E1A2B" strokeWidth="1.8" strokeLinejoin="round" />
-      <polygon points="136,108 146,102 228,102 218,108" fill="#60A5FA" stroke="#0E1A2B" strokeWidth="1.8" strokeLinejoin="round" />
-      <rect x="136" y="108" width="82" height="56" rx="4" fill="#2563EB" stroke="#0E1A2B" strokeWidth="1.8" />
-      <text x="177" y="140" textAnchor="middle" fill="#FFFFFF" fontSize="12.5" fontWeight="700" style={{ fontVariantNumeric: "tabular-nums" }}>
-        2 Bakukan
-      </text>
-
-      {/* Step 3: Reviu Berkala */}
-      <polygon points="316,90 326,84 326,158 316,164" fill="#0073A8" stroke="#0E1A2B" strokeWidth="1.8" strokeLinejoin="round" />
-      <polygon points="232,90 242,84 326,84 316,90" fill="#7DD3FC" stroke="#0E1A2B" strokeWidth="1.8" strokeLinejoin="round" />
-      <rect x="232" y="90" width="84" height="74" rx="4" fill="#009FE3" stroke="#0E1A2B" strokeWidth="1.8" />
-      <text x="274" y="130" textAnchor="middle" fill="#0E1A2B" fontSize="12" fontWeight="700" style={{ fontVariantNumeric: "tabular-nums" }}>
-        3 Reviu
-      </text>
-
-      {/* Step 4: Perbarui */}
-      <polygon points="416,70 426,64 426,158 416,164" fill="#0F766E" stroke="#0E1A2B" strokeWidth="1.8" strokeLinejoin="round" />
-      <polygon points="330,70 340,64 426,64 416,70" fill="#99F6E4" stroke="#0E1A2B" strokeWidth="1.8" strokeLinejoin="round" />
-      <rect x="330" y="70" width="86" height="94" rx="4" fill="#36B9A0" stroke="#0E1A2B" strokeWidth="1.8" />
-      <text x="373" y="120" textAnchor="middle" fill="#0E1A2B" fontSize="12" fontWeight="700" style={{ fontVariantNumeric: "tabular-nums" }}>
-        4 Perbarui
-      </text>
+      {SUMMARY_BLOCKS.map(({ height, front, top, side }, index) => {
+        const x = 34 + index * 80;
+        const y = 164 - height;
+        return (
+          <g key={x} stroke="#0E1A2B" strokeWidth="1.8" strokeLinejoin="round">
+            <polygon points={`${x + 68},${y} ${x + 78},${y - 6} ${x + 78},158 ${x + 68},164`} fill={side} />
+            <polygon points={`${x},${y} ${x + 10},${y - 6} ${x + 78},${y - 6} ${x + 68},${y}`} fill={top} />
+            <rect x={x} y={y} width="68" height={height} rx="4" fill={front} />
+            <text x={x + 34} y={y + height / 2 + 7} textAnchor="middle" fill="#0E1A2B" stroke="none" fontSize="20" fontWeight="700">
+              {index + 1}
+            </text>
+          </g>
+        );
+      })}
     </svg>
   );
 }
@@ -280,7 +257,7 @@ export function Langkah83({ title, nextHref, nextLabel }: Langkah83Props) {
   }, [clearPersistedStep]);
 
   const s1ReachedRung = computeReachedRung(s1PlacedIds);
-  const s1Complete = s1ReachedRung === 4;
+  const s1Complete = s1ReachedRung === 5;
   const s3Complete = Object.keys(s3Matches).length === S3_EVIDENCE_ITEMS.length;
 
   // ---------- Handlers: Screen 1 ----------
@@ -460,9 +437,9 @@ export function Langkah83({ title, nextHref, nextLabel }: Langkah83Props) {
   let onPrimary: () => void = () => {};
 
   if (currentStep === 0) {
-    prompt = "Pilih dua kebiasaan tahunan agar OPD ini naik ke tangga 3 dan 4.";
+    prompt = "Pilih dua kebiasaan tahunan agar OPD ini naik ke tingkat 4 dan 5.";
     subprompt =
-      "OPD ini sudah mencatat kerja dan menetapkan SOP, tetapi belum pernah mengevaluasinya. Ketuk kebiasaan yang tepat.";
+      "Semua unitnya sudah memakai satu SOP, tetapi belum pernah mengevaluasinya.";
     wide = true;
     feedback = s1Feedback;
     primaryLabel = "Lanjut";
@@ -470,7 +447,7 @@ export function Langkah83({ title, nextHref, nextLabel }: Langkah83Props) {
     onPrimary = () => goToStep(1);
   } else if (currentStep === 1) {
     prompt =
-      "OPD menyusun SOP Standar Data 3 tahun lalu dan tak pernah mengevaluasinya meski formulir pelaporan berubah. Mengapa kematangan OPD itu mandek?";
+      "OPD menyusun SOP Standar Data 3 tahun lalu dan tak pernah mengevaluasinya meski formulir pelaporan berubah. Mengapa kematangan OPD itu berhenti di tingkat 3?";
     subprompt = "Pilih satu alasan utama.";
     feedback = s2State.feedback;
     primaryLabel = s2State.resolvedRight
@@ -481,8 +458,8 @@ export function Langkah83({ title, nextHref, nextLabel }: Langkah83Props) {
     primaryDisabled = !s2State.resolvedRight && !s2State.lockedWrong && !s2State.selectedId;
     onPrimary = handleS2Primary;
   } else if (currentStep === 2) {
-    prompt = "Cocokkan setiap bukti kerja OPD ke tangga kematangan yang tepat.";
-    subprompt = "Ketuk bukti kerja lalu ketuk tangganya, atau geser langsung ke tangga tujuan.";
+    prompt = "Cocokkan setiap keadaan OPD dengan tingkat kematangannya.";
+    subprompt = "Ketuk satu keadaan lalu ketuk tingkatnya, atau geser langsung ke tingkat tujuan.";
     wide = true;
     feedback = s3Feedback;
     primaryLabel = "Lanjut";
@@ -571,35 +548,25 @@ export function Langkah83({ title, nextHref, nextLabel }: Langkah83Props) {
         />
       ) : currentStep === 0 ? (
         <div className="l83-s1-grid">
-          <div className="l83-stair-stage" aria-label="Tangga kematangan statistik sektoral empat tahap">
+          <div className="l83-stair-stage" aria-label="Lima tingkat kematangan statistik sektoral">
             <div className="l83-loop-crown">
               <AnnualLoopCrown active={s1Complete} prefersReduced={prefersReduced} />
             </div>
 
             <div className="l83-staircase">
               {MATURITY_RUNGS.map((rung) => {
-                const isBase = rung.stepNumber <= 2;
-                const isPlacedHabit =
-                  (rung.id === "reviu" && s1PlacedIds.includes("reviu")) ||
-                  (rung.id === "perbarui" && s1PlacedIds.includes("perbarui"));
+                const isPlacedHabit = S1_HABIT_CARDS.some(
+                  (card) => card.targetRungId === rung.id && s1PlacedIds.includes(card.id)
+                );
                 const isMarkerHere = rung.stepNumber === s1ReachedRung;
 
                 const blockTone = isPlacedHabit
                   ? "l83-rung-block--filled"
-                  : rung.stepNumber === 2
+                  : rung.stepNumber === 3
                     ? "l83-rung-block--active-base"
-                    : isBase
+                    : rung.stepNumber < 3
                       ? "l83-rung-block--base"
                       : "l83-rung-block--empty";
-
-                const detailCopy =
-                  rung.id === "catat"
-                    ? "Kegiatan sudah dicatat"
-                    : rung.id === "bakukan"
-                      ? "SOP sudah ditetapkan"
-                      : isPlacedHabit
-                        ? "Kebiasaan terpasang"
-                        : "Belum ada";
 
                 return (
                   <div key={rung.id} className="l83-rung-col">
@@ -625,7 +592,7 @@ export function Langkah83({ title, nextHref, nextLabel }: Langkah83Props) {
                     >
                       <span className="l83-rung-num">{rung.stepNumber}</span>
                       <span className="l83-rung-label">{rung.label}</span>
-                      <p className="l83-rung-detail">{detailCopy}</p>
+                      <p className="l83-rung-detail">{rung.meaning}</p>
                     </motion.div>
                   </div>
                 );
@@ -681,7 +648,7 @@ export function Langkah83({ title, nextHref, nextLabel }: Langkah83Props) {
           </div>
 
           {renderExplicitChoices(
-            "Penyebab kematangan OPD mandek",
+            "Penyebab kematangan OPD berhenti di tingkat 3",
             S2_OPTIONS,
             s2State,
             makeSelectHandler(s2State, setS2State)
@@ -689,7 +656,7 @@ export function Langkah83({ title, nextHref, nextLabel }: Langkah83Props) {
         </div>
       ) : currentStep === 2 ? (
         <div className="l83-s3-grid">
-          <div className="l83-evidence-pool" aria-label="Daftar bukti kerja OPD">
+          <div className="l83-evidence-pool" aria-label="Keadaan OPD">
             {S3_EVIDENCE_ITEMS.filter((item) => !s3Matches[item.id]).map((item) => {
               const isSelected = s3SelectedEvidenceId === item.id;
               const isMissed = s3MissedEvidenceId === item.id;
@@ -738,7 +705,7 @@ export function Langkah83({ title, nextHref, nextLabel }: Langkah83Props) {
             })}
           </div>
 
-          <div className="l83-target-list" aria-label="Empat tangga kematangan">
+          <div className="l83-target-list" aria-label="Lima tingkat kematangan">
             {MATURITY_RUNGS.map((rung) => {
               const matchedItem = S3_EVIDENCE_ITEMS.find(
                 (item) => s3Matches[item.id] === rung.id
@@ -786,7 +753,7 @@ export function Langkah83({ title, nextHref, nextLabel }: Langkah83Props) {
                     <span className="l83-target-matched-copy">{matchedItem.label}</span>
                   ) : (
                     <span className="l83-target-placeholder">
-                      {isReady ? "Ketuk untuk menempatkan" : "Pilih bukti kerja"}
+                      {rung.meaning}
                     </span>
                   )}
                 </button>
