@@ -13,13 +13,13 @@ Status: disetujui owner 2026-12-24, sudah dibangun, diperbaiki setelah dicoba ow
 2. **Peserta membuatnya sendiri:** rekap terlihat rapi dan penting, jadi wajar kalau itu yang diberikan, diubah, atau diselamatkan.
 3. **Akibatnya:** anak masuk sekolah tanpa seragam, bantuan bibit ikan dihentikan, catatan hilang selamanya.
 4. **Hitungan:** dengan kalkulator di bawah papan (usul owner). Tombol "?" membuka rumus rata-rata.
-5. **Asal tekan gagal:** peluang layar 1 satu dari 4, layar 2 satu dari 6 lalu total dan rata-rata, layar 3 satu dari 20 (satu dari 8 kalau pasangannya disadari). Salah berarti kasus baru.
+5. **Asal tekan gagal:** peluang layar 1 satu dari 4, layar 2 satu dari 6 lalu total dan rata-rata, layar 3 satu dari 8 (pasangan map sengaja berdampingan supaya bisa dibandingkan). Salah berarti kasus baru.
 
 | Layar | Yang dikerjakan | Cara asal dan akibatnya | Yang jadi diketahui |
 |---|---|---|---|
 | 1. Dua tamu | Ada daftar 48 anak penerima seragam dan rekapnya (Sangir 21, Sungai Pagu 15, Pauh Duo 12). Beri satu kertas kepada kurir, dan satu kepada kepala dinas yang sebentar lagi ditanya kecamatan mana paling banyak menerima. Kertas yang sama boleh untuk keduanya. | Rekap untuk kurir: 48 seragam kembali. Daftar untuk kepala dinas: ia masih menghitung saat rapat dimulai. | Data mentah: satu baris, satu anak |
 | 2. Pak Andi menelepon | "Panen ikan saya 426 kg, bukan 246." Ketuk angka yang harus diganti, lalu hitung total dan rata-rata baru. Catatan: Andi 246, Rina 225, Joni 274, Siti 239. Papan: total 984, rata-rata 246. | Mengganti 246 di papan: rata-rata tertulis 426, panen dikira melimpah, bantuan bibit ikan dihentikan. | Statistik: hasil olahan. Catatannya dibetulkan, papannya dihitung lagi (1164 dan 291) |
-| 3. Atap bocor | Enam map tersebar di lemari, tanganmu cukup untuk tiga. Air naik selama 45 detik, tanpa hukuman. Selamatkan yang paling rugi kalau hilang: suhu vaksin harian atau suhu tertingginya, laporan jalan rusak atau jumlahnya per kecamatan, formulir UMKM atau tabel jumlahnya. | Mengambil yang rapi: jumlahnya selamat, tetapi jalan mana yang rusak tidak ada yang tahu lagi. | Statistik bisa dibuat lagi dari data, tidak sebaliknya. Banyaknya angka bukan tandanya |
+| 3. Atap bocor | Enam map di lemari, catatan dan rekapnya selalu berpasangan (urutannya berganti), tanganmu cukup untuk tiga. Air naik selama 45 detik, tanpa hukuman. Selamatkan yang paling rugi kalau hilang: suhu vaksin harian atau suhu tertingginya, laporan jalan rusak atau jumlahnya per kecamatan, formulir UMKM atau tabel jumlahnya. | Mengambil yang rapi: jumlahnya selamat, tetapi jalan mana yang rusak tidak ada yang tahu lagi. | Statistik bisa dibuat lagi dari data, tidak sebaliknya. Banyaknya angka bukan tandanya |
 
 Hasil layar 3 baru terlihat setelah ketiga map dibawa keluar.
 

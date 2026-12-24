@@ -84,6 +84,19 @@ export default async function mengolahData({ page, expect, step, shot }) {
   };
   await truck(40).click(); await view("trucks"); await truck(40).click();
   await load((all) => all.length); await view("trucks-parked");
+  const middle = async (locator) => { const b = await locator.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const drag = async (size, to) => {
+    const [x, y] = await middle(truck(size));
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 8, y + 8, { steps: 3 }); await page.mouse.move(...to, { steps: 10 });
+  };
+  const warehouse = page.getByRole("button", { name: /^Gudang/ });
+  await drag(40, await middle(warehouse)); await page.waitForTimeout(250); await shot("truck-dragging", { fullPage: false }); await page.mouse.up();
+  await expect(truck(40)).toHaveAccessibleName(/di gudang/); await page.waitForTimeout(900); await view("truck-dropped");
+  const [px, py] = await middle(place("Pauh Duo"));
+  await drag(40, [px, py]); await page.mouse.up(); await expect(truck(40)).toHaveAccessibleName(/menuju Pauh Duo/);
+  await page.waitForTimeout(900);
+  await drag(40, [3, 70]); await page.mouse.up(); await expect(truck(40)).toHaveAccessibleName(/menuju Pauh Duo/); // beside everything
+  await page.waitForTimeout(900);
   await truck(20).click(); await view("truck-back");
   await page.getByRole("button", { name: "Gudang, taruh kembali truk muatan 20 karung" }).click();
   await expect(truck(20)).toHaveAccessibleName(/di gudang/); await expect(dock("Berangkatkan truk")).toBeDisabled();

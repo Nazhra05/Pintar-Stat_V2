@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion, type PanInfo } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import { IlaNumberAnswer, type AnswerStatus } from "@/components/langkah/ila/ila-answer";
 import {
@@ -10,6 +10,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
+import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   COUNTED_NAMES,
@@ -418,6 +419,8 @@ function TruckScreen({
   onTruck,
   onPlace,
   onWarehouse,
+  onLift,
+  onDrop,
 }: {
   readonly fertilizer: Fertilizer;
   readonly destinations: Destinations;
@@ -426,12 +429,22 @@ function TruckScreen({
   readonly onTruck: (truck: Truck) => void;
   readonly onPlace: (kecamatan: Kecamatan) => void;
   readonly onWarehouse: () => void;
+  readonly onLift: (truck: Truck) => void;
+  /** Null beside the places and the warehouse: the truck returns to where it stood. */
+  readonly onDrop: (truck: Truck, to: Kecamatan | "gudang" | null) => void;
 }) {
+  const yard = useRef<HTMLElement>(null);
+  const dragged = useRef(false);
+  const [over, setOver] = useState<Kecamatan | "gudang" | null>(null);
+  const targetAt = (info: PanInfo) => {
+    const at = dropTargetAt(yard.current?.querySelectorAll(".l02-place, .l02-warehouse"), info);
+    return at === null ? null : (KECAMATAN[at] ?? "gudang");
+  };
   const prefersReduced = Boolean(useReducedMotion());
   const canReturn = held !== null && destinationOf(destinations, held) !== undefined;
   const deliveries = deliver(fertilizer, destinations);
   return (
-    <section className="ila-card l02-yard" aria-label="Pengajuan pupuk dan tiga truk">
+    <section ref={yard} className="ila-card l02-yard" aria-label="Pengajuan pupuk dan tiga truk">
       {deliveries.map(({ kecamatan, left }, column) => {
         const slips = fertilizer[kecamatan];
         const truck = destinations[kecamatan];
@@ -440,7 +453,7 @@ function TruckScreen({
           <button
             key={kecamatan}
             type="button"
-            className={`l02-place ${held ? "l02-place--open" : ""} ${sent && left > 0 ? "l02-place--short" : ""}`}
+            className={`l02-place ${held ? "l02-place--open" : ""} ${over === kecamatan ? "l02-place--over" : ""} ${sent && left > 0 ? "l02-place--short" : ""}`}
             style={{ gridColumn: column + 1 }}
             aria-label={`${kecamatan}, pengajuan ${slips.join(", ")} karung, ${state}`}
             aria-disabled={sent || held === null}
@@ -460,7 +473,7 @@ function TruckScreen({
 
       <button
         type="button"
-        className={`l02-warehouse ${canReturn ? "l02-warehouse--open" : ""}`}
+        className={`l02-warehouse ${canReturn ? "l02-warehouse--open" : ""} ${canReturn && over === "gudang" ? "l02-warehouse--over" : ""}`}
         aria-label={canReturn ? `Gudang, taruh kembali truk muatan ${held} karung` : "Gudang"}
         aria-disabled={!canReturn}
         onClick={onWarehouse}
@@ -491,7 +504,24 @@ function TruckScreen({
             }}
             aria-label={`Truk muatan ${truck} karung, ${held === truck ? "dipilih" : state}`}
             aria-disabled={sent}
-            onClick={() => onTruck(truck)}
+            drag={!sent}
+            dragSnapToOrigin
+            dragMomentum={false}
+            whileDrag={{ zIndex: 20 }}
+            onPointerDown={() => {
+              dragged.current = false;
+            }}
+            onDragStart={() => {
+              dragged.current = true;
+              onLift(truck);
+            }}
+            onDrag={(_: unknown, info: PanInfo) => setOver(targetAt(info))}
+            onDragEnd={(_: unknown, info: PanInfo) => {
+              setOver(null);
+              onDrop(truck, targetAt(info));
+            }}
+            // The click that follows a drag is not a tap
+            onClick={() => !dragged.current && onTruck(truck)}
           >
             <span className={`l02-truck-body ${held === truck ? "l02-truck-body--held" : ""}`}>
               <TruckArt truck={truck} fill={sent && delivery ? delivery.loaded / truck : 0} />
@@ -913,7 +943,7 @@ export function Langkah02({
     };
     instruction = {
       task: "Pupuk harus sampai di tiga kecamatan. Truk mana untuk kecamatan mana?",
-      how: "Ketuk truk, lalu ketuk kecamatan tujuannya. Satu kertas adalah satu pengajuan petani.",
+      how: "Seret truk ke kecamatan tujuannya, atau ketuk truk lalu ketuk kecamatannya. Satu kertas adalah satu pengajuan petani.",
     };
     primaryLabel = "Berangkatkan truk";
     primaryDisabled = !areTrucksReady(destinations);
@@ -959,6 +989,12 @@ export function Langkah02({
           else setHeld(held === truck ? null : truck);
         }}
         onPlace={sendHeldTo}
+        onLift={setHeld}
+        onDrop={(truck, to) => {
+          if (to === "gudang") setDestinations(parkTruck(destinations, truck));
+          else if (to) setDestinations(sendTruck(destinations, truck, to));
+          setHeld(null);
+        }}
         onWarehouse={() => {
           if (trucksSent || held === null) return;
           setDestinations(parkTruck(destinations, held));

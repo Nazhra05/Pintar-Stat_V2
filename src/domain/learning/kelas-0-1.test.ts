@@ -142,11 +142,23 @@ describe("the leaking roof", () => {
   const text = (folder: Folder) => [folder.title, ...folder.lines].join(" ");
   const digits = (folder: Folder) => text(folder).replace(/\D/g, "").length;
 
-  it("mixes the folders: two about the same thing never follow each other", () => {
+  it("puts the two folders about the same thing side by side", () => {
     for (const round of ROUNDS) {
       const folders = cabinetFolders(round);
       expect(new Set(ids(folders)).size).toBe(6);
-      folders.slice(1).forEach((folder, i) => expect(folder.topic).not.toBe(folders[i].topic));
+      for (const first of [0, 2, 4]) {
+        expect(folders[first].topic).toBe(folders[first + 1].topic);
+        expect(folders[first].kind).not.toBe(folders[first + 1].kind);
+      }
+    }
+  });
+
+  it("does not let the first, or the second, folder of every pair pass", () => {
+    for (const round of ROUNDS) {
+      const all = ids(cabinetFolders(round));
+      for (const place of [0, 1]) {
+        expect(leakLoss(cabinetFolders(round), all.filter((_, i) => i % 2 === place))).not.toBeNull();
+      }
     }
   });
 

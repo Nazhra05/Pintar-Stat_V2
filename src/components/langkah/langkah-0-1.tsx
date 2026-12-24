@@ -9,6 +9,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
+import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import { CALCULATOR_KEYS, CALCULATOR_OFF, pressKey, writeDecimal, type Calculator } from "@/domain/learning/calculator";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
@@ -228,8 +229,8 @@ function DeskPaper({
   readonly sent: boolean;
   readonly onPick: () => void;
   readonly onLift: () => void;
-  readonly onMove: (x: number, y: number) => void;
-  readonly onDrop: (x: number, y: number) => void;
+  readonly onMove: (info: PanInfo) => void;
+  readonly onDrop: (info: PanInfo) => void;
   readonly children: ReactNode;
 }) {
   const dragged = useRef(false);
@@ -255,8 +256,8 @@ function DeskPaper({
         dragged.current = true;
         onLift();
       }}
-      onDrag={(_: unknown, info: PanInfo) => onMove(info.point.x - window.scrollX, info.point.y - window.scrollY)}
-      onDragEnd={(_: unknown, info: PanInfo) => onDrop(info.point.x - window.scrollX, info.point.y - window.scrollY)}
+      onDrag={(_: unknown, info: PanInfo) => onMove(info)}
+      onDragEnd={(_: unknown, info: PanInfo) => onDrop(info)}
     >
       <button
         type="button"
@@ -301,16 +302,10 @@ function GuestScreen({
   const guestsRef = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState<number | null>(null);
   const most = Math.max(...current.recap.map((row) => row.count));
-  const guestAt = (x: number, y: number) => {
-    const at = [...(guestsRef.current?.children ?? [])].findIndex((guest) => {
-      const box = guest.getBoundingClientRect();
-      return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
-    });
-    return at < 0 ? null : at;
-  };
-  const drop = (paper: Paper, x: number, y: number) => {
+  const guestAt = (info: PanInfo) => dropTargetAt(guestsRef.current?.children, info);
+  const drop = (paper: Paper, info: PanInfo) => {
     setOver(null);
-    onDrop(paper, guestAt(x, y));
+    onDrop(paper, guestAt(info));
   };
   let hint = "Seret kertas ke tamunya, atau ketuk kertasnya.";
   if (sent) hint = "";
@@ -357,8 +352,8 @@ function GuestScreen({
           sent={sent}
           onPick={() => onPick("list")}
           onLift={() => onLift("list")}
-          onMove={(x, y) => setOver(guestAt(x, y))}
-          onDrop={(x, y) => drop("list", x, y)}
+          onMove={(info) => setOver(guestAt(info))}
+          onDrop={(info) => drop("list", info)}
         >
           {current.rows.map((row) => (
             <span key={row.name} className="l01-row l01-row--person">
@@ -378,8 +373,8 @@ function GuestScreen({
           sent={sent}
           onPick={() => onPick("recap")}
           onLift={() => onLift("recap")}
-          onMove={(x, y) => setOver(guestAt(x, y))}
-          onDrop={(x, y) => drop("recap", x, y)}
+          onMove={(info) => setOver(guestAt(info))}
+          onDrop={(info) => drop("recap", info)}
         >
           {current.recap.map((row) => (
             <span key={row.place} className="l01-row l01-row--place">

@@ -3,7 +3,7 @@
 Updated: 2026-12-24. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).** Latest session report: `docs/sessions/Session_2026-12-24_learning-review-closed.md`.
 
 ## When the owner says "mulai"
-0. **First: what the owner says after the second round on 0.1 and 0.2.** The owner tried both on 2026-12-24 ("so far so fun") and asked for dragging, a calculator with a formula paper, a clock, trucks that can go back, and the needed recap beside the sent one; all of it is built. Not built, only offered: dragging the trucks in 0.2. (Rebuilt on 2026-12-24 from the cards `docs/content/v3/01-data-dan-statistik.md` and `02-mengolah-data.md`, which the owner approved; D-46, D-47, C-07). Until then both are a trial. Known weak spots: in 0.1 screen 1 passes one random try in four; in 0.2 screen 2 passes one in three and screen 4 is the heaviest for a beginner.
+0. **First: what the owner says after the second round on 0.1 and 0.2.** The owner tried both on 2026-12-24 ("so far so fun") and asked for dragging, a calculator with a formula paper, a clock, trucks that can go back, and the needed recap beside the sent one; all of it is built. The trucks can be dragged too, and folders about the same thing stand in pairs: one above the other on desktop, side by side on a phone. (Rebuilt on 2026-12-24 from the cards `docs/content/v3/01-data-dan-statistik.md` and `02-mengolah-data.md`, which the owner approved; D-46, D-47, C-07). Until then both are a trial. Known weak spots: in 0.1 screen 1 passes one random try in four; in 0.2 screen 2 passes one in three and screen 4 is the heaviest for a beginner.
    - **Next material only on the owner's word.** `docs/content/v3/11-rata-rata-dan-median.md` waits for a yes. Way of working that held: card by a subagent, main session checks figures and cuts, owner approves, one subagent builds only its `kelas-<k>-<l>` and `langkah-<k>-<l>` files, main session does shared files, browser and pictures.
    - Look in the modules before calling something open for BPS (owner, 2026-12-24).
 1. **Offer the review of R-14 (remaining findings of the learning review):** code and UI reviews were not done; on 2026-12-24 the owner asked for the documents first. Start it only on the owner's word.
@@ -14,7 +14,7 @@ Updated: 2026-12-24. **All work happens directly on `main` in the primary checko
 
 ## Current state (verified 2026-12-24)
 - All 9 Kelas (34 Langkah) are built. R-09 (learning review) is closed; what was left out and why is in `tickets/R-14.md`. Commit `ef02280` is on `origin/main`.
-- Type-check, lint and Oxlint exit 0. `npm test`: 488 of 489; "ranks Diskominfo 7 of 10" fails because the dev database holds real accounts.
+- Type-check, lint and Oxlint exit 0. `npm test`: 489 of 490; "ranks Diskominfo 7 of 10" fails because the dev database holds real accounts.
 - Eleven journeys pass at both viewports, among them `kelas-0-1`, `kelas-2-3`, `kelas-4-6`, `kelas-7`, `kelas-8`. `langkah-0-1`, `langkah-0-2` and `sensus-survei-kompromin` drive the rebuilt Langkah; the older `langkah-0-4` and `langkah-1-*` are stale (V-03). `e2e/foundation.spec.ts:118` is red for an old reason since 2026-12-23; the other E2E tests passed on 2026-12-24 (16 of 18, both viewports).
 - **Not checked:** a real phone, Safari, a screen reader (O-06), real learners.
 - **Small, before the demo:** the landing FAQ still says only two Kelas are available (`docs/INBOX.md`, "Old number in the landing FAQ").

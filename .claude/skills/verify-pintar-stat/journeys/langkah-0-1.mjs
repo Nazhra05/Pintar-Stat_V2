@@ -98,6 +98,10 @@ export default async function dataDanStatistik({ page, expect, step, shot }) {
   await page.waitForTimeout(1500); expect(await clock()).toBe(45); // waits while the instruction is read
   await start(/^Atap bocor/); await view("cabinet");
   await page.waitForTimeout(1200); expect(await clock()).toBeLessThan(45);
+  // Each pair about the same thing touches: one above the other on desktop, side by side on a phone
+  const boxes = await page.locator(".l01-folder").evaluateAll((all) => all.map((el) => { const b = el.getBoundingClientRect(); return [b.left, b.top].map(Math.round); }));
+  const axis = page.viewportSize().width > 720 ? 0 : 1;
+  for (const i of [0, 2, 4]) expect(boxes[i][axis]).toBe(boxes[i + 1][axis]);
   const carry = async (wanted) => {
     const names = await page.locator(".l01-folder").evaluateAll((all) => all.map((el) => el.getAttribute("aria-label")));
     for (const [i, name] of names.entries()) if (wanted(name)) await page.locator(".l01-folder").nth(i).click();

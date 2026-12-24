@@ -284,6 +284,14 @@
   border-color: var(--color-brand-core);
 }
 
+/* The truck that is dragged hangs over this place */
+.l02-place--over::after,
+.l02-warehouse--over {
+  border-style: solid;
+  border-color: var(--color-brand-action);
+  background: var(--color-brand-border);
+}
+
 .l02-place--short {
   border-color: var(--color-accent-solid);
   box-shadow: 0 0 0 2px var(--color-accent-solid);

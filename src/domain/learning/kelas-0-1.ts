@@ -424,22 +424,24 @@ export interface Folder {
   readonly lines: readonly string[];
 }
 
-/**
- * The six folders of a round, mixed so that two folders about the same thing never follow each other.
- * The first place holds records in one round and a result in the next, so places cannot be reused.
- */
+/** Which folder of each pair comes first. Never the same kind three times, so a place is no answer. */
+const FIRST_KINDS: readonly (readonly Folder["kind"][])[] = [
+  ["result", "raw", "result"],
+  ["raw", "result", "result"],
+  ["result", "raw", "raw"],
+  ["raw", "result", "raw"],
+  ["result", "result", "raw"],
+  ["raw", "raw", "result"],
+];
+
+/** The six folders of a round in pairs: the records and the result about the same thing, side by side. */
 export function cabinetFolders(round: number): readonly Folder[] {
-  const folders = CABINETS[round % CABINETS.length].flatMap((topic): Folder[] => [
-    { id: `${topic.id}-raw`, topic, kind: "raw", ...topic.raw },
-    { id: `${topic.id}-result`, topic, kind: "result", ...topic.result },
-  ]);
-  const firstKind = round % 2 === 0 ? "result" : "raw";
-  const isMixed = (order: readonly Folder[]) =>
-    order[0].kind === firstKind && order.every((folder, i) => folder.topic !== order[i + 1]?.topic);
-  const random = seededRandom(round + 11);
-  let order = shuffled(folders, random);
-  while (!isMixed(order)) order = shuffled(folders, random);
-  return order;
+  const firstKinds = FIRST_KINDS[round % FIRST_KINDS.length];
+  return shuffled(CABINETS[round % CABINETS.length], seededRandom(round + 11)).flatMap((topic, i) => {
+    const raw: Folder = { id: `${topic.id}-raw`, topic, kind: "raw", ...topic.raw };
+    const result: Folder = { id: `${topic.id}-result`, topic, kind: "result", ...topic.result };
+    return firstKinds[i] === "raw" ? [raw, result] : [result, raw];
+  });
 }
 
 export function carryFolder(carried: readonly string[], id: string): readonly string[] {
