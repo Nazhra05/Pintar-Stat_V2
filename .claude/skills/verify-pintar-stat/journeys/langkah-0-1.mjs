@@ -76,13 +76,25 @@ export default async function dataDanStatistik({ page, expect, step, shot }) {
   await start(/^Pak Dedi menelepon/);
   await button("Catatan Pak Dedi, 648 kg").click();
   await expect(page.locator(".l01-note")).toContainText("Papannya masih memakai hitungan lama.");
+  // Closed until it is opened in the top bar; after that it is there again on every screen
+  const openCalculator = async () => {
+    const icon = page.getByRole("button", { name: "Buka kalkulator" });
+    if (await icon.count()) await icon.click();
+  };
   const press = async (keys) => {
+    await openCalculator();
     for (const key of keys) await page.locator(".ila-calculator-key", { hasText: key }).click();
   };
   const field = (name) => page.getByLabel(name, { exact: true });
-  await field("Total").click(); await expect(field("Total")).toHaveValue(""); // the calculator still says 0
-  await button("Rumus rata-rata").click(); await expect(page.locator(".ila-calculator-paper")).toContainText("total ÷ banyaknya orang");
+  await field("Total").click(); await expect(field("Total")).toHaveValue(""); // the calculator is closed
+  await expect(field("Total")).toHaveAttribute("inputmode", "decimal"); // the keyboard of the phone
+  await openCalculator(); await field("Total").click(); await expect(field("Total")).toHaveValue("");
+  await expect(field("Total")).toHaveAttribute("inputmode", "none"); // the calculator is the keyboard now
+  await button("Cara menghitung").click(); await expect(page.locator(".ila-calculator-paper")).toContainText("total ÷ banyaknya orang");
   await press("683+597+468+664"); await view("calculator");
+  await button("Tutup kalkulator").click(); await expect(page.locator(".ila-calculator")).toHaveCount(0);
+  await field("Total").click(); await expect(field("Total")).toHaveValue(""); // a closed calculator writes nothing
+  await openCalculator();
   await field("Total").click(); await expect(field("Total")).toHaveValue("2412"); // also without "="
   await expect(dock("Tulis di papan")).toBeDisabled();
   await field("Rata-rata").fill("648"); await dock("Tulis di papan").click();

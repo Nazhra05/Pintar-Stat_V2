@@ -37,8 +37,14 @@ export default async function persentase({ page, expect, step, shot, db }) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await shot(name, { fullPage: true });
   };
+  // Closed until it is opened in the top bar; after that it is there again on every screen
+  const openCalculator = async () => {
+    const icon = page.getByRole("button", { name: "Buka kalkulator" });
+    if (await icon.count()) await icon.click();
+  };
   // Counts on the calculator and taps the field, without pressing "="
   const count = async (keys, name, result) => {
+    await openCalculator();
     for (const key of keys) await page.locator(".ila-calculator-key", { hasText: key }).click();
     await field(name).click();
     await expect(field(name)).toHaveValue(typed(result));
@@ -153,7 +159,8 @@ export default async function persentase({ page, expect, step, shot, db }) {
   await dock("Kunjungan berikutnya").click();
 
   places = await table(1, 2);
-  await button("Cara menghitung persen").click();
+  await openCalculator();
+  await page.getByRole("button", { name: "Cara menghitung" }).click();
   for (const one of places) await count(`${one.part}÷${one.cattle}×100`, `Persen ${one.name}`, percentOf(one));
   await view("return-by-own");
   await dock("Kirim petugas").click();

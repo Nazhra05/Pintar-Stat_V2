@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { motion, type PanInfo } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import { AmountInput } from "@/components/langkah/ila/amount-input";
-import { DeskCalculator } from "@/components/langkah/ila/desk-calculator";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import {
   IlaShell,
@@ -12,7 +11,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
-import { CALCULATOR_OFF, pressKey, readNumber, writeNumber } from "@/domain/learning/calculator";
+import { readNumber, writeNumber } from "@/domain/learning/calculator";
 import { MOTION_TOKENS } from "@/domain/learning/ila-motion";
 import {
   LESSON_23_TOTAL_STEPS,
@@ -588,7 +587,6 @@ export function Langkah23({
   const [isCompleteView, setIsCompleteView] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveTriggeredRef = useRef(false);
-  const [calculator, setCalculator] = useState(CALCULATOR_OFF);
   const [works, setWorks] = useState(FIRST_WORK);
   const [seen, setSeen] = useState<readonly RequestId[]>([REQUEST_IDS[0]]);
   const [shown, setShown] = useState<RequestId>(REQUEST_IDS[0]);
@@ -608,21 +606,18 @@ export function Langkah23({
   const work = works[step];
   const change = (next: Partial<Work>) => setWorks((now) => now.map((one, i) => (i === step ? { ...one, ...next } : one)));
   const toTop = () => window.scrollTo({ top: 0, behavior: "instant" });
-  const clearCalculator = () => setCalculator(CALCULATOR_OFF);
 
   const goTo = (next: number) => {
-    clearCalculator();
     setStep(next);
   };
 
-  // What happens is drawn at the top of the stage; on a phone the learner may have scrolled down to the calculator
+  // What happens is drawn at the top of the stage; on a phone the learner may have scrolled down
   const send = () => {
     change({ sent: true });
     toTop();
   };
 
   const showRequest = (id: RequestId) => {
-    clearCalculator();
     setShown(id);
     if (!seen.includes(id)) setSeen([...seen, id]);
   };
@@ -633,7 +628,6 @@ export function Langkah23({
   };
 
   const nextRound = () => {
-    clearCalculator();
     firstRequest();
     change(newWork(work.round + 1));
     toTop();
@@ -642,7 +636,6 @@ export function Langkah23({
   const handleReplay = () => {
     saveTriggeredRef.current = false;
     setSaveState("idle");
-    clearCalculator();
     firstRequest();
     setWorks(works.map(({ round }) => newWork(round + 1)));
     setIsCompleteView(false);
@@ -656,17 +649,7 @@ export function Langkah23({
       value={typed(key)}
       locked={work.sent}
       framed={framed}
-      calculator={calculator}
       onChange={(value) => change({ answers: { ...work.answers, [key]: value } })}
-      onTaken={clearCalculator}
-    />
-  );
-  const tools = (paperName: string, paper: ReactNode) => (
-    <DeskCalculator
-      calculator={calculator}
-      onKey={(pressed) => !work.sent && setCalculator(pressKey(calculator, pressed))}
-      paperName={paperName}
-      paper={paper}
     />
   );
 
@@ -720,14 +703,11 @@ export function Langkah23({
     screen = (
       <section className="ila-card l23-stage" aria-label="Lima meja dan berkasnya">
         <Office key={work.round} piles={piles} share={work.sent ? share : null} outcome={outcome} />
-        <div className="l23-desk">
-          <div>
-            <p className="l23-words">Jatahnya sama, dan tidak ada berkas yang tertinggal.</p>
-            <p className="l23-sentence">
-              Tiap petugas {field("one", "Jatah tiap petugas", outcome !== null)} berkas
-            </p>
-          </div>
-          {tools("Cara membagi sama rata", "Jatah yang sama = jumlah semua berkas : banyaknya petugas")}
+        <div>
+          <p className="l23-words">Jatahnya sama, dan tidak ada berkas yang tertinggal.</p>
+          <p className="l23-sentence">
+            Tiap petugas {field("one", "Jatah tiap petugas", outcome !== null)} berkas
+          </p>
         </div>
       </section>
     );
@@ -758,10 +738,7 @@ export function Langkah23({
           {field("one", "Biasanya menunggu berapa menit", outcome !== null)}
           <span>menit</span>
         </div>
-        <div className="l23-desk">
-          <YesterdaysVisitors waits={waits} />
-          {tools("Cara menghitung rata-rata", AVERAGE_PAPER)}
-        </div>
+        <YesterdaysVisitors waits={waits} />
       </section>
     );
   } else if (step === 2) {
@@ -830,22 +807,11 @@ export function Langkah23({
           ))}
         </div>
         <p className="l23-words">{words}</p>
-        <div className="l23-desk">
-          <div>
-            <RequestList id={shown} values={values} />
-            <p className="l23-sentence">
-              {before} {field(shown, `${before} berapa ${after}`, false)} {after}
-            </p>
-          </div>
-          {tools(
-            "Cara menghitung rata-rata dan median",
-            <>
-              {AVERAGE_PAPER}
-              <br />
-              <br />
-              Median = urutkan dari yang terkecil, lalu ambil yang di tengah
-            </>
-          )}
+        <div>
+          <RequestList id={shown} values={values} />
+          <p className="l23-sentence">
+            {before} {field(shown, `${before} berapa ${after}`, false)} {after}
+          </p>
         </div>
       </section>
     );
@@ -876,10 +842,22 @@ export function Langkah23({
     screen = <Results sent={sent} />;
   }
 
+  const howToCount = [
+    "Jatah yang sama = jumlah semua berkas : banyaknya petugas",
+    AVERAGE_PAPER,
+    AVERAGE_PAPER,
+    <>
+      {AVERAGE_PAPER}
+      <br />
+      Median = urutkan dari yang terkecil, lalu ambil yang di tengah
+    </>,
+  ][step];
+
   return (
     <IlaShell
       title={title}
       stepId="2.3"
+      howToCount={howToCount}
       resultCard
       currentStep={step}
       totalSteps={LESSON_23_TOTAL_STEPS}

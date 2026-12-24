@@ -35,8 +35,14 @@ export default async function pertumbuhan({ page, expect, step, shot, db }) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await shot(name, { fullPage: true });
   };
+  // Closed until it is opened in the top bar; after that it is there again on every screen
+  const openCalculator = async () => {
+    const icon = page.getByRole("button", { name: "Buka kalkulator" });
+    if (await icon.count()) await icon.click();
+  };
   // Counts on the calculator and taps the field, without pressing "="
   const count = async (keys, name, result) => {
+    await openCalculator();
     for (const key of keys) await page.locator(".ila-calculator-key", { hasText: key }).click();
     await field(name).click();
     await expect(field(name)).toHaveValue(String(result));
@@ -118,7 +124,8 @@ export default async function pertumbuhan({ page, expect, step, shot, db }) {
   await says("buku menumpuk."); await view("books-over");
   await dock("Coba dengan angka baru").click();
   now = await change();
-  await button("Cara menghitung persen").click(); await view("books-paper");
+  await openCalculator();
+  await page.getByRole("button", { name: "Cara menghitung" }).click(); await view("books-paper");
   await count(`${now[1]}−${now[0]}÷${now[0]}×100`, "Pengunjung naik berapa persen", share(now));
   await dock("Tambah bukunya").click();
   await says("Semua orang dapat buku."); await says("Pertumbuhan");

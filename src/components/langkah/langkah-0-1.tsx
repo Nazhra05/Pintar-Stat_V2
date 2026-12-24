@@ -10,8 +10,7 @@ import {
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
-import { DeskCalculator } from "@/components/langkah/ila/desk-calculator";
-import { CALCULATOR_OFF, pressKey, type Calculator } from "@/domain/learning/calculator";
+import { useDeskCalculator } from "@/components/langkah/ila/desk-calculator";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   EMPTY_BOARD,
@@ -399,20 +398,17 @@ function HarvestScreen({
   tap,
   input,
   sent,
-  calculator,
   onTap,
   onInput,
-  onCalculator,
 }: {
   readonly current: HarvestCase;
   readonly tap: NumberTap | null;
   readonly input: BoardInput;
   readonly sent: boolean;
-  readonly calculator: Calculator;
   readonly onTap: (tap: NumberTap) => void;
   readonly onInput: (input: BoardInput) => void;
-  readonly onCalculator: (calculator: Calculator) => void;
 }) {
+  const { open, takeAndKeep } = useDeskCalculator();
   const consequence = tap === null ? null : tapConsequence(current, tap);
   const corrected = tap === current.caller;
   const problem = corrected && sent ? boardProblem(current, input) : null;
@@ -430,16 +426,8 @@ function HarvestScreen({
     note = "Papan dan buku catatan cocok lagi.";
   } else if (corrected) {
     art = <SceneArt key="stale" scene="late" />;
-    note = "Papannya masih memakai hitungan lama. Hitung yang baru, lalu ketuk kotaknya.";
+    note = "Papannya masih memakai hitungan lama. Hitung yang baru, lalu tulis di kotaknya.";
   }
-
-  // A tap on an empty place writes down what the calculator says, also when "=" was not pressed yet
-  const takeOver = (which: "total" | "average") => {
-    const done = pressKey(calculator, "=");
-    if (done.shown === "0" || done.shown === "E") return;
-    onCalculator(done);
-    onInput({ ...input, [which]: done.shown });
-  };
 
   const boardItem = (which: "total" | "average", name: string) => {
     if (corrected && !solved) {
@@ -451,13 +439,17 @@ function HarvestScreen({
             <input
               id={`l01-${which}`}
               type="text"
-              // The calculator is the keyboard here; the one of the phone would cover it
-              inputMode="none"
+              // The open calculator is the keyboard; the one of the phone would cover it
+              inputMode={open ? "none" : "decimal"}
               autoComplete="off"
               maxLength={8}
               value={input[which]}
               disabled={sent}
-              onClick={() => takeOver(which)}
+              onClick={() => {
+                // The average is worked out from the total
+                const result = takeAndKeep();
+                if (result !== null) onInput({ ...input, [which]: result });
+              }}
               onChange={(event) => onInput({ ...input, [which]: event.target.value.replace(/[^\d,]/g, "") })}
             />{" "}
             kg
@@ -497,15 +489,6 @@ function HarvestScreen({
           {boardItem("total", "Total")}
           {boardItem("average", "Rata-rata")}
         </div>
-
-        {corrected && !solved ? (
-          <DeskCalculator
-            calculator={calculator}
-            onKey={(key) => !sent && onCalculator(pressKey(calculator, key))}
-            paperName="Rumus rata-rata"
-            paper={<><strong>Rata-rata</strong> = total ÷ banyaknya orang</>}
-          />
-        ) : null}
 
         <div className="l01-notebook" role="group" aria-label="Buku catatan">
           <h2>Buku catatan panen {current.crop}</h2>
@@ -686,7 +669,6 @@ export function Langkah01({
   const [harvestRound, setHarvestRound] = useState(0);
   const [tap, setTap] = useState<NumberTap | null>(null);
   const [boardInput, setBoardInput] = useState(EMPTY_BOARD);
-  const [calculator, setCalculator] = useState(CALCULATOR_OFF);
   const [boardSent, setBoardSent] = useState(false);
 
   const [cabinetRound, setCabinetRound] = useState(0);
@@ -725,7 +707,6 @@ export function Langkah01({
     setHarvestRound(harvestRound + 1);
     setTap(null);
     setBoardInput(EMPTY_BOARD);
-    setCalculator(CALCULATOR_OFF);
     setBoardSent(false);
   };
 
@@ -809,7 +790,7 @@ export function Langkah01({
       task: `${current.farmers[current.caller]} menelepon: “Panen ${current.crop} saya ${current.correct} kg, bukan ${current.records[current.caller]}.”`,
       how:
         tap === current.caller
-          ? "Hitung total dan rata-rata yang baru dengan kalkulator, lalu ketuk kotaknya di papan."
+          ? "Hitung total dan rata-rata yang baru, lalu tulis di papan."
           : "Ketuk satu angka yang harus diganti. Angka itu langsung berubah.",
     };
     primaryLabel = "Tulis di papan";
@@ -842,10 +823,8 @@ export function Langkah01({
         tap={tap}
         input={boardInput}
         sent={boardSent}
-        calculator={calculator}
         onTap={(next) => tap === null && setTap(next)}
         onInput={setBoardInput}
-        onCalculator={setCalculator}
       />
     );
   } else {
@@ -897,6 +876,7 @@ export function Langkah01({
       isCompleteView={isCompleteView}
       instruction={isCompleteView ? undefined : instruction}
       onInstructionToggle={setReading}
+      howToCount={<><strong>Rata-rata</strong> = total ÷ banyaknya orang</>}
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}

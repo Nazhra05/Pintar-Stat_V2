@@ -36,8 +36,14 @@ export default async function rataRataDanMedian({ page, expect, step, shot, db }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await shot(name, { fullPage: true });
   };
+  // Closed until it is opened in the top bar; after that it is there again on every screen
+  const openCalculator = async () => {
+    const icon = page.getByRole("button", { name: "Buka kalkulator" });
+    if (await icon.count()) await icon.click();
+  };
   // Counts on the calculator and taps the field, without pressing "="
   const count = async (keys, field, result) => {
+    await openCalculator();
     for (const key of keys) await page.locator(".ila-calculator-key").getByText(key, { exact: true }).click();
     await field.click();
     await expect(field).toHaveValue(typed(result));
@@ -85,7 +91,8 @@ export default async function rataRataDanMedian({ page, expect, step, shot, db }
   await dock("Coba berkas hari lain").click();
 
   piles = await files();
-  await page.getByRole("button", { name: "Cara membagi sama rata" }).click();
+  await openCalculator();
+  await page.getByRole("button", { name: "Cara menghitung" }).click();
   await expect(page.locator(".ila-calculator-paper")).toContainText("jumlah semua berkas : banyaknya petugas");
   await count(`${piles.join("+")}÷5`, share, average(piles));
   await view("files-counted");
@@ -219,7 +226,8 @@ export default async function rataRataDanMedian({ page, expect, step, shot, db }
   await dock("Terima permintaan baru").click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await answerAll([average, median, median]);
-  await page.getByRole("button", { name: "Cara menghitung rata-rata dan median" }).click();
+  await openCalculator();
+  await page.getByRole("button", { name: "Cara menghitung" }).click();
   await expect(page.locator(".ila-calculator-paper")).toContainText("ambil yang di tengah");
   await view("last-paper");
   await dock("Kirim tiga angka").click();

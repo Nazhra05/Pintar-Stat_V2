@@ -321,20 +321,6 @@
   gap: 20px;
 }
 
-/* The board with the calculator under it, the notebook beside them */
-.l01-desk--counting .l01-board {
-  grid-area: 1 / 1;
-}
-
-.l01-desk--counting .ila-calculator-tools {
-  grid-area: 2 / 1;
-}
-
-.l01-desk--counting .l01-notebook {
-  grid-area: 1 / 2 / 3 / 3;
-  align-self: start;
-}
-
 .l01-board,
 .l01-notebook {
   display: flex;
@@ -771,12 +757,6 @@
   /* Everything that is needed to count fits on one phone screen */
   .l01-desk--counting {
     gap: 14px;
-  }
-
-  .l01-desk--counting .l01-board,
-  .l01-desk--counting .ila-calculator-tools,
-  .l01-desk--counting .l01-notebook {
-    grid-area: auto;
   }
 
   .l01-desk--counting .l01-notebook {

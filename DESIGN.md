@@ -79,7 +79,7 @@ Note: the 30% ink proportion comes from sharp typography and crisp illustration 
 
 ## Building a new Langkah
 The activity comes from the skill `interactive-learning-architect`: a design card that the owner approves, then the code. This document is about how it looks inside the shared shell:
-- `IlaShell` (`src/components/langkah/ila/ila-shell.tsx`): top bar, progress, stage (`wide` for side by side), `instruction`, `resultCard`, and `useLessonStepPersistence`.
+- `IlaShell` (`src/components/langkah/ila/ila-shell.tsx`): top bar, progress, stage (`wide` for side by side), `instruction`, `resultCard`, the calculator behind its icon (`howToCount`, D-48), and `useLessonStepPersistence`.
 - `IlaSummaryCard`: one card at the end, with its own picture, the rule, a retry when saving fails, the next Langkah and "Ulangi".
 - Surface roles in `ila-shell.css`: `.ila-card` (Level 0), `.ila-card--inset` and `.ila-table-wrap` (Level 1), `.ila-choice-card`, `.ila-select-cell` and `.ila-cta` (Level 2).
 - Langkah-specific CSS only for the stage itself.

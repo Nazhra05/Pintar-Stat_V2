@@ -34,8 +34,14 @@ export default async function konsistensiTotal({ page, expect, step, shot, db })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await shot(name, { fullPage: true });
   };
+  // Closed until it is opened in the top bar; after that it is there again on every screen
+  const openCalculator = async () => {
+    const icon = page.getByRole("button", { name: "Buka kalkulator" });
+    if (await icon.count()) await icon.click();
+  };
   // Counts on the calculator and taps the figure, without pressing "="
   const count = async (keys, name, result) => {
+    await openCalculator();
     for (const key of keys) await page.locator(".ila-calculator-key", { hasText: key }).click();
     await field(name).click();
     await expect(field(name)).toHaveValue(String(result));

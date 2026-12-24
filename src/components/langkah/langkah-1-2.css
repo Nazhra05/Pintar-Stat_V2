@@ -6,18 +6,12 @@
   gap: 20px;
 }
 
-/* What is worked on left, the calculator right */
+/* The recap left, the order right */
 .l12-desk {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: 24px;
-}
-
-.l12-count {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
 }
 
 /* ---------- Field ---------- */
@@ -341,6 +335,7 @@
 
 .l12-harvest .ila-amount {
   width: 100%;
+  max-width: 150px;
   min-width: 84px;
   height: 44px;
   font-size: 20px;
@@ -466,7 +461,6 @@
     gap: 10px;
   }
 
-  .l12-count,
   .l12-papers {
     gap: 10px;
   }

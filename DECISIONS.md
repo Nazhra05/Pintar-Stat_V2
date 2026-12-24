@@ -369,6 +369,16 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
   7. The idea of a Langkah is made in the main session. Subagents build approved cards on the model of the main session, at most two at a time (owner); three since 2026-12-24, each with its own Langkah (owner).
 - **Consequence:** `IlaShell` (`instruction`, `resultCard`), `src/components/langkah/langkah-0-3.*`, `DESIGN.md` sections 1 and 4. The other Langkah keep the heading on top and the dock until they are rebuilt (C-07).
 
+### D-48 The calculator stands behind an icon in the top bar, closed until the learner opens it (Decided, 2026-12-24)
+- **Reason:** the owner saw that several screens need no calculator. Open on the stage it took half a phone screen, and it told the learner that something had to be worked out, also where noticing that is the lesson.
+- **Decision:**
+  1. An icon of a calculator left of the question mark, on every screen of a Langkah that has sums and on none of the others. Coming and going per screen would be a hint.
+  2. Closed at first. It opens from below on phones and beside the stage on wide screens, stays open until the learner closes it or the Langkah ends, and steps aside for the result card.
+  3. Open, a tap on a field writes down the result. Closed, the field brings up the number keyboard of the phone.
+  4. "Cara menghitung" is a button inside the calculator. There is one question mark on the screen.
+  5. The first instruction says where the calculator is, and the icon moves once. The square behind an open icon is light (owner).
+- **Consequence:** `IlaShell` (`howToCount`), `ila/desk-calculator.tsx`, `ila/amount-input.tsx`; 0.1, 1.2, 1.4 and 2.1 to 2.4. Whether learners find the icon has to show in the demo.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

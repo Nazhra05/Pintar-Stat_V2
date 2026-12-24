@@ -4,14 +4,13 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import { AmountInput } from "@/components/langkah/ila/amount-input";
-import { DeskCalculator } from "@/components/langkah/ila/desk-calculator";
 import {
   IlaShell,
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
-import { CALCULATOR_OFF, pressKey, readNumber, writeNumber } from "@/domain/learning/calculator";
+import { readNumber, writeNumber } from "@/domain/learning/calculator";
 import {
   BEND_AT,
   CLIFF_METERS,
@@ -180,14 +179,12 @@ function FenceScreen({
   built,
   openNotes,
   field,
-  tools,
   onNote,
 }: {
   /** What stands along the cliff: the order once it was sent. */
   readonly built: number;
   readonly openNotes: readonly number[];
   readonly field: ReactNode;
-  readonly tools: ReactNode;
   readonly onNote: (note: number) => void;
 }) {
   return (
@@ -232,10 +229,7 @@ function FenceScreen({
             })}
           </div>
         </div>
-        <div className="l12-count">
-          {field}
-          {tools}
-        </div>
+        {field}
       </div>
     </section>
   );
@@ -283,7 +277,6 @@ function WaterScreen({
   phoned,
   total,
   field,
-  tools,
   onCall,
 }: {
   readonly current: WaterCase;
@@ -291,7 +284,6 @@ function WaterScreen({
   /** All the water in the tank, once the order was sent. */
   readonly total: number | null;
   readonly field: ReactNode;
-  readonly tools: ReactNode;
   readonly onCall: (nagari: number) => void;
 }) {
   const sent = total !== null;
@@ -327,10 +319,7 @@ function WaterScreen({
           );
         })}
       </div>
-      <div className="l12-desk">
-        {field}
-        {tools}
-      </div>
+      {field}
     </section>
   );
 }
@@ -373,13 +362,11 @@ function HarvestScreen({
   outcome,
   solved,
   field,
-  tools,
 }: {
   readonly notes: readonly HarvestNote[];
   readonly outcome: HarvestOutcome | null;
   readonly solved: boolean;
   readonly field: (row: number) => ReactNode;
-  readonly tools: ReactNode;
 }) {
   const best = topPlace(notes.map(inTons));
   const builtAt = solved ? best : (outcome?.builtAt ?? null);
@@ -397,27 +384,24 @@ function HarvestScreen({
         <DryingFloor look={look} />
         <p>{words}</p>
       </div>
-      <div className="l12-desk">
-        <table className="l12-harvest">
-          <thead>
-            <tr>
-              <th scope="col">Kecamatan</th>
-              <th scope="col">Catatan</th>
-              <th scope="col">Panen (ton)</th>
+      <table className="l12-harvest">
+        <thead>
+          <tr>
+            <th scope="col">Kecamatan</th>
+            <th scope="col">Catatan</th>
+            <th scope="col">Panen (ton)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {notes.map((note, row) => (
+            <tr key={note.place}>
+              <th scope="row">{note.place}</th>
+              <td>{writeHarvest(note)}</td>
+              <td>{field(row)}</td>
             </tr>
-          </thead>
-          <tbody>
-            {notes.map((note, row) => (
-              <tr key={note.place}>
-                <th scope="row">{note.place}</th>
-                <td>{writeHarvest(note)}</td>
-                <td>{field(row)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {tools}
-      </div>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }
@@ -460,41 +444,36 @@ function OrderScreen({
   orders,
   asked,
   field,
-  tools,
   onCall,
 }: {
   readonly orders: readonly Order[];
   readonly asked: readonly OrderId[];
   readonly field: (order: Order) => ReactNode;
-  readonly tools: ReactNode;
   readonly onCall: (id: OrderId) => void;
 }) {
   return (
     <section className="ila-card l12-stage" aria-label="Pesanan">
-      <div className="l12-desk">
-        <div className="l12-orders">
-          {orders.map((order) => (
-            <div key={order.id} className="l12-order" role="group" aria-label={order.name}>
-              <OrderArt id={order.id} />
-              <div>
-                <h2>{order.name}</h2>
-                <p>{order.note}</p>
-              </div>
-              <PhoneButton
-                who={`pencatat ${order.name.toLowerCase()}`}
-                off={asked.includes(order.id)}
-                onCall={() => onCall(order.id)}
-              />
-              <p className="l12-said" role="status">
-                {asked.includes(order.id) ? <span>{order.answer}</span> : null}
-              </p>
-              <span className="l12-order-total">
-                {field(order)} {order.unit}
-              </span>
+      <div className="l12-orders">
+        {orders.map((order) => (
+          <div key={order.id} className="l12-order" role="group" aria-label={order.name}>
+            <OrderArt id={order.id} />
+            <div>
+              <h2>{order.name}</h2>
+              <p>{order.note}</p>
             </div>
-          ))}
-        </div>
-        {tools}
+            <PhoneButton
+              who={`pencatat ${order.name.toLowerCase()}`}
+              off={asked.includes(order.id)}
+              onCall={() => onCall(order.id)}
+            />
+            <p className="l12-said" role="status">
+              {asked.includes(order.id) ? <span>{order.answer}</span> : null}
+            </p>
+            <span className="l12-order-total">
+              {field(order)} {order.unit}
+            </span>
+          </div>
+        ))}
       </div>
     </section>
   );
@@ -593,7 +572,6 @@ export function Langkah12({
   const [isCompleteView, setIsCompleteView] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveTriggeredRef = useRef(false);
-  const [calculator, setCalculator] = useState(CALCULATOR_OFF);
 
   const [openNotes, setOpenNotes] = useState<readonly number[]>([]);
   const [fence, setFence] = useState("");
@@ -626,21 +604,18 @@ export function Langkah12({
     save();
   }, [isCompleteView]);
 
-  const clearCalculator = () => setCalculator(CALCULATOR_OFF);
 
   const goTo = (next: number) => {
-    clearCalculator();
     setStep(next);
   };
 
-  // What happens is drawn at the top of the stage; on a phone the learner may have scrolled down to the calculator
+  // What happens is drawn at the top of the stage; on a phone the learner may have scrolled down
   const send = (setSent: (sent: boolean) => void) => {
     setSent(true);
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 
   const nextWater = () => {
-    clearCalculator();
     setWaterRound(waterRound + 1);
     setPhoned([]);
     setWater("");
@@ -648,14 +623,12 @@ export function Langkah12({
   };
 
   const nextHarvest = () => {
-    clearCalculator();
     setHarvestRound(harvestRound + 1);
     setTons(NO_TONS);
     setTonsSent(false);
   };
 
   const nextOrders = (ids: readonly OrderId[]) => {
-    clearCalculator();
     setOrderRound(orderRound + 1);
     setOrderIds(ids);
     setAsked([]);
@@ -676,15 +649,6 @@ export function Langkah12({
     clearStep();
   };
 
-  const tools = (locked: boolean, paperName: string, paper: ReactNode) => (
-    <DeskCalculator
-      calculator={calculator}
-      onKey={(key) => !locked && setCalculator(pressKey(calculator, key))}
-      paperName={paperName}
-      paper={paper}
-    />
-  );
-  const taking = { calculator, onTaken: clearCalculator };
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
@@ -697,7 +661,7 @@ export function Langkah12({
     const ordered = readNumber(fence);
     instruction = {
       task: "Berapa meter pagar yang kamu pesan?",
-      how: "Tepi jurang di tiga kecamatan akan dipagari, dan rekapnya sudah di mejamu. Hitung di kalkulator, lalu ketuk kotak pesanan.",
+      how: "Tepi jurang di tiga kecamatan akan dipagari, dan rekapnya sudah di mejamu. Tulis berapa meter pagar yang dipesan.",
     };
     const outcome = fenceSent ? fenceOutcome(ordered) : null;
     if (!fenceSent) {
@@ -707,10 +671,7 @@ export function Langkah12({
     } else if (outcome) {
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Ganti pesanan";
-      onPrimary = () => {
-        clearCalculator();
-        setFenceSent(false);
-      };
+      onPrimary = () => setFenceSent(false);
     } else {
       feedback = {
         kind: "right",
@@ -734,11 +695,10 @@ export function Langkah12({
           <div className="l12-field">
             <label htmlFor="l12-fence">Total pagar yang dipesan</label>
             <span>
-              <AmountInput id="l12-fence" className="l12-amount" value={fence} locked={fenceSent} onChange={setFence} {...taking} /> meter
+              <AmountInput id="l12-fence" className="l12-amount" value={fence} locked={fenceSent} onChange={setFence} /> meter
             </span>
           </div>
         }
-        tools={tools(fenceSent, "Cara memakai kalkulator", HOW_TO_COUNT)}
       />
     );
   } else if (step === 1) {
@@ -775,11 +735,10 @@ export function Langkah12({
           <div className="l12-field">
             <label htmlFor="l12-water">Air yang masih harus dikirim</label>
             <span>
-              <AmountInput id="l12-water" className="l12-amount" value={water} locked={waterSent} onChange={setWater} {...taking} /> liter
+              <AmountInput id="l12-water" className="l12-amount" value={water} locked={waterSent} onChange={setWater} /> liter
             </span>
           </div>
         }
-        tools={tools(waterSent, "Cara memakai kalkulator", HOW_TO_COUNT)}
       />
     );
   } else if (step === 2) {
@@ -818,16 +777,8 @@ export function Langkah12({
             locked={tonsSent}
             framed={outcome?.row === row}
             onChange={(value) => setTons(tons.map((other, i) => (i === row ? value : other)))}
-            {...taking}
+           
           />
-        )}
-        tools={tools(
-          tonsSent,
-          "Kertas satuan berat",
-          <>
-            1 ton = 10 kuintal
-            <br />1 ton = 1.000 kg
-          </>
         )}
       />
     );
@@ -855,10 +806,9 @@ export function Langkah12({
               value={totals[id] ?? ""}
               locked={false}
               onChange={(value) => setTotals({ ...totals, [id]: value })}
-              {...taking}
+             
             />
           )}
-          tools={tools(false, "Kertas satuan panjang", "1 km = 1.000 m")}
         />
       );
     } else {
@@ -883,10 +833,21 @@ export function Langkah12({
     }
   }
 
+  const howToCount = [
+    HOW_TO_COUNT,
+    HOW_TO_COUNT,
+    <>
+      1 ton = 10 kuintal
+      <br />1 ton = 1.000 kg
+    </>,
+    "1 km = 1.000 m",
+  ][step];
+
   return (
     <IlaShell
       title={title}
       stepId="1.2"
+      howToCount={howToCount}
       resultCard
       currentStep={step}
       totalSteps={LESSON_12_TOTAL_STEPS}

@@ -56,7 +56,7 @@ Take the way of thinking, **not the houses, the slider or the requests**. Anothe
 - In the last task, results show only after everything has been sent, and what was missed comes back with a new case.
 - Every wrong text must be true for every way to get there. Every right path must really be right: test all of them.
 - Everything that can be placed can be taken back. What lies on the stage can be dragged as well as tapped (0.1).
-- Longer sums get a calculator on the stage, and the formula only for who asks. A clock may add excitement, never a penalty (0.1).
+- A Langkah with sums gets the calculator of the shell (`howToCount`, D-48): behind its icon on every screen, with the formula only for who asks. No text or drawing says that something has to be worked out when noticing it is the lesson. A clock may add excitement, never a penalty (0.1).
 - Figures are small and invented, with the names of Solok Selatan. No real person.
 - Words: "kamu", short everyday sentences, one task per screen, no em dash, no "·", no labels above content. The title is the name of the material.
 

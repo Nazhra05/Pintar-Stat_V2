@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, type PanInfo } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import { AmountInput } from "@/components/langkah/ila/amount-input";
-import { DeskCalculator } from "@/components/langkah/ila/desk-calculator";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import {
   IlaShell,
@@ -12,7 +11,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
-import { CALCULATOR_OFF, pressKey, readNumber, writeNumber } from "@/domain/learning/calculator";
+import { calculatorResult, readNumber, writeNumber } from "@/domain/learning/calculator";
 import {
   BOOKS_PER_VISITOR,
   EMPTY_REPORT,
@@ -586,6 +585,10 @@ function SharingScene({
   return (
     <>
       <p className="l24-words">Tahun lalu kursi di tiap pos pas, satu untuk tiap orang.</p>
+      {/* Above the posts, where an open calculator does not cover it */}
+      <div className="l24-tray" role="group" aria-label="Yang dibagikan">
+        {GIFTS.map((gift) => (sharing[gift] === null ? tile(gift) : <span key={gift} />))}
+      </div>
       <div className="l24-posts">
         {posts.map((post, i) => (
           <div
@@ -612,9 +615,6 @@ function SharingScene({
             ) : null}
           </div>
         ))}
-      </div>
-      <div className="l24-tray" role="group" aria-label="Yang dibagikan">
-        {GIFTS.map((gift) => (sharing[gift] === null ? tile(gift) : <span key={gift} />))}
       </div>
     </>
   );
@@ -737,7 +737,6 @@ export function Langkah24({
   const [isCompleteView, setIsCompleteView] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveTriggeredRef = useRef(false);
-  const [calculator, setCalculator] = useState(CALCULATOR_OFF);
   const [works, setWorks] = useState(FIRST_WORK);
   const [view, setView] = useState(0);
 
@@ -757,28 +756,24 @@ export function Langkah24({
   const change = (next: Partial<Work>) =>
     setWorks((now) => now.map((one, i) => (i === step ? { ...one, ...next } : one)));
   const toTop = () => window.scrollTo({ top: 0, behavior: "instant" });
-  const clearCalculator = () => setCalculator(CALCULATOR_OFF);
 
   const goTo = (next: number) => {
-    clearCalculator();
     setStep(next);
   };
 
-  // What happens is drawn at the top of the stage; on a phone the learner may have scrolled down to the calculator
+  // What happens is drawn at the top of the stage; on a phone the learner may have scrolled down
   const send = () => {
     change({ sent: true });
     toTop();
   };
 
   const nextRound = () => {
-    clearCalculator();
     setView(0);
     change(newWork(work.round + 1));
     toTop();
   };
 
   const showView = (next: number) => {
-    clearCalculator();
     setView(next);
     toTop();
   };
@@ -786,7 +781,6 @@ export function Langkah24({
   const handleReplay = () => {
     saveTriggeredRef.current = false;
     setSaveState("idle");
-    clearCalculator();
     setView(0);
     setWorks(works.map(({ round }) => newWork(round + 1)));
     setIsCompleteView(false);
@@ -799,23 +793,11 @@ export function Langkah24({
       value={value}
       locked={work.sent}
       framed={framed}
-      calculator={withoutSign(calculator)}
+      read={(calculator) => calculatorResult(withoutSign(calculator))}
       onChange={onChange}
-      onTaken={clearCalculator}
     />
   );
-  const desk = (sentence: ReactNode, paper: string) => (
-    <div className="l24-desk">
-      <div className="l24-sentence">{sentence}</div>
-      <DeskCalculator
-        calculator={calculator}
-        onKey={(pressed) => !work.sent && setCalculator(pressKey(calculator, pressed))}
-        paperName="Cara menghitung persen"
-        paper={paper}
-      />
-    </div>
-  );
-  const GROWTH_PAPER = "Selisih dibagi angka sebelum berubah, lalu dikali 100.";
+  const GROWTH = "Selisih dibagi angka sebelum berubah, lalu dikali 100.";
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
@@ -860,15 +842,12 @@ export function Langkah24({
     screen = (
       <section className="ila-card l24-stage" aria-label="Perpustakaan keliling">
         <BookScene round={work.round} percent={work.sent ? amount : null} />
-        {desk(
-          <>
-            <p>
-              Pengunjung naik {field("Pengunjung naik berapa persen", work.amount, (next) => change({ amount: next }), outcome !== null)} %
-            </p>
-            <p>Bukunya ditambah sebesar itu juga.</p>
-          </>,
-          GROWTH_PAPER
-        )}
+        <div className="l24-sentence">
+          <p>
+            Pengunjung naik {field("Pengunjung naik berapa persen", work.amount, (next) => change({ amount: next }), outcome !== null)} %
+          </p>
+          <p>Bukunya ditambah sebesar itu juga.</p>
+        </div>
       </section>
     );
   } else if (step === 1) {
@@ -889,12 +868,11 @@ export function Langkah24({
     screen = (
       <section className="ila-card l24-stage" aria-label="Kursi untuk pengunjung">
         <ChairScene round={work.round} chairs={chairs} sent={work.sent} />
-        {desk(
+        <div className="l24-sentence">
           <p>
             Pinjam {field("Jumlah kursi yang dipinjam", work.amount, (next) => change({ amount: next }), outcome !== null)} kursi
-          </p>,
-          "30% dari 90 dihitung begini: 90 × 30 ÷ 100."
-        )}
+          </p>
+        </div>
       </section>
     );
   } else if (step === 2) {
@@ -927,24 +905,21 @@ export function Langkah24({
           sent={work.sent}
           onChoose={(next) => change({ month: next })}
         />
-        {desk(
-          <>
-            <p aria-live="polite">
-              Dibanding <strong>{month === null ? "bulan yang kamu ketuk" : monthName(calendar[month])}</strong>, {now.name} ini
-            </p>
-            <p>
-              <DirectionChoice value={direction} locked={work.sent} onChange={(next) => change({ direction: next })} />
-              {field(
-                "Berubah berapa persen",
-                work.amount,
-                (next) => change({ amount: next }),
-                outcome?.picture === "returned"
-              )}
-              %
-            </p>
-          </>,
-          GROWTH_PAPER
-        )}
+        <div className="l24-sentence">
+          <p aria-live="polite">
+            Dibanding <strong>{month === null ? "bulan yang kamu ketuk" : monthName(calendar[month])}</strong>, {now.name} ini
+          </p>
+          <p>
+            <DirectionChoice value={direction} locked={work.sent} onChange={(next) => change({ direction: next })} />
+            {field(
+              "Berubah berapa persen",
+              work.amount,
+              (next) => change({ amount: next }),
+              outcome?.picture === "returned"
+            )}
+            %
+          </p>
+        </div>
       </section>
     );
   } else if (!work.sent) {
@@ -990,22 +965,19 @@ export function Langkah24({
                 </tbody>
               </table>
             </div>
-            {desk(
-              <>
-                <p>
-                  <DirectionChoice
-                    value={reports[view].direction}
-                    locked={false}
-                    onChange={(direction) => setReport({ direction })}
-                  />
-                </p>
-                <p>
-                  {field("Selisih orang", reports[view].amount, (next) => setReport({ amount: next }))} orang, atau
-                </p>
-                <p>{field("Selisih dalam persen", reports[view].percent, (next) => setReport({ percent: next }))} %</p>
-              </>,
-              GROWTH_PAPER
-            )}
+            <div className="l24-sentence">
+              <p>
+                <DirectionChoice
+                  value={reports[view].direction}
+                  locked={false}
+                  onChange={(direction) => setReport({ direction })}
+                />
+              </p>
+              <p>
+                {field("Selisih orang", reports[view].amount, (next) => setReport({ amount: next }))} orang, atau
+              </p>
+              <p>{field("Selisih dalam persen", reports[view].percent, (next) => setReport({ percent: next }))} %</p>
+            </div>
           </>
         ) : (
           <SharingScene
@@ -1052,6 +1024,7 @@ export function Langkah24({
     <IlaShell
       title={title}
       stepId="2.4"
+      howToCount={step === 1 ? "30% dari 90 dihitung begini: 90 × 30 ÷ 100." : GROWTH}
       resultCard
       currentStep={step}
       totalSteps={LESSON_24_TOTAL_STEPS}

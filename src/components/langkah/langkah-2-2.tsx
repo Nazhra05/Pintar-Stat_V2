@@ -3,14 +3,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { completeLangkah } from "@/app/belajar/actions";
 import { AmountInput } from "@/components/langkah/ila/amount-input";
-import { DeskCalculator } from "@/components/langkah/ila/desk-calculator";
 import {
   IlaShell,
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
-import { CALCULATOR_OFF, pressKey } from "@/domain/learning/calculator";
 import {
   LESSON_22_TOTAL_STEPS,
   NO_ANSWERS,
@@ -523,7 +521,6 @@ export function Langkah22({
   const [isCompleteView, setIsCompleteView] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveTriggeredRef = useRef(false);
-  const [calculator, setCalculator] = useState(CALCULATOR_OFF);
   const [works, setWorks] = useState(FIRST_WORK);
 
   const save = () => {
@@ -543,21 +540,18 @@ export function Langkah22({
   const change = (next: Partial<Work>) =>
     setWorks((now) => now.map((one, i) => (i === step ? { ...one, ...next } : one)));
   const toTop = () => window.scrollTo({ top: 0, behavior: "instant" });
-  const clearCalculator = () => setCalculator(CALCULATOR_OFF);
 
   const goTo = (next: number) => {
-    clearCalculator();
     setStep(next);
   };
 
-  // What happens is drawn at the top of the stage; on a phone the learner may have scrolled down to the calculator
+  // What happens is drawn at the top of the stage; on a phone the learner may have scrolled down
   const send = () => {
     change({ sent: true });
     toTop();
   };
 
   const nextRound = () => {
-    clearCalculator();
     change(newWork(round + 1));
     toTop();
   };
@@ -565,7 +559,6 @@ export function Langkah22({
   const handleReplay = () => {
     saveTriggeredRef.current = false;
     setSaveState("idle");
-    clearCalculator();
     setWorks(works.map((one) => newWork(one.round + 1)));
     setIsCompleteView(false);
     clearStep();
@@ -577,23 +570,7 @@ export function Langkah22({
       value={value}
       locked={sent}
       framed={framed}
-      calculator={calculator}
       onChange={onChange}
-      onTaken={clearCalculator}
-    />
-  );
-
-  const desk = (
-    <DeskCalculator
-      calculator={calculator}
-      onKey={(pressed) => !sent && setCalculator(pressKey(calculator, pressed))}
-      paperName="Cara menghitung persen"
-      paper={
-        <>
-          3 dari 12 kambing itu 25%.
-          <br />3 ÷ 12 × 100 = 25
-        </>
-      }
     />
   );
 
@@ -653,7 +630,7 @@ export function Langkah22({
     const visited = sent ? officerGoesTo(percents) : null;
     instruction = {
       task: "Ke mana petugas harus kembali?",
-      how: "Isi persen sapi yang sudah minum obat cacing di tiap kecamatan. Hitung di kalkulator, lalu ketuk kotaknya.",
+      how: "Isi persen sapi yang sudah minum obat cacing di tiap kecamatan.",
     };
     primaryLabel = "Kirim petugas";
     primaryDisabled = !canSend(percents);
@@ -666,40 +643,37 @@ export function Langkah22({
     screen = (
       <section className="ila-card l22-stage" aria-label="Obat cacing">
         <ReturnScene places={places} sent={sent} visited={visited} at={outcome?.at ?? -1} />
-        <div className="l22-desk">
-          <table className="l22-table">
-            <caption>Sapi yang sudah minum obat cacing</caption>
-            <thead>
-              <tr>
-                <th scope="col">Kecamatan</th>
-                <th scope="col">Sudah</th>
-                <th scope="col">Semua sapi</th>
-                <th scope="col">Persen</th>
+        <table className="l22-table">
+          <caption>Sapi yang sudah minum obat cacing</caption>
+          <thead>
+            <tr>
+              <th scope="col">Kecamatan</th>
+              <th scope="col">Sudah</th>
+              <th scope="col">Semua sapi</th>
+              <th scope="col">Persen</th>
+            </tr>
+          </thead>
+          <tbody>
+            {places.map(({ name, part, cattle }, i) => (
+              <tr key={name}>
+                <th scope="row">{name}</th>
+                <td>{part}</td>
+                <td>{cattle}</td>
+                <td>
+                  {amount(`Persen ${name}`, percents[i], outcome?.figure === i, (value) =>
+                    change({ percents: percents.map((one, at) => (at === i ? value : one)) })
+                  )}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {places.map(({ name, part, cattle }, i) => (
-                <tr key={name}>
-                  <th scope="row">{name}</th>
-                  <td>{part}</td>
-                  <td>{cattle}</td>
-                  <td>
-                    {amount(`Persen ${name}`, percents[i], outcome?.figure === i, (value) =>
-                      change({ percents: percents.map((one, at) => (at === i ? value : one)) })
-                    )}
-                  </td>
-                </tr>
-              ))}
-              <tr className="l22-sum">
-                <th scope="row">Jumlah</th>
-                <td>{all.part}</td>
-                <td>{all.cattle}</td>
-                <td />
-              </tr>
-            </tbody>
-          </table>
-          {desk}
-        </div>
+            ))}
+            <tr className="l22-sum">
+              <th scope="row">Jumlah</th>
+              <td>{all.part}</td>
+              <td>{all.cattle}</td>
+              <td />
+            </tr>
+          </tbody>
+        </table>
       </section>
     );
   } else if (step === 2) {
@@ -710,7 +684,7 @@ export function Langkah22({
     const open = sent && marketOpens(typed);
     instruction = {
       task: "Berapa persen sapi yang sudah diobati?",
-      how: "Panitia pasar ternak menunggu satu angka untuk kedua kandang. Hitung di kalkulator, lalu ketuk kotaknya.",
+      how: "Panitia pasar ternak menunggu satu angka untuk kedua kandang.",
     };
     primaryLabel = "Kirim ke panitia";
     primaryDisabled = !canSend([typed]);
@@ -731,28 +705,25 @@ export function Langkah22({
               : "Panitia membuka pasar kalau separuh sapi sudah diobati."}
           </p>
         </div>
-        <div className="l22-desk">
-          <div className="l22-column">
-            <div className="l22-places l22-places--two">
-              {pens.map((pen, i) => (
-                <div key={pen.name} className="l22-place" role="group" aria-label={pen.name}>
-                  <Pen cows={i === 0 ? 1 : 3} />
-                  <h2>{pen.name}</h2>
-                  <p>{pen.cattle} sapi</p>
-                  <p>
-                    <strong>{writePercent(percentOf(pen))} sudah diobati</strong>
-                  </p>
-                </div>
-              ))}
-            </div>
-            <div className="l22-answer">
-              <span>Sudah diobati di kedua kandang</span>
-              <span>
-                {amount("Persen kedua kandang", typed, outcome !== null, (value) => change({ percents: [value] }))} %
-              </span>
-            </div>
+        <div className="l22-column">
+          <div className="l22-places l22-places--two">
+            {pens.map((pen, i) => (
+              <div key={pen.name} className="l22-place" role="group" aria-label={pen.name}>
+                <Pen cows={i === 0 ? 1 : 3} />
+                <h2>{pen.name}</h2>
+                <p>{pen.cattle} sapi</p>
+                <p>
+                  <strong>{writePercent(percentOf(pen))} sudah diobati</strong>
+                </p>
+              </div>
+            ))}
           </div>
-          {desk}
+          <div className="l22-answer">
+            <span>Sudah diobati di kedua kandang</span>
+            <span>
+              {amount("Persen kedua kandang", typed, outcome !== null, (value) => change({ percents: [value] }))} %
+            </span>
+          </div>
         </div>
       </section>
     );
@@ -790,74 +761,71 @@ export function Langkah22({
       const [first, second] = answers.doses;
       screen = (
         <section className="ila-card l22-stage" aria-label="Tiga permintaan">
-          <div className="l22-desk">
-            <div className="l22-column">
-              <table className="l22-table">
-                <caption>Sapi yang sakit hari ini</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Kandang</th>
-                    <th scope="col">Semua sapi</th>
-                    <th scope="col">Sakit</th>
-                    <th scope="col">Persen</th>
+          <div className="l22-column">
+            <table className="l22-table">
+              <caption>Sapi yang sakit hari ini</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Kandang</th>
+                  <th scope="col">Semua sapi</th>
+                  <th scope="col">Sakit</th>
+                  <th scope="col">Persen</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pens.map((pen) => (
+                  <tr key={pen.name}>
+                    <th scope="row">{pen.name}</th>
+                    <td>{pen.cattle}</td>
+                    <td>{pen.part}</td>
+                    <td>{writePercent(percentOf(pen))}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {pens.map((pen) => (
-                    <tr key={pen.name}>
-                      <th scope="row">{pen.name}</th>
-                      <td>{pen.cattle}</td>
-                      <td>{pen.part}</td>
-                      <td>{writePercent(percentOf(pen))}</td>
-                    </tr>
+                ))}
+              </tbody>
+            </table>
+            <ul className="l22-requests">
+              <li>
+                <RequestArt id="doses" />
+                <p>Kirim obat, satu dosis untuk tiap sapi yang sakit.</p>
+                <div className="l22-fields">
+                  <label>
+                    <span>{pens[0].name}</span>
+                    {amount(`Dosis untuk ${pens[0].name}`, first, false, (value) => answer({ doses: [value, second] }))}
+                  </label>
+                  <label>
+                    <span>{pens[1].name}</span>
+                    {amount(`Dosis untuk ${pens[1].name}`, second, false, (value) => answer({ doses: [first, value] }))}
+                  </label>
+                </div>
+              </li>
+              <li>
+                <RequestArt id="pen" />
+                <p>Tutup kandang yang lebih dari separuh sapinya sakit.</p>
+                <div className="l22-fields" role="group" aria-label="Kandang yang ditutup">
+                  {pens.map(({ name }, i) => (
+                    <button
+                      key={name}
+                      type="button"
+                      className="l22-choice"
+                      aria-label={`Tutup kandang ${name}`}
+                      aria-pressed={answers.pen === i}
+                      onClick={() => answer({ pen: answers.pen === i ? null : i })}
+                    >
+                      {name}
+                    </button>
                   ))}
-                </tbody>
-              </table>
-              <ul className="l22-requests">
-                <li>
-                  <RequestArt id="doses" />
-                  <p>Kirim obat, satu dosis untuk tiap sapi yang sakit.</p>
-                  <div className="l22-fields">
-                    <label>
-                      <span>{pens[0].name}</span>
-                      {amount(`Dosis untuk ${pens[0].name}`, first, false, (value) => answer({ doses: [value, second] }))}
-                    </label>
-                    <label>
-                      <span>{pens[1].name}</span>
-                      {amount(`Dosis untuk ${pens[1].name}`, second, false, (value) => answer({ doses: [first, value] }))}
-                    </label>
-                  </div>
-                </li>
-                <li>
-                  <RequestArt id="pen" />
-                  <p>Tutup kandang yang lebih dari separuh sapinya sakit.</p>
-                  <div className="l22-fields" role="group" aria-label="Kandang yang ditutup">
-                    {pens.map(({ name }, i) => (
-                      <button
-                        key={name}
-                        type="button"
-                        className="l22-choice"
-                        aria-label={`Tutup kandang ${name}`}
-                        aria-pressed={answers.pen === i}
-                        onClick={() => answer({ pen: answers.pen === i ? null : i })}
-                      >
-                        {name}
-                      </button>
-                    ))}
-                  </div>
-                </li>
-                <li>
-                  <RequestArt id="percent" />
-                  <p>Laporkan berapa persen sapi yang sakit di kedua kandang.</p>
-                  <div className="l22-fields">
-                    <span className="l22-with-unit">
-                      {amount("Persen kedua kandang", answers.percent, false, (value) => answer({ percent: value }))} %
-                    </span>
-                  </div>
-                </li>
-              </ul>
-            </div>
-            {desk}
+                </div>
+              </li>
+              <li>
+                <RequestArt id="percent" />
+                <p>Laporkan berapa persen sapi yang sakit di kedua kandang.</p>
+                <div className="l22-fields">
+                  <span className="l22-with-unit">
+                    {amount("Persen kedua kandang", answers.percent, false, (value) => answer({ percent: value }))} %
+                  </span>
+                </div>
+              </li>
+            </ul>
           </div>
         </section>
       );
@@ -868,6 +836,12 @@ export function Langkah22({
     <IlaShell
       title={title}
       stepId="2.2"
+      howToCount={
+        <>
+          3 dari 12 kambing itu 25%.
+          <br />3 ÷ 12 × 100 = 25
+        </>
+      }
       resultCard
       currentStep={step}
       totalSteps={LESSON_22_TOTAL_STEPS}

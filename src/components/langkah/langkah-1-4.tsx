@@ -4,14 +4,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import { AmountInput } from "@/components/langkah/ila/amount-input";
-import { DeskCalculator } from "@/components/langkah/ila/desk-calculator";
+import { useDeskCalculator } from "@/components/langkah/ila/desk-calculator";
 import {
   IlaShell,
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
-import { CALCULATOR_OFF, pressKey, readNumber } from "@/domain/learning/calculator";
+import { readNumber } from "@/domain/learning/calculator";
 import {
   BOATS,
   CALLS,
@@ -53,6 +53,40 @@ const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", stro
 
 /* ---------- Fields ---------- */
 
+/** A whole number that can also be emptied again, so the keyboard of the phone always stays at hand. */
+function CellInput({
+  name,
+  value,
+  untouched,
+  locked = false,
+  onChange,
+}: {
+  readonly name: string;
+  readonly value: string;
+  readonly untouched: boolean;
+  readonly locked?: boolean;
+  readonly onChange: (value: string) => void;
+}) {
+  const { take } = useDeskCalculator();
+  return (
+    <input
+      aria-label={name}
+      className={`l14-input ${untouched ? "l14-input--untouched" : ""}`}
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      maxLength={3}
+      value={value}
+      disabled={locked}
+      onClick={() => {
+        const result = take();
+        if (result !== null) onChange(typeInCell(result));
+      }}
+      onChange={(event) => onChange(typeInCell(event.target.value))}
+    />
+  );
+}
+
 /** One cell of the board. Its name says whether it was never touched, emptied or filled. */
 function BoardCell({
   place,
@@ -66,16 +100,12 @@ function BoardCell({
   readonly onChange: (cell: Cell) => void;
 }) {
   return (
-    <input
-      aria-label={`Rumah terendam di ${place}, ${cellWords(cell)}`}
-      className={`l14-input ${cell === null ? "l14-input--untouched" : ""}`}
-      type="text"
-      inputMode="numeric"
-      autoComplete="off"
-      maxLength={3}
+    <CellInput
+      name={`Rumah terendam di ${place}, ${cellWords(cell)}`}
       value={cell ?? ""}
-      disabled={locked}
-      onChange={(event) => onChange(typeInCell(event.target.value))}
+      untouched={cell === null}
+      locked={locked}
+      onChange={onChange}
     />
   );
 }
@@ -430,14 +460,12 @@ function KitchenScreen({
   calls,
   look,
   fields,
-  tools,
   onCall,
 }: {
   readonly recap: ShelterRecap;
   readonly calls: readonly Kecamatan[];
   readonly look: KitchenLook;
   readonly fields: ReactNode;
-  readonly tools: ReactNode;
   readonly onCall: (name: Kecamatan) => void;
 }) {
   const left = CALLS - calls.length;
@@ -480,7 +508,6 @@ function KitchenScreen({
         </div>
         <div className="l14-column">
           {fields}
-          {tools}
         </div>
       </div>
     </section>
@@ -540,13 +567,11 @@ function PumpScreen({
   outcome,
   solved,
   field,
-  tools,
 }: {
   readonly places: readonly GaugedPlace[];
   readonly outcome: PumpOutcome | null;
   readonly solved: boolean;
   readonly field: (row: number) => ReactNode;
-  readonly tools: ReactNode;
 }) {
   const real = places.map((place) => averageOf(measured(place)));
   const best = real.indexOf(Math.max(...real));
@@ -561,29 +586,26 @@ function PumpScreen({
       <Strip art={elsewhere ? <House flooded onRoof /> : <Pump working={sentTo !== null} />} wrong={outcome !== null}>
         {words}
       </Strip>
-      <div className="l14-desk">
-        <div className="l14-gauged">
-          {places.map(({ name, gauges }, row) => (
-            <div key={name} className="l14-gauged-place" role="group" aria-label={name}>
-              <h2>{name}</h2>
-              <ul>
-                {gauges.map((cm, i) => (
-                  <li key={i}>
-                    <Gauge cm={cm} />
-                    <span aria-hidden="true">{cm ?? "?"}</span>
-                    <span className="ila-sr-only">{cm === null ? "belum berkabar" : `${cm} cm`}</span>
-                  </li>
-                ))}
-              </ul>
-              <span className="l14-average">
-                Rata-rata
-                <span>{field(row)} cm</span>
-              </span>
-            </div>
-          ))}
-          <p className="l14-calls">Tinggi air dalam cm. Tongkat dengan tanda ? belum berkabar.</p>
-        </div>
-        {tools}
+      <div className="l14-gauged">
+        {places.map(({ name, gauges }, row) => (
+          <div key={name} className="l14-gauged-place" role="group" aria-label={name}>
+            <h2>{name}</h2>
+            <ul>
+              {gauges.map((cm, i) => (
+                <li key={i}>
+                  <Gauge cm={cm} />
+                  <span aria-hidden="true">{cm ?? "?"}</span>
+                  <span className="ila-sr-only">{cm === null ? "belum berkabar" : `${cm} cm`}</span>
+                </li>
+              ))}
+            </ul>
+            <span className="l14-average">
+              Rata-rata
+              <span>{field(row)} cm</span>
+            </span>
+          </div>
+        ))}
+        <p className="l14-calls">Tinggi air dalam cm. Tongkat dengan tanda ? belum berkabar.</p>
       </div>
     </section>
   );
@@ -724,7 +746,6 @@ export function Langkah14({
   const [isCompleteView, setIsCompleteView] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveTriggeredRef = useRef(false);
-  const [calculator, setCalculator] = useState(CALCULATOR_OFF);
 
   const [nightRound, setNightRound] = useState(0);
   const [radio, setRadio] = useState(0);
@@ -758,10 +779,8 @@ export function Langkah14({
     save();
   }, [isCompleteView]);
 
-  const clearCalculator = () => setCalculator(CALCULATOR_OFF);
 
   const goTo = (next: number) => {
-    clearCalculator();
     setStep(next);
   };
 
@@ -782,7 +801,6 @@ export function Langkah14({
   };
 
   const nextRecap = () => {
-    clearCalculator();
     setRecapRound(recapRound + 1);
     setCalls([]);
     setPeople("");
@@ -791,7 +809,6 @@ export function Langkah14({
   };
 
   const nextPump = () => {
-    clearCalculator();
     setPumpRound(pumpRound + 1);
     setAverages(NO_AVERAGES);
     setPumpSent(false);
@@ -816,15 +833,6 @@ export function Langkah14({
     clearStep();
   };
 
-  const tools = (locked: boolean, paperName: string, paper: string) => (
-    <DeskCalculator
-      calculator={calculator}
-      onKey={(key) => !locked && setCalculator(pressKey(calculator, key))}
-      paperName={paperName}
-      paper={paper}
-    />
-  );
-  const taking = { calculator, onTaken: clearCalculator };
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
@@ -916,7 +924,7 @@ export function Langkah14({
         fields={
           <div className="l14-sentence">
             <span>
-              <AmountInput name="Jumlah pengungsi" value={people} locked={breakfastSent} onChange={setPeople} {...taking} />
+              <AmountInput name="Jumlah pengungsi" value={people} locked={breakfastSent} onChange={setPeople} />
               orang,
             </span>
             <span>
@@ -926,13 +934,12 @@ export function Langkah14({
                 value={coverage}
                 locked={breakfastSent}
                 onChange={setCoverage}
-                {...taking}
+               
               />
               kecamatan yang sudah lapor
             </span>
           </div>
         }
-        tools={tools(breakfastSent, "Cara memakai kalkulator", HOW_TO_COUNT)}
       />
     );
   } else if (step === 2) {
@@ -977,10 +984,9 @@ export function Langkah14({
             locked={pumpSent}
             framed={outcome?.row === row}
             onChange={(value) => setAverages(averages.map((one, i) => (i === row ? value : one)))}
-            {...taking}
+           
           />
         )}
-        tools={tools(pumpSent, "Cara menghitung rata-rata", "Rata-rata = jumlah semua angka : banyaknya angka")}
       />
     );
   } else {
@@ -1000,15 +1006,11 @@ export function Langkah14({
       primaryDisabled = Object.values(report).includes("");
       onPrimary = () => send(setHandoverSent);
       const field = (name: string, key: keyof typeof NO_REPORT) => (
-        <input
-          aria-label={name}
-          className={`l14-input ${report[key] === "" ? "l14-input--untouched" : ""}`}
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={3}
+        <CellInput
+          name={name}
           value={report[key]}
-          onChange={(event) => setReport({ ...report, [key]: typeInCell(event.target.value) })}
+          untouched={report[key] === ""}
+          onChange={(value) => setReport({ ...report, [key]: value })}
         />
       );
       screen = (
@@ -1054,6 +1056,7 @@ export function Langkah14({
     <IlaShell
       title={title}
       stepId="1.4"
+      howToCount={step === 2 ? "Rata-rata = jumlah semua angka : banyaknya angka" : HOW_TO_COUNT}
       resultCard
       currentStep={step}
       totalSteps={LESSON_14_TOTAL_STEPS}

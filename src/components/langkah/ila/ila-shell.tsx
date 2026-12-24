@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { StepIcon } from "@/components/icons/step-icons";
+import { CalculatorContext, CalculatorIcon, DeskCalculator } from "@/components/langkah/ila/desk-calculator";
+import { CALCULATOR_OFF, pressKey } from "@/domain/learning/calculator";
 import { stepKeyByTitle, type StepKey } from "@/domain/learning/kelas-meta";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import "./ila-shell.css";
@@ -32,6 +34,12 @@ export interface IlaShellProps {
   readonly instruction?: { readonly task: string; readonly how: string };
   /** For a screen with a clock, which waits while the instruction is read. */
   readonly onInstructionToggle?: (open: boolean) => void;
+  /**
+   * The way of working it out on this screen. With it the top bar has a calculator, closed until
+   * the learner opens it. Give it on every screen of a Langkah or on none: an icon that comes and
+   * goes tells where something has to be worked out.
+   */
+  readonly howToCount?: ReactNode;
   /**
    * Feedback is a card that floats above the button bar, so that it reads as content and the
    * buttons stay where they are. Card and primary button share one color: amber to try again, blue
@@ -102,12 +110,15 @@ function IlaInstruction({
   task,
   how,
   icon,
+  calculator,
   open,
   onClose,
 }: {
   readonly task: string;
   readonly how: string;
   readonly icon: ReactNode;
+  /** Tells that there is a calculator in the top bar. */
+  readonly calculator: boolean;
   readonly open: boolean;
   readonly onClose: () => void;
 }) {
@@ -132,6 +143,11 @@ function IlaInstruction({
         {icon}
         <h2 id="ila-instruction-task">{task}</h2>
         <p>{how}</p>
+        {calculator ? (
+          <p className="ila-instruction-calculator">
+            <CalculatorIcon /> Butuh menghitung? Kalkulatornya ada di atas.
+          </p>
+        ) : null}
         <button type="button" className="ila-cta" onClick={onClose}>
           Mulai
         </button>
@@ -150,6 +166,7 @@ export function IlaShell({
   subprompt,
   instruction,
   onInstructionToggle,
+  howToCount,
   resultCard = false,
   wide = false,
   canGoBack = false,
@@ -198,6 +215,19 @@ export function IlaShell({
     onInstructionToggle?.(instructionOpen);
   }, [instructionOpen, onInstructionToggle]);
 
+  // The sum stays while a screen is tried again, and a new screen starts at 0
+  const [calculator, setCalculator] = useState(CALCULATOR_OFF);
+  const [calculatorOpen, setCalculatorOpen] = useState(false);
+  const [countedOn, setCountedOn] = useState(currentStep);
+  if (countedOn !== currentStep) {
+    setCountedOn(currentStep);
+    setCalculator(CALCULATOR_OFF);
+  }
+  if (isCompleteView && calculatorOpen) setCalculatorOpen(false);
+  const hasCalculator = howToCount !== undefined && !isCompleteView;
+  // The result card needs its place; afterwards the calculator is back
+  const counting = hasCalculator && calculatorOpen && !resolvedFeedback;
+
   // A new screen starts at its question, not at the scroll position of the previous one
   const screenKey = isCompleteView ? "summary" : `step-${currentStep}`;
   const shownScreen = useRef(screenKey);
@@ -209,7 +239,7 @@ export function IlaShell({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="ila-viewport">
+      <div className={`ila-viewport ${counting ? "ila-viewport--counting" : ""}`}>
         <header className="ila-topbar">
           <div className="ila-topbar-inner">
             <Link href="/belajar" className="ila-exit-link" aria-label="Keluar ke daftar belajar">
@@ -257,27 +287,42 @@ export function IlaShell({
               </div>
             </div>
 
-            {instruction ? (
-              <button
-                type="button"
-                className="ila-instruction-open"
-                aria-label="Lihat petunjuk"
-                onClick={() => setReopened(true)}
-              >
-                <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-                  <circle cx="13" cy="13" r="11" stroke="currentColor" strokeWidth="2" />
-                  <path
-                    d="M9.8 10.2c.2-1.9 1.5-3 3.3-3 1.9 0 3.2 1.1 3.2 2.7 0 2.3-3.2 2.4-3.2 4.7"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="13" cy="18.5" r="1.4" fill="currentColor" />
-                </svg>
-              </button>
-            ) : (
-              <span style={{ display: "inline-block", width: 44 }} aria-hidden="true" />
-            )}
+            <div className="ila-topbar-tools">
+              {hasCalculator ? (
+                <button
+                  type="button"
+                  // It moves once, when the first instruction that names it has closed
+                  className={`ila-instruction-open ila-calculator-open ${readTasks.length > 0 ? "ila-calculator-open--known" : ""}`}
+                  aria-label={calculatorOpen ? "Tutup kalkulator" : "Buka kalkulator"}
+                  aria-expanded={calculatorOpen}
+                  disabled={resolvedFeedback !== null}
+                  onClick={() => setCalculatorOpen(!calculatorOpen)}
+                >
+                  <CalculatorIcon />
+                </button>
+              ) : null}
+              {instruction ? (
+                <button
+                  type="button"
+                  className="ila-instruction-open"
+                  aria-label="Lihat petunjuk"
+                  onClick={() => setReopened(true)}
+                >
+                  <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+                    <circle cx="13" cy="13" r="11" stroke="currentColor" strokeWidth="2" />
+                    <path
+                      d="M9.8 10.2c.2-1.9 1.5-3 3.3-3 1.9 0 3.2 1.1 3.2 2.7 0 2.3-3.2 2.4-3.2 4.7"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                    />
+                    <circle cx="13" cy="18.5" r="1.4" fill="currentColor" />
+                  </svg>
+                </button>
+              ) : (
+                <span style={{ display: "inline-block", width: 44 }} aria-hidden="true" />
+              )}
+            </div>
           </div>
         </header>
 
@@ -288,6 +333,7 @@ export function IlaShell({
             icon={
               currentStep === 0 && resolvedStepKey ? <StepIcon stepKey={resolvedStepKey} size={88} /> : null
             }
+            calculator={hasCalculator && currentStep === 0}
             open={instructionOpen}
             onClose={closeInstruction}
           />
@@ -325,7 +371,7 @@ export function IlaShell({
               transition={resolveMotionTransition("springLayout", prefersReduced)}
               style={{ display: "flex", flexDirection: "column", gap: 18 }}
             >
-              {children}
+              <CalculatorContext value={{ calculator, open: counting, write: setCalculator }}>{children}</CalculatorContext>
               {!isCompleteView && currentStep === 0 ? (
                 <p className="ila-example-note">Angka dan tabel di latihan ini hanya contoh.</p>
               ) : null}
@@ -370,6 +416,15 @@ export function IlaShell({
               </div>
             ) : null}
             <div className="ila-dock-inner">
+              {counting ? (
+                <div className="ila-calculator-slot">
+                  <DeskCalculator
+                    calculator={calculator}
+                    onKey={(key) => setCalculator(pressKey(calculator, key))}
+                    howToCount={howToCount}
+                  />
+                </div>
+              ) : null}
               {!resultCard && resolvedFeedback?.whyOpen && resolvedFeedback.whyText ? (
                 <motion.div
                   className="ila-why-panel"

@@ -32,7 +32,13 @@ export default async function satuan({ page, expect, step, shot, db }) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await shot(name, { fullPage: true });
   };
+  // Closed until it is opened in the top bar; after that it is there again on every screen
+  const openCalculator = async () => {
+    const icon = page.getByRole("button", { name: "Buka kalkulator" });
+    if (await icon.count()) await icon.click();
+  };
   const press = async (keys) => {
+    await openCalculator();
     for (const key of keys) await page.locator(".ila-calculator-key", { hasText: key }).click();
   };
   // Counts on the calculator and taps the field, without pressing "="
@@ -69,7 +75,8 @@ export default async function satuan({ page, expect, step, shot, db }) {
   await dock("Ganti pesanan").click();
   for (const place of ["Sangir", "Pauh Duo", "Sungai Pagu"]) await button(`Catatan ${place}`).click();
   await expect(button("Catatan Sungai Pagu: 100 lembar, 1 lembar = 4 meter")).toHaveAttribute("aria-expanded", "true");
-  await button("Cara memakai kalkulator").click();
+  await openCalculator();
+  await page.getByRole("button", { name: "Cara menghitung" }).click();
   await view("fence-notes");
   await count("100×4+120+80", "Total pagar yang dipesan", "600");
   await dock("Kirim pesanan").click();
@@ -113,7 +120,8 @@ export default async function satuan({ page, expect, step, shot, db }) {
   await fill(["3", "0,07", "1,8", "1,4"]); // the right place, one figure off
   await says("Truk yang datang ke Sungai Pagu terlalu kecil."); await view("harvest-truck");
   await dock("Isi tabel musim lain").click();
-  await button("Kertas satuan berat").click();
+  await openCalculator();
+  await page.getByRole("button", { name: "Cara menghitung" }).click();
   await expect(page.locator(".ila-calculator-paper")).toContainText("1 ton = 10 kuintal");
   await count("2800÷1000", "Panen Sangir dalam ton", "2,8");
   await count("6", "Panen Sungai Pagu dalam ton", "6");

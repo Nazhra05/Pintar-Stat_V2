@@ -2,14 +2,13 @@
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { completeLangkah } from "@/app/belajar/actions";
-import { DeskCalculator } from "@/components/langkah/ila/desk-calculator";
+import { useDeskCalculator } from "@/components/langkah/ila/desk-calculator";
 import {
   IlaShell,
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
-import { CALCULATOR_OFF, pressKey, type Calculator } from "@/domain/learning/calculator";
 import {
   GUESTS_PER_GUIDE,
   LAST_BUNDLES,
@@ -135,25 +134,22 @@ function RecapArt({ id }: { readonly id: RecapId }) {
 
 type OnEdit = (figure: Figure, value: string | null) => void;
 
-/** A tap writes down what the calculator says and clears it; typing works as well. */
+/** While the calculator is open a tap writes down what it says; typing always works. */
 function FigureInput({
   figure,
   typed,
   locked,
   framed,
-  calculator,
   onEdit,
-  onTaken,
 }: {
   readonly figure: Figure;
   readonly typed: string | undefined;
   readonly locked: boolean;
   readonly framed: boolean;
-  readonly calculator: Calculator;
   readonly onEdit: OnEdit;
-  readonly onTaken: () => void;
 }) {
   const before = useId();
+  const { open, take } = useDeskCalculator();
   const changed = typed !== undefined && typed !== String(figure.written);
   return (
     <span className="l21-figure">
@@ -162,21 +158,17 @@ function FigureInput({
         aria-describedby={changed ? before : undefined}
         className={`l21-input ${changed ? "l21-input--changed" : ""} ${framed ? "l21-here" : ""}`}
         type="text"
-        // The calculator is the keyboard here; the one of the phone would cover it
-        inputMode="none"
+        // The open calculator is the keyboard; the one of the phone would cover it
+        inputMode={open ? "none" : "numeric"}
         autoComplete="off"
         maxLength={4}
         value={typed ?? figure.written}
         disabled={locked}
         onClick={(event) => {
-          const result = figureFrom(calculator);
-          if (result === null) {
-            // What is typed next replaces the figure
-            event.currentTarget.select();
-            return;
-          }
-          onEdit(figure, result);
-          onTaken();
+          const result = take(figureFrom);
+          if (result !== null) onEdit(figure, result);
+          // What is typed next replaces the figure
+          else event.currentTarget.select();
         }}
         onChange={(event) => onEdit(figure, event.target.value.replace(/\D/g, ""))}
         onBlur={() => {
@@ -525,7 +517,6 @@ export function Langkah21({
   const [isCompleteView, setIsCompleteView] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveTriggeredRef = useRef(false);
-  const [calculator, setCalculator] = useState(CALCULATOR_OFF);
   const [works, setWorks] = useState(FIRST_WORK);
   const [seen, setSeen] = useState<readonly RecapId[]>([RECAP_IDS[0]]);
   const [shown, setShown] = useState<RecapId>(RECAP_IDS[0]);
@@ -546,21 +537,18 @@ export function Langkah21({
   const change = (next: (now: Work) => Work) =>
     setWorks((now) => now.map((one, i) => (i === step ? next(one) : one)));
   const toTop = () => window.scrollTo({ top: 0, behavior: "instant" });
-  const clearCalculator = () => setCalculator(CALCULATOR_OFF);
 
   const goTo = (next: number) => {
-    clearCalculator();
     setStep(next);
   };
 
-  // What happens is drawn at the top of the stage; on a phone the learner may have scrolled down to the calculator
+  // What happens is drawn at the top of the stage; on a phone the learner may have scrolled down
   const send = () => {
     change((now) => ({ ...now, sent: true }));
     toTop();
   };
 
   const showRecap = (id: RecapId) => {
-    clearCalculator();
     setShown(id);
     if (!seen.includes(id)) setSeen([...seen, id]);
   };
@@ -571,7 +559,6 @@ export function Langkah21({
   };
 
   const nextRound = () => {
-    clearCalculator();
     firstRecap();
     change((now) => newWork(now.round + 1));
   };
@@ -579,7 +566,6 @@ export function Langkah21({
   const handleReplay = () => {
     saveTriggeredRef.current = false;
     setSaveState("idle");
-    clearCalculator();
     firstRecap();
     setWorks(works.map(({ round }) => newWork(round + 1)));
     setIsCompleteView(false);
@@ -588,7 +574,7 @@ export function Langkah21({
 
   const editsOf = (key: string) => work.edits[key] ?? NO_EDITS;
 
-  /** The recap with its bundles, left of the calculator. `key` keeps the three recaps of the last screen apart. */
+  /** The recap with its bundles. `key` keeps the three recaps of the last screen apart. */
   const desk = (
     key: string,
     recap: Recap,
@@ -600,51 +586,41 @@ export function Langkah21({
     const setEdits = (next: (now: Edits) => Edits) =>
       change((now) => ({ ...now, edits: { ...now.edits, [key]: next(now.edits[key] ?? NO_EDITS) } }));
     return (
-      <div className="l21-desk">
-        <div className="l21-papers">
-          <RecapTable
-            recap={recap}
-            caption="Rekap tiket yang terjual"
-            asList={asList}
-            field={(figure) => (
-              <FigureInput
-                figure={figure}
-                typed={edits[figure.id]}
-                locked={work.sent}
-                framed={figure.id === at}
-                calculator={calculator}
-                onEdit={(edited, value) =>
-                  setEdits((now) =>
-                    value === null
-                      ? Object.fromEntries(Object.entries(now).filter(([id]) => id !== edited.id))
-                      : { ...now, [edited.id]: value }
-                  )
-                }
-                onTaken={clearCalculator}
-              />
-            )}
-          />
-          <button
-            type="button"
-            className="l21-reset"
-            hidden={work.sent || Object.keys(edits).length === 0}
-            onClick={() => setEdits(() => NO_EDITS)}
-          >
-            Kembalikan angka awal
-          </button>
-          <Bundles
-            recap={recap}
-            words={bundles.words}
-            opened={work.opened.filter((one) => one.startsWith(`${key}/`)).map((one) => one.slice(key.length + 1))}
-            sealed={work.sent || work.opened.length >= bundles.most}
-            onOpen={({ id }) => change((now) => ({ ...now, opened: [...now.opened, `${key}/${id}`] }))}
-          />
-        </div>
-        <DeskCalculator
-          calculator={calculator}
-          onKey={(pressed) => !work.sent && setCalculator(pressKey(calculator, pressed))}
-          paperName="Cara memakai kalkulator"
-          paper="Hitung di sini, lalu ketuk angka yang mau diganti."
+      <div className="l21-papers">
+        <RecapTable
+          recap={recap}
+          caption="Rekap tiket yang terjual"
+          asList={asList}
+          field={(figure) => (
+            <FigureInput
+              figure={figure}
+              typed={edits[figure.id]}
+              locked={work.sent}
+              framed={figure.id === at}
+              onEdit={(edited, value) =>
+                setEdits((now) =>
+                  value === null
+                    ? Object.fromEntries(Object.entries(now).filter(([id]) => id !== edited.id))
+                    : { ...now, [edited.id]: value }
+                )
+              }
+            />
+          )}
+        />
+        <button
+          type="button"
+          className="l21-reset"
+          hidden={work.sent || Object.keys(edits).length === 0}
+          onClick={() => setEdits(() => NO_EDITS)}
+        >
+          Kembalikan angka awal
+        </button>
+        <Bundles
+          recap={recap}
+          words={bundles.words}
+          opened={work.opened.filter((one) => one.startsWith(`${key}/`)).map((one) => one.slice(key.length + 1))}
+          sealed={work.sent || work.opened.length >= bundles.most}
+          onOpen={({ id }) => change((now) => ({ ...now, opened: [...now.opened, `${key}/${id}`] }))}
         />
       </div>
     );
@@ -681,7 +657,7 @@ export function Langkah21({
     const [wrong] = miswritten(recap);
     instruction = {
       task: "Betulkan rekap ini, lalu kirim ke penyewaan baju adat.",
-      how: "Isi dan totalnya belum cocok. Tulis angka baru di kalkulator, lalu ketuk angka yang mau diganti.",
+      how: "Isi dan totalnya belum cocok. Ketuk angka yang mau diganti, lalu tulis angka yang baru.",
     };
     judge(recap, outcome, {
       kind: "right",
@@ -866,6 +842,7 @@ export function Langkah21({
     <IlaShell
       title={title}
       stepId="2.1"
+      howToCount="Hitung di sini, lalu ketuk angka yang mau diganti."
       resultCard
       currentStep={step}
       totalSteps={LESSON_21_TOTAL_STEPS}

@@ -279,3 +279,32 @@ describe("the summary", () => {
     expect(html).not.toContain("ila-dock");
   });
 });
+
+describe("the calculator of the shell", () => {
+  const render = (props: Partial<ComponentProps<typeof IlaShell>>) =>
+    renderToStaticMarkup(
+      createElement(IlaShell, {
+        title: "Tes",
+        currentStep: 0,
+        totalSteps: 4,
+        instruction: { task: "Hitung.", how: "Tulis angkanya." },
+        primaryLabel: "Kirim",
+        onPrimary: () => {},
+        ...props,
+      } as ComponentProps<typeof IlaShell>,
+      createElement("div", null, "Konten"))
+    );
+
+  it("stands closed in the top bar, and the first instruction tells where it is", () => {
+    const html = render({ howToCount: "Bagi rata." });
+    expect(html).toContain('aria-label="Buka kalkulator"');
+    expect(html).toContain("Kalkulatornya ada di atas.");
+    expect(html).not.toContain("Layar kalkulator");
+    expect(render({ howToCount: "Bagi rata.", currentStep: 1 })).not.toContain("Kalkulatornya ada di atas.");
+  });
+
+  it("is not there in a Langkah without sums, nor in the summary", () => {
+    expect(render({})).not.toContain("alkulator");
+    expect(render({ howToCount: "Bagi rata.", isCompleteView: true })).not.toContain("alkulator");
+  });
+});
