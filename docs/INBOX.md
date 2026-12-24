@@ -2,6 +2,9 @@
 
 Not a work order: nothing here is executed until it becomes a task in `TODO.md`. Newest first. Read it only when triaging, or search it by ID or file name.
 
+- **Lessons still name Perpres 39/2019 (2026-12-24).** What: 5.2, 5.3 and one line of the takeaway cards cite it (`kelas-5-2.ts:228`, `langkah-5-3.tsx:788`, `langkah-catalog.ts:180`), but UU 28/2026 revoked it and D-34 item 4 says that content does not name it. Impact: learners read a revoked legal basis. Fix: drop the reference in three texts, or with the rebuild for D-46.
+- **No reason after the first mistake in two sorting tasks (2026-12-24).** What: grouping slips in 0.2 and matching codes in 1.3 show only "Belum tepat." until the second mistake (`kelas-0-2.ts`, `kelas-1-3.ts`, `showWhy: nextMissCount >= 2`). Impact: differs from D-45. Fix: show the hint at once.
+- **Skill text older than D-45 (2026-12-24).** What: `interactive-learning-architect` (`SKILL.md` and its templates) still delays `Kenapa?` to the second mistake. Impact: a new Langkah could copy the old rule; `DESIGN.md` says that it wins. Fix: adapt the skill.
 - **Old number in the landing FAQ (O-03, 2026-12-23).** What: it says only the first two Kelas are available (`landing-page.tsx`, "tersedia"); all 9 are built. Impact: demo participants read it. Fix: one line of copy.
 - **Journeys of Kelas 0 and 1 are stale (UI-03, 2026-12-23).** What: the `langkah-0-*` and `langkah-1-*` journeys wait for the dialog "Pengantar layar", removed on 2026-12-22 (`070479b`). Impact: they fail when run; `kelas-0-1.mjs` covers these Langkah since R-14. Fix: delete them and rewrite `features/kelas-0.md` with V-03.
 - **Kelas page for screen readers and browser back (UI-03 review, 2026-12-23).** What: after ← or → the focus drops to the page and every Kelas has the same `document.title`; on `/belajar` an opened Jalur is folded again after browser back. Fix: a title per Kelas and focus on the name; keep the open Jalur in `sessionStorage`.

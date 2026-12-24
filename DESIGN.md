@@ -53,9 +53,10 @@ Prefer direct manipulation and visual intuition over wrapping every lesson mecha
 ## 4. Feedback
 Sources: Brilliant treats a wrong answer as a clue to the learner's thinking and keeps explanations available even after a right answer; a highlighted "try again" raised persistence by 9% (CMU, 2026); hints work best on demand and aimed at the specific mistake ([Brilliant](https://brilliant.org/resources/choosing-brilliant/how-brilliant-teaches-math/), [CMU](https://www.cmu.edu/news/stories/archives/2026/may/design-tweaks-that-keep-students-learning), [feedback patterns](https://www.academia.edu/80046941/Feedback_Design_Patterns_for_Math_Online_Learning_Systems)).
 - **Where:** in the `IlaShell` sticky bottom dock so the stage never jumps and the feedback sits right beside the primary action.
-- **Wrong:** the item returns calmly; "Belum tepat. Coba lagi." with diagnostic explanation (either shown immediately in the dock or behind "Kenapa?" explaining why the choice looked plausible but missed the concept). Never reveal or highlight the correct answer on a miss.
-- **Right:** the moved item settles in its target or the chosen option turns Emerald mastery tint. "Tepat!" with the one-sentence reason available. The learner advances via the primary button ("Berikutnya" / "Lanjut") so there is time to read.
+- **Wrong:** the item returns calmly; "Belum tepat." and, from the first mistake, what the chosen option leads to (D-45). Never name or highlight the correct answer on a miss.
+- **Right:** the moved item settles in its target or the chosen option turns Emerald mastery tint. "Tepat!" with the reason, which opens by itself. The learner advances via the primary button ("Berikutnya" / "Lanjut") so there is time to read.
 - **Right after a miss, with only two options:** the item comes back once at the end of the series ("Item ini muncul lagi nanti, untuk memastikan."), because a second try between two options proves little (`src/domain/learning/practice-queue.ts`).
+- **Shared blocks:** `IlaChoiceList` for a choice question, `IlaNumberAnswer` for a number the learner types (`ila-answer.tsx`), `DatakuNotice` on every screen that uses Dataku (`dataku-notice.tsx`). Use them before writing a new one.
 - The dock tint is never the only cue: words and semantic tone markers always state right, wrong, or info.
 
 ## Writing

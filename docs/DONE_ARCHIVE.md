@@ -2,6 +2,19 @@
 
 Older entries moved from `TODO.md` (newest first). Files named here that no longer exist (tickets, reports, old session notes) are in git: `git show e1af6e3:<path>`, for example `git show e1af6e3:tickets/R-02.md`.
 
+- 2026-12-22 · R-06 · Fixed 3.1 `[45,35,20]` icon & metadata, 3.2 `46px` Summary SVG & decoy, 3.3 neutral slots/index-0/reload trap. · see git log
+- 2026-12-22 · R-04 · Removed 1.4 `MeanBeamVisual` & 1.1 S3 spoilers, fixed 1.2 S3 copy & 1.3 progress bar, added first-miss feedback & requeue. · see git log
+- 2026-12-22 · R-05 · Shuffled Kelas 2 options, removed pre-computed spoilers/strawmen, fixed 2.3 dots/slider/seesaw and 2.4 broken-axis/Summary SVG. · see git log
+- 2026-12-22 · R-08 · Removed 5.3 preset/1-char/mobile-2x spoilers, fixed Ukuran vs Satuan, rendered 10-row 5.4 outer join & mobile sync, fixed 5.1-5.2 feedback. · see git log
+- 2026-12-22 · R-03 · Removed Kelas 0 spoilers (0.1 tint, 0.4 S4), surfaced 0.2 payoff, added 0.3 official term bridge, fixed 0.4 `81% vs 84%`. · see git log
+- 2026-12-22 · R-07 · Fixed 4.1 Perpres 39/2019 roles & flow, 4.2 overlap/WCAG, 4.3-4.4 active triage & `dataku-store` empty-schedule handoff. · see git log
+- 2026-12-22 · R-02 · Hardened `IlaShell` feedback/info pill & persistence fallback (`createLessonStepStore`), fixed Langkah 2.4 summary loop. · see git log
+- 2026-12-21 · ILA-02 · Rebuilt Kelas 0 (0.1 to 0.4) in parallel under D-38 Source Isolation Gate; applied `/learn` skill update; deleted `kelas-0.*` and `sort-step.*`; seeded `course-done`. · see git log
+- 2026-12-21 · ILA-01 · Added `IlaShell`/`IlaSummaryCard`/`ila-motion.ts`, rebuilt Kelas 1.1 and 1.2 on official concepts (`Interoperabilitas Data`, `Standar Data: Ukuran dan Satuan`), updated skill (`3b17a64`). · see git log
+- 2026-12-19 · R-01 · Review of all eight Langkah (better-interface, Emil): every HIGH and MEDIUM fixed with red then green journey checks; build and E2E pass. · see git log
+- 2026-12-19 · L-30 · Langkah 1.4 "Tidak melapor bukan nol" built; all of Kelas 0 and Kelas 1 now built. · see git log
+- 2026-12-18 · L-29 · Langkah 1.3 "Satu nama untuk satu wilayah" built; Namai definition no longer contains its answer. · see git log
+- 2026-12-18 · L-28 · Langkah 1.2 "Satuan yang sama" built; `shuffled` moved to `practice-queue.ts`. · see git log
 - 2026-12-18 · L-27 · Langkah 1.1 "Satu sel, satu nilai" built; `ResultSlot` is now a shared block; gate journey asserts links instead of "Segera hadir". · see git log
 - 2026-12-18 · L-26 · Kelas 1 "Tabel yang Rapi" seeded behind the Kelas 0 gate (red first, mutation checked); seed state `kelas-1`; `course-done` now means all 8 Langkah. · see git log
 - 2026-12-18 · L-25 · Langkah 0.4 built (Predict: does a typo move the decision?), in the catalog, "Segera hadir" gone; new seed state `step-4`; journey red before, green at both viewports. · see git log
@@ -20,6 +33,10 @@ Older entries moved from `TODO.md` (newest first). Files named here that no long
 Moved from the `TODO.md` task table on 2026-12-23. `L-24` to `L-30` and `R-01` still said `Ready` there although the Done log records them as finished.
 | ID | Task | Owner | Status | Blocked by | Done criteria |
 |---|---|---|---|---|---|
+| R-10 | 5.3: the Standar Data card no longer confirms wrong entries (P0 K5-1), `tickets/R-10.md` | Claude | Done (2026-12-23) | - | Ticket Verify passes at both viewports |
+| R-11 | 6.3: the metadata form judges content and never pushes personal data to public access (P0 K6-1), `tickets/R-11.md` | Claude | Done (2026-12-23) | - | Ticket Verify passes at both viewports |
+| R-12 | Pustaka and 8.1 no longer claim that Dataku was checked or approved (parts of K7-1, K8-1), `tickets/R-12.md` | Claude | Done (2026-12-23) | - | Ticket Verify passes at both viewports |
+| R-13 | Shared faults: screen position, bars from the middle, answer order (K0-3, K0-5, K1-1, K1-2, K2-1, K2-2, K3-2, K7-5), `tickets/R-13.md` | Claude | Done (2026-12-23) | - (not in parallel with R-10) | Ticket Verify passes at both viewports |
 | V-01 | Generate the project skill `.claude/skills/verify-pintar-stat/` with poteto's `create-verification-skill`: launch on port 3100 from a worktree (port 3000 is the owner's), a separate verification database, doctor, Playwright/Microsoft Edge drive, evidence, cleanup, and a feature map of the top 3 to 5 user flows (`tickets/V-01.md` to be written) | Claude | Done | - | The generated skill ran once end to end (launch, doctor, one mapped feature, evidence still present after cleanup); the port 3000 server was not touched |
 | C-01 | Answer the open questions of curriculum v2 (`docs/curriculum-blueprint.md` section 9) by desk research, adopting the most likely answer where no source exists; 3 follow-up questions remain optional for BPS staff | Claude | Done | - | Answers written into the blueprint section 9 with basis (Confirmed, Likely, Assumption) |
 | C-02 | Write per-Langkah storyboards for Part A (Kelas 0 to 3, 15 Langkah) in `docs/content/kelas-0/` to `kelas-3/`, replacing the D-31 Kelas 0 storyboards. Index: `docs/content/README.md`; owner approved 2026-12-17 | Claude | Done | - | One file per Langkah with case, mechanic, data rows, visual reaction, named term, takeaway card; owner approved |

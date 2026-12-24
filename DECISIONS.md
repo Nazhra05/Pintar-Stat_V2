@@ -340,9 +340,26 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
   3. The selected Langkah hovers over a data tile and now and then moves a part, with CSS inside the SVG file. Not Rive: on the owner's free plan a black splash of about 2.4 seconds shows each time a file loads (tested 2026-12-23), and the runtime adds about 390 KB. A paid plan would reopen this.
 - **Consequence:** `public/illustrations/`, `src/components/icons/`, `src/domain/learning/kelas-meta.ts`, `src/components/home/`, `DESIGN-APP.md`, `DESIGN.md`.
 
+### D-45 The consequence of a wrong choice shows at the first mistake (Decided, 2026-12-24; amends D-38 item 3)
+- **Reason:** the learning review (R-09: K6-7, K7-4, K8-6) found that the message for a mistake was seldom seen: it waited for a second mistake, and between two options the next try is right. The owner asked for all remaining findings to be fixed.
+- **Decision:**
+  1. After the first mistake the dock says what the chosen option leads to, without naming the right one.
+  2. The full reason shows by itself after the right answer (`IlaShell`). In Kelas 4 and 5 `Kenapa?` still offers it after a second mistake.
+- **Consequence:** `DESIGN.md` section 4, `src/components/langkah/ila/`, `src/domain/learning/kelas-*`. Where `interactive-learning-architect` still says that `Kenapa?` waits for the second mistake, `DESIGN.md` wins.
+
+### D-46 Curriculum v3: 30 materials, chosen by what an agent does at the desk (Decided, 2026-12-24; replaces the 34 Langkah of D-32, amends D-35)
+- **Reason:** the owner tried 8.4 and finished it by clicking until it fit, without reading, and found that most Langkah tell first and ask afterwards. Looking for the root: v2 mixed two yardsticks (the modules and the desk), titles did not say what is learned, and nothing followed from the EPSS level where Solok Selatan is stuck (3 of 5; level 4 needs a regular review).
+- **Decision:**
+  1. A material is in when the agent does it or decides it at their own desk. The rest goes to Pustaka.
+  2. 30 materials in the same 9 Kelas (`docs/curriculum-blueprint.md` section 6): five merges, three new ones (Relevansi dan Aktualitas, Objektivitas, Pemutakhiran), new content for Statistik Dasar, Sektoral, Khusus and for Reviu Data. GSBPM, the national calendar and the names of the EPSS levels move to Pustaka.
+  3. The title of a Langkah is the name of its material.
+  4. Reviu Data stands for level 4 and Pemutakhiran for level 5; both practise on the earlier materials.
+- **Not decided:** how each material is taught, the order of building, and the Kelas names in the app.
+- **Consequence:** `docs/curriculum-blueprint.md`, `PRD.md` (FR-02, section 7). No code changed; the app still has the 34 Langkah of v2.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.
-- **Per-Langkah storyboards** for the 34 Langkah of curriculum v2 (`docs/curriculum-blueprint.md`, D-32): Part A (15 Langkah) approved in `docs/content/` (`C-02`); Part B (19 Langkah) follows in `C-03`.
-- **Curriculum v2 open questions** (`docs/curriculum-blueprint.md` section 9): working answers adopted on 2026-12-17 from desk research and likely assumptions. Optional for BPS staff: a local Daftar Data calendar, the OPD Daftar Data list, and whether OPD enter data in e-Walidata themselves.
+- **Curriculum v3 (D-46):** how each material is taught, starting with one trial (proposed: Sensus, Survei, Kompromin), and whether `C-03` (storyboards of v2) is dropped.
+- **Curriculum open questions** (`docs/curriculum-blueprint.md` section 9): working answers adopted on 2026-12-17 from desk research and likely assumptions. Optional for BPS staff: a local Daftar Data calendar, the OPD Daftar Data list, and whether OPD enter data in e-Walidata themselves.
 - **Titles for Kelas 6 and 7** (Penjaga Jejak Data, Penjaga Mutu are provisional) and their emblems.
