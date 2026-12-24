@@ -74,4 +74,4 @@ Take the way of thinking, **not the houses, the slider or the requests**. Anothe
 4. The owner has tried it without reading. Until then it is a trial: say so, and do not claim that people learn from it.
 
 ## Who does what
-The idea is the hard part and is not delegated: the main session settles the card with the owner. When a subagent is asked for a card, it is a draft: the main session checks every figure and cuts it down first. A subagent may build and test an approved card; give it the card, this skill and the paths, and use the model of the main session, at most two at a time. The main session looks at the screenshots itself before the owner does.
+The idea is the hard part and is not delegated: the main session settles the card with the owner. When a subagent is asked for a card, it is a draft: the main session checks every figure and cuts it down first. A subagent may build and test an approved card; give it the card, this skill and the paths, and use the model of the main session, at most three at a time, each with its own Langkah. The main session looks at the screenshots itself before the owner does.
