@@ -15,7 +15,7 @@ Status: draf, menunggu keputusan owner. Dasar: praktik meja, modul BPS tidak men
 | 1. Bagi berkas | Lima meja berisi 2, 3, 3, 4, dan 8 berkas. Tentukan jatah yang sama untuk semua. Berkasnya benar-benar berpindah. | Jatah 3: lima berkas tersisa di lantai. Jatah 5: petugas kelima tidak kebagian. | Rata-rata: semuanya dibagi sama banyak, totalnya pas |
 | 2. Pasang papan | Lihat lama menunggu lima warga kemarin, lalu pasang "Biasanya menunggu ... menit". | Membagi rata lagi: papan menulis 20, giliran Bu Rina lewat. | Satu orang bisa menarik rata-rata jauh dari kebanyakan orang |
 | 3. Cari yang di tengah | Tujuh warga berdiri acak: 20, 5, 10, 90, 15, 25, 10. Pilih yang lama menunggunya tepat di tengah. | Mengetuk yang berdiri di tengah: papan menulis 90, warga berikutnya pulang. | Median: urutkan dulu, lalu ambil yang di tengah (15) |
-| 4. Isi laporan | Tiga permintaan, dikirim sekaligus: iuran jalan yang ditanggung sama besar, lama berjalan ke Puskesmas, kursi Posyandu. | Semua dirata-rata: 25 kursi untuk 30 ibu. Semua diambil tengahnya: uang jalan kurang 5 juta. | Total harus pas: rata-rata. Yang biasa, dan ada angka yang jauh sendiri: median |
+| 4. Isi laporan | Tiga permintaan, dikirim sekaligus: iuran jalan yang ditanggung sama besar, lama berjalan ke Puskesmas, kursi untuk penyuluhan. | Semua dirata-rata: 25 kursi untuk 30 orang (hadir 30, 30, 5, 30, 30; yang 5 waktu hujan). Semua diambil tengahnya: uang jalan kurang 5 juta (kebutuhan 2, 3, 3, 4, 8 juta; iurannya 4, bukan 3). | Total harus pas: rata-rata. Yang biasa, dan ada angka yang jauh sendiri: median |
 
 **Dibuang dari draf pertama:** layar menarik lima batang sampai rata-rata 40 dan median 10. Itu teka-teki angka yang dicocok-cocokkan, dan sulit di HP.
 
