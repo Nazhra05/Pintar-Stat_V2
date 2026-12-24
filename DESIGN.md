@@ -5,7 +5,7 @@ Last updated: 2026-12-22. Scope: **strictly the Langkah player** (`src/component
 ## Sources
 - Lesson apps observed: Duolingo and Brilliant. Both put a large instruction on top, the interactive exercise in the middle on an open stage, one primary button in a bottom dock, and turn that dock into a colored feedback panel after an answer with immediate explanation or "Kenapa?". ([usabilitygeek case study](https://medium.com/usabilitygeek/ux-case-study-duolingo-ade986ec7450), [Pratt design critique](https://ixd.prattsi.org/2021/09/design-critique-duolingo-web-app/), [Duolingo blog](https://blog.duolingo.com/explain-my-answer-now-free), [ustwo on Brilliant](https://ustwo.com/work/brilliant))
 - Color budget: the 60-30-10 heuristic, read as visual weight: neutral canvas and surfaces about 60-75%, ink (primarily **typography and 2.5D illustration linework**, not borders wrapping every block) about 20-30%, one accent (`#009FE3` / `#0073A8`) about 10% for primary actions and active state. ([freeCodeCamp](https://www.freecodecamp.org/news/the-60-30-10-rule-in-design/), [UX Planet](https://uxplanet.org/the-60-30-10-rule-a-simple-way-to-creating-catchy-user-interfaces-e9e2cf957213))
-- Sky Azure Cognitive Color System (`.claude/skills/interactive-learning-architect/references/color-palette-system.md`).
+- The color tokens are in `src/app/globals.css`, with their contrast values.
 - Subtractive Open-Canvas audit of 2026-12-22.
 
 ## Subtractive & Borderless by Default (3-Level Surface Hierarchy)
@@ -78,14 +78,11 @@ Everyday, polite Indonesian a staff member would say out loud: short sentences, 
 Note: the 30% ink proportion comes from sharp typography and crisp illustration outlines, NOT from drawing dark boxes around every passive section of the page.
 
 ## Building a new Langkah
-Start from the Langkah's learning target, not from another Langkah's screens. Each Langkah teaches something different, so its mechanism, visual, and target differ; only the principles and shared shell below are shared.
-
-1. **Write the screen table first** (one row per screen: instruction, visual/object, target/control, how the result shows, what the learner must recall).
-2. **Build inside the shared shell**, keeping Langkah-specific CSS strictly scoped to layout:
-   - `IlaShell` (`src/components/langkah/ila/ila-shell.tsx`): topbar, progress bar and step dots, centered open stage (`wide` for side-by-side comparison), borderless step icon on Screen 1, sticky feedback dock, and `useLessonStepPersistence` (with in-memory fallback).
-   - `IlaSummaryCard`: single Level 2 takeaway card on completion with borderless visual art, left-accent rule callout, save error retry, next Langkah link, and replay action.
-   - Surface roles in `ila-shell.css`: `.ila-card` (Level 0 open canvas), `.ila-card--inset` (Level 1 flat zone), `.ila-table-wrap` (Level 1 data artifact), `.ila-choice-card` / `.ila-select-cell` / `.ila-cta` (Level 2 tactile interactive controls).
-3. **Run the checklist** on every screen at `1440x900` and `390x844` with real interaction before shipping.
+The activity comes from the skill `interactive-learning-architect`: a design card that the owner approves, then the code. This document is about how it looks inside the shared shell:
+- `IlaShell` (`src/components/langkah/ila/ila-shell.tsx`): top bar, progress, stage (`wide` for side by side), `instruction`, `resultCard`, and `useLessonStepPersistence`.
+- `IlaSummaryCard`: one card at the end, with its own picture, the rule, a retry when saving fails, the next Langkah and "Ulangi".
+- Surface roles in `ila-shell.css`: `.ila-card` (Level 0), `.ila-card--inset` and `.ila-table-wrap` (Level 1), `.ila-choice-card`, `.ila-select-cell` and `.ila-cta` (Level 2).
+- Langkah-specific CSS only for the stage itself.
 
 ## Screen checklist (yes or no; one "no" sends the screen back)
 Reading order and weight

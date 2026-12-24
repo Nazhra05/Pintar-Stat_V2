@@ -29,3 +29,4 @@ An agent opens Beranda, follows "Lanjutkan" into the current Langkah, works thro
 - The intro dialog opens in an effect after the screen renders; wait about 400 ms before deciding it is closed (see `closeIntro` in `langkah-0-1.mjs`).
 - On mobile a wide table scrolls sideways inside its own box.
 - `journeys/focus-ring.mjs`: no focus ring with mouse or finger on 0.3, the Kelas dialog and Pustaka, and always one with the keyboard. Add a screen there when it moves the focus by itself.
+- `journeys/lazy-learner.mjs` with `LANGKAH=0-3` (any Langkah): presses at random for 300 presses and passes when it does not reach the summary. On 2026-12-24: 0.3 holds, 8.4 (197 presses) and 5.1 (37) do not.

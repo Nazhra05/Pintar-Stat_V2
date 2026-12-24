@@ -17,7 +17,7 @@ The router skill is `.agents/skills/router/SKILL.md`. The flow is the same on ev
 | Explore | `flash_lite` | locate (`path:line`) | not for judging logic or security |
 | designer | `flash` | build the UI of a ticket after the worker, and check it in the browser | only files in Allow, no commit |
 
-In Claude Code only `worker`, `designer`, and `reviewer` exist (`.claude/agents/`, model Sonnet; auth and security reviews use the model of the main session). The worker also writes the tests, and the main session runs the red-green and mutation checks. Wherever this file names a Gemini model or `invoke_subagent`, that is Antigravity.
+In Claude Code only `worker`, `designer`, and `reviewer` exist (`.claude/agents/`, model Sonnet; auth and security reviews, and the building of a Langkah (D-47), use the model of the main session). The worker also writes the tests, and the main session runs the red-green and mutation checks. Wherever this file names a Gemini model or `invoke_subagent`, that is Antigravity.
 
 ## Feature flow (D-41)
 Small work skips this: the main session does it alone, without a ticket. A large feature runs one role at a time:
