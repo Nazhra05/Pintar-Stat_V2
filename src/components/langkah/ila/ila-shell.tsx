@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { StepIcon } from "@/components/icons/step-icons";
 import { stepKeyByTitle, type StepKey } from "@/domain/learning/kelas-meta";
@@ -13,6 +13,8 @@ export interface IlaDockFeedback {
   readonly label: string;
   readonly showWhy?: boolean;
   readonly whyText?: string;
+  /** The official name of what the learner has just done, in its own strip of the result card. */
+  readonly term?: { readonly name: string; readonly note?: string };
 }
 
 export interface IlaShellProps {
@@ -23,6 +25,18 @@ export interface IlaShellProps {
   readonly isCompleteView?: boolean;
   readonly prompt?: string;
   readonly subprompt?: string;
+  /**
+   * What to do on this screen, in a dialog over the stage. It opens by itself the first time and
+   * again from the top bar. Use it instead of `prompt`, so that the stage holds only the activity.
+   */
+  readonly instruction?: { readonly task: string; readonly how: string };
+  /**
+   * Feedback is a card that floats above the button bar, so that it reads as content and the
+   * buttons stay where they are. Card and primary button share one color: amber to try again, blue
+   * to go on. For screens that are sent with the primary button; a series that answers every
+   * single card keeps the dock.
+   */
+  readonly resultCard?: boolean;
   readonly wide?: boolean;
   readonly canGoBack?: boolean;
   readonly onBack?: () => void;
@@ -82,6 +96,48 @@ export function resolveDockFeedback(
   };
 }
 
+function IlaInstruction({
+  task,
+  how,
+  icon,
+  open,
+  onClose,
+}: {
+  readonly task: string;
+  readonly how: string;
+  readonly icon: ReactNode;
+  readonly open: boolean;
+  readonly onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (open) dialog.current?.showModal();
+    else dialog.current?.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={dialog}
+      className="ila-instruction"
+      aria-labelledby="ila-instruction-task"
+      onClose={onClose}
+      onClick={(event) => {
+        // The backdrop belongs to the dialog element, the content to the panel inside it
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="ila-instruction-panel">
+        {icon}
+        <h2 id="ila-instruction-task">{task}</h2>
+        <p>{how}</p>
+        <button type="button" className="ila-cta" onClick={onClose}>
+          Mulai
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
 export function IlaShell({
   title,
   stepId,
@@ -90,6 +146,8 @@ export function IlaShell({
   isCompleteView = false,
   prompt,
   subprompt,
+  instruction,
+  resultCard = false,
   wide = false,
   canGoBack = false,
   onBack,
@@ -122,6 +180,16 @@ export function IlaShell({
           : "";
 
   const hasBack = Boolean(canGoBack && onBack);
+
+  // Each task opens once. After the summary the Langkah starts again, with its instructions.
+  const [readTasks, setReadTasks] = useState<readonly string[]>([]);
+  const [reopened, setReopened] = useState(false);
+  if (isCompleteView && readTasks.length > 0) setReadTasks([]);
+  const instructionOpen = instruction !== undefined && (reopened || !readTasks.includes(instruction.task));
+  const closeInstruction = () => {
+    setReopened(false);
+    if (instruction && !readTasks.includes(instruction.task)) setReadTasks([...readTasks, instruction.task]);
+  };
 
   // A new screen starts at its question, not at the scroll position of the previous one
   const screenKey = isCompleteView ? "summary" : `step-${currentStep}`;
@@ -182,11 +250,46 @@ export function IlaShell({
               </div>
             </div>
 
-            <span style={{ display: "inline-block", width: 44 }} aria-hidden="true" />
+            {instruction ? (
+              <button
+                type="button"
+                className="ila-instruction-open"
+                aria-label="Lihat petunjuk"
+                onClick={() => setReopened(true)}
+              >
+                <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+                  <circle cx="13" cy="13" r="11" stroke="currentColor" strokeWidth="2" />
+                  <path
+                    d="M9.8 10.2c.2-1.9 1.5-3 3.3-3 1.9 0 3.2 1.1 3.2 2.7 0 2.3-3.2 2.4-3.2 4.7"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="13" cy="18.5" r="1.4" fill="currentColor" />
+                </svg>
+              </button>
+            ) : (
+              <span style={{ display: "inline-block", width: 44 }} aria-hidden="true" />
+            )}
           </div>
         </header>
 
-        <main className={`ila-main ${wide ? "ila-main--wide" : ""}`}>
+        {instruction ? (
+          <IlaInstruction
+            task={instruction.task}
+            how={instruction.how}
+            icon={
+              currentStep === 0 && resolvedStepKey ? <StepIcon stepKey={resolvedStepKey} size={88} /> : null
+            }
+            open={instructionOpen}
+            onClose={closeInstruction}
+          />
+        ) : null}
+
+        <main
+          className={`ila-main ${wide ? "ila-main--wide" : ""} ${instruction ? "ila-main--stage-only" : ""}`}
+        >
+          {instruction ? <h1 className="ila-sr-only">{instruction.task}</h1> : null}
           {!isCompleteView && (prompt || subprompt) ? (
             currentStep === 0 && resolvedStepKey ? (
               <div className="ila-prompt-block ila-prompt-block--with-icon">
@@ -224,9 +327,43 @@ export function IlaShell({
         </main>
 
         {!isCompleteView ? (
-          <footer className={`ila-dock ${dockTone}`}>
+          <footer className={`ila-dock ${resultCard ? "ila-dock--result" : dockTone}`}>
+            {resultCard ? (
+              <div className="ila-result-slot" role="status" aria-live="polite">
+                <AnimatePresence initial={false}>
+                  {resolvedFeedback ? (
+                    // The slot ends at the top edge of the bar, so the card slides out from behind it
+                    <motion.div
+                      key={resolvedFeedback.label}
+                      className="ila-result-slide"
+                      initial={prefersReduced ? { opacity: 0 } : { y: "100%" }}
+                      animate={prefersReduced ? { opacity: 1 } : { y: "0%" }}
+                      exit={
+                        prefersReduced
+                          ? { opacity: 0 }
+                          : { y: "100%", transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }
+                      }
+                      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      <div className={`ila-result ila-result--${resolvedFeedback.kind}`}>
+                        <p className="ila-result-title">{resolvedFeedback.label}</p>
+                        {resolvedFeedback.whyText ? <p>{resolvedFeedback.whyText}</p> : null}
+                        {feedback?.term ? (
+                          <div className="ila-result-term">
+                            <p>
+                              Cara ini namanya <strong>{feedback.term.name}</strong>
+                            </p>
+                            {feedback.term.note ? <p>{feedback.term.note}</p> : null}
+                          </div>
+                        ) : null}
+                      </div>
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
+              </div>
+            ) : null}
             <div className="ila-dock-inner">
-              {resolvedFeedback?.whyOpen && resolvedFeedback.whyText ? (
+              {!resultCard && resolvedFeedback?.whyOpen && resolvedFeedback.whyText ? (
                 <motion.div
                   className="ila-why-panel"
                   role="region"
@@ -240,33 +377,35 @@ export function IlaShell({
               ) : null}
 
               <div className="ila-dock-bar">
-                <div className="ila-dock-feedback" role="status" aria-live="polite">
-                  {resolvedFeedback ? (
-                    <>
-                      <span
-                        className={`ila-feedback-label ${
-                          resolvedFeedback.kind === "wrong"
-                            ? "ila-feedback-label--wrong"
-                            : resolvedFeedback.kind === "right"
-                              ? "ila-feedback-label--right"
-                              : "ila-feedback-label--info"
-                        }`}
-                      >
-                        {resolvedFeedback.label}
-                      </span>
-                      {resolvedFeedback.showToggle && onToggleWhy ? (
-                        <button
-                          type="button"
-                          onClick={onToggleWhy}
-                          aria-expanded={resolvedFeedback.whyOpen}
-                          className={`ila-why-btn ${resolvedFeedback.whyButtonToneClass}`}
+                {resultCard ? null : (
+                  <div className="ila-dock-feedback" role="status" aria-live="polite">
+                    {resolvedFeedback ? (
+                      <>
+                        <span
+                          className={`ila-feedback-label ${
+                            resolvedFeedback.kind === "wrong"
+                              ? "ila-feedback-label--wrong"
+                              : resolvedFeedback.kind === "right"
+                                ? "ila-feedback-label--right"
+                                : "ila-feedback-label--info"
+                          }`}
                         >
-                          {resolvedFeedback.whyOpen ? "Tutup" : "Kenapa?"}
-                        </button>
-                      ) : null}
-                    </>
-                  ) : null}
-                </div>
+                          {resolvedFeedback.label}
+                        </span>
+                        {resolvedFeedback.showToggle && onToggleWhy ? (
+                          <button
+                            type="button"
+                            onClick={onToggleWhy}
+                            aria-expanded={resolvedFeedback.whyOpen}
+                            className={`ila-why-btn ${resolvedFeedback.whyButtonToneClass}`}
+                          >
+                            {resolvedFeedback.whyOpen ? "Tutup" : "Kenapa?"}
+                          </button>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </div>
+                )}
 
                 <div className={`ila-dock-actions ${hasBack ? "" : "ila-dock-actions--single"}`}>
                   {hasBack ? (
@@ -287,7 +426,9 @@ export function IlaShell({
                       type="button"
                       onClick={onPrimary}
                       disabled={primaryDisabled}
-                      className="ila-cta"
+                      className={`ila-cta ${
+                        resultCard && resolvedFeedback?.kind === "wrong" ? "ila-cta--retry" : ""
+                      }`}
                     >
                       {primaryLabel}
                     </button>

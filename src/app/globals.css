@@ -204,6 +204,15 @@ body {
   outline-offset: 2px;
 }
 
+/*
+ * Without the keyboard no ring, whatever its color: it also came up when the app moved the focus
+ * (keyboard-focus.tsx). `!important` because every component styles its own ring. Fields keep theirs:
+ * there it shows where the text goes.
+ */
+:root:not([data-keyboard]) :focus-visible:not(input, textarea, select) {
+  outline: none !important;
+}
+
 /* ---------- Full-View App Frame ---------- */
 .screen {
   --font-display: var(--font-anton), system-ui, sans-serif;

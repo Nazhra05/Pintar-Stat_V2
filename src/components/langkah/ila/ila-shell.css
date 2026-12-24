@@ -4,6 +4,8 @@
    ========================================================================== */
 
 .ila-viewport {
+  /* Something that flies out of the stage must not widen the page: a phone would zoom out */
+  overflow-x: clip;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -188,6 +190,110 @@
   font-size: 14.5px;
   line-height: 1.55;
   color: var(--color-ink-secondary, #4a5b70);
+}
+
+/* ---------- Instruction over the stage (same overlay as "Yang akan kamu kuasai") ---------- */
+.ila-main--stage-only {
+  padding-top: clamp(28px, 8dvh, 84px);
+  padding-bottom: 28px;
+}
+
+.ila-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ila-instruction-open {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-brand-action);
+  cursor: pointer;
+}
+
+.ila-instruction-open:hover {
+  background: var(--color-brand-soft);
+}
+
+.ila-instruction {
+  width: min(480px, calc(100vw - 48px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: var(--color-surface);
+  color: var(--color-ink-primary);
+  box-shadow: 0 20px 60px rgba(14, 26, 43, 0.22);
+  overscroll-behavior: contain;
+}
+
+.ila-instruction::backdrop {
+  background: rgba(14, 26, 43, 0.36);
+  backdrop-filter: blur(2px);
+}
+
+.ila-instruction[open],
+.ila-instruction[open]::backdrop {
+  animation: ila-instruction-fade 200ms ease backwards;
+}
+
+.ila-instruction[open] .ila-instruction-panel {
+  animation: ila-instruction-rise 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes ila-instruction-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ila-instruction-rise {
+  from {
+    transform: translateY(16px);
+  }
+}
+
+.ila-instruction-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 32px 28px;
+  text-align: center;
+}
+
+.ila-instruction-panel h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.ila-instruction-panel p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--color-ink-secondary);
+  text-wrap: pretty;
+}
+
+.ila-instruction-panel .ila-cta {
+  width: 100%;
+  margin-top: 12px;
 }
 
 /* ---------- Open-Canvas Content Stage (Level 0 by default) ---------- */
@@ -467,6 +573,143 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+/* ---------- Result card: floats above the button bar, which never moves ---------- */
+.ila-dock--result {
+  z-index: 25;
+  padding: 0;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+  /* The room beside the card belongs to the stage behind it */
+  pointer-events: none;
+}
+
+.ila-dock--result .ila-dock-inner {
+  max-width: none;
+  pointer-events: auto;
+  padding: 12px 20px max(14px, env(safe-area-inset-bottom));
+  border-top: 1.5px solid var(--color-border-subtle);
+  background: var(--color-surface);
+}
+
+/* Kembali on the left, the way on at the right */
+.ila-dock--result .ila-dock-bar {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.ila-dock--result .ila-dock-actions {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.ila-dock--result .ila-dock-actions--single {
+  justify-content: flex-end;
+}
+
+/* Cut off at the top edge of the bar; the room above is for the shadow of the card */
+.ila-result-slot {
+  margin-top: -40px;
+  padding-top: 40px;
+  overflow-y: clip;
+  pointer-events: none;
+}
+
+.ila-result-slide {
+  width: min(720px, calc(100% - 28px));
+  margin: 0 auto;
+  padding-bottom: 14px;
+  pointer-events: auto;
+}
+
+.ila-result {
+  --tone: var(--color-brand-core);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px;
+  border: 2px solid var(--tone);
+  border-bottom-width: 5px;
+  border-radius: 20px;
+  background: var(--color-brand-soft);
+  box-shadow: 0 6px 24px rgba(14, 26, 43, 0.16);
+}
+
+.ila-result--wrong {
+  --tone: var(--color-accent-solid);
+  background: var(--color-accent-soft);
+}
+
+.ila-result p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--color-ink-primary);
+  text-wrap: pretty;
+}
+
+.ila-result .ila-result-title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-brand-action);
+  text-wrap: balance;
+}
+
+.ila-result--wrong .ila-result-title {
+  color: var(--color-accent-text);
+}
+
+/* The name has a place of its own, so its size does not break the lines of the explanation */
+.ila-result-term {
+  margin-top: 6px;
+  padding: 11px 16px 12px;
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.ila-result-term p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+
+.ila-result-term strong {
+  font-size: 21px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--color-brand-action);
+}
+
+.ila-result .ila-result-term p + p {
+  font-size: 14.5px;
+  color: var(--color-ink-secondary);
+}
+
+.ila-cta.ila-cta--retry {
+  border-color: var(--color-accent-text);
+  background: var(--color-accent-solid);
+  color: var(--color-ink-primary);
+  box-shadow: 0 4px 0 var(--color-accent-text);
+}
+
+.ila-cta.ila-cta--retry:hover:not(:disabled) {
+  background: var(--color-accent-solid);
+}
+
+/* A tap on a phone leaves the hover state behind: only a real pointer gets it */
+@media (hover: hover) {
+  .ila-cta.ila-cta--retry:hover:not(:disabled) {
+    background: var(--color-yellow);
+  }
+}
+
+.ila-cta.ila-cta--retry:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--color-accent-text);
 }
 
 .ila-why-panel {
@@ -808,6 +1051,22 @@
 
   .ila-prompt-block--with-icon {
     gap: 14px;
+  }
+
+  .ila-main--stage-only {
+    padding-top: clamp(16px, 4dvh, 40px);
+    padding-bottom: 20px;
+  }
+
+  /* On phones the sheet comes from below, near the thumb */
+  .ila-instruction {
+    width: 100%;
+    margin: auto 0 0;
+    border-radius: 24px 24px 0 0;
+  }
+
+  .ila-instruction-panel {
+    padding: 28px 22px max(20px, env(safe-area-inset-bottom));
   }
 
   .ila-prompt-svg {

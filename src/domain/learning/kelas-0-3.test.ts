@@ -1,203 +1,184 @@
 import { describe, expect, it } from "vitest";
 import {
-  COLLECTION_METHODS,
-  LESSON_03_CASES,
-  LESSON_03_TOTAL_STEPS,
-  METHOD_ROLE_TABLE,
-  NAMING_ITEMS,
-  RECORDED_DOT_INDICES,
-  SAMPLE_DOT_INDICES,
-  TOTAL_HOUSEHOLDS,
-  createInitialCaseState,
-  createInitialExplorerState,
-  exploreMethod,
-  findWrongNames,
-  getCaseWhyText,
-  getMethodBridgeLabel,
-  getMethodCounterValue,
-  getNamingWhy,
-  isDotActive,
-  isExplorerReady,
-  retryCase,
-  selectCaseMethod,
-  shouldShowWhyButton,
-  submitCaseAnswer,
-  toggleCaseWhy,
+  COMPLAINT_BOOK,
+  COMPLAINT_VILLAGE,
+  HOUSES,
+  METHODS,
+  NO_VISITS,
+  OFFICE_BOOKS,
+  REQUESTED_RECORD_IDS,
+  REQUESTS,
+  SAMPLE_SIZE,
+  STREETS,
+  UNRECORDED_HOUSES,
+  askHouse,
+  censusResult,
+  countDry,
+  createCensusVillage,
+  createVillage,
+  firstRequests,
+  housesInStreet,
+  judgeEstimate,
+  missedRequests,
+  nextRequests,
+  recordsProblem,
+  unrecordedProblem,
+  visit,
+  type Picks,
 } from "./kelas-0-3";
+import { seededRandom } from "./practice-queue";
 
-describe("kelas-0-3 domain", () => {
-  it("defines 36 households and 9 unique deterministic sample indices", () => {
-    expect(TOTAL_HOUSEHOLDS).toBe(36);
-    expect(SAMPLE_DOT_INDICES).toHaveLength(9);
-    expect(new Set(SAMPLE_DOT_INDICES).size).toBe(9);
-    for (const index of SAMPLE_DOT_INDICES) {
-      expect(index).toBeGreaterThanOrEqual(0);
-      expect(index).toBeLessThan(TOTAL_HOUSEHOLDS);
+const ROUNDS = [0, 1, 2, 3, 4, 5];
+
+describe("survei: ask 10 of 40 houses, then estimate", () => {
+  it("stops at 10 houses and ignores a second tap on the same house", () => {
+    let asked: readonly number[] = [];
+    asked = askHouse(askHouse(asked, 3), 3);
+    expect(asked).toEqual([3]);
+    for (let house = 0; house < HOUSES; house++) asked = askHouse(asked, house);
+    expect(asked).toHaveLength(SAMPLE_SIZE);
+  });
+
+  it("accepts the scaled result of every sample with two houses per street", () => {
+    for (const round of ROUNDS) {
+      const village = createVillage(round);
+      for (let first = 0; first < 8; first++) {
+        for (let second = first + 1; second < 8; second++) {
+          const asked = Array.from({ length: STREETS }, (_, s) => [s * 8 + first, s * 8 + second]).flat();
+          const estimate = asked.filter((h) => village.dry[h]).length * 4;
+          expect(judgeEstimate(village, asked, estimate)).toBe("close");
+        }
+      }
     }
   });
 
-  it("uses plain-language labels for the three collection methods and exact official role table", () => {
-    expect(COLLECTION_METHODS.map((item) => [item.id, item.label, item.officialName])).toEqual([
-      ["all", "Datangi semua", "Sensus"],
-      ["sample", "Tanya sebagian", "Survei"],
-      ["records", "Ambil dari arsip", "Kompromin"],
-    ]);
-
-    expect(METHOD_ROLE_TABLE).toEqual([
-      { method: "Sensus", users: "BPS" },
-      { method: "Survei", users: "BPS dan OPD" },
-      { method: "Kompromin", users: "BPS dan OPD" },
-    ]);
-  });
-
-  it("configures 6 interactive steps with expected answers and the role table before the naming screen", () => {
-    expect(LESSON_03_TOTAL_STEPS).toBe(6);
-    expect(LESSON_03_CASES).toHaveLength(4);
-    expect(LESSON_03_CASES.map((item) => item.answer)).toEqual([
-      "all",
-      "sample",
-      "records",
-      "sample",
-    ]);
-    expect(LESSON_03_CASES[3].showsRoleTable).toBe(true);
-    expect(LESSON_03_CASES[3].primaryNextLabel).toBe("Lanjut");
-    // The last case is an incomplete register, so the archive alone is not enough.
-    expect(LESSON_03_CASES[3].prompt).toContain("hanya mencatat balita yang pernah datang");
-    expect(LESSON_03_CASES[0].prompt).not.toMatch(/datangi semua|tanpa.*terlewat/i);
-    expect(LESSON_03_CASES[2].prompt).not.toMatch(/di buku layanan/i);
-    expect(COLLECTION_METHODS[2].explorerCaption).not.toContain("Seluruh 36 catatan");
-
-    // Bridges informal labels to official terms in role table and summary
-    expect(getMethodBridgeLabel("Sensus")).toBe("Sensus (Datangi semua)");
-    expect(getMethodBridgeLabel("Survei")).toBe("Survei (Tanya sebagian)");
-    expect(getMethodBridgeLabel("Kompromin")).toBe("Kompromin (Ambil dari arsip)");
-  });
-
-  it("unlocks the explorer only after all three methods have been tapped", () => {
-    let state = createInitialExplorerState();
-    expect(isExplorerReady(state)).toBe(false);
-    expect(state.activeMethod).toBeNull();
-
-    state = exploreMethod(state, "all");
-    expect(state.activeMethod).toBe("all");
-    expect(isExplorerReady(state)).toBe(false);
-
-    state = exploreMethod(state, "all");
-    expect(state.explored).toHaveLength(1);
-
-    state = exploreMethod(state, "sample");
-    expect(isExplorerReady(state)).toBe(false);
-
-    state = exploreMethod(state, "records");
-    expect(state.activeMethod).toBe("records");
-    expect(isExplorerReady(state)).toBe(true);
-  });
-
-  it("evaluates dot activation and counter values per mode", () => {
-    expect(getMethodCounterValue(null)).toBe(0);
-    expect(getMethodCounterValue("all")).toBe(36);
-    expect(getMethodCounterValue("sample")).toBe(9);
-    expect(getMethodCounterValue("records")).toBeLessThan(TOTAL_HOUSEHOLDS);
-    expect(getMethodCounterValue("records")).toBe(RECORDED_DOT_INDICES.length);
-
-    for (let i = 0; i < TOTAL_HOUSEHOLDS; i += 1) {
-      expect(isDotActive(i, null)).toBe(false);
-      expect(isDotActive(i, "all")).toBe(true);
-      expect(isDotActive(i, "records")).toBe(RECORDED_DOT_INDICES.includes(i));
-      expect(isDotActive(i, "sample")).toBe(SAMPLE_DOT_INDICES.includes(i));
+  it("does not accept houses from only the streets nearest to or farthest from the pipe", () => {
+    for (const round of ROUNDS) {
+      const village = createVillage(round);
+      for (const start of [0, HOUSES - SAMPLE_SIZE]) {
+        const asked = Array.from({ length: SAMPLE_SIZE }, (_, i) => start + i);
+        const estimate = asked.filter((h) => village.dry[h]).length * 4;
+        expect(judgeEstimate(village, asked, estimate)).toBe("uneven-sample");
+      }
     }
   });
 
-  it("locks choices on wrong commit and shows distractor-specific why on attempt #1", () => {
-    const caseOne = LESSON_03_CASES[0];
-    let state = createInitialCaseState();
-
-    // Selecting nothing does not submit.
-    state = submitCaseAnswer(state, caseOne);
-    expect(state.status).toBe("idle");
-    expect(state.attempts).toBe(0);
-
-    // Wrong attempt #1 immediately unlocks distractor-specific why
-    state = selectCaseMethod(state, "sample");
-    state = submitCaseAnswer(state, caseOne);
-    expect(state.status).toBe("wrong");
-    expect(state.attempts).toBe(1);
-    expect(state.checkedMethod).toBe("sample");
-    expect(shouldShowWhyButton(state)).toBe(true);
-    const firstWrongWhy = getCaseWhyText(state, caseOne);
-    expect(firstWrongWhy).toBe(caseOne.wrongWhy.sample);
-    expect(firstWrongWhy).not.toMatch(/datangi semua|sensus/i);
-
-    // Locked while wrong.
-    const ignoredChange = selectCaseMethod(state, "all");
-    expect(ignoredChange.selected).toBe("sample");
-
-    state = toggleCaseWhy(state, caseOne);
-    expect(state.whyOpen).toBe(true);
-
-    // Retry keeps attempt count and clears current selection.
-    state = retryCase(state);
-    expect(state.status).toBe("idle");
-    expect(state.selected).toBeNull();
-    expect(state.attempts).toBe(1);
-    expect(state.whyOpen).toBe(false);
-
-    // Wrong attempt #2 shows its own distractor-specific why
-    state = selectCaseMethod(state, "records");
-    state = submitCaseAnswer(state, caseOne);
-    expect(state.status).toBe("wrong");
-    expect(state.attempts).toBe(2);
-    expect(state.checkedMethod).toBe("records");
-    expect(shouldShowWhyButton(state)).toBe(true);
-    expect(getCaseWhyText(state, caseOne)).toBe(caseOne.wrongWhy.records);
-
-    // Retry then right answer.
-    state = retryCase(state);
-    state = selectCaseMethod(state, "all");
-    state = submitCaseAnswer(state, caseOne);
-    expect(state.status).toBe("right");
-    expect(shouldShowWhyButton(state)).toBe(true);
-    expect(getCaseWhyText(state, caseOne)).toBe(caseOne.rightWhy);
-
-    // Retry is a no-op once right.
-    expect(retryCase(state).status).toBe("right");
+  it("does not accept a guess that ignores the asked houses, even when it is the truth", () => {
+    const village = createVillage(0);
+    const asked = housesInStreet(4).concat([24, 25]);
+    expect(judgeEstimate(village, asked, countDry(village))).toBe("ignores-sample");
   });
 
-  it("keeps copy free of banned tokens and unsourced percentages", () => {
-    const allCopy = [
-      ...COLLECTION_METHODS.flatMap((m) => [m.label, m.officialName, m.explorerCaption, m.counterLabel]),
-      ...METHOD_ROLE_TABLE.flatMap((r) => [r.method, r.users]),
-      ...LESSON_03_CASES.flatMap((c) => [
-        c.sector,
-        c.prompt,
-        c.rightWhy,
-        ...Object.values(c.wrongWhy),
-        c.primaryNextLabel,
-      ]),
-    ].join(" ");
-
-    expect(allCopy).not.toContain("·");
-    expect(allCopy).not.toContain("✓");
-    expect(allCopy).not.toContain("✕");
-    expect(allCopy).not.toContain("90%");
-    expect(allCopy).not.toMatch(/kartu saku|progres tersimpan|\bselesai\b/i);
-  });
-
-  it("asks for the official name of three kinds of work without naming it in the text", () => {
-    expect(NAMING_ITEMS.map((item) => item.answer).sort()).toEqual(["all", "records", "sample"]);
-    for (const item of NAMING_ITEMS) {
-      expect(item.text).not.toMatch(/sensus|survei|kompromin/i);
+  it("never accepts leaving the slider at 0, in the middle or at the end", () => {
+    for (const round of ROUNDS) {
+      const truth = countDry(createVillage(round));
+      for (const lazy of [0, HOUSES / 2, HOUSES]) expect(Math.abs(truth - lazy)).toBeGreaterThan(5);
     }
-    expect(NAMING_ITEMS.find((item) => item.text.includes("Puskesmas"))?.answer).toBe("records");
   });
 
-  it("explains the chosen term of the first wrong work without naming the right one", () => {
-    const right = { puskesmas: "records", penduduk: "all", umkm: "sample" } as const;
-    expect(findWrongNames(right)).toEqual([]);
+  it("gives another nagari in the next round", () => {
+    expect(createVillage(1).dry).not.toEqual(createVillage(0).dry);
+    expect(countDry(createVillage(1))).not.toBe(countDry(createVillage(0)));
+  });
+});
 
-    const picks = { ...right, puskesmas: "sample" } as const;
-    expect(findWrongNames(picks).map((item) => item.id)).toEqual(["puskesmas"]);
-    expect(getNamingWhy(picks)).toMatch(/^Survei .*rekap Puskesmas/);
-    expect(getNamingWhy(picks)).not.toContain("Kompromin");
+describe("sensus: count everyone", () => {
+  const village = createCensusVillage(0);
+  const allStreets = Array.from({ length: STREETS }, (_, s) => s * 8).reduce(
+    (state, house) => visit(state, village, house),
+    NO_VISITS
+  );
+
+  it("walks a whole street per tap but leaves the closed houses open", () => {
+    expect(village.closed).toHaveLength(2);
+    const left = censusResult(allStreets, village);
+    expect(left.housesLeft).toBe(2);
+    expect(left.peopleLeft).toBe(village.closed.reduce((sum, h) => sum + village.people[h], 0));
+  });
+
+  it("is complete only after the second visit to the closed houses", () => {
+    const done = village.closed.reduce((state, house) => visit(state, village, house), allStreets);
+    expect(censusResult(done, village)).toMatchObject({ housesLeft: 0, peopleLeft: 0, days: 21 });
+  });
+
+  it("does not count a house twice", () => {
+    expect(visit(allStreets, village, 0)).toBe(allStreets);
+  });
+});
+
+describe("Kompromin: collect the records of the office", () => {
+  it("asks for the new family cards of June only", () => {
+    expect(REQUESTED_RECORD_IDS).toEqual(["1b", "1d", "2b", "3a", "3c"]);
+    expect(recordsProblem(REQUESTED_RECORD_IDS)).toBeNull();
+  });
+
+  it("refuses every record at once and an incomplete collection, for different reasons", () => {
+    const all = OFFICE_BOOKS.flatMap((book) => book.records.map((record) => record.id));
+    expect(recordsProblem(all)).toMatch(/ikut terambil/);
+    expect(recordsProblem(REQUESTED_RECORD_IDS.slice(1))).toMatch(/belum kamu ambil/);
+  });
+});
+
+describe("what the complaint book misses", () => {
+  it("knows 5 of the 12 houses without water", () => {
+    expect(COMPLAINT_BOOK.every((house) => COMPLAINT_VILLAGE.dry[house])).toBe(true);
+    expect([COMPLAINT_BOOK.length, UNRECORDED_HOUSES.length]).toEqual([5, 7]);
+    expect(unrecordedProblem(UNRECORDED_HOUSES)).toBeNull();
+  });
+
+  it("names the mistake: in the book, already has water, or not complete", () => {
+    const booked = COMPLAINT_BOOK[0];
+    expect(unrecordedProblem([booked])).toEqual({ text: `Rumah ${booked + 1} ada di buku keluhan.`, house: booked });
+    expect(unrecordedProblem([HOUSES - 1])).toEqual({ text: `Rumah ${HOUSES} sudah punya air bersih.`, house: HOUSES - 1 });
+  });
+
+  it("does not point at a house that is still missing", () => {
+    const problem = unrecordedProblem(UNRECORDED_HOUSES.slice(1));
+    expect(problem?.text).toMatch(/Masih ada/);
+    expect(problem?.house).toBeUndefined();
+  });
+});
+
+describe("requests", () => {
+  const seeds = Array.from({ length: 60 }, (_, i) => i);
+  const answerAll = (requests: readonly { id: string }[], method: (typeof METHODS)[number]): Picks =>
+    Object.fromEntries(requests.map((request) => [request.id, method]));
+
+  it("starts with four different requests that need all three methods", () => {
+    for (const seed of seeds) {
+      const requests = firstRequests(seededRandom(seed));
+      expect(new Set(requests.map((r) => r.id)).size).toBe(4);
+      expect(new Set(requests.map((r) => r.answer)).size).toBe(3);
+    }
+  });
+
+  it("cannot be passed with the same answer every time, in the first or the next round", () => {
+    for (const seed of seeds) {
+      const random = seededRandom(seed);
+      for (const method of METHODS) {
+        const first = firstRequests(random);
+        const missed = missedRequests(first, answerAll(first, method));
+        expect(missed.length).toBeGreaterThanOrEqual(2);
+        const next = nextRequests(missed.slice(0, 1), first.map((r) => r.id), random);
+        expect(missedRequests(next, answerAll(next, method)).length).toBeGreaterThanOrEqual(1);
+      }
+    }
+  });
+
+  it("asks new requests for the methods that were missed", () => {
+    for (const seed of seeds) {
+      const random = seededRandom(seed);
+      const first = firstRequests(random);
+      const missed = first.slice(0, 1);
+      const next = nextRequests(missed, first.map((r) => r.id), random);
+      expect(next).toHaveLength(2);
+      expect(next.map((r) => r.answer)).toContain(missed[0].answer);
+      expect(next.some((r) => first.includes(r))).toBe(false);
+    }
+  });
+
+  it("gives the actor nothing away: BPS also asks for a survei and a Kompromin", () => {
+    const byBps = REQUESTS.filter((r) => r.text.startsWith("BPS")).map((r) => r.answer);
+    expect(new Set(byBps).size).toBe(3);
   });
 });

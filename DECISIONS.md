@@ -357,6 +357,16 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Not decided:** how each material is taught, the order of building, and the Kelas names in the app.
 - **Consequence:** `docs/curriculum-blueprint.md`, `PRD.md` (FR-02, section 7). No code changed; the app still has the 34 Langkah of v2.
 
+### D-47 PINTAR-STAT teaches in its own way: do it first, the instruction in an overlay (Decided, 2026-12-24; amends D-38 item 2 and the instruction rule of DESIGN.md)
+- **Reason:** the owner tried the rebuilt 0.3 (Sensus, Survei, Kompromin) and likes it. Copying Duolingo and Brilliant closely is over: the app has a style of its own.
+- **Decision:**
+  1. What the learner does is the lesson: they carry it out, see what happens because of it, and then read its name. Explanations stay, but the activity must be understandable without them. Extra screens are fine when they avoid monotony or show whether the learner has understood.
+  2. Trying until it fits must not pass: a wrong try brings new figures or new cases, and in the last task the results show only after everything has been sent.
+  3. The instruction of a screen is an overlay like "Yang akan kamu kuasai" (centre on desktop, from below on phones), and the stage holds only the activity. It opens once per task; the question mark in the top bar opens it again.
+  4. The explanation after the primary button is where most of the learning happens. It is a card that slides out from behind the button bar and floats above it (chosen by the owner from four drawn variants): apart from the buttons it reads as content, the buttons do not move, and the stage stays bright, so that action and consequence are seen together. The place it talks about is marked on the stage when the text names it. The official name has a strip of its own below the explanation, a little larger than the text, with its note under it. Kembali stays on the left. One color per state, for the card and its button alike: amber (dark text) when something has to be tried again, blue when the learner can go on. No green.
+  5. Each material gets the activity that fits it. 0.3 is an example of the approach, not a template.
+- **Consequence:** `IlaShell` (`instruction`, `resultCard`), `src/components/langkah/langkah-0-3.*`, `DESIGN.md` sections 1 and 4. The other Langkah keep the heading on top and the dock until they are rebuilt (C-07).
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

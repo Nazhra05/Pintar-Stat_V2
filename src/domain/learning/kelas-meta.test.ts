@@ -65,7 +65,7 @@ describe("kelas-meta helpers", () => {
     const cases: [string, string][] = [
       ["Data atau statistik?", "0.1"],
       ["Mengolah data jadi statistik", "0.2"],
-      ["Dari mana datanya?", "0.3"],
+      ["Sensus, Survei, Kompromin", "0.3"],
       ["Siapa yang memakai angkamu", "0.4"],
       ["Satu sel, satu nilai", "1.1"],
       ["Satuan yang sama", "1.2"],

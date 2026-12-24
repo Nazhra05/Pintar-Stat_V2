@@ -26,7 +26,7 @@ const COURSES = [
     steps: [
       "Data atau statistik?",
       "Mengolah data jadi statistik",
-      "Dari mana datanya?",
+      "Sensus, Survei, Kompromin",
       "Siapa yang memakai angkamu",
     ],
   },

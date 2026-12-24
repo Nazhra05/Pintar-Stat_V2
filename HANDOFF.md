@@ -3,7 +3,7 @@
 Updated: 2026-12-24. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).** Latest session report: `docs/sessions/Session_2026-12-24_learning-review-closed.md`.
 
 ## When the owner says "mulai"
-0. **First: curriculum v3 and how it is taught (D-46, C-07).** The owner finds that `IlaShell` and the UI are fine, but that most Langkah do not teach: they explain first and can be passed by clicking until it fits. The 30 materials are agreed. Not agreed yet: the way of teaching. Proposed to the owner: do something first, see the consequence, then the name appears, then one new case; proven on 0.3 alone before anything else is touched. Do not put one mechanic on all materials, and do not start building without a word from the owner.
+0. **First: curriculum v3 and how it is taught (D-46, C-07).** The owner finds that `IlaShell` and the UI are fine, but that most Langkah do not teach: they explain first and can be passed by clicking until it fits. The 30 materials are agreed. The trial 0.3 "Sensus, Survei, Kompromin" is rebuilt and the owner likes it; the way of teaching is D-47. The next material is not chosen yet. For each one ask: what does the learner do, what happens because of it, can it be passed without understanding? Never copy the mechanic of 0.3. Do not start another Langkah without a word from the owner.
 1. **Offer the review of R-14 (remaining findings of the learning review):** code and UI reviews were not done; on 2026-12-24 the owner asked for the documents first. Start it only on the owner's word.
 2. **Hosting, O-02:** Ubuntu, `pintar-stat.bps1310.cloud` (no DNS record yet, Ubuntu version unknown). The main domain already runs another Next.js site behind nginx, probably on the same VPS: it must not be disturbed. Do not start without a word from the owner; publishing on the VPS always needs the owner. O-07 (message and form) can run beside it.
 3. The owner may send display tweaks for the App Shell pages; V-03 waits for them.
@@ -12,7 +12,7 @@ Updated: 2026-12-24. **All work happens directly on `main` in the primary checko
 
 ## Current state (verified 2026-12-24)
 - All 9 Kelas (34 Langkah) are built. R-09 (learning review) is closed; what was left out and why is in `tickets/R-14.md`. Commit `ef02280` is on `origin/main`.
-- Type-check, lint and Oxlint exit 0. `npm test`: 450 of 451; "ranks Diskominfo 7 of 10" fails because the dev database holds real accounts.
+- Type-check, lint and Oxlint exit 0. `npm test`: 459 of 460; "ranks Diskominfo 7 of 10" fails because the dev database holds real accounts.
 - Eleven journeys pass at both viewports, among them `kelas-0-1`, `kelas-2-3`, `kelas-4-6`, `kelas-7`, `kelas-8`. The older `langkah-0-*` and `langkah-1-*` are stale (V-03). `e2e/foundation.spec.ts:118` was red on 2026-12-23 for an old reason; E2E was not run since.
 - **Not checked:** a real phone, Safari, a screen reader (O-06), real learners.
 - **Small, before the demo:** the landing FAQ still says only two Kelas are available (`docs/INBOX.md`, "Old number in the landing FAQ").

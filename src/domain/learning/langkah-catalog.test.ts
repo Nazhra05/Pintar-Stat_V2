@@ -17,7 +17,7 @@ describe("Langkah catalog", () => {
   it("knows the built Langkah 0.1 to 8.4 and their takeaway cards", () => {
     expect(builtLangkah(0, 1)?.takeaway.title).toBe("Data atau statistik?");
     expect(builtLangkah(0, 2)?.takeaway.title).toBe("Mengolah data jadi statistik");
-    expect(builtLangkah(0, 3)?.takeaway.title).toBe("Tiga cara mendapat data");
+    expect(builtLangkah(0, 3)?.takeaway.title).toBe("Sensus, Survei, Kompromin");
     expect(builtLangkah(0, 4)?.takeaway.title).toBe("Angkamu dipakai orang lain");
     expect(builtLangkah(1, 1)?.takeaway.title).toBe("Satu sel, satu nilai");
     expect(builtLangkah(0, 5)).toBeNull();

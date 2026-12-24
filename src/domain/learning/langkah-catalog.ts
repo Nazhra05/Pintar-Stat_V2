@@ -23,8 +23,8 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
   "0.3": {
     skill: "Memilih cara mendapat data: sensus, survei, atau Kompromin",
     takeaway: {
-      title: "Tiga cara mendapat data",
-      rule: "Sensus mendata semua, survei menanyai sebagian untuk memperkirakan, Kompromin memakai catatan yang sudah ada. OPD memakai survei atau Kompromin.",
+      title: "Sensus, Survei, Kompromin",
+      rule: "Sensus mendata semua, survei menanya sebagian untuk memperkirakan semuanya, Kompromin merangkum catatan yang sudah ada. OPD memakai survei atau Kompromin.",
       learned: "memilih cara mendapat data sesuai kebutuhan, dan bahwa pekerjaanmu termasuk statistik.",
     },
   },

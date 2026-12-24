@@ -1,338 +1,523 @@
-/* ==========================================================================
-   Kelas 0 Langkah 0.3: Dari mana datanya?
-   Scoped under .ila03-* using :root Sky Azure cognitive tokens.
-   ========================================================================== */
+/* Langkah 0.3, Sensus, Survei, Kompromin: the nagari, the office books and the requests. */
 
-.ila03-stage {
+.l03-stage {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.ila03-term-bridge {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.ila03-term-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--color-brand-border);
-  background: var(--color-brand-soft);
-  color: var(--color-ink-primary);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.ila03-sim-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(136px, 0.72fr);
-  align-items: center;
-  gap: 16px;
-}
-
-.ila03-svg-wrap {
-  width: 100%;
-  border-radius: 14px;
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-canvas);
+/* ---------- The nagari ---------- */
+.l03-nagari {
+  --l03-row: clamp(66px, 10dvh, 90px);
+  --l03-art: 60px;
+  position: relative;
   padding: 10px 8px;
+  border-radius: 18px;
+  background: var(--color-teal-soft);
 }
 
-.ila03-sim-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
+/* The water pipe, along the street that has had water the longest */
+.l03-nagari--pipe-top {
+  border-top: 7px solid var(--color-brand-core);
 }
 
-.ila03-counter-panel {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-  padding: 16px 14px;
-  border-radius: 14px;
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-surface-muted);
-  min-height: 112px;
+.l03-nagari--pipe-bottom {
+  border-bottom: 7px solid var(--color-brand-core);
 }
 
-.ila03-counter-panel--all {
-  background: var(--color-brand-soft);
-  border-color: var(--color-brand-border);
-}
-
-.ila03-counter-panel--sample {
-  background: var(--color-accent-soft);
-  border-color: #fde68a;
-}
-
-.ila03-counter-panel--records {
-  background: var(--color-brand-soft);
-  border-color: var(--color-brand-border);
-}
-
-.ila03-counter-value {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  line-height: 1.05;
-}
-
-.ila03-counter-num {
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  color: var(--color-ink-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.ila03-counter-total {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-ink-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.ila03-counter-label {
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.35;
-  color: var(--color-ink-secondary);
-  font-weight: 500;
-}
-
-.ila03-caption {
-  margin: 0;
-  min-height: 2.8em;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-surface-muted);
-  color: var(--color-ink-primary);
-  font-size: 0.9375rem;
-  line-height: 1.48;
-}
-
-.ila03-caption--active {
-  background: var(--color-brand-soft);
-  border-color: var(--color-brand-border);
-}
-
-.ila03-methods {
+.l03-streets {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-auto-rows: var(--l03-row);
 }
 
-.ila03-method-btn {
-  display: inline-flex;
-  align-items: center;
+.l03-house {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
   justify-content: center;
-  gap: 8px;
-  min-height: 52px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  border: 1.5px solid var(--color-border-subtle);
-  background: var(--color-surface);
-  color: var(--color-ink-primary);
-  font-size: 0.9375rem;
-  font-weight: 650;
-  line-height: 1.25;
-  text-align: center;
+  padding: 0 0 9px;
+  border: 0;
+  /* The street in front of the houses */
+  border-bottom: 5px solid var(--color-surface);
+  background: transparent;
   cursor: pointer;
-  box-shadow: 0 2px 0 var(--color-border-subtle);
-  transition:
-    transform 140ms ease,
-    border-color 140ms ease,
-    background-color 140ms ease,
-    box-shadow 140ms ease,
-    opacity 140ms ease;
+  touch-action: manipulation;
 }
 
-.ila03-method-btn:hover:not(:disabled) {
-  border-color: var(--color-brand-core);
-  background: var(--color-brand-soft);
-}
-
-.ila03-method-btn:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 var(--color-brand-border);
-}
-
-.ila03-method-btn:focus-visible {
-  outline: 2.5px solid var(--color-brand-action);
-  outline-offset: 2px;
-}
-
-.ila03-method-btn:disabled {
+.l03-house[aria-disabled="true"],
+.l03-house:disabled {
   cursor: default;
 }
 
-.ila03-method-btn--selected {
+.l03-house-art {
+  width: min(100%, var(--l03-art));
+  height: auto;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.l03-house:active:not([aria-disabled="true"]):not(:disabled) .l03-house-art {
+  transform: scale(0.92);
+}
+
+@media (hover: hover) {
+  .l03-house:hover:not([aria-disabled="true"]):not(:disabled) .l03-house-art {
+    transform: translateY(-3px);
+  }
+}
+
+.l03-house--faded {
+  opacity: 0.55;
+}
+
+.l03-house--known .l03-drop,
+.l03-house--known .l03-tag {
+  animation: l03-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* The street is walked house by house */
+.l03-reached {
+  position: absolute;
+  inset: 0 0 9px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.l03-house--walked .l03-reached,
+.l03-house--walked .l03-tag {
+  animation: l03-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) var(--l03-delay, 0s) backwards;
+}
+
+@keyframes l03-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.8);
+  }
+}
+
+.l03-drop {
+  position: absolute;
+  bottom: 48px;
+  right: calc(50% - 30px);
+  width: 16px;
+  height: 18px;
+}
+
+.l03-tag {
+  position: absolute;
+  bottom: 2px;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 7px;
+  border: 1.2px solid var(--color-ink-primary);
+  background: var(--color-surface);
+  color: var(--color-ink-primary);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.l03-tag--closed {
+  background: var(--color-yellow);
+}
+
+.l03-house--numbered[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 2px 3px 3px;
+  border-radius: 12px;
+  border: 2.5px solid var(--color-brand-action);
+  background: var(--color-surface);
+}
+
+.l03-house--numbered > * {
+  z-index: 1;
+}
+
+/* The place the result card is about */
+.l03-house--here::after {
+  content: "";
+  position: absolute;
+  inset: 2px 1px 1px;
+  border-radius: 13px;
+  border: 3.5px solid var(--color-accent-solid);
+  animation: l03-here 420ms cubic-bezier(0.22, 1, 0.36, 1) 160ms backwards;
+}
+
+@keyframes l03-here {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+.l03-walker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-end;
+  width: 12.5%;
+  height: var(--l03-row);
+  padding: 0 0 4px 2px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.l03-walker svg {
+  width: 17px;
+  height: 24px;
+}
+
+/* ---------- Screen 1: answers and estimate ---------- */
+.l03-answers {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.l03-answer-slot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 28px;
+  border-bottom: 2.5px solid var(--color-border-subtle);
+}
+
+.l03-answer-slot .l03-drop {
+  position: static;
+}
+
+.l03-estimate {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-ink-primary);
+}
+
+.l03-estimate-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.l03-estimate-row input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  accent-color: var(--color-brand-action);
+}
+
+.l03-estimate-row output {
+  min-width: 96px;
+  font-size: 20px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Screen 2: result so far ---------- */
+.l03-tally {
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+  margin: 0;
+  text-align: center;
+}
+
+.l03-tally dt {
+  font-size: 13.5px;
+  color: var(--color-ink-secondary);
+}
+
+.l03-tally dd {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--color-ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Screen 3: where to look, and the books ---------- */
+.l03-places {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.l03-place {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  min-height: 190px;
+  padding: 18px 12px;
+  border-radius: 18px;
+  border: 1.5px solid var(--color-ink-primary);
+  background: var(--color-surface);
+  box-shadow: 0 4px 0 var(--color-ink-primary);
+  color: var(--color-ink-primary);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 110ms ease, box-shadow 110ms ease;
+}
+
+.l03-place:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--color-ink-primary);
+}
+
+.l03-place:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.l03-place-art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  max-width: 150px;
+}
+
+.l03-place-art > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.l03-books {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.l03-book {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 6px;
+  border: 1px solid var(--color-border-subtle);
+  border-top: 6px solid var(--color-brand-core);
+  border-radius: 12px;
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.l03-book h2,
+.l03-complaints h2 {
+  margin: 0;
+  padding: 10px 14px 6px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--color-ink-primary);
+}
+
+.l03-record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 46px;
+  padding: 4px 14px;
+  border: 0;
+  border-top: 1px solid var(--color-surface-muted);
+  background: transparent;
+  color: var(--color-ink-primary);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.l03-record:disabled {
+  cursor: default;
+}
+
+.l03-record[aria-pressed="true"] {
+  background: var(--color-yellow-soft);
+  box-shadow: inset 5px 0 0 var(--color-yellow);
+}
+
+.l03-record-date {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.l03-picked {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--color-ink-primary);
+}
+
+/* ---------- Screen 4: the complaint book ---------- */
+.l03-complaints {
+  border: 1px solid var(--color-border-subtle);
+  border-left: 6px solid var(--color-yellow);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.l03-complaints ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0 14px 12px;
+  list-style: none;
+  font-size: 15px;
+  color: var(--color-ink-primary);
+}
+
+/* ---------- Screen 5: requests ---------- */
+.l03-pile {
+  display: grid;
+  width: min(100%, 520px);
+  margin: 6px auto 26px;
+}
+
+/* All letters share one cell, so the pile keeps its height while it shrinks */
+.l03-letter {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 220px;
+  padding: 26px 30px;
+  border-radius: 18px;
+  border: 1.5px solid #c3d0de;
+  background: var(--color-surface);
+  box-shadow: 0 6px 18px rgba(14, 26, 43, 0.07);
+}
+
+.l03-letter p {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--color-ink-primary);
+}
+
+.l03-letter:not(.l03-letter--top) > * {
+  visibility: hidden;
+}
+
+.l03-envelope {
+  width: 52px;
+  height: 39px;
+  flex-shrink: 0;
+}
+
+.l03-methods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.l03-method {
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.l03-method-art {
+  width: 52px;
+  height: 44px;
+}
+
+.l03-outcomes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.l03-outcomes li {
+  padding: 12px 16px;
+  border-left: 5px solid;
+  border-radius: 0 12px 12px 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--color-ink-primary);
+}
+
+.l03-outcomes p {
+  margin: 0;
+}
+
+.l03-outcome-result {
+  margin-top: 4px;
+}
+
+.l03-outcomes .l03-outcome--right {
   border-color: var(--color-brand-core);
   background: var(--color-brand-soft);
-  color: var(--color-ink-primary);
-  box-shadow: 0 2px 0 var(--color-brand-action);
 }
 
-.ila03-method-btn--wrong {
+.l03-outcomes .l03-outcome--wrong {
   border-color: var(--color-accent-solid);
   background: var(--color-accent-soft);
-  color: var(--color-accent-text);
-  box-shadow: 0 2px 0 var(--color-accent-solid);
-}
-
-.ila03-method-btn--right {
-  border-color: var(--color-mastery-solid);
-  background: var(--color-mastery-soft);
-  color: var(--color-mastery-text);
-  box-shadow: 0 2px 0 var(--color-mastery-solid);
-}
-
-.ila03-method-btn--muted {
-  opacity: 0.56;
-  background: var(--color-surface-muted);
-}
-
-.ila03-explored-dot {
-  flex: 0 0 auto;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--color-border-subtle);
-  transition: background-color 140ms ease, transform 140ms ease;
-}
-
-.ila03-explored-dot--done {
-  background: var(--color-brand-core);
-}
-
-.ila03-role-box {
-  border-radius: 14px;
-  border: 1px solid var(--color-brand-border);
-  background: var(--color-brand-soft);
-  padding: 14px 16px;
-}
-
-.ila03-role-title {
-  margin: 0 0 10px;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  color: var(--color-ink-primary);
-}
-
-.ila03-role-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--color-surface);
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid var(--color-border-subtle);
-}
-
-.ila03-role-table th,
-.ila03-role-table td {
-  padding: 10px 12px;
-  text-align: left;
-  font-size: 0.9rem;
-  border-bottom: 1px solid var(--color-border-subtle);
-}
-
-.ila03-role-table tr:last-child td {
-  border-bottom: none;
-}
-
-.ila03-role-table th {
-  font-weight: 650;
-  color: var(--color-ink-secondary);
-  background: var(--color-surface-muted);
-}
-
-.ila03-role-table td:first-child {
-  font-weight: 700;
-  color: var(--color-ink-primary);
-}
-
-.ila03-role-table td:last-child {
-  color: var(--color-ink-secondary);
-  font-weight: 500;
 }
 
 .ila03-summary-svg {
   display: block;
   width: 100%;
-  max-width: 440px;
   height: auto;
-  margin: 0 auto;
 }
 
-@media (max-width: 560px) {
-  .ila03-sim-grid {
+@media (max-width: 720px) {
+  .l03-nagari {
+    --l03-row: clamp(56px, 8.4dvh, 72px);
+    margin: 0 -8px;
+    padding: 6px 4px;
+  }
+
+  .l03-house {
+    padding-bottom: 6px;
+  }
+
+  .l03-reached {
+    bottom: 6px;
+  }
+
+  .l03-drop {
+    right: 0;
+    bottom: 36px;
+    width: 13px;
+    height: 15px;
+  }
+
+  .l03-answer-slot .l03-drop {
+    width: 16px;
+    height: 18px;
+  }
+
+  .l03-books {
     grid-template-columns: 1fr;
-    gap: 12px;
   }
 
-  .ila03-counter-panel {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 0;
-    padding: 12px 14px;
+  .l03-letter {
+    padding: 22px 20px;
   }
 
-  .ila03-counter-label {
-    text-align: right;
-    max-width: 160px;
+  .l03-letter p {
+    font-size: 16.5px;
   }
 
-  .ila03-methods {
-    grid-template-columns: 1fr;
+  .l03-method {
+    padding: 12px 6px;
+    font-size: 13.5px;
   }
-
-  .ila03-method-btn {
-    justify-content: flex-start;
-    padding: 12px 16px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ila03-method-btn,
-  .ila03-explored-dot {
-    transition-duration: 150ms;
-  }
-
-  .ila03-method-btn:active:not(:disabled) {
-    transform: none;
-  }
-}
-
-.ila03-naming {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ila03-naming-text {
-  margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--color-ink-primary, #0e1a2b);
-}
-
-.ila03-naming .ila03-methods {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.ila03-naming .ila03-method-btn {
-  justify-content: center;
-  padding: 10px 4px;
 }

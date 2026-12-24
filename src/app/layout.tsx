@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Poppins } from "next/font/google";
 import type { ReactNode } from "react";
+import { KeyboardFocus } from "@/components/shell/keyboard-focus";
 import { OfflineRegister } from "@/components/shell/offline-register";
 import "./globals.css";
 
@@ -44,6 +45,7 @@ export default function RootLayout({
     <html lang="id" className={`${anton.variable} ${poppins.variable}`}>
       <body className="antialiased">
         <OfflineRegister />
+        <KeyboardFocus />
         {children}
       </body>
     </html>

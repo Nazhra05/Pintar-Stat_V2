@@ -23,7 +23,8 @@ Rules:
 
 ## 1. Screen anatomy (top to bottom, in reading order)
 1. **Header (`IlaShell` topbar):** Keluar, Langkah name, thin progress track and step dots. Nothing else.
-2. **Instruction:** the first thing read. A heading at the top of the stage (`20px-23px`, bold), paired on Screen 1 with a borderless 2.5D step icon (`72px` directly on canvas). One short imperative sentence or question naming the action ("Geser objek ke tempat yang pas.", or the scenario question).
+2. **Instruction (rebuilt Langkah, D-47):** `instruction` of `IlaShell`, an overlay with the task as one question or order, one or two sentences on how, and "Mulai". The stage then holds only the activity; a fact the learner needs while working stands beside it, not only in the overlay.
+   **Langkah not rebuilt yet:** the first thing read. A heading at the top of the stage (`20px-23px`, bold), paired on Screen 1 with a borderless 2.5D step icon (`72px` directly on canvas). One short imperative sentence or question naming the action ("Geser objek ke tempat yang pas.", or the scenario question).
 3. **Exercise:** the visual or real-world artifact sits directly on the open stage (~60-70% visual area), followed by the interactive controls closest to the thumb.
 4. **Dock:** sticky at the bottom. Kembali and the primary button only; the primary button is always visible and disabled until usable. On completion, the primary button opens the Summary screen (`IlaSummaryCard`), which saves progress via `completeLangkah` and links to the next Langkah.
 
@@ -52,11 +53,14 @@ Prefer direct manipulation and visual intuition over wrapping every lesson mecha
 
 ## 4. Feedback
 Sources: Brilliant treats a wrong answer as a clue to the learner's thinking and keeps explanations available even after a right answer; a highlighted "try again" raised persistence by 9% (CMU, 2026); hints work best on demand and aimed at the specific mistake ([Brilliant](https://brilliant.org/resources/choosing-brilliant/how-brilliant-teaches-math/), [CMU](https://www.cmu.edu/news/stories/archives/2026/may/design-tweaks-that-keep-students-learning), [feedback patterns](https://www.academia.edu/80046941/Feedback_Design_Patterns_for_Math_Online_Learning_Systems)).
-- **Where:** in the `IlaShell` sticky bottom dock so the stage never jumps and the feedback sits right beside the primary action.
+- **Where (rebuilt Langkah, D-47):** `resultCard` of `IlaShell`: a card that floats above the button bar with the result, the reason and the official name (`term`), and a frame on the stage around the place it talks about; Kembali left, primary button right. Card and button share one color: amber to try again, blue to go on, no green. Only for screens that are sent with the primary button.
+- **Where (Langkah not rebuilt yet):** in the `IlaShell` sticky bottom dock so the stage never jumps and the feedback sits right beside the primary action.
 - **Wrong:** the item returns calmly; "Belum tepat." and, from the first mistake, what the chosen option leads to (D-45). Never name or highlight the correct answer on a miss.
 - **Right:** the moved item settles in its target or the chosen option turns Emerald mastery tint. "Tepat!" with the reason, which opens by itself. The learner advances via the primary button ("Berikutnya" / "Lanjut") so there is time to read.
 - **Right after a miss, with only two options:** the item comes back once at the end of the series ("Item ini muncul lagi nanti, untuk memastikan."), because a second try between two options proves little (`src/domain/learning/practice-queue.ts`).
 - **Shared blocks:** `IlaChoiceList` for a choice question, `IlaNumberAnswer` for a number the learner types (`ila-answer.tsx`), `DatakuNotice` on every screen that uses Dataku (`dataku-notice.tsx`). Use them before writing a new one.
+- **Focus ring:** only for the keyboard (`data-keyboard`, `keyboard-focus.tsx`, rule in `globals.css`). Without that rule the browser shows it now and then when the app moves the focus. Style a ring per component as usual; do not add rings for the pointer.
+- **Nothing widens the page:** `.ila-viewport` cuts off what flies out sideways, because a phone zooms out as soon as the page gets wider.
 - The dock tint is never the only cue: words and semantic tone markers always state right, wrong, or info.
 
 ## Writing

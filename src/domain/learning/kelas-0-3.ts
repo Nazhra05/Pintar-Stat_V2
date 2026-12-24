@@ -1,312 +1,306 @@
-export type CollectionMethod = "all" | "sample" | "records";
+import { seededRandom, shuffled } from "./practice-queue";
 
-export interface MethodOption {
-  readonly id: CollectionMethod;
-  readonly label: string;
-  readonly officialName: string;
-  readonly explorerCaption: string;
-  readonly counterLabel: string;
-}
+/**
+ * Sensus, Survei, Kompromin. The learner carries out each method before its name appears:
+ * asks 10 houses and estimates, counts everyone in all houses, collects records in an office,
+ * finds what those records miss, then chooses a method for new requests.
+ * Definitions: `modul-05` section 2.3 (UU 16/1997). Only BPS runs a sensus.
+ */
 
-export interface RoleEntry {
-  readonly method: string;
-  readonly users: string;
-}
+export const LESSON_03_TOTAL_STEPS = 5;
 
-export interface CasePrompt {
-  readonly id: "case-1" | "case-2" | "case-3" | "case-4";
-  readonly sector: string;
-  readonly prompt: string;
-  readonly answer: CollectionMethod;
-  readonly rightWhy: string;
-  readonly wrongWhy: Readonly<Record<CollectionMethod, string>>;
-  readonly showsRoleTable?: boolean;
-  readonly primaryNextLabel: string;
-}
-
-export interface ExplorerState {
-  readonly activeMethod: CollectionMethod | null;
-  readonly explored: readonly CollectionMethod[];
-}
-
-export interface CaseState {
-  readonly selected: CollectionMethod | null;
-  readonly checkedMethod: CollectionMethod | null;
-  readonly attempts: number;
-  readonly status: "idle" | "wrong" | "right";
-  readonly whyOpen: boolean;
-}
-
-export const TOTAL_HOUSEHOLDS = 36;
-
-export const SAMPLE_DOT_INDICES: readonly number[] = [1, 4, 8, 13, 17, 21, 24, 29, 32];
-
-/** Households that ever used the service: the archive does not know the other eight. */
-export const RECORDED_DOT_INDICES: readonly number[] = Array.from(
-  { length: TOTAL_HOUSEHOLDS },
-  (_, index) => index
-).filter((index) => ![2, 7, 11, 16, 20, 27, 30, 35].includes(index));
-
-export const LESSON_03_TOTAL_STEPS = 6;
-
-export const COLLECTION_METHODS: readonly MethodOption[] = [
-  {
-    id: "all",
-    label: "Datangi semua",
-    officialName: "Sensus",
-    explorerCaption:
-      "Setiap rumah tangga di wilayah ini didatangi satu per satu agar seluruh warga tercatat.",
-    counterLabel: "rumah tangga didatangi",
-  },
-  {
-    id: "sample",
-    label: "Tanya sebagian",
-    officialName: "Survei",
-    explorerCaption:
-      "Cukup 9 rumah tangga yang tersebar dipilih untuk memperkirakan kondisi seluruh 36 rumah tangga.",
-    counterLabel: "rumah tangga ditanya",
-  },
-  {
-    id: "records",
-    label: "Ambil dari arsip",
-    officialName: "Kompromin",
-    explorerCaption:
-      "Berkas di register layanan langsung dihimpun menjadi rekap. Cepat, tetapi rumah tangga yang tidak pernah datang ke layanan tidak ikut terhitung.",
-    counterLabel: "rumah tangga punya berkas di arsip",
-  },
-];
-
-export function getMethodBridgeLabel(officialName: string): string {
-  const match = COLLECTION_METHODS.find((item) => item.officialName === officialName);
-  return match ? `${match.officialName} (${match.label})` : officialName;
-}
-
-export const METHOD_ROLE_TABLE: readonly RoleEntry[] = [
-  { method: "Sensus", users: "BPS" },
-  { method: "Survei", users: "BPS dan OPD" },
-  { method: "Kompromin", users: "BPS dan OPD" },
-];
-
-export interface NamingItem {
-  readonly id: string;
-  readonly short: string;
-  readonly text: string;
-  readonly answer: CollectionMethod;
-}
-
-export type NamingPicks = Readonly<Record<string, CollectionMethod | undefined>>;
-
-export const NAMING_PROMPT = "Apa nama resmi cara yang dipakai pada tiap pekerjaan ini?";
-
-export const NAMING_ITEMS: readonly NamingItem[] = [
-  {
-    id: "puskesmas",
-    short: "rekap Puskesmas",
-    text: "Dinas Kesehatan menjumlahkan laporan bulanan yang dikirim Puskesmas.",
-    answer: "records",
-  },
-  {
-    id: "penduduk",
-    short: "pencatatan penduduk",
-    text: "BPS mencatat penduduk dari rumah ke rumah tanpa melewati satu rumah pun.",
-    answer: "all",
-  },
-  {
-    id: "umkm",
-    short: "wawancara UMKM",
-    text: "Dinas Koperasi mewawancarai 100 pelaku UMKM yang dipilih dari ribuan pelaku.",
-    answer: "sample",
-  },
-];
-
-export const NAMING_RIGHT_WHY =
-  "Rekap bulanan dari laporan yang sudah masuk adalah Kompromin. Ini pekerjaan yang paling sering kamu lakukan di OPD.";
-
-const NAMING_MEANING: Readonly<Record<CollectionMethod, string>> = {
-  all: "Sensus berarti semua didatangi dan dicatat satu per satu.",
-  sample: "Survei berarti hanya sebagian yang ditanya untuk memperkirakan semuanya.",
-  records: "Kompromin berarti memakai catatan yang sudah ada di kantor.",
+export type Method = "sensus" | "survei" | "kompromin";
+export const METHODS: readonly Method[] = ["sensus", "survei", "kompromin"];
+export const METHOD_NAMES: Readonly<Record<Method, string>> = {
+  sensus: "Sensus",
+  survei: "Survei",
+  kompromin: "Kompromin",
 };
 
-export function findWrongNames(picks: NamingPicks): readonly NamingItem[] {
-  return NAMING_ITEMS.filter((item) => picks[item.id] !== item.answer);
+/* ---------- The nagari ---------- */
+
+export const STREETS = 5;
+export const HOUSES_PER_STREET = 8;
+export const HOUSES = STREETS * HOUSES_PER_STREET;
+export const SAMPLE_SIZE = 10;
+const SCALE = HOUSES / SAMPLE_SIZE;
+
+export interface Village {
+  /** Street 0 is drawn at the top; the water pipe runs along one side. */
+  readonly pipeSide: "top" | "bottom";
+  readonly dry: readonly boolean[];
 }
 
-/** What the chosen term would claim about the first wrong work, without naming the right term. */
-export function getNamingWhy(picks: NamingPicks): string {
-  const [first] = findWrongNames(picks);
-  const chosen = first ? picks[first.id] : undefined;
-  if (!first || !chosen) return NAMING_RIGHT_WHY;
-  return `${NAMING_MEANING[chosen]} Cocokkan lagi dengan cerita ${first.short}.`;
+/** Houses without water per street, counted from the pipe outwards. Never half of the houses in the first two. */
+const LAYOUTS: readonly { readonly pipeSide: "top" | "bottom"; readonly dryPerStreet: readonly number[] }[] = [
+  { pipeSide: "bottom", dryPerStreet: [0, 0, 0, 4, 8] },
+  { pipeSide: "top", dryPerStreet: [0, 4, 8, 8, 8] },
+  { pipeSide: "top", dryPerStreet: [0, 0, 0, 4, 8] },
+  { pipeSide: "bottom", dryPerStreet: [0, 4, 8, 8, 8] },
+];
+
+export function streetOf(house: number): number {
+  return Math.floor(house / HOUSES_PER_STREET);
 }
 
-export const LESSON_03_CASES: readonly CasePrompt[] = [
+export function housesInStreet(street: number): readonly number[] {
+  return Array.from({ length: HOUSES_PER_STREET }, (_, i) => street * HOUSES_PER_STREET + i);
+}
+
+/** A new nagari per round, so a second try cannot use the answer of the first. */
+export function createVillage(round: number): Village {
+  const layout = LAYOUTS[round % LAYOUTS.length];
+  const random = seededRandom(round + 31);
+  const fromTop = layout.pipeSide === "top" ? layout.dryPerStreet : [...layout.dryPerStreet].reverse();
+  return {
+    pipeSide: layout.pipeSide,
+    dry: fromTop.flatMap((count) =>
+      shuffled(
+        Array.from({ length: HOUSES_PER_STREET }, (_, i) => i < count),
+        random
+      )
+    ),
+  };
+}
+
+export function countDry(village: Village): number {
+  return village.dry.filter(Boolean).length;
+}
+
+/* ---------- Screen 1: ask some, estimate all ---------- */
+
+export function askHouse(asked: readonly number[], house: number): readonly number[] {
+  if (asked.includes(house) || asked.length >= SAMPLE_SIZE) return asked;
+  return [...asked, house];
+}
+
+export type EstimateVerdict = "close" | "ignores-sample" | "uneven-sample";
+
+/**
+ * `ignores-sample`: the estimate does not follow from what the asked houses said.
+ * `uneven-sample`: it does, but the asked houses do not stand for the whole nagari.
+ */
+export function judgeEstimate(
+  village: Village,
+  asked: readonly number[],
+  estimate: number
+): EstimateVerdict {
+  const expected = asked.filter((house) => village.dry[house]).length * SCALE;
+  if (Math.abs(estimate - expected) > 4) return "ignores-sample";
+  return Math.abs(estimate - countDry(village)) > 5 ? "uneven-sample" : "close";
+}
+
+/* ---------- Screen 2: count everyone ---------- */
+
+export interface CensusVillage {
+  readonly people: readonly number[];
+  /** Nobody home at the first knock: these need a second visit. */
+  readonly closed: readonly number[];
+}
+
+export interface CensusVisits {
+  readonly visited: readonly number[];
+  readonly knocked: readonly number[];
+}
+
+export const NO_VISITS: CensusVisits = { visited: [], knocked: [] };
+const HOUSES_PER_DAY = 2;
+
+export function createCensusVillage(round: number): CensusVillage {
+  const random = seededRandom(round + 71);
+  return {
+    people: Array.from({ length: HOUSES }, () => 2 + Math.floor(random() * 5)),
+    closed: [1, 3].map((street) => street * HOUSES_PER_STREET + Math.floor(random() * HOUSES_PER_STREET)),
+  };
+}
+
+/** One tap walks the whole street; a tap on a closed house visits it again. */
+export function visit(state: CensusVisits, village: CensusVillage, house: number): CensusVisits {
+  if (state.visited.includes(house)) return state;
+  if (state.knocked.includes(house)) return { ...state, visited: [...state.visited, house] };
+  const street = housesInStreet(streetOf(house));
+  return {
+    visited: [...state.visited, ...street.filter((h) => !village.closed.includes(h))],
+    knocked: [...state.knocked, ...street.filter((h) => village.closed.includes(h))],
+  };
+}
+
+function peopleIn(village: CensusVillage, houses: readonly number[]): number {
+  return houses.reduce((sum, house) => sum + village.people[house], 0);
+}
+
+export function censusResult(state: CensusVisits, village: CensusVillage) {
+  const counted = peopleIn(village, state.visited);
+  const housesLeft = HOUSES - state.visited.length;
+  return {
+    counted,
+    housesLeft,
+    peopleLeft: peopleIn(village, village.people.map((_, house) => house)) - counted,
+    days: Math.ceil((state.visited.length + state.knocked.length) / HOUSES_PER_DAY),
+  };
+}
+
+/* ---------- Screen 3: collect records in the office ---------- */
+
+export interface OfficeRecord {
+  readonly id: string;
+  readonly service: "Kartu keluarga baru" | "Akta kelahiran" | "KTP hilang";
+  readonly date: string;
+}
+
+export const OFFICE_BOOKS: readonly { readonly name: string; readonly records: readonly OfficeRecord[] }[] = [
   {
-    id: "case-1",
-    sector: "Kependudukan",
-    prompt:
-      "BPS akan menghitung jumlah penduduk Kabupaten Solok Selatan. Tidak boleh ada satu orang pun yang terlewat. Cara mana yang paling tepat?",
-    answer: "all",
-    rightWhy:
-      "Semua orang harus terhitung, jadi setiap rumah didatangi.",
-    wrongWhy: {
-      all: "",
-      sample:
-        "Kalau hanya sebagian rumah yang ditanya, hasilnya perkiraan. Jumlah penduduk yang pasti tidak diperoleh.",
-      records:
-        "Warga yang tidak pernah mengurus layanan tidak ada di arsip. Mereka akan hilang dari hitungan.",
-    },
-    primaryNextLabel: "Lanjut",
+    name: "Buku loket 1",
+    records: [
+      { id: "1a", service: "Kartu keluarga baru", date: "29 Mei" },
+      { id: "1b", service: "Kartu keluarga baru", date: "3 Juni" },
+      { id: "1c", service: "Akta kelahiran", date: "4 Juni" },
+      { id: "1d", service: "Kartu keluarga baru", date: "5 Juni" },
+    ],
   },
   {
-    id: "case-2",
-    sector: "Perhubungan",
-    prompt:
-      "Dinas Perhubungan ingin mengetahui tingkat kepuasan penumpang angkutan umum di Solok Selatan. Penumpangnya ribuan, sedangkan waktu pengumpulan hanya 5 hari. Cara mana yang paling tepat?",
-    answer: "sample",
-    rightWhy:
-      "Saat jumlah penumpang ribuan dan waktu hanya 5 hari, menanya sebagian penumpang secara terencana sudah mampu memperkirakan gambaran kepuasan.",
-    wrongWhy: {
-      all: "Mendatangi ribuan penumpang satu per satu sulit dituntaskan hanya dalam 5 hari pengumpulan.",
-      sample: "",
-      records:
-        "Pendapat tentang kepuasan penumpang tidak otomatis tersimpan di buku layanan rutin dinas, sehingga tidak bisa sekadar ditarik dari berkas lama.",
-    },
-    primaryNextLabel: "Lanjut",
+    name: "Buku loket 2",
+    records: [
+      { id: "2a", service: "KTP hilang", date: "10 Juni" },
+      { id: "2b", service: "Kartu keluarga baru", date: "11 Juni" },
+      { id: "2c", service: "Akta kelahiran", date: "11 Juni" },
+      { id: "2d", service: "KTP hilang", date: "12 Juni" },
+    ],
   },
   {
-    id: "case-3",
-    sector: "Kependudukan",
-    prompt:
-      "Dinas Kependudukan butuh jumlah akta kelahiran yang terbit bulan ini. Setiap kecamatan sudah mencatat setiap penerbitan pada register loket harian. Cara mana yang paling tepat?",
-    answer: "records",
-    rightWhy:
-      "Setiap penerbitan sudah terekam rapi pada register loket kecamatan, sehingga tinggal dihimpun menjadi data bulanan.",
-    wrongWhy: {
-      all: "Mendatangi seluruh rumah tangga lagi akan mengulang pekerjaan padahal tiap penerbitan sudah tercatat di kantor kecamatan.",
-      sample:
-        "Menanya sebagian warga hanya memberi perkiraan, padahal jumlah lengkap penerbitan bulan ini sudah tersedia dan tidak perlu diperkirakan.",
-      records: "",
-    },
-    primaryNextLabel: "Lanjut",
-  },
-  {
-    id: "case-4",
-    sector: "Kesehatan",
-    prompt:
-      "Kasus baru: Dinas Kesehatan ingin memperkirakan persentase balita yang sudah diimunisasi lengkap. Register Puskesmas hanya mencatat balita yang pernah datang. Cara mana yang paling tepat?",
-    answer: "sample",
-    rightWhy:
-      "Register saja tidak cukup karena tidak semua balita tercatat. Bertanya ke sebagian keluarga yang dipilih dengan benar ikut menjangkau balita di luar register.",
-    wrongWhy: {
-      all: "Mendatangi semua rumah untuk satu perkiraan persentase menghabiskan tenaga dan waktu yang sangat besar.",
-      sample: "",
-      records:
-        "Balita yang tidak pernah datang tidak ada di register. Persentase dari register saja bisa menyesatkan.",
-    },
-    showsRoleTable: true,
-    primaryNextLabel: "Lanjut",
+    name: "Buku loket 3",
+    records: [
+      { id: "3a", service: "Kartu keluarga baru", date: "24 Juni" },
+      { id: "3b", service: "Akta kelahiran", date: "26 Juni" },
+      { id: "3c", service: "Kartu keluarga baru", date: "30 Juni" },
+      { id: "3d", service: "Kartu keluarga baru", date: "1 Juli" },
+    ],
   },
 ];
 
-const SAMPLE_SET = new Set<number>(SAMPLE_DOT_INDICES);
-const RECORDED_SET = new Set<number>(RECORDED_DOT_INDICES);
+export const REQUESTED_RECORD_IDS: readonly string[] = OFFICE_BOOKS.flatMap((book) => book.records)
+  .filter((record) => record.service === "Kartu keluarga baru" && record.date.endsWith("Juni"))
+  .map((record) => record.id);
 
-export function createInitialExplorerState(): ExplorerState {
-  return {
-    activeMethod: null,
-    explored: [],
-  };
+export function toggled<T>(items: readonly T[], item: T): readonly T[] {
+  return items.includes(item) ? items.filter((other) => other !== item) : [...items, item];
 }
 
-export function exploreMethod(state: ExplorerState, method: CollectionMethod): ExplorerState {
-  const explored = state.explored.includes(method) ? state.explored : [...state.explored, method];
-  return {
-    activeMethod: method,
-    explored,
-  };
-}
-
-export function isExplorerReady(state: ExplorerState): boolean {
-  return COLLECTION_METHODS.every((item) => state.explored.includes(item.id));
-}
-
-export function createInitialCaseState(): CaseState {
-  return {
-    selected: null,
-    checkedMethod: null,
-    attempts: 0,
-    status: "idle",
-    whyOpen: false,
-  };
-}
-
-export function selectCaseMethod(state: CaseState, method: CollectionMethod): CaseState {
-  if (state.status !== "idle") return state;
-  return {
-    ...state,
-    selected: method,
-  };
-}
-
-export function submitCaseAnswer(state: CaseState, caseItem: CasePrompt): CaseState {
-  if (state.status !== "idle" || state.selected === null) return state;
-  if (state.selected === caseItem.answer) {
-    return {
-      ...state,
-      checkedMethod: state.selected,
-      status: "right",
-      whyOpen: false,
-    };
+/** Null when the picked records are exactly the requested ones. */
+export function recordsProblem(picked: readonly string[]): string | null {
+  if (picked.some((id) => !REQUESTED_RECORD_IDS.includes(id))) {
+    return "Ada catatan yang ikut terambil, padahal bukan kartu keluarga baru atau bukan bulan Juni.";
   }
-  return {
-    ...state,
-    checkedMethod: state.selected,
-    attempts: state.attempts + 1,
-    status: "wrong",
-    whyOpen: false,
-  };
+  return picked.length < REQUESTED_RECORD_IDS.length
+    ? "Masih ada kartu keluarga baru bulan Juni yang belum kamu ambil. Periksa ketiga buku."
+    : null;
 }
 
-export function retryCase(state: CaseState): CaseState {
-  if (state.status !== "wrong") return state;
-  return {
-    ...state,
-    selected: null,
-    status: "idle",
-    whyOpen: false,
-  };
+/* ---------- Screen 4: what the records do not know ---------- */
+
+export const COMPLAINT_VILLAGE = createVillage(0);
+
+const DRY_HOUSES: readonly number[] = COMPLAINT_VILLAGE.dry.flatMap((dry, house) => (dry ? [house] : []));
+
+/** Houses that came to the office to complain: 2 of the 8 in the far street, 3 of the 4 in the next. */
+export const COMPLAINT_BOOK: readonly number[] = [1, 6, 8, 9, 11].map((i) => DRY_HOUSES[i]);
+export const UNRECORDED_HOUSES: readonly number[] = DRY_HOUSES.filter(
+  (house) => !COMPLAINT_BOOK.includes(house)
+);
+
+/**
+ * Null when the marked houses are exactly the ones the book misses. `house` is the one the text is
+ * about, so that the stage can point at it. House numbers start at 1.
+ */
+export function unrecordedProblem(
+  marked: readonly number[]
+): { readonly text: string; readonly house?: number } | null {
+  const inBook = marked.find((house) => COMPLAINT_BOOK.includes(house));
+  if (inBook !== undefined) return { text: `Rumah ${inBook + 1} ada di buku keluhan.`, house: inBook };
+  const hasWater = marked.find((house) => !COMPLAINT_VILLAGE.dry[house]);
+  if (hasWater !== undefined) return { text: `Rumah ${hasWater + 1} sudah punya air bersih.`, house: hasWater };
+  return marked.length < UNRECORDED_HOUSES.length
+    ? { text: "Masih ada rumah tanpa air yang nomornya tidak tertulis di buku." }
+    : null;
 }
 
-export function shouldShowWhyButton(state: CaseState): boolean {
-  return state.status === "right" || state.status === "wrong";
+/* ---------- Screen 5: choose a method for new requests ---------- */
+
+export interface DataRequest {
+  readonly id: string;
+  readonly answer: Method;
+  readonly text: string;
 }
 
-export function getCaseWhyText(state: CaseState, caseItem: CasePrompt): string | null {
-  if (!shouldShowWhyButton(state)) return null;
-  if (state.status === "right") return caseItem.rightWhy;
-  if (state.checkedMethod === null) return null;
-  return caseItem.wrongWhy[state.checkedMethod];
+export const REQUESTS: readonly DataRequest[] = [
+  { id: "s1", answer: "sensus", text: "BPS mendata penduduk Indonesia sepuluh tahun sekali. Tidak boleh ada keluarga yang terlewat." },
+  { id: "s2", answer: "sensus", text: "BPS mendata setiap usaha tani, sampai ke nagari yang paling jauh." },
+  { id: "s3", answer: "sensus", text: "BPS mendata setiap warung dan toko, termasuk yang tidak pernah mengurus izin." },
+  { id: "s4", answer: "sensus", text: "BPS butuh jumlah penduduk yang pasti di setiap jorong, juga warga yang belum punya KTP." },
+  { id: "s5", answer: "sensus", text: "BPS menyusun daftar lengkap rumah tangga. Belum ada kantor yang mencatat semuanya." },
+  { id: "v1", answer: "survei", text: "Dinas Perhubungan ingin tahu apakah penumpang angkutan umum puas. Penumpangnya ribuan, dan laporannya ditunggu minggu depan." },
+  { id: "v2", answer: "survei", text: "BPS memantau harga beras yang dibayar pembeli setiap bulan. Penjualnya ribuan." },
+  { id: "v3", answer: "survei", text: "Dinas Kesehatan ingin tahu kira-kira berapa persen keluarga yang mencuci tangan pakai sabun." },
+  { id: "v4", answer: "survei", text: "Dinas Pertanian ingin memperkirakan hasil panen jagung sebelum semua petani selesai panen." },
+  { id: "v5", answer: "survei", text: "Dinas Pariwisata ingin tahu rata-rata belanja wisatawan selama libur panjang." },
+  { id: "k1", answer: "kompromin", text: "Dinas Kesehatan butuh jumlah kunjungan Puskesmas bulan lalu. Setiap Puskesmas mengirim laporan bulanan." },
+  { id: "k2", answer: "kompromin", text: "Bupati bertanya berapa izin usaha yang terbit tahun ini. Semua izin keluar dari satu kantor." },
+  { id: "k3", answer: "kompromin", text: "Dinas Pendidikan butuh jumlah siswa SD per kecamatan. Setiap sekolah mengisi data siswanya." },
+  { id: "k4", answer: "kompromin", text: "BPS menyusun jumlah penumpang terminal setahun. Petugas terminal menulisnya setiap hari." },
+  { id: "k5", answer: "kompromin", text: "Dinas Sosial diminta jumlah keluarga yang sudah mengambil beras bantuan. Setiap pengambilan ditandatangani di kantor nagari." },
+];
+
+export type Picks = Readonly<Record<string, Method>>;
+
+/** What happens in the story when a request is answered with a method. */
+export const OUTCOMES: Readonly<Record<Method, Readonly<Record<Method, string>>>> = {
+  sensus: {
+    sensus: "Semuanya didatangi. Tidak ada yang terlewat.",
+    survei: "Hanya sebagian yang didata. Yang lain tidak masuk hitungan.",
+    kompromin: "Yang tidak pernah tercatat di kantor hilang dari hitungan.",
+  },
+  survei: {
+    sensus: "Petugas masih mendatangi semuanya satu per satu, padahal jawabannya sudah ditunggu.",
+    survei: "Sebagian ditanya, dan hasilnya cukup untuk memperkirakan semuanya.",
+    kompromin: "Lemari arsip dibuka, tetapi tidak ada catatan yang menjawabnya.",
+  },
+  kompromin: {
+    sensus: "Petugas berangkat mendatangi semuanya, padahal jawabannya sudah tercatat di kantor.",
+    survei: "Hasilnya hanya perkiraan, padahal jumlah pastinya sudah tercatat di kantor.",
+    kompromin: "Catatan yang sudah ada dirangkum. Selesai tanpa mendatangi siapa pun.",
+  },
+};
+
+function pickRequests(
+  answers: readonly Method[],
+  usedIds: readonly string[],
+  random: () => number
+): readonly DataRequest[] {
+  const taken: DataRequest[] = [];
+  for (const answer of answers) {
+    const free = REQUESTS.filter((r) => r.answer === answer && !taken.includes(r));
+    const fresh = free.filter((r) => !usedIds.includes(r.id));
+    taken.push(shuffled(fresh.length > 0 ? fresh : free, random)[0]);
+  }
+  return shuffled(taken, random);
 }
 
-export function toggleCaseWhy(state: CaseState, caseItem: CasePrompt): CaseState {
-  if (!getCaseWhyText(state, caseItem)) return state;
-  return {
-    ...state,
-    whyOpen: !state.whyOpen,
-  };
+/** Four requests: every method at least once, one of them twice. */
+export function firstRequests(random: () => number): readonly DataRequest[] {
+  return pickRequests([...METHODS, shuffled(METHODS, random)[0]], [], random);
 }
 
-export function isDotActive(index: number, method: CollectionMethod | null): boolean {
-  if (method === null) return false;
-  if (method === "sample") return SAMPLE_SET.has(index);
-  if (method === "records") return RECORDED_SET.has(index);
-  return true;
+export function missedRequests(requests: readonly DataRequest[], picks: Picks): readonly DataRequest[] {
+  return requests.filter((request) => picks[request.id] !== request.answer);
 }
 
-export function getMethodCounterValue(method: CollectionMethod | null): number {
-  if (method === null) return 0;
-  if (method === "sample") return SAMPLE_DOT_INDICES.length;
-  if (method === "records") return RECORDED_DOT_INDICES.length;
-  return TOTAL_HOUSEHOLDS;
+/** A new request for every miss, plus one of another method, so the answer is not given by the miss. */
+export function nextRequests(
+  missed: readonly DataRequest[],
+  usedIds: readonly string[],
+  random: () => number
+): readonly DataRequest[] {
+  const answers = missed.map((request) => request.answer);
+  const others = METHODS.filter((method) => method !== answers[0]);
+  return pickRequests([...answers, shuffled(others, random)[0]], usedIds, random);
 }

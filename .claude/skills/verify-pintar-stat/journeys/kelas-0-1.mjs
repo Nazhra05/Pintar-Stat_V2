@@ -72,21 +72,7 @@ export default async function r14({ page, expect, step, shot }) {
   await check(); await view("02-fertilizer"); await dock("Lihat ringkasan").click();
   await summary("02-summary");
 
-  // 0.3: the archive that misses households, the incomplete register, the official names
-  await open(0, 3);
-  for (const m of ["Datangi semua", "Tanya sebagian", "Ambil dari arsip"]) await btn(m).click();
-  await view("03-explorer"); await next();
-  for (const m of ["Datangi semua", "Tanya sebagian", "Ambil dari arsip"]) { await btn(m).click(); await check(); await next(); }
-  await btn("Ambil dari arsip").click(); await check();
-  await expect(page.getByText("Belum tepat.")).toBeVisible(); await view("03-register-wrong"); await retry();
-  await btn("Tanya sebagian").click(); await check(); await view("03-register"); await next();
-  const work = (text) => page.getByRole("radiogroup", { name: text });
-  const name = async (text, term) => work(text).getByRole("radio", { name: term }).click();
-  await name(/Puskesmas/, "Survei"); await name(/rumah ke rumah/, "Sensus"); await name(/UMKM/, "Survei");
-  await check(); await expect(page.getByText("Belum tepat.")).toBeVisible(); await view("03-names-wrong"); await retry();
-  await name(/Puskesmas/, "Kompromin"); await check(); await view("03-names");
-  await dock("Lihat ringkasan").click();
-  await summary("03-summary");
+  // 0.3 has its own journey: sensus-survei-kompromin.mjs
 
   // 0.4: the judgement about the typo
   await open(0, 4);
