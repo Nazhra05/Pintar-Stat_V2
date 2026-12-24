@@ -16,6 +16,7 @@ import {
   S2_OPTIONS,
   S3_EVIDENCE_ITEMS,
   S4_OPTIONS,
+  SOP_HISTORY,
   SUMMARY_CONTENT,
   TOTAL_STEPS,
   computeReachedRung,
@@ -447,7 +448,7 @@ export function Langkah83({ title, nextHref, nextLabel }: Langkah83Props) {
     onPrimary = () => goToStep(1);
   } else if (currentStep === 1) {
     prompt =
-      "OPD menyusun SOP Standar Data 3 tahun lalu dan tak pernah mengevaluasinya meski formulir pelaporan berubah. Mengapa kematangan OPD itu berhenti di tingkat 3?";
+"Ini riwayat SOP dan formulir sebuah OPD. Mengapa kematangannya berhenti di tingkat 3?";
     subprompt = "Pilih satu alasan utama.";
     feedback = s2State.feedback;
     primaryLabel = s2State.resolvedRight
@@ -513,6 +514,9 @@ export function Langkah83({ title, nextHref, nextLabel }: Langkah83Props) {
     </div>
   );
 
+  // The hint of a mistake is read at once, without Kenapa?
+  const isMistake = feedback?.kind === "wrong";
+
   return (
     <IlaShell
       title={title}
@@ -526,8 +530,8 @@ export function Langkah83({ title, nextHref, nextLabel }: Langkah83Props) {
       canGoBack={!isCompleteView && currentStep > 0}
       onBack={handleBack}
       feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={() => setWhyOpen((open) => !open)}
+      whyOpen={isMistake ? undefined : whyOpen}
+      onToggleWhy={isMistake ? undefined : () => setWhyOpen((open) => !open)}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
@@ -633,18 +637,13 @@ export function Langkah83({ title, nextHref, nextLabel }: Langkah83Props) {
       ) : currentStep === 1 ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div className="l83-timeline" aria-label="Riwayat SOP Standar Data OPD">
-            <div className="l83-timeline-cell">
-              <span className="l83-timeline-year">Tahun 1</span>
-              <p className="l83-timeline-text">SOP Standar Data ditetapkan</p>
-            </div>
-            <div className="l83-timeline-cell">
-              <span className="l83-timeline-year">Tahun 2</span>
-              <p className="l83-timeline-text">Formulir pelaporan berubah, SOP tetap</p>
-            </div>
-            <div className="l83-timeline-cell">
-              <span className="l83-timeline-year">Tahun 3</span>
-              <p className="l83-timeline-text">Formulir berubah lagi, SOP tetap</p>
-            </div>
+            {SOP_HISTORY.map((entry) => (
+              <div key={entry.year} className="l83-timeline-cell">
+                <span className="l83-timeline-year">{entry.year}</span>
+                <p className="l83-timeline-text">{entry.form}</p>
+                <p className="l83-timeline-text">{entry.sop}</p>
+              </div>
+            ))}
           </div>
 
           {renderExplicitChoices(

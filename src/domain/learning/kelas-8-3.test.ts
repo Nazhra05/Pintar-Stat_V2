@@ -71,24 +71,21 @@ describe("evaluateS1HabitTap (direct_instant staircase)", () => {
     expect(second.feedbackLabel).toBe("Tepat!");
   });
 
-  it("accepts the two right habits in reverse tap order without false error", () => {
-    const first = evaluateS1HabitTap([], "perbarui", 0);
-    expect(first.ok).toBe(true);
-    expect(first.isComplete).toBe(false);
-    expect(first.reachedRung).toBe(3);
-
-    const second = evaluateS1HabitTap(first.nextPlacedIds, "reviu", 0);
-    expect(second.ok).toBe(true);
-    expect(second.reachedRung).toBe(5);
-    expect(second.isComplete).toBe(true);
+  it("asks for the review first when the update is tapped before it (K8-11)", () => {
+    const early = evaluateS1HabitTap([], "perbarui", 0);
+    expect(early.ok).toBe(false);
+    expect(early.feedbackLabel).toBe("Belum bisa.");
+    expect(early.showWhy).toBe(true);
+    expect(early.nextPlacedIds).toEqual([]);
+    expect(early.reachedRung).toBe(3);
   });
 
-  it("uses Warm Amber calm miss with Kenapa unlocking only on 2nd miss without spoiling", () => {
+  it("uses Warm Amber calm miss with the hint at once, without spoiling", () => {
     const miss1 = evaluateS1HabitTap([], "diam", 0);
     expect(miss1.ok).toBe(false);
     expect(miss1.feedbackKind).toBe("wrong");
     expect(miss1.feedbackLabel).toBe("Belum tepat.");
-    expect(miss1.showWhy).toBe(false);
+    expect(miss1.showWhy).toBe(true);
     expect(miss1.nextMissCount).toBe(1);
     expect(miss1.nextPlacedIds).toEqual([]);
 
@@ -103,7 +100,7 @@ describe("evaluateS1HabitTap (direct_instant staircase)", () => {
 });
 
 describe("evaluateExplicitChoice (S2 & S4 explicit_commit)", () => {
-  it("locks and hides Kenapa on wrong attempt #1, unlocks Kenapa on attempt #2+ without spoiling", () => {
+  it("explains every wrong attempt without naming the right option", () => {
     const wrongOptionId = S2_OPTIONS.find((o) => !o.isCorrect)!.id;
     const correctOption = S2_OPTIONS.find((o) => o.isCorrect)!;
 
@@ -112,7 +109,7 @@ describe("evaluateExplicitChoice (S2 & S4 explicit_commit)", () => {
     expect(attempt1.nextAttemptCount).toBe(1);
     expect(attempt1.feedbackKind).toBe("wrong");
     expect(attempt1.feedbackLabel).toBe("Belum tepat.");
-    expect(attempt1.showWhy).toBe(false);
+    expect(attempt1.showWhy).toBe(true);
 
     const attempt2 = evaluateExplicitChoice(S2_OPTIONS, wrongOptionId, attempt1.nextAttemptCount);
     expect(attempt2.ok).toBe(false);
@@ -148,7 +145,7 @@ describe("evaluateS3Match (direct_instant tap-to-match)", () => {
     }
   });
 
-  it("tracks misses per evidence item and unlocks Kenapa after 2nd miss without spoiling", () => {
+  it("tracks misses per evidence item and gives the hint at once without spoiling", () => {
     const targetItem = S3_EVIDENCE_ITEMS[0]!;
     const wrongRungId = MATURITY_RUNGS.find((r) => r.id !== targetItem.targetRungId)!.id;
 
@@ -156,7 +153,7 @@ describe("evaluateS3Match (direct_instant tap-to-match)", () => {
     expect(miss1.ok).toBe(false);
     expect(miss1.feedbackKind).toBe("wrong");
     expect(miss1.feedbackLabel).toBe("Belum tepat.");
-    expect(miss1.showWhy).toBe(false);
+    expect(miss1.showWhy).toBe(true);
     expect(miss1.nextMissCounts[targetItem.id]).toBe(1);
     expect(miss1.nextMatches).toEqual({});
 

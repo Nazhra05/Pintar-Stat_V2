@@ -90,7 +90,7 @@ export const DISCOVERY_OPTIONS: readonly ChoiceOption[] = [
     label: "Agar nama berkas terlihat lebih rapi saat diarsipkan di folder dinas.",
     isCorrect: false,
     whyText:
-      "Kerapian nama berkas membantu penyimpanan arsip, tetapi belum mencegah angka yang menyimpang atau sel kosong masuk tanpa keterangan saat berkas digabung.",
+      "Nama berkas yang rapi tidak mengubah isi sel di dalamnya. Masalahnya ikut terbawa saat berkas digabung.",
   },
   {
     id: "free-format",
@@ -430,29 +430,14 @@ export interface ExplicitCommitFeedback {
   readonly whyText: string;
 }
 
-export function resolveExplicitCommitFeedback(input: {
-  readonly verdict: "idle" | "right" | "wrong";
-  readonly wrongAttempts: number;
-  readonly rightWhy: string;
-  readonly wrongWhy: string;
-}): ExplicitCommitFeedback | null {
-  if (input.verdict === "idle") {
-    return null;
-  }
-  if (input.verdict === "right") {
-    return {
-      kind: "right",
-      label: "Tepat!",
-      showWhy: true,
-      whyText: input.rightWhy,
-    };
-  }
-  return {
-    kind: "wrong",
-    label: "Belum tepat.",
-    showWhy: input.wrongAttempts >= 2,
-    whyText: input.wrongWhy,
-  };
+export function resolveExplicitCommitFeedback(
+  verdict: "idle" | "right" | "wrong",
+  whyText: string
+): ExplicitCommitFeedback | null {
+  if (verdict === "idle") return null;
+  if (verdict === "right") return { kind: "right", label: "Tepat!", showWhy: true, whyText };
+  // A wrong choice shows what it leads to, at once; the full reason waits for the right answer
+  return { kind: "wrong", label: `Belum tepat. ${whyText}`, showWhy: false, whyText: "" };
 }
 
 export type MetadataActor = "opd" | "walidata" | "bps";
@@ -468,7 +453,8 @@ export interface MetadataTask {
   readonly label: string;
   readonly actor: MetadataActor;
   readonly whyRight: string;
-  readonly whyWrong: string;
+  /** What happens when each of the other two takes the task. */
+  readonly whyWrong: Partial<Record<MetadataActor, string>>;
 }
 
 // The flow as BPS Solok Selatan described it (2026-12-24): only the walidata and BPS have INDAH accounts.
@@ -478,21 +464,30 @@ export const METADATA_TASKS: readonly MetadataTask[] = [
     label: "Memasukkan isian ke INDAH",
     actor: "walidata",
     whyRight: "Selain BPS, hanya walidata yang punya akun INDAH. Isiannya tetap berasal dari OPD.",
-    whyWrong: "Tugas ini memerlukan akun INDAH untuk memasukkan data dari semua OPD di kabupaten.",
+    whyWrong: {
+      opd: "OPD tidak punya akun INDAH, jadi isiannya berhenti di meja OPD.",
+      bps: "Pemeriksa jadi mengetik isian yang akan ia periksa sendiri, dan isiannya menunggu di luar kabupaten.",
+    },
   },
   {
     id: "perbaiki",
     label: "Memperbaiki isian yang dikembalikan",
     actor: "opd",
     whyRight: "Catatan perbaikan kembali ke OPD, karena OPD yang tahu bagaimana datanya dikumpulkan.",
-    whyWrong: "Pikirkan siapa yang tahu bagaimana data ini dikumpulkan, sehingga bisa membetulkannya.",
+    whyWrong: {
+      walidata: "Cara data itu dikumpulkan harus ditebak, sehingga perbaikannya bisa salah lagi.",
+      bps: "Yang dilihat BPS hanya isiannya. Cara data itu dikumpulkan tidak ada di tangannya.",
+    },
   },
   {
     id: "periksa",
     label: "Memeriksa isian sebagai Pembina Data",
     actor: "bps",
     whyRight: "BPS memeriksa isian di INDAH dan mengembalikan yang masih perlu diperbaiki.",
-    whyWrong: "Pemeriksanya adalah pembina statistik, bukan pihak yang mengisi atau memasukkan data.",
+    whyWrong: {
+      opd: "Pembuat isian memeriksa isiannya sendiri, sehingga kekeliruan yang sama mudah lolos.",
+      walidata: "Isian dianggap selesai tanpa pernah dilihat pembina statistik.",
+    },
   },
   {
     id: "tulis",
@@ -500,7 +495,10 @@ export const METADATA_TASKS: readonly MetadataTask[] = [
     actor: "opd",
     whyRight:
       "Hanya OPD yang tahu arti kolomnya. Bila isian ini siap, walidata tinggal memasukkannya ke INDAH.",
-    whyWrong: "Pihak lain bisa membantu, tetapi siapa yang membuat kolom ini dan tahu artinya?",
+    whyWrong: {
+      walidata: "Arti kolom yang tidak ia buat harus ditebak, dan tebakan itu yang tercatat.",
+      bps: "Tidak ada yang bisa diperiksa sebelum isiannya ditulis, dan BPS tidak tahu isi berkasmu.",
+    },
   },
 ];
 
@@ -511,5 +509,5 @@ export function evaluateMetadataTask(
   const task = METADATA_TASKS.find((item) => item.id === taskId);
   if (!task) throw new Error(`Unknown metadata task: ${taskId}`);
   const isCorrect = task.actor === actor;
-  return { isCorrect, whyText: isCorrect ? task.whyRight : task.whyWrong };
+  return { isCorrect, whyText: isCorrect ? task.whyRight : (task.whyWrong[actor] ?? "") };
 }

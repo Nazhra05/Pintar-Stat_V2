@@ -157,20 +157,6 @@
 }
 
 /* Screen 2: direct_instant card triage */
-.ila01-deck-meta {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-}
-
-.ila01-deck-count {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #4a5b70;
-  font-variant-numeric: tabular-nums;
-}
-
 .ila01-deck-stage {
   position: relative;
   min-height: 220px;
@@ -321,9 +307,15 @@
   height: 14px;
 }
 
-.ila01-preview-map {
-  padding: 8px;
-  align-items: center;
+.ila01-preview-rank {
+  list-style: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-ink-primary, #0e1a2b);
 }
 
 .ila01-preview-stat {

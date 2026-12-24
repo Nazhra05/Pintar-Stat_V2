@@ -189,7 +189,8 @@ export function evaluateStep11Screen2(choiceId: SplitChoiceId): StepEvalResult {
   };
 }
 
-export function projectSplitChart(isSplit: boolean): {
+/** The chart as the chosen way of writing the row would draw it. `null` is the table as it is now. */
+export function projectSplitChart(choice: SplitChoiceId | null): {
   readonly bars: readonly SplitChartBar[];
   readonly total: number;
 } {
@@ -200,12 +201,14 @@ export function projectSplitChart(isSplit: boolean): {
     { id: "sangir-batang-hari", label: "Sangir Batang Hari", value: 15 },
     { id: "sungai-pagu", label: "Sungai Pagu", value: 24 },
   ];
-  const tail: SplitChartBar[] = isSplit
-    ? [
-        { id: "pauh-duo", label: "Pauh Duo", value: 13 },
-        { id: "kpgd", label: "Koto Parik G. D.", value: 18 },
-      ]
-    : [{ id: "combined-pd-kpgd", label: "Pauh Duo & Koto P.", value: 31 }];
+  // A cell with words in it is skipped by the total, so its bar disappears.
+  const tail: SplitChartBar[] =
+    choice === "split"
+      ? [
+          { id: "pauh-duo", label: "Pauh Duo", value: 13 },
+          { id: "kpgd", label: "Koto Parik G. D.", value: 18 },
+        ]
+      : [{ id: "combined-pd-kpgd", label: "Pauh Duo & Koto P.", value: choice === "inline" ? 0 : 31 }];
 
   const bars = [...base, ...tail];
   return {

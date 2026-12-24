@@ -369,8 +369,22 @@
 
   .l61-table th,
   .l61-table td {
-    padding: 9px 10px;
-    font-size: 13.5px;
+    padding: 9px 6px;
+    font-size: 13px;
+  }
+
+  .l61-col-header {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .l61-col-header .l61-hotspot {
+    padding: 6px 8px;
+  }
+
+  .l61-col-header .l61-slot {
+    max-width: 92px;
+    white-space: normal;
   }
 
   .l61-sheet-bar,

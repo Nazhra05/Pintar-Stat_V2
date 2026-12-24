@@ -25,11 +25,11 @@ describe("Langkah 1.2 domain logic", () => {
     expect(evaluateStep12Screen2("52.6").correct).toBe(false);
     expect(evaluateStep12Screen2("5260").correct).toBe(false);
 
-    const before = projectRoadChart(false);
+    const before = projectRoadChart(null);
     expect(before.total).toBeCloseTo(326652.6, 2);
     expect(before.rows.find((r) => r.id === "pauh-duo")?.value).toBeCloseTo(52.6, 2);
 
-    const after = projectRoadChart(true);
+    const after = projectRoadChart("52600");
     expect(after.total).toBeCloseTo(379200, 2);
     expect(after.rows.find((r) => r.id === "pauh-duo")?.value).toBe(52600);
   });
@@ -50,8 +50,8 @@ describe("Langkah 1.2 domain logic", () => {
     expect(headerOnly.whyText).not.toContain("\u2014");
     expect(evaluateStep12Screen4("one-row").correct).toBe(false);
 
-    const inM = projectRoadUnitView(false);
-    const inKm = projectRoadUnitView(true);
+    const inM = projectRoadUnitView(null);
+    const inKm = projectRoadUnitView("all");
     expect(inM.total).toBeCloseTo(379200, 2);
     expect(inKm.total).toBeCloseTo(379.2, 2);
 
@@ -65,11 +65,25 @@ describe("Langkah 1.2 domain logic", () => {
     expect(evaluateStep12Screen5("850").correct).toBe(false);
     expect(evaluateStep12Screen5("850000").correct).toBe(false);
 
-    const before = projectPuskesmasChart(false);
+    const before = projectPuskesmasChart(null);
     expect(before.maxValue).toBe(850);
 
-    const after = projectPuskesmasChart(true);
+    const after = projectPuskesmasChart("0.85");
     expect(after.maxValue).toBeCloseTo(3.1, 2);
     expect(after.rows.find((r) => r.id === "pauh-duo")?.value).toBeCloseTo(0.85, 2);
+  });
+
+  it("draws a wrong choice in the table and chart, not only the right one", () => {
+    const pauhDuo = (rows: readonly { id: string; value: number }[]) =>
+      rows.find((r) => r.id === "pauh-duo")?.value;
+    expect(pauhDuo(projectRoadChart("5260").rows)).toBe(5260);
+    expect(pauhDuo(projectPuskesmasChart("850000").rows)).toBe(850000);
+
+    const headerOnly = projectRoadUnitView("header-only");
+    expect(headerOnly.header).toContain("(km)");
+    expect(headerOnly.rows[0]?.value).toBe(118400);
+
+    const oneRow = projectRoadUnitView("one-row");
+    expect(oneRow.rows.filter((r) => r.value < 1000).map((r) => r.id)).toEqual(["kpgd"]);
   });
 });

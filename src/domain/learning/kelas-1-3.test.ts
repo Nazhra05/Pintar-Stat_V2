@@ -20,6 +20,7 @@ import {
   evaluateStep13Transfer,
   isMatcherComplete,
 } from "./kelas-1-3";
+import { CODE_SYSTEM_NOTE, CODE_SYSTEM_PROMPT, TRANSFER_WHY_RIGHT, formatLiveValue } from "./kelas-1-3";
 import { requeueFirst } from "./practice-queue";
 
 describe("kelas-1-3 data integrity", () => {
@@ -182,5 +183,19 @@ describe("evaluateExplicitChoice", () => {
       showWhy: true,
       whyText: "ok",
     });
+  });
+});
+
+describe("which region codes are used", () => {
+  it("names the source of the codes and the other number BPS uses", () => {
+    expect(CODE_SYSTEM_PROMPT).toContain("Kementerian Dalam Negeri");
+    expect(CODE_SYSTEM_NOTE).toContain("13.11");
+    expect(CODE_SYSTEM_NOTE).toContain("1310");
+    expect(TRANSFER_WHY_RIGHT).toContain("sistem kode yang sama");
+  });
+
+  it("shows a kecamatan without coded records as not there yet, not as zero", () => {
+    expect(formatLiveValue(0)).toBe("belum ada");
+    expect(formatLiveValue(18)).toBe("18");
   });
 });

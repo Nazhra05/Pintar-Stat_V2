@@ -101,20 +101,6 @@
   gap: 16px;
 }
 
-.ila14-triage-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.ila14-triage-count {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--color-ink-secondary, #4a5b70);
-  font-variant-numeric: tabular-nums;
-}
-
 .ila14-deck-slot {
   position: relative;
   min-height: 136px;
@@ -445,4 +431,71 @@
   .ila14-bucket {
     min-height: 112px;
   }
+}
+
+/* ---------- Screen 5: one table, unannounced faults ---------- */
+.ila14-final {
+  padding: 8px;
+}
+
+.ila14-final-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ila14-final-table th {
+  padding: 4px 2px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-ink-secondary, #4a5b70);
+  overflow-wrap: anywhere;
+}
+
+.ila14-final-table th:first-child {
+  width: 34%;
+}
+
+.ila14-final-table td {
+  padding: 2px;
+}
+
+.ila14-final-cell {
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 2px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  border-radius: 10px;
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.ila14-final-cell:focus-visible {
+  outline: 2px solid var(--color-brand-action, #0073a8);
+  outline-offset: 1px;
+}
+
+.ila14-final-cell:disabled {
+  cursor: default;
+}
+
+.ila14-final-cell--selected {
+  border-color: var(--color-brand-core, #009fe3);
+  background: var(--color-brand-soft, #ebf8fe);
+}
+
+.ila14-final-cell--right {
+  border-color: var(--color-mastery-solid, #10b981);
+  background: var(--color-mastery-soft, #ecfdf5);
+}
+
+.ila14-final-cell--wrong {
+  border-color: var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
 }

@@ -15,6 +15,7 @@ import {
   BUDGET_META,
   BUDGET_ROWS,
   CHART_QUESTIONS,
+  CLASSROOM_DATA,
   EXPLORER_CHARTS,
   KELAS_3_1_TOTAL_STEPS,
   computePieArcs,
@@ -22,6 +23,7 @@ import {
   getChartChoiceOptions,
   isExplorerComplete,
   recordExplorerVisit,
+  type ChartDataPoint,
   type ChartKind,
   type ChartQuestionId,
   type ExplorerChartSpec,
@@ -57,6 +59,7 @@ function createInitialQuestionStates(): Record<ChartQuestionId, QuestionUiState>
 }
 
 const SLICE_COLORS = ["#0073a8", "#f59e0b", "#009fe3"] as const;
+const CHART_CHOICE_LABELS: Record<ChartKind, string> = { bar: "batang", line: "garis", pie: "lingkaran" };
 
 function polarToCartesian(cx: number, cy: number, radius: number, angleDeg: number) {
   const rad = ((angleDeg - 90) * Math.PI) / 180;
@@ -440,6 +443,121 @@ function MiniChartIcon({ kind }: { readonly kind: ChartKind }) {
   );
 }
 
+/** The data of a case, drawn in the chart the learner chose, fitting or not. */
+function CaseChart({
+  kind,
+  title,
+  points,
+}: {
+  readonly kind: ChartKind;
+  readonly title: string;
+  readonly points: readonly ChartDataPoint[];
+}) {
+  const max = Math.max(...points.map((point) => point.value));
+  const names = points.map((point) => point.shortLabel ?? point.label);
+  const label = `${title} sebagai grafik ${CHART_CHOICE_LABELS[kind]}`;
+
+  let drawing: React.ReactNode;
+  if (kind === "bar") {
+    drawing = (
+      <svg className="ila31-case-svg" viewBox={`0 0 320 ${points.length * 24}`} role="img" aria-label={label}>
+        {points.map((point, index) => {
+          const width = (point.value / max) * 150;
+          return (
+            <g key={point.label} transform={`translate(0 ${index * 24})`}>
+              <text x="112" y="16" textAnchor="end">
+                {names[index]}
+              </text>
+              <rect x="120" y="4" width={width} height="16" rx="4" fill="#009fe3" />
+              <text x={126 + width} y="16" fontWeight="700">
+                {formatIdNumber(point.value)}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    );
+  } else if (kind === "line") {
+    const slanted = names.some((name) => name.length > 3);
+    // Twelve months do not fit side by side: name every other one, and give the values that tell the story
+    const crowded = points.length > 7;
+    const lowest = Math.min(...points.map((point) => point.value));
+    const showsValue = (index: number) =>
+      !crowded ||
+      index === 0 ||
+      index === points.length - 1 ||
+      points[index].value === max ||
+      points[index].value === lowest;
+    const left = slanted ? 76 : 16;
+    const coords = points.map((point, index) => ({
+      x: left + (index / (points.length - 1)) * (304 - left),
+      y: 130 - (point.value / max) * 108,
+    }));
+    drawing = (
+      <svg className="ila31-case-svg" viewBox={`0 0 320 ${slanted ? 216 : 154}`} role="img" aria-label={label}>
+        <line x1={left} y1="130" x2="304" y2="130" stroke="#0e1a2b" strokeWidth="1.6" />
+        <polyline
+          points={coords.map((c) => `${c.x},${c.y}`).join(" ")}
+          fill="none"
+          stroke="#0073a8"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+        />
+        {coords.map((c, index) => (
+          <g key={points[index].label}>
+            <circle cx={c.x} cy={c.y} r="3.5" fill="#0073a8" />
+            {showsValue(index) ? (
+              <text x={c.x} y={c.y - (index % 2 && !crowded ? 20 : 8)} textAnchor="middle" fontWeight="700">
+                {formatIdNumber(points[index].value)}
+              </text>
+            ) : null}
+            {slanted ? (
+              <text transform={`translate(${c.x} 144) rotate(-45)`} textAnchor="end">
+                {names[index]}
+              </text>
+            ) : crowded && index % 2 ? null : (
+              <text x={c.x} y="148" textAnchor="middle">
+                {names[index]}
+              </text>
+            )}
+          </g>
+        ))}
+      </svg>
+    );
+  } else {
+    drawing = (
+      <>
+        <svg className="ila31-case-pie" viewBox="0 0 120 120" role="img" aria-label={label}>
+          {computePieArcs(points).map((arc, index) => (
+            <path
+              key={arc.label}
+              d={describeDonutSlice(60, 60, 56, 26, arc.startAngle, arc.endAngle)}
+              fill={SLICE_COLORS[index % SLICE_COLORS.length]}
+              stroke="#ffffff"
+              strokeWidth="2"
+            />
+          ))}
+        </svg>
+        <ul className="ila31-case-legend">
+          {points.map((point, index) => (
+            <li key={point.label}>
+              <span style={{ background: SLICE_COLORS[index % SLICE_COLORS.length] }} aria-hidden="true" />
+              {names[index]}: {formatIdNumber(point.value)}
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  }
+
+  return (
+    <section className="ila-card ila31-case-card" aria-label="Grafik pilihanmu">
+      <h2 className="ila31-chart-title">{title}</h2>
+      {drawing}
+    </section>
+  );
+}
+
 function SummaryGallerySvg() {
   const arcs = computePieArcs(BUDGET_ROWS.map((r) => ({ label: r.label, value: r.percent })));
 
@@ -697,7 +815,7 @@ export function Langkah31({
           ruleText="Pilih grafik dari pertanyaannya: batang untuk perbandingan, garis untuk tren waktu, dan lingkaran untuk porsi 100%."
           conceptNote={
             <>
-              Tadi kamu membandingkan tiga kasus nyata dan mencocokkan masing-masing dengan{" "}
+              Tadi kamu melihat data tiga kasus di grafik pilihanmu dan mencocokkan masing-masing dengan{" "}
               <strong>jenis grafik</strong> yang langsung menjawab pertanyaan pimpinan.
             </>
           }
@@ -756,12 +874,6 @@ export function Langkah31({
               })}
             </div>
 
-            <span
-              className={`ila31-counter ${explorerComplete ? "ila31-counter--ready" : ""}`}
-              aria-live="polite"
-            >
-              Dicoba {visitedCharts.length}/{EXPLORER_CHARTS.length}
-            </span>
           </div>
 
           <motion.div
@@ -859,6 +971,40 @@ export function Langkah31({
           </div>
           <p className="ila31-chart-source">Sumber: {BUDGET_META.source}</p>
         </section>
+      ) : null}
+
+      {question.id === "regions" ? (
+        <section className="ila-card ila31-budget-card" aria-label="Data ruang kelas rusak">
+          <h2 className="ila31-budget-heading">Ruang kelas rusak per kecamatan (ruang)</h2>
+          <table className="ila31-budget-table">
+            <thead>
+              <tr>
+                <th>Kecamatan</th>
+                {CLASSROOM_DATA.years.map((year) => (
+                  <th key={year} className="ila31-num">
+                    {year}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {CLASSROOM_DATA.rows.map((row) => (
+                <tr key={row.label}>
+                  <td>{row.label}</td>
+                  {row.values.map((value, index) => (
+                    <td key={CLASSROOM_DATA.years[index]} className="ila31-num">
+                      {formatIdNumber(value)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
+
+      {qState.locked && qState.selected ? (
+        <CaseChart kind={qState.selected} title={question.chart.title} points={question.chart.points} />
       ) : null}
 
       <div

@@ -159,19 +159,6 @@
   transform-origin: left center;
 }
 
-.l84-readout {
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--color-ink-secondary, #4a5b70);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.l84-readout--done {
-  color: var(--color-mastery-text, #047857);
-}
-
 .l84-detail-zone {
   padding: 16px 18px;
   border-radius: 14px;
@@ -360,13 +347,6 @@
   box-shadow: 0 3px 0 var(--color-accent-solid, #f59e0b);
 }
 
-.l84-sort-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 /* ---------- Summary Card Bespoke SVG ---------- */
 .l84-summary-svg {
   display: block;
@@ -374,6 +354,21 @@
   max-width: 360px;
   height: auto;
   margin: 0 auto;
+}
+
+/* The table of the last case (screens 5 to 7) */
+.l84-case {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.l84-case-caption {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--color-ink-primary, #0e1a2b);
 }
 
 /* ---------- Responsive (tablet & 390px phone) ---------- */

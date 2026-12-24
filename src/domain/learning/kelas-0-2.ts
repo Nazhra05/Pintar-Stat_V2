@@ -1,3 +1,5 @@
+import { parseIdNumber } from "./id-number";
+
 export type KecamatanId = "sangir" | "sungai-pagu" | "pauh-duo";
 
 export interface KecamatanOption {
@@ -67,6 +69,32 @@ export const IRRIGATION_REPORTS: readonly RawRecord[] = [
   { id: "ir-7", item: "Pipa patah", kecamatanId: "sangir" },
 ] as const;
 
+/** The learner only sorts a few slips; the recap of all reports is theirs to count. */
+export const GROUPING_SLIPS: readonly RawRecord[] = IRRIGATION_REPORTS.slice(0, 4);
+
+export type RecapInput = Readonly<Record<KecamatanId, string>>;
+
+export const EMPTY_RECAP_INPUT: RecapInput = { sangir: "", "sungai-pagu": "", "pauh-duo": "" };
+
+export function isRecapRight(input: RecapInput): boolean {
+  const counts = countByKecamatan(IRRIGATION_REPORTS);
+  return KECAMATAN_LIST.every(({ id }) => parseIdNumber(input[id]) === counts[id]);
+}
+
+export function getRecapWhy(input: RecapInput, prediction: KecamatanId | null): string {
+  if (!isRecapRight(input)) {
+    const total = KECAMATAN_LIST.reduce((sum, { id }) => sum + (parseIdNumber(input[id]) ?? 0), 0);
+    return total === IRRIGATION_REPORTS.length
+      ? "Totalnya cocok, tetapi ada laporan yang masuk ke baris kecamatan lain."
+      : `Rekapmu memuat ${total} laporan, padahal yang masuk ${IRRIGATION_REPORTS.length}. Ada yang terlewat atau terhitung dua kali.`;
+  }
+  const summary = "Tujuh catatan sekarang menjadi tiga angka: Sangir paling banyak melapor.";
+  if (!prediction) return summary;
+  return prediction === "sangir"
+    ? `Tebakan awalmu tepat. ${summary}`
+    : `Tebakan awalmu (${getKecamatanLabel(prediction)}) belum sesuai dengan hitungan. ${summary}`;
+}
+
 export const ANNUAL_SCALE_TOTAL = 360;
 
 export const ANNUAL_SCALE_RECAP: readonly RecapRow[] = [
@@ -135,7 +163,7 @@ export function applyGroupingChoice(
   state: GroupingState,
   targetKecamatanId: KecamatanId
 ): GroupingEvaluation {
-  if (state.completed || state.currentIndex >= IRRIGATION_REPORTS.length) {
+  if (state.completed || state.currentIndex >= GROUPING_SLIPS.length) {
     return {
       state,
       outcome: "idle",
@@ -147,10 +175,10 @@ export function applyGroupingChoice(
     };
   }
 
-  const slip = IRRIGATION_REPORTS[state.currentIndex];
+  const slip = GROUPING_SLIPS[state.currentIndex];
   if (slip.kecamatanId === targetKecamatanId) {
     const nextIndex = state.currentIndex + 1;
-    const completedNow = nextIndex >= IRRIGATION_REPORTS.length;
+    const completedNow = nextIndex >= GROUPING_SLIPS.length;
     const nextState: GroupingState = {
       currentIndex: nextIndex,
       counts: {
@@ -194,26 +222,11 @@ export function applyGroupingChoice(
 
 export function buildGroupingWhyText(
   outcome: "right" | "wrong",
-  targetKecamatanId: KecamatanId,
-  completedNow: boolean,
-  prediction: KecamatanId | null
+  targetKecamatanId: KecamatanId
 ): string {
   if (outcome === "wrong") {
     return "Cocokkan nama kecamatan yang tertulis pada catatan laporan dengan baris tujuan yang sama.";
   }
-
-  if (completedNow) {
-    const totals = countByKecamatan(IRRIGATION_REPORTS);
-    const summaryLine = `Setelah ketujuh catatan dikelompokkan, Sangir paling banyak dengan ${totals.sangir} laporan, disusul Sungai Pagu ${totals["sungai-pagu"]} dan Pauh Duo ${totals["pauh-duo"]}.`;
-    if (prediction === "sangir") {
-      return `Tebakan awalmu tepat. ${summaryLine}`;
-    }
-    if (prediction) {
-      return `Tebakan awalmu (${getKecamatanLabel(prediction)}) belum sesuai dengan hasil hitungan. ${summaryLine}`;
-    }
-    return summaryLine;
-  }
-
   return `Catatan ini masuk ke hitungan ${getKecamatanLabel(targetKecamatanId)} sehingga jumlahnya bertambah 1.`;
 }
 
@@ -267,7 +280,7 @@ export function getTransferWrongWhy(selectedCount: number): string {
     return "Kamu belum mengubah angka penghitung dari 0. Hitung kembali baris yang berasal dari Pauh Duo pada daftar di atas.";
   }
   if (selectedCount === 2) {
-    return "Masih ada satu pengajuan Pauh Duo yang terlewat. Periksa seluruh 6 baris dari atas sampai bawah.";
+    return "Dengan angka 2, ada pengajuan Pauh Duo yang tidak ikut terekap. Periksa seluruh 6 baris dari atas sampai bawah.";
   }
   if (selectedCount === 6) {
     return "Angka 6 adalah jumlah seluruh pengajuan dari semua kecamatan, bukan khusus Pauh Duo saja.";
@@ -285,4 +298,4 @@ export const TRANSFER_WHY_WRONG =
   "Tandai setiap baris yang menyebutkan Pauh Duo satu per satu pada daftar di atas, lalu hitung jumlah baris yang bertanda.";
 
 export const TRANSFER_WHY_RIGHT =
-  "Dari 6 pengajuan minggu ini, terdapat 3 pengajuan asal Pauh Duo. Satu angka ringkas ini sudah cukup untuk membaca kebutuhan pupuk per kecamatan.";
+  "Dari 6 pengajuan minggu ini, 3 berasal dari Pauh Duo. Angka ini hanya menunjukkan banyaknya pengajuan, bukan banyaknya pupuk yang dibutuhkan.";

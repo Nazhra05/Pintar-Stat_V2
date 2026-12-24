@@ -6,17 +6,16 @@ import { completeLangkah } from "@/app/belajar/actions";
 import {
   DATA_INDUK_QUESTION,
   JOIN_KEY_QUESTION,
-  MAX_WRONG_DISCOVERY_TAPS,
   MISMATCHED_KECAMATAN_CODES,
+  PROBLEM_ROWS,
   SOLOK_SELATAN_KECAMATAN,
   TOTAL_STEPS_5_4,
   applyDiscoveryTap,
+  describeCodeMistake,
   evaluateChoice,
-  evaluateJoinByMode,
+  hasCodedAllRows,
   isDiscoveryComplete,
   type ChoiceQuestion,
-  type DiscoveryTapState,
-  type JoinMode,
 } from "@/domain/learning/kelas-5-4";
 import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import {
@@ -286,17 +285,13 @@ export function Langkah54({
   const [showSummary, setShowSummary] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  // Screen 1 state: open_discovery with spam-click protection
-  const [discovery, setDiscovery] = useState<DiscoveryTapState>({
-    inspectedCodes: [],
-    wrongTaps: 0,
-    wasReset: false,
-  });
+  // Screen 1: the pairs found so far
+  const [inspectedCodes, setInspectedCodes] = useState<readonly string[]>([]);
   const [focusedCode, setFocusedCode] = useState<string | null>(null);
 
-  // Screen 2 state: direct_instant
-  const [joinMode, setJoinMode] = useState<JoinMode>("nama_bebas");
-  const [hasSeenCodeJoin, setHasSeenCodeJoin] = useState(false);
+  // Screen 2: the code the learner gave each problem row, keyed by the row
+  const [codes, setCodes] = useState<Readonly<Record<string, string>>>({});
+  const [joined, setJoined] = useState(false);
 
   // Screen 3 & 4 state: explicit_commit
   const [q3State, setQ3State] = useState<QuestionState>(INITIAL_QUESTION_STATE);
@@ -338,10 +333,10 @@ export function Langkah54({
     setShuffleSeed((prev) => prev + 1);
     setShowSummary(false);
     setSaveState("idle");
-    setDiscovery({ inspectedCodes: [], wrongTaps: 0, wasReset: false });
+    setInspectedCodes([]);
     setFocusedCode(null);
-    setJoinMode("nama_bebas");
-    setHasSeenCodeJoin(false);
+    setCodes({});
+    setJoined(false);
     setQ3State(INITIAL_QUESTION_STATE);
     setQ4State(INITIAL_QUESTION_STATE);
     setStep(0);
@@ -349,14 +344,7 @@ export function Langkah54({
 
   const handleInspectRow = (code: string) => {
     setFocusedCode(code);
-    setDiscovery((prev) => applyDiscoveryTap(prev, code));
-  };
-
-  const handleSwitchJoinMode = (mode: JoinMode) => {
-    setJoinMode(mode);
-    if (mode === "kode_wilayah") {
-      setHasSeenCodeJoin(true);
-    }
+    setInspectedCodes((prev) => applyDiscoveryTap(prev, code));
   };
 
   const updateQuestion = (
@@ -395,8 +383,10 @@ export function Langkah54({
     });
   };
 
-  const discoveryDone = isDiscoveryComplete(discovery.inspectedCodes);
-  const joinResult = evaluateJoinByMode(joinMode);
+  const discoveryDone = isDiscoveryComplete(inspectedCodes);
+  const allCoded = hasCodedAllRows(codes);
+  const joinedCount =
+    SOLOK_SELATAN_KECAMATAN.length - PROBLEM_ROWS.filter((row) => codes[row.code] !== row.code).length;
   const focusedRecord = focusedCode
     ? SOLOK_SELATAN_KECAMATAN.find((row) => row.code === focusedCode) ?? null
     : null;
@@ -425,23 +415,15 @@ export function Langkah54({
     primaryDisabled = !discoveryDone;
     onPrimary = () => setStep(1);
   } else if (step === 1) {
-    prompt = "Ubah kunci penggabungan dari nama bebas ke kode wilayah resmi.";
+    prompt = "Beri kode wilayah pada tiga baris yang tadi gagal bertemu";
     subprompt =
-      "Bandingkan berapa kecamatan Solok Selatan yang tergabung utuh saat kedua tabel memakai kunci yang sama.";
-    feedback =
-      joinMode === "kode_wilayah"
-        ? {
-            kind: "right",
-            label: "7 dari 7 kecamatan tergabung rapi dengan kode wilayah resmi.",
-          }
-        : hasSeenCodeJoin
-          ? {
-              kind: "info",
-              label: "Dengan nama bebas, 3 kecamatan belum menyatu. Anda sudah bisa lanjut.",
-            }
-          : null;
-    primaryDisabled = !hasSeenCodeJoin;
-    onPrimary = () => setStep(2);
+      "Cari namanya di daftar kode Kementerian Dalam Negeri. Kedua OPD harus memakai daftar yang sama.";
+    feedback = joined
+      ? { kind: "right", label: "Kedua tabel tergabung: 7 dari 7 kecamatan bertemu." }
+      : null;
+    primaryLabel = joined ? "Lanjutkan" : "Gabungkan dua tabel";
+    primaryDisabled = !allCoded;
+    onPrimary = joined ? () => setStep(2) : () => setJoined(true);
   } else if (step === 2) {
     prompt = JOIN_KEY_QUESTION.prompt;
     subprompt = JOIN_KEY_QUESTION.subprompt;
@@ -547,7 +529,7 @@ export function Langkah54({
           conceptNote={
             <>
               Di Satu Data Indonesia, <strong>13.11.xx</strong> menjadi rujukan
-              kode wilayah kecamatan di Solok Selatan, dan <strong>NIK</strong>{" "}
+              kode wilayah Kementerian Dalam Negeri untuk kecamatan di Solok Selatan, dan <strong>NIK</strong>{" "}
               menjadi rujukan tunggal identitas penduduk.
             </>
           }
@@ -589,7 +571,7 @@ export function Langkah54({
             <div className="l54-compare-matrix">
               {SOLOK_SELATAN_KECAMATAN.map((row) => {
                 const isFocused = focusedCode === row.code;
-                const isInspected = discovery.inspectedCodes.includes(row.code);
+                const isInspected = inspectedCodes.includes(row.code);
                 const cellCls = [
                   "l54-row-btn",
                   isFocused ? "l54-row-btn--focused" : "",
@@ -628,7 +610,7 @@ export function Langkah54({
 
           <div className="l54-pair-progress" aria-label="Pasangan ejaan berbeda">
             {MISMATCHED_KECAMATAN_CODES.map((code) => {
-              const found = discovery.inspectedCodes.includes(code);
+              const found = inspectedCodes.includes(code);
               const record = SOLOK_SELATAN_KECAMATAN.find((r) => r.code === code);
               return (
                 <span
@@ -639,20 +621,11 @@ export function Langkah54({
                 </span>
               );
             })}
-            {discovery.wrongTaps > 0 ? (
-              <span className="l54-mistake-pill">
-                Salah ketuk: {discovery.wrongTaps}/{MAX_WRONG_DISCOVERY_TAPS}
-              </span>
-            ) : null}
           </div>
 
-          {discovery.wasReset ? (
-            <div className="l54-pair-note" role="status" aria-live="polite">
-              Terlalu banyak mengetuk baris yang ejaannya sudah sama. Bandingkan kolom Dinkes dan Disdik per baris, lalu pilih 3 pasangan yang ejaannya berbeda.
-            </div>
-          ) : focusedRecord ? (
+          {focusedRecord ? (
             <motion.div
-              key={`${focusedRecord.code}-${discovery.wrongTaps}`}
+              key={focusedRecord.code}
               className={`l54-pair-note ${
                 focusedRecord.exactNameMatch ? "l54-pair-note--neutral" : ""
               }`}
@@ -663,162 +636,95 @@ export function Langkah54({
               transition={resolveMotionTransition("springSnappy", prefersReduced)}
             >
               {focusedRecord.exactNameMatch
-                ? `"${focusedRecord.officialName}" ditulis sama persis di Dinkes dan Disdik (bukan pasangan bermasalah, salah ketuk ${discovery.wrongTaps}/${MAX_WRONG_DISCOVERY_TAPS}).`
+                ? `"${focusedRecord.officialName}" ditulis sama di kedua tabel. Cari baris yang ejaannya berbeda.`
                 : focusedRecord.mismatchNote}
             </motion.div>
           ) : null}
         </div>
       ) : step === 1 ? (
         <div className="l54-stack">
-          <div
-            className="l54-toggle-group"
-            role="group"
-            aria-label="Pilih kunci penggabungan tabel"
-          >
-            <button
-              type="button"
-              onClick={() => handleSwitchJoinMode("nama_bebas")}
-              aria-pressed={joinMode === "nama_bebas"}
-              className={`l54-toggle-btn ${
-                joinMode === "nama_bebas" ? "l54-toggle-btn--active" : ""
-              }`}
-            >
-              <span>Gabung pakai Nama Bebas</span>
-              <span className="l54-toggle-sub">Mengandalkan ejaan ketikan OPD</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSwitchJoinMode("kode_wilayah")}
-              aria-pressed={joinMode === "kode_wilayah"}
-              className={`l54-toggle-btn ${
-                joinMode === "kode_wilayah" ? "l54-toggle-btn--emerald" : ""
-              }`}
-            >
-              <span>Gabung pakai Kode Wilayah Resmi (13.11.xx)</span>
-              <span className="l54-toggle-sub">Rujukan unik Solok Selatan</span>
-            </button>
-          </div>
-
-          <section className="l54-coverage-card" aria-label="Cakupan penggabungan kecamatan">
-            <div className="l54-coverage-head">
-              <h2
-                className={`l54-coverage-title ${
-                  joinMode === "kode_wilayah"
-                    ? "l54-coverage-title--emerald"
-                    : "l54-coverage-title--amber"
-                }`}
-              >
-                {joinResult.matchedCount} dari {joinResult.totalCount} tergabung
-              </h2>
-              <span className="l54-sample-tag">
-                {joinMode === "kode_wilayah"
-                  ? "7 baris hasil gabungan (semua kecamatan terkunci)"
-                  : `${joinResult.joinedRows.length} baris hasil gabungan (4 cocok, 6 baris yatim/ganda)`}
-              </span>
-            </div>
-
-            <div className="l54-coverage-grid">
-              {joinResult.rows.map((row) => {
-                const cellCls =
-                  joinMode === "kode_wilayah"
-                    ? "l54-coverage-cell l54-coverage-cell--emerald"
-                    : row.matched
-                      ? "l54-coverage-cell l54-coverage-cell--matched"
-                      : "l54-coverage-cell l54-coverage-cell--unmatched";
-
-                return (
-                  <motion.div
-                    key={row.code}
-                    layout
-                    transition={resolveMotionTransition("springLayout", prefersReduced)}
-                    className={cellCls}
-                  >
-                    <span>{row.code}</span>
-                  </motion.div>
-                );
-              })}
-            </div>
-          </section>
-
           <div className="ila-table-wrap">
-            <table className="ila-table">
+            <table className="ila-table l54-ref-table">
+              <caption className="l54-ref-caption">Kode wilayah Kementerian Dalam Negeri</caption>
               <thead>
                 <tr>
-                  <th>Kunci Gabung</th>
-                  <th>Kecamatan</th>
-                  <th className="ila-num-col">Posyandu</th>
-                  <th className="ila-num-col">SD</th>
-                  <th>Status</th>
+                  <th scope="col">Kode</th>
+                  <th scope="col">Kecamatan</th>
                 </tr>
               </thead>
               <tbody>
-                {joinResult.joinedRows.map((row) => {
-                  const rowCls =
-                    joinMode === "kode_wilayah"
-                      ? "l54-row-merged"
-                      : row.matched
-                        ? ""
-                        : "l54-row-unmatched";
-
-                  return (
-                    <motion.tr
-                      key={row.rowKey}
-                      layout
-                      transition={resolveMotionTransition("springLayout", prefersReduced)}
-                      className={rowCls}
-                    >
-                      <td>
-                        {joinMode === "kode_wilayah" ? (
-                          <span className="l54-code-pill l54-code-pill--emerald">
-                            {row.code}
-                          </span>
-                        ) : row.matched ? (
-                          <span>{row.joinKeyUsed}</span>
-                        ) : (
-                          <span className="l54-split-text">{row.joinKeyUsed}</span>
-                        )}
-                      </td>
-                      <td>{row.officialName}</td>
-                      <td className="ila-num-col">
-                        {row.posyanduCount === null ? (
-                          <span className="l54-null-cell">Hilang</span>
-                        ) : (
-                          row.posyanduCount
-                        )}
-                      </td>
-                      <td className="ila-num-col">
-                        {row.sdCount === null ? (
-                          <span className="l54-null-cell">Hilang</span>
-                        ) : (
-                          row.sdCount
-                        )}
-                      </td>
-                      <td>
-                        <span
-                          className={`l54-status-text ${
-                            joinMode === "kode_wilayah"
-                              ? "l54-status-text--emerald"
-                              : row.matched
-                                ? "l54-status-text--matched"
-                                : "l54-status-text--unmatched"
-                          }`}
-                        >
-                          {row.matched
-                            ? "Tergabung"
-                            : row.source === "dinkes_only"
-                              ? "Dinkes saja"
-                              : "Disdik saja"}
-                        </span>
-                      </td>
-                    </motion.tr>
-                  );
-                })}
+                {SOLOK_SELATAN_KECAMATAN.map((row) => (
+                  <tr key={row.code}>
+                    <td className="ila-metric">{row.code}</td>
+                    <td>{row.officialName}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
-          <p className="ila-table-note">
-            Angka contoh jumlah Posyandu (Dinkes) dan SD (Disdik) untuk simulasi penggabungan tabel.
+
+          {PROBLEM_ROWS.map((row) => {
+            const chosen = codes[row.code] ?? "";
+            const mistake = chosen ? describeCodeMistake(row.code, chosen) : null;
+            return (
+              <div
+                key={row.code}
+                className={`l54-code-row ${chosen === row.code ? "l54-code-row--done" : ""}`}
+              >
+                <label htmlFor={`l54-code-${row.code}`} className="l54-code-label">
+                  Dinkes menulis &quot;{row.dinkesName}&quot;, Disdik menulis &quot;{row.disdikName}&quot;
+                </label>
+                <select
+                  id={`l54-code-${row.code}`}
+                  className="l54-code-select"
+                  value={chosen}
+                  disabled={joined}
+                  onChange={(event) => setCodes((prev) => ({ ...prev, [row.code]: event.target.value }))}
+                >
+                  <option value="">Pilih kode</option>
+                  {SOLOK_SELATAN_KECAMATAN.map((item) => (
+                    <option key={item.code} value={item.code}>
+                      {item.code}
+                    </option>
+                  ))}
+                </select>
+                {mistake ? (
+                  <p className="l54-code-mistake" role="status">
+                    {mistake}
+                  </p>
+                ) : null}
+              </div>
+            );
+          })}
+
+          <p className="l54-join-count" role="status">
+            {joinedCount} dari {SOLOK_SELATAN_KECAMATAN.length} kecamatan punya penghubung yang sama.
           </p>
+
+          {joined ? (
+            <div className="ila-table-wrap">
+              <table className="ila-table l54-ref-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Kode</th>
+                    <th scope="col">Kecamatan</th>
+                    <th scope="col" className="ila-num-col">Posyandu</th>
+                    <th scope="col" className="ila-num-col">SD</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SOLOK_SELATAN_KECAMATAN.map((row) => (
+                    <tr key={row.code} className="l54-row-merged">
+                      <td className="ila-metric">{row.code}</td>
+                      <td>{row.officialName}</td>
+                      <td className="ila-num-col">{row.posyanduCount}</td>
+                      <td className="ila-num-col">{row.sdCount}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </div>
       ) : step === 2 ? (
         <ChoiceQuestionView

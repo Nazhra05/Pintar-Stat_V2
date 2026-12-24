@@ -469,7 +469,7 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
     >
       {/* Screen 1: Discovery chart */}
       {activeStep === 0 ? (() => {
-        const proj = projectRoadChart(false);
+        const proj = projectRoadChart(null);
         return (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div className="ila-stage-grid">
@@ -526,7 +526,7 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
 
       {/* Screen 2: Fix Pauh Duo in meter column */}
       {activeStep === 1 ? (() => {
-        const proj = projectRoadChart(s2Status === "right");
+        const proj = projectRoadChart(s2Status === "idle" ? null : s2Choice);
         const locked = s2Status !== "idle";
         return (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -644,8 +644,8 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
 
       {/* Screen 4: Changing column unit touches every row */}
       {activeStep === 3 ? (() => {
-        const inKm = s4Status === "right";
-        const proj = projectRoadUnitView(inKm);
+        const applied = s4Status === "idle" ? null : s4Choice;
+        const proj = projectRoadUnitView(applied);
         const locked = s4Status !== "idle";
         return (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -677,12 +677,16 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
               </div>
               <div className="ila-card" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 10 }}>
                 <strong style={{ fontSize: 14 }}>
-                  {inKm ? "Bentuk grafik tetap sama" : "Grafik saat ini (meter)"}
+                  {applied === null
+                    ? "Grafik saat ini (meter)"
+                    : applied === "all"
+                      ? "Bentuk grafik tetap sama"
+                      : "Grafik menurut pilihanmu"}
                 </strong>
                 <CleanUnitBarChart
                   rows={proj.rows}
                   maxValue={proj.maxValue}
-                  unitSuffix={inKm ? "km" : "m"}
+                  unitSuffix={applied === null ? "m" : "km"}
                 />
               </div>
             </div>
@@ -715,9 +719,9 @@ export function Langkah12({ title, nextHref, nextLabel }: Langkah12Props) {
 
       {/* Screen 5: Health transfer (Puskesmas distance) */}
       {activeStep === 4 ? (() => {
-        const proj = projectPuskesmasChart(s5Status === "right");
+        const proj = projectPuskesmasChart(s5Status === "idle" ? null : s5Choice);
         const locked = s5Status !== "idle";
-        const revealFocus = s5Status === "right";
+        const revealFocus = locked;
         return (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div className="ila-stage-grid">

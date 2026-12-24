@@ -7,9 +7,11 @@ export interface BarDatum {
   readonly unit: "%" | "kelas";
 }
 
-export interface CandidateOption {
+/** One judgement about the leader's decision. A wrong one carries what it would claim about the table. */
+export interface ChoiceOption {
   readonly id: string;
   readonly label: string;
+  readonly whyWrong?: string;
 }
 
 export interface BarDecisionScreen {
@@ -22,9 +24,8 @@ export interface BarDecisionScreen {
   readonly bars: readonly BarDatum[];
   readonly prompt: string;
   readonly correctId: string;
-  readonly candidates?: readonly CandidateOption[];
+  readonly choices?: readonly ChoiceOption[];
   readonly rightWhyText: string;
-  readonly wrongWhyText: string;
 }
 
 export interface HandoverStop {
@@ -70,7 +71,6 @@ export const BAR_DECISION_SCREENS_0_4: readonly BarDecisionScreen[] = [
     correctId: "sangir-jujuan",
     rightWhyText:
       "Sangir Jujuan (64%) memiliki persentase jalan mantap paling rendah, sehingga menjadi prioritas bantuan.",
-    wrongWhyText: "",
   },
   {
     id: "typo-shift",
@@ -88,17 +88,28 @@ export const BAR_DECISION_SCREENS_0_4: readonly BarDecisionScreen[] = [
       { id: "koto-parik", label: "Koto Parik G. D.", value: 73, unit: "%" },
     ],
     prompt:
-      "Sebelum dikirim, angka Sangir Jujuan (sebenarnya 64%) tidak sengaja terketik 84%. Pimpinan hanya melihat tabel di bawah ini dan tidak tahu angka aslinya. Berdasarkan tabel ini, kecamatan mana yang akhirnya dipilih pimpinan?",
-    correctId: "koto-parik",
-    candidates: [
-      { id: "sangir-jujuan", label: "Sangir Jujuan" },
-      { id: "koto-parik", label: "Koto Parik G. D." },
-      { id: "pauh-duo", label: "Pauh Duo" },
+      "Sebelum dikirim, angka Sangir Jujuan (sebenarnya 64%) tidak sengaja terketik 84%. Pimpinan hanya melihat tabel ini dan tidak tahu angka aslinya. Apa akibatnya bagi bantuan?",
+    correctId: "to-koto-parik",
+    choices: [
+      {
+        id: "stays",
+        label: "Tidak berubah. Sangir Jujuan tetap dibantu.",
+        whyWrong:
+          "Di tabel pimpinan, Sangir Jujuan tertulis 84%. Dengan angka itu, ia tidak lagi terlihat paling rusak.",
+      },
+      {
+        id: "to-koto-parik",
+        label: "Pindah ke Koto Parik G. D. Sangir Jujuan kehilangan bantuan.",
+      },
+      {
+        id: "to-sungai-pagu",
+        label: "Pindah ke Sungai Pagu. Sangir Jujuan kehilangan bantuan.",
+        whyWrong:
+          "Sungai Pagu tertulis 89%, jalan mantapnya paling banyak. Aturan mencari yang paling sedikit.",
+      },
     ],
     rightWhyText:
-      "Karena angka Sangir Jujuan terketik 84%, nilai paling rendah di tabel yang diterima pimpinan bergeser ke Koto Parik G. D. (73%). Salah ketik membuat prioritas bantuan ikut bergeser.",
-    wrongWhyText:
-      "Pimpinan hanya membandingkan angka yang tertulis di tabel ini lalu memilih nilai paling kecil. Bandingkan angka 84% yang tertulis dengan kecamatan lain di tabel tersebut.",
+      "Dengan angka asli 64%, bantuan ke Sangir Jujuan. Karena terketik 84%, yang terendah di tabel menjadi Koto Parik G. D. (73%). Jalan yang paling rusak tidak dibantu.",
   },
   {
     id: "typo-same",
@@ -116,17 +127,28 @@ export const BAR_DECISION_SCREENS_0_4: readonly BarDecisionScreen[] = [
       { id: "koto-parik", label: "Koto Parik G. D.", value: 73, unit: "%" },
     ],
     prompt:
-      "Sekarang angka Sungai Pagu (sebenarnya 89%) terketik 81%, sementara Sangir Jujuan tetap 64%. Pimpinan hanya melihat tabel ini dan tidak tahu angka aslinya. Kecamatan mana yang akhirnya dipilih pimpinan?",
-    correctId: "sangir-jujuan",
-    candidates: [
-      { id: "sungai-pagu", label: "Sungai Pagu" },
-      { id: "sangir-jujuan", label: "Sangir Jujuan" },
-      { id: "koto-parik", label: "Koto Parik G. D." },
+      "Sekarang angka Sungai Pagu (sebenarnya 89%) terketik 81%. Pimpinan hanya melihat tabel ini dan tidak tahu angka aslinya. Apa akibatnya bagi bantuan?",
+    correctId: "stays",
+    choices: [
+      {
+        id: "to-sungai-pagu",
+        label: "Pindah ke Sungai Pagu. Sangir Jujuan kehilangan bantuan.",
+        whyWrong:
+          "Sungai Pagu memang turun menjadi 81%, tetapi di tabel masih ada angka yang jauh lebih kecil.",
+      },
+      {
+        id: "to-koto-parik",
+        label: "Pindah ke Koto Parik G. D. Sangir Jujuan kehilangan bantuan.",
+        whyWrong:
+          "Koto Parik G. D. tertulis 73%. Masih ada kecamatan dengan angka lebih kecil dari itu.",
+      },
+      {
+        id: "stays",
+        label: "Tidak berubah. Sangir Jujuan tetap dibantu.",
+      },
     ],
     rightWhyText:
-      "Meskipun angka Sungai Pagu turun di tabel (dari 89% menjadi 81%, bahkan di bawah Sangir 84%), nilainya masih jauh di atas Sangir Jujuan (64%) yang tetap paling rendah di tabel pimpinan.",
-    wrongWhyText:
-      "Tidak setiap salah ketik mengubah pilihan akhir. Perhatikan apakah angka 81% yang terketik itu menjadi nilai terkecil di tabel yang dilihat pimpinan.",
+      "Sangir Jujuan (64%) tetap yang terendah, baik dengan angka asli maupun angka yang terketik. Tidak semua salah ketik mengubah keputusan.",
   },
   {
     id: "transfer-education",
@@ -139,21 +161,32 @@ export const BAR_DECISION_SCREENS_0_4: readonly BarDecisionScreen[] = [
     bars: [
       { id: "sangir", label: "Sangir", value: 12, unit: "kelas" },
       { id: "sungai-pagu", label: "Sungai Pagu", value: 19, unit: "kelas" },
-      { id: "pauh-duo", label: "Pauh Duo", value: 14, unit: "kelas" },
+      { id: "pauh-duo", label: "Pauh Duo", value: 21, unit: "kelas" },
       { id: "sangir-jujuan", label: "Sangir Jujuan", value: 9, unit: "kelas" },
     ],
     prompt:
-      "Kasus baru dari pendidikan: angka Pauh Duo (sebenarnya 11) terketik 14. Pimpinan hanya melihat tabel ini dan tidak tahu angka aslinya. Kecamatan mana yang akhirnya menerima bantuan?",
-    correctId: "sungai-pagu",
-    candidates: [
-      { id: "sungai-pagu", label: "Sungai Pagu" },
-      { id: "pauh-duo", label: "Pauh Duo" },
-      { id: "sangir", label: "Sangir" },
+      "Kasus baru dari pendidikan: angka Pauh Duo (sebenarnya 11) terketik 21. Pimpinan hanya melihat tabel ini dan tidak tahu angka aslinya. Apa akibatnya bagi bantuan?",
+    correctId: "to-pauh-duo",
+    choices: [
+      {
+        id: "to-pauh-duo",
+        label: "Pindah ke Pauh Duo. Sungai Pagu kehilangan bantuan.",
+      },
+      {
+        id: "stays",
+        label: "Tidak berubah. Sungai Pagu tetap dibantu.",
+        whyWrong:
+          "Di tabel pimpinan, Pauh Duo tertulis 21 ruang. Bandingkan dengan angka Sungai Pagu.",
+      },
+      {
+        id: "to-sangir-jujuan",
+        label: "Pindah ke Sangir Jujuan. Sungai Pagu kehilangan bantuan.",
+        whyWrong:
+          "Sangir Jujuan tertulis 9 ruang, paling sedikit. Bantuan diberikan ke yang paling banyak rusaknya.",
+      },
     ],
     rightWhyText:
-      "Walau angka Pauh Duo naik dari 11 menjadi 14 pada tabel yang masuk, jumlahnya masih di bawah Sungai Pagu (19). Jadi bantuan tetap jatuh ke Sungai Pagu.",
-    wrongWhyText:
-      "Aturannya mencari jumlah ruang kelas rusak paling banyak. Periksa apakah angka 14 yang terketik sudah melampaui nilai tertinggi lain pada tabel tersebut.",
+      "Dengan angka asli 11, bantuan ke Sungai Pagu (19). Karena terketik 21, Pauh Duo yang terlihat paling banyak. Sekolah di Sungai Pagu kehilangan bantuan.",
   },
 ];
 
@@ -183,10 +216,10 @@ export const HANDOVER_STOPS: readonly HandoverStop[] = [
 export const HANDOVER_CORRECT_ID = "opd";
 
 export const SCREEN_5_PROMPT =
-  "Di tahap mana salah ketik pada tabel rekap masih dapat dicocokkan langsung dengan catatan asli dari lapangan?";
+  "Di tahap mana salah ketik pada tabel rekap masih dapat dicocokkan langsung dengan catatan mentah dari lapangan?";
 
 export const SCREEN_5_RIGHT_WHY =
-  "Sebagai Produsen Data di OPD, kamu memegang catatan mentah dari lapangan sekaligus menyusun tabel rekap. Begitu tabel dikirim ke walidata atau pimpinan, catatan asli tidak ikut terbawa.";
+  "Sebagai Produsen Data di OPD, kamu memegang catatan mentah dari lapangan sekaligus menyusun tabel rekap. Begitu tabel dikirim ke walidata atau pimpinan, catatan mentahnya tidak ikut terbawa.";
 
 export const SCREEN_5_WRONG_WHY =
   "Salah ketik baru bisa dicocokkan bila tahap tersebut masih memiliki dua hal sekaligus: catatan mentah dari lapangan dan tabel rekap sebelum dikirim ke pihak berikutnya.";
@@ -196,7 +229,7 @@ export const SUMMARY_0_4 = {
   ruleText:
     "Satu salah ketik pada tabel rekap dapat menggeser prioritas keputusan pimpinan.",
   conceptNote:
-    "Data yang kamu hasilkan di OPD adalah statistik sektoral yang dipakai pimpinan daerah untuk menentukan prioritas kebijakan dan perencanaan pembangunan.",
+    "Rekap yang kamu susun di OPD adalah statistik sektoral. Pimpinan daerah memakainya untuk menentukan prioritas kebijakan dan perencanaan pembangunan.",
 } as const;
 
 export function formatBarValue(bar: BarDatum): string {
@@ -311,7 +344,9 @@ export function getDockFeedback04(
   const isHandover = step === TOTAL_STEPS_0_4 - 1;
   const screen = !isHandover ? BAR_DECISION_SCREENS_0_4[step] : undefined;
   const rightWhy = isHandover ? SCREEN_5_RIGHT_WHY : (screen?.rightWhyText ?? "");
-  const wrongWhy = isHandover ? SCREEN_5_WRONG_WHY : (screen?.wrongWhyText ?? "");
+  const wrongWhy = isHandover
+    ? SCREEN_5_WRONG_WHY
+    : (screen?.choices?.find((choice) => choice.id === state.selectedId)?.whyWrong ?? "");
 
   if (state.status === "right") {
     return {

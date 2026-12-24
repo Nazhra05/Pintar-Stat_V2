@@ -18,6 +18,8 @@ import {
   resolveExplicitCommitFeedback,
   validateNamaVariabel,
   evaluateMetadataTask,
+  METADATA_ACTORS,
+  METADATA_TASKS,
 } from "./kelas-6-3";
 import {
   DATAKU_SEEDS,
@@ -261,52 +263,15 @@ describe("Langkah 6.3 domain (Metadata variabel Dataku)", () => {
     }
   });
 
-  it("applies explicit_commit feedback timing: no Kenapa? on wrong #1, unlocked on wrong #2+ and right", () => {
-    expect(
-      resolveExplicitCommitFeedback({
-        verdict: "idle",
-        wrongAttempts: 0,
-        rightWhy: "Benar.",
-        wrongWhy: "Salah.",
-      })
-    ).toBeNull();
-
-    expect(
-      resolveExplicitCommitFeedback({
-        verdict: "wrong",
-        wrongAttempts: 1,
-        rightWhy: "Benar.",
-        wrongWhy: "Salah.",
-      })
-    ).toEqual({
+  it("shows where a wrong choice leads at once, and the reason only when right", () => {
+    expect(resolveExplicitCommitFeedback("idle", "")).toBeNull();
+    expect(resolveExplicitCommitFeedback("wrong", "Akibatnya.")).toEqual({
       kind: "wrong",
-      label: "Belum tepat.",
+      label: "Belum tepat. Akibatnya.",
       showWhy: false,
-      whyText: "Salah.",
+      whyText: "",
     });
-
-    expect(
-      resolveExplicitCommitFeedback({
-        verdict: "wrong",
-        wrongAttempts: 2,
-        rightWhy: "Benar.",
-        wrongWhy: "Salah.",
-      })
-    ).toEqual({
-      kind: "wrong",
-      label: "Belum tepat.",
-      showWhy: true,
-      whyText: "Salah.",
-    });
-
-    expect(
-      resolveExplicitCommitFeedback({
-        verdict: "right",
-        wrongAttempts: 1,
-        rightWhy: "Benar.",
-        wrongWhy: "Salah.",
-      })
-    ).toEqual({
+    expect(resolveExplicitCommitFeedback("right", "Benar.")).toEqual({
       kind: "right",
       label: "Tepat!",
       showWhy: true,
@@ -323,5 +288,13 @@ describe("evaluateMetadataTask (S4 path to INDAH)", () => {
     expect(evaluateMetadataTask("periksa", "bps").isCorrect).toBe(true);
     expect(evaluateMetadataTask("tulis", "walidata").isCorrect).toBe(false);
     expect(evaluateMetadataTask("masukkan", "opd").isCorrect).toBe(false);
+  });
+
+  it("has a consequence for each of the two wrong actors of every task", () => {
+    for (const task of METADATA_TASKS) {
+      for (const actor of METADATA_ACTORS.filter((a) => a.id !== task.actor)) {
+        expect(evaluateMetadataTask(task.id, actor.id).whyText.length).toBeGreaterThan(20);
+      }
+    }
   });
 });

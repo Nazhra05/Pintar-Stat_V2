@@ -95,7 +95,7 @@ function CleanBarChart({
               fill="var(--color-ink-secondary, #4a5b70)"
               style={{ fontVariantNumeric: "tabular-nums" }}
             >
-              {bar.value > 0 ? bar.value : "—"}
+              {bar.value > 0 ? bar.value : "hilang"}
             </text>
           </g>
         );
@@ -275,9 +275,9 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
           conceptNote={
             <>
               Memisahkan kata satuan ke judul kolom dan memberi satu baris untuk satu wilayah
-              membuat tabel rapi. Susunan konsisten seperti ini langsung terbaca oleh alat
-              hitung dan sistem lain tanpa dirapikan ulang. Itulah{" "}
-              <strong>interoperabilitas data</strong>.
+              membuat tabel rapi. Tabel rapi adalah salah satu syarat{" "}
+              <strong>interoperabilitas data</strong>, yaitu data yang bisa dipakai bersama sistem
+              lain. Syarat lainnya, arti kolomnya sama dan berkasnya berformat terbuka.
             </>
           }
         />
@@ -491,7 +491,7 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
 
       {/* Screen 2: Split combined row */}
       {activeStep === 1 ? (() => {
-        const chart = projectSplitChart(s2Status === "right");
+        const chart = projectSplitChart(s2Status === "idle" ? null : s2Choice);
         const locked = s2Status !== "idle";
         return (
           <div className="ila-stage-grid">

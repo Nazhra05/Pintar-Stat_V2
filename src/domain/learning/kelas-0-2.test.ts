@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   ANNUAL_SCALE_RECAP,
   ANNUAL_SCALE_TOTAL,
+  EMPTY_RECAP_INPUT,
   FERTILIZER_REQUESTS,
+  GROUPING_SLIPS,
   IRRIGATION_REPORTS,
   KECAMATAN_LIST,
   TRANSFER_TARGET_KECAMATAN,
@@ -12,8 +14,10 @@ import {
   evaluateScaleChoice,
   evaluateTransferCount,
   getInitialGroupingState,
+  getRecapWhy,
   getTransferExpectedCount,
   getTransferWrongWhy,
+  isRecapRight,
 } from "./kelas-0-2";
 
 describe("kelas-0-2 domain data integrity", () => {
@@ -89,43 +93,39 @@ describe("direct_instant grouping evaluation", () => {
     expect(miss2.state.currentIndex).toBe(0);
     expect(miss2.state.counts[wrongTarget]).toBe(0);
 
-    const clue = buildGroupingWhyText("wrong", wrongTarget, false, "sangir");
+    const clue = buildGroupingWhyText("wrong", wrongTarget);
     expect(clue.toLowerCase()).not.toContain("sangir");
     expect(clue.toLowerCase()).not.toContain("pauh duo");
     expect(clue.toLowerCase()).not.toContain("sungai pagu");
   });
 
-  it("completes all 7 slips with exact final bar totals and proves Screen 1 prediction", () => {
+  it("asks the learner to sort at most 4 slips", () => {
+    expect(GROUPING_SLIPS.length).toBeLessThanOrEqual(4);
     let state = getInitialGroupingState();
     let lastResult = null;
 
-    for (const report of IRRIGATION_REPORTS) {
+    for (const report of GROUPING_SLIPS) {
       lastResult = applyGroupingChoice(state, report.kecamatanId);
       state = lastResult.state;
     }
 
-    expect(state.completed).toBe(true);
-    expect(state.currentIndex).toBe(7);
-    expect(state.counts).toEqual({
-      sangir: 4,
-      "sungai-pagu": 2,
-      "pauh-duo": 1,
-    });
     expect(lastResult?.completedNow).toBe(true);
+    expect(state.completed).toBe(true);
+    expect(applyGroupingChoice(state, "sangir").state).toEqual(state);
+  });
 
-    const rightPredictionWhy = buildGroupingWhyText("right", "pauh-duo", true, "sangir");
-    expect(rightPredictionWhy.toLowerCase()).toContain("tebakan awalmu tepat");
-    expect(rightPredictionWhy).toContain("Sangir");
-    expect(rightPredictionWhy).toContain("4");
+  it("accepts only the learner's own correct recap of all reports", () => {
+    const right = { sangir: "4", "sungai-pagu": "2", "pauh-duo": "1" };
+    expect(isRecapRight(EMPTY_RECAP_INPUT)).toBe(false);
+    expect(isRecapRight(right)).toBe(true);
+    expect(isRecapRight({ ...right, sangir: "2" })).toBe(false);
 
-    const otherPredictionWhy = buildGroupingWhyText("right", "pauh-duo", true, "pauh-duo");
-    expect(otherPredictionWhy).toContain("Pauh Duo");
-    expect(otherPredictionWhy).toContain("Sangir");
-    expect(otherPredictionWhy).toContain("4");
-
-    const idleAfterComplete = applyGroupingChoice(state, "sangir");
-    expect(idleAfterComplete.state).toEqual(state);
-    expect(idleAfterComplete.completedNow).toBe(false);
+    expect(getRecapWhy({ ...right, sangir: "3" }, null)).toContain("memuat 6 laporan");
+    expect(getRecapWhy({ sangir: "3", "sungai-pagu": "3", "pauh-duo": "1" }, null)).toContain(
+      "baris kecamatan lain"
+    );
+    expect(getRecapWhy(right, "sangir")).toContain("Tebakan awalmu tepat");
+    expect(getRecapWhy(right, "pauh-duo")).toContain("Pauh Duo");
   });
 });
 

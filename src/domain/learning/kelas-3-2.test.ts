@@ -9,6 +9,8 @@ import {
   SCREEN1_SNAP_BASELINES,
   SCREEN2_CHARTS,
   SCREEN2_QUESTION,
+  SCREEN2_REASONS,
+  evaluateScreen2,
   SCREEN3_CHART,
   SCREEN3_QUESTION,
   SCREEN4_CHART,
@@ -113,13 +115,12 @@ describe("kelas-3-2 domain", () => {
     expect(seenFirstIds.size).toBe(2);
   });
 
-  it("configures Screen 3 truncated chart with poin persen explanation and plausible distractors", () => {
+  it("configures Screen 3 truncated chart with plain wording and weaker distractors", () => {
     expect(SCREEN3_CHART.baseline).toBe(80);
     expect(SCREEN3_CHART.year).toBeTruthy();
     expect(SCREEN3_CHART.source).toBeTruthy();
     expect(SCREEN3_CHART.bars.map((b) => b.value)).toEqual([82, 86]);
-    expect(SCREEN3_QUESTION.rightWhy).toContain("4 poin persen");
-    expect(SCREEN3_QUESTION.rightWhy).not.toContain("4 persen");
+    expect(SCREEN3_QUESTION.rightWhy).not.toContain("poin persen");
 
     const labels = SCREEN3_QUESTION.options.map((opt) => opt.label.toLowerCase());
     expect(labels.some((l) => l.includes("hilang dari tabel"))).toBe(false);
@@ -129,7 +130,7 @@ describe("kelas-3-2 domain", () => {
       (opt) => opt.id === SCREEN3_QUESTION.correctOptionId
     );
     expect(correctOption?.label).toBe(
-      "Mengira perbedaan antar kecamatan sangat jauh padahal tipis"
+      "Mengira Sungai Pagu jauh mengungguli Sangir"
     );
   });
 
@@ -198,5 +199,18 @@ describe("kelas-3-2 domain", () => {
     const combined = `${SUMMARY_CONTENT.conceptTitle} ${SUMMARY_CONTENT.ruleText} ${SUMMARY_CONTENT.conceptNote}`;
     expect(combined).not.toMatch(/[·✓✕]/);
     expect(combined).not.toMatch(/Selesai|Kartu Saku|Progres tersimpan/i);
+  });
+});
+
+describe("kelas-3-2 screen 2 asks for the reason with the choice", () => {
+  it("is right only with the honest chart and the right reason", () => {
+    expect(evaluateScreen2("chart-b", "proportional", 0).status).toBe("right");
+    expect(evaluateScreen2("chart-b", null, 0).status).toBe("idle");
+    expect(evaluateScreen2("chart-a", "proportional", 0).status).toBe("wrong");
+    for (const reason of SCREEN2_REASONS.filter((item) => item.whyWrong)) {
+      const result = evaluateScreen2("chart-b", reason.id, 0);
+      expect(result.status).toBe("wrong");
+      expect(result.whyText).toBe(reason.whyWrong);
+    }
   });
 });

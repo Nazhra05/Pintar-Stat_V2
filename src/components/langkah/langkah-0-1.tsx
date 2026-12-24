@@ -107,54 +107,13 @@ function TriageCardPreview({ card }: { readonly card: TriageCard }) {
           ))}
         </div>
       );
-    case "flood_map":
+    case "rank_list":
       return (
-        <div className="ila01-preview-box ila01-preview-map">
-          <svg
-            width="240"
-            height="92"
-            viewBox="0 0 240 92"
-            fill="none"
-            role="img"
-            aria-label="Ilustrasi peta sebaran desa rawan banjir tanpa angka"
-          >
-            <rect
-              x="6"
-              y="6"
-              width="228"
-              height="80"
-              rx="12"
-              fill="#FFFFFF"
-              stroke="#DCE5EE"
-              strokeWidth="1.5"
-            />
-            <path
-              d="M28 18 L86 14 L112 36 L98 66 L44 74 L20 48 Z"
-              fill="#EEF3F8"
-              stroke="#0E1A2B"
-              strokeWidth="1.4"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M112 36 L166 16 L214 34 L202 70 L146 78 L98 66 Z"
-              fill="#F7FAFC"
-              stroke="#0E1A2B"
-              strokeWidth="1.4"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M12 60 C54 44, 96 58, 134 40 C168 24, 196 36, 228 24"
-              stroke="#009FE3"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-            />
-            <circle cx="72" cy="48" r="7" fill="#FFFBEB" stroke="#F59E0B" strokeWidth="2.2" />
-            <circle cx="118" cy="44" r="9" fill="#F59E0B" fillOpacity="0.28" stroke="#B45309" strokeWidth="2" />
-            <circle cx="164" cy="36" r="7" fill="#FFFBEB" stroke="#F59E0B" strokeWidth="2.2" />
-            <circle cx="182" cy="56" r="5.5" fill="#0073A8" stroke="#FFFFFF" strokeWidth="1.5" />
-            <circle cx="48" cy="30" r="5.5" fill="#0073A8" stroke="#FFFFFF" strokeWidth="1.5" />
-          </svg>
-        </div>
+        <ol className="ila01-preview-box ila01-preview-rank">
+          <li>1. Sangir (paling banyak)</li>
+          <li>2. Pauh Duo</li>
+          <li>3. Sungai Pagu (paling sedikit)</li>
+        </ol>
       );
     case "single_stat":
       return (
@@ -444,7 +403,6 @@ export function Langkah01({
 
   const activeCard = getActiveTriageCard(triage);
   const triageDone = isTriageComplete(triage);
-  const placedCount = triage.placed.mentah.length + triage.placed.ringkasan.length;
 
   const cardById = new Map(TRIAGE_CARDS.map((card) => [card.id, card]));
 
@@ -577,14 +535,6 @@ export function Langkah01({
 
       {!isCompleteView && step === 1 ? (
         <div className="ila01-screen">
-          <div className="ila01-deck-meta">
-            <span className="ila01-deck-count">
-              {triageDone
-                ? `${TRIAGE_CARDS.length} dari ${TRIAGE_CARDS.length} kartu terpilah`
-                : `Terpilah ${placedCount} dari ${TRIAGE_CARDS.length} kartu`}
-            </span>
-          </div>
-
           <div className="ila01-deck-stage">
             {triageDone ? (
               <motion.div
@@ -782,8 +732,8 @@ export function Langkah01({
         <IlaSummaryCard
           conceptTitle="Data dan Statistik"
           visual={<SummaryArtwork />}
-          ruleText="Data adalah fakta mentah satu per satu, sedangkan statistik adalah hasil olahan yang merangkumnya."
-          conceptNote="Tadi kamu memisahkan catatan per kejadian dari angka total, rata-rata, dan peta pola. Itulah batas antara data dan statistik."
+          ruleText="Catatan mentah adalah fakta satu per satu. Statistik adalah hasil olahan yang merangkumnya."
+          conceptNote="Tadi kamu memisahkan catatan mentah dari angka total, rata-rata, dan urutan kecamatan. Itulah batas antara data mentah dan statistik."
           saveState={saveState}
           onRetrySave={handleRetrySave}
           nextHref={nextHref}

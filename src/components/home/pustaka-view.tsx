@@ -90,13 +90,15 @@ export function PustakaView({ cards, totalSteps, nextStep }: PustakaViewProps) {
     .filter(Boolean)
     .join(" · ");
 
-  const qualityItems = [
-    dataku.qualityCheck.akurasiChecked ? "Akurasi" : null,
-    dataku.qualityCheck.kelengkapanChecked ? "Kelengkapan" : null,
-    dataku.qualityCheck.kerahasiaanChecked ? "Kerahasiaan" : null,
-    dataku.qualityCheck.formatTerbukaChecked ? "Format Terbuka" : null,
-  ].filter((item): item is string => item !== null);
-  const hasQualityCheck = qualityItems.length > 0;
+  const qualityChecks = [
+    ["perbandingan dengan tahun lalu", dataku.qualityCheck.akurasiChecked],
+    ["kecamatan yang belum masuk", dataku.qualityCheck.kelengkapanChecked],
+    ["kolom nama dan NIK", dataku.qualityCheck.kerahasiaanChecked],
+    ["format berkas", dataku.qualityCheck.formatTerbukaChecked],
+  ] as const;
+  const passedChecks = qualityChecks.filter(([, passed]) => passed).map(([name]) => name);
+  const openChecks = qualityChecks.filter(([, passed]) => !passed).map(([name]) => name);
+  const hasQualityCheck = passedChecks.length > 0;
 
   const hasDataku =
     dataku.daftarDataFilled ||
@@ -337,15 +339,18 @@ export function PustakaView({ cards, totalSteps, nextStep }: PustakaViewProps) {
                     <dd>{metadataSummary}</dd>
                   </div>
                 ) : null}
-                {hasQualityCheck ? (
-                  <div className="bd-spec-card">
-                    <span className="bd-spec-num">06</span>
-                    <dt>Cek Kualitas Pra-Kirim</dt>
-                    <dd>
-                      Cara memeriksa yang sudah kamu pelajari: {qualityItems.join(", ")}
-                    </dd>
-                  </div>
-                ) : null}
+                <div className="bd-spec-card">
+                  <span className="bd-spec-num">06</span>
+                  <dt>Cek Kualitas Pra-Kirim</dt>
+                  <dd>
+                    {hasQualityCheck
+                      ? `Menurut pemeriksaanmu, sudah lolos: ${passedChecks.join(", ")}. `
+                      : "Belum ada pemeriksaan yang kamu nyatakan lolos. "}
+                    {openChecks.length > 0
+                      ? `Masih terbuka: ${openChecks.join(", ")}.`
+                      : "Tidak ada yang masih terbuka."}
+                  </dd>
+                </div>
                 {dataku.packageSubmitted ? (
                   <div className="bd-spec-card">
                     <span className="bd-spec-num">07</span>

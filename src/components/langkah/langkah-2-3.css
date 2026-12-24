@@ -93,6 +93,9 @@
 }
 
 .ila23-beam-stage {
+  width: 100%;
+  max-width: 440px;
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -115,8 +118,8 @@
 }
 
 .ila23-slider-aligned {
-  margin-left: calc(14.381% - 14px);
-  margin-right: calc(10.19% - 14px);
+  margin-left: calc(14.583% - 14px);
+  margin-right: calc(10.417% - 14px);
 }
 
 .ila23-range {

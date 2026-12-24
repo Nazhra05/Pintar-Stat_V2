@@ -1,6 +1,6 @@
-import type { DatakuState } from "./dataku-store";
+import type { ChoiceQuestion, SelfCheck } from "./kelas-7-choice";
 
-export const KELAS_7_4_TOTAL_STEPS = 4;
+export const KELAS_7_4_TOTAL_STEPS = 5;
 
 export type ParserFileId =
   | "rekap_scan_ttd.pdf"
@@ -118,248 +118,139 @@ export function isParserExplorationComplete(
   return testedCsv && testedNonOpen;
 }
 
-export interface QuizOption {
-  readonly id: string;
-  readonly label: string;
-  readonly correct: boolean;
-  readonly why: string;
-}
+export const S2_QUESTION: ChoiceQuestion = {
+  id: "s2-scan",
+  prompt: "Apa akibatnya kalau saran rekanmu ini diikuti?",
+  subprompt: "Walidata akan menyatukan angkamu dengan tabel OPD lain.",
+  options: [
+    {
+      id: "too-big",
+      label: "Berkasnya terlalu besar sehingga ditolak saat diunggah.",
+      whyWrong: "Berkas 2,4 MB masih kecil. Yang membuat repot bukan besarnya, tetapi isinya.",
+    },
+    {
+      id: "invalid-signature",
+      label: "Tanda tangan di dalamnya membuat berkas itu tidak sah sebagai data.",
+      whyWrong: "Tanda tangan tetap sah sebagai pengesahan. Soalnya, tabelnya ikut menjadi gambar.",
+    },
+    { id: "retype", label: "Walidata harus mengetik ulang angkanya sebelum dipakai." },
+  ],
+  correctId: "retype",
+  rightWhy:
+    "Hasil pindai hanya gambar. Kirim tabelnya dalam CSV atau XLSX, lalu lampirkan surat bertanda tangan sebagai pengantar.",
+};
 
-export const DIAGNOSTIC_OPTIONS: readonly QuizOption[] = [
-  {
-    id: "a",
-    label:
-      "Ukuran berkas PDF bertanda tangan selalu melebihi batas unggahan portal daerah.",
-    correct: false,
-    why: "Ukuran berkas bukan kendala utamanya. Sistem mampu menerima berkas besar, namun tetap perlu struktur tabel yang bisa dibaca otomatis.",
-  },
-  {
-    id: "b",
-    label:
-      "Hasil pindai tidak terbaca mesin untuk diolah otomatis; PDF bertanda tangan sebaiknya jadi lampiran pengantar, bukan pengganti tabel data.",
-    correct: true,
-    why: "Interoperabilitas menuntut data disimpan dalam format terbuka yang mudah dibaca sistem elektronik, sedangkan surat bertanda tangan cukup menyertai sebagai bukti pengesahan.",
-  },
-  {
-    id: "c",
-    label:
-      "Tanda tangan pejabat daerah tidak boleh dicantumkan dalam dokumen resmi pengiriman data.",
-    correct: false,
-    why: "Pengesahan pejabat tetap penting sebagai pertanggungjawaban resmi. Yang perlu dievaluasi adalah apakah isi tabel di dalamnya bisa diproses langsung oleh sistem.",
-  },
-];
-
-export const TRANSFER_OPTIONS: readonly QuizOption[] = [
-  {
-    id: "a",
-    label: "Kerahasiaan Data Individu",
-    correct: false,
-    why: "Kerahasiaan berfokus melindungi identitas perorangan agar tidak terbuka ke publik. Kasus ini membahas kemudahan sistem elektronik membaca dan menyatukan tabel.",
-  },
-  {
-    id: "b",
-    label: "Pengumpulan Data Berulang",
-    correct: false,
-    why: "Satu Data Indonesia justru mencegah pekerjaan ulang atau mengetik ulang tabel yang sama. Penggabungan otomatis terjadi karena sifat berkas yang dipakai.",
-  },
-  {
-    id: "c",
-    label: "Interoperabilitas Data dan Format Terbuka",
-    correct: true,
-    why: "Menurut prinsip Satu Data Indonesia, interoperabilitas tercapai saat struktur data konsisten dan disimpan dalam format terbuka sehingga sistem elektronik bisa bertukar data otomatis.",
-  },
-];
-
-export interface ExplicitCommitState {
-  readonly selectedId: string | null;
-  readonly locked: boolean;
-  readonly status: "idle" | "wrong" | "right";
-  readonly wrongAttempts: number;
-  readonly showWhy: boolean;
-  readonly whyText: string | null;
-}
-
-export function createExplicitCommitState(): ExplicitCommitState {
-  return {
-    selectedId: null,
-    locked: false,
-    status: "idle",
-    wrongAttempts: 0,
-    showWhy: false,
-    whyText: null,
-  };
-}
-
-export function evaluateExplicitCommit(
-  state: ExplicitCommitState,
-  options: readonly QuizOption[],
-  selectedId: string
-): ExplicitCommitState {
-  const chosen = options.find((option) => option.id === selectedId);
-  if (!chosen) return state;
-
-  if (chosen.correct) {
-    return {
-      selectedId: chosen.id,
-      locked: true,
-      status: "right",
-      wrongAttempts: state.wrongAttempts,
-      showWhy: true,
-      whyText: chosen.why,
-    };
-  }
-
-  const nextWrongAttempts = state.wrongAttempts + 1;
-  return {
-    selectedId: chosen.id,
-    locked: true,
-    status: "wrong",
-    wrongAttempts: nextWrongAttempts,
-    showWhy: nextWrongAttempts >= 2,
-    whyText: nextWrongAttempts >= 2 ? chosen.why : null,
-  };
-}
-
-export function resetExplicitCommitAttempt(
-  state: ExplicitCommitState
-): ExplicitCommitState {
-  return {
-    selectedId: null,
-    locked: false,
-    status: "idle",
-    wrongAttempts: state.wrongAttempts,
-    showWhy: false,
-    whyText: null,
-  };
-}
-
-export type TrayFileId =
-  | "foto_tabel_wa.jpg"
-  | "dataku_2026.csv"
-  | "scan_angka_saja.pdf"
-  | "metadata_variabel.xlsx";
+export type TrayFileId = "excel-pdf" | "dataku" | "short-names" | "other-xlsx";
 
 export interface TrayFileItem {
   readonly id: TrayFileId;
   readonly label: string;
   readonly formatLabel: string;
-  readonly extension: "JPG" | "CSV" | "PDF" | "XLSX";
-  readonly isOpenFormat: boolean;
+  readonly extension: "CSV" | "PDF" | "XLSX";
+  /** What the learner sees on opening the file. */
+  readonly preview: readonly string[];
+  readonly canCombine: boolean;
   readonly why: string;
 }
 
 export const REQUIRED_TRAY_COUNT = 2;
 
-export const TRAY_FILES: readonly TrayFileItem[] = [
-  {
-    id: "foto_tabel_wa.jpg",
-    label: "foto_tabel_wa.jpg",
-    formatLabel: "Foto kamera",
-    extension: "JPG",
-    isOpenFormat: false,
-    why: "Gambar kamera hanya menyimpan titik warna, bukan kolom angka terstruktur. Sistem Walidata tidak bisa menarik nilainya otomatis tanpa mengetik ulang.",
-  },
-  {
-    id: "dataku_2026.csv",
-    label: "dataku_2026.csv",
-    formatLabel: "Berkas CSV",
-    extension: "CSV",
-    isOpenFormat: true,
-    why: "Berkas CSV menyimpan nilai dalam teks berpemisah koma yang ringan, terbuka, dan mudah dibaca langsung oleh sistem elektronik.",
-  },
-  {
-    id: "scan_angka_saja.pdf",
-    label: "scan_angka_saja.pdf",
-    formatLabel: "PDF hasil pindai",
-    extension: "PDF",
-    isOpenFormat: false,
-    why: "Hasil pindai mengunci tabel sebagai gambar datar. Sistem penerima tidak dapat menyaring, memeriksa, atau menggabungkannya dengan tabel OPD lain.",
-  },
-  {
-    id: "metadata_variabel.xlsx",
-    label: "metadata_variabel.xlsx",
-    formatLabel: "Berkas XLSX",
-    extension: "XLSX",
-    isOpenFormat: true,
-    why: "Berkas XLSX menjaga struktur baris dan kolom tetap rapi sehingga mudah dibuka, diperiksa, dan diproses lintas perangkat sesuai standar format data.",
-  },
-];
-
-export interface TrayState {
-  readonly packedIds: readonly TrayFileId[];
-  readonly missCounts: Readonly<Record<string, number>>;
-  readonly lastFileId: TrayFileId | null;
-  readonly lastOutcome: "idle" | "packed" | "rejected" | "already_packed";
-  readonly showWhy: boolean;
-  readonly whyText: string | null;
+/** The learner's Dataku name as a file name. */
+export function datakuFileName(name: string): string {
+  return `${name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}.csv`;
 }
 
-export function createTrayState(): TrayState {
-  return {
-    packedIds: [],
-    missCounts: {},
-    lastFileId: null,
-    lastOutcome: "idle",
-    showWhy: false,
-    whyText: null,
-  };
-}
-
-export function evaluateTrayTap(state: TrayState, fileId: TrayFileId): TrayState {
-  const file = TRAY_FILES.find((item) => item.id === fileId);
-  if (!file) return state;
-
-  if (state.packedIds.includes(fileId)) {
-    return {
-      ...state,
-      lastFileId: fileId,
-      lastOutcome: "already_packed",
-    };
-  }
-
-  if (file.isOpenFormat) {
-    return {
-      ...state,
-      packedIds: [...state.packedIds, fileId],
-      lastFileId: fileId,
-      lastOutcome: "packed",
-      showWhy: true,
-      whyText: file.why,
-    };
-  }
-
-  const nextMissCount = (state.missCounts[fileId] ?? 0) + 1;
-  return {
-    ...state,
-    missCounts: {
-      ...state.missCounts,
-      [fileId]: nextMissCount,
+export function buildTrayFiles(datakuName: string): readonly TrayFileItem[] {
+  return [
+    {
+      id: "excel-pdf",
+      label: "rekap_dari_excel.pdf",
+      formatLabel: "PDF yang disimpan dari Excel",
+      extension: "PDF",
+      preview: ["REKAP PER KECAMATAN", "Sangir Jujuan    58", "Halaman 1 dari 2"],
+      canCombine: false,
+      why: "Tulisannya bisa disalin, tetapi PDF menyimpan tampilan halaman, bukan baris dan kolom. Walidata harus menyusunnya ulang.",
     },
-    lastFileId: fileId,
-    lastOutcome: "rejected",
-    showWhy: nextMissCount >= 2,
-    whyText: nextMissCount >= 2 ? file.why : null,
-  };
-}
-
-export function isTrayComplete(packedIds: readonly TrayFileId[]): boolean {
-  return packedIds.length === REQUIRED_TRAY_COUNT;
-}
-
-export function markFormatTerbukaChecked(state: DatakuState): DatakuState {
-  return {
-    ...state,
-    qualityCheck: {
-      ...state.qualityCheck,
-      formatTerbukaChecked: true,
+    {
+      id: "dataku",
+      label: datakuFileName(datakuName),
+      formatLabel: "Berkas CSV",
+      extension: "CSV",
+      preview: ["kecamatan,jumlah", "Sangir Jujuan,58", "Sungai Pagu,118"],
+      canCombine: true,
+      why: "Nama kolom dan nama kecamatannya lengkap dan seragam, jadi barisnya langsung bertemu dengan tabel lain.",
     },
-  };
+    {
+      id: "short-names",
+      label: "rekap_kec.csv",
+      formatLabel: "Berkas CSV",
+      extension: "CSV",
+      preview: ["Kec,Jml_L,Jml_P", "Sgr Jjn,30,28", "S. Pagu,60,58"],
+      canCombine: false,
+      why: "Mesin bisa membacanya, tetapi S. Pagu dan Sungai Pagu dianggap dua wilayah, dan kolomnya tidak sama dengan tabel lain.",
+    },
+    {
+      id: "other-xlsx",
+      label: "rekap_bidang_lain.xlsx",
+      formatLabel: "Berkas XLSX",
+      extension: "XLSX",
+      preview: ["kecamatan    jumlah", "Sangir Jujuan    41", "Sungai Pagu    77"],
+      canCombine: true,
+      why: "Kolomnya kecamatan dan jumlah, dengan nama kecamatan lengkap, jadi bisa langsung digabung.",
+    },
+  ];
 }
+
+export function evaluateTrayTap(
+  files: readonly TrayFileItem[],
+  packedIds: readonly TrayFileId[],
+  fileId: TrayFileId
+) {
+  const file = files.find((item) => item.id === fileId)!;
+  const nextPacked =
+    file.canCombine && !packedIds.includes(fileId) ? [...packedIds, fileId] : packedIds;
+  return { isCorrect: file.canCombine, packedIds: nextPacked, whyText: file.why };
+}
+
+export const S4_QUESTION: ChoiceQuestion = {
+  id: "s4-principle",
+  prompt:
+    "Walidata menyatukan tabel dari 10 OPD tanpa mengetik ulang. Prinsip Satu Data Indonesia mana yang membuatnya bisa?",
+  subprompt: "Pikirkan apa yang membuat tabel berbeda OPD bisa dipakai oleh satu sistem.",
+  options: [
+    {
+      id: "standard",
+      label: "Standar Data",
+      whyWrong:
+        "Standar Data menyamakan arti angka, seperti konsep dan satuan. Itu belum membuat berkasnya terbaca sistem.",
+    },
+    { id: "interoperability", label: "Interoperabilitas" },
+    {
+      id: "metadata",
+      label: "Metadata Statistik",
+      whyWrong:
+        "Metadata menjelaskan isi data. Penjelasan saja belum membuat tabelnya bisa dibaca dan disatukan sistem.",
+    },
+  ],
+  correctId: "interoperability",
+  rightWhy:
+    "Interoperabilitas berarti data bisa dipakai antar sistem. Syaratnya dua: bentuk, susunan, dan artinya konsisten, serta disimpan dalam format terbuka.",
+};
+
+export const SELF_CHECK: SelfCheck = {
+  flag: "formatTerbukaChecked",
+  prompt: "Berkas Dataku berformat apa?",
+  options: [
+    { id: "locked", label: "PDF, hasil pindai, atau foto.", passes: false },
+    { id: "ok", label: "CSV atau XLSX dengan nama kolom yang rapi.", passes: true },
+    { id: "unknown", label: "Aku belum tahu.", passes: false },
+  ],
+};
 
 export const SUMMARY_CONTENT = {
   conceptTitle: "Format Terbuka dan Interoperabilitas",
   ruleText:
-    "Simpan dan kirim data dalam format terbuka yang terbaca mesin seperti CSV atau XLSX, bukan hasil pindai PDF atau foto tabel.",
+    "Kirim tabel dalam format terbuka seperti CSV atau XLSX, dengan nama kolom dan nama wilayah yang seragam.",
   conceptNote:
-    "Anda telah menguji berkas pada mesin kompilasi Walidata dan memilih berkas tabel terbuka yang siap digabungkan otomatis lintas OPD.",
+    "Berkas yang terbaca mesin belum tentu bisa digabung. PDF dan foto boleh menjadi lampiran, bukan pengganti tabelnya.",
 } as const;

@@ -309,10 +309,6 @@ export function Langkah33({
 
   const isCompleteView = showSummary;
   const builderDone = isStampBuilderComplete(placedStamps);
-  const placedCount = useMemo(
-    () => STAMP_SLOTS.filter((slot) => placedStamps[slot.id] === slot.id).length,
-    [placedStamps]
-  );
 
   const discoveryChoices = useMemo(() => getDiscoveryChoices(shuffleSeed), [shuffleSeed]);
   const caseChoices = useMemo(
@@ -475,6 +471,8 @@ export function Langkah33({
   const handleChipPointerDown = useCallback(
     (chipId: StampSlotId, event: React.PointerEvent<HTMLButtonElement>) => {
       if (event.button !== 0 && event.pointerType === "mouse") return;
+      // A drag may end without a click, so a new press must not be swallowed.
+      ignoreNextClickRef.current = false;
       event.currentTarget.setPointerCapture(event.pointerId);
       setDragState({
         chipId,
@@ -713,47 +711,8 @@ export function Langkah33({
 
       {!isCompleteView && step === 1 ? (
         <div className="ila33-stack">
-          <div className="ila33-table-card">
-            <div className="ila33-blueprint-header" aria-label="Baris kepala tabel">
-              {renderSlot("judul")}
-              {renderSlot("satuan")}
-              <span className="ila33-blueprint-sep" aria-hidden="true">
-                ,
-              </span>
-              {renderSlot("tahun")}
-            </div>
-
-            <div className="ila-table-wrap">
-              <table className="ila-table" aria-label="Isi tabel Sekolah Dasar">
-                <thead>
-                  <tr>
-                    <th>Kecamatan</th>
-                    <th className="ila-num-col">Jumlah</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {STAMP_ROWS.map((row) => (
-                    <tr key={row.region}>
-                      <td>{row.region}</td>
-                      <td className="ila-num-col ila33-metric">{formatIdNumber(row.value)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="ila33-blueprint-footer" aria-label="Baris keterangan kaki tabel">
-              {renderSlot("sumber")}
-            </div>
-          </div>
-
           <div className="ila33-tray">
-            <div className="ila33-tray-head">
-              <p className="ila33-tray-title">Stempel keterangan</p>
-              <span className="ila33-tray-count">
-                {formatIdNumber(placedCount)} / {formatIdNumber(STAMP_SLOTS.length)}
-              </span>
-            </div>
+            <p className="ila33-tray-title">Stempel keterangan</p>
 
             {remainingChips.length > 0 ? (
               <div className="ila33-tray-grid">
@@ -804,6 +763,40 @@ export function Langkah33({
                 Keempat keterangan sudah terpasang. Tabel kini siap dibaca.
               </p>
             )}
+          </div>
+
+          <div className="ila33-table-card">
+            <div className="ila33-blueprint-header" aria-label="Baris kepala tabel">
+              {renderSlot("judul")}
+              {renderSlot("satuan")}
+              <span className="ila33-blueprint-sep" aria-hidden="true">
+                ,
+              </span>
+              {renderSlot("tahun")}
+            </div>
+
+            <div className="ila-table-wrap">
+              <table className="ila-table" aria-label="Isi tabel Sekolah Dasar">
+                <thead>
+                  <tr>
+                    <th>Kecamatan</th>
+                    <th className="ila-num-col">Jumlah</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {STAMP_ROWS.map((row) => (
+                    <tr key={row.region}>
+                      <td>{row.region}</td>
+                      <td className="ila-num-col ila33-metric">{formatIdNumber(row.value)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="ila33-blueprint-footer" aria-label="Baris keterangan kaki tabel">
+              {renderSlot("sumber")}
+            </div>
           </div>
         </div>
       ) : null}

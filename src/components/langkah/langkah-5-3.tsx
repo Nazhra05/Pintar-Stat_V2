@@ -38,6 +38,7 @@ import {
   type BoardCase,
 } from "@/domain/learning/kelas-5-3";
 import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
+import { DatakuNotice } from "./ila/dataku-notice";
 import "./langkah-5-3.css";
 
 interface FanWedgeAngles {
@@ -810,6 +811,7 @@ export function Langkah53({
 
       {!showSummary && step === 2 ? (
         <section className="ila-card l53-builder-card" aria-label="Formulir kartu Standar Data Dataku">
+          <DatakuNotice />
           <div className="l53-dataku-banner">
             <div className="l53-dataku-meta">
               <h2 className="l53-dataku-name">{dataku.name}</h2>

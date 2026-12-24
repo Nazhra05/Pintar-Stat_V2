@@ -62,7 +62,7 @@ export type TriagePreviewKind =
   | "hero_number"
   | "raw_weights"
   | "attendance_list"
-  | "flood_map"
+  | "rank_list"
   | "single_stat"
   | "umkm_form";
 
@@ -116,15 +116,15 @@ export const TRIAGE_CARDS: readonly TriageCard[] = [
       "Daftar ini hanya merekam siapa saja yang hadir satu per satu, belum memberi gambaran total atau pola kehadiran.",
   },
   {
-    id: "peta-banjir",
-    title: "Peta sebaran desa rawan banjir di Solok Selatan",
-    shortLabel: "Peta desa rawan banjir",
+    id: "urutan-jalan",
+    title: "Urutan kecamatan menurut banyaknya laporan jalan rusak bulan ini",
+    shortLabel: "Urutan laporan jalan",
     bucket: "ringkasan",
-    previewKind: "flood_map",
+    previewKind: "rank_list",
     rightWhy:
-      "Walau tanpa angka tercetak, peta ini sudah mengolah laporan kejadian menjadi gambaran pola wilayah rawan banjir.",
+      "Walau tanpa angka jumlah, urutan ini lahir dari menghitung semua laporan jalan rusak per kecamatan lalu membandingkannya.",
     wrongWhyNoSpoiler:
-      "Peta ini bukan satu laporan kejadian tunggal. Informasi dari banyak desa sudah dipadukan menjadi pola sebaran.",
+      "Daftar ini bukan satu laporan jalan rusak. Semua laporan sudah dihitung per kecamatan lalu diurutkan.",
   },
   {
     id: "perbaikan-jalan",

@@ -1,3 +1,5 @@
+import { parseIdNumber } from "./id-number";
+
 export const TOTAL_STEPS = 4;
 
 export const OUTLIER_SLIDER_BASE = [2, 3, 3, 4] as const;
@@ -31,7 +33,7 @@ export interface ChoiceOption {
   readonly label: string;
 }
 
-export type ChoiceScreenKey = "stalls" | "puskesmas" | "road";
+export type ChoiceScreenKey = "stalls" | "puskesmas";
 
 export interface ChoiceScreenConfig {
   readonly prompt: string;
@@ -72,16 +74,8 @@ export const BALANCED_PUSKESMAS_DATA: DotStripDataset = {
   ticks: [20, 22, 24, 26, 28, 30],
 };
 
-export const ROAD_REPAIR_DATA: DotStripDataset = {
-  id: "road",
-  unit: "hari",
-  caption: "Lama perbaikan 5 ruas jalan (hari)",
-  values: [4, 5, 5, 6, 45],
-  min: 0,
-  max: 50,
-  ticks: [0, 10, 20, 30, 40, 50],
-  outlierIndex: 4,
-};
+/** Days to repair five road sections, in the order the report lists them. */
+export const ROAD_REPAIR_DAYS = [7, 45, 4, 6, 5] as const;
 
 export const SCREEN_CHOICES: Record<ChoiceScreenKey, ChoiceScreenConfig> = {
   stalls: {
@@ -122,24 +116,6 @@ export const SCREEN_CHOICES: Record<ChoiceScreenKey, ChoiceScreenConfig> = {
     rightExplanation:
       "Rata-rata dan median sama-sama jatuh di 25 kunjungan per hari. Tanpa nilai yang melonjak jauh, rata-rata tetap mewakili kondisi kelima puskesmas secara adil.",
   },
-  road: {
-    prompt:
-      "Satu kasus lagi dari perbaikan jalan. Angka mana yang paling mewakili lama perbaikan yang biasa terjadi?",
-    options: [
-      { id: "median", label: "Median (nilai tengah)" },
-      { id: "mean", label: "Rata-rata semua ruas" },
-      { id: "total", label: "Total hari semua ruas" },
-    ],
-    correctId: "median",
-    wrongHint:
-      "Empat ruas rampung dalam 4 sampai 6 hari. Satu ruas terdampak longsor (45 hari) menarik hitungan penjumlahan jauh ke atas.",
-    wrongHints: {
-      mean: "Satu ruas longsor 45 hari menarik rata-rata menjadi 13 hari, lebih dari dua kali lipat lama pengerjaan empat ruas lainnya.",
-      total: "Total hari menjumlahkan seluruh ruas menjadi 65 hari, bukan menggambarkan lama pengerjaan satu ruas pada umumnya.",
-    },
-    rightExplanation:
-      "Empat ruas jalan rampung dalam 4 sampai 6 hari. Angka 45 hari akibat longsor menjadi pencilan yang menarik rata-rata ke 13 hari, sedangkan median tetap di 5 hari.",
-  },
 };
 
 export function getChoiceWrongHint(
@@ -170,6 +146,30 @@ export function computeMedian(values: readonly number[]): number {
     return sorted[mid];
   }
   return (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/** The learner works out the median. Null while the text is not a number. */
+export function evaluateMedianAnswer(
+  text: string
+): { readonly correct: boolean; readonly whyText: string } | null {
+  const answer = parseIdNumber(text);
+  if (answer === null) return null;
+  if (answer === computeMedian(ROAD_REPAIR_DAYS)) {
+    return {
+      correct: true,
+      whyText:
+        "Setelah diurutkan: 4, 5, 6, 7, 45. Angka di tengah adalah 6 hari. Rata-ratanya 13,4 hari karena tertarik ruas yang longsor.",
+    };
+  }
+  let whyText =
+    "Dengan angka itu, ruas yang lebih cepat dan ruas yang lebih lama tidak sama banyaknya.";
+  if (answer === ROAD_REPAIR_DAYS[2]) {
+    whyText =
+      "Angka itu ada di tengah daftar seperti yang tertulis. Posisi tengah baru berarti setelah angkanya diurutkan dari yang terkecil.";
+  } else if (Math.abs(answer - computeMean(ROAD_REPAIR_DAYS)) <= 0.5) {
+    whyText = "Itu rata-ratanya. Ruas yang longsor ikut menariknya jauh di atas empat ruas lain.";
+  }
+  return { correct: false, whyText };
 }
 
 export function clampFifthIncome(raw: number): number {

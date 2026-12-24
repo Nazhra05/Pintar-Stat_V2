@@ -670,9 +670,6 @@ export function Langkah42({
               <span className="l42-legend-swatch" aria-hidden="true" />
               Irisan Pemeriksaan dan Penyebarluasan (Jun - Jul)
             </span>
-            <span className="l42-explore-status">
-              Dibuka {exploredStages.length} dari {SDI_STAGES.length}
-            </span>
           </div>
 
           {activeStage ? (

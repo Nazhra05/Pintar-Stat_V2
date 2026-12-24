@@ -1,6 +1,6 @@
 # HANDOFF: state of the last session
 
-Updated: 2026-12-23. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).** Latest session report: `docs/sessions/Session_2026-12-23_ui-03-belajar-and-kelas-page.md`.
+Updated: 2026-12-24. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).** Latest session report: `docs/sessions/Session_2026-12-23_ui-03-belajar-and-kelas-page.md`.
 
 ## When the owner says "mulai"
 **Demo online on 2026-12-28:** 10 agents from 9 OPD, own devices, they judge the whole app. Work through the "Execution order" in `TODO.md`. The owner agreed that every ticket is committed and pushed once its checks and review pass, without asking per ticket; publishing on the VPS still needs the owner. All development tickets (O-01, O-03, O-04, O-05, O-08) are done and pushed.
@@ -16,7 +16,7 @@ Updated: 2026-12-23. **All work happens directly on `main` in the primary checko
 - **Learning base:** the app stores finished Langkah only, no answers. Idea: store first answers, 2 to 3 variants per core concept, bring missed concepts back after some days; Bayesian knowledge tracing only when there is enough data.
 - **Answers of one BPS staff member (2026-12-23, their own understanding):** the template is an emptied table of the DDA or KCDA publication: table title, period and column heads, no definitions. OPD ask Kominfo or BPS when unsure; searching INDAH is expected but rare. The DDA sets the calendar: template at the end of December or early January, FGD in February, final on 28 February. Kominfo helps slow OPD with the metadata, BPS monitors.
 - **Confirmed by senior BPS staff (2026-12-23):** OPD ask Kominfo first, Kominfo passes open questions to BPS. Every figure in the DDA should have a definition; a missing one is an error of BPS and gets revised. BPS as Pembina Data checks the metadata and returns it inside INDAH. Most often empty and most important: "interpretasi indikator". Coaching is roughly every quarter, by agreement.
-- **Consequences for the redesign:** 5.3: look the standard up (public site, see `tickets/O-04.md`), then ask Kominfo; 6.x: practise "interpretasi indikator"; 8.1: metadata returns come from BPS through INDAH, not from the walidata alone. Still open: K8-2 and K8-3 in `tickets/R-09.md`.
+- **Consequences for the redesign:** 5.3: look the standard up (public site, see `tickets/O-04.md`), then ask Kominfo; 6.x: practise "interpretasi indikator"; 8.1: metadata returns come from BPS through INDAH, not from the walidata alone. Still open: K8-2 (Kompromin), waits for BPS.
 - **INDAH, from the owner's recording (2026-12-23):** metadata variabel has 13 entries (the 12 of Modul 1 are older; Ukuran and Satuan are asked too), metadata indikator 14, among them Interpretasi, Metode Perhitungan and Rumus. Status: Draft, Submit, "Perlu Perbaikan". The reporters seen are two Kominfo accounts: besides BPS, only the walidata has accounts (confirmed 2026-12-24).
 - **Metadata in practice, from BPS staff (2026-12-24):**
   - Official flow: the OPD fills the metadata form, the operator (walidata) enters it in INDAH, BPS checks it. OPD have no account.
@@ -28,12 +28,13 @@ Updated: 2026-12-23. **All work happens directly on `main` in the primary checko
 - **DDA tables as exercise material:** 105 tables of 9 OPD. Real defects: table 9.1 has the title of cooperatives over tax columns, 4.3.17 a PKH head under a Desawisma title, 9.3 a title that does not fit its columns. In the DDA "-" means zero and "…" means not available (confirmed); 1.4 gets a line about it in O-05.
 
 ## Next (owner, 2026-12-23)
-- After the demo: the remaining R-09 findings, App Shell page tweaks (owner's list to come), V-03, H-03.
+- **R-09 is closed (2026-12-24):** all remaining findings were fixed in `tickets/R-14.md`, which also lists what was left out and what was not checked.
+- After the demo: App Shell page tweaks (owner's list to come), V-03, H-03.
 - Sign-in: the admin has an `Agen | Admin` switch and is approved at once when registering as an agent.
 
 ## Harness (2026-12-23, D-41)
 - New way of working: "Feature flow" in `WORKFLOW.md`. Used on S-02 and, with all three roles, on UI-03. The owner wants independent parts done in parallel (at most 4 subagents).
-- `verify-pintar-stat` works in the main folder again, beside port 3000. Its older journeys are stale (V-03).
+- `verify-pintar-stat` works in the main folder again, beside port 3000. `journeys/kelas-0-1`, `kelas-2-3`, `kelas-4-6`, `kelas-7` and `kelas-8` cover the changed screens of all 9 Kelas; the older `langkah-0-*` and `langkah-1-*` are stale (V-03).
 
 ## Sign-in and registration (2026-12-23, D-40)
 - Screens rebuilt in S-02 as a split screen (`DESIGN-APP.md`, first paragraph). The illustrations are S-03: **ask the owner before any work on them.**
@@ -47,7 +48,7 @@ Updated: 2026-12-23. **All work happens directly on `main` in the primary checko
 - Checks of the last push: unit tests, type-check, lint and Oxlint clean; journeys `kelas-page`, `belajar`, `two-parts` pass at both viewports. Red for old reasons: `e2e/foundation.spec.ts:118` (both viewports) and "ranks Diskominfo 7 of 10" on the dev database.
 - The local dev database is at `course-done` for Rahmi.
 - **Before the demo, small:** the landing FAQ still says only two Kelas are available (`docs/INBOX.md`, first entry).
-- **Not checked:** a real phone, Safari, a screen reader (O-06). The journeys of Kelas 0 and 1 are stale (V-03).
+- **Not checked:** a real phone, Safari, a screen reader (O-06). 
 
 ## Still open for the owner
 - Direction for the sign-in and registration illustrations (S-03).

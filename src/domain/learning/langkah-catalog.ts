@@ -56,7 +56,7 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     skill: "Memakai kode resmi supaya satu wilayah tidak terhitung dua kali",
     takeaway: {
       title: "Satu nama untuk satu wilayah",
-      rule: "Satu wilayah ditulis dengan satu kode resmi, bukan diketik bebas. Kode yang sama membuat tabel dari OPD mana pun bisa digabung tanpa salah hitung.",
+      rule: "Satu wilayah ditulis dengan satu kode resmi, bukan diketik bebas. Tabel dari OPD lain bisa digabung kalau memakai sistem kode yang sama.",
       learned: "kode referensi dan data induk, serta kode wilayah tiap kecamatan.",
     },
   },
@@ -72,7 +72,7 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     skill: "Memastikan total baris dan kolom cocok",
     takeaway: {
       title: "Total yang cocok",
-      rule: "Jumlah mendatar dan menurun wajib cocok sebelum data dikirim ke walidata.",
+      rule: "Jumlahkan mendatar dan menurun sebelum data dikirim ke walidata. Kalau tidak cocok, sumber datanya yang menentukan angka yang benar.",
       learned: "konsistensi data.",
     },
   },
@@ -88,7 +88,7 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     skill: "Memilih rata-rata atau median saat ada angka ekstrem",
     takeaway: {
       title: "Rata-rata atau median",
-      rule: "Pakai median saat ada satu angka ekstrem; rata-rata tetap adil bila datanya merata.",
+      rule: "Kalau satu angka jauh berbeda, cari tahu dulu sebabnya. Kalau angkanya benar, pakai median. Kalau datanya merata, rata-rata sudah cukup.",
       learned: "rata-rata, median, dan pencilan.",
     },
   },
@@ -120,7 +120,7 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     skill: "Melengkapi tabel dengan judul, satuan, tahun, dan sumber",
     takeaway: {
       title: "Judul, satuan, tahun, sumber",
-      rule: "Lengkapi setiap tabel dengan judul, satuan, tahun, dan sumber yang cocok dengan isinya agar langsung dipahami pembaca baru.",
+      rule: "Setiap tabel minimal punya judul, satuan, tahun, dan sumber yang cocok dengan isinya. Keterangan lainnya ditulis di metadata.",
       learned: "interpretabilitas data.",
     },
   },
@@ -152,8 +152,8 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     skill: "Mengisi satu baris Daftar Data dengan lengkap",
     takeaway: {
       title: "Format Daftar Data",
-      rule: "Setiap baris Daftar Data minimal memuat nama data, Produsen Data, dan jadwal rilis atau pemutakhiran.",
-      learned: "atribut minimal satu baris Daftar Data.",
+      rule: "Di Daftar Data, isi lebih dulu nama data, Produsen Data, dan jadwal pemutakhiran. Jadwalnya mengikuti cara angka itu dibuat.",
+      learned: "tiga kolom Daftar Data yang diisi lebih dulu.",
     },
   },
   "5.1": {
@@ -216,7 +216,7 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     skill: "Menemukan angka yang tidak wajar dibanding periode lalu",
     takeaway: {
       title: "Akurasi dan Validasi Data",
-      rule: "Bandingkan angka terbaru dengan periode sebelumnya untuk mendeteksi lonjakan tidak wajar dan memvalidasinya sebelum dikirim ke walidata.",
+      rule: "Bandingkan angka terbaru dengan periode sebelumnya. Perubahan yang tidak biasa dan belum ada penjelasannya ditanyakan ke sumbernya sebelum dikirim.",
       learned: "memeriksa akurasi dan memvalidasi kewajaran data antarperiode.",
     },
   },
@@ -240,8 +240,8 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     skill: "Memilih format file yang bisa langsung diolah",
     takeaway: {
       title: "Format Terbuka dan Interoperabilitas",
-      rule: "Simpan dan kirim data dalam format terbuka yang terbaca mesin seperti CSV atau XLSX, bukan hasil pindai PDF atau foto tabel.",
-      learned: "memilih format terbuka agar data memenuhi kaidah interoperabilitas.",
+      rule: "Kirim tabel dalam format terbuka seperti CSV atau XLSX, dengan nama kolom dan nama wilayah yang seragam. PDF dan foto hanya menjadi lampiran.",
+      learned: "format terbuka dan penamaan seragam agar data memenuhi kaidah interoperabilitas.",
     },
   },
   "8.1": {

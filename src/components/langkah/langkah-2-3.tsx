@@ -8,7 +8,7 @@ import {
   OUTLIER_SLIDER_INITIAL,
   OUTLIER_SLIDER_MAX,
   OUTLIER_SLIDER_MIN,
-  ROAD_REPAIR_DATA,
+  ROAD_REPAIR_DAYS,
   SCREEN_CHOICES,
   SKEWED_STALLS_DATA,
   TOTAL_STEPS,
@@ -16,6 +16,7 @@ import {
   computeSliderStats,
   createInitialChoiceState,
   evaluateChoice,
+  evaluateMedianAnswer,
   getChoiceWrongHint,
   hasUnlockedOutlierSlider,
   resetChoiceForRetry,
@@ -35,6 +36,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
+import { IlaNumberAnswer, type AnswerStatus } from "@/components/langkah/ila/ila-answer";
 import "./langkah-2-3.css";
 
 interface Langkah23Props {
@@ -43,9 +45,9 @@ interface Langkah23Props {
   readonly nextLabel: string;
 }
 
-const BEAM_WIDTH = 600;
-const BEAM_LEFT = 36;
-const BEAM_RIGHT = 564;
+const BEAM_WIDTH = 320;
+const BEAM_LEFT = 20;
+const BEAM_RIGHT = 300;
 const BEAM_SPAN = BEAM_RIGHT - BEAM_LEFT;
 const BEAM_MAX_VALUE = 42;
 const BEAM_LINE_Y = 98;
@@ -190,7 +192,7 @@ function BalanceBeamScreen({
                   x={x}
                   y={BEAM_LINE_Y + 21}
                   textAnchor="middle"
-                  fontSize="11.5"
+                  fontSize="13.5"
                   fontWeight="600"
                   fill="#4A5B70"
                   style={{ fontVariantNumeric: "tabular-nums" }}
@@ -213,9 +215,9 @@ function BalanceBeamScreen({
               strokeDasharray="3 3"
             />
             <rect
-              x="-38"
+              x="-39"
               y="4"
-              width="76"
+              width="78"
               height="22"
               rx="11"
               fill="#FFFBEB"
@@ -226,7 +228,7 @@ function BalanceBeamScreen({
               x="0"
               y="19"
               textAnchor="middle"
-              fontSize="11.5"
+              fontSize="13.5"
               fontWeight="700"
               fill="#B45309"
             >
@@ -243,7 +245,7 @@ function BalanceBeamScreen({
                 key={`steady-${dot.index}`}
                 cx={cx}
                 cy={cy}
-                r="5.2"
+                r="3.2"
                 fill="#FFFFFF"
                 stroke="#0E1A2B"
                 strokeWidth="1.6"
@@ -276,7 +278,7 @@ function BalanceBeamScreen({
               x="0"
               y="-14"
               textAnchor="middle"
-              fontSize="11"
+              fontSize="13.5"
               fontWeight="700"
               fill="#0E1A2B"
             >
@@ -298,9 +300,9 @@ function BalanceBeamScreen({
               strokeLinejoin="round"
             />
             <rect
-              x="-44"
+              x="-39"
               y="128"
-              width="88"
+              width="78"
               height="26"
               rx="13"
               fill="#EBF8FE"
@@ -311,7 +313,7 @@ function BalanceBeamScreen({
               x="0"
               y="145"
               textAnchor="middle"
-              fontSize="11.5"
+              fontSize="13.5"
               fontWeight="700"
               fill="#0073A8"
               style={{ fontVariantNumeric: "tabular-nums" }}
@@ -402,7 +404,7 @@ function DotStripVisual({
                 x={x}
                 y={lineY + 21}
                 textAnchor="middle"
-                fontSize="11"
+                fontSize="14"
                 fontWeight="600"
                 fill="#4A5B70"
                 style={{ fontVariantNumeric: "tabular-nums" }}
@@ -439,11 +441,7 @@ function DotStripVisual({
           <span key={chip} className="ila23-data-chip">
             <span
               className={`ila23-choice-dot ${
-                revealOutlier && chip.includes("50")
-                  ? "ila23-choice-dot--amber"
-                  : revealOutlier && chip.includes("45")
-                    ? "ila23-choice-dot--amber"
-                    : ""
+                revealOutlier && chip.includes("50") ? "ila23-choice-dot--amber" : ""
               }`}
               aria-hidden="true"
             />
@@ -702,11 +700,6 @@ const CHOICE_META: readonly {
     dataset: BALANCED_PUSKESMAS_DATA,
     chips: ["22, 24, 25, 26, 28 kunjungan per hari"],
   },
-  {
-    key: "road",
-    dataset: ROAD_REPAIR_DATA,
-    chips: ["4 ruas biasa: 4, 5, 5, 6 hari", "1 ruas longsor: 45 hari"],
-  },
 ];
 
 export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
@@ -718,8 +711,9 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
   const [choices, setChoices] = useState<Record<ChoiceScreenKey, ChoiceScreenState>>({
     stalls: createInitialChoiceState(),
     puskesmas: createInitialChoiceState(),
-    road: createInitialChoiceState(),
   });
+  const [medianText, setMedianText] = useState("");
+  const [medianStatus, setMedianStatus] = useState<AnswerStatus>("idle");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveStartedRef = useRef(false);
 
@@ -727,7 +721,6 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
     () => ({
       stalls: shuffled(SCREEN_CHOICES.stalls.options, seededRandom(2301 + shuffleSeed)),
       puskesmas: shuffled(SCREEN_CHOICES.puskesmas.options, seededRandom(2302 + shuffleSeed)),
-      road: shuffled(SCREEN_CHOICES.road.options, seededRandom(2303 + shuffleSeed)),
     }),
     [shuffleSeed]
   );
@@ -767,8 +760,9 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
     setChoices({
       stalls: createInitialChoiceState(),
       puskesmas: createInitialChoiceState(),
-      road: createInitialChoiceState(),
     });
+    setMedianText("");
+    setMedianStatus("idle");
     clearStep();
   };
 
@@ -795,8 +789,8 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
       <IlaSummaryCard
         conceptTitle="Rata-rata, Median, dan Pencilan"
         visual={<SummarySeesawArt />}
-        ruleText="Pakai median saat satu nilai ekstrem menarik rata-rata menjauh dari data kebanyakan."
-        conceptNote="Dari garis angka yang kamu geser, satu pencilan langsung menarik rata-rata ikut bergerak jauh, sedangkan median tetap berdiri di nilai tengah saat data berurutan."
+        ruleText="Cari tahu dulu kenapa satu nilai jauh berbeda. Kalau nilainya benar, pakai median. Kalau semua nilai berdekatan, rata-rata sudah cukup mewakili."
+        conceptNote="Kamu melihat satu pencilan menarik rata-rata menjauh, lalu mencari median dari daftar yang belum urut."
         saveState={saveState}
         onRetrySave={handleRetrySave}
         nextHref={nextHref}
@@ -823,6 +817,56 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
         fifthIncome={fifthIncome}
         onChangeFifthIncome={handleSliderChange}
       />
+    );
+  } else if (step === 3) {
+    prompt =
+      "Satu kasus lagi. Ruas yang lama itu memang kena longsor, sudah dicek. Berapa median lama perbaikannya?";
+    const result = evaluateMedianAnswer(medianText);
+    if (medianStatus === "idle" || !result) {
+      primaryLabel = "Periksa";
+      primaryDisabled = result === null;
+      onPrimary = () => {
+        if (result) setMedianStatus(result.correct ? "right" : "wrong");
+      };
+    } else {
+      feedback = {
+        kind: medianStatus,
+        label: medianStatus === "right" ? "Tepat!" : "Belum tepat.",
+        showWhy: true,
+        whyText: result.whyText,
+      };
+      primaryLabel = medianStatus === "right" ? "Lihat ringkasan" : "Coba lagi";
+      onPrimary = () => {
+        if (medianStatus === "right") {
+          setShowSummary(true);
+          clearStep();
+          return;
+        }
+        setMedianText("");
+        setMedianStatus("idle");
+      };
+    }
+    body = (
+      <>
+        <section className="ila-card ila23-strip-card" aria-label="Lama perbaikan jalan">
+          <p className="ila23-strip-title">Lama perbaikan 5 ruas jalan</p>
+          <div className="ila23-strip-chips">
+            {ROAD_REPAIR_DAYS.map((days, index) => (
+              <span key={days} className="ila23-data-chip">
+                Ruas {index + 1}: {days} hari
+              </span>
+            ))}
+          </div>
+        </section>
+        <IlaNumberAnswer
+          id="ila23-median"
+          label="Median lama perbaikan"
+          unit="hari"
+          value={medianText}
+          status={medianStatus}
+          onChange={setMedianText}
+        />
+      </>
     );
   } else {
     const meta = CHOICE_META[step - 1];
@@ -856,7 +900,7 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
         }));
       };
     } else {
-      primaryLabel = step === TOTAL_STEPS - 1 ? "Lihat ringkasan" : "Lanjut";
+      primaryLabel = "Lanjut";
       primaryDisabled = false;
       feedback = {
         kind: "right",
@@ -865,12 +909,7 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
         whyText: config.rightExplanation,
       };
       onPrimary = () => {
-        if (step === TOTAL_STEPS - 1) {
-          setShowSummary(true);
-          clearStep();
-        } else {
-          setStep(step + 1);
-        }
+        setStep(step + 1);
       };
     }
 
@@ -898,7 +937,7 @@ export function Langkah23({ title, nextHref, nextLabel }: Langkah23Props) {
       totalSteps={TOTAL_STEPS}
       isCompleteView={isCompleteView}
       prompt={isCompleteView ? undefined : prompt}
-      wide={step >= 1 && !isCompleteView}
+      wide={(step === 1 || step === 2) && !isCompleteView}
       canGoBack={step > 0 && !isCompleteView}
       onBack={handleBack}
       feedback={isCompleteView ? null : feedback}

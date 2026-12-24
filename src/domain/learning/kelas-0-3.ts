@@ -41,7 +41,13 @@ export const TOTAL_HOUSEHOLDS = 36;
 
 export const SAMPLE_DOT_INDICES: readonly number[] = [1, 4, 8, 13, 17, 21, 24, 29, 32];
 
-export const LESSON_03_TOTAL_STEPS = 5;
+/** Households that ever used the service: the archive does not know the other eight. */
+export const RECORDED_DOT_INDICES: readonly number[] = Array.from(
+  { length: TOTAL_HOUSEHOLDS },
+  (_, index) => index
+).filter((index) => ![2, 7, 11, 16, 20, 27, 30, 35].includes(index));
+
+export const LESSON_03_TOTAL_STEPS = 6;
 
 export const COLLECTION_METHODS: readonly MethodOption[] = [
   {
@@ -65,8 +71,8 @@ export const COLLECTION_METHODS: readonly MethodOption[] = [
     label: "Ambil dari arsip",
     officialName: "Kompromin",
     explorerCaption:
-      "Berkas yang sudah masuk di register layanan langsung dihimpun menjadi rekap. Cepat untuk data rutin, tetapi hanya mencakup yang tercatat di layanan tersebut.",
-    counterLabel: "berkas di arsip layanan",
+      "Berkas di register layanan langsung dihimpun menjadi rekap. Cepat, tetapi rumah tangga yang tidak pernah datang ke layanan tidak ikut terhitung.",
+    counterLabel: "rumah tangga punya berkas di arsip",
   },
 ];
 
@@ -81,21 +87,74 @@ export const METHOD_ROLE_TABLE: readonly RoleEntry[] = [
   { method: "Kompromin", users: "BPS dan OPD" },
 ];
 
+export interface NamingItem {
+  readonly id: string;
+  readonly short: string;
+  readonly text: string;
+  readonly answer: CollectionMethod;
+}
+
+export type NamingPicks = Readonly<Record<string, CollectionMethod | undefined>>;
+
+export const NAMING_PROMPT = "Apa nama resmi cara yang dipakai pada tiap pekerjaan ini?";
+
+export const NAMING_ITEMS: readonly NamingItem[] = [
+  {
+    id: "puskesmas",
+    short: "rekap Puskesmas",
+    text: "Dinas Kesehatan menjumlahkan laporan bulanan yang dikirim Puskesmas.",
+    answer: "records",
+  },
+  {
+    id: "penduduk",
+    short: "pencatatan penduduk",
+    text: "BPS mencatat penduduk dari rumah ke rumah tanpa melewati satu rumah pun.",
+    answer: "all",
+  },
+  {
+    id: "umkm",
+    short: "wawancara UMKM",
+    text: "Dinas Koperasi mewawancarai 100 pelaku UMKM yang dipilih dari ribuan pelaku.",
+    answer: "sample",
+  },
+];
+
+export const NAMING_RIGHT_WHY =
+  "Rekap bulanan dari laporan yang sudah masuk adalah Kompromin. Ini pekerjaan yang paling sering kamu lakukan di OPD.";
+
+const NAMING_MEANING: Readonly<Record<CollectionMethod, string>> = {
+  all: "Sensus berarti semua didatangi dan dicatat satu per satu.",
+  sample: "Survei berarti hanya sebagian yang ditanya untuk memperkirakan semuanya.",
+  records: "Kompromin berarti memakai catatan yang sudah ada di kantor.",
+};
+
+export function findWrongNames(picks: NamingPicks): readonly NamingItem[] {
+  return NAMING_ITEMS.filter((item) => picks[item.id] !== item.answer);
+}
+
+/** What the chosen term would claim about the first wrong work, without naming the right term. */
+export function getNamingWhy(picks: NamingPicks): string {
+  const [first] = findWrongNames(picks);
+  const chosen = first ? picks[first.id] : undefined;
+  if (!first || !chosen) return NAMING_RIGHT_WHY;
+  return `${NAMING_MEANING[chosen]} Cocokkan lagi dengan cerita ${first.short}.`;
+}
+
 export const LESSON_03_CASES: readonly CasePrompt[] = [
   {
     id: "case-1",
-    sector: "Ketenagakerjaan",
+    sector: "Kependudukan",
     prompt:
-      "BPS perlu mengetahui jumlah seluruh warga usia kerja di Kabupaten Solok Selatan secara menyeluruh untuk setiap rumah tangga. Cara mana yang paling tepat?",
+      "BPS akan menghitung jumlah penduduk Kabupaten Solok Selatan. Tidak boleh ada satu orang pun yang terlewat. Cara mana yang paling tepat?",
     answer: "all",
     rightWhy:
-      "Kebutuhan datanya menyeluruh hingga setiap rumah tangga, sehingga pencacahan lengkap oleh BPS menjadi pilihan yang sesuai.",
+      "Semua orang harus terhitung, jadi setiap rumah didatangi.",
     wrongWhy: {
       all: "",
       sample:
-        "Menanya sebagian rumah tangga hanya menghasilkan perkiraan, sedangkan kebutuhan ini menuntut seluruh rumah tangga tercatat lengkap.",
+        "Kalau hanya sebagian rumah yang ditanya, hasilnya perkiraan. Jumlah penduduk yang pasti tidak diperoleh.",
       records:
-        "Catatan administrasi layanan tidak selalu mencakup seluruh warga usia kerja di setiap rumah tangga, sehingga masih berisiko ada yang luput.",
+        "Warga yang tidak pernah mengurus layanan tidak ada di arsip. Mereka akan hilang dari hitungan.",
     },
     primaryNextLabel: "Lanjut",
   },
@@ -133,24 +192,25 @@ export const LESSON_03_CASES: readonly CasePrompt[] = [
   },
   {
     id: "case-4",
-    sector: "Pendidikan",
+    sector: "Kesehatan",
     prompt:
-      "Kasus baru dari pendidikan: Dinas Pendidikan butuh jumlah sekolah yang memiliki perpustakaan aktif semester ini, dan laporan rutin sekolah sudah masuk ke dinas. Cara mana yang paling tepat?",
-    answer: "records",
+      "Kasus baru: Dinas Kesehatan ingin memperkirakan persentase balita yang sudah diimunisasi lengkap. Register Puskesmas hanya mencatat balita yang pernah datang. Cara mana yang paling tepat?",
+    answer: "sample",
     rightWhy:
-      "Laporan rutin sekolah merupakan catatan administrasi yang sudah masuk ke dinas, sehingga bisa langsung dihimpun menjadi data semester.",
+      "Register saja tidak cukup karena tidak semua balita tercatat. Bertanya ke sebagian keluarga yang dipilih dengan benar ikut menjangkau balita di luar register.",
     wrongWhy: {
-      all: "Mendatangi ulang seluruh sekolah satu per satu menguras waktu padahal laporan rutin semester ini sudah ada di dinas.",
-      sample:
-        "Memilih sebagian sekolah hanya memberi perkiraan, bukan jumlah pasti dari laporan yang sebenarnya sudah lengkap terkumpul.",
-      records: "",
+      all: "Mendatangi semua rumah untuk satu perkiraan persentase menghabiskan tenaga dan waktu yang sangat besar.",
+      sample: "",
+      records:
+        "Balita yang tidak pernah datang tidak ada di register. Persentase dari register saja bisa menyesatkan.",
     },
     showsRoleTable: true,
-    primaryNextLabel: "Lihat ringkasan",
+    primaryNextLabel: "Lanjut",
   },
 ];
 
 const SAMPLE_SET = new Set<number>(SAMPLE_DOT_INDICES);
+const RECORDED_SET = new Set<number>(RECORDED_DOT_INDICES);
 
 export function createInitialExplorerState(): ExplorerState {
   return {
@@ -240,11 +300,13 @@ export function toggleCaseWhy(state: CaseState, caseItem: CasePrompt): CaseState
 export function isDotActive(index: number, method: CollectionMethod | null): boolean {
   if (method === null) return false;
   if (method === "sample") return SAMPLE_SET.has(index);
+  if (method === "records") return RECORDED_SET.has(index);
   return true;
 }
 
 export function getMethodCounterValue(method: CollectionMethod | null): number {
   if (method === null) return 0;
   if (method === "sample") return SAMPLE_DOT_INDICES.length;
+  if (method === "records") return RECORDED_DOT_INDICES.length;
   return TOTAL_HOUSEHOLDS;
 }

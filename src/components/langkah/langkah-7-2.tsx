@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useCallback, useState } from "react";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
   IlaShell,
@@ -10,42 +9,27 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
-import { useDataku } from "@/domain/learning/dataku-store";
-import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   KECAMATAN_RECORDS,
   S2_QUESTION,
   S3_LATE_SUBMISSION_ID,
-  S3_OFFLINE_ID,
   S3_QUESTION,
-  S4_EDU_CASE,
-  S4_QUESTION,
+  S4_ROWS,
+  SELF_CHECK,
   TOTAL_STEPS,
-  computeResponseRatePercent,
   computeS3Records,
-  countMissingKecamatan,
-  countReportedKecamatan,
-  evaluateExplicitCommit,
   evaluateS1Tap,
+  judgeS4Pick,
+  kecamatanName,
   sumReportedKecamatan,
-  type ExplicitCommitResult,
-  type ExplicitQuestion,
   type KecamatanId,
-  type S1TapResult,
 } from "@/domain/learning/kelas-7-2";
+import { DatakuSelfCheck } from "./dataku-self-check";
+import { useChoiceAnswers } from "./langkah-7-choice";
 import "./langkah-7-2.css";
 
-interface ExplicitScreenState {
-  readonly selectedId: string | null;
-  readonly wrongAttempts: number;
-  readonly result: ExplicitCommitResult | null;
-}
-
-const INITIAL_EXPLICIT_STATE: ExplicitScreenState = {
-  selectedId: null,
-  wrongAttempts: 0,
-  result: null,
-};
+const REPORTED = KECAMATAN_RECORDS.filter((record) => record.reportedValue !== null);
+const AFTER_LATE_REPORT = computeS3Records(KECAMATAN_RECORDS);
 
 function KelengkapanSummaryArt() {
   return (
@@ -198,48 +182,6 @@ function KelengkapanSummaryArt() {
   );
 }
 
-function ExplicitChoices({
-  question,
-  state,
-  onSelect,
-}: {
-  readonly question: ExplicitQuestion;
-  readonly state: ExplicitScreenState;
-  readonly onSelect: (optionId: string) => void;
-}) {
-  const locked = Boolean(state.result?.locked);
-
-  return (
-    <div className="ila-choice-list" role="radiogroup" aria-label={question.prompt}>
-      {question.options.map((option) => {
-        const isSelected = state.selectedId === option.id;
-        let stateClass = "";
-        if (locked && isSelected && state.result) {
-          stateClass = state.result.isCorrect
-            ? "ila-choice-card--right"
-            : "ila-choice-card--wrong";
-        } else if (isSelected) {
-          stateClass = "ila-choice-card--selected";
-        }
-
-        return (
-          <button
-            key={option.id}
-            type="button"
-            role="radio"
-            aria-checked={isSelected}
-            disabled={locked}
-            onClick={() => onSelect(option.id)}
-            className={`ila-choice-card ${stateClass}`}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 export function Langkah72({
   title,
   nextHref,
@@ -249,43 +191,20 @@ export function Langkah72({
   readonly nextHref: string;
   readonly nextLabel: string;
 }) {
-  const prefersReduced = Boolean(useReducedMotion());
-  const [dataku, updateDataku] = useDataku();
-  const [step, updateStep, clearStep] = useLessonStepPersistence("kelas-7-2", TOTAL_STEPS);
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-7-2", TOTAL_STEPS);
+  const choices = useChoiceAnswers();
   const [isCompleteView, setIsCompleteView] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  // S1 direct_instant state
-  const [s1Flagged, setS1Flagged] = useState<readonly KecamatanId[]>([]);
-  const [s1MissCounts, setS1MissCounts] = useState<Readonly<Partial<Record<KecamatanId, number>>>>(
-    {}
-  );
+  const [found, setFound] = useState<readonly KecamatanId[]>([]);
   const [s1LastWrongId, setS1LastWrongId] = useState<KecamatanId | null>(null);
-  const [s1LastResult, setS1LastResult] = useState<S1TapResult | null>(null);
+  const [s1Feedback, setS1Feedback] = useState<IlaDockFeedback | null>(null);
+  const [s4Pick, setS4Pick] = useState<KecamatanId | null>(null);
+  const [selfAnswer, setSelfAnswer] = useState<string | null>(null);
 
-  // S2, S3, S4 explicit_commit state
-  const [s2State, setS2State] = useState<ExplicitScreenState>(INITIAL_EXPLICIT_STATE);
-  const [s3State, setS3State] = useState<ExplicitScreenState>(INITIAL_EXPLICIT_STATE);
-  const [s4State, setS4State] = useState<ExplicitScreenState>(INITIAL_EXPLICIT_STATE);
-
-  // Dock Kenapa? open state per screen
-  const [whyOpenMap, setWhyOpenMap] = useState<Readonly<Record<number, boolean>>>({});
-
-  const totalReportedS1 = useMemo(() => countReportedKecamatan(KECAMATAN_RECORDS), []);
-  const totalMissingS1 = useMemo(() => countMissingKecamatan(KECAMATAN_RECORDS), []);
-  const reportedRecordsS1 = useMemo(
-    () => KECAMATAN_RECORDS.filter((k) => k.reportedValue !== null),
-    []
-  );
-  const s1Sum = useMemo(() => sumReportedKecamatan(KECAMATAN_RECORDS), []);
-  const s3Records = useMemo(() => computeS3Records(KECAMATAN_RECORDS), []);
-  const s3Sum = useMemo(() => sumReportedKecamatan(s3Records), [s3Records]);
-  const s4Percent = useMemo(
-    () => computeResponseRatePercent(S4_EDU_CASE.reportedUnits, S4_EDU_CASE.totalUnits),
-    []
-  );
-
-  const s1Complete = s1Flagged.length >= totalMissingS1;
+  const s1Complete = found.length === KECAMATAN_RECORDS.length - REPORTED.length;
+  const s4Result = s4Pick ? judgeS4Pick(s4Pick) : null;
+  const s4Solved = Boolean(s4Result?.isCorrect);
 
   const saveCompletion = useCallback(async () => {
     setSaveState("saving");
@@ -297,180 +216,79 @@ export function Langkah72({
     }
   }, []);
 
-  const handleToggleWhy = useCallback(() => {
-    setWhyOpenMap((prev) => ({ ...prev, [step]: !prev[step] }));
-  }, [step]);
+  const openSummary = () => {
+    clearStep();
+    setIsCompleteView(true);
+    void saveCompletion();
+  };
 
-  const setWhyOpenForStep = useCallback((targetStep: number, open: boolean) => {
-    setWhyOpenMap((prev) => ({ ...prev, [targetStep]: open }));
-  }, []);
+  const handleS1Tap = (id: KecamatanId) => {
+    if (s1Complete) return;
+    const result = evaluateS1Tap(KECAMATAN_RECORDS, found, id);
+    setFound(result.found);
+    setS1LastWrongId(result.isCorrect ? null : id);
+    setS1Feedback({
+      kind: result.isCorrect ? "right" : "wrong",
+      label: result.label,
+      whyText: result.whyText,
+    });
+  };
 
-  const handleS1Tap = useCallback(
-    (kecamatanId: KecamatanId) => {
-      const next = evaluateS1Tap(KECAMATAN_RECORDS, s1Flagged, s1MissCounts, kecamatanId);
-      setS1Flagged(next.flaggedIds);
-      setS1MissCounts(next.missCounts);
-      setS1LastResult(next);
-      setS1LastWrongId(next.isCorrect ? null : kecamatanId);
-      setWhyOpenForStep(0, false);
-    },
-    [s1Flagged, s1MissCounts, setWhyOpenForStep]
-  );
-
-  const handleSelectOption = useCallback((screenIndex: 1 | 2 | 3, optionId: string) => {
-    const updater = (prev: ExplicitScreenState): ExplicitScreenState =>
-      prev.result?.locked ? prev : { ...prev, selectedId: optionId };
-    if (screenIndex === 1) setS2State(updater);
-    if (screenIndex === 2) setS3State(updater);
-    if (screenIndex === 3) setS4State(updater);
-  }, []);
-
-  const handleBack = useCallback(() => {
-    if (step > 0) {
-      updateStep(step - 1);
-    }
-  }, [step, updateStep]);
-
-  const handleReplay = useCallback(() => {
-    setS1Flagged([]);
-    setS1MissCounts({});
+  const handleReplay = () => {
+    setFound([]);
     setS1LastWrongId(null);
-    setS1LastResult(null);
-    setS2State(INITIAL_EXPLICIT_STATE);
-    setS3State(INITIAL_EXPLICIT_STATE);
-    setS4State(INITIAL_EXPLICIT_STATE);
-    setWhyOpenMap({});
+    setS1Feedback(null);
+    setS4Pick(null);
+    setSelfAnswer(null);
+    choices.reset();
     setSaveState("idle");
     setIsCompleteView(false);
     clearStep();
-  }, [clearStep]);
+  };
 
-  const currentExplicitState =
-    step === 1 ? s2State : step === 2 ? s3State : step === 3 ? s4State : null;
-  const currentQuestion =
-    step === 1 ? S2_QUESTION : step === 2 ? S3_QUESTION : step === 3 ? S4_QUESTION : null;
-
-  const handlePrimary = useCallback(() => {
-    if (step === 0) {
-      if (!s1Complete) return;
-      updateStep(1);
-      return;
-    }
-
-    if (!currentExplicitState || !currentQuestion) return;
-
-    // Right answer -> advance
-    if (currentExplicitState.result?.isCorrect) {
-      if (step < TOTAL_STEPS - 1) {
-        updateStep(step + 1);
-      } else {
-        clearStep();
-        setIsCompleteView(true);
-        void saveCompletion();
-      }
-      return;
-    }
-
-    // Wrong answer locked -> unlock choices (Coba lagi)
-    if (currentExplicitState.result && !currentExplicitState.result.isCorrect) {
-      const resetSelection = (prev: ExplicitScreenState): ExplicitScreenState => ({
-        ...prev,
-        selectedId: null,
-        result: null,
-      });
-      if (step === 1) setS2State(resetSelection);
-      if (step === 2) setS3State(resetSelection);
-      if (step === 3) setS4State(resetSelection);
-      setWhyOpenForStep(step, false);
-      return;
-    }
-
-    // Check selected option (Periksa)
-    if (!currentExplicitState.selectedId) return;
-    const evaluated = evaluateExplicitCommit(
-      currentQuestion,
-      currentExplicitState.selectedId,
-      currentExplicitState.wrongAttempts
-    );
-    const nextState: ExplicitScreenState = {
-      selectedId: currentExplicitState.selectedId,
-      wrongAttempts: evaluated.wrongAttempts,
-      result: evaluated,
-    };
-
-    if (step === 1) setS2State(nextState);
-    if (step === 2) setS3State(nextState);
-    if (step === 3) {
-      setS4State(nextState);
-      if (evaluated.isCorrect) {
-        updateDataku({
-          ...dataku,
-          qualityCheck: {
-            ...dataku.qualityCheck,
-            kelengkapanChecked: true,
-          },
-        });
-      }
-    }
-    setWhyOpenForStep(step, false);
-  }, [
-    step,
-    s1Complete,
-    currentExplicitState,
-    currentQuestion,
-    updateStep,
-    clearStep,
-    saveCompletion,
-    setWhyOpenForStep,
-    updateDataku,
-    dataku,
-  ]);
-
-  // Dock prompt / feedback / button config
-  let prompt = "";
-  let subprompt = "";
-  let feedback: IlaDockFeedback | null = null;
-  let primaryLabel = "Lanjut";
-  let primaryDisabled = false;
-  let hasWhyToggle = false;
-
-  if (!isCompleteView) {
-    if (step === 0) {
-      prompt = "Sentuh kecamatan yang laporannya belum masuk.";
-      subprompt =
-        "Periksa ketujuh kecamatan sebelum jumlah keluarga penerima bantuan pangan direkap.";
-      if (s1LastResult) {
-        feedback = {
-          kind: s1LastResult.feedbackKind,
-          label: s1LastResult.feedbackLabel,
-          showWhy: s1LastResult.showWhy,
-          whyText: s1LastResult.whyText,
-        };
-        hasWhyToggle = s1LastResult.showWhy && Boolean(s1LastResult.whyText);
-      }
-      primaryLabel = "Lanjut";
-      primaryDisabled = !s1Complete;
-    } else if (currentQuestion && currentExplicitState) {
-      prompt = currentQuestion.prompt;
-      subprompt = currentQuestion.subprompt;
-
-      if (currentExplicitState.result) {
-        feedback = {
-          kind: currentExplicitState.result.feedbackKind,
-          label: currentExplicitState.result.feedbackLabel,
-          showWhy: currentExplicitState.result.showWhy,
-          whyText: currentExplicitState.result.whyText,
-        };
-        hasWhyToggle =
-          currentExplicitState.result.showWhy && Boolean(currentExplicitState.result.whyText);
-        primaryLabel = currentExplicitState.result.isCorrect ? "Lanjut" : "Coba lagi";
-        primaryDisabled = false;
-      } else {
-        primaryLabel = "Periksa";
-        primaryDisabled = !currentExplicitState.selectedId;
-      }
-    }
-  }
+  const screens = [
+    {
+      prompt: "Kecamatan mana yang tidak ada di tabel ini?",
+      subprompt: "Tabel bantuan pangan ini akan direkap. Cocokkan dengan daftar kecamatan di bawahnya.",
+      feedback: s1Feedback,
+      primaryLabel: "Lanjut",
+      primaryDisabled: !s1Complete,
+      onPrimary: () => setStep(1),
+    },
+    {
+      prompt: S2_QUESTION.prompt,
+      subprompt: S2_QUESTION.subprompt,
+      ...choices.dock(S2_QUESTION, () => setStep(2)),
+    },
+    {
+      prompt: S3_QUESTION.prompt,
+      subprompt: S3_QUESTION.subprompt,
+      ...choices.dock(S3_QUESTION, () => setStep(3)),
+    },
+    {
+      prompt: "Satu angka di tabel ini tidak boleh ikut terkirim. Yang mana?",
+      subprompt: "Rekap siswa SD yang putus sekolah dari Dinas Pendidikan.",
+      feedback: s4Result
+        ? ({
+            kind: s4Result.isCorrect ? "right" : "wrong",
+            label: s4Result.isCorrect ? "Tepat!" : "Belum tepat.",
+            whyText: s4Result.whyText,
+          } satisfies IlaDockFeedback)
+        : null,
+      primaryLabel: "Lanjut",
+      primaryDisabled: !s4Solved,
+      onPrimary: () => setStep(4),
+    },
+    {
+      prompt: SELF_CHECK.prompt,
+      subprompt: "Jawab sesuai keadaan berkasmu. Jawaban belum juga boleh.",
+      feedback: null,
+      primaryLabel: "Lihat ringkasan",
+      primaryDisabled: !selfAnswer,
+      onPrimary: openSummary,
+    },
+  ];
+  const screen = screens[step] ?? screens[0]!;
 
   return (
     <IlaShell
@@ -479,112 +297,28 @@ export function Langkah72({
       currentStep={step}
       totalSteps={TOTAL_STEPS}
       isCompleteView={isCompleteView}
-      prompt={prompt}
-      subprompt={subprompt}
-      wide={step === 0}
+      prompt={screen.prompt}
+      subprompt={screen.subprompt}
       canGoBack={!isCompleteView && step > 0}
-      onBack={handleBack}
-      feedback={feedback}
-      whyOpen={Boolean(whyOpenMap[step])}
-      onToggleWhy={hasWhyToggle ? handleToggleWhy : undefined}
-      primaryLabel={primaryLabel}
-      primaryDisabled={primaryDisabled}
-      onPrimary={handlePrimary}
+      onBack={() => setStep(step - 1)}
+      feedback={isCompleteView ? null : screen.feedback}
+      primaryLabel={screen.primaryLabel}
+      primaryDisabled={screen.primaryDisabled}
+      onPrimary={screen.onPrimary}
     >
       {isCompleteView ? (
         <IlaSummaryCard
           conceptTitle="Kelengkapan Data"
           visual={<KelengkapanSummaryArt />}
           ruleText="Pastikan seluruh cakupan wilayah atau unit pelapor tercatat lengkap dan kosongnya laporan ditandai jelas sebelum tabel dikompilasi."
-          conceptNote="Tadi kamu memeriksa seluruh 7 kecamatan di Solok Selatan, menahan diri untuk tidak mengisi angka 0 pada laporan yang belum masuk, dan menandai cakupan secara terbuka."
+          conceptNote="Baris yang hilang terlihat kalau kamu cocokkan dengan daftar lengkap. Angka 0 hasil laporan berbeda dari laporan yang belum masuk."
           saveState={saveState}
-          onRetrySave={() => {
-            void saveCompletion();
-          }}
+          onRetrySave={() => void saveCompletion()}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}
         />
-      ) : null}
-
-      {!isCompleteView && step === 0 ? (
-        <>
-          <div className="l72-map-stage">
-            <svg
-              className="l72-map-links"
-              viewBox="0 0 800 320"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M120 120L300 62L500 120L700 62M300 185L500 120L700 190M500 120L700 270M120 120L300 185"
-                stroke="#DCE5EE"
-                strokeWidth="3"
-                strokeLinecap="round"
-                fill="none"
-              />
-            </svg>
-
-            <div className="l72-cluster" role="group" aria-label="Peta skematik 7 kecamatan Solok Selatan">
-              {KECAMATAN_RECORDS.map((kec) => {
-                const isFlagged = s1Flagged.includes(kec.id);
-                const isLastWrong = s1LastWrongId === kec.id;
-                const stateClass = isFlagged
-                  ? "l72-tile--flagged"
-                  : isLastWrong
-                    ? "l72-tile--wrong"
-                    : "";
-                const readout =
-                  kec.reportedValue !== null ? formatIdNumber(kec.reportedValue) : "—";
-                const unitText = isFlagged
-                  ? "Belum melapor"
-                  : kec.reportedValue !== null
-                    ? "keluarga"
-                    : "";
-
-                return (
-                  <motion.button
-                    key={kec.id}
-                    type="button"
-                    aria-pressed={isFlagged}
-                    aria-label={
-                      kec.reportedValue !== null
-                        ? `${kec.name}, ${readout} keluarga`
-                        : `${kec.name}, belum ada angka`
-                    }
-                    onClick={() => handleS1Tap(kec.id)}
-                    className={`l72-tile l72-tile--${kec.slot} ${stateClass}`}
-                    animate={
-                      isLastWrong && !prefersReduced
-                        ? { scale: [0.985, 1] }
-                        : { scale: 1 }
-                    }
-                    transition={resolveMotionTransition("springSnappy", prefersReduced)}
-                  >
-                    <span className="l72-tile-name">{kec.name}</span>
-                    <span className="l72-tile-meta">
-                      <span className="l72-tile-value">{readout}</span>
-                      {unitText ? <span className="l72-tile-unit">{unitText}</span> : null}
-                    </span>
-                  </motion.button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="l72-status-strip" role="status" aria-live="polite">
-            <span>
-              {s1Flagged.length}/{totalMissingS1} wilayah belum melapor ditemukan
-            </span>
-            <span className="l72-status-muted">
-              {totalReportedS1}/{KECAMATAN_RECORDS.length} terlaporkan
-            </span>
-          </div>
-          <p className="ila-table-note">Angka contoh (satuan: keluarga).</p>
-        </>
-      ) : null}
-
-      {!isCompleteView && step === 1 ? (
+      ) : step === 0 ? (
         <>
           <div className="ila-table-wrap">
             <table className="ila-table">
@@ -597,30 +331,65 @@ export function Langkah72({
                 </tr>
               </thead>
               <tbody>
-                {reportedRecordsS1.map((kec) => (
-                  <tr key={kec.id}>
-                    <td>{kec.name}</td>
-                    <td className="ila-num-col">{formatIdNumber(kec.reportedValue ?? 0)}</td>
+                {REPORTED.map((record) => (
+                  <tr key={record.id}>
+                    <td>{record.name}</td>
+                    <td className="ila-num-col">{formatIdNumber(record.reportedValue!)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="l72-list" role="group" aria-label="Daftar kecamatan di Solok Selatan">
+            {KECAMATAN_RECORDS.map((record) => {
+              const isFound = found.includes(record.id);
+              return (
+                <button
+                  key={record.id}
+                  type="button"
+                  aria-pressed={isFound}
+                  className={`l72-chip ${
+                    isFound ? "l72-chip--found" : s1LastWrongId === record.id ? "l72-chip--wrong" : ""
+                  }`}
+                  onClick={() => handleS1Tap(record.id)}
+                >
+                  {record.name}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      ) : step === 1 ? (
+        <>
+          <div className="ila-table-wrap">
+            <table className="ila-table">
+              <thead>
+                <tr>
+                  <th scope="col">Kecamatan</th>
+                  <th scope="col" className="ila-num-col">
+                    Penerima (keluarga)
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {REPORTED.map((record) => (
+                  <tr key={record.id}>
+                    <td>{record.name}</td>
+                    <td className="ila-num-col">{formatIdNumber(record.reportedValue!)}</td>
                   </tr>
                 ))}
                 <tr className="ila-sum-row">
                   <td>Total Kabupaten Solok Selatan</td>
-                  <td className="ila-num-col">{formatIdNumber(s1Sum)}</td>
+                  <td className="ila-num-col">
+                    {formatIdNumber(sumReportedKecamatan(KECAMATAN_RECORDS))}
+                  </td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p className="ila-table-note">Angka contoh (satuan: keluarga).</p>
-
-          <ExplicitChoices
-            question={S2_QUESTION}
-            state={s2State}
-            onSelect={(id) => handleSelectOption(1, id)}
-          />
+          {choices.list(S2_QUESTION)}
         </>
-      ) : null}
-
-      {!isCompleteView && step === 2 ? (
+      ) : step === 2 ? (
         <>
           <div className="ila-table-wrap">
             <table className="ila-table">
@@ -633,111 +402,75 @@ export function Langkah72({
                 </tr>
               </thead>
               <tbody>
-                {s3Records.map((kec) => {
-                  const isLateSubmission = kec.id === S3_LATE_SUBMISSION_ID;
-                  const isOffline = kec.id === S3_OFFLINE_ID;
-                  const s3Solved = Boolean(s3State.result?.isCorrect);
-
-                  return (
-                    <tr key={kec.id} className={isLateSubmission ? "l72-row-new" : undefined}>
-                      <td>
-                        {kec.name}
-                        {isLateSubmission ? (
-                          <span className="l72-row-note">baru masuk</span>
-                        ) : null}
-                      </td>
-                      <td className="ila-num-col">
-                        {kec.reportedValue !== null
-                          ? formatIdNumber(kec.reportedValue)
-                          : isOffline && s3Solved
-                            ? "kosong"
-                            : "—"}
-                      </td>
-                    </tr>
-                  );
-                })}
+                {AFTER_LATE_REPORT.map((record) => (
+                  <tr
+                    key={record.id}
+                    className={record.id === S3_LATE_SUBMISSION_ID ? "l72-row-new" : undefined}
+                  >
+                    <td>{record.name}</td>
+                    <td className="ila-num-col">
+                      {record.reportedValue !== null
+                        ? formatIdNumber(record.reportedValue)
+                        : "belum ada"}
+                    </td>
+                  </tr>
+                ))}
                 <tr className="ila-sum-row">
                   <td>Total sementara</td>
-                  <td className="ila-num-col">{formatIdNumber(s3Sum)}</td>
+                  <td className="ila-num-col">
+                    {formatIdNumber(sumReportedKecamatan(AFTER_LATE_REPORT))}
+                  </td>
                 </tr>
               </tbody>
             </table>
           </div>
-
-          {s3State.result?.isCorrect ? (
-            <p className="l72-coverage-note">
-              Catatan cakupan: 6 dari 7 kecamatan (Koto Parik Gadang Diateh belum melapor).
-            </p>
-          ) : null}
-          <p className="ila-table-note">Angka contoh (satuan: keluarga).</p>
-
-          <ExplicitChoices
-            question={S3_QUESTION}
-            state={s3State}
-            onSelect={(id) => handleSelectOption(2, id)}
-          />
+          {choices.list(S3_QUESTION)}
         </>
-      ) : null}
-
-      {!isCompleteView && step === 3 ? (
-        <>
-          <div className="l72-meter">
-            <div className="l72-meter-head">
-              <span>{S4_EDU_CASE.opd}</span>
-              <span className="l72-meter-value">{S4_EDU_CASE.responseRateLabel}</span>
-            </div>
-            <div
-              className="l72-meter-track"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={S4_EDU_CASE.totalUnits}
-              aria-valuenow={S4_EDU_CASE.reportedUnits}
-              aria-label={`Tingkat respons ${S4_EDU_CASE.reportedUnits} dari ${S4_EDU_CASE.totalUnits} SD negeri`}
-            >
-              <motion.div
-                className="l72-meter-fill"
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: s4Percent / 100 }}
-                transition={resolveMotionTransition("springLayout", prefersReduced)}
-              />
-            </div>
-          </div>
-
-          <div className="ila-table-wrap">
-            <table className="ila-table">
-              <tbody>
-                <tr>
-                  <td>Unit pelapor</td>
-                  <td className="ila-num-col">{S4_EDU_CASE.unitLabel}</td>
-                </tr>
-                <tr>
-                  <td>Total unit terdaftar</td>
-                  <td className="ila-num-col">{formatIdNumber(S4_EDU_CASE.totalUnits)}</td>
-                </tr>
-                <tr>
-                  <td>Sudah melapor</td>
-                  <td className="ila-num-col">{formatIdNumber(S4_EDU_CASE.reportedUnits)}</td>
-                </tr>
-                <tr>
-                  <td>Belum melapor</td>
-                  <td className="ila-num-col">{formatIdNumber(S4_EDU_CASE.missingUnits)}</td>
-                </tr>
-                <tr className="ila-sum-row">
-                  <td>Tingkat respons</td>
-                  <td className="ila-num-col">{S4_EDU_CASE.responseRateLabel}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p className="ila-table-note">Angka contoh.</p>
-
-          <ExplicitChoices
-            question={S4_QUESTION}
-            state={s4State}
-            onSelect={(id) => handleSelectOption(3, id)}
-          />
-        </>
-      ) : null}
+      ) : step === 3 ? (
+        <div className="ila-table-wrap">
+          <table className="ila-table l72-dropout">
+            <thead>
+              <tr>
+                <th scope="col">Kecamatan</th>
+                <th scope="col" className="ila-num-col">
+                  Siswa
+                </th>
+                <th scope="col">Laporan masuk</th>
+              </tr>
+            </thead>
+            <tbody>
+              {S4_ROWS.map((row) => {
+                const picked = s4Pick === row.id;
+                return (
+                  <tr key={row.id}>
+                    <td>{kecamatanName(row.id)}</td>
+                    <td className="ila-num-col">
+                      <button
+                        type="button"
+                        disabled={s4Solved}
+                        aria-label={`${kecamatanName(row.id)}: ${row.value} siswa`}
+                        className={`ila-select-cell l72-cell-btn ${
+                          picked
+                            ? s4Solved
+                              ? "ila-select-cell--right"
+                              : "ila-select-cell--wrong-locked"
+                            : ""
+                        }`}
+                        onClick={() => setS4Pick(row.id)}
+                      >
+                        {picked && s4Solved ? "kosong" : row.value}
+                      </button>
+                    </td>
+                    <td>{row.receivedOn ?? "belum ada"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <DatakuSelfCheck check={SELF_CHECK} selectedId={selfAnswer} onSelect={setSelfAnswer} />
+      )}
     </IlaShell>
   );
 }

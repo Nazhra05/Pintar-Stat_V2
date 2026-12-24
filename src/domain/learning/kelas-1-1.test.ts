@@ -55,15 +55,20 @@ describe("Langkah 1.1 domain logic", () => {
     expect(evaluateStep11Screen2("inline").correct).toBe(false);
     expect(evaluateStep11Screen2("inline").whyText).toMatch(/94/);
 
-    const beforeSplit = projectSplitChart(false);
+    const beforeSplit = projectSplitChart(null);
     expect(beforeSplit.bars).toHaveLength(6);
     expect(beforeSplit.total).toBe(125);
 
-    const afterSplit = projectSplitChart(true);
+    const afterSplit = projectSplitChart("split");
     expect(afterSplit.bars).toHaveLength(7);
     expect(afterSplit.total).toBe(125);
     expect(afterSplit.bars.find((b) => b.id === "pauh-duo")?.value).toBe(13);
     expect(afterSplit.bars.find((b) => b.id === "kpgd")?.value).toBe(18);
+
+    // A wrong choice is drawn too: the mixed cell drops out of the total.
+    const inline = projectSplitChart("inline");
+    expect(inline.total).toBe(94);
+    expect(projectSplitChart("keep").total).toBe(125);
   });
 
   it("evaluates Screen 3 health transfer detection and projects totals", () => {

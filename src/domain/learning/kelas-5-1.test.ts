@@ -8,7 +8,6 @@ import {
   canAdvanceFromStep,
   createInitialKelas51State,
   getActiveCount,
-  getDefinitionBreakdown,
   getWrongFeedback,
   goToNextStep,
   goToPreviousStep,
@@ -23,55 +22,38 @@ import {
 describe("kelas-5-1 domain logic", () => {
   it("defines 4 interactive steps and consistent 412 vs 389 breakdown", () => {
     expect(TOTAL_STEPS).toBe(4);
-    expect(REGISTER_BREAKDOWN.uniquePatients + REGISTER_BREAKDOWN.repeatAndReferral).toBe(
-      REGISTER_BREAKDOWN.totalVisits
-    );
-    expect(REGISTER_BREAKDOWN.uniquePatients).toBe(389);
-    expect(REGISTER_BREAKDOWN.repeatAndReferral).toBe(23);
-    expect(REGISTER_BREAKDOWN.totalVisits).toBe(412);
+    expect(REGISTER_BREAKDOWN.direct + REGISTER_BREAKDOWN.referral).toBe(REGISTER_BREAKDOWN.total);
     expect(DEFINITION_OPTIONS).toHaveLength(2);
     expect(REGISTER_SAMPLE_ROWS.length).toBeGreaterThanOrEqual(4);
   });
 
-  it("computes counts and breakdown per definition", () => {
-    expect(getActiveCount("all_visits")).toBe(412);
-    expect(getActiveCount("unique_patients")).toBe(389);
-
-    expect(getDefinitionBreakdown("all_visits")).toEqual({
-      includedUnique: 389,
-      includedRepeat: 23,
-      excludedRepeat: 0,
-      total: 412,
-    });
-
-    expect(getDefinitionBreakdown("unique_patients")).toEqual({
-      includedUnique: 389,
-      includedRepeat: 0,
-      excludedRepeat: 23,
-      total: 389,
-    });
+  it("counts patients in both definitions, so the unit never changes", () => {
+    expect(getActiveCount("with_referral")).toBe(412);
+    expect(getActiveCount("without_referral")).toBe(389);
+    for (const option of DEFINITION_OPTIONS) expect(option.label.toLowerCase()).toContain("pasien");
+    expect(new Set(REGISTER_SAMPLE_ROWS.map((r) => r.patientLabel)).size).toBe(REGISTER_SAMPLE_ROWS.length);
   });
 
   it("requires exploring both definitions before advancing from step 0", () => {
     let state = createInitialKelas51State();
     expect(state.currentStep).toBe(0);
-    expect(state.activeDefinition).toBe("all_visits");
-    expect(state.visitedDefinitions).toEqual(["all_visits"]);
+    expect(state.activeDefinition).toBe("with_referral");
+    expect(state.visitedDefinitions).toEqual(["with_referral"]);
     expect(hasExploredBothDefinitions(state)).toBe(false);
     expect(canAdvanceFromStep(state, 0)).toBe(false);
 
     // Selecting the same definition again does not unlock advancement
-    state = selectDefinition(state, "all_visits");
+    state = selectDefinition(state, "with_referral");
     expect(hasExploredBothDefinitions(state)).toBe(false);
     expect(goToNextStep(state).currentStep).toBe(0);
 
     // Exploring the second definition unlocks step 0
-    state = selectDefinition(state, "unique_patients");
+    state = selectDefinition(state, "without_referral");
     expect(hasExploredBothDefinitions(state)).toBe(true);
     expect(canAdvanceFromStep(state, 0)).toBe(true);
 
     // Switching back keeps both visited
-    state = selectDefinition(state, "all_visits");
+    state = selectDefinition(state, "with_referral");
     expect(hasExploredBothDefinitions(state)).toBe(true);
     expect(goToNextStep(state).currentStep).toBe(1);
   });
@@ -82,7 +64,7 @@ describe("kelas-5-1 domain logic", () => {
     expect(wrongOptions.length).toBeGreaterThanOrEqual(2);
 
     let state = goToNextStep(
-      selectDefinition(createInitialKelas51State(), "unique_patients")
+      selectDefinition(createInitialKelas51State(), "without_referral")
     );
     expect(state.currentStep).toBe(1);
 
@@ -140,7 +122,7 @@ describe("kelas-5-1 domain logic", () => {
 
   it("preserves state across Kembali and forward navigation for all quiz steps", () => {
     let state = createInitialKelas51State();
-    state = selectDefinition(state, "unique_patients");
+    state = selectDefinition(state, "without_referral");
     state = goToNextStep(state);
 
     // Solve step 1 (sameRegister)

@@ -59,7 +59,7 @@ export interface S1EvaluationResult {
   readonly isComplete: boolean;
   readonly nextMissCount: number;
   readonly feedbackKind: "right" | "wrong";
-  readonly feedbackLabel: "Tepat!" | "Belum tepat.";
+  readonly feedbackLabel: "Tepat!" | "Belum tepat." | "Belum bisa.";
   readonly showWhy: boolean;
   readonly whyText: string;
 }
@@ -102,8 +102,23 @@ export function evaluateS1HabitTap(
       nextMissCount,
       feedbackKind: "wrong",
       feedbackLabel: "Belum tepat.",
-      showWhy: nextMissCount >= 2,
+      showWhy: true,
       whyText: card.whyText,
+    };
+  }
+
+  // An update repairs what a review has found, so it cannot come first
+  if (habitId === "perbarui" && !currentPlacedIds.includes("reviu")) {
+    return {
+      ok: false,
+      nextPlacedIds: currentPlacedIds,
+      reachedRung: computeReachedRung(currentPlacedIds),
+      isComplete: false,
+      nextMissCount: missCount,
+      feedbackKind: "wrong",
+      feedbackLabel: "Belum bisa.",
+      showWhy: true,
+      whyText: "Apa yang mau diperbarui? Hasil reviunya belum ada. Pasang dulu kebiasaan yang menemukannya.",
     };
   }
 
@@ -132,35 +147,38 @@ export interface ChoiceOption {
   readonly whyText: string;
 }
 
-// Correct answer intentionally placed at index 2 (not index 0).
+/** An SOP and the form it describes, year by year: the learner reads the cause from it. */
+export const SOP_HISTORY = [
+  { year: "2023", sop: "SOP versi 1 ditetapkan", form: "Formulir versi 1" },
+  { year: "2024", sop: "SOP versi 1", form: "Formulir versi 2, kolom umur ditambah" },
+  { year: "2025", sop: "SOP versi 1", form: "Formulir versi 3, kolom alamat dihapus" },
+] as const;
+
 export const S2_OPTIONS: readonly ChoiceOption[] = [
   {
-    id: "s2-lock-format",
-    label: "Format tabel pelaporan seharusnya dikunci selamanya tanpa boleh diubah",
+    id: "s2-too-many-forms",
+    label: "Formulirnya terlalu sering diganti",
     isCorrect: false,
-    whyText:
-      "Kebutuhan data dan formulir pelaporan ikut berkembang dari waktu ke waktu, jadi aturan justru perlu menyesuaikan secara terkelola.",
+    whyText: "Formulir boleh berubah mengikuti kebutuhan. Lihat apa yang tidak ikut berubah bersamanya.",
   },
   {
     id: "s2-staff-count",
-    label: "Jumlah staf pengolah data kurang dari sepuluh orang",
+    label: "Petugas datanya kurang banyak",
     isCorrect: false,
-    whyText:
-      "Jumlah staf bukan penyebab utama mandeknya SOP lama; dokumen yang tidak pernah ditinjau tetap tertinggal meski timnya besar.",
+    whyText: "Riwayat ini tidak bercerita tentang petugas. Bandingkan baris SOP dan baris formulirnya.",
   },
   {
     id: "s2-no-review",
-    label: "Belum ada reviu berkala minimal setahun sekali dan pemutakhiran dari hasil evaluasi",
+    label: "SOP-nya tidak pernah dibaca ulang",
     isCorrect: true,
     whyText:
-      "Tanpa reviu minimal setahun sekali dan pemutakhiran dari hasil evaluasi, SOP tidak lagi selaras dengan formulir yang berubah.",
+      "Formulirnya sudah versi 3, SOP-nya masih menjelaskan versi 1. Reviu setahun sekali akan menemukan ini, dan pembaruan SOP membawanya ke tingkat berikutnya.",
   },
   {
     id: "s2-printed-book",
-    label: "Dokumen SOP belum dicetak dalam bentuk buku fisik dan ditandatangani",
+    label: "SOP-nya belum dicetak dan dibagikan",
     isCorrect: false,
-    whyText:
-      "Bentuk cetak saja tidak membuat isi SOP tetap relevan ketika formulir dan kebutuhan pengguna berubah.",
+    whyText: "SOP versi 1 yang dicetak tetap menjelaskan formulir yang sudah tidak dipakai.",
   },
 ];
 
@@ -239,7 +257,7 @@ export function evaluateExplicitChoice(
     nextAttemptCount,
     feedbackKind: "wrong",
     feedbackLabel: "Belum tepat.",
-    showWhy: nextAttemptCount >= 2,
+    showWhy: true,
     whyText: chosen.whyText,
   };
 }
@@ -357,7 +375,7 @@ export function evaluateS3Match(
     nextMissCounts,
     feedbackKind: "wrong",
     feedbackLabel: "Belum tepat.",
-    showWhy: nextMissForItem >= 2,
+    showWhy: true,
     whyText: item.wrongWhyText,
   };
 }

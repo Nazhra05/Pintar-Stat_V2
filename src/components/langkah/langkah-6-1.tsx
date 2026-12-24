@@ -33,6 +33,7 @@ import {
   type MetadataChipId,
   type StepFeedback,
 } from "@/domain/learning/kelas-6-1";
+import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import "./langkah-6-1.css";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -43,13 +44,13 @@ interface ScreenSpec {
 }
 
 const S1_SCREEN: ScreenSpec = {
-  prompt: "Ketuk 3 tanda tanya pada tabel warisan ini untuk melihat bagian yang hilang.",
+  prompt: "Ketuk 4 tanda tanya pada tabel warisan ini untuk melihat bagian yang hilang.",
   subprompt:
     "Pegawai lama sudah pindah tugas dan hanya meninggalkan berkas rekap_2026_final.xlsx tanpa catatan.",
 };
 
 const S3_SCREEN: ScreenSpec = {
-  prompt: "Pasangkan 3 keterangan yang tepat untuk menghilangkan tanda tanya pada tabel.",
+  prompt: "Pasangkan 4 keterangan yang tepat untuk menghilangkan tanda tanya pada tabel.",
   subprompt:
     "Ketuk keterangan yang benar-benar membantu pembaca memahami isi angka.",
 };
@@ -274,6 +275,9 @@ export function Langkah61({
   const [s4Feedback, setS4Feedback] = useState<StepFeedback | null>(null);
 
   const totals = useMemo(() => computeBareTableTotals(BARE_TABLE_ROWS), []);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
+  const s2Options = useMemo(() => shuffled(S2_QUESTION.options, seededRandom(6102 + shuffleSeed)), [shuffleSeed]);
+  const s4Options = useMemo(() => shuffled(S4_QUESTION.options, seededRandom(6104 + shuffleSeed)), [shuffleSeed]);
   const s1AllInspected = s1Inspected.length === S1_HOTSPOTS.length;
   const s3Complete = s3Attached.length === S3_VALID_CHIP_COUNT;
 
@@ -327,6 +331,7 @@ export function Langkah61({
     setS3DistractorGliding(false);
     setS4State(createInitialCommitState());
     setS4Feedback(null);
+    setShuffleSeed((seed) => seed + 1);
     clearStep();
   };
 
@@ -502,7 +507,23 @@ export function Langkah61({
                         </button>
                       </span>
                     </th>
-                    <th scope="col" className="l61-num">B</th>
+                    <th scope="col" className="l61-num">
+                      <span className="l61-col-header">
+                        <span>B</span>
+                        <button
+                          type="button"
+                          className={`l61-hotspot ${isInspected("kolomB") ? "l61-hotspot--done" : ""} ${s1ActiveId === "kolomB" ? "l61-hotspot--active" : ""}`}
+                          aria-label="Periksa arti kolom B"
+                          aria-pressed={isInspected("kolomB")}
+                          onClick={() => handleInspectHotspot("kolomB")}
+                        >
+                          <span className="l61-hotspot-q" aria-hidden="true">
+                            {isInspected("kolomB") ? <CheckMarkIcon /> : "?"}
+                          </span>
+                          <span>Arti B</span>
+                        </button>
+                      </span>
+                    </th>
                     <th scope="col" className="l61-num">Total</th>
                   </tr>
                 </thead>
@@ -601,7 +622,7 @@ export function Langkah61({
           </div>
 
           <div className="ila-choice-list" role="radiogroup" aria-label={S2_QUESTION.prompt}>
-            {S2_QUESTION.options.map((option) => {
+            {s2Options.map((option) => {
               const isSelected = s2State.selectedId === option.id;
               const toneClass =
                 isSelected && s2State.status === "right"
@@ -707,7 +728,27 @@ export function Langkah61({
                         </motion.span>
                       </span>
                     </th>
-                    <th scope="col" className="l61-num">B</th>
+                    <th scope="col" className="l61-num">
+                      <span className="l61-col-header">
+                        <span>B</span>
+                        <motion.span
+                          key={`slot-kolomB-${slotChip("kolomB") ? "filled" : "empty"}`}
+                          className={`l61-slot ${slotChip("kolomB") ? "l61-slot--filled" : ""}`}
+                          initial={prefersReduced ? { opacity: 0.8 } : { scale: 0.94, opacity: 0.7 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          transition={resolveMotionTransition("springSnappy", prefersReduced)}
+                        >
+                          {slotChip("kolomB") ? (
+                            <>
+                              <CheckMarkIcon />
+                              <span>{slotChip("kolomB")?.value}</span>
+                            </>
+                          ) : (
+                            <span>? Arti B</span>
+                          )}
+                        </motion.span>
+                      </span>
+                    </th>
                     <th scope="col" className="l61-num">Total</th>
                   </tr>
                 </thead>
@@ -833,7 +874,7 @@ export function Langkah61({
           </div>
 
           <div className="ila-choice-list" role="radiogroup" aria-label={S4_QUESTION.prompt}>
-            {S4_QUESTION.options.map((option) => {
+            {s4Options.map((option) => {
               const isSelected = s4State.selectedId === option.id;
               const toneClass =
                 isSelected && s4State.status === "right"

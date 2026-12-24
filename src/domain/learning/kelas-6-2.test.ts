@@ -44,10 +44,6 @@ describe("kelas-6-2 domain data", () => {
     }
 
     // Wrong explanations must not spoil the answer label
-    for (const q of SORT_QUESTIONS) {
-      const targetLabel = METADATA_KINDS.find((k) => k.id === q.correctKind)!.label.toLowerCase();
-      expect(q.whyWrong.toLowerCase()).not.toContain(targetLabel);
-    }
   });
 
   it("keeps the S3 correct option deterministic and non-index-0", () => {
@@ -83,28 +79,28 @@ describe("kelas-6-2 pure evaluators", () => {
     expect(hasInspectedAllLayers(["kegiatan", "variabel", "indikator"])).toBe(true);
   });
 
-  it("evaluates direct_instant sort attempts with Kenapa unlocked on 2nd miss", () => {
-    const q = SORT_QUESTIONS[0];
-    const wrongSlot: MetadataKind = q.correctKind === "kegiatan" ? "variabel" : "kegiatan";
+  it("shows where the chosen kind leads on a wrong sort, without naming the right one", () => {
+    for (const q of SORT_QUESTIONS) {
+      for (const kind of METADATA_KINDS.filter((k) => k.id !== q.correctKind)) {
+        const miss = evaluateSortAttempt(q.id, kind.id, 0);
+        expect(miss).toMatchObject({ isCorrect: false, misses: 1, showWhy: false });
+        expect(miss.label.length).toBeGreaterThan("Belum tepat. ".length);
+        expect(miss.label.toLowerCase()).not.toContain(q.correctKind);
+      }
+      expect(evaluateSortAttempt(q.id, q.correctKind, 1)).toMatchObject({
+        label: "Tepat!",
+        showWhy: true,
+        whyText: q.whyRight,
+      });
+    }
+  });
 
-    const firstMiss = evaluateSortAttempt(q.id, wrongSlot, 0);
-    expect(firstMiss.isCorrect).toBe(false);
-    expect(firstMiss.misses).toBe(1);
-    expect(firstMiss.label).toBe("Belum tepat.");
-    expect(firstMiss.showWhy).toBe(false);
-
-    const secondMiss = evaluateSortAttempt(q.id, wrongSlot, firstMiss.misses);
-    expect(secondMiss.isCorrect).toBe(false);
-    expect(secondMiss.misses).toBe(2);
-    expect(secondMiss.label).toBe("Belum tepat.");
-    expect(secondMiss.showWhy).toBe(true);
-    expect(secondMiss.whyText).toBe(q.whyWrong);
-
-    const hit = evaluateSortAttempt(q.id, q.correctKind, secondMiss.misses);
-    expect(hit.isCorrect).toBe(true);
-    expect(hit.label).toBe("Tepat!");
-    expect(hit.showWhy).toBe(true);
-    expect(hit.whyText).toBe(q.whyRight);
+  it("asks the questions without the words that name a kind, with one confusable pair", () => {
+    const entryNames = /rumus|interpretasi|tipe data|validasi|kalimat pertanyaan|tujuan pelaksanaan|metadata|indikator|variabel/i;
+    for (const q of SORT_QUESTIONS) expect(q.text).not.toMatch(entryNames);
+    expect(S3_CASE.prompt).not.toMatch(entryNames);
+    expect(SORT_QUESTIONS.find((q) => q.id === "q-jumlah")!.correctKind).toBe("variabel");
+    expect(SORT_QUESTIONS.find((q) => q.id === "q-bagi")!.correctKind).toBe("indikator");
   });
 
   it("tracks slot counts, completion, and next unplaced question deterministically", () => {
@@ -127,31 +123,19 @@ describe("kelas-6-2 pure evaluators", () => {
     expect(getNextUnplacedQuestionId(allPlaced)).toBeNull();
   });
 
-  it("evaluates explicit_commit attempts locking on wrong and unlocking Kenapa on attempt 2+", () => {
-    const wrong1 = evaluateCommitChoice(S3_CASE, "variabel", 0);
-    expect(wrong1).toMatchObject({
-      isCorrect: false,
-      attempts: 1,
-      label: "Belum tepat.",
-      showWhy: false,
-      primaryAction: "retry",
-    });
-
-    const wrong2 = evaluateCommitChoice(S3_CASE, "kegiatan", wrong1.attempts);
-    expect(wrong2).toMatchObject({
-      isCorrect: false,
-      attempts: 2,
-      label: "Belum tepat.",
-      showWhy: true,
-      whyText: S3_CASE.whyWrongByOption.kegiatan,
-      primaryAction: "retry",
-    });
-
-    const right = evaluateCommitChoice(S3_CASE, "indikator", wrong2.attempts);
-    expect(right).toMatchObject({
+  it("shows the consequence of a wrong choice at once, and the reason only when right", () => {
+    for (const selected of ["variabel", "kegiatan"] as const) {
+      expect(evaluateCommitChoice(S3_CASE, selected, 0)).toMatchObject({
+        isCorrect: false,
+        attempts: 1,
+        label: `Belum tepat. ${S3_CASE.whyWrongByOption[selected]}`,
+        showWhy: false,
+        primaryAction: "retry",
+      });
+    }
+    expect(evaluateCommitChoice(S3_CASE, "indikator", 1)).toMatchObject({
       isCorrect: true,
-      attempts: 3,
-      label: "Tepat!",
+      attempts: 2,
       showWhy: true,
       whyText: S3_CASE.whyRight,
       primaryAction: "continue",

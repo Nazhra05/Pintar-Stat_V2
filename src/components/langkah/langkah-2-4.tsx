@@ -10,6 +10,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
+import { IlaNumberAnswer } from "@/components/langkah/ila/ila-answer";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import {
@@ -18,13 +19,14 @@ import {
   HARVEST_DROP_QUESTION,
   KELAS_2_4_ID,
   KELAS_2_4_TOTAL_STEPS,
-  RELATIVE_GROWTH_QUESTION,
+  PERCENT_CHANGE_PROMPT,
   SLOPE_EXPLORER_ROWS,
   VISIT_COMPARISON_ROWS,
   computeAbsoluteChange,
   computePercentChange,
   computeSlopeGeometry,
   createInitialChoiceState,
+  evaluatePercentChangeAnswer,
   getQuestionWrongWhy,
   hasViewedBothSlopeModes,
   recordSlopeView,
@@ -32,6 +34,7 @@ import {
   selectChoice,
   shouldShowChoiceWhy,
   submitChoice,
+  submitPercentChange,
   type ChoiceOption,
   type ChoiceQuestion,
   type ChoiceStepState,
@@ -39,8 +42,8 @@ import {
 } from "@/domain/learning/kelas-2-4";
 import "./langkah-2-4.css";
 
-const X_LEFT = 126;
-const X_RIGHT = 392;
+const X_LEFT = 66;
+const X_RIGHT = 190;
 
 function SummarySlopeArtwork() {
   return (
@@ -169,7 +172,7 @@ function SlopeExplorerScreen({
 
       <div className="ila24-chart-frame">
         <svg
-          viewBox="0 0 560 264"
+          viewBox="0 0 320 264"
           className="ila24-slope-svg"
           role="img"
           aria-label={
@@ -182,9 +185,9 @@ function SlopeExplorerScreen({
           {[56, 114, 158, 204].map((yPos) => (
             <line
               key={yPos}
-              x1="76"
+              x1="30"
               y1={yPos}
-              x2="452"
+              x2="240"
               y2={yPos}
               stroke="#dce5ee"
               strokeWidth="1.2"
@@ -218,7 +221,7 @@ function SlopeExplorerScreen({
                 textAnchor="middle"
                 className="ila24-svg-sub-label"
               >
-                skala dipotong (20..100)
+                sumbu dipotong
               </text>
             </g>
           ) : null}
@@ -244,8 +247,8 @@ function SlopeExplorerScreen({
                 {/* Subtle vertical rise guide on the right when showing equal height */}
                 {mode === "absolute" ? (
                   <motion.line
-                    x1={X_RIGHT + 18}
-                    x2={X_RIGHT + 18}
+                    x1={X_RIGHT + 11}
+                    x2={X_RIGHT + 11}
                     initial={false}
                     animate={{ y1: point.yStart, y2: point.yEnd, opacity: 0.7 }}
                     transition={lineTransition}
@@ -282,7 +285,7 @@ function SlopeExplorerScreen({
                   />
                   {mode === "absolute" || point.id === "kec-a" ? (
                     <text
-                      x={X_LEFT - 16}
+                      x={X_LEFT - 14}
                       y={5}
                       textAnchor="end"
                       className="ila24-svg-value"
@@ -307,9 +310,9 @@ function SlopeExplorerScreen({
                     strokeWidth="2.5"
                   />
                   <rect
-                    x={X_RIGHT + 26}
+                    x={X_RIGHT + 18}
                     y={-15}
-                    width={mode === "percent" ? 116 : 108}
+                    width="100"
                     height="30"
                     rx="10"
                     fill={badgeFill}
@@ -317,7 +320,7 @@ function SlopeExplorerScreen({
                     strokeWidth="1.5"
                   />
                   <text
-                    x={X_RIGHT + (mode === "percent" ? 84 : 80)}
+                    x={X_RIGHT + 68}
                     y={5}
                     textAnchor="middle"
                     className={badgeTextClass}
@@ -333,11 +336,11 @@ function SlopeExplorerScreen({
 
           {/* Baseline annotation in percent mode */}
           {mode === "percent" ? (
-            <text x={X_LEFT - 16} y={226} textAnchor="end" className="ila24-svg-sub-label">
+            <text x={8} y={240} textAnchor="start" className="ila24-svg-sub-label">
               titik awal
             </text>
           ) : (
-            <text x={X_RIGHT + 80} y={248} textAnchor="middle" className="ila24-svg-sub-label">
+            <text x={160} y={248} textAnchor="middle" className="ila24-svg-sub-label">
               tinggi naik sama persis
             </text>
           )}
@@ -579,6 +582,17 @@ function buildChoiceFeedback(
   };
 }
 
+function buildPercentFeedback(state: ChoiceStepState): IlaDockFeedback | null {
+  const result = evaluatePercentChangeAnswer(state.selectedId ?? "");
+  if (state.status === "idle" || !result) return null;
+  return {
+    kind: state.status,
+    label: state.status === "right" ? "Tepat!" : "Belum tepat.",
+    showWhy: true,
+    whyText: result.whyText,
+  };
+}
+
 export type Langkah24PrimaryAction = "next-step" | "check" | "retry" | "show-summary";
 
 export interface Langkah24DockSpec {
@@ -626,43 +640,48 @@ export function resolveLangkah24Dock({
   const stepConfig =
     currentStep === 1
       ? {
-          question: ABSOLUTE_CHANGE_QUESTION,
+          prompt: ABSOLUTE_CHANGE_QUESTION.prompt,
           state: step2State,
           subprompt: "Perhatikan jumlah kunjungan pada kedua tahun.",
+          feedback: buildChoiceFeedback(step2State, ABSOLUTE_CHANGE_QUESTION),
+          incomplete: step2State.selectedId === null,
           isFinalStep: false,
         }
       : currentStep === 2
         ? {
-            question: RELATIVE_GROWTH_QUESTION,
+            prompt: PERCENT_CHANGE_PROMPT,
             state: step3State,
-            subprompt: "Gunakan tabel kunjungan yang sama dari langkah sebelumnya.",
+            subprompt: "Gunakan tabel kunjungan yang sama.",
+            feedback: buildPercentFeedback(step3State),
+            incomplete: evaluatePercentChangeAnswer(step3State.selectedId ?? "") === null,
             isFinalStep: false,
           }
         : {
-            question: HARVEST_DROP_QUESTION,
+            prompt: HARVEST_DROP_QUESTION.prompt,
             state: step4State,
             subprompt: "Bandingkan capaian tahun lalu dan tahun ini.",
+            feedback: buildChoiceFeedback(step4State, HARVEST_DROP_QUESTION),
+            incomplete: step4State.selectedId === null,
             isFinalStep: true,
           };
 
-  const { question, state, subprompt, isFinalStep } = stepConfig;
-  const feedback = buildChoiceFeedback(state, question);
+  const { prompt, state, subprompt, feedback, incomplete, isFinalStep } = stepConfig;
 
   if (state.status === "idle") {
     return {
-      prompt: question.prompt,
+      prompt,
       subprompt,
       feedback,
       whyOpen: state.whyOpen,
       primaryLabel: "Periksa",
-      primaryDisabled: state.selectedId === null,
+      primaryDisabled: incomplete,
       primaryAction: "check",
     };
   }
 
   if (state.status === "wrong") {
     return {
-      prompt: question.prompt,
+      prompt,
       subprompt,
       feedback,
       whyOpen: state.whyOpen,
@@ -673,7 +692,7 @@ export function resolveLangkah24Dock({
   }
 
   return {
-    prompt: question.prompt,
+    prompt,
     subprompt,
     feedback,
     whyOpen: state.whyOpen,
@@ -703,10 +722,6 @@ export function Langkah24({
 
   const s2Choices = useMemo(
     () => shuffled(ABSOLUTE_CHANGE_QUESTION.choices, seededRandom(2466 + shuffleSeed)),
-    [shuffleSeed]
-  );
-  const s3Choices = useMemo(
-    () => shuffled(RELATIVE_GROWTH_QUESTION.choices, seededRandom(2467 + shuffleSeed)),
     [shuffleSeed]
   );
   const s4Choices = useMemo(
@@ -785,11 +800,9 @@ export function Langkah24({
   const activeChoiceConfig =
     currentStep === 1
       ? { question: ABSOLUTE_CHANGE_QUESTION, setState: setStep2State }
-      : currentStep === 2
-        ? { question: RELATIVE_GROWTH_QUESTION, setState: setStep3State }
-        : currentStep === 3
-          ? { question: HARVEST_DROP_QUESTION, setState: setStep4State }
-          : null;
+      : currentStep === 3
+        ? { question: HARVEST_DROP_QUESTION, setState: setStep4State }
+        : null;
 
   const onPrimary = () => {
     if (dock.primaryAction === "show-summary") {
@@ -801,6 +814,10 @@ export function Langkah24({
     }
     if (dock.primaryAction === "next-step") {
       setCurrentStep(currentStep + 1);
+      return;
+    }
+    if (currentStep === 2) {
+      setStep3State(dock.primaryAction === "check" ? submitPercentChange : retryChoice);
       return;
     }
     if (!activeChoiceConfig) return;
@@ -865,11 +882,13 @@ export function Langkah24({
       ) : currentStep === 2 ? (
         <>
           <VisitTableCard revealMode="percent" isRevealed={step3State.status === "right"} />
-          <ChoiceList
-            question={RELATIVE_GROWTH_QUESTION}
-            choices={s3Choices}
-            state={step3State}
-            onSelect={(id) => setStep3State((prev) => selectChoice(prev, id))}
+          <IlaNumberAnswer
+            id="ila24-percent"
+            label="Kenaikan kunjungan Sangir"
+            unit="%"
+            value={step3State.selectedId ?? ""}
+            status={step3State.status}
+            onChange={(value) => setStep3State((prev) => selectChoice(prev, value))}
           />
         </>
       ) : (

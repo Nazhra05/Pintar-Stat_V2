@@ -51,7 +51,7 @@ export interface EvaluationResult {
   readonly nextWrongAttempts: number;
 }
 
-export const TOTAL_STEPS = 4;
+export const TOTAL_STEPS = 7;
 
 export const GSBPM_BANDS: readonly GsbpmBand[] = [
   {
@@ -68,7 +68,7 @@ export const GSBPM_BANDS: readonly GsbpmBand[] = [
       { number: 3, name: "Pembangunan" },
     ],
     skillTieIn:
-      "Menyusun Daftar Data, Standar Data, konsep, definisi, serta menyiapkan instrumen kerja sebelum data dicatat.",
+      "Menyusun Daftar Data dan Standar Data. Pembangunan di sini berarti menyiapkan formulir dan aplikasinya, bukan mendirikan bangunan.",
   },
   {
     id: "pengumpulan",
@@ -121,120 +121,137 @@ export const GSBPM_TOTAL_PHASES = GSBPM_BANDS.reduce(
 
 export const S2_TASKS: readonly PlacementTask[] = [
   {
-    id: "cek-lonjakan-nik",
-    label: "Mengecek lonjakan angka dan menghapus NIK sebelum terbit",
+    id: "telepon-puskesmas",
+    label: "Menelepon Puskesmas karena kunjungannya naik tiga kali lipat",
     correctBandId: "pemeriksaan",
-    rightWhy:
-      "Validasi lonjakan angka dan perlindungan kerahasiaan dilakukan di Fase Proses dan Analisis sebelum data boleh dirilis.",
-    wrongHint:
-      "Tugas ini terjadi sesudah data masuk, tetapi sebelum data dibuka ke publik. Fokusnya memastikan isi tabel akurat dan aman.",
+    rightWhy: "Angka yang janggal ditanyakan dulu ke sumbernya sebelum datanya dibuka.",
+    wrongHint: "Angkanya sudah masuk, tetapi belum boleh dibaca orang luar.",
   },
   {
-    id: "terbit-reviu-tahunan",
-    label: "Menerbitkan data terbuka di portal dan mereviu tahunan",
+    id: "jawab-kecamatan",
+    label: "Menjawab pertanyaan camat tentang tabel yang sudah terbit",
     correctBandId: "penyebarluasan",
-    rightWhy:
-      "Publikasi ke portal SDI dan reviu berkala menutup rangkaian kerja di Fase Diseminasi dan Evaluasi.",
-    wrongHint:
-      "Aktivitas ini baru berjalan setelah data selesai diolah dan siap diakses pengguna sekaligus dinilai untuk siklus berikutnya.",
+    rightWhy: "Membantu orang memahami data adalah bagian dari menyebarkannya.",
+    wrongHint: "Tabelnya sudah dibaca orang lain. Tahap apa yang sedang berjalan?",
   },
   {
-    id: "daftar-standar-data",
-    label: "Menyusun Daftar Data dan Standar Data",
+    id: "sepakat-lansia",
+    label: "Menyepakati mulai umur berapa seseorang dihitung lansia",
     correctBandId: "perencanaan",
-    rightWhy:
-      "Kesepakatan Daftar Data dan Standar Data disiapkan di awal pada Fase Identifikasi Kebutuhan sampai Pembangunan.",
-    wrongHint:
-      "Langkah ini menjadi fondasi sebelum satu pun formulir diisi atau angka dikumpulkan dari lapangan.",
+    rightWhy: "Definisi harus disepakati lebih dulu, supaya semua petugas menghitung orang yang sama.",
+    wrongHint: "Kalau baru disepakati setelah petugas turun, catatan mereka sudah telanjur berbeda.",
   },
   {
-    id: "kompromin-puskesmas",
-    label: "Mengumpulkan catatan rutin Puskesmas (Kompromin)",
+    id: "minta-rekap",
+    label: "Meminta rekap bulan ini dari semua Puskesmas",
     correctBandId: "pengumpulan",
-    rightWhy:
-      "Menghimpun catatan administrasi rutin dari unit layanan adalah inti kerja Fase Pengumpulan.",
-    wrongHint:
-      "Kegiatan ini berfokus pada mengambil data mentah dari sumber layanan sesuai rancangan yang sudah disiapkan.",
+    rightWhy: "Rekap itu catatan rutin yang sudah ada. Mengambilnya termasuk mengumpulkan data (Kompromin).",
+    wrongHint: "Angkanya belum ada di mejamu. Apa yang sedang kamu lakukan?",
   },
 ] as const;
 
 export const S3_QUESTION: ExplicitQuestion = {
-  prompt: "Mengapa BPS dan OPD memakai GSBPM bersama empat tahapan SDI?",
-  subprompt: "Pilih satu alasan yang paling tepat.",
-  correctOptionId: "peta-baku",
-  rightWhy:
-    "GSBPM menghubungkan standar data, metadata, serta kendali kualitas secara berurutan dari perencanaan sampai evaluasi, sehingga selaras dengan keempat tahapan SDI.",
-  options: [
-    {
-      id: "ganti-rumus",
-      label: "Untuk mengganti rumus Excel agar laporan tahunan otomatis terhitung",
-      whyText:
-        "GSBPM bukan perangkat pengolah angka otomatis, melainkan kerangka alur kerja agar setiap tahap pengelolaan data terdokumentasi dengan jelas.",
-    },
-    {
-      id: "peta-baku",
-      label:
-        "Sebagai peta kerja baku dari perencanaan sampai evaluasi agar standar, metadata, dan kualitas terhubung di setiap tahap",
-      whyText:
-        "Peta ini menjaga standar, metadata, dan kualitas tetap konsisten sejak perencanaan hingga data diterbitkan dan ditinjau ulang.",
-    },
-    {
-      id: "sensus-bps",
-      label: "Karena GSBPM hanya berlaku bagi sensus nasional yang dijalankan BPS",
-      whyText:
-        "OPD juga memakai kerangka ini karena tahapan SDI selaras dengan seluruh fase GSBPM untuk statistik sektoral.",
-    },
-    {
-      id: "hafal-kode",
-      label:
-        "Agar seluruh staf OPD wajib menghafal kode subproses sebelum mengelola data",
-      whyText:
-        "Bagi pengelola data OPD, yang dibutuhkan adalah memahami alur besar dan keterkaitan tiap tahap, bukan menghafal deretan kode.",
-    },
-  ],
-} as const;
-
-export const S4_QUESTION: ExplicitQuestion = {
   prompt:
-    "Setelah data tahunan terbit di Portal SDI bulan September, fase GSBPM mana yang menutup siklus agar data tahun berikutnya lebih baik?",
-  subprompt: "Pilih satu fase penutup siklus.",
+    "Data sudah terbit. Kamu mencatat apa yang membingungkan pembaca, supaya tahun depan formulirnya lebih baik. Fase mana yang sedang kamu jalankan?",
+  subprompt: "Pilih satu fase.",
   correctOptionId: "evaluasi",
   rightWhy:
-    "Fase 8: Evaluasi menghimpun masukan dari pelaksanaan tahun ini dan merumuskan rencana perbaikan agar siklus tahun berikutnya lebih tajam.",
+    "Evaluasi melihat kembali seluruh pekerjaan tahun ini. Hasilnya menjadi bahan untuk merencanakan tahun berikutnya.",
   options: [
-    {
-      id: "identifikasi",
-      label: "Fase 1: Identifikasi Kebutuhan",
-      whyText:
-        "Fase ini membuka siklus baru di awal kerja untuk merumuskan kebutuhan data, bukan menutup dan menilai hasil yang baru saja terbit.",
-    },
-    {
-      id: "pengumpulan",
-      label: "Fase 4: Pengumpulan",
-      whyText:
-        "Pengambilan data sudah lama selesai sebelum rilis September, sehingga tidak dipakai untuk meninjau mutu keseluruhan proses.",
-    },
-    {
-      id: "evaluasi",
-      label: "Fase 8: Evaluasi",
-      whyText:
-        "Fase terakhir ini mengumpulkan masukan dan menyusun rencana aksi perbaikan sebelum kembali ke perencanaan berikutnya.",
-    },
-    {
-      id: "analisis",
-      label: "Fase 6: Analisis",
-      whyText:
-        "Analisis dilakukan sebelum data dipublikasikan agar isi output valid dan aman, bukan sesudah rilis untuk memperbaiki siklus tahun depan.",
-    },
+    { id: "analisis", label: "Analisis", whyText: "Analisis membaca angkanya sebelum terbit. Yang kamu catat sekarang adalah pengalaman pembacanya." },
+    { id: "diseminasi", label: "Diseminasi", whyText: "Diseminasi membuat datanya sampai ke pembaca. Itu sudah selesai." },
+    { id: "evaluasi", label: "Evaluasi", whyText: "" },
+    { id: "perancangan", label: "Perancangan", whyText: "Formulir baru memang akan dirancang, tetapi catatanmu ini baru bahannya." },
   ],
-} as const;
+};
+
+export interface CaseTable {
+  readonly head: readonly string[];
+  readonly rows: readonly (readonly string[])[];
+  readonly caption: string;
+}
+
+/** The last case: one request, from choosing the data to the decision before sending. Invented figures. */
+export const CASE_TABLE: CaseTable = {
+  caption: "Penerima Bantuan Pangan menurut Kecamatan, 2025. Sumber: Dinas Sosial.",
+  head: ["Kecamatan", "2024", "2025"],
+  rows: [
+    ["Sangir", "402", "415"],
+    ["Sungai Pagu", "377", "368"],
+    ["Pauh Duo", "131", "1.290"],
+    ["Koto Parik Gadang Diateh", "254", "261"],
+  ],
+};
+
+export interface CaseQuestion extends ExplicitQuestion {
+  readonly showTable: boolean;
+}
+
+export const CASE_QUESTIONS: readonly CaseQuestion[] = [
+  {
+    prompt:
+      "Bupati bertanya: “Di kecamatan mana penerima bantuan pangan paling banyak tahun 2025?” Berkas mana yang kamu buka?",
+    subprompt: "Keempatnya ada di komputer Dinas Sosial.",
+    showTable: false,
+    correctOptionId: "rekap",
+    rightWhy: "Rekap ini menjawab persis yang ditanyakan: bantuan pangan, per kecamatan, tahun 2025.",
+    options: [
+      { id: "daftar-nama", label: "Daftar nama dan NIK penerima bantuan pangan 2025", whyText: "Isinya data pribadi, dan kamu masih harus menghitungnya satu per satu." },
+      { id: "miskin", label: "Jumlah penduduk miskin per kecamatan 2025", whyText: "Penduduk miskin belum tentu semuanya menerima bantuan pangan." },
+      { id: "rekap", label: "Rekap penerima bantuan pangan per kecamatan 2025", whyText: "" },
+      { id: "kabupaten", label: "Total penerima bantuan pangan se-kabupaten 2021 sampai 2025", whyText: "Tahunnya ada, tetapi kecamatannya tidak bisa dibandingkan." },
+    ],
+  },
+  {
+    prompt: "Ini rekapnya. Baris mana yang harus kamu tanyakan dulu sebelum menjawab?",
+    subprompt: "Bandingkan dengan tahun sebelumnya.",
+    showTable: true,
+    correctOptionId: "pauh-duo",
+    rightWhy:
+      "Dari 131 menjadi 1.290 hampir sepuluh kali lipat, sedangkan kecamatan lain hampir tetap. Bisa jadi salah ketik, bisa jadi benar. Kamu baru tahu setelah bertanya.",
+    options: [
+      { id: "sangir", label: "Sangir", whyText: "Naik 13 dari 402. Perubahan sekecil ini juga ada di kecamatan lain." },
+      { id: "sungai-pagu", label: "Sungai Pagu", whyText: "Turun 9 dari 377. Turun sedikit bukan tanda ada yang keliru." },
+      { id: "pauh-duo", label: "Pauh Duo", whyText: "" },
+      { id: "kpgd", label: "Koto Parik Gadang Diateh", whyText: "Naik 7 dari 254. Coba cari perubahan yang jauh lebih besar." },
+    ],
+  },
+  {
+    prompt: "Seorang staf Bupati membaca tabel ini sendirian. Keterangan apa yang masih harus kamu tambahkan?",
+    subprompt: "Baca judul, kepala kolom, dan sumbernya.",
+    showTable: true,
+    correctOptionId: "satuan",
+    rightWhy:
+      "Bantuan pangan bisa dihitung per orang atau per keluarga. Tanpa Satuan, 415 bisa dibaca dengan dua arti.",
+    options: [
+      { id: "tahun", label: "Tahun datanya", whyText: "Tahunnya sudah ada di judul dan di kepala kolom." },
+      { id: "satuan", label: "Yang dihitung itu orang atau keluarga", whyText: "" },
+      { id: "instansi", label: "Dinas yang membuat tabelnya", whyText: "Sumbernya sudah tertulis di bawah judul." },
+      { id: "wilayah", label: "Wilayah yang dibandingkan", whyText: "Judulnya sudah menyebut kecamatan." },
+    ],
+  },
+  {
+    prompt: "Jawaban ditunggu sore ini, dan Pauh Duo belum bisa dihubungi. Apa yang kamu kirim?",
+    subprompt: "Pilih yang paling bisa kamu pertanggungjawabkan.",
+    showTable: true,
+    correctOptionId: "catatan",
+    rightWhy:
+      "Pembaca mendapat jawaban tepat waktu dan tahu angka mana yang belum pasti. Setelah Pauh Duo menjawab, kamu kirim perbaikannya.",
+    options: [
+      { id: "ganti", label: "Tabelnya, dengan Pauh Duo diubah menjadi 129 supaya wajar", whyText: "Angka itu tebakanmu sendiri. Kalau 1.290 ternyata benar, bantuan mereka hilang dari catatan." },
+      { id: "catatan", label: "Tabelnya, dengan catatan bahwa angka Pauh Duo masih diperiksa", whyText: "" },
+      { id: "hapus", label: "Tabelnya tanpa baris Pauh Duo", whyText: "Pembaca akan mengira Pauh Duo tidak menerima bantuan sama sekali." },
+      { id: "apa-adanya", label: "Tabelnya apa adanya, karena sumbernya sudah resmi", whyText: "Bupati akan menyebut Pauh Duo yang terbanyak, padahal kamu sendiri belum yakin." },
+    ],
+  },
+];
 
 export const SUMMARY_CARD = {
   conceptTitle: "Peta Besar Proses Bisnis Statistik (GSBPM)",
   ruleText:
     "Delapan fase GSBPM memetakan perjalanan data dari identifikasi kebutuhan hingga evaluasi dan selaras dengan empat tahapan Satu Data Indonesia.",
   conceptNote:
-    "Anda sudah menyambungkan seluruh keterampilan OPD ke dalam peta delapan fase GSBPM dari perencanaan sampai evaluasi tahunan.",
+    "Tadi kamu memilih data, menemukan angka yang janggal, melengkapi keterangannya, dan memutuskan apa yang dikirim. Peta ini menunjukkan tempat setiap pekerjaan itu.",
 } as const;
 
 export function getBandById(id: GsbpmBandId): GsbpmBand | undefined {
@@ -299,7 +316,7 @@ export function evaluateTaskPlacement(
   return {
     isCorrect: false,
     label: "Belum tepat.",
-    showWhy: nextWrongAttempts >= 2,
+    showWhy: true,
     whyText: task.wrongHint,
     nextWrongAttempts,
   };
@@ -327,7 +344,7 @@ export function evaluateExplicitQuestion(
   return {
     isCorrect: false,
     label: "Belum tepat.",
-    showWhy: nextWrongAttempts >= 2,
+    showWhy: true,
     whyText: chosenOption?.whyText ?? "",
     nextWrongAttempts,
   };

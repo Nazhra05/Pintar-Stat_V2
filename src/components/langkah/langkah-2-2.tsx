@@ -10,6 +10,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
+import { IlaNumberAnswer, type AnswerStatus } from "@/components/langkah/ila/ila-answer";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import {
@@ -17,20 +18,18 @@ import {
   LESSON_2_2_ID,
   SCREEN_1_ACTIVE_POSYANDU,
   SCREEN_1_BASES,
-  SCREEN_2_CHOICES,
   SCREEN_2_CONTEXT,
   SCREEN_3_CHOICES,
   SCREEN_4_CHOICES,
   SCREEN_4_CONTEXT,
   TOTAL_STEPS_2_2,
   evaluateScreen1Exploration,
-  evaluateScreen2Choice,
+  evaluateScreen2Answer,
   evaluateScreen3Choice,
   evaluateScreen4Choice,
   getDenominatorCaption,
   type DenominatorBaseId,
   type ExplicitChoiceKind,
-  type Screen2ChoiceId,
   type Screen3ChoiceId,
   type Screen4ChoiceId,
 } from "@/domain/learning/kelas-2-2";
@@ -408,10 +407,6 @@ export function Langkah22({
   const [visitedBases, setVisitedBases] = useState<DenominatorBaseId[]>([]);
 
   // Shuffled option orders (SSR-safe deterministic seed, rotated on replay)
-  const s2Choices = useMemo(
-    () => shuffled(SCREEN_2_CHOICES, seededRandom(2201 + shuffleSeed)),
-    [shuffleSeed]
-  );
   const s3Choices = useMemo(
     () => shuffled(SCREEN_3_CHOICES, seededRandom(2202 + shuffleSeed)),
     [shuffleSeed]
@@ -422,9 +417,8 @@ export function Langkah22({
   );
 
   // Screen 2, 3, 4 states (explicit_commit)
-  const [s2, setS2] = useState<ExplicitScreenState<Screen2ChoiceId>>(() =>
-    createInitialExplicitState<Screen2ChoiceId>()
-  );
+  const [s2Value, setS2Value] = useState("");
+  const [s2Status, setS2Status] = useState<AnswerStatus>("idle");
   const [s3, setS3] = useState<ExplicitScreenState<Screen3ChoiceId>>(() =>
     createInitialExplicitState<Screen3ChoiceId>()
   );
@@ -470,7 +464,8 @@ export function Langkah22({
   const handleReplay = useCallback(() => {
     setActiveBase(null);
     setVisitedBases([]);
-    setS2(createInitialExplicitState<Screen2ChoiceId>());
+    setS2Value("");
+    setS2Status("idle");
     setS3(createInitialExplicitState<Screen3ChoiceId>());
     setS4(createInitialExplicitState<Screen4ChoiceId>());
     setSaveState("idle");
@@ -489,8 +484,7 @@ export function Langkah22({
   const screen1Status = evaluateScreen1Exploration(visitedBases);
   const selectedBase = SCREEN_1_BASES.find((item) => item.id === activeBase) ?? null;
 
-  const s2PreviewChoice = s2Choices.find((item) => item.id === s2.selectedId) ?? null;
-  const s2PreviewPercent = s2PreviewChoice?.previewPercent ?? 0;
+  const s2Result = evaluateScreen2Answer(s2Value);
 
   const s4PreviewChoice = s4Choices.find((item) => item.id === s4.selectedId) ?? null;
   const s4PreviewPercent = s4PreviewChoice?.previewPercent ?? 0;
@@ -515,46 +509,30 @@ export function Langkah22({
       };
     }
   } else if (step === 1) {
-    prompt = "Pimpinan ingin tahu: berapa persen siswa di kecamatan itu yang menerima beasiswa?";
+    prompt =
+      "Pimpinan ingin tahu: berapa persen siswa di kecamatan itu yang menerima beasiswa? Hitung dari tabel.";
 
-    if (s2.verdict === "right") {
-      feedback = {
-        kind: "right",
-        label: "Tepat!",
-        showWhy: true,
-        whyText: s2.whyText || FEEDBACK_COPY_2_2.screen2RightWhy,
-      };
-      primaryLabel = "Lanjut";
-      onPrimary = () => setStep(2);
-    } else if (s2.verdict === "wrong") {
-      feedback = {
-        kind: "wrong",
-        label: "Belum tepat.",
-        showWhy: s2.showWhy,
-        whyText: s2.whyText,
-      };
-      primaryLabel = "Coba lagi";
-      onPrimary = () =>
-        setS2((prev) => ({
-          ...prev,
-          selectedId: null,
-          verdict: "idle",
-          locked: false,
-          whyText: "",
-        }));
-    } else {
+    if (s2Status === "idle" || !s2Result) {
       primaryLabel = "Periksa";
-      primaryDisabled = s2.selectedId === null;
+      primaryDisabled = s2Result === null;
       onPrimary = () => {
-        const result = evaluateScreen2Choice(s2.selectedId, s2.attempts);
-        setS2((prev) => ({
-          ...prev,
-          verdict: result.kind,
-          attempts: result.nextAttempts,
-          locked: result.locked,
-          showWhy: result.showWhy,
-          whyText: result.whyText,
-        }));
+        if (s2Result) setS2Status(s2Result.correct ? "right" : "wrong");
+      };
+    } else {
+      feedback = {
+        kind: s2Status,
+        label: s2Status === "right" ? "Tepat!" : "Belum tepat.",
+        showWhy: true,
+        whyText: s2Result.whyText,
+      };
+      primaryLabel = s2Status === "right" ? "Lanjut" : "Coba lagi";
+      onPrimary = () => {
+        if (s2Status === "right") {
+          setStep(2);
+          return;
+        }
+        setS2Value("");
+        setS2Status("idle");
       };
     }
   } else if (step === 2) {
@@ -726,7 +704,7 @@ export function Langkah22({
       ) : null}
 
       {!isSummary && step === 1 ? (
-        <section className="ila-card ila22-panel" aria-label="Pilih persentase siswa penerima beasiswa">
+        <section className="ila-card ila22-panel" aria-label="Hitung persentase siswa penerima beasiswa">
           <div className="ila22-data-card">
             <div className="ila22-data-row">
               <span className="ila22-data-label">Siswa penerima beasiswa di kecamatan</span>
@@ -748,55 +726,28 @@ export function Langkah22({
             </div>
           </div>
 
-          <div className="ila22-preview-box">
-            <div className="ila22-preview-head">
-              <span className="ila22-preview-label">Pratinjau pilihanmu</span>
-              <span
-                className={`ila22-preview-value ${
-                  s2PreviewChoice ? "" : "ila22-preview-value--idle"
-                }`}
-              >
-                {s2PreviewChoice ? s2PreviewChoice.label : "Belum dipilih"}
-              </span>
+          <IlaNumberAnswer
+            id="ila22-percent"
+            label="Persentase penerima beasiswa"
+            unit="%"
+            value={s2Value}
+            status={s2Status}
+            onChange={setS2Value}
+          />
+
+          {s2Status !== "idle" && s2Result ? (
+            <div className="ila22-preview-box">
+              <div className="ila22-preview-head">
+                <span className="ila22-preview-label">Gambar dari hitunganmu</span>
+                <span className="ila22-preview-value">{formatIdNumber(s2Result.percent)}%</span>
+              </div>
+              <LivePercentBar
+                percent={s2Result.percent}
+                label={`Bar sebesar ${formatIdNumber(s2Result.percent)} persen`}
+                prefersReduced={prefersReduced}
+              />
             </div>
-            <LivePercentBar
-              percent={s2PreviewPercent}
-              label={
-                s2PreviewChoice
-                  ? `Pratinjau bar sebesar ${s2PreviewChoice.label}`
-                  : "Bar pratinjau kosong"
-              }
-              prefersReduced={prefersReduced}
-            />
-          </div>
-
-          <div className="ila-choice-grid" role="radiogroup" aria-label="Pilihan persentase">
-            {s2Choices.map((choice) => {
-              const isSelected = s2.selectedId === choice.id;
-              const verdictClass =
-                isSelected && s2.verdict === "right"
-                  ? "ila-choice-card--right"
-                  : isSelected && s2.verdict === "wrong"
-                    ? "ila-choice-card--wrong"
-                    : isSelected
-                      ? "ila-choice-card--selected"
-                      : "";
-
-              return (
-                <button
-                  key={choice.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  disabled={s2.locked}
-                  onClick={() => setS2((prev) => ({ ...prev, selectedId: choice.id }))}
-                  className={`ila-choice-card ila22-choice-pct ${verdictClass}`}
-                >
-                  {choice.label}
-                </button>
-              );
-            })}
-          </div>
+          ) : null}
         </section>
       ) : null}
 

@@ -120,7 +120,7 @@ export function evaluateDiscoveryChoice(choiceId: DiscoveryChoiceId): DiscoveryE
    Screen 2: Live Caption Stamp-Builder (direct_instant)
    -------------------------------------------------------------------------- */
 export const STAMP_BUILDER_PROMPT =
-  "Lengkapi kerangka tabel ini dengan menempelkan empat keterangan pada tempatnya.";
+  "Setiap tempat kosong di tabel ini punya pertanyaan. Tempelkan keterangan yang menjawabnya.";
 
 export const STAMP_BUILDER_SUBPROMPT =
   "Seret stempel ke slot kosong, atau ketuk stempel lalu ketuk slot tujuan.";
@@ -128,10 +128,10 @@ export const STAMP_BUILDER_SUBPROMPT =
 export const STAMP_ROWS: readonly TableRowDatum[] = DISCOVERY_ROWS;
 
 export const STAMP_SLOTS: readonly StampSlotDef[] = [
-  { id: "judul", placeholder: "Keterangan 1", areaLabel: "Slot keterangan kepala kiri" },
-  { id: "satuan", placeholder: "Keterangan 2", areaLabel: "Slot keterangan tengah atas" },
-  { id: "tahun", placeholder: "Keterangan 3", areaLabel: "Slot keterangan kanan atas" },
-  { id: "sumber", placeholder: "Keterangan 4", areaLabel: "Slot keterangan bawah tabel" },
+  { id: "judul", placeholder: "Tentang apa?", areaLabel: "Tempat untuk pertanyaan: Tentang apa?" },
+  { id: "satuan", placeholder: "Dihitung dalam apa?", areaLabel: "Tempat untuk pertanyaan: Dihitung dalam apa?" },
+  { id: "tahun", placeholder: "Kapan?", areaLabel: "Tempat untuk pertanyaan: Kapan?" },
+  { id: "sumber", placeholder: "Dari siapa?", areaLabel: "Tempat untuk pertanyaan: Dari siapa?" },
 ];
 
 export const STAMP_CHIPS: readonly StampChipDef[] = [
@@ -352,7 +352,7 @@ export function evaluateMissingLabelAttempt(
 export const SUMMARY_CONTENT = {
   conceptTitle: "Interpretabilitas Data",
   ruleText:
-    "Setiap tabel butuh empat keterangan dasar yang cocok dengan isinya: Judul, Satuan, Tahun, dan Sumber.",
+    "Di tabelnya sendiri, tulis minimal empat keterangan yang cocok dengan isinya: Judul, Satuan, Tahun, dan Sumber.",
   conceptNote:
-    "Keempat keterangan yang tadi kamu lengkapi dan periksa menjaga interpretabilitas data, yaitu kemudahan orang lain memahami angka dengan benar tanpa perlu menebak.",
+    "Keempatnya menjaga interpretabilitas data, yaitu kemudahan orang lain memahami angka dengan benar. Lapisan berikutnya adalah metadata, keterangan tambahan yang menyertai data.",
 } as const;

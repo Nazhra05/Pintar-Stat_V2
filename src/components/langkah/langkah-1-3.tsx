@@ -12,6 +12,9 @@ import {
 } from "@/components/langkah/ila/ila-shell";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
+  CODE_SYSTEM_NOTE,
+  CODE_SYSTEM_PROMPT,
+  formatLiveValue,
   CODE_BUCKETS,
   DISCOVERY_BARS,
   DISCOVERY_CHOICES,
@@ -453,8 +456,8 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
     }
   } else if (activeStep === 1) {
     wide = true;
-    prompt = "Seret atau ketuk kode wilayah resmi untuk setiap catatan masuk.";
-    subprompt = "Perhatikan bagaimana grafik berubah begitu ejaan yang berbeda diberi kode yang sama.";
+    prompt = CODE_SYSTEM_PROMPT;
+    subprompt = CODE_SYSTEM_NOTE;
     feedback = matcherFeedback;
     primaryLabel = "Lanjut";
     primaryDisabled = !matcherComplete;
@@ -571,12 +574,13 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
         <IlaSummaryCard
           conceptTitle="Kode Referensi dan Data Induk"
           visual={<SummaryConvergenceSvg />}
-          ruleText="Gunakan kode referensi resmi agar satu wilayah selalu dikenali sebagai satu identitas yang sama."
+          ruleText="Pakai satu sistem kode referensi agar satu wilayah selalu dikenali sebagai satu wilayah yang sama."
           conceptNote={
             <>
-              Tadi kamu menyatukan ejaan berbeda ke satu kode wilayah resmi. Dalam Satu Data
-              Indonesia, tanda unik itu disebut <strong>kode referensi</strong> yang merujuk pada{" "}
-              <strong>data induk</strong> wilayah yang disepakati bersama.
+              Tadi kamu menyatukan ejaan berbeda memakai kode wilayah Kementerian Dalam Negeri. BPS
+              memakai nomor lain, jadi dua tabel baru bisa digabung kalau sistem kodenya sama. Dalam
+              Satu Data Indonesia, tanda unik itu disebut <strong>kode referensi</strong> yang
+              merujuk pada <strong>data induk</strong> wilayah.
             </>
           }
           saveState={saveState}
@@ -659,8 +663,7 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
               {activeEntry ? (
                 <>
                   <span className="ila13-tray-label">
-                    Catatan masuk berikut ({formatIdNumber(matchedIds.length + 1)} dari{" "}
-                    {formatIdNumber(MATCHER_ENTRIES.length)})
+                    Catatan masuk berikut
                   </span>
                   <motion.div
                     key={`${activeEntry.id}-${glideToken}`}
@@ -838,7 +841,7 @@ export function Langkah13({ title, nextHref, nextLabel }: Langkah13Props) {
                         fontWeight="700"
                         style={{ fontVariantNumeric: "tabular-nums" }}
                       >
-                        {formatIdNumber(row.value)}
+                        {formatLiveValue(row.value)}
                       </text>
                     </motion.g>
                   </g>

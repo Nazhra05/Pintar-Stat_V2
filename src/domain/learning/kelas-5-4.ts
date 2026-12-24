@@ -1,7 +1,5 @@
 export const TOTAL_STEPS_5_4 = 4;
 
-export type JoinMode = "nama_bebas" | "kode_wilayah";
-
 export interface KecamatanJoinRecord {
   readonly code: string;
   readonly officialName: string;
@@ -93,162 +91,26 @@ export function isDiscoveryComplete(inspectedCodes: readonly string[]): boolean 
   return MISMATCHED_KECAMATAN_CODES.every((code) => inspectedSet.has(code));
 }
 
-export interface JoinedKecamatanRow {
-  readonly code: string;
-  readonly officialName: string;
-  readonly dinkesName: string;
-  readonly disdikName: string;
-  readonly posyanduCount: number;
-  readonly sdCount: number;
-  readonly matched: boolean;
-  readonly joinKeyUsed: string;
+/** Keeps every pair already found, also after a tap on a row that is written the same. */
+export function applyDiscoveryTap(inspectedCodes: readonly string[], code: string): readonly string[] {
+  if (!MISMATCHED_KECAMATAN_CODES.includes(code) || inspectedCodes.includes(code)) return inspectedCodes;
+  return [...inspectedCodes, code];
 }
 
-export interface RelationalJoinOutputRow {
-  readonly rowKey: string;
-  readonly code: string;
-  readonly officialName: string;
-  readonly source: "both" | "dinkes_only" | "disdik_only";
-  readonly joinKeyUsed: string;
-  readonly posyanduCount: number | null;
-  readonly sdCount: number | null;
-  readonly matched: boolean;
+/** The rows whose names did not meet; the learner gives each a code from the reference list. */
+export const PROBLEM_ROWS = SOLOK_SELATAN_KECAMATAN.filter((row) => !row.exactNameMatch);
+
+/** What the chosen code would do to this row, or null when the code is the right one. */
+export function describeCodeMistake(rowCode: string, chosenCode: string): string | null {
+  if (chosenCode === rowCode) return null;
+  const row = SOLOK_SELATAN_KECAMATAN.find((item) => item.code === rowCode);
+  const other = SOLOK_SELATAN_KECAMATAN.find((item) => item.code === chosenCode);
+  if (!row || !other) return null;
+  return `Dengan kode ${chosenCode}, baris "${row.dinkesName}" akan menyatu dengan data ${other.officialName}.`;
 }
 
-export interface JoinEvaluationResult {
-  readonly mode: JoinMode;
-  readonly totalCount: number;
-  readonly matchedCount: number;
-  readonly unmatchedCount: number;
-  readonly rows: readonly JoinedKecamatanRow[];
-  readonly joinedRows: readonly RelationalJoinOutputRow[];
-}
-
-export function buildRelationalJoinRows(mode: JoinMode): readonly RelationalJoinOutputRow[] {
-  if (mode === "kode_wilayah") {
-    return SOLOK_SELATAN_KECAMATAN.map((record) => ({
-      rowKey: `both-${record.code}`,
-      code: record.code,
-      officialName: record.officialName,
-      source: "both",
-      joinKeyUsed: record.code,
-      posyanduCount: record.posyanduCount,
-      sdCount: record.sdCount,
-      matched: true,
-    }));
-  }
-
-  const output: RelationalJoinOutputRow[] = [];
-  for (const record of SOLOK_SELATAN_KECAMATAN) {
-    if (record.exactNameMatch) {
-      output.push({
-        rowKey: `both-${record.code}`,
-        code: record.code,
-        officialName: record.officialName,
-        source: "both",
-        joinKeyUsed: record.dinkesName,
-        posyanduCount: record.posyanduCount,
-        sdCount: record.sdCount,
-        matched: true,
-      });
-    } else {
-      output.push({
-        rowKey: `dinkes-${record.code}`,
-        code: record.code,
-        officialName: record.officialName,
-        source: "dinkes_only",
-        joinKeyUsed: record.dinkesName,
-        posyanduCount: record.posyanduCount,
-        sdCount: null,
-        matched: false,
-      });
-      output.push({
-        rowKey: `disdik-${record.code}`,
-        code: record.code,
-        officialName: record.officialName,
-        source: "disdik_only",
-        joinKeyUsed: record.disdikName,
-        posyanduCount: null,
-        sdCount: record.sdCount,
-        matched: false,
-      });
-    }
-  }
-  return output;
-}
-
-export function evaluateJoinByMode(mode: JoinMode): JoinEvaluationResult {
-  const rows: JoinedKecamatanRow[] = SOLOK_SELATAN_KECAMATAN.map((record) => {
-    const matched = mode === "kode_wilayah" ? true : record.exactNameMatch;
-    const joinKeyUsed =
-      mode === "kode_wilayah"
-        ? record.code
-        : record.exactNameMatch
-          ? record.dinkesName
-          : `${record.dinkesName} / ${record.disdikName}`;
-
-    return {
-      code: record.code,
-      officialName: record.officialName,
-      dinkesName: record.dinkesName,
-      disdikName: record.disdikName,
-      posyanduCount: record.posyanduCount,
-      sdCount: record.sdCount,
-      matched,
-      joinKeyUsed,
-    };
-  });
-
-  const matchedCount = rows.filter((row) => row.matched).length;
-
-  return {
-    mode,
-    totalCount: rows.length,
-    matchedCount,
-    unmatchedCount: rows.length - matchedCount,
-    rows,
-    joinedRows: buildRelationalJoinRows(mode),
-  };
-}
-
-export interface DiscoveryTapState {
-  readonly inspectedCodes: readonly string[];
-  readonly wrongTaps: number;
-  readonly wasReset: boolean;
-}
-
-export const MAX_WRONG_DISCOVERY_TAPS = 3;
-
-export function applyDiscoveryTap(
-  state: DiscoveryTapState,
-  code: string
-): DiscoveryTapState {
-  const record = SOLOK_SELATAN_KECAMATAN.find((item) => item.code === code);
-  if (!record) return { ...state, wasReset: false };
-
-  if (record.exactNameMatch) {
-    const nextWrong = state.wrongTaps + 1;
-    if (nextWrong >= MAX_WRONG_DISCOVERY_TAPS) {
-      return {
-        inspectedCodes: [],
-        wrongTaps: 0,
-        wasReset: true,
-      };
-    }
-    return {
-      inspectedCodes: state.inspectedCodes,
-      wrongTaps: nextWrong,
-      wasReset: false,
-    };
-  }
-
-  return {
-    inspectedCodes: state.inspectedCodes.includes(code)
-      ? state.inspectedCodes
-      : [...state.inspectedCodes, code],
-    wrongTaps: state.wrongTaps,
-    wasReset: false,
-  };
+export function hasCodedAllRows(codes: Readonly<Record<string, string>>): boolean {
+  return PROBLEM_ROWS.every((row) => codes[row.code] === row.code);
 }
 
 export interface ChoiceOption {
@@ -272,7 +134,7 @@ export const JOIN_KEY_QUESTION: ChoiceQuestion = {
   id: "join-key-nik",
   prompt:
     "Dinas Kesehatan dan Dinas Sosial ingin menggabungkan data penerima manfaat per individu warga agar tidak terjadi bantuan ganda. Kunci mana yang wajib dipakai?",
-  subprompt: "Pilih satu Kode Referensi penduduk yang bersifat unik.",
+  subprompt: "Kedua tabel memuat keempat isian di bawah. Pilih satu sebagai penghubung.",
   options: [
     { id: "nama", label: "Nama lengkap warga sesuai kartu keluarga" },
     { id: "nik", label: "NIK (Nomor Induk Kependudukan) resmi" },
@@ -298,24 +160,20 @@ export const DATA_INDUK_QUESTION: ChoiceQuestion = {
   subprompt: "Pilih manfaat utama sesuai prinsip Satu Data Indonesia.",
   options: [
     {
-      id: "bebas_singkat",
-      label:
-        "Agar setiap OPD bebas memakai singkatan nama lokal sesuai kebiasaan unit kerjanya.",
+      id: "rapi",
+      label: "Agar ejaan di tabel tiap OPD terlihat rapi dan seragam di kantornya.",
     },
     {
-      id: "separate_server",
-      label:
-        "Agar setiap OPD menyimpan salinan data terpisah tanpa perlu saling dihubungkan.",
+      id: "kode_sendiri",
+      label: "Agar tiap OPD bisa menyusun daftar kodenya sendiri dengan teratur.",
     },
     {
       id: "identitas_unik",
-      label:
-        "Agar objek yang sama dikenali unik sehingga data lintas OPD terhubung tanpa ganda.",
+      label: "Agar satu objek dikenali sama oleh semua OPD saat data digabung.",
     },
     {
-      id: "only_bps_use",
-      label:
-        "Agar hanya Pembina Data pusat yang boleh membaca daftar wilayah dan kependudukan.",
+      id: "tanpa_periksa",
+      label: "Agar isi tabel semua OPD pasti benar tanpa perlu diperiksa lagi.",
     },
   ],
   correctOptionId: "identitas_unik",
@@ -324,12 +182,9 @@ export const DATA_INDUK_QUESTION: ChoiceQuestion = {
   wrongFeedback:
     "Alasan itu belum menjawab tujuan utama Kode Referensi dan Data Induk.",
   wrongFeedbackByOption: {
-    bebas_singkat:
-      "Singkatan bebas justru memecah baris saat digabung, seperti S. Pagu dan Sungai Pagu.",
-    separate_server:
-      "Tujuan Satu Data justru menghubungkan data lintas OPD agar dapat dipakai bersama.",
-    only_bps_use:
-      "Kode Referensi dipakai bersama oleh seluruh OPD Produsen Data dan Walidata, bukan tertutup.",
+    rapi: "Tabel yang rapi belum tentu bisa digabung. Dua kantor bisa sama-sama rapi dengan ejaan berbeda.",
+    kode_sendiri: "Kode buatan sendiri hanya dikenal di kantor itu, sehingga tabel OPD lain tidak bertemu.",
+    tanpa_periksa: "Kode hanya menandai objeknya. Angka di baris itu tetap bisa salah.",
   },
   whyText:
     "Kode Referensi memberi tanda identitas unik, sedangkan Data Induk merepresentasikan objek bersama seperti wilayah, penduduk, dan fasilitas pelayanan kesehatan. Ketika semua OPD merujuk pada standar yang sama, tabel lintas instansi dapat digabungkan tanpa salah cocok atau duplikasi.",

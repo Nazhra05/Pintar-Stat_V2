@@ -1,105 +1,87 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_DATAKU, type DatakuState } from "./dataku-store";
 import {
-  FINAL_PACKAGE_QUESTION,
+  DEFECT_COUNT,
   PRIORITY_DATA_QUESTION,
+  RETURNED_PACKAGE,
   RETURN_FLOW_QUESTION,
-  RETURN_NOTES,
-  SUMMARY_CONCEPT_TITLE,
   SUMMARY_RULE_TEXT,
-  TOTAL_STEPS,
-  areAllNotesResolved,
-  countResolvedNotes,
-  evaluateCommitChoice,
-  evaluateReturnNoteChoice,
-  nextCommitWrongState,
-  nextNoteMissState,
-  packageStatusLabel,
+  judgePackage,
+  reviewOwnPackage,
 } from "./kelas-8-1";
 
-describe("kelas-8-1 domain", () => {
-  it("defines a 4-screen arc with 3 Walidata return notes", () => {
-    expect(TOTAL_STEPS).toBe(4);
-    expect(RETURN_NOTES).toHaveLength(3);
-    for (const note of RETURN_NOTES) {
-      expect(note.options).toHaveLength(2);
-      expect(note.options.filter((opt) => opt.id === note.correctOptionId)).toHaveLength(1);
-    }
-    // Ensure compliant options are not all positioned at index 0.
-    const correctIndices = RETURN_NOTES.map((note) =>
-      note.options.findIndex((opt) => opt.id === note.correctOptionId)
-    );
-    expect(correctIndices.some((idx) => idx !== 0)).toBe(true);
+const COMPLETE: DatakuState = {
+  ...DEFAULT_DATAKU,
+  schedule: "Bulanan",
+  daftarDataFilled: true,
+  standarData: { konsep: "a", definisi: "b", klasifikasi: "c", ukuran: "d", satuan: "e" },
+  metadataVariabel: {
+    namaVariabel: "jumlah_balita",
+    referensiWaktu: "Bulan pelaporan",
+    tipeData: "Numerik (bilangan bulat)",
+    aturanValidasi: "Nilai >= 0",
+    aksesUmum: "Ya",
+  },
+  qualityCheck: {
+    akurasiChecked: true,
+    kelengkapanChecked: true,
+    kerahasiaanChecked: true,
+    formatTerbukaChecked: true,
+  },
+};
+
+describe("8.1 the returned package", () => {
+  it("hides three defects among parts that are fine", () => {
+    expect(DEFECT_COUNT).toBe(3);
+    expect(RETURNED_PACKAGE.length).toBeGreaterThan(DEFECT_COUNT);
+    expect(RETURNED_PACKAGE[0].repair).toBeUndefined();
   });
 
-  it("evaluates S1 return-note choices directly without spoiling on first miss", () => {
-    const pdfNote = RETURN_NOTES[0];
-    const wrongOpt = pdfNote.options.find((opt) => opt.id !== pdfNote.correctOptionId);
-    const rightOpt = pdfNote.options.find((opt) => opt.id === pdfNote.correctOptionId);
-    expect(wrongOpt).toBeDefined();
-    expect(rightOpt).toBeDefined();
-
-    const wrongResult = evaluateReturnNoteChoice(pdfNote.id, wrongOpt!.id);
-    expect(wrongResult.isCorrect).toBe(false);
-
-    const rightResult = evaluateReturnNoteChoice(pdfNote.id, rightOpt!.id);
-    expect(rightResult.isCorrect).toBe(true);
-
-    expect(evaluateReturnNoteChoice("tidak-ada", "x").isCorrect).toBe(false);
-
-    // Delayed Kenapa? unlocks only on 2nd miss for the same note.
-    expect(nextNoteMissState(0)).toEqual({ misses: 1, showWhy: false });
-    expect(nextNoteMissState(1)).toEqual({ misses: 2, showWhy: true });
-    expect(nextNoteMissState(2)).toEqual({ misses: 3, showWhy: true });
-  });
-
-  it("tracks resolved note progress and handover status labels", () => {
-    expect(countResolvedNotes({})).toBe(0);
-    expect(areAllNotesResolved({})).toBe(false);
-    expect(packageStatusLabel(0, 3)).toBe("Perlu perbaikan (0/3)");
-
-    const partial = { [RETURN_NOTES[0].id]: true, [RETURN_NOTES[1].id]: true };
-    expect(countResolvedNotes(partial)).toBe(2);
-    expect(areAllNotesResolved(partial)).toBe(false);
-    expect(packageStatusLabel(2, 3)).toBe("Perlu perbaikan (2/3)");
-
-    const allDone = {
-      [RETURN_NOTES[0].id]: true,
-      [RETURN_NOTES[1].id]: true,
-      [RETURN_NOTES[2].id]: true,
-    };
-    expect(countResolvedNotes(allDone)).toBe(3);
-    expect(areAllNotesResolved(allDone)).toBe(true);
-    expect(packageStatusLabel(3, 3)).toBe("Siap kirim ulang (3/3)");
-    expect(packageStatusLabel(3, 3, true)).toBe("Siap diserahkan ke Walidata");
-  });
-
-  it("uses deterministic non-index-0 correct answers for explicit_commit questions", () => {
-    const questions = [RETURN_FLOW_QUESTION, PRIORITY_DATA_QUESTION, FINAL_PACKAGE_QUESTION];
-    for (const q of questions) {
-      expect(q.options.length).toBeGreaterThanOrEqual(4);
-      const correctIdx = q.options.findIndex((opt) => opt.id === q.correctOptionId);
-      expect(correctIdx).toBeGreaterThan(0);
-
-      expect(evaluateCommitChoice(q, null)).toBe(false);
-      expect(evaluateCommitChoice(q, q.correctOptionId)).toBe(true);
-      const decoy = q.options.find((opt) => opt.id !== q.correctOptionId);
-      expect(evaluateCommitChoice(q, decoy!.id)).toBe(false);
+  it("offers four options whose right one is neither first nor the longest", () => {
+    for (const question of [RETURN_FLOW_QUESTION, PRIORITY_DATA_QUESTION]) {
+      const index = question.options.findIndex((option) => option.id === question.correctOptionId);
+      expect(index, question.id).toBeGreaterThan(0);
+      const longest = Math.max(...question.options.map((option) => option.label.length));
+      expect(question.options[index].label.length, question.id).toBeLessThan(longest);
     }
   });
 
-  it("locks explicit_commit choices on wrong and reveals Kenapa? only from attempt #2", () => {
-    expect(nextCommitWrongState(0)).toEqual({ attempts: 1, locked: true, showWhy: false });
-    expect(nextCommitWrongState(1)).toEqual({ attempts: 2, locked: true, showWhy: true });
-    expect(nextCommitWrongState(3)).toEqual({ attempts: 4, locked: true, showWhy: true });
+  it("keeps the official wording of the rule", () => {
+    expect(SUMMARY_RULE_TEXT).toContain("Walidata memeriksa kesesuaian prinsip SDI");
+  });
+});
+
+describe("8.1 the learner's own package (K8-1)", () => {
+  it("is ready only when every part is stored", () => {
+    const items = reviewOwnPackage(COMPLETE);
+    expect(items.every((item) => item.complete)).toBe(true);
+    expect(judgePackage(items, "siap").isCorrect).toBe(true);
+    expect(judgePackage(items, "belum").isCorrect).toBe(false);
   });
 
-  it("keeps official module wording on summary constants without middots or checkmarks", () => {
-    expect(SUMMARY_CONCEPT_TITLE).toBe("Pemeriksaan Walidata");
-    expect(SUMMARY_RULE_TEXT).toBe(
-      "Data yang dikirim Produsen Data wajib disertai Standar Data dan metadata; Walidata memeriksa kesesuaian prinsip SDI dan mengembalikannya bila perlu diperbaiki."
-    );
-    expect(SUMMARY_RULE_TEXT).not.toContain("·");
-    expect(SUMMARY_RULE_TEXT).not.toContain("✓");
-    expect(SUMMARY_RULE_TEXT).not.toContain("✕");
+  it("is not ready with an empty Dataku, and names where to go back to", () => {
+    const items = reviewOwnPackage(DEFAULT_DATAKU);
+    expect(items.some((item) => item.complete)).toBe(false);
+    expect(judgePackage(items, "siap").isCorrect).toBe(false);
+    const verdict = judgePackage(items, "belum");
+    expect(verdict.isCorrect).toBe(true);
+    for (const langkah of ["4.4", "5.3", "6.3", "7.1"]) expect(verdict.whyText).toContain(langkah);
+  });
+
+  it("points to the first check that is still open", () => {
+    const items = reviewOwnPackage({
+      ...COMPLETE,
+      qualityCheck: { ...COMPLETE.qualityCheck, kerahasiaanChecked: false },
+    });
+    const check = items.find((item) => item.id === "pemeriksaan")!;
+    expect(check.complete).toBe(false);
+    expect(check.detail).toContain("kerahasiaan");
+    expect(check.langkah).toBe("7.3");
+    expect(judgePackage(items, "siap").isCorrect).toBe(false);
+  });
+
+  it("does not count a blank as filled", () => {
+    const items = reviewOwnPackage({ ...COMPLETE, standarData: { ...COMPLETE.standarData, satuan: "  " } });
+    expect(items.find((item) => item.id === "standar-data")!.complete).toBe(false);
   });
 });

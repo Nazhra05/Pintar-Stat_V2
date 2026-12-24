@@ -3,6 +3,7 @@ import {
   BUDGET_META,
   BUDGET_ROWS,
   CHART_QUESTIONS,
+  CLASSROOM_DATA,
   EXPLORER_CHARTS,
   KELAS_3_1_TOTAL_STEPS,
   computePieArcs,
@@ -32,6 +33,26 @@ describe("kelas-3-1 domain", () => {
     expect(lineChart?.points).toHaveLength(12);
     expect(pieChart?.points.reduce((sum, p) => sum + p.value, 0)).toBe(100);
     expect(BUDGET_ROWS.reduce((sum, r) => sum + r.percent, 0)).toBe(100);
+  });
+
+  it("gives every case data that any chart can draw", () => {
+    for (const question of CHART_QUESTIONS) {
+      expect(question.chart.points.length).toBeGreaterThan(2);
+    }
+    expect(CHART_QUESTIONS[0].chart.points).toHaveLength(12);
+  });
+
+  it("has a case where the wording alone does not decide: years in the data, one year asked", () => {
+    const regions = CHART_QUESTIONS[1];
+    expect(CLASSROOM_DATA.years).toHaveLength(3);
+    expect(regions.prompt).toContain("tiga tahun");
+    expect(regions.chart.points.map((p) => p.value)).toEqual(CLASSROOM_DATA.rows.map((r) => r.values[2]));
+  });
+
+  it("says that bars also work for three shares", () => {
+    const budget = CHART_QUESTIONS[2];
+    expect(budget.wrongWhy.bar).toContain("bisa dipakai");
+    expect(budget.rightWhy).toContain("Batang juga bisa");
   });
 
   it("removes verbatim S1 caption keyword leaks from S2-S4 question prompts", () => {

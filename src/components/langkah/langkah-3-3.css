@@ -145,25 +145,11 @@
   background: var(--color-surface-muted, #eef3f8);
 }
 
-.ila33-tray-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .ila33-tray-title {
   margin: 0;
   font-size: 13px;
   font-weight: 700;
   color: var(--color-ink-secondary, #4a5b70);
-}
-
-.ila33-tray-count {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--color-brand-action, #0073a8);
-  font-variant-numeric: tabular-nums;
 }
 
 .ila33-tray-grid {

@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   DISCOVERY_CHOICES,
   DISCOVERY_ROWS,
+  FINAL_FAULT_CELLS,
+  FINAL_PICK_PROMPT,
+  FINAL_ROWS,
+  evaluateFinalPick,
+  evaluateFinalRepair,
   MEAN_BEAM_AXIS_MAX,
   MEAN_CHOICES,
   MEAN_CORRECT_VALUE,
@@ -31,8 +36,8 @@ import {
 import { requeueFirst } from "@/domain/learning/practice-queue";
 
 describe("kelas-1-4 domain", () => {
-  it("defines a 5-screen lesson arc with official non-spoiler data", () => {
-    expect(TOTAL_LESSON_STEPS).toBe(5);
+  it("defines a 6-screen lesson arc with official non-spoiler data", () => {
+    expect(TOTAL_LESSON_STEPS).toBe(6);
     expect(DISCOVERY_ROWS).toHaveLength(5);
     expect(DISCOVERY_CHOICES).toHaveLength(3);
     expect(TRIAGE_CARDS.map((card) => card.expected)).toEqual([
@@ -192,5 +197,30 @@ describe("kelas-1-4 domain", () => {
     expect(rightCommit.result).toBe("right");
     expect(rightCommit.showWhy).toBe(true);
     expect(rightCommit.nextState.phase).toBe("right");
+  });
+});
+
+describe("the closing table with unannounced faults", () => {
+  const cellText = (id: string) => {
+    const split = id.lastIndexOf("-");
+    return FINAL_ROWS.find((row) => row.id === id.slice(0, split))?.cells[Number(id.slice(split + 1))];
+  };
+
+  it("holds one fault of each kind and does not announce them", () => {
+    expect(FINAL_FAULT_CELLS.map(cellText)).toEqual(["9 pos", "9.600", "KPGD", ""]);
+    expect(FINAL_PICK_PROMPT).not.toMatch(/satuan|kosong|singkatan|kata/i);
+  });
+
+  it("accepts exactly the cells that must be repaired", () => {
+    expect(evaluateFinalPick(FINAL_FAULT_CELLS).correct).toBe(true);
+    expect(evaluateFinalPick(FINAL_FAULT_CELLS.slice(1)).correct).toBe(false);
+    expect(evaluateFinalPick([...FINAL_FAULT_CELLS, "sangir-1"]).correct).toBe(false);
+  });
+
+  it("accepts the repair in the unit of the column and names the likely slips", () => {
+    expect(evaluateFinalRepair("9,6").correct).toBe(true);
+    expect(evaluateFinalRepair("9.600").whyText).toContain("9.600 kilometer");
+    expect(evaluateFinalRepair("9,6 km").whyText).toContain("hanya boleh berisi angka");
+    expect(evaluateFinalRepair("96").correct).toBe(false);
   });
 });

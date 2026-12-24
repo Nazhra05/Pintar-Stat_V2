@@ -10,6 +10,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
+import { IlaChoiceList } from "@/components/langkah/ila/ila-answer";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   SCREEN1_BASELINE_MAX,
@@ -22,6 +23,8 @@ import {
   SCREEN1_PROMPT,
   SCREEN1_SNAP_BASELINES,
   SCREEN2_QUESTION,
+  SCREEN2_REASONS,
+  evaluateScreen2,
   SCREEN3_CHART,
   SCREEN3_QUESTION,
   SCREEN4_CHART,
@@ -385,6 +388,7 @@ export function Langkah32({
 
   const [baseline, setBaseline] = useState(SCREEN1_BASELINE_START);
   const [s2, setS2] = useState<ChoiceScreenState>(INITIAL_CHOICE_STATE);
+  const [s2Reason, setS2Reason] = useState<string | null>(null);
   const [s3, setS3] = useState<ChoiceScreenState>(INITIAL_CHOICE_STATE);
   const [s4, setS4] = useState<ChoiceScreenState>(INITIAL_CHOICE_STATE);
 
@@ -420,6 +424,7 @@ export function Langkah32({
     setShuffleSeed((prev) => prev + 1);
     setBaseline(SCREEN1_BASELINE_START);
     setS2(INITIAL_CHOICE_STATE);
+    setS2Reason(null);
     setS3(INITIAL_CHOICE_STATE);
     setS4(INITIAL_CHOICE_STATE);
     clearStep();
@@ -467,11 +472,14 @@ export function Langkah32({
     }
 
     if (activeChoiceState.status === "idle") {
-      const result = evaluateChoice(
-        activeQuestion,
-        activeChoiceState.selected,
-        activeChoiceState.wrongAttempts
-      );
+      const result =
+        currentStep === 1
+          ? evaluateScreen2(s2.selected, s2Reason, s2.wrongAttempts)
+          : evaluateChoice(
+              activeQuestion,
+              activeChoiceState.selected,
+              activeChoiceState.wrongAttempts
+            );
       if (result.status === "idle") return;
       setActiveChoiceState({
         ...activeChoiceState,
@@ -483,6 +491,7 @@ export function Langkah32({
     }
 
     if (activeChoiceState.status === "wrong") {
+      if (currentStep === 1) setS2Reason(null);
       setActiveChoiceState({
         ...activeChoiceState,
         selected: null,
@@ -526,7 +535,7 @@ export function Langkah32({
       if (activeChoiceState.status === "idle") {
         feedback = null;
         primaryLabel = "Periksa";
-        primaryDisabled = activeChoiceState.selected === null;
+        primaryDisabled = activeChoiceState.selected === null || (currentStep === 1 && s2Reason === null);
       } else if (activeChoiceState.status === "wrong") {
         feedback = {
           kind: "wrong",
@@ -738,6 +747,16 @@ export function Langkah32({
             );
           })}
         </div>
+      ) : null}
+
+      {!isCompleteView && currentStep === 1 ? (
+        <IlaChoiceList
+          label="Alasan memilih grafik itu"
+          options={SCREEN2_REASONS}
+          selectedId={s2Reason}
+          status={s2.status}
+          onSelect={setS2Reason}
+        />
       ) : null}
 
       {!isCompleteView && currentStep === 2 ? (

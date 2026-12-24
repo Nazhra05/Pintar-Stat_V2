@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
   IlaShell,
@@ -9,36 +8,31 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
-import { useDataku } from "@/domain/learning/dataku-store";
-import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
-  KELAS_7_3_SAFE_THRESHOLD,
   KELAS_7_3_TOTAL_STEPS,
   S1_COLUMNS,
   S1_ROWS,
-  S2_OPTIONS,
+  S2_QUESTION,
   S2_ROWS,
-  S2_WHY_RIGHT,
-  S2_WHY_WRONG_HINT,
   S3_AGE_OPTIONS,
+  S3_AREA_NAMES,
   S3_AREA_OPTIONS,
   S3_INITIAL_SELECTION,
-  S4_OPTIONS,
+  S3_SAFE_WHY,
   S4_PREVIEW_ROWS,
-  S4_WHY_RIGHT,
-  S4_WHY_WRONG_HINT,
+  S4_QUESTION,
+  SELF_CHECK,
   SUMMARY_CONCEPT_NOTE,
   SUMMARY_CONCEPT_TITLE,
   SUMMARY_RULE_TEXT,
-  evaluateExplicitChoice,
   evaluateS1ColumnTap,
-  getS3AggregationResult,
-  markKerahasiaanChecked,
-  type ExplicitChoiceEvaluation,
+  getS3Table,
+  isS3SafeToPublish,
   type S1ColumnId,
-  type S3AgeGroup,
-  type S3AreaLevel,
+  type S3Selection,
 } from "@/domain/learning/kelas-7-3";
+import { DatakuSelfCheck } from "./dataku-self-check";
+import { useChoiceAnswers } from "./langkah-7-choice";
 import "./langkah-7-3.css";
 
 interface Langkah73Props {
@@ -46,8 +40,6 @@ interface Langkah73Props {
   readonly nextHref: string;
   readonly nextLabel: string;
 }
-
-const S3_BAR_MAX = 20;
 
 function KerahasiaanSummaryArt() {
   return (
@@ -202,36 +194,20 @@ function KerahasiaanSummaryArt() {
 }
 
 export function Langkah73({ title, nextHref, nextLabel }: Langkah73Props) {
-  const prefersReduced = Boolean(useReducedMotion());
-  const [step, updateStep, clearStep] = useLessonStepPersistence("kelas-7-3", KELAS_7_3_TOTAL_STEPS);
-  const [dataku, updateDataku] = useDataku();
-
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-7-3", KELAS_7_3_TOTAL_STEPS);
+  const choices = useChoiceAnswers();
   const [isComplete, setIsComplete] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [whyOpen, setWhyOpen] = useState(false);
 
-  // S1 state: direct identifier redaction
-  const [s1Redacted, setS1Redacted] = useState<readonly S1ColumnId[]>([]);
-  const [s1AmberCol, setS1AmberCol] = useState<S1ColumnId | null>(null);
+  const [redacted, setRedacted] = useState<readonly S1ColumnId[]>([]);
+  const [wrongColumn, setWrongColumn] = useState<S1ColumnId | null>(null);
   const [s1Feedback, setS1Feedback] = useState<IlaDockFeedback | null>(null);
+  const [selection, setSelection] = useState<S3Selection>(S3_INITIAL_SELECTION);
+  const [touched, setTouched] = useState(false);
+  const [selfAnswer, setSelfAnswer] = useState<string | null>(null);
 
-  // S2 state: small-cell indirect identification check
-  const [s2Selected, setS2Selected] = useState<string | null>(null);
-  const [s2WrongAttempts, setS2WrongAttempts] = useState(0);
-  const [s2Eval, setS2Eval] = useState<ExplicitChoiceEvaluation | null>(null);
-
-  // S3 state: interactive aggregation toy
-  const [s3AgeGroup, setS3AgeGroup] = useState<S3AgeGroup>(S3_INITIAL_SELECTION.ageGroup);
-  const [s3AreaLevel, setS3AreaLevel] = useState<S3AreaLevel>(S3_INITIAL_SELECTION.areaLevel);
-  const [s3Touched, setS3Touched] = useState(false);
-
-  // S4 state: transfer case (Dinas Pendidikan)
-  const [s4Selected, setS4Selected] = useState<string | null>(null);
-  const [s4WrongAttempts, setS4WrongAttempts] = useState(0);
-  const [s4Eval, setS4Eval] = useState<ExplicitChoiceEvaluation | null>(null);
-
-  const s1Complete = s1Redacted.length === 2;
-  const s3Result = getS3AggregationResult(s3AgeGroup, s3AreaLevel);
+  const identifiers = S1_COLUMNS.filter((col) => col.isDirectIdentifier).length;
+  const s3 = getS3Table(selection);
 
   const saveCompletion = useCallback(async () => {
     setSaveState("saving");
@@ -243,233 +219,87 @@ export function Langkah73({ title, nextHref, nextLabel }: Langkah73Props) {
     }
   }, []);
 
-  const goToStep = useCallback(
-    (next: number) => {
-      setWhyOpen(false);
-      updateStep(next);
-    },
-    [updateStep]
-  );
-
-  const handleS1Tap = useCallback(
-    (columnId: S1ColumnId) => {
-      const outcome = evaluateS1ColumnTap(columnId, s1Redacted);
-      setS1Redacted(outcome.nextRedacted);
-      setS1AmberCol(outcome.isDirectIdentifier ? null : columnId);
-      setS1Feedback({
-        kind: outcome.feedbackKind,
-        label: outcome.feedbackLabel,
-        showWhy: true,
-        whyText: outcome.feedbackWhy,
-      });
-      setWhyOpen(!outcome.isDirectIdentifier);
-    },
-    [s1Redacted]
-  );
-
-  const handleS2Primary = useCallback(() => {
-    if (!s2Selected) return;
-
-    if (!s2Eval) {
-      const preview = evaluateExplicitChoice(
-        S2_OPTIONS,
-        s2Selected,
-        s2WrongAttempts + 1,
-        S2_WHY_WRONG_HINT,
-        S2_WHY_RIGHT
-      );
-      if (!preview.isCorrect) {
-        const nextAttempts = s2WrongAttempts + 1;
-        setS2WrongAttempts(nextAttempts);
-        const finalEval = evaluateExplicitChoice(
-          S2_OPTIONS,
-          s2Selected,
-          nextAttempts,
-          S2_WHY_WRONG_HINT,
-          S2_WHY_RIGHT
-        );
-        setS2Eval(finalEval);
-        setWhyOpen(false);
-      } else {
-        setS2Eval(preview);
-        setWhyOpen(false);
-      }
-      return;
-    }
-
-    if (!s2Eval.isCorrect) {
-      setS2Eval(null);
-      setS2Selected(null);
-      setWhyOpen(false);
-      return;
-    }
-
-    goToStep(2);
-  }, [goToStep, s2Eval, s2Selected, s2WrongAttempts]);
-
-  const handleS3AgeChange = useCallback((nextAge: S3AgeGroup) => {
-    setS3AgeGroup(nextAge);
-    setS3Touched(true);
-    setWhyOpen(false);
-  }, []);
-
-  const handleS3AreaChange = useCallback((nextArea: S3AreaLevel) => {
-    setS3AreaLevel(nextArea);
-    setS3Touched(true);
-    setWhyOpen(false);
-  }, []);
-
-  const handleS4Primary = useCallback(() => {
-    if (!s4Selected) return;
-
-    if (!s4Eval) {
-      const preview = evaluateExplicitChoice(
-        S4_OPTIONS,
-        s4Selected,
-        s4WrongAttempts + 1,
-        S4_WHY_WRONG_HINT,
-        S4_WHY_RIGHT
-      );
-      if (!preview.isCorrect) {
-        const nextAttempts = s4WrongAttempts + 1;
-        setS4WrongAttempts(nextAttempts);
-        const finalEval = evaluateExplicitChoice(
-          S4_OPTIONS,
-          s4Selected,
-          nextAttempts,
-          S4_WHY_WRONG_HINT,
-          S4_WHY_RIGHT
-        );
-        setS4Eval(finalEval);
-        setWhyOpen(false);
-      } else {
-        setS4Eval(preview);
-        setWhyOpen(false);
-        updateDataku(markKerahasiaanChecked(dataku));
-      }
-      return;
-    }
-
-    if (!s4Eval.isCorrect) {
-      setS4Eval(null);
-      setS4Selected(null);
-      setWhyOpen(false);
-      return;
-    }
-
+  const openSummary = () => {
     clearStep();
-    setWhyOpen(false);
     setIsComplete(true);
     void saveCompletion();
-  }, [clearStep, dataku, s4Eval, s4Selected, s4WrongAttempts, saveCompletion, updateDataku]);
+  };
 
-  const handleBack = useCallback(() => {
-    if (step > 0) {
-      goToStep(step - 1);
-    }
-  }, [goToStep, step]);
+  const handleColumnTap = (columnId: S1ColumnId) => {
+    if (redacted.length === identifiers) return;
+    const result = evaluateS1ColumnTap(columnId, redacted);
+    setRedacted(result.redacted);
+    setWrongColumn(result.isCorrect ? null : columnId);
+    setS1Feedback({
+      kind: result.isCorrect ? "right" : "wrong",
+      label: result.label,
+      whyText: result.whyText,
+    });
+  };
 
-  const handleReplay = useCallback(() => {
-    setS1Redacted([]);
-    setS1AmberCol(null);
+  const change = (next: Partial<S3Selection>) => {
+    setSelection({ ...selection, ...next });
+    setTouched(true);
+  };
+
+  const handleReplay = () => {
+    setRedacted([]);
+    setWrongColumn(null);
     setS1Feedback(null);
-    setS2Selected(null);
-    setS2WrongAttempts(0);
-    setS2Eval(null);
-    setS3AgeGroup(S3_INITIAL_SELECTION.ageGroup);
-    setS3AreaLevel(S3_INITIAL_SELECTION.areaLevel);
-    setS3Touched(false);
-    setS4Selected(null);
-    setS4WrongAttempts(0);
-    setS4Eval(null);
-    setWhyOpen(false);
+    setSelection(S3_INITIAL_SELECTION);
+    setTouched(false);
+    setSelfAnswer(null);
+    choices.reset();
     setSaveState("idle");
     setIsComplete(false);
     clearStep();
-  }, [clearStep]);
+  };
 
-  let prompt = "";
-  let subprompt = "";
-  let wide = false;
-  let feedback: IlaDockFeedback | null = null;
-  let primaryLabel = "Lanjut";
-  let primaryDisabled = false;
-  let onPrimary: () => void = () => goToStep(step + 1);
-  let onToggleWhy: (() => void) | undefined;
-
-  if (!isComplete) {
-    if (step === 0) {
-      prompt = "Ketuk kolom yang membuka identitas pribadi agar tidak ikut terbit.";
-      subprompt = "Draf tabel bantuan sosial ini masih memuat kolom sensitif.";
-      wide = true;
-      feedback = s1Feedback;
-      onToggleWhy = s1Feedback?.whyText ? () => setWhyOpen((prev) => !prev) : undefined;
-      primaryLabel = "Lanjut";
-      primaryDisabled = !s1Complete;
-      onPrimary = () => goToStep(1);
-    } else if (step === 1) {
-      prompt =
-        "Nama dan NIK sudah dihapus. Mengapa baris tabel ini tetap melanggar kerahasiaan statistik?";
-      subprompt =
-        "Bayangkan pembaca melihat tabel publik ini lalu mencocokkannya dengan warga setempat.";
-      if (s2Eval) {
-        feedback = {
-          kind: s2Eval.feedbackKind,
-          label: s2Eval.feedbackLabel,
-          showWhy: s2Eval.showWhy,
-          whyText: s2Eval.whyText,
-        };
-        onToggleWhy = s2Eval.showWhy ? () => setWhyOpen((prev) => !prev) : undefined;
-        primaryLabel = s2Eval.primaryActionLabel;
-        primaryDisabled = false;
-      } else {
-        primaryLabel = "Periksa";
-        primaryDisabled = !s2Selected;
-      }
-      onPrimary = handleS2Primary;
-    } else if (step === 2) {
-      prompt = "Gabungkan kelompok usia dan wilayah sampai jumlah di setiap sel aman untuk terbit.";
-      subprompt = "Ubah dua pengaturan di bawah dan amati perubahan jumlah orang serta statusnya.";
-      if (s3Result.isSafe) {
-        feedback = {
-          kind: "right",
-          label: "Tepat! Sel sudah aman untuk terbit.",
-          showWhy: true,
-          whyText:
-            "Saat jumlah dalam satu sel digabung menjadi kelompok yang lebih besar, pembaca tidak lagi bisa menunjuk satu warga tertentu.",
-        };
-        onToggleWhy = () => setWhyOpen((prev) => !prev);
-      } else if (s3Touched) {
-        feedback = {
-          kind: "info",
-          label: s3Result.progressHint,
-        };
-      }
-      primaryLabel = "Lanjut";
-      primaryDisabled = !s3Result.isSafe;
-      onPrimary = () => goToStep(3);
-    } else if (step === 3) {
-      prompt =
-        "Dinas Pendidikan akan menerbitkan tabel penerima beasiswa. Paket data mana yang aman dipublikasikan?";
-      subprompt =
-        "Tabel internal memuat Nama Siswa, NISN, penghasilan orang tua, jenjang sekolah, dan kecamatan.";
-      if (s4Eval) {
-        feedback = {
-          kind: s4Eval.feedbackKind,
-          label: s4Eval.feedbackLabel,
-          showWhy: s4Eval.showWhy,
-          whyText: s4Eval.whyText,
-        };
-        onToggleWhy = s4Eval.showWhy ? () => setWhyOpen((prev) => !prev) : undefined;
-        primaryLabel = s4Eval.isCorrect ? "Lihat ringkasan" : s4Eval.primaryActionLabel;
-        primaryDisabled = false;
-      } else {
-        primaryLabel = "Periksa";
-        primaryDisabled = !s4Selected;
-      }
-      onPrimary = handleS4Primary;
-    }
+  let s3Feedback: IlaDockFeedback | null = null;
+  if (s3.isSafe) {
+    s3Feedback = { kind: "right", label: "Tepat!", whyText: S3_SAFE_WHY };
+  } else if (touched) {
+    s3Feedback = { kind: "info", label: `${s3.smallCells} sel masih di bawah 10 orang.` };
   }
+
+  const screens = [
+    {
+      prompt: "Kolom mana yang tidak boleh ikut terbit?",
+      subprompt: "Draf tabel bantuan sosial ini masih memuat data warga. Ketuk kolomnya.",
+      feedback: s1Feedback,
+      primaryLabel: "Lanjut",
+      primaryDisabled: redacted.length < identifiers,
+      onPrimary: () => setStep(1),
+    },
+    {
+      prompt: S2_QUESTION.prompt,
+      subprompt: S2_QUESTION.subprompt,
+      ...choices.dock(S2_QUESTION, () => setStep(2)),
+    },
+    {
+      prompt: "Atur tabel sampai setiap sel aman untuk terbit.",
+      subprompt:
+        "Di latihan ini batasnya 10 orang per sel. Angka itu hanya contoh. Batas sebenarnya ditentukan aturan OPD-mu atau arahan Pembina Data.",
+      feedback: s3Feedback,
+      primaryLabel: "Lanjut",
+      primaryDisabled: !s3.isSafe,
+      onPrimary: () => setStep(3),
+    },
+    {
+      prompt: S4_QUESTION.prompt,
+      subprompt: S4_QUESTION.subprompt,
+      ...choices.dock(S4_QUESTION, () => setStep(4)),
+    },
+    {
+      prompt: SELF_CHECK.prompt,
+      subprompt: "Jawab sesuai keadaan berkasmu. Jawaban belum juga boleh.",
+      feedback: null,
+      primaryLabel: "Lihat ringkasan",
+      primaryDisabled: !selfAnswer,
+      onPrimary: openSummary,
+    },
+  ];
+  const screen = screens[step] ?? screens[0]!;
 
   return (
     <IlaShell
@@ -478,17 +308,15 @@ export function Langkah73({ title, nextHref, nextLabel }: Langkah73Props) {
       currentStep={step}
       totalSteps={KELAS_7_3_TOTAL_STEPS}
       isCompleteView={isComplete}
-      prompt={prompt}
-      subprompt={subprompt}
-      wide={wide}
+      prompt={screen.prompt}
+      subprompt={screen.subprompt}
+      wide={!isComplete && step === 0}
       canGoBack={!isComplete && step > 0}
-      onBack={handleBack}
-      feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={onToggleWhy}
-      primaryLabel={primaryLabel}
-      primaryDisabled={primaryDisabled}
-      onPrimary={onPrimary}
+      onBack={() => setStep(step - 1)}
+      feedback={isComplete ? null : screen.feedback}
+      primaryLabel={screen.primaryLabel}
+      primaryDisabled={screen.primaryDisabled}
+      onPrimary={screen.onPrimary}
     >
       {isComplete ? (
         <IlaSummaryCard
@@ -502,97 +330,70 @@ export function Langkah73({ title, nextHref, nextLabel }: Langkah73Props) {
           nextLabel={nextLabel}
           onReplay={handleReplay}
         />
-      ) : null}
-
-      {!isComplete && step === 0 ? (
-        <div className="l73-stage">
-          <div className="l73-safety-row" aria-live="polite">
-            <span className="l73-safety-label">
-              {s1Redacted.length}/2 identitas langsung dihapus
-            </span>
-            <div className="l73-safety-track" aria-hidden="true">
-              <motion.div
-                className={`l73-safety-fill ${s1Complete ? "l73-safety-fill--done" : ""}`}
-                initial={false}
-                animate={{ scaleX: s1Redacted.length / 2 }}
-                transition={resolveMotionTransition("springSnappy", prefersReduced)}
-              />
-            </div>
-          </div>
-
-          <div className="ila-table-wrap">
-            <table className="ila-table">
-              <thead>
-                <tr>
+      ) : step === 0 ? (
+        <div className="ila-table-wrap">
+          <table className="ila-table l73-table">
+            <thead>
+              <tr>
+                {S1_COLUMNS.map((col) => {
+                  const isRedacted = redacted.includes(col.id);
+                  const tone = isRedacted ? "redacted" : wrongColumn === col.id ? "amber" : null;
+                  return (
+                    <th key={col.id} scope="col" className="l73-table-th">
+                      <button
+                        type="button"
+                        className={`l73-table-col-btn ${tone ? `l73-table-col-btn--${tone}` : ""}`}
+                        aria-pressed={isRedacted}
+                        onClick={() => handleColumnTap(col.id)}
+                      >
+                        <span>{col.label}</span>
+                        {isRedacted ? <span className="l73-col-state">Dihapus</span> : null}
+                      </button>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {S1_ROWS.map((row) => (
+                <tr key={row.id}>
                   {S1_COLUMNS.map((col) => {
-                    const isRedacted = s1Redacted.includes(col.id);
-                    const isAmber = s1AmberCol === col.id;
-                    const cls = isRedacted
-                      ? "l73-table-col-btn l73-table-col-btn--redacted"
-                      : isAmber
-                        ? "l73-table-col-btn l73-table-col-btn--amber"
-                        : "l73-table-col-btn";
+                    const isRedacted = redacted.includes(col.id);
+                    const tone = isRedacted
+                      ? "l73-cell-redacted"
+                      : wrongColumn === col.id
+                        ? "l73-cell-amber"
+                        : "";
                     return (
-                      <th key={col.id} scope="col" className="l73-table-th">
-                        <button
-                          type="button"
-                          className={cls}
-                          aria-pressed={isRedacted}
-                          onClick={() => handleS1Tap(col.id)}
-                        >
-                          <span>{col.label}</span>
-                          {isRedacted ? <span className="l73-col-state">Dihapus</span> : null}
-                        </button>
-                      </th>
+                      <td
+                        key={col.id}
+                        className={`l73-cell-interactive ${tone}`}
+                        onClick={() => handleColumnTap(col.id)}
+                      >
+                        {isRedacted ? (
+                          <span className="l73-redact-bar" aria-label="Nilai dihapus" />
+                        ) : (
+                          row[col.id]
+                        )}
+                      </td>
                     );
                   })}
                 </tr>
-              </thead>
-              <tbody>
-                {S1_ROWS.map((row) => (
-                  <tr key={row.id}>
-                    {S1_COLUMNS.map((col) => {
-                      const isRedacted = s1Redacted.includes(col.id);
-                      const isAmber = s1AmberCol === col.id;
-                      const cellClass = isRedacted
-                        ? "l73-cell-interactive l73-cell-redacted"
-                        : isAmber
-                          ? "l73-cell-interactive l73-cell-amber"
-                          : "l73-cell-interactive";
-                      return (
-                        <td
-                          key={col.id}
-                          className={cellClass}
-                          onClick={() => handleS1Tap(col.id)}
-                        >
-                          {isRedacted ? (
-                            <span className="l73-redact-bar" aria-label="Nilai dihapus" />
-                          ) : (
-                            row[col.id]
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="ila-table-note">Data contoh fiktif untuk latihan.</p>
+              ))}
+            </tbody>
+          </table>
         </div>
-      ) : null}
-
-      {!isComplete && step === 1 ? (
+      ) : step === 1 ? (
         <div className="l73-stage">
           <div className="ila-table-wrap">
-            <table className="ila-table">
+            <table className="ila-table l73-table">
               <thead>
                 <tr>
                   <th scope="col">Wilayah</th>
-                  <th scope="col">Kelompok Usia</th>
-                  <th scope="col">Kondisi Khusus</th>
+                  <th scope="col">Usia</th>
+                  <th scope="col">Kondisi</th>
                   <th scope="col" className="ila-num-col">
-                    Jumlah
+                    Orang
                   </th>
                 </tr>
               </thead>
@@ -602,130 +403,35 @@ export function Langkah73({ title, nextHref, nextLabel }: Langkah73Props) {
                     <td>{row.wilayah}</td>
                     <td>{row.usia}</td>
                     <td>{row.kondisi}</td>
-                    <td className="ila-num-col">{row.count} orang</td>
+                    <td className="ila-num-col">{row.count}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="ila-table-note">Data contoh fiktif untuk latihan.</p>
-
-          <div className="ila-choice-list" role="radiogroup" aria-label="Alasan pelanggaran kerahasiaan">
-            {S2_OPTIONS.map((option) => {
-              const isSelected = s2Selected === option.id;
-              const isLocked = Boolean(s2Eval);
-              const stateClass =
-                isSelected && s2Eval
-                  ? s2Eval.isCorrect
-                    ? "ila-choice-card--right"
-                    : "ila-choice-card--wrong"
-                  : isSelected
-                    ? "ila-choice-card--selected"
-                    : "";
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  disabled={isLocked}
-                  className={`ila-choice-card ${stateClass}`}
-                  onClick={() => setS2Selected(option.id)}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
+          {choices.list(S2_QUESTION)}
         </div>
-      ) : null}
-
-      {!isComplete && step === 2 ? (
+      ) : step === 2 ? (
         <div className="l73-stage">
-          <div className="l73-agg-stage">
-            <div className="l73-agg-hero">
-              <div className="l73-agg-count-wrap" aria-live="polite">
-                <motion.span
-                  key={s3Result.count}
-                  className="l73-agg-count"
-                  initial={prefersReduced ? { opacity: 0.7 } : { opacity: 0.65, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={resolveMotionTransition("springSnappy", prefersReduced)}
-                >
-                  {s3Result.count}
-                </motion.span>
-                <span className="l73-agg-unit">orang</span>
-              </div>
-
-              <span
-                className={`l73-agg-badge ${
-                  s3Result.isSafe ? "l73-agg-badge--safe" : "l73-agg-badge--unsafe"
-                }`}
-                role="status"
-                aria-live="polite"
-              >
-                {s3Result.statusLabel}
-              </span>
-            </div>
-
-            <div className="l73-bar-wrap">
-              <div className="l73-bar-track" aria-hidden="true">
-                <motion.div
-                  className={`l73-bar-fill ${
-                    s3Result.isSafe ? "l73-bar-fill--safe" : "l73-bar-fill--unsafe"
-                  }`}
-                  initial={false}
-                  animate={{ scaleX: Math.min(1, s3Result.count / S3_BAR_MAX) }}
-                  transition={resolveMotionTransition("springLayout", prefersReduced)}
-                />
-                <span className="l73-bar-threshold" />
-              </div>
-              <div className="l73-bar-scale" aria-hidden="true">
-                <span>0</span>
-                <span className="l73-bar-scale-center">
-                  Batas aman: {KELAS_7_3_SAFE_THRESHOLD} orang
-                </span>
-                <span className="l73-bar-scale-end">{S3_BAR_MAX} orang</span>
-              </div>
-            </div>
-
-            <div className="l73-dot-grid" aria-hidden="true">
-              {Array.from({ length: s3Result.count }).map((_, index) => (
-                <motion.span
-                  key={index}
-                  className={`l73-dot ${s3Result.isSafe ? "l73-dot--safe" : "l73-dot--unsafe"}`}
-                  initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.7 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={resolveMotionTransition("springSnappy", prefersReduced)}
-                />
-              ))}
-            </div>
-
-            <p className="l73-agg-meta">
-              {s3Result.areaLabel}, {s3Result.ageLabel} (data contoh fiktif)
-            </p>
-          </div>
-
           <div className="l73-controls">
             <div className="l73-control-group">
               <span className="l73-control-label" id="l73-age-label">
-                Kelompok Usia
+                Kelompok usia
               </span>
               <div className="l73-segmented" role="group" aria-labelledby="l73-age-label">
-                {S3_AGE_OPTIONS.map((option) => {
-                  const isActive = s3AgeGroup === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      aria-pressed={isActive}
-                      className={`l73-seg-btn ${isActive ? "l73-seg-btn--active" : ""}`}
-                      onClick={() => handleS3AgeChange(option.id)}
-                    >
-                      {option.label}
-                    </button>
-                  );
-                })}
+                {S3_AGE_OPTIONS.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={selection.ageGrouping === option.id}
+                    className={`l73-seg-btn ${
+                      selection.ageGrouping === option.id ? "l73-seg-btn--active" : ""
+                    }`}
+                    onClick={() => change({ ageGrouping: option.id })}
+                  >
+                    {option.label}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -734,30 +440,61 @@ export function Langkah73({ title, nextHref, nextLabel }: Langkah73Props) {
                 Wilayah
               </span>
               <div className="l73-segmented" role="group" aria-labelledby="l73-area-label">
-                {S3_AREA_OPTIONS.map((option) => {
-                  const isActive = s3AreaLevel === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      aria-pressed={isActive}
-                      className={`l73-seg-btn ${isActive ? "l73-seg-btn--active" : ""}`}
-                      onClick={() => handleS3AreaChange(option.id)}
-                    >
-                      {option.label}
-                    </button>
-                  );
-                })}
+                {S3_AREA_OPTIONS.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={selection.areaLevel === option.id}
+                    className={`l73-seg-btn ${
+                      selection.areaLevel === option.id ? "l73-seg-btn--active" : ""
+                    }`}
+                    onClick={() => change({ areaLevel: option.id })}
+                  >
+                    {option.label}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
-        </div>
-      ) : null}
 
-      {!isComplete && step === 3 ? (
+          <div className="ila-table-wrap" aria-live="polite">
+            <table className="ila-table l73-table">
+              <caption className="l73-caption">
+                Jumlah warga menurut kondisi kesehatan di {S3_AREA_NAMES[selection.areaLevel]}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Usia</th>
+                  <th scope="col" className="ila-num-col">
+                    Umum
+                  </th>
+                  <th scope="col" className="ila-num-col">
+                    Langka
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {s3.rows.map((row) => (
+                  <tr key={row.usia}>
+                    <td>{row.usia}</td>
+                    {[row.umum, row.langka].map((count, index) => (
+                      <td
+                        key={index}
+                        className={`ila-num-col ${isS3SafeToPublish(count) ? "" : "l73-cell-small"}`}
+                      >
+                        {count}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : step === 3 ? (
         <div className="l73-stage">
           <div className="ila-table-wrap">
-            <table className="ila-table">
+            <table className="ila-table l73-table">
               <thead>
                 <tr>
                   <th scope="col">Kecamatan</th>
@@ -782,37 +519,11 @@ export function Langkah73({ title, nextHref, nextLabel }: Langkah73Props) {
               </tbody>
             </table>
           </div>
-          <p className="ila-table-note">Data contoh fiktif milik Dinas Pendidikan.</p>
-
-          <div className="ila-choice-list" role="radiogroup" aria-label="Pilihan paket publikasi">
-            {S4_OPTIONS.map((option) => {
-              const isSelected = s4Selected === option.id;
-              const isLocked = Boolean(s4Eval);
-              const stateClass =
-                isSelected && s4Eval
-                  ? s4Eval.isCorrect
-                    ? "ila-choice-card--right"
-                    : "ila-choice-card--wrong"
-                  : isSelected
-                    ? "ila-choice-card--selected"
-                    : "";
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  disabled={isLocked}
-                  className={`ila-choice-card ${stateClass}`}
-                  onClick={() => setS4Selected(option.id)}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
+          {choices.list(S4_QUESTION)}
         </div>
-      ) : null}
+      ) : (
+        <DatakuSelfCheck check={SELF_CHECK} selectedId={selfAnswer} onSelect={setSelfAnswer} />
+      )}
     </IlaShell>
   );
 }

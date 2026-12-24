@@ -23,7 +23,6 @@ export interface SortQuestion {
   readonly text: string;
   readonly correctKind: MetadataKind;
   readonly whyRight: string;
-  readonly whyWrong: string;
 }
 
 export interface CommitOption {
@@ -134,66 +133,60 @@ export const ANATOMY_LAYERS: readonly AnatomyLayer[] = [
 
 export const SORT_QUESTIONS: readonly SortQuestion[] = [
   {
-    id: "q-jadwal",
-    text: "Kapan pendataan dilakukan dan wilayah mana saja yang dicakup?",
+    id: "q-bulan",
+    text: "Atasan bertanya bulan apa pendataan stunting kemarin berlangsung dan daerah mana yang didatangi.",
     correctKind: "kegiatan",
     whyRight:
-      "Jadwal dan cakupan wilayah menjelaskan penyelenggaraan pendataan secara keseluruhan, sehingga masuk metadata kegiatan.",
-    whyWrong:
-      "Pertanyaan ini membahas kapan dan di mana satu pendataan dilaksanakan, bukan isi satu kolom atau rumus angka ringkasan.",
+      "Waktu dan daerah pendataan menjelaskan kegiatannya secara utuh, sehingga masuk metadata kegiatan.",
   },
   {
-    id: "q-validasi",
-    text: "Apa tipe data dan aturan validasi agar isian kolom tidak keliru?",
+    id: "q-huruf",
+    text: "Petugas baru bertanya apakah kotak umur boleh diisi huruf.",
     correctKind: "variabel",
-    whyRight:
-      "Tipe data dan aturan validasi mengatur mutu pengisian satu kolom data, sehingga masuk metadata variabel.",
-    whyWrong:
-      "Aturan ini hanya mengontrol isian satu kolom sebelum diolah, bukan jadwal pelaksanaan atau rumus angka ringkasan.",
+    whyRight: "Umur adalah satu kolom. Aturan isinya dicatat di metadata variabel.",
   },
   {
-    id: "q-rumus",
-    text: "Bagaimana rumus penghitungan untuk memperoleh angka persentase akhir?",
+    id: "q-bagi",
+    text: "Rekan bertanya angka cakupan imunisasi 86,4% itu hasil membagi apa dengan apa.",
     correctKind: "indikator",
     whyRight:
-      "Rumus penghitungan menjelaskan cara membentuk angka ringkasan dari variabel pembangun, sehingga masuk metadata indikator.",
-    whyWrong:
-      "Pertanyaan ini menyangkut cara menghitung angka ringkasan dari data yang sudah terkumpul, bukan aturan satu kolom mentah.",
+      "Cakupan dalam persen adalah hasil hitungan dari data lain, sehingga masuk metadata indikator.",
   },
   {
-    id: "q-tujuan",
-    text: "Apa tujuan pelaksanaan pendataan dan siapa instansi penyelenggaranya?",
+    id: "q-untuk-apa",
+    text: "Dinas lain ingin tahu untuk apa pendataan itu diadakan dan kantor mana yang mengerjakannya.",
     correctKind: "kegiatan",
     whyRight:
-      "Tujuan pelaksanaan dan identifikasi penyelenggara menggambarkan konteks kegiatan statistik, sehingga masuk metadata kegiatan.",
-    whyWrong:
-      "Informasi ini menerangkan alasan dan pelaksana suatu pendataan, bukan format isian kolom atau cara membaca indeks.",
+      "Alasan dan penyelenggara pendataan adalah keterangan tentang kegiatannya, sehingga masuk metadata kegiatan.",
   },
   {
-    id: "q-pertanyaan",
-    text: "Kalimat pertanyaan apa yang dibacakan petugas saat mengisi kolom ini?",
+    id: "q-jumlah",
+    text: "Rekan bertanya apa yang dicatat di kolom jumlah balita tiap kecamatan.",
     correctKind: "variabel",
     whyRight:
-      "Kalimat pertanyaan mendokumentasikan cara memperoleh nilai untuk satu kolom formulir, sehingga masuk metadata variabel.",
-    whyWrong:
-      "Kalimat ini dipakai untuk menangkap satu jenis isian pada formulir, bukan tujuan seluruh pendataan atau interpretasi angka jadi.",
+      "Jumlah balita per kecamatan adalah isian satu kolom, bukan hasil hitungan dari angka lain, sehingga masuk metadata variabel.",
   },
   {
-    id: "q-interpretasi",
-    text: "Bagaimana interpretasi yang tepat jika angka ini naik dibanding tahun lalu?",
+    id: "q-naik",
+    text: "Pimpinan bertanya apa arti cakupan yang naik dari 80% menjadi 86% bagi warga.",
     correctKind: "indikator",
     whyRight:
-      "Interpretasi membantu pengguna data membaca makna perubahan angka ringkasan secara tepat, sehingga masuk metadata indikator.",
-    whyWrong:
-      "Pertanyaan ini berfokus pada makna perubahan angka ringkasan bagi pengguna data, bukan rancangan pengumpulan lapangan.",
+      "Arti naik turunnya angka hasil hitungan dicatat di metadata indikator.",
   },
 ];
+
+/** What the reader gets when a question is answered from the wrong kind of description. */
+const SORT_CONSEQUENCE: Record<MetadataKind, string> = {
+  kegiatan: "Di sana yang ditemukan hanya cerita tentang pendataannya, jadi pertanyaan ini belum terjawab.",
+  variabel: "Di sana yang ditemukan hanya aturan isian satu kolom, jadi pertanyaan ini belum terjawab.",
+  indikator: "Di sana yang ditemukan hanya cara membaca angka hasil hitungan, jadi pertanyaan ini belum terjawab.",
+};
 
 export const S3_CASE: CommitChallenge = {
   id: "s3-apk-sd",
   prompt:
-    "Walidata meminta rumus dan interpretasi Angka Partisipasi Kasar SD. Bagian metadata mana yang perlu dibuka?",
-  subprompt: "Pilih satu jawaban, lalu periksa.",
+    "Rekan dari Bappeda bertanya: Angka Partisipasi Kasar SD naik. Angka itu hasil membagi apa, dan boleh dibaca bagaimana?",
+  subprompt: "Pilih keterangan yang akan kamu buka untuk menjawabnya.",
   options: [
     { id: "variabel", label: "Metadata Variabel" },
     { id: "kegiatan", label: "Metadata Kegiatan" },
@@ -201,12 +194,12 @@ export const S3_CASE: CommitChallenge = {
   ],
   correctKind: "indikator",
   whyRight:
-    "Rumus penghitungan, satuan, variabel pembangun, dan interpretasi didokumentasikan pada metadata indikator.",
+    "Angka itu hasil hitungan dari data lain, jadi cara menghitung dan membacanya ada di metadata indikator.",
   whyWrongByOption: {
     variabel:
-      "Bagian itu mendokumentasikan aturan isian satu kolom data mentah, sehingga belum memuat rumus maupun cara membaca angka gabungan.",
+      "Kamu hanya menemukan aturan isian satu kolom mentah. Rekanmu masih belum tahu cara angkanya dibentuk.",
     kegiatan:
-      "Bagian itu mencatat tujuan, jadwal, dan penyelenggaraan pendataan, sehingga belum menjawab rumus penghitungan atau arti perubahan angkanya.",
+      "Kamu hanya menemukan tujuan dan jadwal pendataan. Rekanmu masih belum tahu arti angka yang naik.",
   },
 };
 
@@ -327,9 +320,9 @@ export function evaluateSortAttempt(
   return {
     isCorrect: false,
     misses: nextMisses,
-    label: "Belum tepat.",
-    showWhy: nextMisses >= 2,
-    whyText: question.whyWrong,
+    label: `Belum tepat. ${SORT_CONSEQUENCE[targetSlot]}`,
+    showWhy: false,
+    whyText: "",
   };
 }
 
@@ -378,9 +371,9 @@ export function evaluateCommitChoice(
   return {
     isCorrect: false,
     attempts,
-    label: "Belum tepat.",
-    showWhy: attempts >= 2,
-    whyText: challenge.whyWrongByOption[selected] ?? "",
+    label: `Belum tepat. ${challenge.whyWrongByOption[selected]}`,
+    showWhy: false,
+    whyText: "",
     primaryAction: "retry",
   };
 }

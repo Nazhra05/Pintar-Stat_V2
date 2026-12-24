@@ -197,39 +197,36 @@ const ROMANTIK_SCRAMBLED_IDS: readonly string[] = [
 ];
 
 export const TERRITORY_BRIEF: readonly TerritoryBriefRow[] = [
-  { label: "Penyelenggara", value: "Dinas Pertanian Kabupaten Solok Selatan" },
-  { label: "Cakupan wilayah", value: "1 kabupaten (Solok Selatan saja)" },
+  { label: "Penyelenggara", value: "Dinas Pertanian Solok Selatan dan Dharmasraya" },
+  { label: "Cakupan wilayah", value: "Dua kabupaten di Sumatera Barat" },
   { label: "Kegiatan", value: "Survei petani (statistik sektoral)" },
 ];
 
 export const TERRITORY_OPTIONS: readonly ChoiceOption[] = [
   {
-    id: "bps-provinsi",
-    label: "BPS Provinsi Sumatera Barat",
-    isCorrect: false,
-    explanation:
-      "BPS Provinsi menerima pemberitahuan bila kegiatan mencakup satu provinsi atau beberapa kabupaten/kota dalam satu provinsi.",
-  },
-  {
     id: "bps-kabupaten",
     label: "BPS Kabupaten Solok Selatan",
-    isCorrect: true,
-    explanation:
-      "Bila cakupan survei sektoral hanya meliputi satu kabupaten atau kota, pemberitahuan melalui ROMANTIK disampaikan ke BPS Kabupaten/Kota di wilayah yang bersangkutan.",
+    isCorrect: false,
+    explanation: "Kantor ini menerima survei yang wilayahnya satu kabupaten saja.",
   },
   {
     id: "bps-pusat",
-    label: "Direktorat Diseminasi Statistik BPS Pusat",
+    label: "BPS Pusat di Jakarta",
     isCorrect: false,
-    explanation:
-      "Direktorat Diseminasi Statistik BPS Pusat menangani survei lintas provinsi atau yang diselenggarakan instansi pemerintah pusat di daerah.",
+    explanation: "Kantor ini menerima survei yang wilayahnya lebih dari satu provinsi.",
   },
   {
-    id: "diskominfo-saja",
-    label: "Diskominfo Kabupaten Solok Selatan saja tanpa BPS",
-    isCorrect: false,
+    id: "bps-provinsi",
+    label: "BPS Provinsi Sumatera Barat",
+    isCorrect: true,
     explanation:
-      "Walidata memang memeriksa duplikasi kegiatan, tetapi rekomendasi kelayakan rancangan survei tetap diterbitkan oleh BPS sesuai cakupan wilayah.",
+      "Wilayahnya beberapa kabupaten dalam satu provinsi. Kalau hanya Solok Selatan, cukup ke BPS Kabupaten Solok Selatan.",
+  },
+  {
+    id: "dua-kabupaten",
+    label: "BPS di kedua kabupaten, masing-masing satu kali",
+    isCorrect: false,
+    explanation: "Rancangan yang sama akan diperiksa dua kali, dan hasilnya bisa berbeda. Satu survei cukup satu pemberitahuan.",
   },
 ];
 
@@ -240,10 +237,6 @@ export const SUMMARY_CONTENT = {
   conceptNote:
     "Kamu sudah memilah survei sektoral dari catatan internal, menyusun alur pemeriksaan walidata hingga rekomendasi BPS di ROMANTIK, menentukan unit BPS sesuai cakupan wilayah, serta membedakan ROMANTIK dari metadata.",
 } as const;
-
-export function shouldUnlockWhy(missCount: number): boolean {
-  return missCount >= 2;
-}
 
 export function evaluateRoute(
   cards: readonly RouteCard[],

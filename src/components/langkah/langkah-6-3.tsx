@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
   getSectorMetadataPresets,
+  EMPTY_METADATA_VARIABEL,
   useDataku,
   type MetadataVariabelFields,
 } from "@/domain/learning/dataku-store";
@@ -40,6 +41,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "./ila/ila-shell";
+import { DatakuNotice } from "./ila/dataku-notice";
 import "./langkah-6-3.css";
 
 type Verdict = "idle" | "right" | "wrong";
@@ -48,7 +50,6 @@ type SaveState = "idle" | "saving" | "saved" | "error";
 interface ChoiceScreenState {
   readonly selectedId: string | null;
   readonly verdict: Verdict;
-  readonly wrongAttempts: number;
   readonly whyText: string;
 }
 
@@ -61,7 +62,6 @@ interface BuilderScreenState {
 const INITIAL_CHOICE_STATE: ChoiceScreenState = {
   selectedId: null,
   verdict: "idle",
-  wrongAttempts: 0,
   whyText: "",
 };
 
@@ -282,7 +282,6 @@ export function Langkah63({
   // Last screen: who does which task until the metadata is in INDAH (direct_instant)
   const [assignedIds, setAssignedIds] = useState<readonly string[]>([]);
   const [pickedTaskId, setPickedTaskId] = useState<string | null>(null);
-  const [taskMisses, setTaskMisses] = useState<Readonly<Record<string, number>>>({});
   const [taskFeedback, setTaskFeedback] = useState<IlaDockFeedback | null>(null);
   const [whyOpen, setWhyOpen] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -318,12 +317,12 @@ export function Langkah63({
   const handleReplay = useCallback(() => {
     setS1(INITIAL_CHOICE_STATE);
     setS2(INITIAL_BUILDER_STATE);
-    setDraft({});
+    // A replay practises on an empty form; the stored one stays until a new one is checked
+    setDraft(EMPTY_METADATA_VARIABEL);
     setPersonalData(null);
     setS3(INITIAL_CHOICE_STATE);
     setAssignedIds([]);
     setPickedTaskId(null);
-    setTaskMisses({});
     setTaskFeedback(null);
     setWhyOpen(false);
     setSaveState("idle");
@@ -367,7 +366,6 @@ export function Langkah63({
     setS1((prev) => ({
       ...prev,
       verdict: result.status,
-      wrongAttempts: result.status === "wrong" ? prev.wrongAttempts + 1 : prev.wrongAttempts,
       whyText: result.whyText,
     }));
   };
@@ -426,7 +424,6 @@ export function Langkah63({
     setS3((prev) => ({
       ...prev,
       verdict: result.status,
-      wrongAttempts: result.status === "wrong" ? prev.wrongAttempts + 1 : prev.wrongAttempts,
       whyText: result.whyText,
     }));
   };
@@ -437,14 +434,12 @@ export function Langkah63({
   const handleAssignTask = (actor: MetadataActor) => {
     if (!activeTask) return;
     const result = evaluateMetadataTask(activeTask.id, actor);
-    const misses = (taskMisses[activeTask.id] ?? 0) + (result.isCorrect ? 0 : 1);
     setWhyOpen(false);
-    setTaskMisses((prev) => ({ ...prev, [activeTask.id]: misses }));
     if (result.isCorrect) setAssignedIds((prev) => [...prev, activeTask.id]);
     setTaskFeedback({
       kind: result.isCorrect ? "right" : "wrong",
-      label: result.isCorrect ? "Tepat!" : "Belum tepat.",
-      showWhy: result.isCorrect || misses >= 2,
+      label: result.isCorrect ? "Tepat!" : `Belum tepat. ${result.whyText}`,
+      showWhy: result.isCorrect,
       whyText: result.whyText,
     });
   };
@@ -475,22 +470,12 @@ export function Langkah63({
 
   const activeFeedback =
     step === 0
-      ? resolveExplicitCommitFeedback({
-          verdict: s1.verdict,
-          wrongAttempts: s1.wrongAttempts,
-          rightWhy: s1.whyText,
-          wrongWhy: s1.whyText,
-        })
+      ? resolveExplicitCommitFeedback(s1.verdict, s1.whyText)
       : step === 1
         ? builderFeedback
         : step === 3
           ? taskFeedback
-          : resolveExplicitCommitFeedback({
-            verdict: s3.verdict,
-            wrongAttempts: s3.wrongAttempts,
-            rightWhy: s3.whyText,
-            wrongWhy: s3.whyText,
-          });
+          : resolveExplicitCommitFeedback(s3.verdict, s3.whyText);
 
   const activeVerdict = step === 0 ? s1.verdict : step === 1 ? s2.verdict : s3.verdict;
   const primaryLabel =
@@ -600,6 +585,7 @@ export function Langkah63({
 
       {!isCompleteView && step === 0 ? (
         <>
+          <DatakuNotice />
           <section className="l63-spec-sheet" aria-label="Spesifikasi kolom Dataku">
             <div className="l63-spec-head">
               <h2 className="l63-spec-title">{dataku.name}</h2>

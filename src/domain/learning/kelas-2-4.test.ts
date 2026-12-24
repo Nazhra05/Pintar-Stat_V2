@@ -5,12 +5,12 @@ import {
   HARVEST_DROP_QUESTION,
   KELAS_2_4_ID,
   KELAS_2_4_TOTAL_STEPS,
-  RELATIVE_GROWTH_QUESTION,
   SLOPE_EXPLORER_ROWS,
   computeAbsoluteChange,
   computePercentChange,
   computeSlopeGeometry,
   createInitialChoiceState,
+  evaluatePercentChangeAnswer,
   getQuestionWrongWhy,
   hasViewedBothSlopeModes,
   recordSlopeView,
@@ -18,6 +18,7 @@ import {
   selectChoice,
   shouldShowChoiceWhy,
   submitChoice,
+  submitPercentChange,
   toggleChoiceWhy,
 } from "./kelas-2-4";
 
@@ -127,18 +128,12 @@ describe("kelas-2-4 domain logic", () => {
 
   it("removes pre-computed giveaways, adds plausible equal-length distractors, and supports shuffling", () => {
     expect(ABSOLUTE_CHANGE_QUESTION.correctId).toBe("sangir-50");
-    expect(RELATIVE_GROWTH_QUESTION.correctId).toBe("pauh-duo-100");
     expect(HARVEST_DROP_QUESTION.correctId).toBe("both-change-percent");
 
     for (const c of ABSOLUTE_CHANGE_QUESTION.choices) {
       expect(c.label).not.toContain("bertambah 50");
       expect(c.label).not.toContain("bertambah 20");
     }
-    for (const c of RELATIVE_GROWTH_QUESTION.choices) {
-      expect(c.label).not.toContain("naik 100%");
-      expect(c.label).not.toContain("naik 25%");
-    }
-
     const s4Lengths = HARVEST_DROP_QUESTION.choices.map((c) => c.label.length);
     expect(Math.max(...s4Lengths) / Math.min(...s4Lengths)).toBeLessThan(1.2);
     expect(HARVEST_DROP_QUESTION.choices.map((c) => c.label)).toContain(
@@ -150,7 +145,6 @@ describe("kelas-2-4 domain logic", () => {
 
     for (const q of [
       ABSOLUTE_CHANGE_QUESTION,
-      RELATIVE_GROWTH_QUESTION,
       HARVEST_DROP_QUESTION,
     ]) {
       expect(q.choices).toHaveLength(3);
@@ -171,11 +165,7 @@ describe("kelas-2-4 domain logic", () => {
     const s2b = getQuestionWrongWhy(ABSOLUTE_CHANGE_QUESTION, "same");
     expect(s2a).not.toBe(s2b);
     expect(s2a.toLowerCase()).not.toContain("sangir");
-
-    const s3a = getQuestionWrongWhy(RELATIVE_GROWTH_QUESTION, "sangir-25");
-    const s3b = getQuestionWrongWhy(RELATIVE_GROWTH_QUESTION, "cannot-compare");
-    expect(s3a).not.toBe(s3b);
-    expect(s3a.toLowerCase()).not.toContain("pauh duo");
+    expect(s2a).not.toContain("satunya");
 
     const s4a = getQuestionWrongWhy(HARVEST_DROP_QUESTION, "wrong-base-current");
     const s4b = getQuestionWrongWhy(HARVEST_DROP_QUESTION, "wrong-percent-delta");
@@ -184,5 +174,24 @@ describe("kelas-2-4 domain logic", () => {
     expect(s4b).toContain("20");
     expect(s4a).not.toContain("25%");
     expect(s4b).not.toContain("25%");
+  });
+});
+
+describe("kelas-2-4 percent change the learner works out", () => {
+  it("accepts 25 and names the points, wrong base and ratio slips", () => {
+    expect(evaluatePercentChangeAnswer("25%")?.correct).toBe(true);
+    expect(evaluatePercentChangeAnswer("50")?.whyText).toContain("belum persen");
+    expect(evaluatePercentChangeAnswer("20")?.whyText).toContain("tahun ini");
+    expect(evaluatePercentChangeAnswer("125")?.whyText).toContain("bertambah");
+    expect(evaluatePercentChangeAnswer("10")?.correct).toBe(false);
+  });
+
+  it("locks a checked number and waits for a number", () => {
+    const empty = createInitialChoiceState();
+    expect(submitPercentChange(empty)).toBe(empty);
+    const wrong = submitPercentChange(selectChoice(empty, "50"));
+    expect(wrong.status).toBe("wrong");
+    expect(retryChoice(wrong).selectedId).toBeNull();
+    expect(submitPercentChange(selectChoice(empty, "25")).status).toBe("right");
   });
 });

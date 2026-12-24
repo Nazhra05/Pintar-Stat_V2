@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
   IlaShell,
@@ -10,27 +10,29 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
+import { IlaChoiceList, type AnswerStatus } from "@/components/langkah/ila/ila-answer";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   BALANCE_STEPPER_CONFIG,
-  DISCOVERY_CHOICES,
+  DISCOVERY_QUESTION,
   DISCOVERY_TABLE,
   HARVEST_MATRIX,
   LESSON_2_1_ID,
   LESSON_2_1_TOTAL_STEPS,
   RECIPIENT_MATRIX,
   SCREEN_PROMPTS_2_1,
+  TOTAL_ROW_ID,
   computeBalanceTotal,
-  computeMatrixTotals,
   evaluateBalanceValue,
   evaluateDiscoveryChoice,
   evaluateMatrixCell,
   stepBalanceValue,
   type ConsistencyMatrixConfig,
-  type DiscoveryChoice,
   type MatrixCellRef,
   type MatrixColumnKey,
+  type MatrixTable,
 } from "@/domain/learning/kelas-2-1";
+import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import "./langkah-2-1.css";
 
 interface MatrixScreenState {
@@ -62,102 +64,83 @@ const INITIAL_BALANCE_STATE: BalanceScreenState = {
 };
 
 const MATRIX_COLUMNS: readonly MatrixColumnKey[] = ["colA", "colB", "jumlah"];
+const DISCOVERY_OPTIONS = shuffled(DISCOVERY_QUESTION.options, seededRandom(2101));
 
-function columnLabel(config: ConsistencyMatrixConfig, column: MatrixColumnKey): string {
+function columnLabel(config: MatrixTable, column: MatrixColumnKey): string {
   if (column === "colA") return config.colALabel;
   if (column === "colB") return config.colBLabel;
   return config.totalLabel;
 }
 
-function MatrixSpotter({
-  config,
-  state,
+/** The recap table. With `onSelectCell` every number can be tapped, the Total row too. */
+function MatrixView({
+  table,
+  cellClass,
+  shownValue,
+  selected,
+  disabled,
   onSelectCell,
-  prefersReduced,
 }: {
-  readonly config: ConsistencyMatrixConfig;
-  readonly state: MatrixScreenState;
-  readonly onSelectCell: (cell: MatrixCellRef) => void;
-  readonly prefersReduced: boolean;
+  readonly table: MatrixTable;
+  readonly cellClass?: (cell: MatrixCellRef) => string;
+  readonly shownValue?: (cell: MatrixCellRef, written: number) => number;
+  readonly selected?: MatrixCellRef | null;
+  readonly disabled?: boolean;
+  readonly onSelectCell?: (cell: MatrixCellRef) => void;
 }) {
-  const isMatched = state.status === "right";
-  const isLocked = state.status !== "idle";
-
-  const totals = computeMatrixTotals(
-    config.rows,
-    isMatched
-      ? { rowId: config.wrongCell.rowId, value: config.correctedValue }
-      : undefined
-  );
-
+  const rows = [...table.rows, { id: TOTAL_ROW_ID, label: "Total", ...table.total }];
   return (
     <div className="ila21-card">
       <div className="ila21-table-head">
-        <p className="ila21-table-caption">{config.caption}</p>
+        <p className="ila21-table-caption">{table.caption}</p>
       </div>
       <div className="ila21-table-wrap">
         <table className="ila21-table">
           <thead>
             <tr>
               <th scope="col" className="ila21-th ila21-th--row">
-                {config.rowHeader}
+                {table.rowHeader}
               </th>
-              <th scope="col" className="ila21-th">
-                {config.colALabel}
-              </th>
-              <th scope="col" className="ila21-th">
-                {config.colBLabel}
-              </th>
-              <th scope="col" className="ila21-th">
-                {config.totalLabel}
-              </th>
+              {MATRIX_COLUMNS.map((column) => (
+                <th key={column} scope="col" className="ila21-th">
+                  {columnLabel(table, column)}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {config.rows.map((row) => (
+            {rows.map((row) => (
               <tr key={row.id}>
-                <th scope="row" className="ila21-row-label">
+                <th
+                  scope="row"
+                  className={`ila21-row-label ${row.id === TOTAL_ROW_ID ? "ila21-row-label--total" : ""}`}
+                >
                   {row.label}
                 </th>
-                {MATRIX_COLUMNS.map((col) => {
-                  const isWrongTarget =
-                    row.id === config.wrongCell.rowId && col === config.wrongCell.column;
-                  const displayValue =
-                    isMatched && isWrongTarget ? config.correctedValue : row[col];
-                  const isSelected =
-                    state.selected?.rowId === row.id && state.selected?.column === col;
-
-                  let btnClass = "ila21-cell-btn";
-                  if (isSelected && state.status === "idle") {
-                    btnClass += " ila21-cell-btn--selected";
-                  } else if (isSelected && state.status === "wrong") {
-                    btnClass += " ila21-cell-btn--wrong";
-                  } else if (isMatched && isWrongTarget) {
-                    btnClass += " ila21-cell-btn--right";
+                {MATRIX_COLUMNS.map((column) => {
+                  const cell = { rowId: row.id, column };
+                  if (!onSelectCell) {
+                    return (
+                      <td
+                        key={column}
+                        className={row.id === TOTAL_ROW_ID ? "ila21-total-cell" : "ila21-static-cell"}
+                      >
+                        {formatIdNumber(row[column])}
+                      </td>
+                    );
                   }
-
+                  const value = shownValue ? shownValue(cell, row[column]) : row[column];
                   return (
-                    <td key={col} className="ila21-cell-td">
+                    <td key={column} className="ila21-cell-td">
                       <button
                         type="button"
-                        disabled={isLocked}
-                        aria-pressed={isSelected}
-                        aria-label={`${row.label}, ${columnLabel(config, col)}, ${formatIdNumber(displayValue)} ${config.unit}`}
-                        className={btnClass}
-                        onClick={() => onSelectCell({ rowId: row.id, column: col })}
+                        disabled={disabled}
+                        aria-pressed={selected?.rowId === row.id && selected.column === column}
+                        aria-label={`${row.label}, ${columnLabel(table, column)}, ${formatIdNumber(value)} ${table.unit}`}
+                        className={`ila21-cell-btn ${cellClass?.(cell) ?? ""}`}
+                        onClick={() => onSelectCell(cell)}
                       >
-                        <AnimatePresence mode="wait" initial={false}>
-                          <motion.span
-                            key={`${row.id}-${col}-${displayValue}`}
-                            className="ila21-cell-value"
-                            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.92 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.92 }}
-                            transition={resolveMotionTransition("springSnappy", prefersReduced)}
-                          >
-                            {formatIdNumber(displayValue)}
-                          </motion.span>
-                        </AnimatePresence>
+                        <span className="ila21-cell-value">{formatIdNumber(value)}</span>
                       </button>
                     </td>
                   );
@@ -165,37 +148,38 @@ function MatrixSpotter({
               </tr>
             ))}
           </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row" className="ila21-row-label ila21-row-label--total">
-                Total
-              </th>
-              <td className="ila21-total-cell">{formatIdNumber(totals.colA)}</td>
-              <td className="ila21-total-cell">{formatIdNumber(totals.colB)}</td>
-              <td
-                className={`ila21-grand-cell ${isMatched ? "ila21-grand-cell--matched" : ""}`}
-                aria-live="polite"
-              >
-                <motion.span
-                  key={isMatched ? "matched" : "mismatch"}
-                  className="ila21-grand-value"
-                  initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={resolveMotionTransition("springCelebration", prefersReduced)}
-                >
-                  {isMatched
-                    ? `${formatIdNumber(totals.horizontalTotal)} = ${formatIdNumber(totals.verticalTotal)}`
-                    : `${formatIdNumber(totals.horizontalTotal)} / ${formatIdNumber(totals.verticalTotal)}`}
-                </motion.span>
-                <span className="ila21-grand-sub">
-                  {isMatched ? "cocok" : "mendatar / menurun"}
-                </span>
-              </td>
-            </tr>
-          </tfoot>
         </table>
       </div>
     </div>
+  );
+}
+
+function MatrixSpotter({
+  config,
+  state,
+  onSelectCell,
+}: {
+  readonly config: ConsistencyMatrixConfig;
+  readonly state: MatrixScreenState;
+  readonly onSelectCell: (cell: MatrixCellRef) => void;
+}) {
+  const isSame = (a: MatrixCellRef | null, b: MatrixCellRef) =>
+    a?.rowId === b.rowId && a.column === b.column;
+  return (
+    <MatrixView
+      table={config}
+      selected={state.selected}
+      disabled={state.status !== "idle"}
+      onSelectCell={onSelectCell}
+      shownValue={(cell, written) =>
+        state.status === "right" && isSame(config.wrongCell, cell) ? config.correctedValue : written
+      }
+      cellClass={(cell) =>
+        isSame(state.selected, cell)
+          ? `ila21-cell-btn--${state.status === "idle" ? "selected" : state.status}`
+          : ""
+      }
+    />
   );
 }
 
@@ -210,9 +194,10 @@ function BalanceBarSvg({
   readonly revealed: boolean;
   readonly prefersReduced: boolean;
 }) {
-  const barX = 18;
+  // Narrow drawing, so its labels stay readable when a phone scales it down
+  const barX = 10;
   const barY = 26;
-  const barWidth = 404;
+  const barWidth = 240;
   const barHeight = 32;
   const scaleMax = 120;
 
@@ -230,7 +215,7 @@ function BalanceBarSvg({
   return (
     <svg
       className="ila21-bar-svg"
-      viewBox="0 0 440 84"
+      viewBox="0 0 260 84"
       role="img"
       aria-label={
         revealed
@@ -264,7 +249,7 @@ function BalanceBarSvg({
         y={barY + 21}
         textAnchor="middle"
         fill="#FFFFFF"
-        fontSize="12"
+        fontSize="13"
         fontWeight="700"
         style={{ fontVariantNumeric: "tabular-nums" }}
       >
@@ -284,7 +269,7 @@ function BalanceBarSvg({
         y={barY + 21}
         textAnchor="middle"
         fill="#0E1A2B"
-        fontSize="12"
+        fontSize="13"
         fontWeight="800"
         style={{ fontVariantNumeric: "tabular-nums" }}
       >
@@ -319,9 +304,9 @@ function BalanceBarSvg({
             strokeLinecap="round"
           />
           <rect
-            x={targetX - 30}
+            x={targetX - 35}
             y={2}
-            width={60}
+            width={70}
             height={18}
             rx={9}
             fill={isMatched ? "#ECFDF5" : "#FFFFFF"}
@@ -333,11 +318,11 @@ function BalanceBarSvg({
             y={14}
             textAnchor="middle"
             fill={isMatched ? "#047857" : "#0E1A2B"}
-            fontSize="10.5"
+            fontSize="12.5"
             fontWeight="800"
             style={{ fontVariantNumeric: "tabular-nums" }}
           >
-            Target 100
+            Kuota 100
           </text>
         </>
       ) : null}
@@ -345,9 +330,9 @@ function BalanceBarSvg({
       {/* Axis labels */}
       <text
         x={barX}
-        y={74}
+        y={76}
         fill="#4A5B70"
-        fontSize="10.5"
+        fontSize="12.5"
         fontWeight="700"
         style={{ fontVariantNumeric: "tabular-nums" }}
       >
@@ -355,10 +340,10 @@ function BalanceBarSvg({
       </text>
       <text
         x={barX + (sangirValue + sungaiValue) * pxPerUnit}
-        y={74}
+        y={76}
         textAnchor="middle"
         fill="#4A5B70"
-        fontSize="10.5"
+        fontSize="12.5"
         fontWeight="700"
         style={{ fontVariantNumeric: "tabular-nums" }}
       >
@@ -366,10 +351,10 @@ function BalanceBarSvg({
       </text>
       <text
         x={barX + barWidth}
-        y={74}
+        y={76}
         textAnchor="end"
         fill="#4A5B70"
-        fontSize="10.5"
+        fontSize="12.5"
         fontWeight="700"
         style={{ fontVariantNumeric: "tabular-nums" }}
       >
@@ -579,7 +564,8 @@ export function Langkah21({
   );
   const [showSummary, setShowSummary] = useState(false);
 
-  const [discoveryChoice, setDiscoveryChoice] = useState<DiscoveryChoice["id"] | null>(null);
+  const [s1Choice, setS1Choice] = useState<string | null>(null);
+  const [s1Status, setS1Status] = useState<AnswerStatus>("idle");
   const [s2State, setS2State] = useState<MatrixScreenState>(INITIAL_MATRIX_STATE);
   const [s3State, setS3State] = useState<BalanceScreenState>(INITIAL_BALANCE_STATE);
   const [s4State, setS4State] = useState<MatrixScreenState>(INITIAL_MATRIX_STATE);
@@ -616,14 +602,14 @@ export function Langkah21({
     hasSavedRef.current = false;
     setSaveState("idle");
     setShowSummary(false);
-    setDiscoveryChoice(null);
+    setS1Choice(null);
+    setS1Status("idle");
     setS2State(INITIAL_MATRIX_STATE);
     setS3State(INITIAL_BALANCE_STATE);
     setS4State(INITIAL_MATRIX_STATE);
     clearStep();
   };
 
-  const discoveryTotals = computeMatrixTotals(DISCOVERY_TABLE.rows);
   const s3Total = computeBalanceTotal(s3State.value);
   const s3IsMatched = s3State.status === "right";
   const s3Revealed = s3State.status !== "idle";
@@ -636,20 +622,29 @@ export function Langkah21({
 
   if (step === 0) {
     prompt = SCREEN_PROMPTS_2_1.s1;
-    if (discoveryChoice) {
-      const reveal = evaluateDiscoveryChoice(discoveryChoice);
-      feedback = {
-        kind: reveal.kind,
-        label: reveal.label,
-        showWhy: true,
-        whyText: reveal.whyText,
+    if (s1Status === "idle" || !s1Choice) {
+      primaryLabel = "Periksa";
+      primaryDisabled = s1Choice === null;
+      onPrimary = () => {
+        if (s1Choice) setS1Status(evaluateDiscoveryChoice(s1Choice).correct ? "right" : "wrong");
       };
-      primaryDisabled = false;
     } else {
-      primaryDisabled = true;
+      feedback = {
+        kind: s1Status,
+        label: s1Status === "right" ? "Tepat!" : "Belum tepat.",
+        showWhy: true,
+        whyText: evaluateDiscoveryChoice(s1Choice).whyText,
+      };
+      primaryLabel = s1Status === "right" ? "Lanjut" : "Coba lagi";
+      onPrimary = () => {
+        if (s1Status === "right") {
+          setStep(1);
+          return;
+        }
+        setS1Choice(null);
+        setS1Status("idle");
+      };
     }
-    primaryLabel = "Lanjut";
-    onPrimary = () => setStep(1);
   } else if (step === 1) {
     prompt = SCREEN_PROMPTS_2_1.s2;
 
@@ -659,11 +654,7 @@ export function Langkah21({
       onPrimary = () => {
         if (!s2State.selected) return;
         const nextAttempts = s2State.attempts + 1;
-        const res = evaluateMatrixCell(
-          RECIPIENT_MATRIX,
-          s2State.selected.rowId,
-          s2State.selected.column
-        );
+        const res = evaluateMatrixCell(RECIPIENT_MATRIX, s2State.selected);
         setS2State((prev) => ({
           ...prev,
           attempts: nextAttempts,
@@ -676,7 +667,7 @@ export function Langkah21({
         kind: "wrong",
         label: "Belum tepat.",
         showWhy: true,
-        whyText: s2State.whyText || RECIPIENT_MATRIX.wrongWhyText,
+        whyText: s2State.whyText,
       };
       primaryLabel = "Coba lagi";
       onPrimary = () => {
@@ -747,11 +738,7 @@ export function Langkah21({
       onPrimary = () => {
         if (!s4State.selected) return;
         const nextAttempts = s4State.attempts + 1;
-        const res = evaluateMatrixCell(
-          HARVEST_MATRIX,
-          s4State.selected.rowId,
-          s4State.selected.column
-        );
+        const res = evaluateMatrixCell(HARVEST_MATRIX, s4State.selected);
         setS4State((prev) => ({
           ...prev,
           attempts: nextAttempts,
@@ -764,7 +751,7 @@ export function Langkah21({
         kind: "wrong",
         label: "Belum tepat.",
         showWhy: true,
-        whyText: s4State.whyText || HARVEST_MATRIX.wrongWhyText,
+        whyText: s4State.whyText,
       };
       primaryLabel = "Coba lagi";
       onPrimary = () => {
@@ -806,75 +793,14 @@ export function Langkah21({
     >
       {!isCompleteView && step === 0 ? (
         <>
-          <div className="ila21-card">
-            <div className="ila21-table-head">
-              <p className="ila21-table-caption">{DISCOVERY_TABLE.caption}</p>
-            </div>
-            <div className="ila21-table-wrap">
-              <table className="ila21-table">
-                <thead>
-                  <tr>
-                    <th scope="col" className="ila21-th ila21-th--row">
-                      {DISCOVERY_TABLE.rowHeader}
-                    </th>
-                    <th scope="col" className="ila21-th">
-                      {DISCOVERY_TABLE.colALabel}
-                    </th>
-                    <th scope="col" className="ila21-th">
-                      {DISCOVERY_TABLE.colBLabel}
-                    </th>
-                    <th scope="col" className="ila21-th">
-                      {DISCOVERY_TABLE.totalLabel}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {DISCOVERY_TABLE.rows.map((row) => (
-                    <tr key={row.id}>
-                      <th scope="row" className="ila21-row-label">
-                        {row.label}
-                      </th>
-                      <td className="ila21-static-cell">{formatIdNumber(row.colA)}</td>
-                      <td className="ila21-static-cell">{formatIdNumber(row.colB)}</td>
-                      <td className="ila21-static-cell">{formatIdNumber(row.jumlah)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th scope="row" className="ila21-row-label ila21-row-label--total">
-                      Total
-                    </th>
-                    <td className="ila21-total-cell">{formatIdNumber(discoveryTotals.colA)}</td>
-                    <td className="ila21-total-cell">{formatIdNumber(discoveryTotals.colB)}</td>
-                    <td className="ila21-grand-cell">
-                      <span className="ila21-grand-value">
-                        {formatIdNumber(discoveryTotals.horizontalTotal)} / {formatIdNumber(discoveryTotals.verticalTotal)}
-                      </span>
-                      <span className="ila21-grand-sub">mendatar / menurun</span>
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-
-          <div className="ila21-choices" role="group" aria-label="Pilihan kesiapan tabel">
-            {DISCOVERY_CHOICES.map((choice) => {
-              const isSelected = discoveryChoice === choice.id;
-              return (
-                <button
-                  key={choice.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  className={`ila21-choice-btn ${isSelected ? "ila21-choice-btn--selected" : ""}`}
-                  onClick={() => setDiscoveryChoice(choice.id)}
-                >
-                  {choice.label}
-                </button>
-              );
-            })}
-          </div>
+          <MatrixView table={DISCOVERY_TABLE} />
+          <IlaChoiceList
+            label="Baris yang tidak pas"
+            options={DISCOVERY_OPTIONS}
+            selectedId={s1Choice}
+            status={s1Status}
+            onSelect={setS1Choice}
+          />
         </>
       ) : null}
 
@@ -882,7 +808,6 @@ export function Langkah21({
         <MatrixSpotter
           config={RECIPIENT_MATRIX}
           state={s2State}
-          prefersReduced={prefersReduced}
           onSelectCell={(cell) =>
             setS2State((prev) => ({ ...prev, selected: cell }))
           }
@@ -969,7 +894,7 @@ export function Langkah21({
           <div className="ila21-bar-panel">
             <div className="ila21-bar-header">
               <span className="ila21-bar-title">
-                {s3Revealed ? "Total terhadap kuota" : "Kuota total yang harus dipenuhi"}
+                {s3Revealed ? "Rencana dibandingkan kuota" : "Kuota yang tersedia"}
               </span>
               <span
                 className={`ila21-bar-total ${s3IsMatched ? "ila21-bar-total--matched" : ""}`}
@@ -994,7 +919,6 @@ export function Langkah21({
         <MatrixSpotter
           config={HARVEST_MATRIX}
           state={s4State}
-          prefersReduced={prefersReduced}
           onSelectCell={(cell) =>
             setS4State((prev) => ({ ...prev, selected: cell }))
           }
@@ -1003,10 +927,10 @@ export function Langkah21({
 
       {isCompleteView ? (
         <IlaSummaryCard
-          conceptTitle="Konsistensi Data"
+          conceptTitle="Konsistensi di dalam satu tabel"
           visual={<ConsistencySummaryArt />}
-          ruleText="Total mendatar dan total menurun harus selalu cocok sebelum data dikirim."
-          conceptNote="Kamu baru saja menerapkan konsistensi data dengan mencocokkan jumlah baris, kolom, dan kuota total pada rekap kecamatan."
+          ruleText="Jumlahkan mendatar dan menurun sebelum tabel dikirim. Kalau tidak pas, sumber data yang menentukan angka yang benar."
+          conceptNote="Kamu memeriksa baris, rincian, dan total di rekap. Tabel yang hitungannya pas tetap perlu dicocokkan dengan sumbernya."
           saveState={saveState}
           onRetrySave={handleRetrySave}
           nextHref={nextHref}

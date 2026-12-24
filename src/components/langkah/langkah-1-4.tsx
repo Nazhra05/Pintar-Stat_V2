@@ -10,10 +10,16 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
+import { IlaNumberAnswer, type AnswerStatus } from "@/components/langkah/ila/ila-answer";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   DISCOVERY_CHOICES,
   DISCOVERY_ROWS,
+  FINAL_HEADERS,
+  FINAL_PICK_PROMPT,
+  FINAL_REPAIR_PROMPT,
+  FINAL_ROWS,
+  FINAL_TABLE_NOTE,
   MEAN_BEAM_AXIS_MAX,
   MEAN_CHOICES,
   MEAN_CORRECT_ID,
@@ -34,6 +40,8 @@ import {
   createInitialExplicitCommitState,
   createInitialTriageState,
   evaluateDiscoveryChoice,
+  evaluateFinalPick,
+  evaluateFinalRepair,
   getMeanBeamState,
   getMeanWrongWhy,
   getTransferWrongWhy,
@@ -500,6 +508,12 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
     createInitialExplicitCommitState
   );
 
+  // Screen 5: find the faulty cells, then write one repair
+  const [finalCells, setFinalCells] = useState<readonly string[]>([]);
+  const [finalPickStatus, setFinalPickStatus] = useState<AnswerStatus>("idle");
+  const [finalRepair, setFinalRepair] = useState("");
+  const [finalRepairStatus, setFinalRepairStatus] = useState<AnswerStatus>("idle");
+
   // Completion save state
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const savedRef = useRef(false);
@@ -555,14 +569,15 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
     setCardMissFlash(false);
     setMeanState(createInitialExplicitCommitState());
     setTransferState(createInitialExplicitCommitState());
+    setFinalCells([]);
+    setFinalPickStatus("idle");
+    setFinalRepair("");
+    setFinalRepairStatus("idle");
     clearStep();
   }, [clearStep, shuffleSeed]);
 
   // Active card for Screen 2
   const activeCard = triageQueue[0] ?? null;
-  const placedCount = TRIAGE_CARDS.filter(
-    (card) => triageState.placements[card.id] !== undefined
-  ).length;
   const triageDone = isTriageComplete(triageState);
 
   const handleTriageDrop = useCallback(
@@ -750,12 +765,52 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
         showWhy: true,
         whyText: TRANSFER_RIGHT_WHY,
       };
-      primaryLabel = "Lihat ringkasan";
-      onPrimary = () => {
-        setSaveState("saving");
-        clearStep();
-        setIsCompleteView(true);
-      };
+      primaryLabel = "Lanjut";
+      onPrimary = () => goToStep(4);
+    }
+  } else if (activeStep === 4) {
+    wide = true;
+    if (finalPickStatus !== "right") {
+      prompt = FINAL_PICK_PROMPT;
+      if (finalPickStatus === "wrong") {
+        feedback = {
+          kind: "wrong",
+          label: "Belum tepat.",
+          showWhy: true,
+          whyText: evaluateFinalPick(finalCells).whyText,
+        };
+        primaryLabel = "Coba lagi";
+        onPrimary = () => setFinalPickStatus("idle");
+      } else {
+        primaryLabel = "Periksa";
+        primaryDisabled = finalCells.length === 0;
+        onPrimary = () =>
+          setFinalPickStatus(evaluateFinalPick(finalCells).correct ? "right" : "wrong");
+      }
+    } else {
+      prompt = FINAL_REPAIR_PROMPT;
+      if (finalRepairStatus === "idle") {
+        primaryLabel = "Periksa";
+        primaryDisabled = !finalRepair.trim();
+        onPrimary = () =>
+          setFinalRepairStatus(evaluateFinalRepair(finalRepair).correct ? "right" : "wrong");
+      } else {
+        const isRight = finalRepairStatus === "right";
+        feedback = {
+          kind: finalRepairStatus,
+          label: isRight ? "Tepat!" : "Belum tepat.",
+          showWhy: true,
+          whyText: evaluateFinalRepair(finalRepair).whyText,
+        };
+        primaryLabel = isRight ? "Lihat ringkasan" : "Coba lagi";
+        onPrimary = isRight
+          ? () => {
+              setSaveState("saving");
+              clearStep();
+              setIsCompleteView(true);
+            }
+          : () => setFinalRepairStatus("idle");
+      }
     }
   }
 
@@ -879,12 +934,6 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
 
       {!isCompleteView && activeStep === 1 ? (
         <div className="ila-card ila14-triage-stage">
-          <div className="ila14-triage-meta">
-            <span className="ila14-triage-count">
-              {placedCount} dari {TRIAGE_CARDS.length} kartu ditempatkan
-            </span>
-          </div>
-
           <div className="ila14-deck-slot">
             <AnimatePresence mode="wait">
               {activeCard ? (
@@ -1118,6 +1167,68 @@ export function Langkah14({ title, nextHref, nextLabel }: Langkah14Props) {
             })}
           </div>
         </div>
+      ) : null}
+
+      {!isCompleteView && activeStep === 4 ? (
+        <>
+          <div className="ila-card ila14-final">
+            <table className="ila14-final-table">
+              <thead>
+                <tr>
+                  {FINAL_HEADERS.map((header) => (
+                    <th key={header} scope="col">
+                      {header}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {FINAL_ROWS.map((row) => (
+                  <tr key={row.id}>
+                    {row.cells.map((cell, column) => {
+                      const cellId = `${row.id}-${column}`;
+                      const selected = finalCells.includes(cellId);
+                      const tone = !selected
+                        ? ""
+                        : finalPickStatus === "idle"
+                          ? "ila14-final-cell--selected"
+                          : `ila14-final-cell--${finalPickStatus}`;
+                      return (
+                        <td key={cellId}>
+                          <button
+                            type="button"
+                            className={`ila14-final-cell ${tone}`}
+                            aria-pressed={selected}
+                            aria-label={`${FINAL_HEADERS[column]} ${row.cells[0]}: ${cell || "kosong"}`}
+                            disabled={finalPickStatus !== "idle"}
+                            onClick={() =>
+                              setFinalCells((prev) =>
+                                selected ? prev.filter((id) => id !== cellId) : [...prev, cellId]
+                              )
+                            }
+                          >
+                            {cell}
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="ila-table-note">{FINAL_TABLE_NOTE}</p>
+          </div>
+          {finalPickStatus === "right" ? (
+            <IlaNumberAnswer
+              id="l14-repair"
+              label="Isi yang benar untuk sel itu"
+              unit="km"
+              value={finalRepair}
+              status={finalRepairStatus}
+              onChange={setFinalRepair}
+            />
+          ) : null}
+        </>
       ) : null}
 
       {isCompleteView ? (

@@ -1,4 +1,4 @@
-import type { DatakuState } from "./dataku-store";
+import type { ChoiceQuestion, SelfCheck } from "./kelas-7-choice";
 
 export const TOTAL_STEPS = 4;
 
@@ -10,7 +10,8 @@ export interface PosyanduRow {
   readonly y2024: number;
   readonly y2025: number;
   readonly y2026: number;
-  readonly isOutlier: boolean;
+  /** A change unlike the others, with no explanation yet. */
+  readonly isUnusual: boolean;
 }
 
 export const POSYANDU_ROWS: readonly PosyanduRow[] = [
@@ -20,7 +21,7 @@ export const POSYANDU_ROWS: readonly PosyanduRow[] = [
     y2024: 620,
     y2025: 645,
     y2026: 678,
-    isOutlier: false,
+    isUnusual: false,
   },
   {
     id: "sangir-jujuan",
@@ -28,7 +29,7 @@ export const POSYANDU_ROWS: readonly PosyanduRow[] = [
     y2024: 310,
     y2025: 325,
     y2026: 3280,
-    isOutlier: true,
+    isUnusual: true,
   },
   {
     id: "sangir-balai-janggo",
@@ -36,15 +37,15 @@ export const POSYANDU_ROWS: readonly PosyanduRow[] = [
     y2024: 280,
     y2025: 268,
     y2026: 276,
-    isOutlier: false,
+    isUnusual: false,
   },
   {
     id: "sangir-batang-hari",
     kecamatan: "Sangir Batang Hari",
     y2024: 240,
     y2025: 252,
-    y2026: 244,
-    isOutlier: false,
+    y2026: 328,
+    isUnusual: true,
   },
   {
     id: "sungai-pagu",
@@ -52,7 +53,7 @@ export const POSYANDU_ROWS: readonly PosyanduRow[] = [
     y2024: 510,
     y2025: 532,
     y2026: 560,
-    isOutlier: false,
+    isUnusual: false,
   },
   {
     id: "pauh-duo",
@@ -60,7 +61,7 @@ export const POSYANDU_ROWS: readonly PosyanduRow[] = [
     y2024: 390,
     y2025: 408,
     y2026: 382,
-    isOutlier: false,
+    isUnusual: false,
   },
   {
     id: "koto-parik-gadang-diateh",
@@ -68,130 +69,110 @@ export const POSYANDU_ROWS: readonly PosyanduRow[] = [
     y2024: 430,
     y2025: 412,
     y2026: 446,
-    isOutlier: false,
+    isUnusual: false,
   },
 ];
 
-export interface ChoiceOption {
+export const S2_QUESTION: ChoiceQuestion = {
+  id: "s2-jump",
+  prompt: "Angka Sangir Jujuan 3.280, padahal tahun lalu 325. Apa yang kamu lakukan dulu?",
+  subprompt: "Tabel ini belum dikirim ke walidata.",
+  options: [
+    { id: "confirm", label: "Tanyakan ke Puskesmas dan cocokkan dengan catatan sumbernya." },
+    {
+      id: "edit",
+      label: "Ubah menjadi 328 karena angkanya jelas kelebihan satu nol.",
+      whyWrong:
+        "Angka hasil tebakan bisa keliru lagi. Kalau ditanya asalnya, tidak ada catatan yang bisa kamu tunjukkan.",
+    },
+    {
+      id: "send",
+      label: "Kirim apa adanya karena petugas lapangan sudah melaporkannya.",
+      whyWrong: "Kalau itu salah ketik, total kabupaten ikut membengkak dan dipakai orang lain.",
+    },
+    {
+      id: "blank",
+      label: "Kosongkan selnya supaya tabel tetap bisa dikirim tepat waktu.",
+      whyWrong:
+        "Laporan yang sudah ada jadi tampak belum masuk, dan total kabupaten kehilangan satu wilayah.",
+    },
+  ],
+  correctId: "confirm",
+  rightWhy:
+    "Catatan sumber menunjukkan angka yang sebenarnya. Kalau ternyata salah ketik, perbaiki dan tulis alasan perubahannya.",
+};
+
+export type Verdict = "wajar" | "tanyakan" | "bukti";
+
+export const VERDICTS: readonly { readonly id: Verdict; readonly label: string }[] = [
+  { id: "wajar", label: "Wajar" },
+  { id: "tanyakan", label: "Tanyakan dulu" },
+  { id: "bukti", label: "Ada buktinya" },
+];
+
+export interface ChangeCase {
   readonly id: string;
-  readonly label: string;
-  readonly isCorrect: boolean;
-  readonly wrongWhy: string;
+  readonly text: string;
+  readonly answer: Verdict;
+  readonly whyWrong: Partial<Record<Verdict, string>>;
 }
 
-export const S2_OPTIONS: readonly ChoiceOption[] = [
+export const CHANGE_CASES: readonly ChangeCase[] = [
   {
-    id: "edit-silently",
-    label: "Ubah langsung menjadi 328 agar terlihat sejajar dengan tahun sebelumnya.",
-    isCorrect: false,
-    wrongWhy:
-      "Mengubah angka berdasarkan tebakan tanpa memeriksa sumber berisiko mengganti fakta lapangan dengan asumsi. Revisi data juga wajib memiliki alasan yang jelas.",
+    id: "kebakaran",
+    text: "Kebakaran di Sangir Balai Janggo: dari 3 menjadi 6. Tidak ada catatan.",
+    answer: "tanyakan",
+    whyWrong: {
+      wajar: "Angkanya kecil, tetapi naik dua kali lipat. Kalau salah catat, separuh angka itu keliru.",
+      bukti: "Belum ada laporan atau catatan apa pun yang menyertai kenaikan ini.",
+    },
   },
   {
-    id: "delete-row",
-    label: "Hapus baris Sangir Jujuan dari tabel sementara waktu.",
-    isCorrect: false,
-    wrongWhy:
-      "Menghapus baris membuat cakupan wilayah kabupaten tidak lengkap dan menyembunyikan masalah yang sebenarnya perlu ditangani.",
+    id: "posyandu",
+    text: "Kunjungan posyandu di Pauh Duo: dari 408 menjadi 382. Tidak ada catatan.",
+    answer: "wajar",
+    whyWrong: {
+      tanyakan:
+        "Turunnya 6,4%, mirip perubahan kecamatan lain. Kalau semua ditanyakan, Puskesmas kewalahan.",
+      bukti: "Belum ada laporan atau catatan apa pun yang menyertai angka ini.",
+    },
   },
   {
-    id: "confirm-source",
-    label: "Konfirmasi angka langsung ke catatan sumber di Puskesmas sebelum melakukan perbaikan.",
-    isCorrect: true,
-    wrongWhy: "",
-  },
-  {
-    id: "send-without-note",
-    label: "Kirim apa adanya tanpa catatan karena sudah diterima dari petugas.",
-    isCorrect: false,
-    wrongWhy:
-      "Mengirim lonjakan ekstrem tanpa pengecekan berisiko menyebarkan kesalahan kepada walidata dan pengguna data.",
-  },
-];
-
-export const S2_CORRECT_WHY =
-  "Validasi selalu merujuk pada catatan sumber asli. Jika ternyata ada salah ketik, revisi dilakukan dengan bukti dan catatan alasan perubahan.";
-
-export const S3_EVENT = {
-  indicator: "Kejadian Longsor",
-  kecamatan: "Pauh Duo",
-  y2025: 2,
-  y2026: 14,
-  reportNote: "Laporan resmi bencana November 2026",
-} as const;
-
-export const S3_OPTIONS: readonly ChoiceOption[] = [
-  {
-    id: "smooth-down",
-    label: "Turunkan angkanya mendekati rata-rata tahun lalu supaya grafik tetap rata.",
-    isCorrect: false,
-    wrongWhy:
-      "Meratakan angka yang benar justru mengaburkan kondisi bencana di lapangan sehingga data kehilangan akurasinya.",
-  },
-  {
-    id: "keep-with-note",
-    label: "Pertahankan angka 14 dan lampirkan catatan peristiwa resmi pada metadata.",
-    isCorrect: true,
-    wrongWhy: "",
-  },
-  {
-    id: "flag-typo",
-    label: "Tandai angka 14 sebagai kesalahan ketik karena naik tujuh kali lipat.",
-    isCorrect: false,
-    wrongWhy:
-      "Tidak semua lonjakan tinggi adalah salah ketik. Jika bukti lapangan mendukung, angka tinggi justru fakta penting yang harus dijaga.",
-  },
-  {
-    id: "merge-area",
-    label: "Gabungkan dengan kecamatan sekitar agar lonjakannya tidak terlihat.",
-    isCorrect: false,
-    wrongWhy:
-      "Menggabungkan data antar kecamatan menyembunyikan wilayah terdampak sehingga informasi risiko menjadi tidak tepat.",
+    id: "longsor",
+    text: "Longsor di Pauh Duo: dari 2 menjadi 14. Ada laporan resmi bencana November 2026.",
+    answer: "bukti",
+    whyWrong: {
+      wajar: "Naik tujuh kali lipat bukan perubahan biasa. Pembaca perlu tahu sebabnya.",
+      tanyakan: "Sebabnya sudah tertulis di laporan resmi. Bertanya ulang hanya menunda pengiriman.",
+    },
   },
 ];
 
-export const S3_CORRECT_WHY =
-  "Akurasi berarti data menggambarkan fenomena nyata. Karena ada laporan resmi bencana, angka 14 wajib dipertahankan dan dijelaskan dalam metadata.";
+export const CHANGE_CASES_WHY =
+  "Angka tinggi tidak selalu salah. Yang harus ditindaklanjuti adalah perubahan yang tidak biasa dan belum ada penjelasannya.";
 
-export const S4_OPTIONS: readonly ChoiceOption[] = [
-  {
-    id: "layout-color",
-    label: "Penyesuaian tata letak tabel dan warna grafik",
-    isCorrect: false,
-    wrongWhy:
-      "Tata letak dan warna hanya memperindah tampilan, tetapi tidak memeriksa apakah angka di dalam tabel sesuai kenyataan.",
-  },
-  {
-    id: "mask-area",
-    label: "Penyamaran nama kecamatan untuk menjaga kerahasiaan",
-    isCorrect: false,
-    wrongWhy:
-      "Menyamarkan nama wilayah menghilangkan informasi lokasi yang dibutuhkan tanpa menjawab penyebab penurunan angka.",
-  },
-  {
-    id: "validasi-akurasi",
-    label: "Validasi Akurasi",
-    isCorrect: true,
-    wrongWhy: "",
-  },
-  {
-    id: "presentation-format",
-    label: "Penggantian format berkas menjadi tampilan presentasi",
-    isCorrect: false,
-    wrongWhy:
-      "Format berkas presentasi tidak membantu memverifikasi kebenaran angka terhadap catatan sumber.",
-  },
-];
+export function judgeVerdict(caseId: string, verdict: Verdict) {
+  const item = CHANGE_CASES.find((entry) => entry.id === caseId)!;
+  const isCorrect = item.answer === verdict;
+  return { isCorrect, whyText: isCorrect ? CHANGE_CASES_WHY : (item.whyWrong[verdict] ?? "") };
+}
 
-export const S4_CORRECT_WHY =
-  "Penurunan ekstrem tanpa penjelasan lapangan adalah gejala risiko akurasi. Validasi akurasi memastikan sumber data diperiksa sebelum dikirim ke walidata.";
+export const SELF_CHECK: SelfCheck = {
+  flag: "akurasiChecked",
+  prompt: "Sudahkah kamu membandingkan Dataku dengan tahun lalu?",
+  options: [
+    { id: "ask", label: "Sudah, tetapi ada angka yang masih harus kutanyakan.", passes: false },
+    { id: "ok", label: "Sudah, dan setiap perubahan besar ada penjelasannya.", passes: true },
+    { id: "not-yet", label: "Belum kubandingkan.", passes: false },
+  ],
+};
 
 export const SUMMARY_CONTENT = {
   conceptTitle: "Akurasi dan Validasi Data",
   ruleText:
-    "Bandingkan angka terbaru dengan periode sebelumnya untuk mendeteksi lonjakan tidak wajar dan memvalidasinya sebelum dikirim ke walidata.",
+    "Bandingkan angka terbaru dengan periode sebelumnya. Perubahan yang tidak biasa dan belum ada penjelasannya perlu ditanyakan ke sumbernya.",
   conceptNote:
-    "Kamu menemukan lonjakan sepuluh kali lipat di Sangir Jujuan lalu memastikan setiap anomali dikonfirmasi ke catatan sumber sebelum dikirim.",
+    "Tidak ada batas angka resmi untuk menyebut suatu perubahan wajar. Bandingkan dengan kebiasaan angkanya, lalu cari buktinya.",
 } as const;
 
 export function computePercentChange(previous: number, current: number): number {
@@ -208,101 +189,32 @@ export function formatSignedPercent(pct: number): string {
   return `${sign}${formatted}%`;
 }
 
-export interface S1Evaluation {
-  readonly isCorrect: boolean;
-  readonly row: PosyanduRow;
-  readonly pctChange: number;
-  readonly label: string;
-  readonly showWhy: boolean;
-  readonly whyText: string;
-  readonly nextMissCount: number;
-}
-
-export function evaluateS1Pick(rowId: string, missCount: number): S1Evaluation {
+export function evaluateS1Pick(rowId: string, found: readonly string[]) {
   const row = POSYANDU_ROWS.find((item) => item.id === rowId);
   if (!row) {
     throw new Error(`Unknown kecamatan id: ${rowId}`);
   }
-  const pctChange = computePercentChange(row.y2025, row.y2026);
-  const formattedPct = formatSignedPercent(pctChange);
 
-  if (row.isOutlier) {
+  if (!row.isUnusual) {
+    const change = formatSignedPercent(computePercentChange(row.y2025, row.y2026));
     return {
-      isCorrect: true,
-      row,
-      pctChange,
-      label: "Tepat!",
-      showWhy: true,
-      whyText: `Kunjungan di ${row.kecamatan} melonjak dari ${row.y2025} ke 3.280 (${formattedPct}), sekitar sepuluh kali lipat. Lonjakan seperti ini wajib dikonfirmasi sebelum dikirim ke walidata.`,
-      nextMissCount: missCount,
+      isCorrect: false,
+      found,
+      isComplete: false,
+      label: "Belum tepat.",
+      whyText: `${row.kecamatan} berubah ${change} dari 2025. Perubahan sebesar itu mirip dengan banyak kecamatan lain.`,
     };
   }
 
-  const nextMissCount = missCount + 1;
+  const nextFound = found.includes(rowId) ? found : [...found, rowId];
+  const isComplete = nextFound.length === POSYANDU_ROWS.filter((item) => item.isUnusual).length;
   return {
-    isCorrect: false,
-    row,
-    pctChange,
-    label: `Belum tepat. ${row.kecamatan} berubah ${formattedPct} dari 2025 ke 2026, masih dalam rentang wajar.`,
-    showWhy: nextMissCount >= 2,
-    whyText:
-      "Bandingkan angka 2026 dengan tahun 2025 pada setiap baris. Cari kecamatan yang angkanya melonjak jauh melampaui pola wajar.",
-    nextMissCount,
-  };
-}
-
-export interface ExplicitCommitEvaluation {
-  readonly isCorrect: boolean;
-  readonly locked: boolean;
-  readonly label: string;
-  readonly showWhy: boolean;
-  readonly whyText: string;
-  readonly nextMissCount: number;
-}
-
-export function evaluateExplicitCommit(
-  options: readonly ChoiceOption[],
-  selectedId: string,
-  missCount: number,
-  correctWhy: string
-): ExplicitCommitEvaluation {
-  const chosen = options.find((opt) => opt.id === selectedId);
-  if (!chosen) {
-    throw new Error(`Unknown option id: ${selectedId}`);
-  }
-
-  if (chosen.isCorrect) {
-    return {
-      isCorrect: true,
-      locked: true,
-      label: "Tepat!",
-      showWhy: true,
-      whyText: correctWhy,
-      nextMissCount: missCount,
-    };
-  }
-
-  const nextMissCount = missCount + 1;
-  return {
-    isCorrect: false,
-    locked: true,
-    label: "Belum tepat.",
-    showWhy: nextMissCount >= 2,
-    whyText: chosen.wrongWhy,
-    nextMissCount,
-  };
-}
-
-export function buildS4Prompt(datakuName: string): string {
-  return `Pada data ${datakuName}, angka salah satu baris turun 95 persen dari periode lalu tanpa catatan kejadian lapangan. Pemeriksaan apa yang wajib dijalankan sebelum dikirim?`;
-}
-
-export function markAkurasiChecked(state: DatakuState): DatakuState {
-  return {
-    ...state,
-    qualityCheck: {
-      ...state.qualityCheck,
-      akurasiChecked: true,
-    },
+    isCorrect: true,
+    found: nextFound,
+    isComplete,
+    label: isComplete ? "Tepat!" : "Tepat! Masih ada perubahan lain yang tidak biasa.",
+    whyText: isComplete
+      ? "Sangir Jujuan naik sekitar sepuluh kali lipat dan Sangir Batang Hari naik 30,2%. Kecamatan lain hanya berubah beberapa persen."
+      : undefined,
   };
 }

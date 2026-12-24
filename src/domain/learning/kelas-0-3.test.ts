@@ -4,14 +4,18 @@ import {
   LESSON_03_CASES,
   LESSON_03_TOTAL_STEPS,
   METHOD_ROLE_TABLE,
+  NAMING_ITEMS,
+  RECORDED_DOT_INDICES,
   SAMPLE_DOT_INDICES,
   TOTAL_HOUSEHOLDS,
   createInitialCaseState,
   createInitialExplorerState,
   exploreMethod,
+  findWrongNames,
   getCaseWhyText,
   getMethodBridgeLabel,
   getMethodCounterValue,
+  getNamingWhy,
   isDotActive,
   isExplorerReady,
   retryCase,
@@ -46,17 +50,19 @@ describe("kelas-0-3 domain", () => {
     ]);
   });
 
-  it("configures 5 interactive steps with expected answers and transfer role table on screen 5", () => {
-    expect(LESSON_03_TOTAL_STEPS).toBe(5);
+  it("configures 6 interactive steps with expected answers and the role table before the naming screen", () => {
+    expect(LESSON_03_TOTAL_STEPS).toBe(6);
     expect(LESSON_03_CASES).toHaveLength(4);
     expect(LESSON_03_CASES.map((item) => item.answer)).toEqual([
       "all",
       "sample",
       "records",
-      "records",
+      "sample",
     ]);
     expect(LESSON_03_CASES[3].showsRoleTable).toBe(true);
-    expect(LESSON_03_CASES[3].primaryNextLabel).toBe("Lihat ringkasan");
+    expect(LESSON_03_CASES[3].primaryNextLabel).toBe("Lanjut");
+    // The last case is an incomplete register, so the archive alone is not enough.
+    expect(LESSON_03_CASES[3].prompt).toContain("hanya mencatat balita yang pernah datang");
     expect(LESSON_03_CASES[0].prompt).not.toMatch(/datangi semua|tanpa.*terlewat/i);
     expect(LESSON_03_CASES[2].prompt).not.toMatch(/di buku layanan/i);
     expect(COLLECTION_METHODS[2].explorerCaption).not.toContain("Seluruh 36 catatan");
@@ -91,12 +97,13 @@ describe("kelas-0-3 domain", () => {
     expect(getMethodCounterValue(null)).toBe(0);
     expect(getMethodCounterValue("all")).toBe(36);
     expect(getMethodCounterValue("sample")).toBe(9);
-    expect(getMethodCounterValue("records")).toBe(36);
+    expect(getMethodCounterValue("records")).toBeLessThan(TOTAL_HOUSEHOLDS);
+    expect(getMethodCounterValue("records")).toBe(RECORDED_DOT_INDICES.length);
 
     for (let i = 0; i < TOTAL_HOUSEHOLDS; i += 1) {
       expect(isDotActive(i, null)).toBe(false);
       expect(isDotActive(i, "all")).toBe(true);
-      expect(isDotActive(i, "records")).toBe(true);
+      expect(isDotActive(i, "records")).toBe(RECORDED_DOT_INDICES.includes(i));
       expect(isDotActive(i, "sample")).toBe(SAMPLE_DOT_INDICES.includes(i));
     }
   });
@@ -174,5 +181,23 @@ describe("kelas-0-3 domain", () => {
     expect(allCopy).not.toContain("✕");
     expect(allCopy).not.toContain("90%");
     expect(allCopy).not.toMatch(/kartu saku|progres tersimpan|\bselesai\b/i);
+  });
+
+  it("asks for the official name of three kinds of work without naming it in the text", () => {
+    expect(NAMING_ITEMS.map((item) => item.answer).sort()).toEqual(["all", "records", "sample"]);
+    for (const item of NAMING_ITEMS) {
+      expect(item.text).not.toMatch(/sensus|survei|kompromin/i);
+    }
+    expect(NAMING_ITEMS.find((item) => item.text.includes("Puskesmas"))?.answer).toBe("records");
+  });
+
+  it("explains the chosen term of the first wrong work without naming the right one", () => {
+    const right = { puskesmas: "records", penduduk: "all", umkm: "sample" } as const;
+    expect(findWrongNames(right)).toEqual([]);
+
+    const picks = { ...right, puskesmas: "sample" } as const;
+    expect(findWrongNames(picks).map((item) => item.id)).toEqual(["puskesmas"]);
+    expect(getNamingWhy(picks)).toMatch(/^Survei .*rekap Puskesmas/);
+    expect(getNamingWhy(picks)).not.toContain("Kompromin");
   });
 });

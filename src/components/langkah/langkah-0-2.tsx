@@ -14,12 +14,15 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
+import { IlaNumberAnswer, type AnswerStatus } from "@/components/langkah/ila/ila-answer";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   ANNUAL_SCALE_RECAP,
   ANNUAL_SCALE_TOTAL,
   CORRECT_SCALE_CHOICE,
+  EMPTY_RECAP_INPUT,
   FERTILIZER_REQUESTS,
+  GROUPING_SLIPS,
   IRRIGATION_REPORTS,
   KECAMATAN_LIST,
   LESSON_ID,
@@ -36,9 +39,12 @@ import {
   evaluateTransferCount,
   getInitialGroupingState,
   getKecamatanLabel,
+  getRecapWhy,
   getTransferWrongWhy,
+  isRecapRight,
   type GroupingState,
   type KecamatanId,
+  type RecapInput,
   type ScaleChoiceId,
 } from "@/domain/learning/kelas-0-2";
 import "./langkah-0-2.css";
@@ -62,7 +68,7 @@ interface ExplicitFeedbackState {
   readonly locked: boolean;
 }
 
-const MAX_IRRIGATION_BAR_COUNT = 4;
+const MAX_IRRIGATION_BAR_COUNT = 2;
 const MAX_ANNUAL_BAR_COUNT = 195;
 
 function FunnelSummarySvg() {
@@ -536,6 +542,9 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
   const bucketRefs = useRef<Partial<Record<KecamatanId, HTMLButtonElement | null>>>({});
   const flashTimerRef = useRef<number | null>(null);
 
+  const [recapInput, setRecapInput] = useState<RecapInput>(EMPTY_RECAP_INPUT);
+  const [recapStatus, setRecapStatus] = useState<AnswerStatus>("idle");
+
   // Screen 3: explicit_commit scale compression
   const [scaleChoice, setScaleChoice] = useState<ScaleChoiceId | null>(null);
   const [scaleAttempts, setScaleAttempts] = useState(0);
@@ -609,12 +618,7 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
       outcome: result.outcome,
       targetId,
       showWhy: result.showWhy,
-      whyText: buildGroupingWhyText(
-        result.outcome,
-        targetId,
-        result.completedNow,
-        prediction
-      ),
+      whyText: buildGroupingWhyText(result.outcome, targetId),
     });
   };
 
@@ -648,6 +652,18 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
     if (targetId) {
       handleGroupAttempt(targetId);
     }
+  };
+
+  const handleRecapCheckOrRetry = () => {
+    if (recapStatus === "right") {
+      setStep(2);
+      return;
+    }
+    if (recapStatus === "wrong") {
+      setRecapStatus("idle");
+      return;
+    }
+    setRecapStatus(isRecapRight(recapInput) ? "right" : "wrong");
   };
 
   const handleScaleCheckOrRetry = () => {
@@ -709,6 +725,8 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
     setGroupingFeedback(null);
     setHoveredBucket(null);
     setFlashBucket(null);
+    setRecapInput(EMPTY_RECAP_INPUT);
+    setRecapStatus("idle");
     setScaleChoice(null);
     setScaleAttempts(0);
     setScaleFeedback(null);
@@ -720,10 +738,10 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
   };
 
   const activeSlip =
-    grouping.currentIndex < IRRIGATION_REPORTS.length
-      ? IRRIGATION_REPORTS[grouping.currentIndex]
+    grouping.currentIndex < GROUPING_SLIPS.length
+      ? GROUPING_SLIPS[grouping.currentIndex]
       : null;
-  const remainingSlips = Math.max(0, IRRIGATION_REPORTS.length - grouping.currentIndex);
+  const remainingSlips = Math.max(0, GROUPING_SLIPS.length - grouping.currentIndex);
 
   let prompt: string | undefined;
   let feedback: IlaDockFeedback | null = null;
@@ -747,19 +765,32 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
         };
       }
     } else if (step === 1) {
-      prompt = "Kelompokkan setiap laporan ke kecamatan yang sesuai.";
-      primaryLabel = "Lanjut";
-      primaryDisabled = !grouping.completed;
-      onPrimary = () => {
-        setStep(2);
-      };
-      if (groupingFeedback) {
-        feedback = {
-          kind: groupingFeedback.outcome,
-          label: groupingFeedback.outcome === "right" ? "Tepat!" : "Belum tepat.",
-          showWhy: groupingFeedback.showWhy,
-          whyText: groupingFeedback.whyText,
-        };
+      if (!grouping.completed) {
+        prompt = "Kelompokkan empat laporan ini ke kecamatan yang sesuai.";
+        primaryDisabled = true;
+        if (groupingFeedback) {
+          feedback = {
+            kind: groupingFeedback.outcome,
+            label: groupingFeedback.outcome === "right" ? "Tepat!" : "Belum tepat.",
+            showWhy: groupingFeedback.showWhy,
+            whyText: groupingFeedback.whyText,
+          };
+        }
+      } else {
+        prompt = "Sekarang isi rekap untuk semua laporan hari ini.";
+        primaryLabel =
+          recapStatus === "right" ? "Lanjut" : recapStatus === "wrong" ? "Coba lagi" : "Periksa";
+        primaryDisabled =
+          recapStatus === "idle" && Object.values(recapInput).some((value) => !value.trim());
+        if (recapStatus !== "idle") {
+          feedback = {
+            kind: recapStatus,
+            label: recapStatus === "right" ? "Tepat!" : "Belum tepat.",
+            showWhy: true,
+            whyText: getRecapWhy(recapInput, prediction),
+          };
+        }
+        onPrimary = handleRecapCheckOrRetry;
       }
     } else if (step === 2) {
       prompt =
@@ -830,7 +861,7 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
           conceptTitle="Pengolahan Data"
           visual={<FunnelSummarySvg />}
           ruleText="Pengolahan data meringkas banyak catatan mentah per kelompok menjadi angka statistik."
-          conceptNote="Tadi kamu mengelompokkan laporan irigasi per kecamatan, melihat 360 catatan diringkas menjadi 3 baris rekap, dan menghitung pengajuan pupuk untuk Pauh Duo. Itulah pengolahan data menjadi statistik yang siap dibaca."
+          conceptNote="Tadi kamu mengelompokkan laporan irigasi dan mengisi rekapnya, melihat 360 catatan diringkas menjadi 3 baris rekap, dan menghitung pengajuan pupuk untuk Pauh Duo. Itulah pengolahan data menjadi statistik yang siap dibaca."
           saveState={saveState}
           onRetrySave={handleRetrySave}
           nextHref={nextHref}
@@ -872,16 +903,42 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
         </div>
       ) : null}
 
-      {!showSummary && step === 1 ? (
+      {!showSummary && step === 1 && grouping.completed ? (
+        <div className="ila02-stack">
+          <section className="ila02-card" aria-label="Laporan kerusakan irigasi masuk hari ini">
+            <h2 className="ila02-card-title">Laporan kerusakan irigasi masuk hari ini</h2>
+            <ul className="ila02-intake-list">
+              {IRRIGATION_REPORTS.map((record) => (
+                <li key={record.id} className="ila02-intake-row">
+                  <span className="ila02-intake-item">{record.item}</span>
+                  <span className="ila02-tag">{getKecamatanLabel(record.kecamatanId)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="ila02-card ila02-recap-rows" aria-label="Rekap per kecamatan">
+            {KECAMATAN_LIST.map((option) => (
+              <IlaNumberAnswer
+                key={option.id}
+                id={`l02-recap-${option.id}`}
+                label={`Jumlah laporan ${option.label}`}
+                unit="laporan"
+                value={recapInput[option.id]}
+                status={recapStatus}
+                onChange={(value) => setRecapInput({ ...recapInput, [option.id]: value })}
+              />
+            ))}
+          </section>
+        </div>
+      ) : null}
+
+      {!showSummary && step === 1 && !grouping.completed ? (
         <div className="ila02-stack">
           <section className="ila02-card" aria-label="Kartu laporan masuk">
             <div className="ila02-slip-header">
               <h2 className="ila02-card-title" style={{ margin: 0 }}>
-                Laporan masuk
+                Masih {remainingSlips} laporan untuk dikelompokkan
               </h2>
-              <span className="ila02-remaining">
-                {remainingSlips > 0 ? `Sisa ${remainingSlips} catatan` : "Sisa 0 catatan"}
-              </span>
             </div>
 
             <div className="ila02-deck-stage">
@@ -923,17 +980,7 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
                       </div>
                     </div>
                   </motion.div>
-                ) : (
-                  <motion.div
-                    key="deck-done"
-                    initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={resolveMotionTransition("springCelebration", prefersReduced)}
-                    className="ila02-deck-done"
-                  >
-                    Semua 7 catatan sudah dikelompokkan ke tabel rekap kecamatan.
-                  </motion.div>
-                )}
+                ) : null}
               </AnimatePresence>
             </div>
           </section>
@@ -966,7 +1013,6 @@ export function Langkah02({ title, nextHref, nextLabel }: Langkah02Props) {
                       bucketRefs.current[option.id] = el;
                     }}
                     type="button"
-                    disabled={grouping.completed}
                     onClick={() => handleGroupAttempt(option.id)}
                     className={bucketClasses}
                     aria-label={`${option.label}, ${count} laporan`}

@@ -83,37 +83,68 @@
 }
 
 .l71-chart-axis-text {
-  font-size: 11px;
+  font-size: 15px;
   fill: var(--color-ink-secondary, #4a5b70);
   font-variant-numeric: tabular-nums;
 }
 
 .l71-chart-callout-text {
-  font-size: 11.5px;
+  font-size: 15px;
   font-weight: 700;
   fill: var(--color-brand-action, #0073a8);
   font-variant-numeric: tabular-nums;
 }
 
-.l71-context-artifact {
+.l71-stack {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 18px;
 }
 
-.l71-context-title {
+.l71-case {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.l71-case-text {
   margin: 0;
   font-size: 14.5px;
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 1.5;
   color: var(--color-ink-primary, #0e1a2b);
 }
 
-.l71-context-meta {
-  margin: 0;
+.l71-verdicts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.l71-verdict {
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-primary, #0e1a2b);
+  font-family: inherit;
   font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--color-ink-secondary, #4a5b70);
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.l71-verdict--right {
+  border-color: var(--color-mastery-solid, #10b981);
+  background: var(--color-mastery-soft, #ecfdf5);
+  color: var(--color-mastery-text, #047857);
+}
+
+.l71-verdict--wrong {
+  border-color: var(--color-accent-solid, #f59e0b);
+  background: var(--color-accent-soft, #fffbeb);
+  color: var(--color-accent-text, #b45309);
 }
 
 .l71-summary-svg {
@@ -125,7 +156,7 @@
 }
 
 .l71-summary-svg-label {
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 600;
   fill: var(--color-ink-secondary, #4a5b70);
   font-variant-numeric: tabular-nums;
@@ -140,5 +171,18 @@
   .l71-cell-btn {
     min-width: 72px;
     padding: 6px 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .l71-table th,
+  .l71-table td {
+    padding: 8px 6px;
+    font-size: 13px;
+  }
+
+  .l71-table .l71-cell-btn {
+    min-width: 56px;
+    padding: 6px;
   }
 }

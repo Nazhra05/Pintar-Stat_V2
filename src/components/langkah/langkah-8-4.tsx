@@ -3,13 +3,15 @@
 import { useState, type CSSProperties, type DragEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
+import { IlaChoiceList } from "./ila/ila-answer";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
+  CASE_QUESTIONS,
+  CASE_TABLE,
   GSBPM_BANDS,
   GSBPM_TOTAL_PHASES,
   S2_TASKS,
   S3_QUESTION,
-  S4_QUESTION,
   SUMMARY_CARD,
   TOTAL_STEPS,
   allBandsExplored,
@@ -43,6 +45,10 @@ interface ExplicitState {
   wrongAttempts: number;
   feedback: IlaDockFeedback | null;
 }
+
+// Screens 3 to 7: the evaluation question, then the four questions of the last case
+const QUESTIONS: readonly ExplicitQuestion[] = [S3_QUESTION, ...CASE_QUESTIONS];
+const FIRST_QUESTION_STEP = 2;
 
 const INITIAL_EXPLICIT_STATE: ExplicitState = {
   selectedOptionId: null,
@@ -340,16 +346,21 @@ export function Langkah84({ title, nextHref, nextLabel }: Langkah84Props) {
   const [s2WrongCounts, setS2WrongCounts] = useState<Record<string, number>>({});
   const [s2Feedback, setS2Feedback] = useState<IlaDockFeedback | null>(null);
 
-  // S3 & S4 state: explicit_commit checks
-  const [s3State, setS3State] = useState<ExplicitState>(INITIAL_EXPLICIT_STATE);
-  const [s4State, setS4State] = useState<ExplicitState>(INITIAL_EXPLICIT_STATE);
+  // explicit_commit checks, one state per question
+  const [answers, setAnswers] = useState<readonly ExplicitState[]>(
+    QUESTIONS.map(() => INITIAL_EXPLICIT_STATE)
+  );
+  const questionIndex = step - FIRST_QUESTION_STEP;
+  const question = QUESTIONS[questionIndex];
+  const answer = answers[questionIndex];
+  const setAnswer = (next: ExplicitState) =>
+    setAnswers((prev) => prev.map((state, index) => (index === questionIndex ? next : state)));
 
   const s1Complete = allBandsExplored(exploredBandIds);
   const litPhaseCount = getPhaseCountForBands(exploredBandIds);
   const activeBand = activeBandId ? getBandById(activeBandId) : undefined;
 
   const s2Complete = allTasksPlaced(placedByTaskId);
-  const placedCount = Object.keys(placedByTaskId).length;
   const unplacedTasks = S2_TASKS.filter((task) => !placedByTaskId[task.id]);
 
   const saveCompletion = async () => {
@@ -474,20 +485,11 @@ export function Langkah84({ title, nextHref, nextLabel }: Langkah84Props) {
     handleAttemptPlace(droppedId, bandId);
   };
 
-  const handleExplicitCheck = (
-    question: ExplicitQuestion,
-    state: ExplicitState,
-    setState: (next: ExplicitState) => void
-  ) => {
-    if (!state.selectedOptionId) return;
-    const evaluation = evaluateExplicitQuestion(
-      question,
-      state.selectedOptionId,
-      state.wrongAttempts
-    );
-    setWhyOpen(false);
-    setState({
-      selectedOptionId: state.selectedOptionId,
+  const handleCheck = () => {
+    if (!answer.selectedOptionId) return;
+    const evaluation = evaluateExplicitQuestion(question, answer.selectedOptionId, answer.wrongAttempts);
+    setAnswer({
+      selectedOptionId: answer.selectedOptionId,
       status: evaluation.isCorrect ? "right" : "wrong",
       wrongAttempts: evaluation.nextWrongAttempts,
       feedback: {
@@ -496,19 +498,6 @@ export function Langkah84({ title, nextHref, nextLabel }: Langkah84Props) {
         showWhy: evaluation.showWhy,
         whyText: evaluation.whyText,
       },
-    });
-  };
-
-  const handleExplicitRetry = (
-    state: ExplicitState,
-    setState: (next: ExplicitState) => void
-  ) => {
-    setWhyOpen(false);
-    setState({
-      selectedOptionId: null,
-      status: "idle",
-      wrongAttempts: state.wrongAttempts,
-      feedback: null,
     });
   };
 
@@ -533,32 +522,21 @@ export function Langkah84({ title, nextHref, nextLabel }: Langkah84Props) {
       return;
     }
 
-    if (step === 2) {
-      if (s3State.status === "idle") {
-        handleExplicitCheck(S3_QUESTION, s3State, setS3State);
-        return;
-      }
-      if (s3State.status === "wrong") {
-        handleExplicitRetry(s3State, setS3State);
-        return;
-      }
-      setStep(3);
+    if (answer.status === "idle") {
+      handleCheck();
       return;
     }
-
-    if (step === 3) {
-      if (s4State.status === "idle") {
-        handleExplicitCheck(S4_QUESTION, s4State, setS4State);
-        return;
-      }
-      if (s4State.status === "wrong") {
-        handleExplicitRetry(s4State, setS4State);
-        return;
-      }
-      clearStep();
-      setIsCompleteView(true);
-      void saveCompletion();
+    if (answer.status === "wrong") {
+      setAnswer({ ...INITIAL_EXPLICIT_STATE, wrongAttempts: answer.wrongAttempts });
+      return;
     }
+    if (step < TOTAL_STEPS - 1) {
+      setStep(step + 1);
+      return;
+    }
+    clearStep();
+    setIsCompleteView(true);
+    void saveCompletion();
   };
 
   const handleReplay = () => {
@@ -576,8 +554,7 @@ export function Langkah84({ title, nextHref, nextLabel }: Langkah84Props) {
     setReturnedTaskId(null);
     setS2WrongCounts({});
     setS2Feedback(null);
-    setS3State(INITIAL_EXPLICIT_STATE);
-    setS4State(INITIAL_EXPLICIT_STATE);
+    setAnswers(QUESTIONS.map(() => INITIAL_EXPLICIT_STATE));
   };
 
   const getShellProps = () => {
@@ -597,7 +574,7 @@ export function Langkah84({ title, nextHref, nextLabel }: Langkah84Props) {
         prompt:
           "Ketuk keempat tahap SDI untuk menyalakan seluruh 8 fase GSBPM.",
         subprompt:
-          "Lihat bagaimana keterampilan OPD yang sudah Anda pelajari menyatu dalam satu peta proses statistik.",
+          "Setiap tahap menunjukkan pekerjaan yang sudah kamu pelajari.",
         wide: true,
         feedback: s1Feedback,
         primaryLabel: "Lanjut",
@@ -616,83 +593,27 @@ export function Langkah84({ title, nextHref, nextLabel }: Langkah84Props) {
       };
     }
 
-    if (step === 2) {
-      return {
-        prompt: S3_QUESTION.prompt,
-        subprompt: S3_QUESTION.subprompt,
-        wide: false,
-        feedback: s3State.feedback,
-        primaryLabel:
-          s3State.status === "right"
-            ? "Lanjut"
-            : s3State.status === "wrong"
-              ? "Coba lagi"
-              : "Periksa",
-        primaryDisabled:
-          s3State.status === "idle" && !s3State.selectedOptionId,
-      };
-    }
-
     return {
-      prompt: S4_QUESTION.prompt,
-      subprompt: S4_QUESTION.subprompt,
+      prompt: question.prompt,
+      subprompt: question.subprompt,
       wide: false,
-      feedback: s4State.feedback,
+      feedback: answer.feedback,
       primaryLabel:
-        s4State.status === "right"
-          ? "Lihat ringkasan"
-          : s4State.status === "wrong"
-            ? "Coba lagi"
-            : "Periksa",
-      primaryDisabled: s4State.status === "idle" && !s4State.selectedOptionId,
+        answer.status === "wrong"
+          ? "Coba lagi"
+          : answer.status === "idle"
+            ? "Periksa"
+            : step === TOTAL_STEPS - 1
+              ? "Lihat ringkasan"
+              : "Lanjut",
+      primaryDisabled: answer.status === "idle" && !answer.selectedOptionId,
     };
   };
 
   const shellProps = getShellProps();
 
-  const renderExplicitChoices = (
-    question: ExplicitQuestion,
-    state: ExplicitState,
-    setState: (next: ExplicitState) => void
-  ) => (
-    <div
-      className="ila-choice-list"
-      role="radiogroup"
-      aria-label={question.prompt}
-    >
-      {question.options.map((option) => {
-        const isSelected = state.selectedOptionId === option.id;
-        const isRight = state.status === "right" && isSelected;
-        const isWrong = state.status === "wrong" && isSelected;
-
-        const cls = isRight
-          ? "ila-choice-card ila-choice-card--right"
-          : isWrong
-            ? "ila-choice-card ila-choice-card--wrong"
-            : isSelected
-              ? "ila-choice-card ila-choice-card--selected"
-              : "ila-choice-card";
-
-        return (
-          <button
-            key={option.id}
-            type="button"
-            role="radio"
-            aria-checked={isSelected}
-            disabled={state.status !== "idle"}
-            className={cls}
-            onClick={() => {
-              if (state.status !== "idle") return;
-              setWhyOpen(false);
-              setState({ ...state, selectedOptionId: option.id });
-            }}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
-  );
+  // The hint of a mistake is read at once, without Kenapa?
+  const isMistake = shellProps.feedback?.kind === "wrong";
 
   return (
     <IlaShell
@@ -707,8 +628,8 @@ export function Langkah84({ title, nextHref, nextLabel }: Langkah84Props) {
       canGoBack={!isCompleteView && step > 0}
       onBack={handleBack}
       feedback={shellProps.feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={() => setWhyOpen((open) => !open)}
+      whyOpen={isMistake ? undefined : whyOpen}
+      onToggleWhy={isMistake ? undefined : () => setWhyOpen((open) => !open)}
       primaryLabel={shellProps.primaryLabel}
       primaryDisabled={shellProps.primaryDisabled}
       onPrimary={handlePrimary}
@@ -814,13 +735,6 @@ export function Langkah84({ title, nextHref, nextLabel }: Langkah84Props) {
                 )}
               />
             </div>
-            <p
-              className={`l84-readout${s1Complete ? " l84-readout--done" : ""}`}
-              aria-live="polite"
-            >
-              {exploredBandIds.length}/{GSBPM_BANDS.length} tahap SDI dijelajahi
-              {s1Complete ? " (8/8 fase menyala)" : ""}
-            </p>
           </div>
         </div>
       ) : step === 1 ? (
@@ -918,19 +832,46 @@ export function Langkah84({ title, nextHref, nextLabel }: Langkah84Props) {
             </div>
           ) : null}
 
-          <div className="l84-sort-footer">
-            <p
-              className={`l84-readout${s2Complete ? " l84-readout--done" : ""}`}
-              aria-live="polite"
-            >
-              {placedCount}/{S2_TASKS.length} tugas ditempatkan
-            </p>
-          </div>
         </div>
-      ) : step === 2 ? (
-        renderExplicitChoices(S3_QUESTION, s3State, setS3State)
       ) : (
-        renderExplicitChoices(S4_QUESTION, s4State, setS4State)
+        <>
+          {CASE_QUESTIONS[questionIndex - 1]?.showTable ? (
+            <div className="l84-case">
+              <p className="l84-case-caption">{CASE_TABLE.caption}</p>
+              <div className="ila-table-wrap">
+                <table className="ila-table">
+                  <thead>
+                    <tr>
+                      {CASE_TABLE.head.map((cell, index) => (
+                        <th key={cell} className={index > 0 ? "ila-num-col" : undefined}>
+                          {cell}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {CASE_TABLE.rows.map((row) => (
+                      <tr key={row[0]}>
+                        {row.map((cell, index) => (
+                          <td key={index} className={index > 0 ? "ila-num-col" : undefined}>
+                            {cell}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : null}
+          <IlaChoiceList
+            label={question.prompt}
+            options={question.options}
+            selectedId={answer.selectedOptionId}
+            status={answer.status}
+            onSelect={(selectedOptionId) => setAnswer({ ...answer, selectedOptionId })}
+          />
+        </>
       )}
     </IlaShell>
   );

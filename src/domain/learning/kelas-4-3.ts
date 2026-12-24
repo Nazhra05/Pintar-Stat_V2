@@ -159,7 +159,7 @@ export const CRITERIA_OPTIONS: readonly QuizOption[] = [
   {
     id: "imunisasi-dasar",
     label: "Cakupan imunisasi dasar lengkap per kecamatan",
-    detail: "Data layanan kesehatan rutin tahunan",
+    detail: "Dihitung dari layanan di Puskesmas",
     isCorrect: true,
     wrongFeedback: "",
   },
@@ -171,11 +171,11 @@ export const CRITERIA_OPTIONS: readonly QuizOption[] = [
     wrongFeedback: "Itu tugas dan fungsi Dinas PUPR, jadi masuk ke Daftar Data PUPR, bukan Dinkes.",
   },
   {
-    id: "obrolan-lapangan",
-    label: "Catatan obrolan singkat saat kunjungan lapangan",
-    detail: "Pesan informal tanpa jadwal rilis tetap",
+    id: "hadir-posyandu",
+    label: "Daftar hadir orang tua di posyandu imunisasi",
+    detail: "Tanda tangan saat kegiatan berlangsung",
     isCorrect: false,
-    wrongFeedback: "Catatan obrolan informal bukan data resmi yang direncanakan pengumpulannya.",
+    wrongFeedback: "Daftar hadir hanya bukti kegiatan hari itu. Tidak ada angka yang direncanakan untuk dikumpulkan dan dirilis tahun depan.",
   },
 ];
 

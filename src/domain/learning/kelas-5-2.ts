@@ -41,7 +41,7 @@ export const AGE_BRACKET_VIEWS: Record<AgeBracketMode, AgeBracketView> = {
     mode: "specific",
     buttonLabel: "4 Kelompok Spesifik",
     summaryCaption:
-      "Begitu 0-17 tahun dipecah, lonjakan 86 kasus pada balita (0-4 tahun) langsung terlihat jelas.",
+      "Begitu 0-17 tahun dipecah, terlihat 86 kunjungan berasal dari balita (0-4 tahun).",
     rows: [
       { id: "age-0-4", label: "0-4 tahun (balita)", count: 86, tone: "spike" },
       { id: "age-5-17", label: "5-17 tahun", count: 26, tone: "split-remainder" },
@@ -132,8 +132,7 @@ export const QUESTIONS_5_2: Record<QuestionStepId, QuestionConfig> = {
       },
       {
         id: "specific",
-        label:
-          "4 kelompok yang memisahkan 0-4 tahun, karena lonjakan balita langsung terlihat.",
+        label: "4 kelompok, karena kunjungan balita terlihat sendiri.",
       },
       {
         id: "total_only",
@@ -145,21 +144,21 @@ export const QUESTIONS_5_2: Record<QuestionStepId, QuestionConfig> = {
     wrongLabel: "Belum pas, cek lagi kebutuhan program balitanya.",
     wrongFeedbackByOption: {
       broad:
-        "Rentang 0-17 tahun mencampur balita dan anak sekolah sehingga 86 kasus balita tidak tampak.",
+        "Rentang 0-17 tahun mencampur balita dan anak sekolah, sehingga 86 kunjungan balita tidak tampak.",
       total_only:
-        "Angka total 240 tidak menunjukkan kelompok usia mana yang mengalami lonjakan kasus.",
+        "Angka total 240 tidak menunjukkan berapa kunjungan yang berasal dari balita.",
     },
     whyRight:
-      "Memisahkan usia 0-4 tahun membuka 86 kasus balita yang sebelumnya tertutup di dalam gabungan 0-17 tahun (112 kasus). Program kesehatan bisa diarahkan tepat ke kelompok yang paling membutuhkan.",
+      "Kelompok 0-4 tahun menunjukkan 86 kunjungan balita yang sebelumnya tertutup di dalam 0-17 tahun (112 kunjungan). Program balita bisa dirancang dari angka itu.",
     whyWrong:
-      "Program khusus balita membutuhkan angka usia 0-4 tahun secara terpisah. Jika digabung ke rentang lebar 0-17 tahun atau dibiarkan sebagai total 240, lonjakan 86 kasus balita tidak tampak.",
+      "Program khusus balita membutuhkan angka usia 0-4 tahun secara terpisah. Di rentang lebar atau di angka total, kunjungan balita tidak tampak.",
   },
   mismatch_merge: {
     id: "mismatch_merge",
     stepIndex: 2,
     prompt:
       "Apa yang terjadi saat Diskominfo mencoba menggabungkan laporan Kecamatan A dan Kecamatan B ke satu grafik kabupaten?",
-    subprompt: "Perhatikan batas usia kedua laporan di atas sebelum memilih.",
+    subprompt: "Perhatikan batas usia kedua laporan di bawah sebelum memilih.",
     options: [
       {
         id: "direct_sum",
@@ -182,7 +181,7 @@ export const QUESTIONS_5_2: Record<QuestionStepId, QuestionConfig> = {
       direct_sum:
         "Jumlah baris memang sama-sama tiga, tetapi usia 5 tahun dan 15-17 tahun jatuh di baris berbeda.",
       average_fix:
-        "Merata-ratakan batas usia tidak dapat membagi ulang jumlah orang di dalam kelompok yang sudah terlanjur digabung.",
+        "Merata-ratakan batas usia tidak dapat membagi ulang jumlah kunjungan di dalam kelompok yang sudah terlanjur digabung.",
     },
     whyRight:
       "Usia 5 tahun masuk ke kelompok pertama di Kecamatan A (0-5), tetapi masuk ke kelompok kedua di Kecamatan B (5-17). Usia 15-17 tahun juga terbelah di rentang yang berbeda, sehingga penjumlahan langsung akan menyesatkan.",

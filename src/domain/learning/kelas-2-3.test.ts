@@ -7,7 +7,7 @@ import {
   OUTLIER_SLIDER_MAX,
   OUTLIER_SLIDER_MIN,
   OUTLIER_UNLOCK_THRESHOLD,
-  ROAD_REPAIR_DATA,
+  ROAD_REPAIR_DAYS,
   SCREEN_CHOICES,
   SKEWED_STALLS_DATA,
   TOTAL_STEPS,
@@ -17,6 +17,7 @@ import {
   computeSliderStats,
   createInitialChoiceState,
   evaluateChoice,
+  evaluateMedianAnswer,
   getChoiceWrongHint,
   hasUnlockedOutlierSlider,
   resetChoiceForRetry,
@@ -80,18 +81,16 @@ describe("kelas-2-3 scenarios, spoilers, and shuffling", () => {
     expect(computeMean(BALANCED_PUSKESMAS_DATA.values)).toBe(25);
     expect(computeMedian(BALANCED_PUSKESMAS_DATA.values)).toBe(25);
 
-    expect(computeMedian(ROAD_REPAIR_DATA.values)).toBe(5);
-    expect(computeMean(ROAD_REPAIR_DATA.values)).toBe(13);
+    expect(computeMedian(ROAD_REPAIR_DAYS)).toBe(6);
+    expect(computeMean(ROAD_REPAIR_DAYS)).toBeCloseTo(13.4, 5);
   });
 
   it("restores 3 plausible options per choice screen without verbal echoes, strawmen, or answer spoilers", () => {
     expect(SCREEN_CHOICES.stalls.options).toHaveLength(3);
     expect(SCREEN_CHOICES.puskesmas.options).toHaveLength(3);
-    expect(SCREEN_CHOICES.road.options).toHaveLength(3);
 
     expect(SCREEN_CHOICES.stalls.correctId).toBe("median");
     expect(SCREEN_CHOICES.puskesmas.correctId).toBe("yes");
-    expect(SCREEN_CHOICES.road.correctId).toBe("median");
 
     // S3 must not echo "ekstrem" between prompt and answer or include strawman "selalu menyesatkan"
     expect(SCREEN_CHOICES.puskesmas.prompt.toLowerCase()).not.toContain("ekstrem");
@@ -100,14 +99,8 @@ describe("kelas-2-3 scenarios, spoilers, and shuffling", () => {
       expect(opt.label.toLowerCase()).not.toContain("selalu menyesatkan");
     }
 
-    // S4 must not include pre-computed (5 hari) or (13 hari) giveaways
-    for (const opt of SCREEN_CHOICES.road.options) {
-      expect(opt.label).not.toContain("5 hari");
-      expect(opt.label).not.toContain("13 hari");
-    }
-
     // Shuffling moves correctId off index 0
-    for (const cfg of [SCREEN_CHOICES.stalls, SCREEN_CHOICES.puskesmas, SCREEN_CHOICES.road]) {
+    for (const cfg of [SCREEN_CHOICES.stalls, SCREEN_CHOICES.puskesmas]) {
       const reordered = shuffled(cfg.options, () => 0.1);
       expect(reordered[0].id).not.toBe(cfg.correctId);
     }
@@ -160,6 +153,20 @@ describe("kelas-2-3 explicit_commit state machine", () => {
 
   it("ignores evaluateChoice when nothing is selected", () => {
     const idle = createInitialChoiceState();
-    expect(evaluateChoice(idle, "road")).toEqual(idle);
+    expect(evaluateChoice(idle, "stalls")).toEqual(idle);
+  });
+});
+
+describe("kelas-2-3 median the learner works out", () => {
+  it("gives an unordered list", () => {
+    expect([...ROAD_REPAIR_DAYS]).not.toEqual([...ROAD_REPAIR_DAYS].sort((a, b) => a - b));
+  });
+
+  it("accepts the median and names the list-not-in-order and mean slips", () => {
+    expect(evaluateMedianAnswer("6")?.correct).toBe(true);
+    expect(evaluateMedianAnswer("4")?.whyText).toContain("diurutkan");
+    expect(evaluateMedianAnswer("13,4")?.whyText).toContain("rata-ratanya");
+    expect(evaluateMedianAnswer("45")?.correct).toBe(false);
+    expect(evaluateMedianAnswer("")).toBeNull();
   });
 });

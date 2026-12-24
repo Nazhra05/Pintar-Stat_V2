@@ -1,3 +1,5 @@
+import { parseIdNumber } from "./id-number";
+
 export const KELAS_2_4_ID = "kelas-2-4";
 export const KELAS_2_4_TOTAL_STEPS = 4;
 
@@ -177,34 +179,43 @@ export const ABSOLUTE_CHANGE_QUESTION: ChoiceQuestion = {
     "Untuk mengetahui tambahan jumlah kunjungan, bandingkan selisih angka tahun ini dikurangi tahun lalu pada masing-masing kecamatan.",
   wrongWhyByChoice: {
     "pauh-duo-20":
-      "Pauh Duo hanya bertambah 20 kunjungan (dari 20 ke 40), sedangkan kecamatan satunya bertambah lebih banyak.",
-    same: "Keduanya memang sama-sama naik, tetapi tambahan jumlah kunjungannya berbeda antara 20 dan 50.",
+      "Pauh Duo bertambah 20 kunjungan, dari 20 ke 40. Hitung tambahan di setiap baris, lalu bandingkan.",
+    same: "Keduanya memang naik. Tetapi angka tahun ini dikurangi tahun lalu tidak sama di kedua baris.",
   },
   rightWhy:
     "Selisih Sangir adalah 250 dikurangi 200 (bertambah 50), sedangkan Pauh Duo adalah 40 dikurangi 20 (bertambah 20). Jika yang ditanya adalah jumlah orang atau kunjungan, gunakan selisihnya.",
 };
 
-export const RELATIVE_GROWTH_QUESTION: ChoiceQuestion = {
-  id: "relative-growth",
-  prompt:
-    "Sekarang lihat laju perubahannya. Kecamatan mana yang pertumbuhannya lebih cepat dibanding kondisi awalnya sendiri?",
-  choices: [
-    { id: "pauh-duo-100", label: "Pauh Duo" },
-    { id: "sangir-25", label: "Sangir" },
-    { id: "cannot-compare", label: "Tidak bisa dibandingkan" },
-  ],
-  correctId: "pauh-duo-100",
-  wrongWhy:
-    "Untuk membaca laju pertumbuhan, bandingkan besarnya tambahan dengan angka awal tahun lalu pada tiap kecamatan.",
-  wrongWhyByChoice: {
-    "sangir-25":
-      "Sangir bertambah 50 dari awal 200 (naik seperempatnya), sedangkan kecamatan satunya menggandakan jumlah kunjungannya dibanding tahun lalu.",
-    "cannot-compare":
-      "Keduanya bisa dibandingkan secara adil memakai persentase pertumbuhan terhadap angka awal tahun lalu masing-masing.",
-  },
-  rightWhy:
-    "Pauh Duo bertambah 20 dari awal 20, jadi porsi naiknya 100% (dua kali lipat). Sangir bertambah 50 dari awal 200, yaitu naik 25%. Persentase membuat laju kedua wilayah bisa dibandingkan secara adil.",
-};
+export const PERCENT_CHANGE_PROMPT =
+  "Berapa persen kunjungan di Sangir naik dibanding tahun lalu? Hitung dari tabel.";
+
+/** The learner works out the percent change. Null while the text is not a number. */
+export function evaluatePercentChangeAnswer(
+  text: string
+): { readonly correct: boolean; readonly whyText: string } | null {
+  const answer = parseIdNumber(text.replace(/%\s*$/, ""));
+  if (answer === null) return null;
+  const { previousValue, currentValue } = VISIT_COMPARISON_ROWS[0];
+  const delta = currentValue - previousValue;
+  const near = (value: number) => Math.abs(answer - value) <= 0.5;
+
+  if (near((delta / previousValue) * 100)) {
+    return {
+      correct: true,
+      whyText:
+        "Kunjungan bertambah 50 dari awalnya 200, jadi naik 25%. Pauh Duo hanya bertambah 20, tetapi naik 100% karena awalnya 20.",
+    };
+  }
+  let whyText = "Kalau naiknya sebesar itu, 200 kunjungan tidak akan menjadi 250.";
+  if (near(delta)) {
+    whyText = "50 adalah tambahan kunjungannya, belum persen. Bandingkan tambahan itu dengan keadaan sebelum naik.";
+  } else if (near((delta / currentValue) * 100)) {
+    whyText = "20% didapat kalau tambahannya dibagi angka tahun ini. Kenaikan diukur dari keadaan sebelum naik.";
+  } else if (near((currentValue / previousValue) * 100)) {
+    whyText = "125% adalah angka tahun ini dibanding tahun lalu. Yang ditanyakan hanya bagian yang bertambah.";
+  }
+  return { correct: false, whyText };
+}
 
 export const HARVEST_DROP_QUESTION: ChoiceQuestion = {
   id: "harvest-drop",
@@ -261,6 +272,18 @@ export function selectChoice(state: ChoiceStepState, choiceId: string): ChoiceSt
   return {
     ...state,
     selectedId: choiceId,
+  };
+}
+
+export function submitPercentChange(state: ChoiceStepState): ChoiceStepState {
+  if (state.status !== "idle") return state;
+  const result = evaluatePercentChangeAnswer(state.selectedId ?? "");
+  if (!result) return state;
+  return {
+    ...state,
+    status: result.correct ? "right" : "wrong",
+    attempts: state.attempts + 1,
+    whyOpen: false,
   };
 }
 

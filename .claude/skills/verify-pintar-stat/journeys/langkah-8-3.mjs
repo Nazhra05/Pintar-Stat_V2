@@ -19,7 +19,7 @@ export default async function l83({ page, expect, step, shot, viewport }) {
   await page.getByRole("button", { name: /^Pemutakhiran SOP/ }).click(); await page.waitForTimeout(500);
   expect(await marker()).toBe(5); await shot("s1-done", { fullPage: false });
   await next.click();
-  await page.getByRole("radio", { name: /^Belum ada reviu/ }).click(); await shot("s2", { fullPage: false });
+  await page.getByRole("radio", { name: /^SOP-nya tidak pernah/ }).click(); await shot("s2", { fullPage: false });
   await page.getByRole("button", { name: "Periksa" }).click(); await next.click();
   await page.waitForTimeout(600); await fits("s3"); await shot("s3", { fullPage: false }); await shot("s3-full");
   const pairs = [["Setiap tahun", 4], ["Baru dua", 1], ["Format tabel diganti", 5], ["Keenam bidang mencatat", 2], ["Keenam bidang memakai", 3]];

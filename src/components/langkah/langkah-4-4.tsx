@@ -12,12 +12,14 @@ import {
 import {
   DAFTAR_DATA_COLUMNS,
   DAFTAR_DATA_SAMPLE_ROWS,
+  DATA_SOURCE_OPTIONS,
   KELAS_4_4_TOTAL_STEPS,
   MISSING_ATTRIBUTE_OPTIONS,
   MISSING_ATTRIBUTE_SCENARIO,
   SCHEDULE_CHIPS,
   SCHEDULE_FIT_OPTIONS,
   SCHEDULE_FIT_SCENARIO,
+  describeScheduleMismatch,
   evaluateMissingAttributeAnswer,
   evaluateScheduleFitAnswer,
   getMissingDaftarDataFields,
@@ -27,6 +29,7 @@ import {
   truncateBlueprintLabel,
   type DaftarDataCheckResult,
   type DaftarDataColumnKey,
+  type ScheduleChip,
 } from "@/domain/learning/kelas-4-4";
 import {
   IlaShell,
@@ -34,6 +37,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "./ila/ila-shell";
+import { DatakuNotice } from "./ila/dataku-notice";
 import "./langkah-4-4.css";
 
 interface Langkah44Props {
@@ -176,7 +180,7 @@ function BlueprintSummarySvg({
       <rect x="22" y="143" width="10" height="10" rx="2" fill="#009FE3" stroke="#0E1A2B" strokeWidth="1.3" />
       <rect x="36" y="143" width="10" height="10" rx="2" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.3" />
       <text x="54" y="152" fill="#4A5B70" fontSize="10.5" fontWeight="600" fontFamily="inherit">
-        Atribut minimal satu baris Daftar Data di Portal SDI
+        Tiga kolom yang diisi lebih dulu pada Daftar Data
       </text>
     </svg>
   );
@@ -212,6 +216,7 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
 
   // Screen 2: Live row builder draft overrides (falls back cleanly to stored Dataku)
   const [draft, setDraft] = useState<DraftRow>({});
+  const [madeEvery, setMadeEvery] = useState<ScheduleChip | null>(null);
 
   // Screen 3 & 4: Quiz states
   const missingOptions = useMemo(
@@ -231,7 +236,8 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
     schedule: draft.schedule ?? dataku.schedule,
   };
   const missingFields = getMissingDaftarDataFields(currentRow);
-  const isRowComplete = isDaftarDataRowComplete(currentRow);
+  const scheduleMismatch = describeScheduleMismatch(madeEvery, currentRow.schedule);
+  const isRowComplete = isDaftarDataRowComplete(currentRow) && madeEvery !== null && !scheduleMismatch;
 
   useEffect(() => {
     if (!showSummary || submittedRef.current) return;
@@ -264,6 +270,7 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
     setInspectedColumns([]);
     setActiveColumn(null);
     setDraft({});
+    setMadeEvery(null);
     setShuffleSeed((s) => s + 1);
     setMissingQuiz(INITIAL_QUIZ_STATE);
     setScheduleQuiz(INITIAL_QUIZ_STATE);
@@ -274,7 +281,7 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
     setInspectedColumns((prev) => toggleInspectedColumn(prev, key));
   }
 
-  function applyRowChange(next: DraftRow) {
+  function applyRowChange(next: DraftRow, source: ScheduleChip | null = madeEvery) {
     const mergedDraft = { ...draft, ...next };
     setDraft(mergedDraft);
     const nextRow = {
@@ -282,7 +289,7 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
       producer: mergedDraft.producer ?? dataku.producer,
       schedule: mergedDraft.schedule ?? dataku.schedule,
     };
-    if (isDaftarDataRowComplete(nextRow)) {
+    if (isDaftarDataRowComplete(nextRow) && source && !describeScheduleMismatch(source, nextRow.schedule)) {
       updateDataku({
         ...dataku,
         name: nextRow.name.trim(),
@@ -377,7 +384,7 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
       onPrimary = () => setStep(1);
     } else if (step === 1) {
       prompt = "Lengkapi satu baris Daftar Data untuk Dataku";
-      subprompt = "Isi nama data, produsen data resmi, dan pilih frekuensi jadwal pemutakhiran.";
+      subprompt = "Jadwal harus cocok dengan cara angkanya dibuat di kantormu.";
       feedback = null;
       primaryLabel = "Lanjut";
       primaryDisabled = !isRowComplete;
@@ -479,10 +486,10 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
               schedule={currentRow.schedule}
             />
           }
-          ruleText="Satu baris Daftar Data minimal memuat nama data, produsen data, dan jadwal rilis serta pemutakhiran."
+          ruleText="Isi lebih dulu nama data, produsen data, dan jadwal pemutakhiran. Jadwalnya mengikuti cara angka itu dibuat."
           conceptNote={
             <>
-              Daftar Data yang lengkap diperiksa dan diselaraskan oleh <strong>Walidata</strong> sebelum tersedia untuk pencarian di Portal SDI.
+              Daftar Data masih punya kolom lain, misalnya nama instansi. Daftar Data diperiksa dan diselaraskan oleh <strong>Walidata</strong> sebelum tersedia untuk pencarian di Portal SDI.
             </>
           }
           saveState={saveState}
@@ -496,7 +503,7 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
       {!showSummary && step === 0 ? (
         <div className="ila-card l44-stack">
           <div className="ila-table-wrap">
-            <table className="ila-table">
+            <table className="ila-table l44-table">
               <thead>
                 <tr>
                   {DAFTAR_DATA_COLUMNS.map((col) => {
@@ -514,10 +521,11 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
                         <button
                           type="button"
                           className={cls}
+                          aria-label={col.label}
                           aria-pressed={isSeen}
                           onClick={() => handleInspectColumn(col.key)}
                         >
-                          <span>{col.label}</span>
+                          <span>{col.shortLabel}</span>
                           <span className="l44-col-marker" aria-hidden="true">
                             {isSeen ? <SmallCheckIcon /> : null}
                           </span>
@@ -596,13 +604,14 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
           </div>
 
           <p className="l44-footnote">
-            Catatan: ketiga kolom ini adalah atribut minimal. Daftar Data juga dapat merujuk metadata dari Pembina Data dan menambah kolom sesuai kebutuhan OPD.
+            Tiga kolom ini yang kamu isi lebih dulu. Daftar Data masih punya kolom lain, misalnya nama instansi.
           </p>
         </div>
       ) : null}
 
       {!showSummary && step === 1 ? (
         <div className="ila-card l44-stack">
+          <DatakuNotice />
           <div className="l44-form-grid">
             <div className="l44-field">
               <label htmlFor="l44-name" className="l44-label">
@@ -643,16 +652,37 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
             </div>
 
             <div className="l44-field">
-              <label htmlFor="l44-schedule" className="l44-label">
-                Jadwal pemutakhiran
+              <label htmlFor="l44-source" className="l44-label">
+                Bagaimana angka ini dibuat di kantormu?
               </label>
+              <select
+                id="l44-source"
+                className="l44-input"
+                value={madeEvery ?? ""}
+                onChange={(event) => {
+                  const source =
+                    DATA_SOURCE_OPTIONS.find((o) => o.schedule === event.target.value)?.schedule ?? null;
+                  setMadeEvery(source);
+                  applyRowChange({}, source);
+                }}
+              >
+                <option value="">Pilih yang paling mirip</option>
+                {DATA_SOURCE_OPTIONS.map((o) => (
+                  <option key={o.schedule} value={o.schedule}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="l44-field">
+              <span className="l44-label">Jadwal pemutakhiran</span>
               <p className="l44-footnote">
-                Frekuensi pembaruan data (berbeda dengan Jadwal Rilis yang mencatat bulan terbit resminya).
+                Artinya seberapa sering data diperbarui. Bulan terbitnya dicatat terpisah sebagai Jadwal Rilis.
               </p>
-              <div className="l44-chip-row" role="group" aria-label="Pilihan cepat jadwal pemutakhiran">
+              <div className="l44-chip-row" role="group" aria-label="Jadwal pemutakhiran">
                 {SCHEDULE_CHIPS.map((chip) => {
-                  const isActive =
-                    currentRow.schedule.trim().toLowerCase() === chip.toLowerCase();
+                  const isActive = currentRow.schedule === chip;
                   return (
                     <button
                       key={chip}
@@ -666,17 +696,9 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
                   );
                 })}
               </div>
-              <input
-                id="l44-schedule"
-                type="text"
-                value={currentRow.schedule}
-                onChange={(event) => applyRowChange({ schedule: event.target.value })}
-                placeholder="Pilih chip di atas atau ketik frekuensi pemutakhiran"
-                className={`l44-input ${missingFields.includes("jadwal") ? "l44-input--empty" : ""}`}
-              />
-              {missingFields.includes("jadwal") ? (
-                <p className="l44-field-hint">
-                  Tulis seberapa sering data diperbarui, misalnya Bulanan, Setiap 2 tahun, atau Sesuai permintaan.
+              {scheduleMismatch ? (
+                <p className="l44-field-hint" role="status">
+                  {scheduleMismatch}
                 </p>
               ) : null}
             </div>
@@ -727,7 +749,7 @@ export function Langkah44({ title, nextHref, nextLabel }: Langkah44Props) {
       {!showSummary && step === 2 ? (
         <div className="ila-card l44-stack">
           <div className="ila-table-wrap">
-            <table className="ila-table">
+            <table className="ila-table l44-table">
               <thead>
                 <tr>
                   <th scope="col">Nama data</th>

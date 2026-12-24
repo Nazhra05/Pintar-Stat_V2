@@ -42,7 +42,8 @@ export function evaluateStep12Screen1(choiceId: Screen1ChoiceId): {
   };
 }
 
-export function projectRoadChart(pauhDuoFixed: boolean): UnitChartProjection {
+/** `choice` is what the learner put in the Pauh Duo cell; `null` is the table as it arrived. */
+export function projectRoadChart(choice: Screen2ChoiceId | null): UnitChartProjection {
   const rows: UnitBarRow[] = [
     { id: "sangir", region: "Sangir", value: 118400 },
     { id: "sungai-pagu", region: "Sungai Pagu", value: 96700 },
@@ -50,7 +51,7 @@ export function projectRoadChart(pauhDuoFixed: boolean): UnitChartProjection {
     {
       id: "pauh-duo",
       region: "Pauh Duo",
-      value: pauhDuoFixed ? 52600 : 52.6,
+      value: Number(choice ?? "52.6"),
       focus: true,
     },
     { id: "kpgd", region: "Koto Parik G. D.", value: 47300 },
@@ -160,24 +161,30 @@ export function evaluateStep12Screen4(choiceId: Screen4ChoiceId): UnitEvalResult
   };
 }
 
-export function projectRoadUnitView(inKm: boolean): UnitChartProjection {
-  const factor = inKm ? 0.001 : 1;
-  const rows: UnitBarRow[] = [
-    { id: "sangir", region: "Sangir", value: 118400 * factor },
-    { id: "sungai-pagu", region: "Sungai Pagu", value: 96700 * factor },
-    { id: "sangir-jujuan", region: "Sangir Jujuan", value: 64200 * factor },
-    { id: "pauh-duo", region: "Pauh Duo", value: 52600 * factor },
-    { id: "kpgd", region: "Koto Parik G. D.", value: 47300 * factor },
+/** The road table after the chosen change. `null` is the table still in meters. */
+export function projectRoadUnitView(choice: Screen4ChoiceId | null): UnitChartProjection {
+  const meters: UnitBarRow[] = [
+    { id: "sangir", region: "Sangir", value: 118400 },
+    { id: "sungai-pagu", region: "Sungai Pagu", value: 96700 },
+    { id: "sangir-jujuan", region: "Sangir Jujuan", value: 64200 },
+    { id: "pauh-duo", region: "Pauh Duo", value: 52600 },
+    { id: "kpgd", region: "Koto Parik G. D.", value: 47300 },
   ];
+  const smallest = Math.min(...meters.map((r) => r.value));
+  const rows = meters.map((r) =>
+    choice === "all" || (choice === "one-row" && r.value === smallest)
+      ? { ...r, value: r.value / 1000 }
+      : r
+  );
   return {
-    header: inKm ? "Panjang jalan baik (km)" : "Panjang jalan baik (m)",
+    header: choice === null ? "Panjang jalan baik (m)" : "Panjang jalan baik (km)",
     rows,
     total: rows.reduce((sum, r) => sum + r.value, 0),
     maxValue: Math.max(...rows.map((r) => r.value)),
   };
 }
 
-export function projectPuskesmasChart(fixed: boolean): UnitChartProjection {
+export function projectPuskesmasChart(choice: Screen5ChoiceId | null): UnitChartProjection {
   const rows: UnitBarRow[] = [
     { id: "sangir", region: "Sangir", value: 2.4 },
     { id: "sungai-pagu", region: "Sungai Pagu", value: 3.1 },
@@ -185,7 +192,7 @@ export function projectPuskesmasChart(fixed: boolean): UnitChartProjection {
     {
       id: "pauh-duo",
       region: "Pauh Duo",
-      value: fixed ? 0.85 : 850,
+      value: Number(choice ?? "850"),
       focus: true,
     },
   ];

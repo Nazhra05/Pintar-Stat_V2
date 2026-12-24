@@ -1,11 +1,11 @@
 /**
  * Pure domain model and state transitions for Kelas 5, Langkah 1:
- * "Definisi dalam Standar Data" (one register, two definitions: 412 vs 389).
+ * "Definisi dalam Standar Data" (one register, two definitions of a patient: 412 vs 389).
  */
 
 export const TOTAL_STEPS = 4;
 
-export const DEFINITION_IDS = ["all_visits", "unique_patients"] as const;
+export const DEFINITION_IDS = ["with_referral", "without_referral"] as const;
 export type DefinitionId = (typeof DEFINITION_IDS)[number];
 
 export interface DefinitionOption {
@@ -13,29 +13,26 @@ export interface DefinitionOption {
   readonly shortLabel: string;
   readonly label: string;
   readonly count: number;
-  readonly caption: string;
 }
 
 export const REGISTER_BREAKDOWN = {
-  uniquePatients: 389,
-  repeatAndReferral: 23,
-  totalVisits: 412,
+  direct: 389,
+  referral: 23,
+  total: 412,
 } as const;
 
 export const DEFINITION_OPTIONS: readonly DefinitionOption[] = [
   {
-    id: "all_visits",
+    id: "with_referral",
     shortLabel: "Definisi A",
-    label: "Semua kunjungan termasuk kontrol ulang dan rujukan",
-    count: REGISTER_BREAKDOWN.totalVisits,
-    caption: "Menghitung seluruh baris kunjungan pada catatan layanan",
+    label: "Semua pasien yang berobat, termasuk yang dirujuk dari tempat lain",
+    count: REGISTER_BREAKDOWN.total,
   },
   {
-    id: "unique_patients",
+    id: "without_referral",
     shortLabel: "Definisi B",
-    label: "Pasien unik yang tercatat pertama kali (tanpa kontrol ulang)",
-    count: REGISTER_BREAKDOWN.uniquePatients,
-    caption: "Hanya menghitung orang berbeda, tanpa kunjungan ulang atau rujukan",
+    label: "Pasien yang datang sendiri, tanpa surat rujukan",
+    count: REGISTER_BREAKDOWN.direct,
   },
 ] as const;
 
@@ -43,47 +40,19 @@ export interface RegisterSampleRow {
   readonly id: string;
   readonly code: string;
   readonly patientLabel: string;
-  readonly visitType: "first" | "repeat" | "referral";
+  readonly visitType: "direct" | "referral";
   readonly visitTypeLabel: string;
 }
 
-export const REGISTER_SAMPLE_ROWS: readonly RegisterSampleRow[] = [
-  {
-    id: "r1",
-    code: "R-101",
-    patientLabel: "Pasien A",
-    visitType: "first",
-    visitTypeLabel: "Kunjungan pertama",
-  },
-  {
-    id: "r2",
-    code: "R-102",
-    patientLabel: "Pasien B",
-    visitType: "first",
-    visitTypeLabel: "Kunjungan pertama",
-  },
-  {
-    id: "r3",
-    code: "R-103",
-    patientLabel: "Pasien A",
-    visitType: "repeat",
-    visitTypeLabel: "Kontrol ulang",
-  },
-  {
-    id: "r4",
-    code: "R-104",
-    patientLabel: "Pasien C",
-    visitType: "first",
-    visitTypeLabel: "Kunjungan pertama",
-  },
-  {
-    id: "r5",
-    code: "R-105",
-    patientLabel: "Pasien B",
-    visitType: "referral",
-    visitTypeLabel: "Rujukan lanjutan",
-  },
-] as const;
+export const REGISTER_SAMPLE_ROWS: readonly RegisterSampleRow[] = (
+  ["direct", "direct", "referral", "direct", "referral"] as const
+).map((visitType, index) => ({
+  id: `r${index + 1}`,
+  code: `R-10${index + 1}`,
+  patientLabel: `Pasien ${"ABCDE"[index]}`,
+  visitType,
+  visitTypeLabel: visitType === "direct" ? "Datang sendiri" : "Dirujuk",
+}));
 
 export type QuestionId = "sameRegister" | "misledLeader" | "educationTransfer";
 
@@ -112,59 +81,59 @@ export const QUIZ_QUESTIONS: Record<QuestionId, QuizQuestion> = {
     options: [
       {
         id: "deleted_rows",
-        label: "Ada 23 catatan pasien yang terhapus saat laporan dipindahkan ke rekap",
+        label: "Ada 23 nama pasien yang terhapus saat catatan dipindahkan ke rekap",
       },
       {
         id: "scope_boundary",
-        label: "Batas cakupan berubah sehingga catatan yang ikut dihitung ikut bergeser",
+        label: "Batas tentang siapa yang ikut dihitung sudah berbeda",
       },
       {
         id: "manual_sum_error",
-        label: "Petugas salah menjumlahkan baris kunjungan saat menyusun buku catatan",
+        label: "Petugas salah menjumlahkan baris saat menyusun buku catatan pasien",
       },
     ],
     correctOptionId: "scope_boundary",
     wrongLabel: "Belum tepat. Isi catatannya tidak berubah.",
     wrongFeedbackByOption: {
       deleted_rows:
-        "Tidak ada baris yang terhapus; ke-23 kontrol ulang dan rujukan tetap ada di catatan.",
+        "Tidak ada baris yang terhapus. Ke-23 pasien rujukan tetap ada di catatan.",
       manual_sum_error:
         "Hitungan 412 dan 389 keduanya benar menurut definisi masing-masing, bukan salah jumlah.",
     },
-    rightLabel: "Tepat. Batas cakupan menentukan isi hitungan.",
+    rightLabel: "Tepat. Definisi menentukan siapa yang dihitung.",
     whyText:
-      "Tidak ada baris yang dihapus atau salah hitung. Selisih 23 muncul karena Definisi A ikut menghitung kontrol ulang dan rujukan, sedangkan Definisi B hanya menghitung pasien unik yang pertama kali tercatat.",
+      "Selisih 23 adalah pasien rujukan: Definisi A menghitungnya, Definisi B tidak. Keduanya berguna. Angka A menunjukkan beban layanan. Angka B menunjukkan warga yang datang langsung. Satuannya sama, yaitu pasien.",
   },
   misledLeader: {
     id: "misledLeader",
     prompt:
-      "Pimpinan menyimpulkan layanan Kecamatan A jauh lebih sibuk. Apa penyebab utama kesimpulan itu meleset?",
+      "Pimpinan menyimpulkan Kecamatan A melayani jauh lebih banyak pasien. Kenapa kesimpulan itu belum bisa dipercaya?",
     subprompt: "Lihat definisi yang dipakai masing-masing kecamatan pada kartu contoh.",
     options: [
       {
         id: "mixed_definitions",
-        label: "Angka Kecamatan A dan B memakai definisi berbeda sehingga tidak sepadan",
+        label: "Kedua kecamatan menghitung pasien dengan batas berbeda",
       },
       {
         id: "incomplete_recap",
-        label: "Rekap kunjungan Kecamatan B belum lengkap sampai akhir bulan pelaporan",
+        label: "Rekap pasien Kecamatan B belum lengkap sampai akhir bulan",
       },
       {
         id: "needs_percentage",
-        label: "Angka 412 dan 389 seharusnya diubah dulu ke persentase sebelum dibaca",
+        label: "Angka 274 dan 231 seharusnya diubah dulu ke persentase",
       },
     ],
     correctOptionId: "mixed_definitions",
     wrongLabel: "Belum tepat. Perhatikan definisi di kedua laporan.",
     wrongFeedbackByOption: {
       incomplete_recap:
-        "Laporan Kecamatan B sudah lengkap; angkanya lebih kecil karena tidak menghitung kontrol ulang.",
+        "Menunggu rekap tambahan tidak mengubah apa pun. Kartu B tidak menyebut ada data yang belum masuk.",
       needs_percentage:
         "Persentase dari definisi yang berbeda tetap tidak sepadan untuk dibandingkan langsung.",
     },
     rightLabel: "Tepat. Beda definisi membuat perbandingan tidak sepadan.",
     whyText:
-      "Kecamatan A menghitung semua kunjungan termasuk kontrol ulang dan rujukan (Definisi A), sedangkan Kecamatan B hanya menghitung pasien unik (Definisi B). Tanpa menyamakan definisi, angka 412 dan 389 tidak bisa dibandingkan langsung.",
+      "Kecamatan A menghitung pasien rujukan, Kecamatan B tidak. Selama definisinya belum disamakan, angka 274 dan 231 tidak bisa dibandingkan.",
   },
   educationTransfer: {
     id: "educationTransfer",
@@ -241,8 +210,8 @@ function createEmptyQuestionState(): QuestionState {
 export function createInitialKelas51State(): Kelas51State {
   return {
     currentStep: 0,
-    activeDefinition: "all_visits",
-    visitedDefinitions: ["all_visits"],
+    activeDefinition: "with_referral",
+    visitedDefinitions: ["with_referral"],
     questions: {
       sameRegister: createEmptyQuestionState(),
       misledLeader: createEmptyQuestionState(),
@@ -252,33 +221,7 @@ export function createInitialKelas51State(): Kelas51State {
 }
 
 export function getActiveCount(definitionId: DefinitionId): number {
-  return definitionId === "all_visits"
-    ? REGISTER_BREAKDOWN.totalVisits
-    : REGISTER_BREAKDOWN.uniquePatients;
-}
-
-export interface DefinitionBreakdown {
-  readonly includedUnique: number;
-  readonly includedRepeat: number;
-  readonly excludedRepeat: number;
-  readonly total: number;
-}
-
-export function getDefinitionBreakdown(definitionId: DefinitionId): DefinitionBreakdown {
-  if (definitionId === "all_visits") {
-    return {
-      includedUnique: REGISTER_BREAKDOWN.uniquePatients,
-      includedRepeat: REGISTER_BREAKDOWN.repeatAndReferral,
-      excludedRepeat: 0,
-      total: REGISTER_BREAKDOWN.totalVisits,
-    };
-  }
-  return {
-    includedUnique: REGISTER_BREAKDOWN.uniquePatients,
-    includedRepeat: 0,
-    excludedRepeat: REGISTER_BREAKDOWN.repeatAndReferral,
-    total: REGISTER_BREAKDOWN.uniquePatients,
-  };
+  return definitionId === "with_referral" ? REGISTER_BREAKDOWN.total : REGISTER_BREAKDOWN.direct;
 }
 
 export function selectDefinition(

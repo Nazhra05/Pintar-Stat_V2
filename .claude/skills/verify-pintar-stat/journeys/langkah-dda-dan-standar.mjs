@@ -1,6 +1,7 @@
 // Work from the DDA and the answers of BPS: the wrong title in 3.3, the template in 4.1 and 4.2, the search for a
-// standard in 5.3, the count of INDAH entries in 6.3, the return through INDAH in 8.1. Run from `up --state course-done`.
+// standard in 5.3, the count of INDAH entries in 6.3. Run from `up --state course-done`.
 export default async function batch({ page, expect, step, shot }) {
+  page.setDefaultTimeout(6000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   const btn = (n) => page.getByRole("button", { name: n, exact: true });
   const wide = async (at) => { const o = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); step(`${at}: page overflow ${o}`); expect(o).toBeLessThanOrEqual(0); };
@@ -9,8 +10,8 @@ export default async function batch({ page, expect, step, shot }) {
   const pick = async (n) => { await page.getByRole("radio", { name: n }).click(); await btn("Periksa").click(); };
   // 3.3
   await go(3, 3); await page.getByRole("button", { name: /^Tidak bisa/ }).or(page.getByRole("radio", { name: /^Tidak bisa/ })).first().click(); await btn("Lanjut").click();
-  for (const [chip, slot] of [["Jumlah Sekolah Dasar", 1], ["(unit)", 2], ["2025", 3], ["Dinas Pendidikan", 4]]) {
-    await page.getByRole("button", { name: chip }).first().click(); await page.getByText(`Keterangan ${slot}`, { exact: true }).click(); await page.waitForTimeout(100);
+  for (const [chip, slot] of [["Jumlah Sekolah Dasar", "Tentang apa?"], ["(unit)", "Dihitung dalam apa?"], ["2025", "Kapan?"], ["Dinas Pendidikan", "Dari siapa?"]]) {
+    await page.getByRole("button", { name: chip }).first().click(); await page.getByText(slot, { exact: true }).click(); await page.waitForTimeout(100);
   }
   await btn("Lanjut").click(); await pick("Sumber data"); await btn("Lanjut").click(); await pick("Satuan"); await btn("Lanjut").click();
   await see("33-s5"); await pick(/^Tahunnya/); await expect(page.getByText("Belum tepat.")).toBeVisible(); await btn("Coba lagi").click(); await pick(/^Judulnya milik/); await see("33-s5-right");
@@ -38,8 +39,4 @@ export default async function batch({ page, expect, step, shot }) {
   // 6.3 preview
   await go(6, 3); for (const r of await page.getByRole("radio").all()) { await r.click(); await btn("Periksa").click(); if (await page.getByText("Tepat!").count()) break; await btn("Coba lagi").click(); }
   await btn("Lanjut").click(); await expect(page.locator(".l63-preview-count")).toHaveText(/^5 dari 13/); await page.locator(".l63-preview-sheet").scrollIntoViewIfNeeded(); await see("63-preview");
-  // 8.1
-  await go(8, 1); for (const n of ["Kirim CSV terbuka", "Lampirkan metadata variabel", "Samakan satuan sesuai kolom"]) await page.getByRole("button", { name: n }).click();
-  await btn("Lanjut").click(); await see("81-s2"); await pick(/^Meminta walidata/); await expect(page.getByText("Belum tepat.")).toBeVisible(); await btn("Coba lagi").click(); await pick(/^Menulis interpretasinya/);
-  await btn("Lanjut").click(); await pick(/^Pembina Data/); await btn("Lanjut").click(); await pick(/^Tabel terbuka disertai/); await see("81-s4");
 }

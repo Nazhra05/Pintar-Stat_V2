@@ -121,8 +121,8 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 | # | Langkah | Mechanic | Visual | Named at the end |
 |---|---|---|---|---|
 | 0.1 | Data atau statistik? | Sort 6 OPD items into "belum diolah" and "sudah diolah" | Raw pile grows vs one summary number | Data, statistik |
-| 0.2 | Mengolah data jadi statistik | Lembar: count rows per kecamatan by eye, no formulas | A bar chart appears | Mengolah data, statistik |
-| 0.3 | Dari mana datanya? | Choose a method for 3 needs and see what it does | Dot grid plays the chosen method | Sensus, Survei, Kompromin |
+| 0.2 | Mengolah data jadi statistik | Lembar: sort slips per kecamatan, then type the recap, no formulas | A bar chart appears | Mengolah data, statistik |
+| 0.3 | Dari mana datanya? | Choose a method for each need and see what it does; name the method of three OPD works | Dot grid plays the chosen method | Sensus, Survei, Kompromin |
 | 0.4 | Siapa yang memakai angkamu | Predict: judge whether a typo in a recap changes the decision made from it (C-04) | A typo moves the extra service to another kecamatan | Statistik sektoral, pemanfaatan data |
 
 **Kelas 1: Tabel yang Rapi**
@@ -134,7 +134,7 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 | 1.1 | Satu sel, satu nilai | Detect and predict: mark the cells a sum skips ("28 sekolah"), predict the fixed total, rewrite a row that holds two kecamatan (C-05) | The total jumps and one combined bar splits into two | Tabel rapi, interoperabilitas data |
 | 1.2 | Satuan yang sama | Decide: three cases, choose the converted value for the odd row (multiply, no change, divide), then predict the corrected total (C-05) | A dwarf bar becomes normal | Satuan, ukuran |
 | 1.3 | Satu nama untuk satu wilayah | Classify: give each written name ("Sangir" / "Kec. Sangir" / "SANGIR" / "Sangir Jujuan") its official code, then predict the merged ranking (C-05) | 3 split bars merge into 1 and become the highest (no map) | Kode referensi, data induk |
-| 1.4 | Tidak melapor bukan nol | Decide: 0 or empty for four reporting situations (two are true zeros), then predict the average and the total (C-05) | The average moves when the 0 is emptied (no map) | Missing value, response rate |
+| 1.4 | Tidak melapor bukan nol | Decide: 0 or empty for four reporting situations (two are true zeros), then the average (C-05); find four faults of Kelas 1 in one table | The average moves when the 0 is emptied (no map) | Missing value, response rate |
 
 **Kelas 2: Angka Ringkasan**
 
@@ -142,9 +142,9 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 
 | # | Langkah | Mechanic | Visual | Named at the end |
 |---|---|---|---|---|
-| 2.1 | Total yang cocok | Lembar: row totals vs the grand total | A check mark when consistent | Jumlah, konsistensi |
+| 2.1 | Total yang cocok | Lembar: find the row, the cell and the total that do not fit; the source decides | A check mark when consistent | Jumlah, konsistensi |
 | 2.2 | Persen dari apa? | Penggeser: change the denominator | The percentage bar moves | Persentase, penyebut |
-| 2.3 | Rata-rata atau median | Penggeser: drag one outlier | The mean marker runs, the median stays | Rata-rata, median, pencilan |
+| 2.3 | Rata-rata atau median | Penggeser: drag one outlier; type the median of an unsorted list | The mean marker runs, the median stays | Rata-rata, median, pencilan |
 | 2.4 | Naik berapa? | Lembar: two years, percent change | A line chart | Perubahan, pertumbuhan |
 
 **Kelas 3: Menyajikan Data**
@@ -197,10 +197,10 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 
 | # | Langkah | Mechanic | Visual | Named at the end |
 |---|---|---|---|---|
-| 7.1 | Wajar atau tidak | Lembar: compare with last year, find the jump | The outlier highlighted on a line chart | Akurasi, validasi |
-| 7.2 | Ada yang hilang | Peta kecamatan: find the missing area | The map gap closes | Kelengkapan |
+| 7.1 | Wajar atau tidak | Lembar: compare with last year; judge "wajar", "tanyakan dulu" or "ada buktinya" | The outlier highlighted on a line chart | Akurasi, validasi |
+| 7.2 | Ada yang hilang | Compare the table with the full list of kecamatan; a real 0 against a missing report | The coverage and the total change | Kelengkapan |
 | 7.3 | Nama dan NIK tidak ikut terbit | Lembar: remove identifiers, group a small cell | A "safe to publish" badge | Kerahasiaan |
-| 7.4 | Format yang bisa dipakai | Compare a scanned PDF vs xlsx/csv | Only one can be summed | Format terbuka, interoperabilitas |
+| 7.4 | Format yang bisa dipakai | Read what is inside four files, pick those that can be joined | Files with uniform names and columns join | Format terbuka, interoperabilitas |
 
 **Kelas 8: Rutin Tiap Tahun**
 
@@ -208,10 +208,10 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 
 | # | Langkah | Mechanic | Visual | Named at the end |
 |---|---|---|---|---|
-| 8.1 | Kirim paket Dataku | Alur: send it; the walidata checklist accepts or returns it with reasons; BPS returns metadata in INDAH | Pass or return | Pemeriksaan walidata |
+| 8.1 | Kirim paket Dataku | Repair a returned package; check the own Dataku part by part; BPS returns metadata in INDAH | What is missing and the Langkah to go back to | Pemeriksaan walidata |
 | 8.2 | Kalau OPD membuat survei | Branch: notify BPS before collecting; ROMANTIK or metadata | The recommendation flow | ROMANTIK, rekomendasi kegiatan statistik |
 | 8.3 | Catat, bakukan, reviu, perbarui | Garis waktu: add one review moment per year | The five official levels: from 3 (one rule for all) to 4 (review) and 5 (update) | EPSS ladder, kualitas berkelanjutan |
-| 8.4 | Peta besar | Place the year's tasks on the 8 phases | A GSBPM map lights up | GSBPM (awareness only) |
+| 8.4 | Peta besar | Place tasks on the 8 phases; one last case: pick, find the defect, describe, decide | A GSBPM map lights up | GSBPM (awareness only) |
 
 ## 7. Relationship to earlier work
 - **`research/` workspace (11-phase study):** it produced the 7 modules now in the code (`MOD-00` to `MOD-06`). That curriculum is optimised for EPSS indicators and starts at planning (Standar Data, metadata, ROMANTIK). It assumes basic data literacy, which the field signal in section 0 says agents do not have.

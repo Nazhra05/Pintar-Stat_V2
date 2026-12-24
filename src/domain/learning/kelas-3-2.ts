@@ -106,7 +106,7 @@ export const SCREEN2_CHARTS: readonly AxisChartConfig[] = [
 
 export const SCREEN2_QUESTION: ChoiceQuestion = {
   prompt:
-    "Kedua grafik ini memakai data yang sama persis (82% dan 86%). Grafik mana yang menyajikan perbandingan secara jujur?",
+    "Kedua grafik ini memakai data yang sama persis (82% dan 86%). Grafik mana yang jujur, dan apa alasanmu?",
   options: [
     { id: "chart-a", label: "Grafik A" },
     { id: "chart-b", label: "Grafik B" },
@@ -117,6 +117,40 @@ export const SCREEN2_QUESTION: ChoiceQuestion = {
   wrongWhy:
     "Periksa angka paling bawah pada sumbu tegak grafik ini. Karena titik awalnya dipotong di 80%, selisih tipis tampak jauh lebih besar dari angkanya.",
 };
+
+export const SCREEN2_REASONS: readonly (ChoiceOption & { readonly whyWrong?: string })[] = [
+  {
+    id: "stands-out",
+    label: "Selisih keduanya paling mudah terlihat",
+    whyWrong:
+      "Kalau tujuannya membuat selisih menonjol, sumbu yang dipotong akan selalu menang. Pembaca lalu salah menaksir jaraknya.",
+  },
+  { id: "proportional", label: "Tinggi batang sesuai dengan angkanya" },
+  {
+    id: "labelled",
+    label: "Setiap batang sudah diberi angka",
+    whyWrong: "Kedua grafik sama-sama bisa diberi angka. Angka di batang tidak mengubah kesan dari tingginya.",
+  },
+];
+
+/** Screen 2 asks for the chart and the reason; a wrong chart is explained first. */
+export function evaluateScreen2(
+  chartId: string | null,
+  reasonId: string | null,
+  wrongAttempts: number
+): ChoiceEvalResult {
+  if (!chartId || !reasonId) return evaluateChoice(SCREEN2_QUESTION, null, wrongAttempts);
+  const chartResult = evaluateChoice(SCREEN2_QUESTION, chartId, wrongAttempts);
+  const whyWrong = SCREEN2_REASONS.find((reason) => reason.id === reasonId)?.whyWrong;
+  if (chartResult.status !== "right" || !whyWrong) return chartResult;
+  return {
+    status: "wrong",
+    nextWrongAttempts: wrongAttempts + 1,
+    feedbackLabel: "Belum tepat.",
+    showWhy: true,
+    whyText: whyWrong,
+  };
+}
 
 export const SCREEN3_CHART: AxisChartConfig = {
   id: "screen3-truncated",
@@ -137,29 +171,19 @@ export const SCREEN3_QUESTION: ChoiceQuestion = {
   prompt:
     "Pimpinan hanya melihat sekilas grafik batang yang sumbu tegaknya dimulai dari 80 (bukan 0). Kesimpulan keliru apa yang paling mungkin muncul?",
   options: [
-    {
-      id: "target-met",
-      label: "Mengira Sungai Pagu sudah hampir mencapai 100% karena batangnya hampir penuh",
-    },
-    {
-      id: "far-gap",
-      label: "Mengira perbedaan antar kecamatan sangat jauh padahal tipis",
-    },
-    {
-      id: "tiny-sangir",
-      label: "Mengira cakupan Sangir sangat rendah di bawah separuh",
-    },
+    { id: "target-met", label: "Mengira Sungai Pagu sudah mencapai 100%" },
+    { id: "far-gap", label: "Mengira Sungai Pagu jauh mengungguli Sangir" },
+    { id: "same", label: "Mengira capaian kedua kecamatan hampir sama" },
   ],
   correctOptionId: "far-gap",
   rightWhy:
-    "Pada sumbu mulai 80, selisih 4 poin persen membuat batang Sungai Pagu tampak tiga kali lebih tinggi daripada Sangir sehingga pembaca mengira kesenjangannya sangat jauh.",
+    "Di gambar, batang Sungai Pagu tiga kali setinggi Sangir, padahal angkanya hanya 86% dan 82%. Pembaca mengira kesenjangannya sangat jauh.",
   wrongWhy:
-    "Bandingkan tinggi kedua batang satu sama lain. Karena bagian bawah sumbu dipotong di 80%, selisih kecil jadi tampak berlipat ganda.",
+    "Bandingkan tinggi kedua batang satu sama lain, lalu bandingkan dengan angkanya.",
   wrongWhyByOption: {
     "target-met":
-      "Angka paling atas di sumbu tegak memang 90%, namun kekeliruan utama pada grafik terpotong adalah kesan seolah satu kecamatan jauh melampaui kecamatan pembandingnya.",
-    "tiny-sangir":
-      "Batang Sangir memang tampak pendek karena dipotong di 80%, tetapi kesan yang langsung menipu saat melihat kedua batang berdampingan adalah jarak antar keduanya tampak sangat lebar.",
+      "Angka paling atas di sumbu hanya 90%, dan batang Sungai Pagu belum mencapainya. Lihat apa yang terjadi di antara dua batang.",
+    same: "Di gambar, tinggi kedua batang sangat berbeda. Pembaca sekilas tidak akan melihatnya sama.",
   },
 };
 

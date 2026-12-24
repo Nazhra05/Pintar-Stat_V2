@@ -202,71 +202,6 @@
   color: var(--color-accent-text, #b45309);
 }
 
-/* ---------- 3 Candidate Buttons (Screens 2-4) ---------- */
-.ila04-candidates {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.ila04-candidate-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  background: var(--color-surface, #ffffff);
-  color: var(--color-ink-primary, #0e1a2b);
-  font-size: 14px;
-  font-weight: 600;
-  text-align: center;
-  line-height: 1.3;
-  cursor: pointer;
-  box-shadow: 0 3px 0 var(--color-border-subtle, #dce5ee);
-  transition:
-    transform 110ms ease,
-    border-color 140ms ease,
-    background-color 140ms ease,
-    box-shadow 140ms ease;
-}
-
-.ila04-candidate-btn:hover:not(:disabled) {
-  border-color: var(--color-brand-border, #bae6fd);
-  background: color-mix(in srgb, var(--color-brand-soft, #ebf8fe) 45%, #ffffff);
-  transform: translateY(-1px);
-}
-
-.ila04-candidate-btn--selected {
-  border-color: var(--color-brand-core, #009fe3);
-  background: var(--color-brand-soft, #ebf8fe);
-  color: var(--color-brand-action, #0073a8);
-  box-shadow: 0 3px 0 var(--color-brand-action, #0073a8);
-}
-
-.ila04-candidate-btn--right {
-  border-color: var(--color-mastery-solid, #10b981);
-  background: var(--color-mastery-soft, #ecfdf5);
-  color: var(--color-mastery-text, #047857);
-  box-shadow: 0 3px 0 var(--color-mastery-solid, #10b981);
-}
-
-.ila04-candidate-btn--wrong {
-  border-color: var(--color-accent-solid, #f59e0b);
-  background: var(--color-accent-soft, #fffbeb);
-  color: var(--color-accent-text, #b45309);
-  box-shadow: 0 3px 0 var(--color-accent-solid, #f59e0b);
-}
-
-.ila04-candidate-btn:disabled {
-  cursor: default;
-}
-
-.ila04-candidate-btn:disabled:not(.ila04-candidate-btn--selected):not(.ila04-candidate-btn--right):not(.ila04-candidate-btn--wrong) {
-  opacity: 0.6;
-}
-
 /* ---------- 4-Stop Handover Flow (Screen 5) ---------- */
 .ila04-flow {
   display: grid;
@@ -413,10 +348,6 @@
 
   .ila04-bar-value {
     font-size: 13px;
-  }
-
-  .ila04-candidates {
-    grid-template-columns: 1fr;
   }
 
   .ila04-flow {

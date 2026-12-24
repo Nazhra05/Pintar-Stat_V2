@@ -4,9 +4,6 @@ import {
   LESSON_2_2_ID,
   SCREEN_1_ACTIVE_POSYANDU,
   SCREEN_1_BASES,
-  SCREEN_2_CHOICES,
-  SCREEN_2_CONTEXT,
-  SCREEN_2_CORRECT_ID,
   SCREEN_3_CHOICES,
   SCREEN_3_CORRECT_ID,
   SCREEN_4_CHOICES,
@@ -15,8 +12,8 @@ import {
   TOTAL_STEPS_2_2,
   calculatePercentage,
   evaluateExplicitChoice,
+  evaluateScreen2Answer,
   evaluateScreen1Exploration,
-  evaluateScreen2Choice,
   evaluateScreen3Choice,
   evaluateScreen4Choice,
   getDenominatorCaption,
@@ -119,27 +116,22 @@ describe("kelas-2-2 domain logic", () => {
     });
   });
 
-  describe("Screen 2 scholarship percentage with distractor-specific first-miss feedback", () => {
-    it("uses 30 scholarship students, 150 kecamatan students, and 600 kabupaten students", () => {
-      expect(SCREEN_2_CONTEXT).toEqual({
-        scholarshipCount: 30,
-        kecamatanStudents: 150,
-        kabupatenStudents: 600,
-      });
-      expect(SCREEN_2_CHOICES.map((c) => c.label)).toEqual(["20%", "5%", "30%"]);
+  describe("Screen 2: the learner works out the percentage", () => {
+    it("accepts 20 with or without the percent sign", () => {
+      expect(evaluateScreen2Answer("20")?.correct).toBe(true);
+      expect(evaluateScreen2Answer("20%")?.correct).toBe(true);
+      expect(evaluateScreen2Answer("20,0")?.correct).toBe(true);
     });
 
-    it("gives distinct first-miss feedback for 5% wrong base vs 30% raw count", () => {
-      expect(evaluateScreen2Choice("20", 0).kind).toBe("right");
+    it("names the wrong divisor and the raw count", () => {
+      expect(evaluateScreen2Answer("5")?.whyText).toContain("600");
+      expect(evaluateScreen2Answer("30")?.whyText).toContain("belum persentase");
+      expect(evaluateScreen2Answer("50")?.correct).toBe(false);
+    });
 
-      const wrongBase = evaluateScreen2Choice("5", 0);
-      expect(wrongBase).toMatchObject({ kind: "wrong", locked: true, showWhy: true });
-      expect(wrongBase.whyText).toContain("600");
-
-      const rawCount = evaluateScreen2Choice("30", 0);
-      expect(rawCount).toMatchObject({ kind: "wrong", locked: true, showWhy: true });
-      expect(rawCount.whyText).toContain("30");
-      expect(rawCount.whyText).not.toBe(wrongBase.whyText);
+    it("waits for a number", () => {
+      expect(evaluateScreen2Answer("")).toBeNull();
+      expect(evaluateScreen2Answer("dua puluh")).toBeNull();
     });
   });
 
@@ -194,16 +186,13 @@ describe("kelas-2-2 domain logic", () => {
 
   describe("option shuffling and copy hygiene", () => {
     it("breaks index-0 answer bias when options are passed through shuffled", () => {
-      const s2Order = shuffled(SCREEN_2_CHOICES, () => 0.1);
       const s4Order = shuffled(SCREEN_4_CHOICES, () => 0.1);
-      expect(s2Order[0].id).not.toBe(SCREEN_2_CORRECT_ID);
       expect(s4Order[0].id).not.toBe(SCREEN_4_CORRECT_ID);
     });
 
     it("contains no formula cues or division operators on choice buttons", () => {
       const allLabels = [
         ...SCREEN_1_BASES.map((b) => b.label),
-        ...SCREEN_2_CHOICES.map((c) => c.label),
         ...SCREEN_3_CHOICES.map((c) => c.label),
         ...SCREEN_4_CHOICES.map((c) => c.label),
       ];

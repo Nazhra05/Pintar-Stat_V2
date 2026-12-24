@@ -1,32 +1,25 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import { useDataku } from "@/domain/learning/dataku-store";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
-  DIAGNOSTIC_OPTIONS,
   KELAS_7_4_TOTAL_STEPS,
   PARSER_FILES,
   REQUIRED_TRAY_COUNT,
+  S2_QUESTION,
+  S4_QUESTION,
+  SELF_CHECK,
   SOLSEL_KECAMATAN_ROWS,
   SUMMARY_CONTENT,
-  TRANSFER_OPTIONS,
-  TRAY_FILES,
+  buildTrayFiles,
   computeMaxRowValue,
-  createExplicitCommitState,
-  createTrayState,
-  evaluateExplicitCommit,
   evaluateTrayTap,
   isParserExplorationComplete,
-  isTrayComplete,
-  markFormatTerbukaChecked,
   parseSampleFile,
-  resetExplicitCommitAttempt,
-  type ExplicitCommitState,
   type ParserFileId,
-  type QuizOption,
   type TrayFileId,
 } from "@/domain/learning/kelas-7-4";
 import {
@@ -36,6 +29,9 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "./ila/ila-shell";
+import { DatakuNotice } from "./ila/dataku-notice";
+import { DatakuSelfCheck } from "./dataku-self-check";
+import { useChoiceAnswers } from "./langkah-7-choice";
 import "./langkah-7-4.css";
 
 interface Langkah74Props {
@@ -203,33 +199,10 @@ function TransferIllustration() {
         <rect x="56" y="82" width="44" height="8" rx="4" fill="#DCE5EE" />
       </g>
 
-      <text
-        x="18"
-        y="114"
-        fill="#4A5B70"
-        fontSize="10.5"
-        fontWeight="600"
-        fontFamily="var(--font-poppins), system-ui, sans-serif"
-      >
-        10 tabel OPD
-      </text>
-
       <rect x="282" y="28" width="136" height="66" rx="14" fill="#0E1A2B" />
       <rect x="278" y="24" width="136" height="66" rx="14" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.9" />
       <rect x="278" y="24" width="136" height="20" rx="12" fill="#0073A8" />
-      <rect x="278" y="36" width="136" height="8" fill="#0073A8" />
-      <text
-        x="346"
-        y="38"
-        textAnchor="middle"
-        fill="#FFFFFF"
-        fontSize="10"
-        fontWeight="700"
-        fontFamily="var(--font-poppins), system-ui, sans-serif"
-      >
-        Portal SDI
-      </text>
-      <rect x="294" y="54" width="42" height="8" rx="4" fill="#36B9A0" />
+      <rect x="278" y="36" width="136" height="8" fill="#0073A8" />      <rect x="294" y="54" width="42" height="8" rx="4" fill="#36B9A0" />
       <rect x="342" y="54" width="56" height="8" rx="4" fill="#BAE6FD" />
       <rect x="294" y="68" width="60" height="8" rx="4" fill="#A855F7" />
       <rect x="360" y="68" width="38" height="8" rx="4" fill="#F59E0B" />
@@ -378,286 +351,121 @@ function FormatSummaryArt() {
   );
 }
 
-function getChoiceButtonClass(
-  option: QuizOption,
-  state: ExplicitCommitState
-): string {
-  const isSelected = state.selectedId === option.id;
-  if (!isSelected) return "ila-choice-card";
-  if (state.status === "right") return "ila-choice-card ila-choice-card--right";
-  if (state.status === "wrong") return "ila-choice-card ila-choice-card--wrong";
-  return "ila-choice-card ila-choice-card--selected";
-}
-
-function buildExplicitCommitFeedback(state: ExplicitCommitState): IlaDockFeedback | null {
-  if (state.status === "right") {
-    return {
-      kind: "right",
-      label: "Tepat!",
-      showWhy: state.showWhy,
-      whyText: state.whyText ?? undefined,
-    };
-  }
-  if (state.status === "wrong") {
-    return {
-      kind: "wrong",
-      label: "Belum tepat.",
-      showWhy: state.showWhy,
-      whyText: state.whyText ?? undefined,
-    };
-  }
-  return null;
-}
-
 export function Langkah74({ title, nextHref, nextLabel }: Langkah74Props) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [dataku, updateDataku] = useDataku();
+  const [dataku] = useDataku();
   const [currentStep, updateStep, clearStep] = useLessonStepPersistence(
     "kelas-7-4",
     KELAS_7_4_TOTAL_STEPS
   );
+  const choices = useChoiceAnswers();
 
-  // S1: parser exploration state
   const [activeFileId, setActiveFileId] = useState<ParserFileId | null>(null);
   const [testedIds, setTestedIds] = useState<readonly ParserFileId[]>([]);
+  const [packedIds, setPackedIds] = useState<readonly TrayFileId[]>([]);
+  const [rejectedId, setRejectedId] = useState<TrayFileId | null>(null);
+  const [trayFeedback, setTrayFeedback] = useState<IlaDockFeedback | null>(null);
+  const [selfAnswer, setSelfAnswer] = useState<string | null>(null);
 
-  // S2: explicit_commit diagnostic state
-  const [s2State, setS2State] = useState<ExplicitCommitState>(() =>
-    createExplicitCommitState()
-  );
-
-  // S3: direct_instant handover tray state
-  const [trayState, setTrayState] = useState(() => createTrayState());
-
-  // S4: explicit_commit transfer state
-  const [s4State, setS4State] = useState<ExplicitCommitState>(() =>
-    createExplicitCommitState()
-  );
-
-  // Shared dock and completion state
-  const [whyOpen, setWhyOpen] = useState(false);
   const [isCompleteView, setIsCompleteView] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const savingRef = useRef(false);
 
-  const activeParse = useMemo(
-    () => (activeFileId ? parseSampleFile(activeFileId) : null),
-    [activeFileId]
-  );
-  const maxKecamatanValue = useMemo(
-    () => computeMaxRowValue(SOLSEL_KECAMATAN_ROWS),
-    []
-  );
+  const activeParse = activeFileId ? parseSampleFile(activeFileId) : null;
+  const maxKecamatanValue = computeMaxRowValue(SOLSEL_KECAMATAN_ROWS);
+  const trayFiles = buildTrayFiles(dataku.name);
+  const trayComplete = packedIds.length === REQUIRED_TRAY_COUNT;
   const s1Unlocked = isParserExplorationComplete(testedIds);
-  const s3Complete = isTrayComplete(trayState.packedIds);
 
   const triggerSave = useCallback(async () => {
-    if (savingRef.current) return;
-    savingRef.current = true;
     setSaveState("saving");
     try {
       await completeLangkah(7, 4);
       setSaveState("saved");
     } catch {
       setSaveState("error");
-    } finally {
-      savingRef.current = false;
     }
   }, []);
+
+  const openSummary = () => {
+    clearStep();
+    setIsCompleteView(true);
+    void triggerSave();
+  };
 
   const handleParserTap = (fileId: ParserFileId) => {
     setActiveFileId(fileId);
     setTestedIds((prev) => (prev.includes(fileId) ? prev : [...prev, fileId]));
   };
 
-  const handleS2Select = (optionId: string) => {
-    if (s2State.locked) return;
-    setWhyOpen(false);
-    setS2State((prev) => ({ ...prev, selectedId: optionId }));
-  };
-
-  const handleS4Select = (optionId: string) => {
-    if (s4State.locked) return;
-    setWhyOpen(false);
-    setS4State((prev) => ({ ...prev, selectedId: optionId }));
-  };
-
   const handleTrayTap = (fileId: TrayFileId) => {
-    setTrayState((prev) => evaluateTrayTap(prev, fileId));
-    setWhyOpen(false);
-  };
-
-  const handleBack = () => {
-    if (currentStep <= 0) return;
-    setWhyOpen(false);
-    updateStep(currentStep - 1);
-  };
-
-  const handlePrimary = () => {
-    setWhyOpen(false);
-
-    if (currentStep === 0) {
-      if (!s1Unlocked) return;
-      updateStep(1);
-      return;
-    }
-
-    if (currentStep === 1) {
-      if (s2State.status === "wrong") {
-        setS2State((prev) => resetExplicitCommitAttempt(prev));
-        return;
-      }
-      if (s2State.status === "right") {
-        updateStep(2);
-        return;
-      }
-      if (s2State.selectedId) {
-        setS2State((prev) =>
-          evaluateExplicitCommit(prev, DIAGNOSTIC_OPTIONS, prev.selectedId ?? "")
-        );
-      }
-      return;
-    }
-
-    if (currentStep === 2) {
-      if (!s3Complete) return;
-      updateStep(3);
-      return;
-    }
-
-    if (currentStep === 3) {
-      if (s4State.status === "wrong") {
-        setS4State((prev) => resetExplicitCommitAttempt(prev));
-        return;
-      }
-      if (s4State.status === "right") {
-        clearStep();
-        setIsCompleteView(true);
-        void triggerSave();
-        return;
-      }
-      if (s4State.selectedId) {
-        const evaluated = evaluateExplicitCommit(
-          s4State,
-          TRANSFER_OPTIONS,
-          s4State.selectedId
-        );
-        setS4State(evaluated);
-        if (evaluated.status === "right") {
-          updateDataku(markFormatTerbukaChecked(dataku));
-        }
-      }
-    }
+    if (trayComplete) return;
+    const result = evaluateTrayTap(trayFiles, packedIds, fileId);
+    setPackedIds(result.packedIds);
+    setRejectedId(result.isCorrect ? null : fileId);
+    setTrayFeedback({
+      kind: result.isCorrect ? "right" : "wrong",
+      label: result.isCorrect ? "Tepat!" : "Belum tepat.",
+      whyText: result.whyText,
+    });
   };
 
   const handleReplay = () => {
     setActiveFileId(null);
     setTestedIds([]);
-    setS2State(createExplicitCommitState());
-    setTrayState(createTrayState());
-    setS4State(createExplicitCommitState());
-    setWhyOpen(false);
+    setPackedIds([]);
+    setRejectedId(null);
+    setTrayFeedback(null);
+    setSelfAnswer(null);
+    choices.reset();
     setIsCompleteView(false);
     setSaveState("idle");
-    updateStep(0);
+    clearStep();
   };
 
-  // Resolve screen prompt, feedback, primary label/disabled
-  let prompt = "";
-  let subprompt: string | undefined;
-  let feedback: IlaDockFeedback | null = null;
-  let primaryLabel = "Lanjut";
-  let primaryDisabled = false;
-  let showWhyToggle = false;
-
-  if (!isCompleteView) {
-    if (currentStep === 0) {
-      prompt = "Uji tiga berkas ini pada mesin kompilasi Walidata.";
-      subprompt = "Ketuk setiap berkas untuk melihat bagaimana mesin membaca isinya.";
-      primaryLabel = "Lanjut";
-      primaryDisabled = !s1Unlocked;
-      if (activeParse) {
-        if (s1Unlocked) {
-          feedback = {
+  const screens = [
+    {
+      prompt: "Uji tiga berkas ini pada mesin kompilasi Walidata.",
+      subprompt: "Ketuk setiap berkas untuk melihat bagaimana mesin membaca isinya.",
+      feedback: activeParse
+        ? ({
             kind: "info",
-            label: `${activeParse.headline}. Kedua jenis berkas sudah dibandingkan.`,
-          };
-        } else if (activeParse.machineReadable) {
-          feedback = {
-            kind: "info",
-            label: `${activeParse.headline}. Uji juga berkas dokumen pindai atau foto.`,
-          };
-        } else {
-          feedback = {
-            kind: "info",
-            label: `${activeParse.headline}. Uji juga berkas lain untuk membandingkan.`,
-          };
-        }
-      }
-    } else if (currentStep === 1) {
-      prompt =
-        "Menurut rekan Anda, kirim saja PDF hasil scan bertanda tangan supaya angka aman tidak diubah. Mengapa usulan ini menghambat Satu Data Indonesia?";
-      subprompt = "Pilih alasan yang paling tepat dari sisi sistem elektronik Walidata.";
-      feedback = buildExplicitCommitFeedback(s2State);
-      showWhyToggle = Boolean(feedback?.showWhy && feedback?.whyText);
-      if (s2State.status === "wrong") {
-        primaryLabel = "Coba lagi";
-        primaryDisabled = false;
-      } else if (s2State.status === "right") {
-        primaryLabel = "Lanjut";
-        primaryDisabled = false;
-      } else {
-        primaryLabel = "Periksa";
-        primaryDisabled = !s2State.selectedId;
-      }
-    } else if (currentStep === 2) {
-      prompt =
-        "Masukkan dua berkas yang siap dibagipakaikan otomatis ke baki serah terima Walidata.";
-      subprompt = "Ketuk berkas agar langsung diperiksa oleh sistem.";
-      primaryLabel = "Lanjut";
-      primaryDisabled = !s3Complete;
-      if (trayState.lastOutcome === "packed") {
-        feedback = {
-          kind: "right",
-          label: "Tepat!",
-          showWhy: trayState.showWhy,
-          whyText: trayState.whyText ?? undefined,
-        };
-        showWhyToggle = true;
-      } else if (trayState.lastOutcome === "rejected") {
-        feedback = {
-          kind: "wrong",
-          label: "Belum tepat.",
-          showWhy: trayState.showWhy,
-          whyText: trayState.whyText ?? undefined,
-        };
-        showWhyToggle = Boolean(trayState.showWhy && trayState.whyText);
-      }
-    } else if (currentStep === 3) {
-      prompt =
-        "Walidata menggabungkan tabel dari 10 OPD Solok Selatan secara otomatis ke Portal SDI tanpa mengetik ulang. Prinsip resmi apakah yang sedang dipenuhi?";
-      subprompt = "Pilih prinsip yang paling sesuai dengan aturan Satu Data Indonesia.";
-      feedback = buildExplicitCommitFeedback(s4State);
-      showWhyToggle = Boolean(feedback?.showWhy && feedback?.whyText);
-      if (s4State.status === "wrong") {
-        primaryLabel = "Coba lagi";
-        primaryDisabled = false;
-      } else if (s4State.status === "right") {
-        primaryLabel = "Lanjut";
-        primaryDisabled = false;
-      } else {
-        primaryLabel = "Periksa";
-        primaryDisabled = !s4State.selectedId;
-      }
-    }
-  }
-
-  const shelfFiles = TRAY_FILES.filter(
-    (file) => !trayState.packedIds.includes(file.id)
-  );
-  const packedFiles = trayState.packedIds
-    .map((id) => TRAY_FILES.find((file) => file.id === id))
-    .filter((file): file is NonNullable<typeof file> => Boolean(file));
+            label: s1Unlocked
+              ? `${activeParse.headline}. Kedua jenis berkas sudah dibandingkan.`
+              : `${activeParse.headline}. Uji juga berkas lain untuk membandingkan.`,
+          } satisfies IlaDockFeedback)
+        : null,
+      primaryLabel: "Lanjut",
+      primaryDisabled: !s1Unlocked,
+      onPrimary: () => updateStep(1),
+    },
+    {
+      prompt: S2_QUESTION.prompt,
+      subprompt: S2_QUESTION.subprompt,
+      ...choices.dock(S2_QUESTION, () => updateStep(2)),
+    },
+    {
+      prompt: "Berkas mana yang bisa langsung disatukan dengan tabel OPD lain?",
+      subprompt: "Baca isi tiap berkas, lalu pilih dua.",
+      feedback: trayFeedback,
+      primaryLabel: "Lanjut",
+      primaryDisabled: !trayComplete,
+      onPrimary: () => updateStep(3),
+    },
+    {
+      prompt: S4_QUESTION.prompt,
+      subprompt: S4_QUESTION.subprompt,
+      ...choices.dock(S4_QUESTION, () => updateStep(4)),
+    },
+    {
+      prompt: SELF_CHECK.prompt,
+      subprompt: "Jawab sesuai keadaan berkasmu. Jawaban belum juga boleh.",
+      feedback: null,
+      primaryLabel: "Lihat ringkasan",
+      primaryDisabled: !selfAnswer,
+      onPrimary: openSummary,
+    },
+  ];
+  const screen = screens[currentStep] ?? screens[0]!;
 
   return (
     <IlaShell
@@ -666,17 +474,15 @@ export function Langkah74({ title, nextHref, nextLabel }: Langkah74Props) {
       currentStep={currentStep}
       totalSteps={KELAS_7_4_TOTAL_STEPS}
       isCompleteView={isCompleteView}
-      prompt={prompt}
-      subprompt={subprompt}
+      prompt={screen.prompt}
+      subprompt={screen.subprompt}
       wide={!isCompleteView && currentStep === 0}
       canGoBack={!isCompleteView && currentStep > 0}
-      onBack={handleBack}
-      feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={showWhyToggle ? () => setWhyOpen((open) => !open) : undefined}
-      primaryLabel={primaryLabel}
-      primaryDisabled={primaryDisabled}
-      onPrimary={handlePrimary}
+      onBack={() => updateStep(currentStep - 1)}
+      feedback={isCompleteView ? null : screen.feedback}
+      primaryLabel={screen.primaryLabel}
+      primaryDisabled={screen.primaryDisabled}
+      onPrimary={screen.onPrimary}
     >
       {isCompleteView ? (
         <IlaSummaryCard
@@ -685,9 +491,7 @@ export function Langkah74({ title, nextHref, nextLabel }: Langkah74Props) {
           ruleText={SUMMARY_CONTENT.ruleText}
           conceptNote={SUMMARY_CONTENT.conceptNote}
           saveState={saveState}
-          onRetrySave={() => {
-            void triggerSave();
-          }}
+          onRetrySave={() => void triggerSave()}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}
@@ -853,145 +657,67 @@ export function Langkah74({ title, nextHref, nextLabel }: Langkah74Props) {
       ) : null}
 
       {!isCompleteView && currentStep === 1 ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+        <div className="l74-stack">
           <blockquote className="l74-quote">
             &ldquo;Kirim PDF hasil scan bertanda tangan saja biar angka aman tidak diubah.&rdquo;
           </blockquote>
-
-          <div
-            className="ila-choice-list"
-            role="radiogroup"
-            aria-label="Alasan mengapa pengiriman PDF scan menghambat Satu Data Indonesia"
-          >
-            {DIAGNOSTIC_OPTIONS.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                role="radio"
-                aria-checked={s2State.selectedId === option.id}
-                disabled={s2State.locked}
-                onClick={() => handleS2Select(option.id)}
-                className={getChoiceButtonClass(option, s2State)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+          {choices.list(S2_QUESTION)}
         </div>
       ) : null}
 
       {!isCompleteView && currentStep === 2 ? (
         <div className="l74-tray-layout">
-          <div
-            className="l74-tray-shelf"
-            role="group"
-            aria-label="Berkas yang tersedia untuk diperiksa"
-          >
-            <AnimatePresence initial={false}>
-              {shelfFiles.map((file) => {
-                const isLastRejected =
-                  trayState.lastOutcome === "rejected" &&
-                  trayState.lastFileId === file.id;
-
-                return (
-                  <motion.button
-                    key={file.id}
-                    type="button"
-                    layout={!prefersReduced}
-                    onClick={() => handleTrayTap(file.id)}
-                    initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
-                    animate={
-                      isLastRejected && !prefersReduced
-                        ? { opacity: 1, scale: 1, x: [0, -8, 0] }
-                        : { opacity: 1, scale: 1, x: 0 }
-                    }
-                    exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.92 }}
-                    transition={
-                      isLastRejected
-                        ? resolveMotionTransition("fastEase", prefersReduced)
-                        : resolveMotionTransition("springSnappy", prefersReduced)
-                    }
-                    className={`l74-tray-tile ${
-                      isLastRejected ? "l74-tray-tile--rejected" : ""
-                    }`}
-                  >
+          <DatakuNotice />
+          <div className="l74-tray-shelf" role="group" aria-label="Berkas yang tersedia">
+            {trayFiles.map((file) => {
+              const isPacked = packedIds.includes(file.id);
+              return (
+                <motion.button
+                  key={file.id}
+                  type="button"
+                  aria-pressed={isPacked}
+                  onClick={() => handleTrayTap(file.id)}
+                  animate={
+                    rejectedId === file.id && !prefersReduced ? { x: [0, -8, 0] } : { x: 0 }
+                  }
+                  transition={resolveMotionTransition("fastEase", prefersReduced)}
+                  className={`l74-tray-tile ${
+                    isPacked
+                      ? "l74-tray-tile--packed"
+                      : rejectedId === file.id
+                        ? "l74-tray-tile--rejected"
+                        : ""
+                  }`}
+                >
+                  <span className="l74-tray-head">
                     <FileGlyph kind={file.extension} />
                     <span className="l74-file-copy">
                       <span className="l74-file-name">{file.label}</span>
                       <span className="l74-file-meta">{file.formatLabel}</span>
                     </span>
-                  </motion.button>
-                );
-              })}
-            </AnimatePresence>
+                  </span>
+                  <span className="l74-preview">{file.preview.join("\n")}</span>
+                </motion.button>
+              );
+            })}
           </div>
-
-          <section
-            className={`l74-tray-zone ${s3Complete ? "l74-tray-zone--complete" : ""}`}
-            aria-label="Baki serah terima Walidata"
-          >
-            <div className="l74-tray-zone-head">
-              <h2 className="l74-tray-zone-title">Baki serah terima Walidata</h2>
-              <span className="l74-tray-counter">
-                {trayState.packedIds.length}/{REQUIRED_TRAY_COUNT}
-              </span>
-            </div>
-
-            <div className="l74-tray-slots">
-              {Array.from({ length: REQUIRED_TRAY_COUNT }).map((_, index) => {
-                const packed = packedFiles[index];
-                if (!packed) {
-                  return (
-                    <div key={`empty-${index}`} className="l74-tray-slot">
-                      Slot kosong
-                    </div>
-                  );
-                }
-
-                return (
-                  <motion.div
-                    key={packed.id}
-                    className="l74-tray-slot l74-tray-slot--filled"
-                    initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 4 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    transition={resolveMotionTransition("springSnappy", prefersReduced)}
-                  >
-                    <FileGlyph kind={packed.extension} />
-                    <span className="l74-tray-slot-name">{packed.label}</span>
-                  </motion.div>
-                );
-              })}
-            </div>
-          </section>
+          <p className="ila-table-note" role="status">
+            {packedIds.length} dari {REQUIRED_TRAY_COUNT} berkas terpilih untuk walidata.
+          </p>
         </div>
       ) : null}
 
       {!isCompleteView && currentStep === 3 ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        <div className="l74-stack">
           <div className="l74-transfer-visual">
             <TransferIllustration />
           </div>
-
-          <div
-            className="ila-choice-list"
-            role="radiogroup"
-            aria-label="Prinsip resmi Satu Data Indonesia yang dipenuhi"
-          >
-            {TRANSFER_OPTIONS.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                role="radio"
-                aria-checked={s4State.selectedId === option.id}
-                disabled={s4State.locked}
-                onClick={() => handleS4Select(option.id)}
-                className={getChoiceButtonClass(option, s4State)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+          {choices.list(S4_QUESTION)}
         </div>
+      ) : null}
+
+      {!isCompleteView && currentStep === 4 ? (
+        <DatakuSelfCheck check={SELF_CHECK} selectedId={selfAnswer} onSelect={setSelfAnswer} />
       ) : null}
     </IlaShell>
   );

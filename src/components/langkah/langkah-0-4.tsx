@@ -8,6 +8,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
 } from "@/components/langkah/ila/ila-shell";
+import { IlaChoiceList } from "@/components/langkah/ila/ila-answer";
 import {
   resolveErrorFeedbackAnimation,
   resolveMotionTransition,
@@ -368,7 +369,7 @@ function BarDecisionBoard({
   readonly prefersReduced: boolean;
 }) {
   const locked = state.status !== "idle";
-  const hasCandidates = Boolean(screen.candidates);
+  const hasChoices = Boolean(screen.choices);
   const shakeAnim =
     state.status === "wrong"
       ? resolveErrorFeedbackAnimation(prefersReduced)
@@ -408,7 +409,7 @@ function BarDecisionBoard({
         </>
       );
 
-      if (hasCandidates) {
+      if (hasChoices) {
         return (
           <div key={bar.id} className={`ila04-bar-row ila04-bar-row--static ${toneClass}`}>
             {content}
@@ -463,7 +464,7 @@ function BarDecisionBoard({
           <h2 className="ila04-board-title">{screen.tableTitle}</h2>
         </div>
 
-        {hasCandidates ? (
+        {hasChoices ? (
           <div className="ila04-bars">{renderBarRows()}</div>
         ) : (
           <div className="ila04-bars" role="radiogroup" aria-label={screen.tableTitle}>
@@ -472,38 +473,14 @@ function BarDecisionBoard({
         )}
       </motion.section>
 
-      {screen.candidates ? (
-        <div
-          className="ila04-candidates"
-          role="radiogroup"
-          aria-label="Pilihan kecamatan"
-        >
-          {screen.candidates.map((candidate) => {
-            const isSelected = state.selectedId === candidate.id;
-            let toneClass = "";
-            if (state.status === "right" && isSelected) {
-              toneClass = "ila04-candidate-btn--right";
-            } else if (state.status === "wrong" && isSelected) {
-              toneClass = "ila04-candidate-btn--wrong";
-            } else if (state.status === "idle" && isSelected) {
-              toneClass = "ila04-candidate-btn--selected";
-            }
-
-            return (
-              <button
-                key={candidate.id}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                disabled={locked}
-                onClick={() => onSelect(candidate.id)}
-                className={`ila04-candidate-btn ${toneClass}`}
-              >
-                {candidate.label}
-              </button>
-            );
-          })}
-        </div>
+      {screen.choices ? (
+        <IlaChoiceList
+          label="Akibat bagi bantuan"
+          options={screen.choices}
+          selectedId={state.selectedId}
+          status={state.status === "info" ? "idle" : state.status}
+          onSelect={onSelect}
+        />
       ) : null}
     </div>
   );

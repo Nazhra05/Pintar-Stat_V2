@@ -34,8 +34,9 @@ describe("kelas-6-1 domain", () => {
     expect(totals.totalA + totals.totalB).toBe(totals.totalAll);
   });
 
-  it("evaluates S1 hotspots immediately and unlocks next only after all 3 are inspected", () => {
-    expect(S1_HOTSPOTS).toHaveLength(3);
+  it("evaluates S1 hotspots immediately and unlocks next only after all 4 are inspected", () => {
+    expect(S1_HOTSPOTS.map((h) => h.id)).toContain("kolomB");
+    expect(S1_HOTSPOTS).toHaveLength(4);
 
     const first = inspectHotspot([], "periode");
     expect(first.inspectedIds).toEqual(["periode"]);
@@ -53,18 +54,21 @@ describe("kelas-6-1 domain", () => {
     expect(second.inspectedIds).toEqual(["periode", "kolomA"]);
     expect(second.allInspected).toBe(false);
 
-    const third = inspectHotspot(second.inspectedIds, "satuanSumber");
-    expect(third.inspectedIds).toEqual(["periode", "kolomA", "satuanSumber"]);
-    expect(third.allInspected).toBe(true);
-    expect(third.feedback.kind).toBe("right");
+    const third = inspectHotspot(second.inspectedIds, "kolomB");
+    expect(third.allInspected).toBe(false);
+
+    const fourth = inspectHotspot(third.inspectedIds, "satuanSumber");
+    expect(fourth.allInspected).toBe(true);
+    expect(fourth.feedback.kind).toBe("right");
   });
 
-  it("handles S3 metadata attachment and unlocks distractor Kenapa? only on 2nd miss", () => {
+  it("keeps column B open until it is described, and shows the consequence of the distractor", () => {
     const validChips = S3_CHIPS.filter((chip) => chip.targetSlot !== null);
     const distractors = S3_CHIPS.filter((chip) => chip.targetSlot === null);
 
     expect(validChips).toHaveLength(S3_VALID_CHIP_COUNT);
-    expect(S3_VALID_CHIP_COUNT).toBe(3);
+    expect(S3_VALID_CHIP_COUNT).toBe(4);
+    expect(validChips.map((c) => c.targetSlot)).toContain("kolomB");
     expect(distractors).toHaveLength(1);
 
     const distractor = distractors[0];
@@ -75,7 +79,7 @@ describe("kelas-6-1 domain", () => {
     expect(miss1.attachedIds).toEqual([]);
     expect(miss1.distractorMissCount).toBe(1);
     expect(miss1.feedback.kind).toBe("wrong");
-    expect(miss1.feedback.label).toBe("Belum tepat.");
+    expect(miss1.feedback.label).toContain("Warna header tidak memberi tahu");
     expect(miss1.feedback.showWhy).toBe(false);
 
     // 2nd distractor miss: keeps wrong verdict and unlocks Kenapa? without spoiling.
@@ -83,83 +87,36 @@ describe("kelas-6-1 domain", () => {
     expect(miss2.isValid).toBe(false);
     expect(miss2.distractorMissCount).toBe(2);
     expect(miss2.feedback.kind).toBe("wrong");
-    expect(miss2.feedback.showWhy).toBe(true);
-    expect(miss2.feedback.whyText.toLowerCase()).not.toContain("triwulan");
-    expect(miss2.feedback.whyText.toLowerCase()).not.toContain("fasilitas aktif");
+    expect(miss2.feedback.showWhy).toBe(false);
+    expect(miss2.feedback.label.toLowerCase()).not.toContain("triwulan");
+    expect(miss2.feedback.label.toLowerCase()).not.toContain("fasilitas aktif");
 
-    // Attaching all 3 valid chips fills clarity to 3/3.
-    const ok1 = attachMetadataChip([], miss2.distractorMissCount, "periode");
-    expect(ok1.isValid).toBe(true);
-    expect(ok1.attachedIds).toEqual(["periode"]);
-    expect(ok1.complete).toBe(false);
-    expect(ok1.feedback.kind).toBe("right");
-
-    const ok2 = attachMetadataChip(ok1.attachedIds, ok1.distractorMissCount, "kolomA");
-    expect(ok2.complete).toBe(false);
-
-    const ok3 = attachMetadataChip(ok2.attachedIds, ok2.distractorMissCount, "satuanSumber");
-    expect(ok3.attachedIds).toHaveLength(3);
-    expect(ok3.complete).toBe(true);
-    expect(ok3.feedback.kind).toBe("right");
+    // Three of the four chips still leave column B or another part open.
+    const three = (["periode", "kolomA", "satuanSumber"] as const).reduce(
+      (state, id) => attachMetadataChip(state.attachedIds, 0, id),
+      attachMetadataChip([], 0, "periode")
+    );
+    expect(three.complete).toBe(false);
+    const all = attachMetadataChip(three.attachedIds, 0, "kolomB");
+    expect(all.complete).toBe(true);
   });
 
-  it("applies explicit_commit lock-on-wrong physics with delayed Kenapa? on S2 and S4", () => {
+  it("shows the consequence of the wrong option at once, and the reason only when right", () => {
     for (const question of [S2_QUESTION, S4_QUESTION]) {
-      const correctIndex = question.options.findIndex((o) => o.id === question.correctOptionId);
-      expect(correctIndex).toBeGreaterThan(0);
-
-      const wrongOption = question.options.find((o) => o.id !== question.correctOptionId)!;
-      const initial = createInitialCommitState();
-      expect(initial.locked).toBe(false);
-      expect(initial.missCount).toBe(0);
-
-      // Selecting before checking leaves state unlocked.
-      const picked1 = selectExplicitOption(initial, wrongOption.id);
-      expect(picked1.selectedId).toBe(wrongOption.id);
-      expect(picked1.locked).toBe(false);
-
-      // Wrong attempt #1: locks choices, hides Kenapa?.
-      const wrong1 = checkExplicitOption(picked1, question);
-      expect(wrong1.isCorrect).toBe(false);
-      expect(wrong1.state.locked).toBe(true);
-      expect(wrong1.state.status).toBe("wrong");
-      expect(wrong1.state.missCount).toBe(1);
-      expect(wrong1.feedback.kind).toBe("wrong");
-      expect(wrong1.feedback.label).toBe("Belum tepat.");
-      expect(wrong1.feedback.showWhy).toBe(false);
-
-      // Cannot change selection while locked.
-      expect(selectExplicitOption(wrong1.state, question.correctOptionId)).toEqual(wrong1.state);
-
-      // Retry unlocks choices while preserving missCount.
-      const retried = retryExplicitOption(wrong1.state);
-      expect(retried.locked).toBe(false);
-      expect(retried.status).toBe("idle");
-      expect(retried.selectedId).toBeNull();
-      expect(retried.missCount).toBe(1);
-
-      // Wrong attempt #2: locks choices and unlocks Kenapa? without spoiling answer.
-      const picked2 = selectExplicitOption(retried, wrongOption.id);
-      const wrong2 = checkExplicitOption(picked2, question);
-      expect(wrong2.isCorrect).toBe(false);
-      expect(wrong2.state.locked).toBe(true);
-      expect(wrong2.state.missCount).toBe(2);
-      expect(wrong2.feedback.showWhy).toBe(true);
-      expect(wrong2.feedback.whyText.length).toBeGreaterThan(10);
-      expect(wrong2.feedback.whyText.toLowerCase()).not.toContain(
-        question.options[correctIndex].label.toLowerCase()
-      );
-
-      // Right attempt after retry.
-      const retried2 = retryExplicitOption(wrong2.state);
-      const pickedCorrect = selectExplicitOption(retried2, question.correctOptionId);
-      const right = checkExplicitOption(pickedCorrect, question);
-      expect(right.isCorrect).toBe(true);
-      expect(right.state.locked).toBe(true);
-      expect(right.state.status).toBe("right");
-      expect(right.feedback.kind).toBe("right");
-      expect(right.feedback.label).toBe("Tepat!");
-      expect(right.feedback.showWhy).toBe(true);
+      const right = question.options.find((o) => o.id === question.correctOptionId)!;
+      for (const option of question.options.filter((o) => o !== right)) {
+        const wrong = checkExplicitOption(selectExplicitOption(createInitialCommitState(), option.id), question);
+        expect(wrong.state.status).toBe("wrong");
+        expect(wrong.feedback.showWhy).toBe(false);
+        expect(wrong.feedback.label).toBe(`Belum tepat. ${question.wrongByOption[option.id]}`);
+        expect(question.wrongByOption[option.id]).toBeTruthy();
+        expect(wrong.feedback.label.toLowerCase()).not.toContain(right.label.toLowerCase());
+        expect(selectExplicitOption(wrong.state, right.id)).toEqual(wrong.state);
+        expect(retryExplicitOption(wrong.state)).toEqual(createInitialCommitState());
+      }
+      const solved = checkExplicitOption(selectExplicitOption(createInitialCommitState(), right.id), question);
+      expect(solved.feedback).toMatchObject({ label: "Tepat!", showWhy: true });
+      expect(right.label.length).toBeLessThan(Math.max(...question.options.map((o) => o.label.length)));
     }
   });
 
@@ -177,13 +134,13 @@ describe("kelas-6-1 domain", () => {
       ...S1_HOTSPOTS.flatMap((h) => [h.label, h.missingQuestion, h.whyText]),
       S2_QUESTION.prompt,
       S2_QUESTION.subprompt,
-      S2_QUESTION.wrongWhyText,
+      ...Object.values(S2_QUESTION.wrongByOption),
       S2_QUESTION.rightWhyText,
       ...S2_QUESTION.options.map((o) => o.label),
       ...S3_CHIPS.flatMap((c) => [c.label, c.value, c.whyText]),
       S4_QUESTION.prompt,
       S4_QUESTION.subprompt,
-      S4_QUESTION.wrongWhyText,
+      ...Object.values(S4_QUESTION.wrongByOption),
       S4_QUESTION.rightWhyText,
       ...S4_QUESTION.options.map((o) => o.label),
     ];

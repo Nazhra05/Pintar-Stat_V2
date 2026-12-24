@@ -434,3 +434,11 @@
     font-size: 12.5px;
   }
 }
+
+@media (max-width: 640px) {
+  .l51-live-card .ila-table th,
+  .l51-live-card .ila-table td {
+    padding: 8px 6px;
+    font-size: 12.5px;
+  }
+}

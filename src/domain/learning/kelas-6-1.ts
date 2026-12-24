@@ -6,7 +6,7 @@
 
 export const TOTAL_STEPS = 4;
 
-export type HotspotId = "periode" | "kolomA" | "satuanSumber";
+export type HotspotId = "periode" | "kolomA" | "kolomB" | "satuanSumber";
 export type MetadataChipId = HotspotId | "warnaHeader";
 
 export interface TableRow {
@@ -41,7 +41,8 @@ export interface ExplicitChoiceQuestion {
   readonly subprompt: string;
   readonly options: readonly ChoiceOption[];
   readonly correctOptionId: string;
-  readonly wrongWhyText: string;
+  /** What happens if the chosen option is taken at its word; never names the right one. */
+  readonly wrongByOption: Readonly<Record<string, string>>;
   readonly rightWhyText: string;
 }
 
@@ -76,7 +77,6 @@ export interface ExplicitCommitState {
   readonly selectedId: string | null;
   readonly status: "idle" | "wrong" | "right";
   readonly locked: boolean;
-  readonly missCount: number;
 }
 
 export interface ExplicitCommitResult {
@@ -110,6 +110,13 @@ export const S1_HOTSPOTS: readonly MetadataHotspot[] = [
       "Tanpa definisi variabel, pegawai baru tidak tahu apakah kolom A berarti fasilitas aktif, jumlah usulan, atau laporan yang sudah selesai.",
   },
   {
+    id: "kolomB",
+    label: "Arti Kolom B",
+    missingQuestion: "Apa yang dihitung pada kolom B?",
+    whyText:
+      "Kolom B ikut masuk ke Total. Tanpa artinya, pembaca tidak tahu apa sebenarnya yang dijumlahkan.",
+  },
+  {
     id: "satuanSumber",
     label: "Satuan / Sumber",
     missingQuestion: "Apa satuan angka dan dari mana asalnya?",
@@ -125,26 +132,27 @@ export const S2_QUESTION: ExplicitChoiceQuestion = {
   options: [
     {
       id: "rumus",
-      label: "Rumus jumlah Total pasti salah karena angka tiap baris terlihat terlalu bulat.",
+      label: "Angka di kolom Total bisa keliru karena belum dihitung ulang.",
     },
     {
       id: "format",
-      label: "Berkas berformat .xlsx tidak bisa dibuka di komputer pimpinan.",
+      label: "Berkas berformat .xlsx bisa gagal dibuka di komputer pimpinan.",
     },
     {
       id: "salah_tafsir",
-      label:
-        "Angka bisa dilaporkan dengan arti, periode, atau satuan yang keliru karena tidak ada keterangan penjelas.",
+      label: "Arti, periode, atau satuan angkanya bisa ditebak keliru.",
     },
     {
       id: "hukum",
-      label:
-        "Data keempat kecamatan otomatis tidak sah meskipun catatan aslinya masih tersimpan di luar berkas.",
+      label: "Data keempat kecamatan menjadi tidak sah dan harus didata ulang.",
     },
   ],
   correctOptionId: "salah_tafsir",
-  wrongWhyText:
-    "Bayangkan staf baru menyerahkan tabel itu apa adanya ke pimpinan. Tanpa arti kolom, periode, dan satuan, risiko utamanya bukan pada format berkas atau penjumlahannya.",
+  wrongByOption: {
+    rumus: "Kamu menghitung ulang dan jumlahnya cocok. Pimpinan tetap bertanya A itu apa, dan kamu tidak bisa menjawab.",
+    format: "Berkasnya terbuka lancar di komputer pimpinan. Ia tetap tidak tahu angka 60 itu jumlah apa.",
+    hukum: "Pendataan ulang memakan waktu, padahal tabel baru akan sama membingungkannya.",
+  },
   rightWhyText:
     "Pegawai pengganti hanya bisa menebak arti angka jika keterangan tidak disertakan, sehingga laporan ke pimpinan rawan keliru ditafsirkan.",
 };
@@ -170,9 +178,17 @@ export const S3_CHIPS: readonly MetadataChip[] = [
     id: "kolomA",
     targetSlot: "kolomA",
     label: "Definisi Kolom A",
-    value: "Fasilitas aktif beroperasi",
+    value: "Fasilitas aktif",
     whyText:
       "Definisi variabel mencegah pegawai baru menebak arti singkatan seperti huruf A.",
+  },
+  {
+    id: "kolomB",
+    targetSlot: "kolomB",
+    label: "Definisi Kolom B",
+    value: "Fasilitas tidak aktif",
+    whyText:
+      "Dengan arti kolom B, pembaca tahu bahwa Total adalah semua fasilitas, aktif dan tidak aktif.",
   },
   {
     id: "satuanSumber",
@@ -184,7 +200,7 @@ export const S3_CHIPS: readonly MetadataChip[] = [
   },
 ];
 
-export const S3_VALID_CHIP_COUNT = 3;
+export const S3_VALID_CHIP_COUNT = 4;
 
 export const S4_ROAD_ROWS: readonly PuprRoadRow[] = [
   { ruas: "Padang Aro ke Lubuk Gadang", panjang: "12,4", kondisi: "Baik" },
@@ -197,14 +213,17 @@ export const S4_QUESTION: ExplicitChoiceQuestion = {
     "Dinas PUPR menerima tabel panjang jalan tanpa satuan dan tahun survei. Keterangan terstruktur apa yang wajib dilengkapi agar data tidak salah ditafsirkan?",
   subprompt: "Pilih istilah baku untuk dokumentasi penjelas yang menyertai sebuah data.",
   options: [
-    { id: "anggaran", label: "Rekapitulasi Anggaran" },
+    { id: "kode", label: "Kode Referensi Wilayah" },
     { id: "metadata", label: "Metadata Statistik" },
-    { id: "presensi", label: "Daftar Hadir Survei" },
-    { id: "visual", label: "Ringkasan Visual Tabel" },
+    { id: "standar", label: "Standar Data Statistik" },
+    { id: "daftar", label: "Daftar Data Daerah" },
   ],
   correctOptionId: "metadata",
-  wrongWhyText:
-    "Cari istilah baku yang khusus mendokumentasikan arti, satuan, waktu, dan asal data agar pengguna tidak keliru menafsirkan angka.",
+  wrongByOption: {
+    kode: "Ruasnya mendapat kode yang seragam, tetapi angka 12,4 masih tanpa satuan dan tahun.",
+    standar: "Arti panjang jalan jadi seragam, tetapi tahun survei tabel ini tetap tidak tertulis.",
+    daftar: "Tabel ini tercatat sebagai data yang akan dikumpulkan. Isinya masih tidak bisa dibaca.",
+  },
   rightWhyText:
     "Metadata Statistik adalah dokumentasi terstruktur tentang data, termasuk satuan, waktu, dan definisinya, supaya siapa pun memakainya dengan tepat.",
 };
@@ -214,7 +233,7 @@ export const SUMMARY_CONTENT = {
   ruleText:
     "Metadata menjelaskan asal, waktu, definisi, dan batas data agar pegawai baru atau pengguna tidak salah menafsirkan angka.",
   conceptNote:
-    "Tadi kamu membuka tiga tanda tanya pada tabel tanpa keterangan, lalu memasang informasi kunci agar angkanya bisa dibaca dengan aman.",
+    "Tadi kamu membuka empat tanda tanya pada tabel tanpa keterangan, lalu memasang informasi kunci agar angkanya bisa dibaca dengan aman.",
 } as const;
 
 export function computeBareTableTotals(rows: readonly TableRow[]): {
@@ -276,9 +295,9 @@ export function attachMetadataChip(
       complete: attachedIds.length === S3_VALID_CHIP_COUNT,
       feedback: {
         kind: "wrong",
-        label: "Belum tepat.",
-        showWhy: nextMissCount >= 2,
-        whyText: chip.whyText,
+        label: "Belum tepat. Warna header tidak memberi tahu arti angkanya. Tabelnya masih sama membingungkannya.",
+        showWhy: false,
+        whyText: "",
       },
     };
   }
@@ -306,7 +325,6 @@ export function createInitialCommitState(): ExplicitCommitState {
     selectedId: null,
     status: "idle",
     locked: false,
-    missCount: 0,
   };
 }
 
@@ -325,19 +343,6 @@ export function checkExplicitOption(
   state: ExplicitCommitState,
   question: ExplicitChoiceQuestion
 ): ExplicitCommitResult {
-  if (state.selectedId === null) {
-    return {
-      state,
-      isCorrect: false,
-      feedback: {
-        kind: "wrong",
-        label: "Belum tepat.",
-        showWhy: false,
-        whyText: question.wrongWhyText,
-      },
-    };
-  }
-
   const isCorrect = state.selectedId === question.correctOptionId;
   if (isCorrect) {
     const nextState: ExplicitCommitState = {
@@ -357,30 +362,23 @@ export function checkExplicitOption(
     };
   }
 
-  const nextMissCount = state.missCount + 1;
-  const nextState: ExplicitCommitState = {
-    ...state,
-    status: "wrong",
-    locked: true,
-    missCount: nextMissCount,
-  };
   return {
-    state: nextState,
+    state: { ...state, status: "wrong", locked: true },
     isCorrect: false,
     feedback: {
       kind: "wrong",
-      label: "Belum tepat.",
-      showWhy: nextMissCount >= 2,
-      whyText: question.wrongWhyText,
+      label: `Belum tepat. ${question.wrongByOption[state.selectedId ?? ""]}`,
+      showWhy: false,
+      whyText: "",
     },
   };
 }
 
 export function retryExplicitOption(state: ExplicitCommitState): ExplicitCommitState {
   return {
+    ...state,
     selectedId: null,
     status: "idle",
     locked: false,
-    missCount: state.missCount,
   };
 }

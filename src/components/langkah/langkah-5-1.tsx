@@ -13,7 +13,6 @@ import {
   canShowWhy,
   createInitialKelas51State,
   getActiveCount,
-  getDefinitionBreakdown,
   getWrongFeedback,
   goToNextStep,
   goToPreviousStep,
@@ -49,7 +48,7 @@ const STEP_PROMPTS = {
   0: {
     prompt: "Catatan yang sama bisa menghasilkan dua angka berbeda",
     subprompt:
-      "Coba kedua tombol definisi di bawah untuk melihat bagaimana jumlahnya berubah dari satu catatan layanan.",
+      "Coba kedua definisi, lalu lihat pasien mana yang ikut dihitung.",
   },
   1: QUIZ_QUESTIONS.sameRegister,
   2: QUIZ_QUESTIONS.misledLeader,
@@ -57,9 +56,9 @@ const STEP_PROMPTS = {
 } as const;
 
 const UNIQUE_RATIO_PCT =
-  (REGISTER_BREAKDOWN.uniquePatients / REGISTER_BREAKDOWN.totalVisits) * 100;
+  (REGISTER_BREAKDOWN.direct / REGISTER_BREAKDOWN.total) * 100;
 const REPEAT_RATIO_PCT =
-  (REGISTER_BREAKDOWN.repeatAndReferral / REGISTER_BREAKDOWN.totalVisits) * 100;
+  (REGISTER_BREAKDOWN.referral / REGISTER_BREAKDOWN.total) * 100;
 
 function PrismSplitIllustration() {
   return (
@@ -258,7 +257,7 @@ function PrismSplitIllustration() {
         fill="#0E1A2B"
         fontFamily="var(--font-poppins), system-ui, sans-serif"
       >
-        Unik
+        Sendiri
       </text>
     </svg>
   );
@@ -326,7 +325,6 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
 
   const activeDef = state.activeDefinition;
   const activeCount = getActiveCount(activeDef);
-  const breakdown = getDefinitionBreakdown(activeDef);
   const exploredBoth = hasExploredBothDefinitions(state);
 
   const syncedState = { ...state, currentStep: step };
@@ -435,23 +433,23 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
         <div className="ila-card l51-live-card">
           <div
             className={`l51-readout-row ${
-              activeDef === "unique_patients" ? "l51-readout-row--amber" : ""
+              activeDef === "without_referral" ? "l51-readout-row--amber" : ""
             }`}
           >
             <div className="l51-readout-meta">
               <span className="l51-sample-tag">Angka contoh</span>
-              <h2 className="l51-register-name">Catatan layanan kesehatan bulanan</h2>
+              <h2 className="l51-register-name">Catatan pasien satu bulan</h2>
               <p className="l51-register-sub">
-                {activeDef === "all_visits"
-                  ? "Menampilkan seluruh baris kunjungan yang tercatat"
-                  : "Menampilkan jumlah pasien unik tanpa kontrol ulang dan rujukan"}
+                {activeDef === "with_referral"
+                  ? "Semua pasien yang berobat bulan ini"
+                  : "Hanya pasien yang datang sendiri"}
               </p>
             </div>
             <div className="l51-readout-value-wrap" aria-live="polite">
               <motion.span
                 key={activeCount}
                 className={`l51-readout-value ${
-                  activeDef === "unique_patients" ? "l51-readout-value--amber" : ""
+                  activeDef === "without_referral" ? "l51-readout-value--amber" : ""
                 }`}
                 initial={prefersReduced ? { opacity: 0.7 } : { opacity: 0.4, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -460,7 +458,7 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
                 {activeCount}
               </motion.span>
               <span className="l51-readout-unit">
-                {activeDef === "all_visits" ? "kunjungan" : "pasien unik"}
+                pasien
               </span>
             </div>
           </div>
@@ -470,9 +468,9 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
               const isSelected = activeDef === option.id;
               const isVisited = state.visitedDefinitions.includes(option.id);
               const activeClass =
-                isSelected && option.id === "all_visits"
+                isSelected && option.id === "with_referral"
                   ? "l51-toggle-btn--active-azure"
-                  : isSelected && option.id === "unique_patients"
+                  : isSelected && option.id === "without_referral"
                     ? "l51-toggle-btn--active-amber"
                     : "";
 
@@ -506,9 +504,9 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
             <div className="l51-breakdown-header">
               <span>Rincian isi angka aktif</span>
               <span className="l51-breakdown-formula">
-                {activeDef === "all_visits"
-                  ? `${breakdown.includedUnique} pasien unik + ${breakdown.includedRepeat} kontrol ulang dan rujukan = ${breakdown.total} total kunjungan`
-                  : `${breakdown.includedUnique} pasien unik (tanpa ${breakdown.excludedRepeat} kontrol ulang dan rujukan) = ${breakdown.total}`}
+                {activeDef === "with_referral"
+                  ? `${REGISTER_BREAKDOWN.direct} datang sendiri + ${REGISTER_BREAKDOWN.referral} dirujuk = ${REGISTER_BREAKDOWN.total} pasien`
+                  : `${REGISTER_BREAKDOWN.direct} datang sendiri, tanpa ${REGISTER_BREAKDOWN.referral} pasien rujukan`}
               </span>
             </div>
             <div className="l51-bar-track" aria-hidden="true">
@@ -521,8 +519,8 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
                 style={{ width: `${REPEAT_RATIO_PCT}%` }}
                 initial={false}
                 animate={{
-                  scaleX: activeDef === "all_visits" ? 1 : 0,
-                  opacity: activeDef === "all_visits" ? 1 : 0,
+                  scaleX: activeDef === "with_referral" ? 1 : 0,
+                  opacity: activeDef === "with_referral" ? 1 : 0,
                 }}
                 transition={resolveMotionTransition("springLayout", prefersReduced)}
               />
@@ -530,19 +528,19 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
             <div className="l51-bar-legend">
               <span className="l51-legend-item">
                 <span className="l51-legend-swatch l51-legend-swatch--azure" />
-                389 pasien unik
+                389 datang sendiri
               </span>
               <span className="l51-legend-item">
                 <span
                   className={`l51-legend-swatch ${
-                    activeDef === "all_visits"
+                    activeDef === "with_referral"
                       ? "l51-legend-swatch--amber"
                       : "l51-legend-swatch--muted"
                   }`}
                 />
-                {activeDef === "all_visits"
-                  ? "23 kontrol ulang dan rujukan (dihitung)"
-                  : "23 kontrol ulang dan rujukan (dikeluarkan)"}
+                {activeDef === "with_referral"
+                  ? "23 dirujuk (dihitung)"
+                  : "23 dirujuk (tidak dihitung)"}
               </span>
             </div>
           </div>
@@ -562,22 +560,22 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
                   <tr>
                     <th>Kode</th>
                     <th>Pasien</th>
-                    <th>Jenis baris</th>
+                    <th>Cara datang</th>
                     <th className="ila-num-col">Status hitung</th>
                   </tr>
                 </thead>
                 <tbody>
                   {REGISTER_SAMPLE_ROWS.map((row) => {
-                    const isFirst = row.visitType === "first";
-                    const excluded = activeDef === "unique_patients" && !isFirst;
+                    const isDirect = row.visitType === "direct";
+                    const excluded = activeDef === "without_referral" && !isDirect;
                     const rowClass = excluded
                       ? "l51-row-excluded"
-                      : !isFirst
+                      : !isDirect
                         ? "l51-row-included-repeat"
                         : "";
                     const pillClass = excluded
                       ? "l51-status-pill--out"
-                      : isFirst
+                      : isDirect
                         ? "l51-status-pill--in"
                         : "l51-status-pill--repeat";
 
@@ -595,7 +593,7 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
                     );
                   })}
                   <tr className="ila-sum-row">
-                    <td colSpan={3}>Total baris tercatat pada catatan penuh</td>
+                    <td colSpan={3}>Jumlah pasien yang dihitung</td>
                     <td className="ila-num-col">{activeCount}</td>
                   </tr>
                 </tbody>
@@ -615,7 +613,7 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
               </div>
               <p className="l51-compare-metric">412</p>
               <p className="l51-compare-text">
-                Semua kunjungan termasuk kontrol ulang dan rujukan (389 + 23).
+                Semua pasien, termasuk yang dirujuk (389 + 23).
               </p>
             </div>
             <div className="l51-compare-card l51-compare-card--amber">
@@ -625,7 +623,7 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
               </div>
               <p className="l51-compare-metric">389</p>
               <p className="l51-compare-text">
-                Pasien unik yang tercatat pertama kali tanpa kontrol ulang dan rujukan.
+                Pasien yang datang sendiri, tanpa surat rujukan.
               </p>
             </div>
           </div>
@@ -650,9 +648,9 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
                 <h2 className="l51-compare-title">Kecamatan A</h2>
                 <span className="l51-compare-badge l51-compare-badge--azure">Definisi A</span>
               </div>
-              <p className="l51-compare-metric">412</p>
+              <p className="l51-compare-metric">274</p>
               <p className="l51-compare-text">
-                Semua kunjungan termasuk kontrol ulang dan rujukan (Angka contoh).
+                Semua pasien, termasuk yang dirujuk (Angka contoh).
               </p>
             </div>
             <div className="l51-compare-card l51-compare-card--amber">
@@ -660,9 +658,9 @@ export function Langkah51({ title, nextHref, nextLabel }: Langkah51Props) {
                 <h2 className="l51-compare-title">Kecamatan B</h2>
                 <span className="l51-compare-badge l51-compare-badge--amber">Definisi B</span>
               </div>
-              <p className="l51-compare-metric">389</p>
+              <p className="l51-compare-metric">231</p>
               <p className="l51-compare-text">
-                Hanya pasien unik pertama kali tanpa kontrol ulang dan rujukan (Angka contoh).
+                Hanya pasien yang datang sendiri (Angka contoh).
               </p>
             </div>
           </div>

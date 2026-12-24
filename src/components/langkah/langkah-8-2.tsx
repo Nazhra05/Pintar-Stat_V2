@@ -18,7 +18,6 @@ import {
   evaluateTerritoryChoice,
   evaluateTimingChoice,
   getScrambledRomantikStages,
-  shouldUnlockWhy,
   type ChoiceOption,
   type RouteCard,
 } from "@/domain/learning/kelas-8-2";
@@ -41,23 +40,20 @@ interface Langkah82Props {
 interface CommitState {
   selectedId: string | null;
   status: "idle" | "wrong" | "right";
-  missCount: number;
 }
 
 const INITIAL_COMMIT_STATE: CommitState = {
   selectedId: null,
   status: "idle",
-  missCount: 0,
 };
 
 interface TriageState {
   readonly routed: Readonly<Record<string, string>>;
-  readonly misses: Readonly<Record<string, number>>;
   readonly wrong: { readonly cardId: string; readonly route: string; readonly seq: number } | null;
   readonly feedback: IlaDockFeedback | null;
 }
 
-const INITIAL_TRIAGE_STATE: TriageState = { routed: {}, misses: {}, wrong: null, feedback: null };
+const INITIAL_TRIAGE_STATE: TriageState = { routed: {}, wrong: null, feedback: null };
 
 function routeCard(
   state: TriageState,
@@ -74,15 +70,13 @@ function routeCard(
       feedback: { kind: "right", label: "Tepat!", showWhy: true, whyText: result.feedbackText },
     };
   }
-  const misses = (state.misses[cardId] ?? 0) + 1;
   return {
     ...state,
-    misses: { ...state.misses, [cardId]: misses },
     wrong: { cardId, route, seq: (state.wrong?.seq ?? 0) + 1 },
     feedback: {
       kind: "wrong",
       label: "Belum tepat.",
-      showWhy: shouldUnlockWhy(misses),
+      showWhy: true,
       whyText: result.feedbackText,
     },
   };
@@ -369,7 +363,6 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
 
   // S3 state (direct_instant 4-step ROMANTIK sequence builder)
   const [placedIds, setPlacedIds] = useState<string[]>([]);
-  const [slotMisses, setSlotMisses] = useState<Record<number, number>>({});
   const [s3WrongFlash, setS3WrongFlash] = useState<{
     stageId: string;
     seq: number;
@@ -416,18 +409,15 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
       return;
     }
 
-    const nextMisses = (slotMisses[currentSlot] ?? 0) + 1;
-    setSlotMisses((prev) => ({ ...prev, [currentSlot]: nextMisses }));
     setS3WrongFlash((prev) => ({
       stageId,
       seq: (prev?.seq ?? 0) + 1,
     }));
-    const unlockWhy = shouldUnlockWhy(nextMisses);
     setS3Feedback({
       kind: "wrong",
       label: "Belum tepat.",
-      showWhy: unlockWhy,
-      whyText: unlockWhy ? result.feedbackText : undefined,
+      showWhy: true,
+      whyText: result.feedbackText,
     });
   };
 
@@ -452,12 +442,11 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
         whyText: result.explanation,
       };
     }
-    const unlockWhy = shouldUnlockWhy(commitState.missCount);
     return {
       kind: "wrong",
       label: "Belum tepat.",
-      showWhy: unlockWhy,
-      whyText: unlockWhy ? result.explanation : undefined,
+      showWhy: true,
+      whyText: result.explanation,
     };
   };
 
@@ -508,7 +497,7 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
       primaryDisabled = !s5Complete;
     } else {
       prompt =
-        "Dinas Pertanian merencanakan survei petani di satu kabupaten saja (Solok Selatan). Ke unit BPS mana pemberitahuan lewat ROMANTIK disampaikan?";
+        "Dua kabupaten membuat satu survei petani bersama. Ke kantor BPS mana pemberitahuannya?";
       subprompt = "Pilih unit BPS sesuai cakupan wilayah survei.";
       feedback = getCommitFeedback(s4State, evaluateTerritoryChoice);
       if (s4State.status === "right") {
@@ -553,7 +542,6 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
       setS2State((prev) => ({
         ...prev,
         status: result.isCorrect ? "right" : "wrong",
-        missCount: result.isCorrect ? prev.missCount : prev.missCount + 1,
       }));
       return;
     }
@@ -578,7 +566,6 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
       setS4State((prev) => ({
         ...prev,
         status: result.isCorrect ? "right" : "wrong",
-        missCount: result.isCorrect ? prev.missCount : prev.missCount + 1,
       }));
       return;
     }
@@ -595,7 +582,6 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
     setS5State(INITIAL_TRIAGE_STATE);
     setS2State(INITIAL_COMMIT_STATE);
     setPlacedIds([]);
-    setSlotMisses({});
     setS3WrongFlash(null);
     setS3Feedback(null);
     setS4State(INITIAL_COMMIT_STATE);
@@ -659,8 +645,8 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
       canGoBack={currentStep > 0 && !isCompleteView}
       onBack={handleBack}
       feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={feedback?.showWhy ? handleToggleWhy : undefined}
+      whyOpen={feedback?.kind === "wrong" ? undefined : whyOpen}
+      onToggleWhy={feedback?.kind === "right" ? handleToggleWhy : undefined}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={handlePrimary}

@@ -538,11 +538,6 @@ export function Langkah43({
           <section className="l43-desk" aria-label="Meja kerja Dinas Kesehatan">
             <div className="l43-desk-header">
               <p className="l43-desk-title">Meja kerja Dinas Kesehatan</p>
-              <span className="l43-desk-status">
-                {deskComplete
-                  ? "Semua berkas sudah dipilah"
-                  : `${triagedDeskIds.length} dari ${DESK_ITEMS.length} dipilah`}
-              </span>
             </div>
 
             <div className="l43-desk-grid">

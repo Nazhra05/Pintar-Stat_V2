@@ -240,7 +240,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 14px;
   border-radius: 999px;
   border: 1.5px solid var(--color-border-subtle, #dce5ee);
@@ -399,7 +399,32 @@
     border-bottom: none;
   }
 
+  .l44-table {
+    table-layout: fixed;
+    font-size: 12.5px;
+  }
+
+  .l44-table th,
+  .l44-table td {
+    padding: 8px 6px;
+    overflow-wrap: anywhere;
+  }
+
+  .l44-table th.l44-col-head {
+    padding: 0;
+  }
+
   .l44-col-btn {
-    min-width: 120px;
+    gap: 4px;
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+
+  .l44-col-marker {
+    display: none;
+  }
+
+  .l44-cell-missing {
+    padding: 2px 6px;
   }
 }

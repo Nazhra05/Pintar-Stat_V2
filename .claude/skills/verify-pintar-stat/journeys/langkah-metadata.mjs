@@ -7,7 +7,7 @@ export default async function meta({ page, expect, step, shot }) {
   step("6.2 from the start"); await page.goto("/belajar/kelas-6/langkah-2"); await page.waitForLoadState("networkidle");
   for (const b of await page.locator(".l62-layer-btn").all()) await b.click();
   await btn("Lanjut").click();
-  const kinds = { "Kapan pendataan": 0, "Apa tipe data": 1, "Bagaimana rumus": 2, "Apa tujuan": 0, "Kalimat pertanyaan": 1, "Bagaimana interpretasi": 2 };
+  const kinds = { "bulan apa": 0, "kotak umur": 1, "membagi apa": 2, "untuk apa": 0, "jumlah balita": 1, "naik dari 80%": 2 };
   for (const [t, i] of Object.entries(kinds)) { await page.locator(".l62-question-tile", { hasText: t }).click(); await page.locator(".l62-slot").nth(i).click(); await page.waitForTimeout(150); }
   await btn("Lanjut").click();
   await page.getByRole("radio", { name: "Metadata Indikator" }).click(); await btn("Periksa").click(); await btn("Lanjut").click();
@@ -38,7 +38,7 @@ export default async function meta({ page, expect, step, shot }) {
   await page.waitForTimeout(600); await wide("6.3 s4"); await shot("63-s4", { fullPage: false });
   const task = (t) => page.locator(".l63-path-tasks button", { hasText: t }); const actor = (i) => page.locator(".l63-path-actor").nth(i);
   await task("Menulis arti").click(); await actor(1).click(); await expect(page.getByText("Belum tepat.")).toBeVisible(); await expect(btn("Kenapa?")).toHaveCount(0);
-  await actor(2).click(); await btn("Kenapa?").click(); await expect(page.getByText(/siapa yang membuat kolom/)).toBeVisible(); await shot("63-s4-wrong", { fullPage: false });
+  await expect(page.getByText(/harus ditebak/)).toBeVisible(); await actor(2).click(); await expect(page.getByText(/Tidak ada yang bisa diperiksa/)).toBeVisible(); await expect(btn("Kenapa?")).toHaveCount(0); await shot("63-s4-wrong", { fullPage: false });
   await actor(0).click(); await expect(btn("Lanjut")).toBeDisabled();
   await task("Memasukkan").click(); await actor(1).click(); await task("Memeriksa").click(); await actor(2).click(); await task("Memperbaiki").click(); await actor(0).click();
   await page.waitForTimeout(300); await shot("63-s4-done", { fullPage: false });
@@ -51,9 +51,9 @@ export default async function meta({ page, expect, step, shot }) {
   await page.getByRole("radio", { name: /^Sebelum pengumpulan/ }).click(); await btn("Periksa").click(); await btn("Lanjut").click();
   for (const t of ["Cek duplikasi", "Walidata memeriksa", "BPS memeriksa", "Jalankan survei"]) await page.locator(".k82-stage-tile", { hasText: t }).click();
   await btn("Lanjut").click();
-  await page.getByRole("radio", { name: /Kabupaten/ }).first().click(); await btn("Periksa").click(); await btn("Lanjut").click();
+  await page.getByRole("radio", { name: "BPS Provinsi Sumatera Barat" }).click(); await btn("Periksa").click(); await btn("Lanjut").click();
   await page.waitForTimeout(600); await wide("8.2 s5"); await shot("82-s5", { fullPage: false });
-  await route("jadwal sebenarnya", "ROMANTIK"); await expect(btn("Kenapa?")).toHaveCount(0); await route("jadwal sebenarnya", "ROMANTIK"); await expect(btn("Kenapa?")).toBeVisible();
+  await route("jadwal sebenarnya", "ROMANTIK"); await expect(page.getByRole("region", { name: "Penjelasan" })).toBeVisible();
   await route("jadwal sebenarnya", "Metadata"); await route("memeriksa metode", "ROMANTIK"); await route("survei serupa", "ROMANTIK"); await expect(btn("Lihat ringkasan")).toBeDisabled(); await route("arti setiap kolom", "Metadata");
   await page.waitForTimeout(400); await shot("82-s5-done", { fullPage: false });
   await btn("Lihat ringkasan").click(); await expect(page.getByText("Rekomendasi Kegiatan Statistik dan ROMANTIK")).toBeVisible(); await page.waitForTimeout(400); await shot("82-summary", { fullPage: false });

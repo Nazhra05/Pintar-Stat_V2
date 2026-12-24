@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
+import { DatakuNotice } from "@/components/langkah/ila/dataku-notice";
+import { IlaChoiceList, type AnswerStatus } from "@/components/langkah/ila/ila-answer";
 import {
   IlaShell,
   IlaSummaryCard,
@@ -12,177 +15,28 @@ import {
 import { useDataku } from "@/domain/learning/dataku-store";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
-  FINAL_PACKAGE_QUESTION,
+  DEFECT_COUNT,
+  PACKAGE_VERDICTS,
   PRIORITY_DATA_QUESTION,
+  RETURNED_PACKAGE,
   RETURN_FLOW_QUESTION,
-  RETURN_NOTES,
   SUMMARY_CONCEPT_TITLE,
   SUMMARY_RULE_TEXT,
   TOTAL_STEPS,
-  areAllNotesResolved,
-  countResolvedNotes,
-  evaluateCommitChoice,
-  evaluateReturnNoteChoice,
-  nextCommitWrongState,
-  nextNoteMissState,
-  packageStatusLabel,
+  judgePackage,
+  reviewOwnPackage,
   type CommitQuestion,
+  type PackagePart,
+  type PackageVerdict,
 } from "@/domain/learning/kelas-8-1";
 import "./langkah-8-1.css";
 
-interface CommitState {
+interface AnswerState {
   readonly selectedId: string | null;
-  readonly attempts: number;
-  readonly locked: boolean;
-  readonly status: "idle" | "wrong" | "right";
-  readonly showWhy: boolean;
+  readonly status: AnswerStatus;
 }
 
-const INITIAL_COMMIT_STATE: CommitState = {
-  selectedId: null,
-  attempts: 0,
-  locked: false,
-  status: "idle",
-  showWhy: false,
-};
-
-const COMMIT_QUESTIONS: Record<1 | 2 | 3, CommitQuestion> = {
-  1: RETURN_FLOW_QUESTION,
-  2: PRIORITY_DATA_QUESTION,
-  3: FINAL_PACKAGE_QUESTION,
-};
-
-function HandoverPipeline({
-  datasetName,
-  statusText,
-  statusTone,
-  stageIndex,
-  trackRatio,
-  packetLabel,
-  walidataReady,
-  portalReached,
-  prefersReduced,
-}: {
-  readonly datasetName: string;
-  readonly statusText: string;
-  readonly statusTone: "pending" | "ready" | "sent";
-  readonly stageIndex: 0 | 1 | 2;
-  readonly trackRatio: number;
-  readonly packetLabel: string;
-  readonly walidataReady: boolean;
-  readonly portalReached: boolean;
-  readonly prefersReduced: boolean;
-}) {
-  const transition = resolveMotionTransition("springLayout", prefersReduced);
-  const justifyContent =
-    stageIndex === 0 ? "flex-start" : stageIndex === 1 ? "center" : "flex-end";
-
-  return (
-    <section className="l81-pipeline" aria-label="Alur pengiriman paket data">
-      <div className="l81-pipeline-head">
-        <p className="l81-dataset-name">{datasetName}</p>
-        <span
-          className={`l81-status-text ${
-            statusTone === "ready"
-              ? "l81-status-text--ready"
-              : statusTone === "sent"
-                ? "l81-status-text--sent"
-                : ""
-          }`}
-        >
-          {statusText}
-        </span>
-      </div>
-
-      <div className="l81-track" aria-hidden="true">
-        <div className="l81-track-line">
-          <motion.div
-            className={`l81-track-fill ${portalReached || walidataReady ? "l81-track-fill--done" : ""}`}
-            initial={false}
-            animate={{ scaleX: trackRatio }}
-            transition={transition}
-          />
-        </div>
-
-        <div className="l81-node">
-          <span
-            className={`l81-node-dot ${
-              stageIndex === 0 && !walidataReady ? "l81-node-dot--active" : "l81-node-dot--ready"
-            }`}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-              <rect
-                x="4"
-                y="5"
-                width="16"
-                height="14"
-                rx="3"
-                stroke="currentColor"
-                strokeWidth="2"
-              />
-              <path d="M8 10h8M8 14h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </span>
-          <span className="l81-node-label l81-node-label--active">Meja OPD</span>
-        </div>
-
-        <div className="l81-node">
-          <span
-            className={`l81-node-dot ${
-              walidataReady || portalReached
-                ? "l81-node-dot--ready"
-                : stageIndex === 1
-                  ? "l81-node-dot--active"
-                  : ""
-            }`}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="2" />
-              <path
-                d="M9 12.2l2 2 4-4.4"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
-          <span
-            className={`l81-node-label ${stageIndex >= 1 ? "l81-node-label--active" : ""}`}
-          >
-            Pemeriksaan Walidata Diskominfo
-          </span>
-        </div>
-
-        <div className="l81-node">
-          <span className={`l81-node-dot ${portalReached ? "l81-node-dot--ready" : ""}`}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="2" />
-              <path
-                d="M3.8 12h16.4M12 3.5c2.4 2.6 2.4 14.4 0 17M12 3.5c-2.4 2.6-2.4 14.4 0 17"
-                stroke="currentColor"
-                strokeWidth="1.7"
-              />
-            </svg>
-          </span>
-          <span className={`l81-node-label ${portalReached ? "l81-node-label--active" : ""}`}>
-            Portal SDI
-          </span>
-        </div>
-      </div>
-
-      <div className="l81-packet-rail" style={{ justifyContent }}>
-        <motion.span
-          layout
-          transition={transition}
-          className={`l81-packet-marker ${portalReached || walidataReady ? "l81-packet-marker--done" : ""}`}
-        >
-          {packetLabel}
-        </motion.span>
-      </div>
-    </section>
-  );
-}
+const INITIAL_ANSWER: AnswerState = { selectedId: null, status: "idle" };
 
 function PriorityEscalationDiagram({
   revealed,
@@ -553,21 +407,13 @@ export function Langkah81({
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [whyOpen, setWhyOpen] = useState(false);
 
-  // S1 direct_instant state
-  const [resolvedNotes, setResolvedNotes] = useState<Record<string, boolean>>({});
-  const [noteMisses, setNoteMisses] = useState<Record<string, number>>({});
-  const [wrongOptionByNote, setWrongOptionByNote] = useState<Record<string, string>>({});
-  const [s1Feedback, setS1Feedback] = useState<IlaDockFeedback | null>(null);
+  const [foundIds, setFoundIds] = useState<readonly string[]>([]);
+  const [lastPart, setLastPart] = useState<PackagePart | null>(null);
+  const [returnAnswer, setReturnAnswer] = useState(INITIAL_ANSWER);
+  const [priorityAnswer, setPriorityAnswer] = useState(INITIAL_ANSWER);
+  const [verdictAnswer, setVerdictAnswer] = useState(INITIAL_ANSWER);
 
-  // S2, S3, S4 explicit_commit state
-  const [commitStates, setCommitStates] = useState<Record<1 | 2 | 3, CommitState>>({
-    1: INITIAL_COMMIT_STATE,
-    2: INITIAL_COMMIT_STATE,
-    3: INITIAL_COMMIT_STATE,
-  });
-
-  const resolvedCount = countResolvedNotes(resolvedNotes);
-  const allNotesResolved = areAllNotesResolved(resolvedNotes);
+  const ownPackage = reviewOwnPackage(dataku);
 
   const submitCompletion = async () => {
     setSaveState("saving");
@@ -579,127 +425,26 @@ export function Langkah81({
     }
   };
 
-  const handleS1OptionClick = (noteId: string, optionId: string) => {
-    if (resolvedNotes[noteId]) return;
-    const result = evaluateReturnNoteChoice(noteId, optionId);
-    if (!result.note) return;
-
+  const goTo = (next: number) => {
     setWhyOpen(false);
-    if (result.isCorrect) {
-      setResolvedNotes((prev) => ({ ...prev, [noteId]: true }));
-      setWrongOptionByNote((prev) => {
-        const next = { ...prev };
-        delete next[noteId];
-        return next;
-      });
-      setS1Feedback({
-        kind: "right",
-        label: "Tepat!",
-        showWhy: true,
-        whyText: result.note.whyRight,
-      });
-    } else {
-      const missResult = nextNoteMissState(noteMisses[noteId] ?? 0);
-      setNoteMisses((prev) => ({ ...prev, [noteId]: missResult.misses }));
-      setWrongOptionByNote((prev) => ({ ...prev, [noteId]: optionId }));
-      setS1Feedback({
-        kind: "wrong",
-        label: "Belum tepat.",
-        showWhy: missResult.showWhy,
-        whyText: result.note.whyWrong,
-      });
-    }
+    updateStep(next);
   };
 
-  const handleCommitSelect = (questionStep: 1 | 2 | 3, optionId: string) => {
-    const current = commitStates[questionStep];
-    if (current.locked) return;
-    setCommitStates((prev) => ({
-      ...prev,
-      [questionStep]: { ...prev[questionStep], selectedId: optionId },
-    }));
-  };
-
-  const handleCommitPrimary = (questionStep: 1 | 2 | 3) => {
-    const current = commitStates[questionStep];
-    const question = COMMIT_QUESTIONS[questionStep];
-
-    if (current.status === "wrong") {
-      setWhyOpen(false);
-      setCommitStates((prev) => ({
-        ...prev,
-        [questionStep]: {
-          ...prev[questionStep],
-          selectedId: null,
-          locked: false,
-          status: "idle",
-          showWhy: false,
-        },
-      }));
-      return;
-    }
-
-    if (current.status === "right") {
-      setWhyOpen(false);
-      if (questionStep < 3) {
-        updateStep(questionStep + 1);
-      } else {
-        setIsCompleteView(true);
-        void submitCompletion();
-      }
-      return;
-    }
-
-    if (!current.selectedId) return;
+  const handlePartTap = (part: PackagePart) => {
     setWhyOpen(false);
-    const isCorrect = evaluateCommitChoice(question, current.selectedId);
-    if (isCorrect) {
-      setCommitStates((prev) => ({
-        ...prev,
-        [questionStep]: {
-          ...prev[questionStep],
-          locked: true,
-          status: "right",
-          showWhy: true,
-        },
-      }));
-      if (questionStep === 3) {
-        updateDataku({ ...dataku, packageSubmitted: true });
-      }
-    } else {
-      const nextWrong = nextCommitWrongState(current.attempts);
-      setCommitStates((prev) => ({
-        ...prev,
-        [questionStep]: {
-          ...prev[questionStep],
-          attempts: nextWrong.attempts,
-          locked: nextWrong.locked,
-          status: "wrong",
-          showWhy: nextWrong.showWhy,
-        },
-      }));
-    }
-  };
-
-  const handleBack = () => {
-    if (step <= 0) return;
-    setWhyOpen(false);
-    updateStep(step - 1);
+    setLastPart(part);
+    if (part.repair) setFoundIds((prev) => [...prev, part.id]);
   };
 
   const handleReplay = () => {
     setWhyOpen(false);
     setIsCompleteView(false);
     setSaveState("idle");
-    setResolvedNotes({});
-    setNoteMisses({});
-    setWrongOptionByNote({});
-    setS1Feedback(null);
-    setCommitStates({
-      1: INITIAL_COMMIT_STATE,
-      2: INITIAL_COMMIT_STATE,
-      3: INITIAL_COMMIT_STATE,
-    });
+    setFoundIds([]);
+    setLastPart(null);
+    setReturnAnswer(INITIAL_ANSWER);
+    setPriorityAnswer(INITIAL_ANSWER);
+    setVerdictAnswer(INITIAL_ANSWER);
     clearStep();
   };
 
@@ -708,91 +453,70 @@ export function Langkah81({
   let feedback: IlaDockFeedback | null = null;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
-  let onPrimary: (() => void) | undefined;
+  let onPrimary: () => void = () => {};
+
+  // An explicit_commit question: Periksa, then Coba lagi or on to the next screen
+  const applyAnswer = (
+    answer: AnswerState,
+    setAnswer: (next: AnswerState) => void,
+    judge: (id: string) => { readonly isCorrect: boolean; readonly whyText: string },
+    onSolved: () => void
+  ) => {
+    if (answer.status !== "idle" && answer.selectedId) {
+      feedback = {
+        kind: answer.status,
+        label: answer.status === "right" ? "Tepat!" : "Belum tepat.",
+        whyText: judge(answer.selectedId).whyText,
+      };
+    }
+    if (answer.status === "right") {
+      onPrimary = onSolved;
+    } else if (answer.status === "wrong") {
+      primaryLabel = "Coba lagi";
+      onPrimary = () => setAnswer(INITIAL_ANSWER);
+    } else {
+      primaryLabel = "Periksa";
+      primaryDisabled = answer.selectedId === null;
+      onPrimary = () => {
+        if (!answer.selectedId) return;
+        const { isCorrect } = judge(answer.selectedId);
+        setAnswer({ ...answer, status: isCorrect ? "right" : "wrong" });
+      };
+    }
+  };
+  const judgeQuestion = (question: CommitQuestion) => (id: string) => {
+    const isCorrect = id === question.correctOptionId;
+    return { isCorrect, whyText: isCorrect ? question.whyRight : question.whyWrong };
+  };
 
   if (step === 0) {
-    prompt = "Perbaiki tiga catatan pemeriksaan Walidata agar paket siap dikirim ulang.";
-    subprompt = "Pilih tindakan langsung pada setiap catatan pemeriksaan di bawah ini.";
-    feedback = s1Feedback;
-    primaryLabel = "Lanjut";
-    primaryDisabled = !allNotesResolved;
-    onPrimary = () => {
-      if (!allNotesResolved) return;
-      setWhyOpen(false);
-      updateStep(1);
-    };
+    prompt = "Walidata mengembalikan paket ini. Ketuk tiga bagian yang harus kamu betulkan.";
+    if (lastPart) {
+      feedback = lastPart.repair
+        ? { kind: "right", label: "Tepat!", showWhy: true, whyText: lastPart.why }
+        : { kind: "wrong", label: "Bagian ini sudah baik.", whyText: lastPart.why };
+    }
+    primaryDisabled = foundIds.length < DEFECT_COUNT;
+    onPrimary = () => goTo(1);
   } else if (step === 1) {
-    const state = commitStates[1];
-    prompt =
-      "Metadata datamu kembali dari BPS karena satu isian kosong. Apa langkahmu?";
-    feedback =
-      state.status === "right"
-        ? {
-            kind: "right",
-            label: "Tepat!",
-            showWhy: true,
-            whyText: RETURN_FLOW_QUESTION.whyRight,
-          }
-        : state.status === "wrong"
-          ? {
-              kind: "wrong",
-              label: "Belum tepat.",
-              showWhy: state.showWhy,
-              whyText: RETURN_FLOW_QUESTION.whyWrong,
-            }
-          : null;
-    primaryLabel =
-      state.status === "wrong" ? "Coba lagi" : state.status === "right" ? "Lanjut" : "Periksa";
-    primaryDisabled = state.status === "idle" && !state.selectedId;
-    onPrimary = () => handleCommitPrimary(1);
+    prompt = RETURN_FLOW_QUESTION.prompt;
+    applyAnswer(returnAnswer, setReturnAnswer, judgeQuestion(RETURN_FLOW_QUESTION), () => goTo(2));
   } else if (step === 2) {
-    const state = commitStates[2];
-    prompt =
-      "Untuk Data Prioritas, siapa yang memeriksa ulang setelah Walidata, dan ke mana catatan perbaikan dikembalikan?";
-    feedback =
-      state.status === "right"
-        ? {
-            kind: "right",
-            label: "Tepat!",
-            showWhy: true,
-            whyText: PRIORITY_DATA_QUESTION.whyRight,
-          }
-        : state.status === "wrong"
-          ? {
-              kind: "wrong",
-              label: "Belum tepat.",
-              showWhy: state.showWhy,
-              whyText: PRIORITY_DATA_QUESTION.whyWrong,
-            }
-          : null;
-    primaryLabel =
-      state.status === "wrong" ? "Coba lagi" : state.status === "right" ? "Lanjut" : "Periksa";
-    primaryDisabled = state.status === "idle" && !state.selectedId;
-    onPrimary = () => handleCommitPrimary(2);
+    prompt = PRIORITY_DATA_QUESTION.prompt;
+    applyAnswer(priorityAnswer, setPriorityAnswer, judgeQuestion(PRIORITY_DATA_QUESTION), () => goTo(3));
   } else {
-    const state = commitStates[3];
-    prompt = "Paket mana yang siap diterima Walidata untuk tahap pemeriksaan akhir?";
-    subprompt = `Pastikan kelengkapan paket ${dataku.name} sebelum diserahkan kembali ke Diskominfo.`;
-    feedback =
-      state.status === "right"
-        ? {
-            kind: "right",
-            label: "Tepat!",
-            showWhy: true,
-            whyText: FINAL_PACKAGE_QUESTION.whyRight,
-          }
-        : state.status === "wrong"
-          ? {
-              kind: "wrong",
-              label: "Belum tepat.",
-              showWhy: state.showWhy,
-              whyText: FINAL_PACKAGE_QUESTION.whyWrong,
-            }
-          : null;
-    primaryLabel =
-      state.status === "wrong" ? "Coba lagi" : state.status === "right" ? "Lanjut" : "Periksa";
-    primaryDisabled = state.status === "idle" && !state.selectedId;
-    onPrimary = () => handleCommitPrimary(3);
+    prompt = "Sekarang paketmu sendiri. Apakah sudah siap diserahkan?";
+    subprompt = "Baca keempat bagiannya dulu, lalu putuskan.";
+    applyAnswer(
+      verdictAnswer,
+      setVerdictAnswer,
+      (id) => judgePackage(ownPackage, id as PackageVerdict),
+      () => {
+        updateDataku({ ...dataku, packageSubmitted: ownPackage.every((item) => item.complete) });
+        setIsCompleteView(true);
+        void submitCompletion();
+      }
+    );
   }
 
   return (
@@ -804,12 +528,11 @@ export function Langkah81({
       isCompleteView={isCompleteView}
       prompt={prompt}
       subprompt={subprompt}
-      wide={step === 0}
       canGoBack={step > 0 && !isCompleteView}
-      onBack={handleBack}
+      onBack={() => goTo(step - 1)}
       feedback={feedback}
-      whyOpen={whyOpen}
-      onToggleWhy={() => setWhyOpen((prev) => !prev)}
+      whyOpen={step === 0 && lastPart?.repair ? whyOpen : undefined}
+      onToggleWhy={step === 0 && lastPart?.repair ? () => setWhyOpen((prev) => !prev) : undefined}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
@@ -819,7 +542,7 @@ export function Langkah81({
           conceptTitle={SUMMARY_CONCEPT_TITLE}
           visual={<SummarySealTrackSvg />}
           ruleText={SUMMARY_RULE_TEXT}
-          conceptNote="Kamu sudah berlatih membereskan catatan pemeriksaan Walidata sebelum paket dikirim."
+          conceptNote="Kamu tadi memeriksa paketmu dengan cara Walidata memeriksanya. Isi paket aslimu tetap dinilai oleh Walidata."
           saveState={saveState}
           onRetrySave={() => {
             void submitCompletion();
@@ -829,205 +552,91 @@ export function Langkah81({
           onReplay={handleReplay}
         />
       ) : step === 0 ? (
-        <div className="ila-card" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <HandoverPipeline
-            datasetName={dataku.name}
-            statusText={packageStatusLabel(resolvedCount, RETURN_NOTES.length)}
-            statusTone={allNotesResolved ? "ready" : "pending"}
-            stageIndex={allNotesResolved ? 1 : 0}
-            trackRatio={allNotesResolved ? 0.5 : (resolvedCount / RETURN_NOTES.length) * 0.4}
-            packetLabel={allNotesResolved ? "Siap kirim ulang" : "Kembali dari Walidata"}
-            walidataReady={allNotesResolved}
-            portalReached={false}
-            prefersReduced={prefersReduced}
-          />
-
-          <div className="l81-notes-sheet" role="list" aria-label="Catatan pemeriksaan Walidata">
-            {RETURN_NOTES.map((note) => {
-              const isResolved = Boolean(resolvedNotes[note.id]);
-              const wrongOptionId = wrongOptionByNote[note.id];
-
-              return (
-                <div key={note.id} className="l81-note-row" role="listitem">
-                  <div className="l81-note-copy">
-                    <p className="l81-note-title">{note.title}</p>
-                    <p className="l81-note-detail">{note.detail}</p>
-                  </div>
-
-                  <div className="l81-note-options">
-                    {note.options.map((opt) => {
-                      const isRightChosen = isResolved && opt.id === note.correctOptionId;
-                      const isWrongChosen = !isResolved && wrongOptionId === opt.id;
-                      const btnClass = [
-                        "l81-note-btn",
-                        isRightChosen ? "l81-note-btn--right" : "",
-                        isWrongChosen ? "l81-note-btn--wrong" : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" ");
-
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          disabled={isResolved}
-                          onClick={() => handleS1OptionClick(note.id, opt.id)}
-                          className={btnClass}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <ul className="l81-package" aria-label="Isi paket yang dikembalikan">
+          {RETURNED_PACKAGE.map((part) => {
+            const isFound = foundIds.includes(part.id);
+            const isFine = lastPart?.id === part.id && !part.repair;
+            return (
+              <li key={part.id}>
+                <button
+                  type="button"
+                  disabled={isFound}
+                  className={`l81-part ${isFound ? "l81-part--found" : isFine ? "l81-part--fine" : ""}`}
+                  onClick={() => handlePartTap(part)}
+                >
+                  <span className="l81-part-name">{part.name}</span>
+                  {isFound ? (
+                    <motion.span
+                      className="l81-part-value"
+                      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={resolveMotionTransition("springSnappy", prefersReduced)}
+                    >
+                      <s>{part.value}</s> {part.repair}
+                    </motion.span>
+                  ) : (
+                    <span className="l81-part-value">{part.value}</span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       ) : step === 1 ? (
-        <div className="ila-card" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+        <>
           <div className="l81-slip" aria-label="Catatan BPS di INDAH">
             <div className="l81-slip-meta">
               <span>Catatan BPS di INDAH, diteruskan walidata</span>
               <span className="l81-slip-status">Perlu Perbaikan</span>
             </div>
-            <p className="l81-slip-quote">
-              Isian Interpretasi untuk {dataku.name} masih kosong.
-            </p>
+            <p className="l81-slip-quote">Isian Interpretasi untuk {dataku.name} masih kosong.</p>
           </div>
-
-          <div
-            className="ila-choice-list"
-            role="radiogroup"
-            aria-label="Langkah Produsen Data setelah pengembalian"
-          >
-            {RETURN_FLOW_QUESTION.options.map((opt) => {
-              const state = commitStates[1];
-              const isSelected = state.selectedId === opt.id;
-              const isRight = state.status === "right" && isSelected;
-              const isWrong = state.status === "wrong" && isSelected;
-              const cls = [
-                "ila-choice-card",
-                isRight ? "ila-choice-card--right" : "",
-                isWrong ? "ila-choice-card--wrong" : "",
-                state.status === "idle" && isSelected ? "ila-choice-card--selected" : "",
-              ]
-                .filter(Boolean)
-                .join(" ");
-
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  disabled={state.locked}
-                  onClick={() => handleCommitSelect(1, opt.id)}
-                  className={cls}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+          <IlaChoiceList
+            label="Langkahmu setelah metadata dikembalikan"
+            options={RETURN_FLOW_QUESTION.options}
+            {...returnAnswer}
+            onSelect={(selectedId) => setReturnAnswer({ selectedId, status: "idle" })}
+          />
+        </>
       ) : step === 2 ? (
-        <div className="ila-card" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+        <>
           <PriorityEscalationDiagram
-            revealed={commitStates[2].status === "right"}
+            revealed={priorityAnswer.status === "right"}
             prefersReduced={prefersReduced}
           />
-
-          <div
-            className="ila-choice-list"
-            role="radiogroup"
-            aria-label="Alur pemeriksaan ulang Data Prioritas"
-          >
-            {PRIORITY_DATA_QUESTION.options.map((opt) => {
-              const state = commitStates[2];
-              const isSelected = state.selectedId === opt.id;
-              const isRight = state.status === "right" && isSelected;
-              const isWrong = state.status === "wrong" && isSelected;
-              const cls = [
-                "ila-choice-card",
-                isRight ? "ila-choice-card--right" : "",
-                isWrong ? "ila-choice-card--wrong" : "",
-                state.status === "idle" && isSelected ? "ila-choice-card--selected" : "",
-              ]
-                .filter(Boolean)
-                .join(" ");
-
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  disabled={state.locked}
-                  onClick={() => handleCommitSelect(2, opt.id)}
-                  className={cls}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+          <IlaChoiceList
+            label="Pemeriksaan ulang Data Prioritas"
+            options={PRIORITY_DATA_QUESTION.options}
+            {...priorityAnswer}
+            onSelect={(selectedId) => setPriorityAnswer({ selectedId, status: "idle" })}
+          />
+        </>
       ) : (
-        <div className="ila-card" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <HandoverPipeline
-            datasetName={dataku.name}
-            statusText={
-              commitStates[3].status === "right"
-                ? packageStatusLabel(RETURN_NOTES.length, RETURN_NOTES.length, true)
-                : "Pemeriksaan akhir"
-            }
-            statusTone={commitStates[3].status === "right" ? "sent" : "ready"}
-            stageIndex={commitStates[3].status === "right" ? 2 : 1}
-            trackRatio={commitStates[3].status === "right" ? 1 : 0.5}
-            packetLabel={
-              commitStates[3].status === "right" ? "Menuju Portal SDI" : "Siap diserahkan"
-            }
-            walidataReady={commitStates[3].status === "right"}
-            portalReached={commitStates[3].status === "right"}
-            prefersReduced={prefersReduced}
-          />
-
-          <div
-            className="ila-choice-list"
-            role="radiogroup"
-            aria-label="Pilihan paket kiriman akhir"
-          >
-            {FINAL_PACKAGE_QUESTION.options.map((opt) => {
-              const state = commitStates[3];
-              const isSelected = state.selectedId === opt.id;
-              const isRight = state.status === "right" && isSelected;
-              const isWrong = state.status === "wrong" && isSelected;
-              const cls = [
-                "ila-choice-card",
-                isRight ? "ila-choice-card--right" : "",
-                isWrong ? "ila-choice-card--wrong" : "",
-                state.status === "idle" && isSelected ? "ila-choice-card--selected" : "",
-              ]
-                .filter(Boolean)
-                .join(" ");
-
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  disabled={state.locked}
-                  onClick={() => handleCommitSelect(3, opt.id)}
-                  className={cls}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
+        <>
+          <DatakuNotice />
+          <div className="l81-own">
+            <p className="l81-own-name">{dataku.name}</p>
+            <ul className="l81-package" aria-label="Isi paketmu">
+              {ownPackage.map((item) => (
+                <li key={item.id} className="l81-own-item">
+                  <span className="l81-part-name">{item.label}</span>
+                  <span className="l81-part-value">{item.detail}</span>
+                  {item.complete ? null : (
+                    <Link className="l81-own-link" href={item.href}>
+                      Buka Langkah {item.langkah}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
+          <IlaChoiceList
+            label="Keputusan untuk paketmu"
+            options={PACKAGE_VERDICTS}
+            {...verdictAnswer}
+            onSelect={(selectedId) => setVerdictAnswer({ selectedId, status: "idle" })}
+          />
+        </>
       )}
     </IlaShell>
   );

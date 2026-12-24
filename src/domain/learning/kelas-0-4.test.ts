@@ -24,10 +24,24 @@ describe("kelas-0-4 domain data integrity", () => {
     expect(HANDOVER_STOPS).toHaveLength(4);
   });
 
-  it("matches each screen correctId with the extreme value in its submitted table", () => {
-    for (const screen of BAR_DECISION_SCREENS_0_4) {
-      expect(getExtremeBarId(screen.bars, screen.direction)).toBe(screen.correctId);
+  it("asks whether the typo moves the decision, with at least one case where it does not", () => {
+    // Which kecamatan the leader takes from the typed table, and which one the true figure gives.
+    const trueValues: Record<string, readonly [string, number]> = {
+      "typo-shift": ["sangir-jujuan", 64],
+      "typo-same": ["sungai-pagu", 89],
+      "transfer-education": ["pauh-duo", 11],
+    };
+    for (const screen of BAR_DECISION_SCREENS_0_4.slice(1)) {
+      const [typoId, value] = trueValues[screen.id];
+      const trueBars = screen.bars.map((bar) => (bar.id === typoId ? { ...bar, value } : bar));
+      const real = getExtremeBarId(trueBars, screen.direction);
+      const seen = getExtremeBarId(screen.bars, screen.direction);
+      expect(screen.correctId).toBe(real === seen ? "stays" : `to-${seen}`);
     }
+    expect(BAR_DECISION_SCREENS_0_4.some((screen) => screen.correctId === "stays")).toBe(true);
+    expect(BAR_DECISION_SCREENS_0_4[0].correctId).toBe(
+      getExtremeBarId(BAR_DECISION_SCREENS_0_4[0].bars, "lowest")
+    );
   });
 
   it("ensures every typo screen explicitly states the leader only sees the submitted table", () => {
@@ -35,7 +49,7 @@ describe("kelas-0-4 domain data integrity", () => {
     for (const screen of typoScreens) {
       expect(screen.tableTitle).toBe("Tabel yang diterima pimpinan");
       expect(screen.prompt.toLowerCase()).toContain("tidak tahu angka aslinya");
-      expect(screen.prompt.toLowerCase()).toMatch(/hanya melihat tabel (di bawah )?ini/);
+      expect(screen.prompt.toLowerCase()).toContain("hanya melihat tabel ini");
     }
     expect(SCREEN_5_PROMPT.toLowerCase()).not.toContain("walidata");
     expect(SCREEN_5_PROMPT.toLowerCase()).not.toContain("pimpinan");
@@ -47,23 +61,21 @@ describe("kelas-0-4 domain data integrity", () => {
   it("keeps Step 2 Sungai Pagu 81% comparison factually accurate against Sangir 84%", () => {
     const step2Why = BAR_DECISION_SCREENS_0_4[2].rightWhyText;
     expect(step2Why.toLowerCase()).not.toContain("lebih tinggi daripada kecamatan lain");
-    expect(step2Why).toContain("84%");
     expect(step2Why).toContain("64%");
   });
 
-  it("covers the expected correct answers for screens 1 through 5", () => {
-    expect(BAR_DECISION_SCREENS_0_4[0].correctId).toBe("sangir-jujuan");
-    expect(BAR_DECISION_SCREENS_0_4[1].correctId).toBe("koto-parik");
-    expect(BAR_DECISION_SCREENS_0_4[2].correctId).toBe("sangir-jujuan");
-    expect(BAR_DECISION_SCREENS_0_4[3].correctId).toBe("sungai-pagu");
-    expect(HANDOVER_CORRECT_ID).toBe("opd");
-  });
-
-  it("provides 3 candidate options including the correct answer on typo screens", () => {
+  it("keeps the right judgement out of a fixed position and explains every wrong one", () => {
+    const positions = BAR_DECISION_SCREENS_0_4.slice(1).map((screen) =>
+      screen.choices?.findIndex((choice) => choice.id === screen.correctId)
+    );
+    expect(new Set(positions).size).toBeGreaterThan(1);
+    expect(positions).not.toContain(-1);
     for (const screen of BAR_DECISION_SCREENS_0_4.slice(1)) {
-      expect(screen.candidates).toHaveLength(3);
-      expect(screen.candidates?.some((c) => c.id === screen.correctId)).toBe(true);
+      for (const choice of screen.choices ?? []) {
+        expect(Boolean(choice.whyWrong)).toBe(choice.id !== screen.correctId);
+      }
     }
+    expect(HANDOVER_CORRECT_ID).toBe("opd");
   });
 
   it("uses official Statistik Sektoral title and scoped pemanfaatan data keywords in summary", () => {
@@ -94,46 +106,37 @@ describe("kelas-0-4 interaction state machine", () => {
     expect(getDiscoveryFeedbackText("sangir-jujuan")).toContain("64%");
   });
 
-  it("locks choices on wrong commit and shows diagnostic why on attempt #1", () => {
-    const correctId = BAR_DECISION_SCREENS_0_4[1].correctId;
-    const s0 = selectOption04(createInitialScreenState(), "sangir-jujuan");
+  it("locks choices on wrong commit and shows the consequence of the chosen judgement", () => {
+    const screen = BAR_DECISION_SCREENS_0_4[1];
+    const s0 = selectOption04(createInitialScreenState(), "stays");
 
-    const wrong1 = submitCommit04(s0, correctId);
+    const wrong1 = submitCommit04(s0, screen.correctId);
     expect(wrong1.status).toBe("wrong");
     expect(wrong1.wrongAttempts).toBe(1);
-    expect(selectOption04(wrong1, "koto-parik").selectedId).toBe("sangir-jujuan");
+    expect(selectOption04(wrong1, screen.correctId).selectedId).toBe("stays");
 
     const fb1 = getDockFeedback04(1, wrong1);
-    expect(fb1?.kind).toBe("wrong");
     expect(fb1?.label).toBe("Belum tepat.");
-    expect(fb1?.showWhy).toBe(true);
-    expect(fb1?.whyText?.toLowerCase()).not.toContain("koto parik");
+    expect(fb1?.whyText).toBe(screen.choices?.find((c) => c.id === "stays")?.whyWrong);
+    expect(fb1?.whyText).not.toContain("Koto Parik");
 
     const retried = retryScreen04(wrong1);
     expect(retried.status).toBe("idle");
     expect(retried.selectedId).toBeNull();
-    expect(retried.wrongAttempts).toBe(1);
 
-    const wrong2 = submitCommit04(selectOption04(retried, "pauh-duo"), correctId);
-    expect(wrong2.status).toBe("wrong");
+    const wrong2 = submitCommit04(selectOption04(retried, "to-sungai-pagu"), screen.correctId);
     expect(wrong2.wrongAttempts).toBe(2);
-
-    const fb2 = getDockFeedback04(1, wrong2);
-    expect(fb2?.kind).toBe("wrong");
-    expect(fb2?.showWhy).toBe(true);
-    expect(fb2?.whyText?.toLowerCase()).not.toContain("koto parik");
-
-    const opened = toggleWhy04(wrong2);
-    expect(opened.whyOpen).toBe(true);
+    expect(getDockFeedback04(1, wrong2)?.whyText).not.toBe(fb1?.whyText);
+    expect(toggleWhy04(wrong2).whyOpen).toBe(true);
   });
 
   it("returns right feedback with Kenapa? on correct commit and keeps dock empty while idle", () => {
     const idle = createInitialScreenState();
     expect(getDockFeedback04(2, idle)).toBeNull();
 
-    const correct = submitCommit04(selectOption04(idle, "sangir-jujuan"), "sangir-jujuan");
+    const correct = submitCommit04(selectOption04(idle, "stays"), "stays");
     expect(correct.status).toBe("right");
-    expect(selectOption04(correct, "sungai-pagu").selectedId).toBe("sangir-jujuan");
+    expect(selectOption04(correct, "to-sungai-pagu").selectedId).toBe("stays");
 
     const fb = getDockFeedback04(2, correct);
     expect(fb?.kind).toBe("right");

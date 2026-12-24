@@ -12,7 +12,6 @@ import {
   evaluateTerritoryChoice,
   evaluateTimingChoice,
   getScrambledRomantikStages,
-  shouldUnlockWhy,
 } from "./kelas-8-2";
 
 describe("kelas-8-2 domain logic", () => {
@@ -87,24 +86,11 @@ describe("kelas-8-2 domain logic", () => {
     expect(placed).toBe(4);
   });
 
-  it("keeps S4 territorial transfer answer deterministic and not at index 0", () => {
-    expect(TERRITORY_OPTIONS).toHaveLength(4);
-    const correctIndex = TERRITORY_OPTIONS.findIndex((option) => option.isCorrect);
-    expect(correctIndex).toBeGreaterThan(0);
-
-    const correctOption = TERRITORY_OPTIONS[correctIndex];
-    expect(correctOption.label).toBe("BPS Kabupaten Solok Selatan");
-    expect(evaluateTerritoryChoice(correctOption.id).isCorrect).toBe(true);
-
-    const wrongOption = TERRITORY_OPTIONS[0];
-    expect(evaluateTerritoryChoice(wrongOption.id).isCorrect).toBe(false);
-  });
-
-  it("unlocks Kenapa? on wrong attempts only from the second miss onward", () => {
-    expect(shouldUnlockWhy(0)).toBe(false);
-    expect(shouldUnlockWhy(1)).toBe(false);
-    expect(shouldUnlockWhy(2)).toBe(true);
-    expect(shouldUnlockWhy(3)).toBe(true);
+  it("sends a survey of two kabupaten to the province, and tells where one kabupaten goes (K8-13)", () => {
+    expect(TERRITORY_OPTIONS.filter((option) => option.isCorrect).map((option) => option.id)).toEqual(["bps-provinsi"]);
+    expect(TERRITORY_OPTIONS[0].isCorrect).toBe(false);
+    expect(evaluateTerritoryChoice("bps-provinsi").explanation).toContain("BPS Kabupaten Solok Selatan");
+    expect(evaluateTerritoryChoice("bps-kabupaten").isCorrect).toBe(false);
   });
 });
 

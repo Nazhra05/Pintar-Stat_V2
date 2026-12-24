@@ -1,3 +1,5 @@
+import { parseIdNumber } from "./id-number";
+
 export const LESSON_2_2_ID = "kelas-2-2";
 export const TOTAL_STEPS_2_2 = 4;
 export const SCREEN_1_ACTIVE_POSYANDU = 20;
@@ -117,37 +119,31 @@ export function evaluateExplicitChoice<TId extends string>(
   };
 }
 
-export type Screen2ChoiceId = "20" | "5" | "30";
-
 export const SCREEN_2_CONTEXT = {
   scholarshipCount: 30,
   kecamatanStudents: 150,
   kabupatenStudents: 600,
 } as const;
 
-export const SCREEN_2_CHOICES: readonly ChoiceOption<Screen2ChoiceId>[] = [
-  { id: "20", label: "20%", previewPercent: 20 },
-  { id: "5", label: "5%", previewPercent: 5 },
-  { id: "30", label: "30%", previewPercent: 30 },
-];
+/** The learner works out the percentage. Null while the text is not a number. */
+export function evaluateScreen2Answer(
+  text: string
+): { readonly correct: boolean; readonly percent: number; readonly whyText: string } | null {
+  const percent = parseIdNumber(text.replace(/%\s*$/, ""));
+  if (percent === null) return null;
+  const { scholarshipCount, kecamatanStudents, kabupatenStudents } = SCREEN_2_CONTEXT;
+  const near = (value: number) => Math.abs(percent - value) <= 0.5;
 
-export const SCREEN_2_CORRECT_ID: Screen2ChoiceId = "20";
-
-export function evaluateScreen2Choice(
-  selectedId: Screen2ChoiceId | null,
-  previousAttempts: number
-): DiagnosticChoiceEvaluation {
-  const base = evaluateExplicitChoice(selectedId, SCREEN_2_CORRECT_ID, previousAttempts);
-  if (base.kind === "right") {
-    return { ...base, whyText: FEEDBACK_COPY_2_2.screen2RightWhy };
+  if (near(calculatePercentage(scholarshipCount, kecamatanStudents))) {
+    return { correct: true, percent, whyText: FEEDBACK_COPY_2_2.screen2RightWhy };
   }
-  if (selectedId === "5") {
-    return { ...base, whyText: FEEDBACK_COPY_2_2.screen2Wrong5 };
+  let whyText: string = FEEDBACK_COPY_2_2.screen2WrongOther;
+  if (near(calculatePercentage(scholarshipCount, kabupatenStudents))) {
+    whyText = FEEDBACK_COPY_2_2.screen2WrongBase;
+  } else if (near(scholarshipCount)) {
+    whyText = FEEDBACK_COPY_2_2.screen2WrongCount;
   }
-  if (selectedId === "30") {
-    return { ...base, whyText: FEEDBACK_COPY_2_2.screen2Wrong30 };
-  }
-  return { ...base, whyText: "" };
+  return { correct: false, percent, whyText };
 }
 
 export type Screen3ChoiceId = "missing-base" | "half-kabupaten" | "year-only";
@@ -221,10 +217,12 @@ export function evaluateScreen4Choice(
 
 export const FEEDBACK_COPY_2_2 = {
   screen1Info: "Jumlah posyandu aktif tetap 20, hanya angka pembandingnya yang berganti.",
-  screen2Wrong5:
+  screen2WrongBase:
     "5% memakai 600 siswa se-kabupaten sebagai pembanding. Pimpinan menanyakan cakupan di kecamatan itu, bukan seluruh kabupaten.",
-  screen2Wrong30:
-    "30 adalah jumlah penerima beasiswa, bukan persentasenya. Bandingkan 30 penerima itu dengan jumlah siswa di kecamatan.",
+  screen2WrongCount:
+    "30 adalah jumlah penerimanya, belum persentase. Kalau ditulis 30%, pimpinan mengira hampir sepertiga siswa menerima.",
+  screen2WrongOther:
+    "Angka itu tidak cocok dengan 30 penerima. Lihat lagi siapa yang ditanyakan pimpinan, lalu hitung dari setiap 100 siswa.",
   screen2RightWhy:
     "Pertanyaan pimpinan menyorot siswa di kecamatan itu, jadi 30 penerima beasiswa dibandingkan dengan 150 siswa di kecamatan sehingga hasilnya 20%, bukan dibandingkan dengan 600 siswa se-kabupaten.",
   screen3WrongHalfKabupaten:

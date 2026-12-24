@@ -167,3 +167,19 @@ describe("kelas-3-3 domain", () => {
     expect(SUMMARY_CONTENT.conceptNote).not.toContain("\u00b7");
   });
 });
+
+describe("kelas-3-3 slots and summary", () => {
+  it("each empty slot asks a question the stamp answers", () => {
+    expect(STAMP_SLOTS.map((slot) => slot.placeholder)).toEqual([
+      "Tentang apa?",
+      "Dihitung dalam apa?",
+      "Kapan?",
+      "Dari siapa?",
+    ]);
+  });
+
+  it("calls the four labels the minimum and names metadata as the next layer", () => {
+    expect(SUMMARY_CONTENT.ruleText).toContain("minimal");
+    expect(SUMMARY_CONTENT.conceptNote).toContain("metadata");
+  });
+});

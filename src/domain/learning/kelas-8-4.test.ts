@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  CASE_QUESTIONS,
+  CASE_TABLE,
   GSBPM_BANDS,
   GSBPM_TOTAL_PHASES,
   TOTAL_STEPS,
   S2_TASKS,
   S3_QUESTION,
-  S4_QUESTION,
   SUMMARY_CARD,
   allBandsExplored,
   allTasksPlaced,
@@ -17,8 +18,8 @@ import {
 } from "./kelas-8-4";
 
 describe("kelas-8-4 domain data & alignment", () => {
-  it("defines 4 interactive screens before the summary card", () => {
-    expect(TOTAL_STEPS).toBe(4);
+  it("defines 7 interactive screens before the summary card", () => {
+    expect(TOTAL_STEPS).toBe(7);
   });
 
   it("maps exactly 8 unique GSBPM phases across the 4 SDI bands", () => {
@@ -132,30 +133,15 @@ describe("S2 direct_instant task placement", () => {
     expect(result.label).not.toMatch(/[✓✕]/);
   });
 
-  it("withholds Kenapa? on wrong attempt #1 and unlocks non-spoiling hint on #2+", () => {
-    const task = S2_TASKS.find((item) => item.correctBandId === "pemeriksaan")!;
-
-    const firstMiss = evaluateTaskPlacement(task.id, "pengumpulan", 0);
-    expect(firstMiss.isCorrect).toBe(false);
-    expect(firstMiss.label).toBe("Belum tepat.");
-    expect(firstMiss.showWhy).toBe(false);
-    expect(firstMiss.nextWrongAttempts).toBe(1);
-    expect(firstMiss.label).not.toMatch(/[✓✕]/);
-
-    const secondMiss = evaluateTaskPlacement(
-      task.id,
-      "penyebarluasan",
-      firstMiss.nextWrongAttempts
-    );
-    expect(secondMiss.isCorrect).toBe(false);
-    expect(secondMiss.label).toBe("Belum tepat.");
-    expect(secondMiss.showWhy).toBe(true);
-    expect(secondMiss.whyText).toBe(task.wrongHint);
-    expect(secondMiss.nextWrongAttempts).toBe(2);
-    // Must not spoil the target band name directly
-    expect(secondMiss.whyText.toLowerCase()).not.toContain("pemeriksaan");
-    expect(secondMiss.whyText.toLowerCase()).not.toContain("fase 5");
-    expect(secondMiss.whyText.toLowerCase()).not.toContain("fase 6");
+  it("gives the hint of a mistake at once, without naming the stage", () => {
+    for (const task of S2_TASKS) {
+      const wrong = GSBPM_BANDS.find((band) => band.id !== task.correctBandId)!;
+      const miss = evaluateTaskPlacement(task.id, wrong.id, 0);
+      expect(miss.isCorrect).toBe(false);
+      expect(miss.showWhy).toBe(true);
+      expect(miss.whyText).toBe(task.wrongHint);
+      expect(miss.whyText.toLowerCase()).not.toContain(task.correctBandId);
+    }
   });
 
   it("tracks completion only when all 4 tasks are placed", () => {
@@ -173,81 +159,30 @@ describe("S2 direct_instant task placement", () => {
   });
 });
 
-describe("S3 & S4 explicit_commit checks", () => {
-  it("uses deterministic non-index-0 correct answers", () => {
-    const s3CorrectIndex = S3_QUESTION.options.findIndex(
-      (opt) => opt.id === S3_QUESTION.correctOptionId
-    );
-    const s4CorrectIndex = S4_QUESTION.options.findIndex(
-      (opt) => opt.id === S4_QUESTION.correctOptionId
-    );
+describe("the evaluation question and the last case (K8-5)", () => {
+  const questions = [S3_QUESTION, ...CASE_QUESTIONS];
 
-    expect(s3CorrectIndex).toBeGreaterThan(0);
-    expect(s4CorrectIndex).toBeGreaterThan(0);
-    expect(S3_QUESTION.options).toHaveLength(4);
-    expect(S4_QUESTION.options).toHaveLength(4);
-  });
-
-  it("evaluates S3 with delayed Kenapa? and no spoilers on wrong attempts", () => {
-    const wrongOption = S3_QUESTION.options.find(
-      (opt) => opt.id !== S3_QUESTION.correctOptionId
-    )!;
-
-    const miss1 = evaluateExplicitQuestion(S3_QUESTION, wrongOption.id, 0);
-    expect(miss1.isCorrect).toBe(false);
-    expect(miss1.label).toBe("Belum tepat.");
-    expect(miss1.showWhy).toBe(false);
-    expect(miss1.nextWrongAttempts).toBe(1);
-
-    const miss2 = evaluateExplicitQuestion(
-      S3_QUESTION,
-      wrongOption.id,
-      miss1.nextWrongAttempts
-    );
-    expect(miss2.isCorrect).toBe(false);
-    expect(miss2.label).toBe("Belum tepat.");
-    expect(miss2.showWhy).toBe(true);
-    expect(miss2.whyText).toBe(wrongOption.whyText);
-
-    const hit = evaluateExplicitQuestion(
-      S3_QUESTION,
-      S3_QUESTION.correctOptionId,
-      miss2.nextWrongAttempts
-    );
-    expect(hit.isCorrect).toBe(true);
-    expect(hit.label).toBe("Tepat!");
-    expect(hit.showWhy).toBe(true);
-    expect(hit.whyText).toBe(S3_QUESTION.rightWhy);
-  });
-
-  it("evaluates S4 closing phase as Fase 8: Evaluasi with non-spoiling wrong hints", () => {
-    const correctOption = S4_QUESTION.options.find(
-      (opt) => opt.id === S4_QUESTION.correctOptionId
-    )!;
-    expect(correctOption.label).toContain("Fase 8: Evaluasi");
-
-    for (const opt of S4_QUESTION.options) {
-      if (opt.id !== S4_QUESTION.correctOptionId) {
-        expect(opt.whyText.toLowerCase()).not.toContain("fase 8");
-        expect(opt.whyText.toLowerCase()).not.toContain("evaluasi");
+  it("never has the right answer first, and explains every mistake", () => {
+    for (const question of questions) {
+      const right = question.options.findIndex((option) => option.id === question.correctOptionId);
+      expect(right, question.prompt).toBeGreaterThan(0);
+      for (const option of question.options) {
+        const result = evaluateExplicitQuestion(question, option.id, 0);
+        expect(result.isCorrect).toBe(option.id === question.correctOptionId);
+        expect(result.showWhy).toBe(true);
+        expect(result.whyText.length, option.id).toBeGreaterThan(10);
       }
     }
+  });
 
-    const miss1 = evaluateExplicitQuestion(
-      S4_QUESTION,
-      S4_QUESTION.options[0].id,
-      0
-    );
-    expect(miss1.isCorrect).toBe(false);
-    expect(miss1.showWhy).toBe(false);
-
-    const miss2 = evaluateExplicitQuestion(
-      S4_QUESTION,
-      S4_QUESTION.options[0].id,
-      miss1.nextWrongAttempts
-    );
-    expect(miss2.isCorrect).toBe(false);
-    expect(miss2.showWhy).toBe(true);
+  it("asks about the only row of the table that changes strongly", () => {
+    const number = (cell: string) => Number(cell.replace(/\./g, ""));
+    const jumps = CASE_TABLE.rows.filter(([, before, after]) => {
+      const ratio = number(after) / number(before);
+      return ratio > 1.3 || ratio < 0.7;
+    });
+    expect(jumps.map(([name]) => name)).toEqual(["Pauh Duo"]);
+    expect(CASE_QUESTIONS[1].correctOptionId).toBe("pauh-duo");
   });
 });
 

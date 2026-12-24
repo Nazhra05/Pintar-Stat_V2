@@ -33,6 +33,7 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Dataku in 4.3, 5.3 and 6.3](./dataku.md) covers the choice, the Standar Data card and the metadata form. Journeys: `journeys/langkah-4-3-pilih.mjs`, `journeys/langkah-5-3.mjs`, `journeys/langkah-6-3.mjs`.
 - [Sign-in and registration](./auth.md) covers `/masuk`, `/daftar`, `/daftar/terkirim`, rejection, and the `/admin` and `/profil` parts they share. Journey: `journeys/auth.mjs`.
 
+- Learning content, from the first screen to the summary: `journeys/kelas-0-1.mjs`, `kelas-2-3.mjs`, `kelas-4-6.mjs`, `kelas-7.mjs`, `kelas-8.mjs`, all from `up --state course-done`. They make a mistake on the changed screens and check that nothing is wider than the page. The older `langkah-0-*` and `langkah-1-*` journeys and most of `kelas-0.md` describe screens that no longer exist (V-03).
 - [Belajar](./belajar.md) covers the three Jalur panels of `/belajar`. Journey: `journeys/belajar.mjs`.
 - [Detail Kelas](./kelas.md) covers `/belajar/[kelas]`. Journey: `journeys/kelas-page.mjs`.
 - The opening rule (D-43): `journeys/two-parts.mjs` proves which Langkah can be opened by address, from `up` (state `new`) and `up --state kelas-1`.

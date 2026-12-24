@@ -47,7 +47,10 @@ export interface DaftarDataCheckResult {
 
 export const KELAS_4_4_TOTAL_STEPS = 4;
 
+/** Real update frequencies, most frequent first. The last one has no period. */
 export const SCHEDULE_CHIPS = [
+  "Harian",
+  "Mingguan",
   "Bulanan",
   "Triwulanan",
   "Semesteran",
@@ -56,6 +59,32 @@ export const SCHEDULE_CHIPS = [
 ] as const;
 
 export type ScheduleChip = (typeof SCHEDULE_CHIPS)[number];
+
+/** How the figures of a dataset come into being, said as work and not as a frequency. */
+export const DATA_SOURCE_OPTIONS: readonly { readonly schedule: ScheduleChip; readonly label: string }[] = [
+  { schedule: "Tahunan", label: "Dikumpulkan sekali di akhir tahun" },
+  { schedule: "Bulanan", label: "Direkap dari laporan yang masuk tiap akhir bulan" },
+  { schedule: "Sesuai permintaan", label: "Baru dihitung kalau ada yang meminta" },
+  { schedule: "Semesteran", label: "Didata dua kali setahun" },
+  { schedule: "Harian", label: "Dicatat dan dijumlahkan tiap hari kerja" },
+  { schedule: "Triwulanan", label: "Dihitung setelah kegiatan yang berjalan tiap tiga bulan" },
+  { schedule: "Mingguan", label: "Direkap tiap akhir pekan kerja" },
+];
+
+/** What goes wrong when the chosen schedule does not follow how the figures are made, or null when it fits. */
+export function describeScheduleMismatch(madeEvery: ScheduleChip | null, schedule: string): string | null {
+  const chosen = SCHEDULE_CHIPS.find((chip) => chip === schedule);
+  if (!madeEvery || !chosen || chosen === madeEvery) return null;
+  if (madeEvery === "Sesuai permintaan") {
+    return "Angka ini baru ada saat diminta. Pada jadwal tetap, kamu akan sering tidak punya angka baru untuk dikirim.";
+  }
+  if (chosen === "Sesuai permintaan") {
+    return "Angka barumu datang secara rutin. Dengan jadwal ini, angkanya baru diperbarui kalau ada yang meminta.";
+  }
+  return SCHEDULE_CHIPS.indexOf(chosen) < SCHEDULE_CHIPS.indexOf(madeEvery)
+    ? "Jadwal ini lebih sering daripada angka barunya ada. Sebagian pembaruan hanya akan berisi angka lama."
+    : "Jadwal ini lebih jarang daripada angka barunya ada. Angka yang sudah jadi akan tertahan lama.";
+}
 
 export const DAFTAR_DATA_COLUMNS: readonly DaftarDataColumnSpec[] = [
   {
@@ -123,7 +152,7 @@ export const MISSING_ATTRIBUTE_SCENARIO = {
 export const MISSING_ATTRIBUTE_OPTIONS: readonly DaftarDataOption[] = [
   {
     id: "missing-schedule-cycle",
-    label: "Walidata tidak tahu kapan data harus dikumpulkan, diperiksa, atau diperbarui di Portal SDI.",
+    label: "Walidata tidak punya acuan kapan data ini harus ditagih.",
     isCorrect: true,
   },
   {
@@ -134,9 +163,9 @@ export const MISSING_ATTRIBUTE_OPTIONS: readonly DaftarDataOption[] = [
   },
   {
     id: "missing-guess-schedule",
-    label: "Walidata harus menebak sendiri frekuensi pembaruannya berdasarkan arsip tahun sebelumnya.",
+    label: "Walidata cukup memakai jadwal yang sama dengan data siswa Dinas Pendidikan.",
     isCorrect: false,
-    wrongFeedback: "Walidata tidak boleh menebak jadwal; jadwal ditetapkan bersama Produsen Data dalam Daftar Data.",
+    wrongFeedback: "Data ruang kelas dan data siswa dibuat pada waktu yang berbeda. Jadwal pinjaman bisa membuat angkanya ditagih sebelum ada.",
   },
   {
     id: "missing-fill-later",
@@ -196,9 +225,6 @@ const REJECTED_PRODUCER_TOKENS = new Set([
   "kantor",
 ]);
 
-// A schedule names a period, or says that the work starts from a request.
-const SCHEDULE_PATTERN = /hari|minggu|bulan|wulan|kuartal|semester|tahun|permintaan|diminta/i;
-
 function hasRepeatingCharsOnly(text: string): boolean {
   const letters = text.toLowerCase().replace(/[^a-z0-9]/g, "");
   if (letters.length === 0) return true;
@@ -235,7 +261,7 @@ export function getMissingDaftarDataFields(row: DaftarDataRowInput): DaftarDataC
   if (!isSubstantiveProducer(row.producer)) {
     missing.push("produsen");
   }
-  if (!SCHEDULE_PATTERN.test(row.schedule)) {
+  if (!SCHEDULE_CHIPS.some((chip) => chip === row.schedule)) {
     missing.push("jadwal");
   }
   return missing;

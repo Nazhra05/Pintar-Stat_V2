@@ -123,6 +123,16 @@ export const CODE_BUCKETS: readonly CodeBucket[] = [
   { code: "13.11.06", name: "Pauh Duo" },
 ];
 
+export const CODE_SYSTEM_PROMPT =
+  "Pasangkan tiap catatan dengan kode wilayah dari Kementerian Dalam Negeri.";
+export const CODE_SYSTEM_NOTE =
+  "Di sistem ini Kabupaten Solok Selatan berkode 13.11. BPS memberi nomor lain untuk kabupaten yang sama, yaitu 1310.";
+
+/** A kecamatan without coded records has no figure yet. That is not the same as zero. */
+export function formatLiveValue(value: number): string {
+  return value > 0 ? String(value) : "belum ada";
+}
+
 export const MATCHER_BASELINE_ROWS: readonly BaselineChartRow[] = [
   { code: "13.11.01", name: "Sangir", value: 18 },
   { code: "13.11.02", name: "Sungai Pagu", value: 32 },
@@ -316,7 +326,7 @@ export const TRANSFER_CHOICES: readonly TransferChoice[] = [
 ];
 
 export const TRANSFER_WHY_RIGHT =
-  "Meskipun angkanya sama-sama dijumlahkan menjadi 35 dan 18, hanya kode wilayah resmi yang unik dan disepakati sehingga aman digabungkan dengan tabel OPD lain.";
+  "Kode wilayah membuat tiap kecamatan hanya punya satu tanda. Tabel OPD lain bisa digabung kalau memakai sistem kode yang sama, misalnya sama-sama kode Kementerian Dalam Negeri.";
 export const TRANSFER_WHY_WRONG =
   "Jumlah yang tampak rapi belum cukup jika kuncinya masih bergantung pada kebiasaan menulis di satu unit kerja. Pilih susunan yang identitas wilayahnya unik dan diakui lintas OPD.";
 

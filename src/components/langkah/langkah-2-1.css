@@ -99,49 +99,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ila21-grand-cell {
-  padding: 8px 6px;
-  min-height: 52px;
-  border-radius: 12px;
-  background: var(--color-surface-muted, #eef3f8);
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  text-align: center;
-  vertical-align: middle;
-  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.ila21-grand-cell--matched {
-  background: var(--color-mastery-soft, #ecfdf5);
-  border-color: var(--color-mastery-solid, #10b981);
-  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18), 0 4px 12px rgba(0, 159, 227, 0.14);
-}
-
-.ila21-grand-value {
-  display: block;
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: var(--color-ink-primary, #0e1a2b);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-
-.ila21-grand-cell--matched .ila21-grand-value {
-  color: var(--color-mastery-text, #047857);
-}
-
-.ila21-grand-sub {
-  display: block;
-  margin-top: 2px;
-  font-size: 0.66rem;
-  font-weight: 700;
-  color: var(--color-ink-secondary, #4a5b70);
-  line-height: 1.1;
-}
-
-.ila21-grand-cell--matched .ila21-grand-sub {
-  color: var(--color-mastery-text, #047857);
-}
-
 /* Interactive matrix cell buttons (Screen 2 & Screen 4) */
 .ila21-cell-td {
   padding: 0;
@@ -206,50 +163,6 @@
 .ila21-cell-value {
   display: inline-block;
   font-variant-numeric: tabular-nums;
-}
-
-/* Screen 1 discovery choices */
-.ila21-choices {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.ila21-choice-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 58px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  background: var(--color-surface, #ffffff);
-  color: var(--color-ink-primary, #0e1a2b);
-  font-size: 0.95rem;
-  font-weight: 700;
-  line-height: 1.3;
-  text-align: center;
-  cursor: pointer;
-  box-shadow: 0 3px 0 rgba(14, 26, 43, 0.06);
-  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
-}
-
-.ila21-choice-btn:hover {
-  border-color: var(--color-brand-core, #009fe3);
-  background: var(--color-brand-soft, #ebf8fe);
-  transform: translateY(-1px);
-}
-
-.ila21-choice-btn:focus-visible {
-  outline: 3px solid var(--color-brand-core, #009fe3);
-  outline-offset: 2px;
-}
-
-.ila21-choice-btn--selected {
-  border-color: var(--color-brand-core, #009fe3);
-  background: var(--color-brand-soft, #ebf8fe);
-  color: var(--color-brand-deep, #005a85);
-  box-shadow: 0 3px 0 var(--color-brand-core, #009fe3);
 }
 
 /* Screen 3 balance stepper & stacked bar */
@@ -416,6 +329,8 @@
 .ila21-bar-svg {
   display: block;
   width: 100%;
+  max-width: 360px;
+  margin-inline: auto;
   height: auto;
 }
 
@@ -462,14 +377,6 @@
   .ila21-total-cell {
     font-size: 0.88rem;
     padding: 8px 4px;
-  }
-
-  .ila21-grand-value {
-    font-size: 0.82rem;
-  }
-
-  .ila21-choices {
-    grid-template-columns: 1fr;
   }
 
   .ila21-balance-row {

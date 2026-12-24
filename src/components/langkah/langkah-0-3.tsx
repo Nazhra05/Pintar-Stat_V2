@@ -15,13 +15,17 @@ import {
   LESSON_03_CASES,
   LESSON_03_TOTAL_STEPS,
   METHOD_ROLE_TABLE,
+  NAMING_ITEMS,
+  NAMING_PROMPT,
   TOTAL_HOUSEHOLDS,
   createInitialCaseState,
   createInitialExplorerState,
   exploreMethod,
+  findWrongNames,
   getCaseWhyText,
   getMethodBridgeLabel,
   getMethodCounterValue,
+  getNamingWhy,
   isDotActive,
   isExplorerReady,
   retryCase,
@@ -32,6 +36,7 @@ import {
   type CollectionMethod,
   type ExplorerState,
   type MethodOption,
+  type NamingPicks,
 } from "@/domain/learning/kelas-0-3";
 import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import "./langkah-0-3.css";
@@ -87,9 +92,7 @@ function PopulationGridStage({
           : "";
 
   const ariaSummary = activeOption
-    ? isRecords
-      ? `Simulasi arsip layanan: ${counterValue} ${activeOption.counterLabel}.`
-      : `Simulasi 36 rumah tangga: ${counterValue} ${activeOption.counterLabel}.`
+    ? `Simulasi 36 rumah tangga: ${counterValue} ${activeOption.counterLabel}.`
     : "Simulasi 36 rumah tangga dalam keadaan netral.";
 
   return (
@@ -116,18 +119,18 @@ function PopulationGridStage({
           {/* 36 household nodes */}
           {DOT_COORDS.map(({ index, cx, cy }) => {
             const active = isDotActive(index, method);
-            const dotFill = isAll
+            const dotFill = isAll || (isRecords && active)
               ? "#009FE3"
               : isSample && active
                 ? "#F59E0B"
                 : "#CBD5E1";
-            const dotStroke = isAll
+            const dotStroke = isAll || (isRecords && active)
               ? "#005A85"
               : isSample && active
                 ? "#0E1A2B"
                 : "#94A3B8";
             const dotOpacity =
-              method === null ? 0.85 : isSample ? (active ? 1 : 0.32) : isRecords ? 0.35 : 1;
+              method === null ? 0.85 : active ? 1 : 0.32;
 
             return (
               <g key={index}>
@@ -288,9 +291,7 @@ function PopulationGridStage({
       <div className={`ila03-counter-panel ${panelTone}`} aria-live="polite">
         <div className="ila03-counter-value">
           <span className="ila03-counter-num">{counterValue}</span>
-          {!isRecords ? (
-            <span className="ila03-counter-total">/ {TOTAL_HOUSEHOLDS}</span>
-          ) : null}
+          <span className="ila03-counter-total">/ {TOTAL_HOUSEHOLDS}</span>
         </div>
         <p className="ila03-counter-label">
           {activeOption ? activeOption.counterLabel : "Pilih cara untuk melihat"}
@@ -491,6 +492,8 @@ export function Langkah03({
   const [caseMethodOrders, setCaseMethodOrders] = useState<
     readonly (readonly MethodOption[])[]
   >(createInitialCaseOrders);
+  const [namingPicks, setNamingPicks] = useState<NamingPicks>({});
+  const [namingStatus, setNamingStatus] = useState<"idle" | "wrong" | "right">("idle");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveTriggeredRef = useRef(false);
 
@@ -522,6 +525,8 @@ export function Langkah03({
     setSaveState("idle");
     setExplorer(createInitialExplorerState());
     setCases(createInitialCases());
+    setNamingPicks({});
+    setNamingStatus("idle");
     setCaseMethodOrders(LESSON_03_CASES.map(() => shuffled(COLLECTION_METHODS)));
     setIsCompleteView(false);
     clearStep();
@@ -529,7 +534,8 @@ export function Langkah03({
 
   const isExplorerScreen = !isCompleteView && step === 0;
   const caseIndex = step - 1;
-  const activeCase = !isCompleteView && caseIndex >= 0 ? LESSON_03_CASES[caseIndex] : null;
+  const activeCase = !isCompleteView ? (LESSON_03_CASES[caseIndex] ?? null) : null;
+  const isNamingScreen = !isCompleteView && step === LESSON_03_TOTAL_STEPS - 1;
   const activeCaseState = activeCase ? cases[caseIndex] : null;
   const activeCaseMethods =
     caseIndex >= 0 ? (caseMethodOrders[caseIndex] ?? COLLECTION_METHODS) : COLLECTION_METHODS;
@@ -560,6 +566,41 @@ export function Langkah03({
         setStep(1);
       }
     };
+  } else if (isNamingScreen) {
+    prompt = NAMING_PROMPT;
+    if (namingStatus === "idle") {
+      primaryLabel = "Periksa";
+      primaryDisabled = NAMING_ITEMS.some((item) => !namingPicks[item.id]);
+      onPrimary = () =>
+        setNamingStatus(findWrongNames(namingPicks).length === 0 ? "right" : "wrong");
+    } else if (namingStatus === "wrong") {
+      primaryLabel = "Coba lagi";
+      feedback = {
+        kind: "wrong",
+        label: "Belum tepat.",
+        showWhy: true,
+        whyText: getNamingWhy(namingPicks),
+      };
+      onPrimary = () => {
+        const wrong = findWrongNames(namingPicks).map((item) => item.id);
+        setNamingPicks(
+          Object.fromEntries(Object.entries(namingPicks).filter(([id]) => !wrong.includes(id)))
+        );
+        setNamingStatus("idle");
+      };
+    } else {
+      primaryLabel = "Lihat ringkasan";
+      feedback = {
+        kind: "right",
+        label: "Tepat!",
+        showWhy: true,
+        whyText: getNamingWhy(namingPicks),
+      };
+      onPrimary = () => {
+        clearStep();
+        setIsCompleteView(true);
+      };
+    }
   } else if (activeCase && activeCaseState) {
     prompt = activeCase.prompt;
 
@@ -594,14 +635,7 @@ export function Langkah03({
         showWhy: true,
         whyText,
       };
-      onPrimary = () => {
-        if (step < LESSON_03_TOTAL_STEPS - 1) {
-          setStep(step + 1);
-        } else {
-          clearStep();
-          setIsCompleteView(true);
-        }
-      };
+      onPrimary = () => setStep(step + 1);
     }
   }
 
@@ -647,6 +681,39 @@ export function Langkah03({
           nextLabel={nextLabel}
           onReplay={handleReplay}
         />
+      ) : isNamingScreen ? (
+        <section className="ila-card ila03-stage" aria-label="Nama cara pengumpulan data">
+          {NAMING_ITEMS.map((item) => (
+            <div key={item.id} className="ila03-naming">
+              <p className="ila03-naming-text">{item.text}</p>
+              <div className="ila03-methods" role="radiogroup" aria-label={item.text}>
+                {COLLECTION_METHODS.map((option) => {
+                  const isSelected = namingPicks[item.id] === option.id;
+                  const tone = !isSelected
+                    ? ""
+                    : namingStatus === "idle"
+                      ? "ila03-method-btn--selected"
+                      : option.id === item.answer
+                        ? "ila03-method-btn--right"
+                        : "ila03-method-btn--wrong";
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      disabled={namingStatus !== "idle"}
+                      className={`ila03-method-btn ${tone}`}
+                      onClick={() => setNamingPicks({ ...namingPicks, [item.id]: option.id })}
+                    >
+                      {option.officialName}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </section>
       ) : isExplorerScreen ? (
         <section className="ila-card ila03-stage" aria-label="Simulasi 36 rumah tangga">
           <PopulationGridStage method={explorer.activeMethod} prefersReduced={prefersReduced} />
@@ -693,11 +760,7 @@ export function Langkah03({
               method={activeCaseState.status === "idle" ? null : activeCaseState.checkedMethod}
               prefersReduced={prefersReduced}
             />
-          ) : (
-            <div className="ila03-case-context">
-              <span className="ila03-case-sector">Sektor {activeCase.sector}</span>
-            </div>
-          )}
+          ) : null}
 
           <div className="ila03-methods" role="group" aria-label="Pilih cara yang paling tepat">
             {activeCaseMethods.map((option) => {

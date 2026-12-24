@@ -3,11 +3,13 @@ import { DATAKU_SEEDS } from "./dataku-store";
 import {
   DAFTAR_DATA_COLUMNS,
   DAFTAR_DATA_SAMPLE_ROWS,
+  DATA_SOURCE_OPTIONS,
   MISSING_ATTRIBUTE_OPTIONS,
   MISSING_ATTRIBUTE_SCENARIO,
   SCHEDULE_CHIPS,
   SCHEDULE_FIT_OPTIONS,
   SCHEDULE_FIT_SCENARIO,
+  describeScheduleMismatch,
   evaluateMissingAttributeAnswer,
   evaluateScheduleFitAnswer,
   getMissingDaftarDataFields,
@@ -18,11 +20,13 @@ import {
 } from "./kelas-4-4";
 
 describe("kelas-4-4 Daftar Data domain", () => {
-  it("defines the three minimal Daftar Data columns and sample rows with one incomplete row", () => {
+  it("defines the three columns filled in first and sample rows with one incomplete row", () => {
     expect(DAFTAR_DATA_COLUMNS.map((c) => c.key)).toEqual(["nama", "produsen", "jadwal"]);
     expect(DAFTAR_DATA_SAMPLE_ROWS).toHaveLength(3);
     expect(DAFTAR_DATA_SAMPLE_ROWS.filter((r) => r.incomplete)).toHaveLength(1);
     expect(SCHEDULE_CHIPS).toEqual([
+      "Harian",
+      "Mingguan",
       "Bulanan",
       "Triwulanan",
       "Semesteran",
@@ -101,18 +105,27 @@ describe("kelas-4-4 Daftar Data domain", () => {
     ]);
   });
 
-  it("accepts a real frequency or work on request as a schedule, and nothing vague", () => {
+  it("accepts only a real frequency or work on request as a schedule", () => {
     const row = {
       name: "Jumlah Menara Komunikasi Menurut Kecamatan",
       producer: "Dinas Komunikasi dan Informatika Kabupaten Solok Selatan",
     };
-    for (const schedule of [...SCHEDULE_CHIPS, "setiap 3 bulan", "Dua tahunan", "kalau ada permintaan", "mingguan", "Harian"]) {
+    for (const schedule of SCHEDULE_CHIPS) {
       expect(isDaftarDataRowComplete({ ...row, schedule }), schedule).toBe(true);
     }
-    for (const schedule of ["kalau sempat saja", "secepatnya", "tidak menentu", "belum tahu", "rutin"]) {
+    for (const schedule of ["kalau sempat saja", "kalau sempat tiap tahun", "bulan depan", "rutin"]) {
       expect(isDaftarDataRowComplete({ ...row, schedule }), schedule).toBe(false);
     }
-    expect(SCHEDULE_CHIPS).toContain("Sesuai permintaan");
+  });
+
+  it("asks the schedule to follow how the figures are made", () => {
+    expect(DATA_SOURCE_OPTIONS.map((o) => o.schedule).sort()).toEqual([...SCHEDULE_CHIPS].sort());
+    expect(describeScheduleMismatch("Bulanan", "Bulanan")).toBeNull();
+    expect(describeScheduleMismatch(null, "Bulanan")).toBeNull();
+    expect(describeScheduleMismatch("Tahunan", "Bulanan")).toContain("lebih sering");
+    expect(describeScheduleMismatch("Harian", "Triwulanan")).toContain("lebih jarang");
+    expect(describeScheduleMismatch("Sesuai permintaan", "Bulanan")).toContain("saat diminta");
+    expect(describeScheduleMismatch("Bulanan", "Sesuai permintaan")).toContain("rutin");
   });
 
   it("evaluates the missing attribute check with option-specific feedback and the explanation from attempt 2", () => {

@@ -6,7 +6,9 @@
  * (missing value, kelengkapan laporan, response rate).
  */
 
-export const TOTAL_LESSON_STEPS = 5;
+import { parseIdNumber } from "./id-number";
+
+export const TOTAL_LESSON_STEPS = 6;
 
 export type TriageBucket = "nol" | "kosong";
 
@@ -399,6 +401,82 @@ const TRANSFER_WRONG_BY_OPTION: Readonly<Record<string, string>> = {
 
 export function getTransferWrongWhy(selectedId: string | null): string {
   return (selectedId && TRANSFER_WRONG_BY_OPTION[selectedId]) || TRANSFER_WRONG_WHY;
+}
+
+// Screen 5: one table with faults from all of Kelas 1, none of them announced
+export const FINAL_HEADERS = [
+  "Kecamatan",
+  "Posyandu aktif",
+  "Jalan desa (km)",
+  "Kasus DBD",
+] as const;
+
+export const FINAL_TABLE_NOTE = "Semua Puskesmas sudah mengirim laporan bulan ini.";
+
+export const FINAL_ROWS: readonly { readonly id: string; readonly cells: readonly string[] }[] = [
+  { id: "sangir", cells: ["Sangir", "12", "18,4", "3"] },
+  { id: "sungai-pagu", cells: ["Sungai Pagu", "9 pos", "14,2", "1"] },
+  { id: "pauh-duo", cells: ["Pauh Duo", "8", "9.600", "2"] },
+  { id: "kpgd", cells: ["KPGD", "6", "11,5", "0"] },
+  { id: "sangir-jujuan", cells: ["Sangir Jujuan", "7", "7,8", ""] },
+];
+
+/** Cell ids are `<row id>-<column index>`. */
+export const FINAL_FAULT_CELLS: readonly string[] = [
+  "sungai-pagu-1",
+  "pauh-duo-2",
+  "kpgd-0",
+  "sangir-jujuan-3",
+];
+
+export const FINAL_PICK_PROMPT =
+  "Tabel ini akan dikirim ke walidata. Sel mana saja yang harus diperbaiki dulu?";
+export const FINAL_REPAIR_PROMPT = "Sekarang perbaiki satu sel: jalan desa di Pauh Duo.";
+
+export function evaluateFinalPick(selected: readonly string[]): {
+  readonly correct: boolean;
+  readonly whyText: string;
+} {
+  if (selected.some((id) => !FINAL_FAULT_CELLS.includes(id))) {
+    return {
+      correct: false,
+      whyText: "Ada sel pilihanmu yang sudah bisa dibaca dan dihitung apa adanya.",
+    };
+  }
+  if (!FINAL_FAULT_CELLS.every((id) => selected.includes(id))) {
+    return {
+      correct: false,
+      whyText: "Kalau tabel dikirim sekarang, masih ada sel yang membuat rekap keliru.",
+    };
+  }
+  return { correct: true, whyText: "" };
+}
+
+export function evaluateFinalRepair(text: string): {
+  readonly correct: boolean;
+  readonly whyText: string;
+} {
+  const value = parseIdNumber(text);
+  if (value === 9.6) {
+    return {
+      correct: true,
+      whyText:
+        "Judul kolomnya km, jadi 9.600 meter ditulis 9,6. Di sel lain, kata dibuang dari angka, KPGD ditulis lengkap, dan sel DBD yang kosong ditanyakan dulu: nol kasus atau lupa diisi?",
+    };
+  }
+  if (value === null) {
+    return { correct: false, whyText: "Sel angka hanya boleh berisi angka, tanpa kata atau satuan." };
+  }
+  if (value === 9600) {
+    return {
+      correct: false,
+      whyText: "Dengan 9.600 di kolom ini, Pauh Duo terbaca punya jalan desa 9.600 kilometer.",
+    };
+  }
+  return {
+    correct: false,
+    whyText: `Angka ${text.trim()} km tidak sama panjangnya dengan yang tercatat. Perhatikan satuan di judul kolom.`,
+  };
 }
 
 // Shared explicit_commit FSM
