@@ -9,12 +9,14 @@ The learner is a busy OPD employee who does not like to read. They must understa
 
 ## Before you design
 1. The material: its row in `docs/curriculum-blueprint.md` section 6 (what the agent can do afterwards, and the basis).
-2. The basis: the section of `docs/kurikulum/` that the row names. Facts, definitions and who does what come from there, never from memory. "Desk practice" in the row means that the modules do not teach it: say so on the card.
-3. The benchmark: 0.3, `src/domain/learning/kelas-0-3.ts` and `src/components/langkah/langkah-0-3.tsx`. Drive its journey and look at the screenshots.
-4. Old screens of the same Langkah are not a source for the activity. Read them only for the wiring.
+2. The basis: the section of `docs/kurikulum/` that the row names. Facts, definitions and who does what come from there, never from memory. "Desk practice" in the row means that the modules do not teach it: use the common meaning in your own words, say so on the card, and list it for BPS to confirm.
+3. The benchmark: 0.3, `src/domain/learning/kelas-0-3.ts` and `src/components/langkah/langkah-0-3.tsx`. Drive `sensus-survei-kompromin.mjs` and look at the screenshots; for a card alone the newest ones in `.verify-runs/<run>/` will do.
+4. Old screens of the same Langkah are not a source for the activity. Read them for the wiring, and for facts and cautions that must not get lost (for example: check an extreme value before choosing the median).
+
+Where an older document says something else about how a Langkah teaches, this skill wins; for the look, `DESIGN.md` wins.
 
 ## The design card (no code before the owner says yes)
-Answer five questions, then write the screens. Keep the card under 40 lines, in Bahasa Indonesia, so the owner can judge it in two minutes.
+Answer five questions, then write the screens. Save it as `docs/content/v3/<number>-<slug>.md`, in Bahasa Indonesia, at most 40 lines and 450 words, so the owner can judge it in two minutes. Figures for retries, accepted answers and instruction texts belong in the code, not on the card.
 
 1. **What goes wrong at work** when someone does not understand this? One concrete event, with a victim: a person, an office, a decision.
 2. **How can the learner make that mistake themselves**, without being told that it is one? The careless way must be possible, and feel natural.
@@ -24,7 +26,7 @@ Answer five questions, then write the screens. Keep the card under 40 lines, in 
 
 Then a table, one row per screen: what the learner does, what the careless way leads to, what they now know. Close with what you are unsure of (a fact, a term, a rule that BPS has to confirm).
 
-**Remove a screen** when one sentence could replace it, when it repeats the action of the screen before, or when its only action is opening cards to read them. Add one when it avoids monotony or shows whether the learner has understood.
+Three to five screens. **Remove a screen** when one sentence could replace it, when it repeats the action of the screen before, or when its only action is opening cards to read them. Add one when it avoids monotony or shows whether the learner has understood.
 
 ## Why 0.3 works
 | The learner | The careless way | What it shows |
@@ -48,7 +50,8 @@ Take the way of thinking, **not the houses, the slider or the requests**. Anothe
 - **More text as a repair.** If the activity does not teach, change the activity.
 
 ## Rules for the activity
-- A wrong try brings a new situation or new figures, unless the learner repairs their own work.
+- A wrong try brings a new situation or new figures, unless the learner repairs their own work. A puzzle that shows live whether it fits is "try until it fits": take the live display away, or use it only to explore.
+- An estimate is right when the reasoning behind it is right: accept a range, and prove with a test that a careless guess rarely lands in it.
 - Feedback says what happened, not which answer is right. The place it talks about gets a frame on the stage, except when that would give away what is still missing.
 - In the last task, results show only after everything has been sent, and what was missed comes back with a new case.
 - Every wrong text must be true for every way to get there. Every right path must really be right: test all of them.
@@ -56,8 +59,9 @@ Take the way of thinking, **not the houses, the slider or the requests**. Anothe
 - Words: "kamu", short everyday sentences, one task per screen, no em dash, no "·", no labels above content. The title is the name of the material.
 
 ## Building
-- Logic first, in `src/domain/learning/kelas-<k>-<l>.ts`, with tests that prove: the thoughtful way always passes, the careless ways of the card fail, the same answer every time fails, a second try cannot reuse the first.
+- Logic first, in `src/domain/learning/kelas-<k>-<l>.ts`, with tests that prove: the thoughtful way always passes, the careless ways of the card fail, the same answer on every screen does not finish the Langkah, a second try cannot reuse the first.
 - The screen in `src/components/langkah/langkah-<k>-<l>.tsx`, inside `IlaShell` with `instruction`, `resultCard` and `feedback.term`. Look and behaviour of these: `DESIGN.md`. Do not rebuild them per Langkah. The stage uses the space; its drawings are simple isometric SVG.
+- The title is the name of the material. Changing it touches `kelas-meta.ts` (the title is a key), `langkah-catalog.ts`, `seed-data.ts`, their tests and `kelas-page.mjs`.
 - What the learner must keep in mind while working stands on the stage, because the instruction closes.
 - Keyboard and screen reader: every object is a button with a name that says its state.
 
@@ -68,4 +72,4 @@ Take the way of thinking, **not the houses, the slider or the requests**. Anothe
 4. The owner has tried it without reading. Until then it is a trial: say so, and do not claim that people learn from it.
 
 ## Who does what
-The idea is the hard part and is not delegated: the main session writes the card and settles it with the owner. A subagent may build and test an approved card; give it the card, this skill and the paths, and use the model of the main session, at most two at a time. The main session looks at the screenshots itself before the owner does.
+The idea is the hard part and is not delegated: the main session settles the card with the owner. When a subagent is asked for a card, it is a draft: the main session checks every figure and cuts it down first. A subagent may build and test an approved card; give it the card, this skill and the paths, and use the model of the main session, at most two at a time. The main session looks at the screenshots itself before the owner does.

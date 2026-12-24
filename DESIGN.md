@@ -86,7 +86,7 @@ The activity comes from the skill `interactive-learning-architect`: a design car
 
 ## Screen checklist (yes or no; one "no" sends the screen back)
 Reading order and weight
-- Is the instruction one short sentence at the top, and the first thing read?
+- Is the instruction one task and at most two short sentences, and the first thing read?
 - Is the visual stage, artifact, or question clearly larger than the controls?
 - Does every element on screen belong to the current item (nothing left over from the previous one)?
 - Are there no eyebrows (no tags, no stage pills, no counters above content)?
@@ -100,7 +100,7 @@ Open-canvas & roles
 Interaction
 - Does every drag have a tap alternative, and does a drop near the target still count?
 - Does a wrong move return calmly (no shaking alarm)?
-- Does feedback appear in the sticky dock without layout jump?
+- Does feedback appear without moving the stage or the buttons?
 - Does the screen wait for "Berikutnya" / "Lanjut" after an answer, so there is time to read?
 
 Learning

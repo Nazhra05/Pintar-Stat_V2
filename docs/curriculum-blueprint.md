@@ -75,18 +75,15 @@ Every Langkah objective must fit this table; the per-Langkah audit checks it. Le
 
 ## 3. Learning design rules
 - **One idea per Langkah.** The title of a Langkah is the name of the material ("Persentase", "Metadata Variabel"), so the agent knows what they are learning (D-46). Inside the Langkah the definition still comes last, after the learner has done something.
-- **Fixed rhythm per Langkah (3 to 5 screens, 2 to 4 minutes):**
-  1. **Kasus:** one sentence from OPD work, for example "Rekap kunjungan Puskesmas bulan ini".
-  2. **Coba:** the learner changes something with one mechanic.
-  3. **Lihat:** a visual reacts immediately, such as a chart, total, map or flow.
-  4. **Namai:** the concept and its official term, in 1 to 2 sentences.
-  5. **Simpan:** the takeaway card goes to Pustaka, ending with "Kamu baru belajar: ...".
+- **Doing is the lesson (D-47):** the learner does something, sees what happens because of it, then reads its name; the last screen shows whether they can use it. 3 to 5 screens. How to design one: skill `interactive-learning-architect`.
 - **Small data:** 3 to 8 rows, real-looking values, Solok Selatan kecamatan names, the agent's own sector where possible.
 - **One instruction at a time:** say what to change and how. Example: "Kolom B masih km. Ubah ke meter: ketik =B2*1000 atau angkanya langsung."
-- **Every Langkah has a visual of statistics:** a bar or line chart, a total, a percentage bar, a map of kecamatan, or a flow. This is the "sense of statistics" the current app lacks.
-- **Free retries, no grading,** localized feedback next to what was changed (FR-03 unchanged on this).
+- **Every Langkah has something to look at that reacts:** a nagari, a table, a chart, a total, or a flow.
+- **Free retries, no grading,** but a retry brings new figures or a new case, so that trying until it fits does not pass.
 
 ## 4. Mechanics catalog (Excel is one of several)
+Ideas, not a menu: the activity comes from the material (D-47).
+
 | Mechanic | What the learner does | Typical visual that reacts |
 |---|---|---|
 | Lembar (mini sheet) | Click a cell, type a value or a simple formula, merge or unmerge, fill a blank | Linked chart or total updates |
