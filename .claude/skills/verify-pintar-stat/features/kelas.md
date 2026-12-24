@@ -9,7 +9,7 @@ The identity of the Kelas (illustration, name, goal) beside a winding column of 
 - KL-3 The action area is on the first screen; tiles do not overlap, and at the end of the scroll the action area covers neither the last tile nor "Pindah Kelas".
 - KL-6 At least 40 px (phones 28 px) free between a tile and what is below it; path side and mirrored shift per Kelas.
 - KL-7 The picture in the card is on the card's side; "Pindah Kelas" arrives at the right Kelas and selection in a view transition; the selected illustration hovers over its contact shadow; reduced motion has neither loop nor travel.
-- KL-8 The page opens at scroll 0. "Yang akan kamu kuasai" opens a sheet (skill per Langkah, filled box when done, Gelar; focus moves in and returns); the button shows at the top only, goes on scroll, keeps its place, and shows on keyboard focus.
+- KL-8 The page opens at scroll 0, except when the third or a later Langkah is current: then that one is second of the tiles in view (the last one as near as the end of the page allows). A second Langkah scrolls only when the action area would cover it. "Yang akan kamu kuasai" opens a sheet (skill per Langkah, filled box when done, Gelar; focus moves in and returns); the button shows at the top only, goes on scroll, keeps its place, and shows on keyboard focus.
 - KL-5 One illustration on the path; rows keep their height on selection; the button has the Kelas accent here and on Beranda; on the phone the back link is never cut by the top bar.
 - KL-4 Keyboard from `/belajar` to the Langkah, reduced motion, 360 px, and on desktop 1280x720 and 1920x1080.
 
@@ -19,7 +19,7 @@ The identity of the Kelas (illustration, name, goal) beside a winding column of 
 
 ## Driving it with control.mjs
 
-`drive .claude/skills/verify-pintar-stat/journeys/kelas-page.mjs` from `up`, `up --state step-3`, `kelas-1` and `course-done`, at both viewports.
+`drive .claude/skills/verify-pintar-stat/journeys/kelas-page.mjs` from `up`, `up --state step-3`, `step-4`, `kelas-1` and `course-done`, at both viewports.
 
 ## Gotchas
 

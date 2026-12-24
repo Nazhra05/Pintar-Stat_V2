@@ -1,9 +1,10 @@
 // /belajar/[kelas] (FR-02): identity, the path of discs, and one action area for the selected Langkah.
-// Works from four seed states, told apart by the database: `up` (new), `--state step-3`, `kelas-1`, `course-done`.
+// Works from five seed states, told apart by the database: `up` (new), `--state step-3`, `step-4`, `kelas-1`, `course-done`.
 const KELAS_0 = ["Data atau statistik?", "Mengolah data jadi statistik", "Dari mana datanya?", "Siapa yang memakai angkamu"];
 const STATES = {
   0: { kelas0: "Mulai", current: 0, locked: { 1: "Selesaikan Kenal Data", 4: "Selesaikan Kenal Data", 5: "Selesaikan Kelas “Peranmu di Satu Data”" } },
   2: { kelas0: "Lanjutkan", current: 2, locked: {} },
+  3: { kelas0: "Lanjutkan", current: 3, locked: {} },
   4: { kelas0: "Buka lagi", current: null, locked: { 2: "Selesaikan Kelas “Tabel yang Rapi”" } },
   34: { kelas0: "Buka lagi", current: null, locked: {} },
 };
@@ -13,7 +14,7 @@ export default async function kelasPage({ page, expect, step, shot, snap, db, vi
     "select count(*)::int as n from step_completions c join users u on u.id = c.user_id where u.email = 'rahmi@pintar-stat.local'",
   );
   const state = STATES[n];
-  if (!state) throw new Error(`Run from up (new), step-3, kelas-1 or course-done (Rahmi has ${n} completions).`);
+  if (!state) throw new Error(`Run from up (new), step-3, step-4, kelas-1 or course-done (Rahmi has ${n} completions).`);
   const main = page.getByRole("main");
   const action = main.locator(".bd-action");
   const stops = main.getByRole("list").getByRole("button");
@@ -21,14 +22,39 @@ export default async function kelasPage({ page, expect, step, shot, snap, db, vi
 
   const bar = main.locator(".bd-kelas-bar");
 
-  // As loaded: at the very top, with the name of the Kelas, the bar and the button on the first screen,
-  // the button clear of the phone's bottom bar.
+  // From the third Langkah on, the page opens with the current one second of the tiles in view: halfway
+  // between the top and the action area (the tile before it stays whole), or as near as the end of the
+  // page allows.
+  async function opensOnCurrent(index) {
+    const place = () =>
+      page.evaluate((i) => {
+        const box = (e) => e?.getBoundingClientRect();
+        const tiles = [...document.querySelectorAll(".bd-stop .bd-tile")];
+        const top = box(document.querySelector(".app-mobile-bar"))?.height ?? 0;
+        const bottom = box(document.querySelector(".bd-action")).top;
+        const tile = box(tiles[i]);
+        const atEnd = document.documentElement.scrollHeight - window.innerHeight - window.scrollY <= 1;
+        const halfway = Math.abs(tile.top + tile.bottom - top - bottom) <= 4;
+        return {
+          placed: atEnd || halfway || Math.abs(box(tiles[i - 1]).top - top) <= 1,
+          whole: [i - 1, i, i + 1].every((n) => !tiles[n] || (box(tiles[n]).top >= top - 1 && box(tiles[n]).bottom <= bottom)),
+        };
+      }, index);
+    await expect.poll(place).toEqual({ placed: true, whole: true });
+  }
+
+  // As loaded: otherwise at the very top, with the name of the Kelas and the bar on the first screen.
+  // The button always is, clear of the phone's bottom bar.
   async function firstScreen() {
     await page.waitForLoadState("networkidle");
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-    await expect(main.locator(".bd-kelas-name")).toBeInViewport({ ratio: 1 });
-    await expect(bar).toBeInViewport({ ratio: 1 });
-    await expect(bar).toHaveCSS("opacity", "1");
+    const current = await stops.evaluateAll((all) => all.findIndex((b) => b.classList.contains("bd-stop--current")));
+    if (current >= 2) await opensOnCurrent(current);
+    else {
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(main.locator(".bd-kelas-name")).toBeInViewport({ ratio: 1 });
+      await expect(bar).toBeInViewport({ ratio: 1 });
+      await expect(bar).toHaveCSS("opacity", "1");
+    }
     await expect(cta.or(action.getByText(/^Terkunci\./))).toBeInViewport({ ratio: 1 });
     const menu = page.getByRole("navigation", { name: "Menu bawah" });
     if (await menu.isVisible()) {
@@ -163,7 +189,7 @@ export default async function kelasPage({ page, expect, step, shot, snap, db, vi
   for (let k = 1; k <= 8; k++) await follow(k);
   for (let k = 7; k >= 0; k--) await follow(k);
 
-  step("also with the identity scrolled out of view, the next Kelas arrives in a view transition, at the top");
+  step("also with the identity scrolled out of view, the next Kelas arrives in a view transition, at its own opening place");
   await page.goto("/belajar/kelas-0");
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -237,6 +263,8 @@ export default async function kelasPage({ page, expect, step, shot, snap, db, vi
 
   await page.goto("/belajar/kelas-0");
   await firstScreen();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(bar).toHaveCSS("opacity", "1");
   const before = await place();
   await shot("bar-top", { fullPage: false });
   await wheel(12);
@@ -322,7 +350,7 @@ export default async function kelasPage({ page, expect, step, shot, snap, db, vi
   await expect(stops.nth(selected)).toHaveAttribute("aria-pressed", "true");
   await firstScreen();
 
-  if (state.current !== null) {
+  if (state.current !== null && state.current < 3) {
     step("a locked disc names the Langkah that comes first and offers no button");
     await stops.nth(3).click();
     await expect(action).toContainText(`Kerjakan dulu Langkah “${KELAS_0[state.current]}”.`);

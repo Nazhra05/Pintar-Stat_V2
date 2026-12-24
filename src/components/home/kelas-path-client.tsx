@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   ViewTransition,
@@ -137,6 +138,35 @@ export function KelasPathClient({
     return () => observer.disconnect();
   }, []);
 
+  // The page opens with the current Langkah second of the tiles in view: halfway between the top and
+  // the action area, but never so far that the tile before it is cut off. The first Langkah, and a
+  // second one in plain view, leave the page at the top. The microtask runs after Next.js has put a
+  // new page at the top, and still before the paint.
+  const trail = useRef<HTMLOListElement>(null);
+  const currentIndex = steps.findIndex((s) => s.status === "current");
+  useLayoutEffect(() => {
+    if (currentIndex < 1) return;
+    queueMicrotask(() => {
+      const path = trail.current?.getBoundingClientRect();
+      const tiles = trail.current?.querySelectorAll(".bd-tile");
+      const before = tiles?.[currentIndex - 1]?.getBoundingClientRect();
+      const tile = tiles?.[currentIndex]?.getBoundingClientRect();
+      const dock = document.querySelector(".bd-action-dock")?.getBoundingClientRect();
+      const action = document.querySelector(".bd-action")?.getBoundingClientRect();
+      if (!path || !before || !tile || !dock || !action) return;
+      const top = document.querySelector(".app-mobile-bar")?.getBoundingClientRect().height ?? 0;
+      const bottom = Math.min(action.top, window.innerHeight);
+      if (currentIndex === 1 && tile.bottom + window.scrollY <= bottom) return;
+      const twice = tile.top + tile.bottom - top;
+      // Near the end of the page the action area no longer floats: it scrolls along under the path.
+      const under = path.bottom + action.top - dock.top;
+      const halfway = Math.max((twice - bottom) / 2, twice - under);
+      window.scrollBy({ top: Math.min(halfway, before.top - top), behavior: "instant" });
+    });
+    // Only when the page opens: selecting a tile does not move it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // A locked Langkah waits for the current one. A locked Kelas waits for the Kelas before it,
   // or for all of Kenal Data when it is the first Kelas of a later Jalur (D-43).
   const jalur = meta?.jalur;
@@ -194,7 +224,7 @@ export function KelasPathClient({
             Yang akan kamu kuasai
             <Icon d="m6 9 6 6 6-6" />
           </button>
-          <ol className="bd-trail" aria-label={`Urutan Langkah ${kelasName}`}>
+          <ol className="bd-trail" ref={trail} aria-label={`Urutan Langkah ${kelasName}`}>
             {steps.map((step, index) => (
               <li key={step.position} style={{ "--shift": SHIFTS[index % SHIFTS.length] } as CSSProperties}>
                 <button
