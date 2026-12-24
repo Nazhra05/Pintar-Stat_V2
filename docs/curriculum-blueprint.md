@@ -155,7 +155,7 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 |---|---|---|---|---|
 | 3.1 | Grafik untuk pertanyaan | Pilih grafik: bar, line or pie for a question | The right chart answers it | Jenis grafik |
 | 3.2 | Grafik yang menipu | Pilih grafik: move the axis start | The difference looks huge, then real | Sumbu, interpretasi |
-| 3.3 | Judul, satuan, tahun, sumber | Kartu formulir: complete a table caption | A stranger's question gets answered | Interpretabilitas (bridge to metadata) |
+| 3.3 | Judul, satuan, tahun, sumber | Kartu formulir: complete a table caption; find the title that belongs to another table | A stranger's question gets answered | Interpretabilitas (bridge to metadata) |
 
 ### Part B: Kerjaku sebagai Agen (personalized, "Dataku" thread)
 
@@ -165,8 +165,8 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 
 | # | Langkah | Mechanic | Visual | Named at the end |
 |---|---|---|---|---|
-| 4.1 | Dari mejamu ke portal | Alur: OPD to walidata to portal | The package travels; who checks it | Produsen Data, Walidata, Pembina Data, SDI |
-| 4.2 | Kalender setahun | Garis waktu: place 4 tasks on months | The yearly cycle and "this month" | 4 tahapan SDI |
+| 4.1 | Dari mejamu ke portal | Alur: the template from BPS through the walidata to the OPD, back to the walidata, then the portal | The package travels; who checks it | Produsen Data, Walidata, Pembina Data, SDI |
+| 4.2 | Kalender setahun | Garis waktu: place 4 tasks on months; a dataset with its own deadline (DDA) | The yearly cycle and "this month" | 4 tahapan SDI |
 | 4.3 | Pilih Dataku | Choose or type one OPD dataset | The Dataku card is created | Daftar Data |
 | 4.4 | Isi satu baris Daftar Data | Lembar: name, producer, update schedule | Row added to the OPD list | Format Daftar Data |
 
@@ -178,7 +178,7 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 |---|---|---|---|---|
 | 5.1 | Definisi mengubah angka | Saklar aturan: two definitions (412 vs 389) | The count and the bar change | Definisi |
 | 5.2 | Kelompok mengubah cerita | Saklar aturan: two age groupings | Chart shape changes | Klasifikasi |
-| 5.3 | Kartu Standar Data Dataku | Kartu formulir: 5 fields | Card complete; preview of how others read it | Standar Data (konsep, definisi, klasifikasi, ukuran, satuan) |
+| 5.3 | Kartu Standar Data Dataku | Search the existing standard first, then Kartu formulir: 5 fields | Card complete; preview of how others read it | Standar Data (konsep, definisi, klasifikasi, ukuran, satuan) |
 | 5.4 | Menggabung dengan kode | Lembar: join two tables by kode wilayah | The joined table and map fill | Kode referensi, data induk |
 
 **Kelas 6: Surat untuk Penggantimu**
@@ -208,7 +208,7 @@ The count stays at 9 Kelas so FR-02 and FR-11 keep their shape. Titles are worki
 
 | # | Langkah | Mechanic | Visual | Named at the end |
 |---|---|---|---|---|
-| 8.1 | Kirim paket Dataku | Alur: send it; the walidata checklist accepts or returns it with reasons | Pass or return | Pemeriksaan walidata |
+| 8.1 | Kirim paket Dataku | Alur: send it; the walidata checklist accepts or returns it with reasons; BPS returns metadata in INDAH | Pass or return | Pemeriksaan walidata |
 | 8.2 | Kalau OPD membuat survei | Branch: notify BPS before collecting; ROMANTIK or metadata | The recommendation flow | ROMANTIK, rekomendasi kegiatan statistik |
 | 8.3 | Catat, bakukan, reviu, perbarui | Garis waktu: add one review moment per year | The five official levels: from 3 (one rule for all) to 4 (review) and 5 (update) | EPSS ladder, kualitas berkelanjutan |
 | 8.4 | Peta besar | Place the year's tasks on the 8 phases | A GSBPM map lights up | GSBPM (awareness only) |

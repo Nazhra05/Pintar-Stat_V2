@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import {
-  NOVEMBER_SCENARIO,
+  DDA_SCENARIO,
   PLACER_CARD_ORDER,
   SDI_STAGES,
   SKIP_EXAM_SCENARIO,
@@ -295,15 +295,15 @@ export function Langkah42({
   } | null>(null);
 
   // Screen 3 & 4: Explicit commit scenarios
-  const novOptions = useMemo(
-    () => shuffled(NOVEMBER_SCENARIO.options, seededRandom(4202 + shuffleSeed)),
+  const ddaOptions = useMemo(
+    () => shuffled(DDA_SCENARIO.options, seededRandom(4202 + shuffleSeed)),
     [shuffleSeed]
   );
   const skipOptions = useMemo(
     () => shuffled(SKIP_EXAM_SCENARIO.options, seededRandom(4203 + shuffleSeed)),
     [shuffleSeed]
   );
-  const [novState, setNovState] = useState<ScenarioState>(INITIAL_SCENARIO_STATE);
+  const [ddaState, setDdaState] = useState<ScenarioState>(INITIAL_SCENARIO_STATE);
   const [skipState, setSkipState] = useState<ScenarioState>(INITIAL_SCENARIO_STATE);
 
   const persistCompletion = useCallback(() => {
@@ -344,7 +344,7 @@ export function Langkah42({
     setWindowMisses({});
     setWrongWindowFlash(null);
     setPlacerFeedback(null);
-    setNovState(INITIAL_SCENARIO_STATE);
+    setDdaState(INITIAL_SCENARIO_STATE);
     setSkipState(INITIAL_SCENARIO_STATE);
   };
 
@@ -417,7 +417,7 @@ export function Langkah42({
   };
 
   const submitScenario = (
-    scenario: typeof NOVEMBER_SCENARIO,
+    scenario: typeof DDA_SCENARIO,
     state: ScenarioState,
     setter: React.Dispatch<React.SetStateAction<ScenarioState>>
   ) => {
@@ -512,32 +512,32 @@ export function Langkah42({
     primaryDisabled = !placerDone;
     onPrimary = () => setStep(2);
   } else if (step === 2) {
-    prompt = NOVEMBER_SCENARIO.prompt;
-    subprompt = NOVEMBER_SCENARIO.subprompt;
-    if (novState.submitted) {
-      const result = novState.selectedId
-        ? evaluateScenarioAnswer(NOVEMBER_SCENARIO, novState.selectedId)
+    prompt = DDA_SCENARIO.prompt;
+    subprompt = DDA_SCENARIO.subprompt;
+    if (ddaState.submitted) {
+      const result = ddaState.selectedId
+        ? evaluateScenarioAnswer(DDA_SCENARIO, ddaState.selectedId)
         : null;
-      const showWhy = novState.isCorrect || shouldShowWhy(novState.attempts);
+      const showWhy = ddaState.isCorrect || shouldShowWhy(ddaState.attempts);
       feedback = {
-        kind: novState.isCorrect ? "right" : "wrong",
-        label: result?.message ?? NOVEMBER_SCENARIO.wrongFeedback,
+        kind: ddaState.isCorrect ? "right" : "wrong",
+        label: result?.message ?? DDA_SCENARIO.wrongFeedback,
         showWhy,
-        whyText: NOVEMBER_SCENARIO.whyText,
+        whyText: DDA_SCENARIO.whyText,
       };
-      if (novState.isCorrect) {
+      if (ddaState.isCorrect) {
         primaryLabel = "Lanjut";
         primaryDisabled = false;
         onPrimary = () => setStep(3);
       } else {
         primaryLabel = "Coba lagi";
         primaryDisabled = false;
-        onPrimary = () => retryScenario(setNovState);
+        onPrimary = () => retryScenario(setDdaState);
       }
     } else {
       primaryLabel = "Periksa";
-      primaryDisabled = !novState.selectedId;
-      onPrimary = () => submitScenario(NOVEMBER_SCENARIO, novState, setNovState);
+      primaryDisabled = !ddaState.selectedId;
+      onPrimary = () => submitScenario(DDA_SCENARIO, ddaState, setDdaState);
     }
   } else {
     prompt = SKIP_EXAM_SCENARIO.prompt;
@@ -782,23 +782,23 @@ export function Langkah42({
           <div className="l42-scenario-strip">
             <div className="l42-cal-tile" aria-hidden="true">
               <div className="l42-cal-tile-top">Bulan</div>
-              <div className="l42-cal-tile-body">NOV</div>
+              <div className="l42-cal-tile-body">JAN</div>
             </div>
             <p className="l42-scenario-note">
-              Unit OPD masih menyusun usulan cakupan data bersama walidata di forum internal.
+              Templat Daerah Dalam Angka 2026, meminta data tahun 2025. Batas akhir 28 Februari.
             </p>
           </div>
 
           <div
             className="ila-choice-list"
             role="radiogroup"
-            aria-label="Pilih tahapan aktif pada bulan November"
+            aria-label="Pilih tindakan untuk templat Daerah Dalam Angka"
           >
-            {novOptions.map((opt) => {
-              const isSelected = novState.selectedId === opt.id;
+            {ddaOptions.map((opt) => {
+              const isSelected = ddaState.selectedId === opt.id;
               let stateCls = "";
-              if (novState.submitted && isSelected) {
-                stateCls = novState.isCorrect
+              if (ddaState.submitted && isSelected) {
+                stateCls = ddaState.isCorrect
                   ? "ila-choice-card--right"
                   : "ila-choice-card--wrong";
               } else if (isSelected) {
@@ -811,8 +811,8 @@ export function Langkah42({
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
-                  disabled={novState.submitted}
-                  onClick={() => updateScenarioSelect(setNovState, opt.id)}
+                  disabled={ddaState.submitted}
+                  onClick={() => updateScenarioSelect(setDdaState, opt.id)}
                   className={`ila-choice-card ${stateCls}`}
                 >
                   <span className="l42-option-title">{opt.label}</span>

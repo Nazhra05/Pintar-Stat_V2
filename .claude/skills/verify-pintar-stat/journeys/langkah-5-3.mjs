@@ -1,4 +1,5 @@
-// 5.3 screen 2 (DK-1): the card never confirms free text and refuses a swapped Ukuran and Satuan.
+// 5.3: search the standard first (screen 2); the card never confirms free text and refuses a swapped Ukuran and
+// Satuan (screen 3, DK-1).
 export default async function langkah53({ page, step, shot, expect }) {
   const primary = page.locator(".ila-dock-actions .ila-cta").last();
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -6,6 +7,16 @@ export default async function langkah53({ page, step, shot, expect }) {
   await page.waitForLoadState("networkidle");
   for (const name of ["Konsep", "Definisi", "Klasifikasi", "Ukuran", "Satuan"]) {
     await page.getByRole("button", { name: `Buka komponen ${name}` }).click();
+  }
+  await primary.click();
+
+  step("a standard that exists is used, a missing one goes to Diskominfo");
+  for (const [data, action] of [["pencari kerja", "Pakai standar ini"], ["menara", "Tanya Diskominfo"], ["Luas panen", "Pakai standar ini"]]) {
+    const item = page.locator(".l53-case", { hasText: data });
+    await item.getByRole("button", { name: "Cari di Standar Data BPS" }).click();
+    await item.getByRole("button", { name: "Tulis definisi sendiri" }).click();
+    await expect(page.getByText("Belum tepat.")).toBeVisible();
+    await item.getByRole("button", { name: action }).click();
   }
   await primary.click();
   const fill = async (values) => {

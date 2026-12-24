@@ -517,9 +517,9 @@ export function Langkah63({
         }
       : step === 1
         ? {
-            prompt: "Lengkapi 5 atribut metadata variabel untuk Dataku milikmu.",
+            prompt: "Lengkapi 5 isian pertama metadata variabel untuk Dataku.",
             subprompt:
-              "Perhatikan pratinjau pembaca baru di samping yang langsung terisi saat kamu memilih.",
+              "Pratinjau menunjukkan apa yang dibaca orang baru, bersama isian dari kartu Standar Datamu.",
           }
         : step === 3
           ? {
@@ -533,7 +533,16 @@ export function Langkah63({
             subprompt: "Putuskan berdasarkan perlindungan data individu sebelum tabel masuk ke portal.",
           };
 
+  // Five of the INDAH entries are already on the Standar Data card of 5.3
+  const standarRows = [
+    { key: "Konsep", value: dataku.standarData.konsep.trim() },
+    { key: "Definisi", value: dataku.standarData.definisi.trim() },
+    { key: "Klasifikasi", value: dataku.standarData.klasifikasi.trim() },
+    { key: "Ukuran", value: dataku.standarData.ukuran.trim() },
+    { key: "Satuan", value: dataku.standarData.satuan.trim() },
+  ];
   const previewRows: readonly { readonly key: string; readonly value: string }[] = [
+    ...standarRows,
     { key: "Nama Variabel", value: form.namaVariabel.trim() },
     { key: "Referensi Waktu", value: form.referensiWaktu },
     { key: "Tipe Data", value: form.tipeData },
@@ -857,7 +866,9 @@ export function Langkah63({
           <aside className="l63-preview-sheet" aria-label="Pratinjau Pembaca Baru">
             <div className="l63-preview-head">
               <h2 className="l63-preview-title">Pratinjau Pembaca Baru</h2>
-              <span className="l63-preview-count">{filledCount}/5 terisi</span>
+              <span className="l63-preview-count">
+                {filledCount + standarRows.filter((row) => row.value).length} dari 13 isian INDAH
+              </span>
             </div>
             <div className="l63-preview-artifact">
               <p className="l63-preview-dataname">{dataku.name}</p>

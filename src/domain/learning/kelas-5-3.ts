@@ -32,7 +32,7 @@ export interface EvaluationResult {
   readonly whyText: string;
 }
 
-export const LESSON_5_3_TOTAL_STEPS = 4;
+export const LESSON_5_3_TOTAL_STEPS = 5;
 
 export const STANDAR_COMPONENTS: readonly StandarComponentSpec[] = [
   {
@@ -84,34 +84,101 @@ export const STANDAR_COMPONENTS: readonly StandarComponentSpec[] = [
   },
 ];
 
-export const COMPONENT_CHECK_SCENARIO = {
-  prompt: "Komponen Standar Data apa yang belum ada pada tabel ini?",
-  scenarioText:
-    "Sebuah tabel menulis \"Panjang Jalan Rusak: 18\" dengan Ukuran Panjang, tetapi pembaca belum tahu apakah angka 18 itu berarti km, meter, atau cm.",
-  tableHeader: "Indikator (Ukuran: Panjang)",
-  tableValueHeader: "Nilai",
-  tableRowLabel: "Panjang jalan rusak",
-  tableRowValue: "18",
-  tableCaption: "Ukuran sudah jelas (Panjang), tetapi pembaca belum tahu apakah 18 berarti km, meter, atau cm.",
-  options: [
-    { id: "konsep", label: "Konsep" },
-    { id: "definisi", label: "Definisi" },
-    { id: "klasifikasi", label: "Klasifikasi" },
-    { id: "ukuran", label: "Ukuran" },
-    { id: "satuan", label: "Satuan" },
-  ] satisfies readonly QuizOption[],
-  correctOptionId: "satuan",
-  wrongFeedback: "Belum tepat. Perhatikan informasi yang membuat angka 18 jadi jelas maknanya.",
-  wrongFeedbackByOption: {
-    konsep: "Konsepnya sudah jelas yaitu panjang jalan rusak, yang hilang adalah takaran angkanya.",
-    definisi: "Cakupan objek jalan rusak sudah disebut, yang kurang adalah besaran angka 18.",
-    klasifikasi: "Tingkat kondisi rusak sudah dipilih, tetapi angka 18 belum punya takaran unit.",
-    ukuran: "Ukuran (Panjang) sudah tercantum, yang belum ada adalah besaran standarnya seperti km.",
-  } as Readonly<Record<string, string>>,
-  rightFeedback: "Tepat. Satuan menjelaskan besaran standar dari angka 18.",
-  whyText:
-    "Satuan adalah besaran tertentu yang digunakan sebagai standar untuk mengukur atau menakar. Karena Ukuran (Panjang) sudah diketahui, tanpa Satuan seperti km, meter, atau cm, angka 18 bisa ditafsirkan berbeda oleh setiap pembaca.",
-} as const;
+/** A case that is answered with one of the actions under it. */
+export interface BoardCase {
+  readonly id: string;
+  readonly text: string;
+  /** What the search in the standards of BPS returns; the case is answered after the search. */
+  readonly searchResult?: string;
+  readonly answer: string;
+  readonly whyRight: string;
+  readonly whyWrong: string;
+}
+
+export interface BoardAction {
+  readonly id: string;
+  readonly label: string;
+}
+
+export const STANDAR_SEARCH_URL = "https://ms-sds.apps.bps.go.id/sds";
+
+export const LOOKUP_ACTIONS: readonly BoardAction[] = [
+  { id: "tulis", label: "Tulis definisi sendiri" },
+  { id: "pakai", label: "Pakai standar ini" },
+  { id: "tanya", label: "Tanya Diskominfo" },
+];
+
+// Search results as read on 2026-12-23; the two standards are entries of the SDSN 2025.
+export const LOOKUP_CASES: readonly BoardCase[] = [
+  {
+    id: "pencari-kerja",
+    text: "Jumlah pencari kerja terdaftar",
+    searchResult:
+      "Ada: orang yang mencari pekerjaan atau ingin pindah kerja, dan mendaftarkan diri. Satuan: orang.",
+    answer: "pakai",
+    whyRight: "Standarnya sudah ada. Dengan definisi yang sama, angkamu bisa dibandingkan dengan daerah lain.",
+    whyWrong: "Lihat hasil pencariannya. Apakah masih ada yang perlu ditulis atau ditanyakan?",
+  },
+  {
+    id: "menara",
+    text: "Jumlah menara telekomunikasi",
+    searchResult: "Tidak ada hasil untuk “menara telekomunikasi”.",
+    answer: "tanya",
+    whyRight:
+      "Diskominfo adalah walidata. Bila mereka juga belum tahu, pertanyaanmu diteruskan ke BPS, jadi semua OPD mendapat jawaban yang sama.",
+    whyWrong: "Belum ada standar yang bisa dipakai. Kalau tiap OPD membuat artinya sendiri, apa akibatnya?",
+  },
+  {
+    id: "luas-panen",
+    text: "Luas panen",
+    searchResult: "Ada: luas tanaman yang sudah diambil hasilnya setelah cukup umur. Satuan: meter persegi.",
+    answer: "pakai",
+    whyRight:
+      "Pakai artinya apa adanya. Catatanmu yang memakai hektare perlu disamakan dulu satuannya.",
+    whyWrong: "Standarnya sudah ada. Yang mungkin berbeda hanya satuan di catatanmu.",
+  },
+];
+
+export const MISSING_ACTIONS: readonly BoardAction[] = [
+  { id: "definisi", label: "Definisi" },
+  { id: "klasifikasi", label: "Klasifikasi" },
+  { id: "satuan", label: "Satuan" },
+];
+
+export const MISSING_CASES: readonly BoardCase[] = [
+  {
+    id: "jalan-lainnya",
+    text: "Jalan rusak 12 km, jalan lainnya 40 km",
+    answer: "klasifikasi",
+    whyRight: "“Lainnya” bisa berisi apa saja. Klasifikasi baku memakai Baik, Sedang, Rusak Ringan, dan Rusak Berat.",
+    whyWrong: "Angka dan takarannya sudah ada. Perhatikan cara jalan-jalan ini dikelompokkan.",
+  },
+  {
+    id: "balita",
+    text: "Balita kurang gizi: 214 anak",
+    answer: "definisi",
+    whyRight: "Definisi menetapkan umur dan batas berat badannya, sehingga semua petugas menghitung anak yang sama.",
+    whyWrong: "Angkanya bisa dibaca. Tetapi, apakah dua petugas akan menghitung anak yang sama?",
+  },
+  {
+    id: "jalan-18",
+    text: "Panjang jalan rusak ringan: 18",
+    answer: "satuan",
+    whyRight: "Tanpa Satuan, 18 bisa berarti 18 km atau 18 meter.",
+    whyWrong: "Objeknya jelas dan tidak dibagi kelompok. Coba baca angkanya keras-keras: 18 apa?",
+  },
+];
+
+export function evaluateBoardCase(
+  cases: readonly BoardCase[],
+  caseId: string,
+  actionId: string
+): { readonly correct: boolean; readonly whyText: string } {
+  const item = cases.find((entry) => entry.id === caseId);
+  if (!item) throw new Error(`Unknown case: ${caseId}`);
+  const correct = item.answer === actionId;
+  return { correct, whyText: correct ? item.whyRight : item.whyWrong };
+}
 
 export const PRODUCER_ROLE_SCENARIO = {
   prompt: "Apa tugas resmi Produsen Data dalam situasi ini?",
@@ -157,9 +224,9 @@ export const PRODUCER_ROLE_SCENARIO = {
 export const SUMMARY_5_3 = {
   conceptTitle: "Standar Data Statistik",
   ruleText:
-    "Standar Data Statistik menyamakan makna data lewat 5 komponen resmi: Konsep, Definisi, Klasifikasi, Ukuran, dan Satuan.",
+    "Cari dulu standar yang sudah ada. Isinya lima komponen: Konsep, Definisi, Klasifikasi, Ukuran, dan Satuan.",
   conceptNote:
-    "Draf 5 komponen Standar Data untuk Dataku Anda tersimpan di perangkat ini sebagai bahan penerapan dan masukan kepada Pembina Data.",
+    "Kartu Standar Data untuk Datakumu tersimpan di perangkat ini. Bila standarnya belum ada atau belum jelas, tanyakan ke Diskominfo.",
 } as const;
 
 export interface StandarFieldValidation {
@@ -321,18 +388,6 @@ export function canAdvanceStandarBuilder(
   definisiCheck: DefinisiCheckAnswer | null
 ): boolean {
   return isStandarCardComplete(fields) && definisiCheck === "sama";
-}
-
-export function evaluateComponentCheck(optionId: string): EvaluationResult {
-  const correct = optionId === COMPONENT_CHECK_SCENARIO.correctOptionId;
-  return {
-    correct,
-    feedback: correct
-      ? COMPONENT_CHECK_SCENARIO.rightFeedback
-      : (COMPONENT_CHECK_SCENARIO.wrongFeedbackByOption[optionId] ??
-        COMPONENT_CHECK_SCENARIO.wrongFeedback),
-    whyText: COMPONENT_CHECK_SCENARIO.whyText,
-  };
 }
 
 export function evaluateProducerRole(optionId: string): EvaluationResult {

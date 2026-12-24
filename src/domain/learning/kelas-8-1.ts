@@ -78,31 +78,31 @@ export const RETURN_NOTES: readonly ReturnNoteItem[] = [
   },
 ] as const;
 
+// BPS returns metadata inside INDAH with this status; OPD have no account there (BPS, 2026-12-24).
 export const RETURN_FLOW_QUESTION: CommitQuestion = {
   id: "return-flow",
   options: [
     {
-      id: "publish-direct",
-      label: "Langsung unggah data ke portal publik agar jadwal tidak tertunda",
+      id: "wait-bps",
+      label: "Menunggu BPS mengisinya, karena BPS yang menemukan kekurangannya",
     },
     {
-      id: "ignore-notes",
-      label: "Kirim ulang berkas yang sama sambil mengabaikan catatan pemeriksaan",
+      id: "ask-walidata-write",
+      label: "Meminta walidata menulis interpretasi yang menurut mereka cocok",
     },
     {
-      id: "fix-and-resubmit",
-      label: "Perbaiki definisi sesuai catatan pemeriksaan lalu kirim ulang ke Walidata",
+      id: "write-and-return",
+      label: "Menulis interpretasinya, lalu menyerahkannya ke walidata",
     },
     {
-      id: "delete-dataset",
-      label: "Hapus data dari Daftar Data agar tidak perlu diperiksa lagi",
+      id: "resend-table",
+      label: "Mengirim ulang tabel angkanya supaya diperiksa sekali lagi",
     },
   ],
-  correctOptionId: "fix-and-resubmit",
+  correctOptionId: "write-and-return",
   whyRight:
-    "Sesuai alur pemeriksaan SDI, data yang dikembalikan Walidata harus diperbaiki Produsen Data lalu dikirim ulang untuk diperiksa kembali.",
-  whyWrong:
-    "Melewati pemeriksaan Walidata atau menghilangkan data membuat catatan resmi tetap tidak sesuai prinsip SDI dan merugikan pengguna data.",
+    "OPD yang tahu arti angkanya, jadi OPD yang menulis. Walidata memasukkannya lagi ke INDAH, lalu BPS memeriksa ulang.",
+  whyWrong: "Yang kosong adalah penjelasan arti angka. Siapa yang paling tahu artinya, dan siapa yang memegang akun INDAH?",
 };
 
 export const PRIORITY_DATA_QUESTION: CommitQuestion = {
@@ -193,7 +193,7 @@ export function packageStatusLabel(
   submitted = false
 ): string {
   if (submitted) {
-    return "Terkirim ke Walidata";
+    return "Siap diserahkan ke Walidata";
   }
   if (resolvedCount >= totalCount && totalCount > 0) {
     return `Siap kirim ulang (${resolvedCount}/${totalCount})`;

@@ -5,7 +5,7 @@ Dataku is the dataset the learner chose in 4.3. In 5.3 the learner writes its St
 ## Sub-features
 
 - `DK-0` 4.3 screen 3: the dataset of the agent's own OPD comes first and alone, `Lihat data OPD lain` opens the rest. A choice is needed to go on. Once something is filled in, another card asks `Ganti Dataku?` first; coming back and going on erases nothing.
-- `DK-1` 5.3 screen 2: no field looks right because it is filled; a unit as Ukuran or a measure as Satuan shows a reason; `Lanjut` opens after the learner's own answer about the Definisi. The example is a national standard with another Ukuran and Satuan.
+- `DK-1` 5.3 screen 3 (after the search for an existing standard on screen 2): no field looks right because it is filled; a unit as Ukuran or a measure as Satuan shows a reason; `Lanjut` opens after the learner's own answer about the Definisi. The example is a national standard with another Ukuran and Satuan.
 - `DK-2` 6.3 screen 2, example dataset: Tipe Data and Aturan Validasi must fit, with the consequence shown at once.
 - `DK-3` 6.3 screen 2, renamed dataset: never `Tepat!`; `Ya` for public access asks about names, NIK or addresses; `Tidak` passes.
 
@@ -21,6 +21,8 @@ Preconditions: `up --state course-done`. The journeys do not finish the Langkah,
 node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/langkah-4-3-pilih.mjs
 node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/langkah-5-3.mjs
 node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/langkah-6-3.mjs
+node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/langkah-metadata.mjs
+node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/langkah-dda-dan-standar.mjs
 ```
 
 Proof of saving is the card in Pustaka, tab `Dataku OPD`.

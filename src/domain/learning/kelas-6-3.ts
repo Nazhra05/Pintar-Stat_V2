@@ -165,7 +165,7 @@ export const TRANSFER_OPTIONS: readonly ChoiceOption[] = [
 export const SUMMARY_COPY = {
   conceptTitle: "Metadata Variabel Dataku",
   ruleText:
-    "Setiap variabel perlu dilengkapi nama, referensi waktu, tipe data, aturan validasi, dan status akses umum sesuai struktur baku BPS.",
+    "Lima isian tadi dan lima komponen Standar Data adalah 10 dari 13 isian metadata variabel di INDAH.",
 } as const;
 
 export type ChoiceEvaluation =

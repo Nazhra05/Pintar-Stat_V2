@@ -120,7 +120,7 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     skill: "Melengkapi tabel dengan judul, satuan, tahun, dan sumber",
     takeaway: {
       title: "Judul, satuan, tahun, sumber",
-      rule: "Lengkapi setiap tabel dengan judul, satuan, tahun, dan sumber agar langsung dipahami pembaca baru.",
+      rule: "Lengkapi setiap tabel dengan judul, satuan, tahun, dan sumber yang cocok dengan isinya agar langsung dipahami pembaca baru.",
       learned: "interpretabilitas data.",
     },
   },
@@ -173,10 +173,10 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     },
   },
   "5.3": {
-    skill: "Melengkapi lima komponen Standar Data untuk Dataku",
+    skill: "Mencari Standar Data yang sudah ada dan memakainya untuk Dataku",
     takeaway: {
       title: "Standar Data Statistik",
-      rule: "Standar Data terdiri atas lima komponen: konsep, definisi, klasifikasi, ukuran, dan satuan.",
+      rule: "Cari dulu standar yang sudah ada di BPS. Isinya lima komponen: konsep, definisi, klasifikasi, ukuran, dan satuan.",
       learned: "lima komponen Standar Data Statistik sesuai Perpres 39 Tahun 2019.",
     },
   },
@@ -208,7 +208,7 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     skill: "Menyusun metadata variabel untuk Dataku",
     takeaway: {
       title: "Metadata Variabel Dataku",
-      rule: "Setiap variabel perlu dilengkapi nama, referensi waktu, tipe data, aturan validasi, dan status akses umum sesuai struktur baku BPS.",
+      rule: "Nama, referensi waktu, tipe data, aturan validasi, akses umum, dan lima komponen Standar Data adalah 10 dari 13 isian metadata variabel di INDAH.",
       learned: "menyusun metadata variabel untuk Dataku OPD-mu.",
     },
   },

@@ -20,9 +20,9 @@ export const HANDOVER_STOPS: readonly HandoverStop[] = [
     title: "Produsen Data",
     actor: "OPD Solok Selatan",
     shortLabel: "Hasilkan",
-    action: "OPD menghasilkan data sesuai standar dan mengirimkannya ke Walidata.",
+    action: "OPD mengisi templat, memeriksanya, lalu mengembalikannya ke Walidata.",
     detail:
-      "Unit di OPD mengumpulkan data sesuai kewenangannya, melampirkan metadata, mengirimkannya ke Walidata, serta memberi masukan kepada Pembina Data mengenai standar, metadata, dan interoperabilitas.",
+      "Untuk Daerah Dalam Angka, templat tabel datang dari BPS lewat Diskominfo. OPD mengisinya sesuai kewenangannya, melampirkan metadata, lalu mengembalikannya ke Diskominfo. Bila standarnya kurang cocok, OPD memberi masukan kepada Pembina Data.",
   },
   {
     id: "walidata",

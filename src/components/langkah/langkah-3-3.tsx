@@ -24,6 +24,7 @@ import {
   STAMP_SLOTS,
   SUMMARY_CONTENT,
   TOTAL_SCREENS,
+  WRONG_TITLE_CASE,
   evaluateDiscoveryChoice,
   evaluateMissingLabelAttempt,
   evaluateStampPlacement,
@@ -53,6 +54,10 @@ const INITIAL_CASE_STATE: MissingLabelScreenState = {
   attempts: 0,
   lastEval: null,
 };
+
+// Screens 3 to 5 (explicit_commit)
+const CASES = [MISSING_SOURCE_CASE, MISSING_UNIT_CASE, WRONG_TITLE_CASE];
+const FIRST_CASE_STEP = 2;
 
 interface ActiveDragState {
   readonly chipId: StampSlotId;
@@ -233,7 +238,7 @@ function MissingLabelChoices({
   readonly onSelect: (id: MissingLabelChoiceId) => void;
 }) {
   return (
-    <div className="ila-choice-list" role="radiogroup" aria-label="Pilih keterangan yang kurang">
+    <div className="ila-choice-list" role="radiogroup" aria-label="Pilih jawaban">
       {choices.map((choice) => {
         const isSelected = state.selectedId === choice.id;
         let toneClass = "";
@@ -290,9 +295,9 @@ export function Langkah33({
   const [wrongPulseSlotId, setWrongPulseSlotId] = useState<StampSlotId | null>(null);
   const [reboundChipId, setReboundChipId] = useState<StampSlotId | null>(null);
 
-  // Screen 3 & Screen 4: explicit_commit
-  const [case3State, setCase3State] = useState<MissingLabelScreenState>(INITIAL_CASE_STATE);
-  const [case4State, setCase4State] = useState<MissingLabelScreenState>(INITIAL_CASE_STATE);
+  const [caseStates, setCaseStates] = useState<readonly MissingLabelScreenState[]>(
+    CASES.map(() => INITIAL_CASE_STATE)
+  );
 
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
@@ -310,14 +315,12 @@ export function Langkah33({
   );
 
   const discoveryChoices = useMemo(() => getDiscoveryChoices(shuffleSeed), [shuffleSeed]);
-  const case3Choices = useMemo(
-    () => getMissingLabelChoices(MISSING_SOURCE_CASE, shuffleSeed),
+  const caseChoices = useMemo(
+    () => CASES.map((config) => getMissingLabelChoices(config, shuffleSeed)),
     [shuffleSeed]
   );
-  const case4Choices = useMemo(
-    () => getMissingLabelChoices(MISSING_UNIT_CASE, shuffleSeed),
-    [shuffleSeed]
-  );
+  const caseIndex = step - FIRST_CASE_STEP;
+  const activeCase = CASES[caseIndex];
 
   const chipsById = useMemo(() => {
     const map = {} as Record<StampSlotId, (typeof STAMP_CHIPS)[number]>;
@@ -404,8 +407,7 @@ export function Langkah33({
     setHoveredSlotId(null);
     setWrongPulseSlotId(null);
     setReboundChipId(null);
-    setCase3State(INITIAL_CASE_STATE);
-    setCase4State(INITIAL_CASE_STATE);
+    setCaseStates(CASES.map(() => INITIAL_CASE_STATE));
     setSaveState("idle");
     clearStep();
   }, [clearStep]);
@@ -536,6 +538,12 @@ export function Langkah33({
     setSelectedChipId((prev) => (prev === chipId ? null : chipId));
   }, []);
 
+  const updateCase = (change: Partial<MissingLabelScreenState>) => {
+    setCaseStates((prev) =>
+      prev.map((state, index) => (index === caseIndex ? { ...state, ...change } : state))
+    );
+  };
+
   const renderSlot = (slotId: StampSlotId) => {
     const slot = slotsById[slotId];
     const isPlaced = placedStamps[slotId] === slotId;
@@ -618,86 +626,33 @@ export function Langkah33({
     primaryLabel = "Lanjut";
     primaryDisabled = !builderDone;
     onPrimary = () => goToStep(2);
-  } else if (!isCompleteView && step === 2) {
-    prompt = MISSING_SOURCE_CASE.prompt;
-    if (case3State.locked && case3State.lastEval) {
+  } else if (!isCompleteView && activeCase) {
+    const state = caseStates[caseIndex];
+    prompt = activeCase.prompt;
+    if (state.lastEval) {
       feedback = {
-        kind: case3State.lastEval.isCorrect ? "right" : "wrong",
-        label: case3State.lastEval.feedbackLabel,
-        showWhy: case3State.lastEval.showWhy,
-        whyText: case3State.lastEval.whyText,
+        kind: state.lastEval.isCorrect ? "right" : "wrong",
+        label: state.lastEval.feedbackLabel,
+        showWhy: state.lastEval.showWhy,
+        whyText: state.lastEval.whyText,
       };
-      if (case3State.lastEval.isCorrect) {
-        primaryLabel = MISSING_SOURCE_CASE.primaryCtaWhenSolved;
-        onPrimary = () => goToStep(3);
-      } else {
+      if (!state.lastEval.isCorrect) {
         primaryLabel = "Coba lagi";
-        onPrimary = () => {
-          setCase3State((prev) => ({
-            ...prev,
-            selectedId: null,
-            locked: false,
-            lastEval: null,
-          }));
-        };
-      }
-    } else {
-      primaryLabel = "Periksa";
-      primaryDisabled = case3State.selectedId === null;
-      onPrimary = () => {
-        if (!case3State.selectedId) return;
-        const result = evaluateMissingLabelAttempt(
-          MISSING_SOURCE_CASE,
-          case3State.selectedId,
-          case3State.attempts
-        );
-        setCase3State((prev) => ({
-          ...prev,
-          locked: result.locked,
-          attempts: result.attempts,
-          lastEval: result,
-        }));
-      };
-    }
-  } else if (!isCompleteView && step === 3) {
-    prompt = MISSING_UNIT_CASE.prompt;
-    if (case4State.locked && case4State.lastEval) {
-      feedback = {
-        kind: case4State.lastEval.isCorrect ? "right" : "wrong",
-        label: case4State.lastEval.feedbackLabel,
-        showWhy: case4State.lastEval.showWhy,
-        whyText: case4State.lastEval.whyText,
-      };
-      if (case4State.lastEval.isCorrect) {
-        primaryLabel = MISSING_UNIT_CASE.primaryCtaWhenSolved;
+        onPrimary = () => updateCase({ selectedId: null, locked: false, lastEval: null });
+      } else if (caseIndex < CASES.length - 1) {
+        primaryLabel = "Lanjut";
+        onPrimary = () => goToStep(step + 1);
+      } else {
+        primaryLabel = "Lihat ringkasan";
         onPrimary = handleOpenSummary;
-      } else {
-        primaryLabel = "Coba lagi";
-        onPrimary = () => {
-          setCase4State((prev) => ({
-            ...prev,
-            selectedId: null,
-            locked: false,
-            lastEval: null,
-          }));
-        };
       }
     } else {
       primaryLabel = "Periksa";
-      primaryDisabled = case4State.selectedId === null;
+      primaryDisabled = state.selectedId === null;
       onPrimary = () => {
-        if (!case4State.selectedId) return;
-        const result = evaluateMissingLabelAttempt(
-          MISSING_UNIT_CASE,
-          case4State.selectedId,
-          case4State.attempts
-        );
-        setCase4State((prev) => ({
-          ...prev,
-          locked: result.locked,
-          attempts: result.attempts,
-          lastEval: result,
-        }));
+        if (!state.selectedId) return;
+        const result = evaluateMissingLabelAttempt(activeCase, state.selectedId, state.attempts);
+        updateCase({ locked: result.locked, attempts: result.attempts, lastEval: result });
       };
     }
   }
@@ -853,30 +808,13 @@ export function Langkah33({
         </div>
       ) : null}
 
-      {!isCompleteView && step === 2 ? (
+      {!isCompleteView && activeCase ? (
         <div className="ila33-stack">
-          <CaseTableCard config={MISSING_SOURCE_CASE} />
+          <CaseTableCard config={activeCase} />
           <MissingLabelChoices
-            choices={case3Choices}
-            state={case3State}
-            onSelect={(id) => {
-              if (case3State.locked) return;
-              setCase3State((prev) => ({ ...prev, selectedId: id }));
-            }}
-          />
-        </div>
-      ) : null}
-
-      {!isCompleteView && step === 3 ? (
-        <div className="ila33-stack">
-          <CaseTableCard config={MISSING_UNIT_CASE} />
-          <MissingLabelChoices
-            choices={case4Choices}
-            state={case4State}
-            onSelect={(id) => {
-              if (case4State.locked) return;
-              setCase4State((prev) => ({ ...prev, selectedId: id }));
-            }}
+            choices={caseChoices[caseIndex]}
+            state={caseStates[caseIndex]}
+            onSelect={(id) => updateCase({ selectedId: id })}
           />
         </div>
       ) : null}

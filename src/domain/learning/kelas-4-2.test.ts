@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  NOVEMBER_SCENARIO,
+  DDA_SCENARIO,
   SDI_STAGES,
   SKIP_EXAM_SCENARIO,
   SUMMARY_CONTENT,
@@ -130,18 +130,14 @@ describe("kelas-4-2 domain model", () => {
     expect(isAllWindowsMatched(wrongComplete)).toBe(false);
   });
 
-  it("evaluates Screen 3 (November scenario) without echoing the prompt phrase verbatim", () => {
-    expect(NOVEMBER_SCENARIO.correctId).toBe("perencanaan");
-    expect(NOVEMBER_SCENARIO.options).toHaveLength(4);
-    expect(NOVEMBER_SCENARIO.prompt.toLowerCase()).not.toContain("daftar data tahun depan");
-    for (const opt of NOVEMBER_SCENARIO.options) {
-      expect((opt.detail ?? "").toLowerCase()).not.toContain("daftar data tahun berikutnya");
+  it("follows the deadline of the dataset, not the months of the national guideline (K4-3)", () => {
+    expect(evaluateScenarioAnswer(DDA_SCENARIO, "isi-data-final").correct).toBe(true);
+    const wrong = DDA_SCENARIO.options.filter((option) => option.id !== DDA_SCENARIO.correctId);
+    for (const option of wrong) {
+      const result = evaluateScenarioAnswer(DDA_SCENARIO, option.id);
+      expect(result.correct).toBe(false);
+      expect(result.message).toBe(option.wrongFeedback);
     }
-
-    expect(evaluateScenarioAnswer(NOVEMBER_SCENARIO, "perencanaan").correct).toBe(true);
-    const wrongRes = evaluateScenarioAnswer(NOVEMBER_SCENARIO, "penyebarluasan");
-    expect(wrongRes.correct).toBe(false);
-    expect(wrongRes.message.toLowerCase()).toContain("penyebarluasan");
   });
 
   it("evaluates Screen 4 (skipping examination transfer) with non-strawman options", () => {

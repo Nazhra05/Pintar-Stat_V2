@@ -15,21 +15,27 @@ import {
   resolveMotionTransition,
 } from "@/domain/learning/ila-motion";
 import {
-  COMPONENT_CHECK_SCENARIO,
   DEFINISI_CHECK,
   LESSON_5_3_TOTAL_STEPS,
+  LOOKUP_ACTIONS,
+  LOOKUP_CASES,
+  MISSING_ACTIONS,
+  MISSING_CASES,
   PRODUCER_ROLE_SCENARIO,
   STANDAR_COMPONENTS,
+  STANDAR_SEARCH_URL,
   SUMMARY_5_3,
   areAllComponentsInspected,
   canAdvanceStandarBuilder,
-  evaluateComponentCheck,
+  evaluateBoardCase,
   evaluateProducerRole,
   getStandarExample,
   isStandarCardComplete,
   validateStandarField,
   type DefinisiCheckAnswer,
   type StandarComponentKey,
+  type BoardAction,
+  type BoardCase,
 } from "@/domain/learning/kelas-5-3";
 import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
 import "./langkah-5-3.css";
@@ -294,6 +300,109 @@ function StandarDataSummaryVisual() {
   );
 }
 
+interface BoardState {
+  readonly searchedIds: readonly string[];
+  readonly solvedIds: readonly string[];
+  readonly misses: Readonly<Record<string, number>>;
+  readonly wrong: { readonly caseId: string; readonly actionId: string } | null;
+  readonly feedback: IlaDockFeedback | null;
+}
+
+const INITIAL_BOARD_STATE: BoardState = {
+  searchedIds: [],
+  solvedIds: [],
+  misses: {},
+  wrong: null,
+  feedback: null,
+};
+
+function answerCase(
+  state: BoardState,
+  cases: readonly BoardCase[],
+  caseId: string,
+  actionId: string
+): BoardState {
+  const result = evaluateBoardCase(cases, caseId, actionId);
+  const misses = (state.misses[caseId] ?? 0) + (result.correct ? 0 : 1);
+  return {
+    ...state,
+    solvedIds: result.correct ? [...state.solvedIds, caseId] : state.solvedIds,
+    misses: { ...state.misses, [caseId]: misses },
+    wrong: result.correct ? null : { caseId, actionId },
+    feedback: {
+      kind: result.correct ? "right" : "wrong",
+      label: result.correct ? "Tepat!" : "Belum tepat.",
+      showWhy: result.correct || misses >= 2,
+      whyText: result.whyText,
+    },
+  };
+}
+
+/** Cases answered with one of the same few actions: the search for a standard, and the missing component. */
+function CaseBoard({
+  label,
+  cases,
+  actions,
+  state,
+  onSearch,
+  onAnswer,
+}: {
+  readonly label: string;
+  readonly cases: readonly BoardCase[];
+  readonly actions: readonly BoardAction[];
+  readonly state: BoardState;
+  readonly onSearch?: (caseId: string) => void;
+  readonly onAnswer: (caseId: string, actionId: string) => void;
+}) {
+  return (
+    <ul className="l53-board" aria-label={label}>
+      {cases.map((item) => {
+        const solved = state.solvedIds.includes(item.id);
+        const searched = !item.searchResult || state.searchedIds.includes(item.id);
+        const answer = actions.find((action) => action.id === item.answer);
+        return (
+          <li key={item.id} className={`l53-case ${solved ? "l53-case--solved" : ""}`}>
+            <p className="l53-case-text">{item.text}</p>
+            {searched ? (
+              <>
+                {item.searchResult ? (
+                  <p className="l53-case-result" role="status">
+                    {item.searchResult}
+                  </p>
+                ) : null}
+                {solved ? (
+                  <p className="l53-case-answer">{answer?.label}</p>
+                ) : (
+                  <div className="l53-case-actions">
+                    {actions.map((action) => {
+                      const isWrong =
+                        state.wrong?.caseId === item.id && state.wrong.actionId === action.id;
+                      return (
+                        <button
+                          key={action.id}
+                          type="button"
+                          className={`l53-case-btn ${isWrong ? "l53-case-btn--wrong" : ""}`}
+                          onClick={() => onAnswer(item.id, action.id)}
+                        >
+                          {action.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            ) : (
+              <button type="button" className="l53-case-btn" onClick={() => onSearch?.(item.id)}>
+                Cari di Standar Data BPS
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 interface ExplicitCheckState {
   selectedId: string | null;
   lockedWrongIds: readonly string[];
@@ -331,17 +440,17 @@ export function Langkah53({
   const [activeComponentId, setActiveComponentId] = useState<StandarComponentKey | null>(null);
   const [openedComponents, setOpenedComponents] = useState<readonly StandarComponentKey[]>([]);
 
-  // Screen 2: the learner judges their own Definisi; the app cannot
+  // Screen 3: the learner judges their own Definisi; the app cannot
   const [definisiCheck, setDefinisiCheck] = useState<DefinisiCheckAnswer | null>(null);
 
-  // Screen 3 and Screen 4 state
-  const [check3, setCheck3] = useState<ExplicitCheckState>(INITIAL_CHECK_STATE);
+  // Screen 2 (search first) and screen 4 (missing component): direct_instant
+  const [lookup, setLookup] = useState<BoardState>(INITIAL_BOARD_STATE);
+  const [missing, setMissing] = useState<BoardState>(INITIAL_BOARD_STATE);
+  const [boardWhyOpen, setBoardWhyOpen] = useState(false);
+
+  // Screen 5 state
   const [check4, setCheck4] = useState<ExplicitCheckState>(INITIAL_CHECK_STATE);
 
-  const shuffledS3Options = useMemo(
-    () => shuffled(COMPONENT_CHECK_SCENARIO.options, seededRandom(5303 + shuffleSeed * 10)),
-    [shuffleSeed]
-  );
   const shuffledS4Options = useMemo(
     () => shuffled(PRODUCER_ROLE_SCENARIO.options, seededRandom(5304 + shuffleSeed * 10)),
     [shuffleSeed]
@@ -398,7 +507,9 @@ export function Langkah53({
     setActiveComponentId(null);
     setOpenedComponents([]);
     setDefinisiCheck(null);
-    setCheck3(INITIAL_CHECK_STATE);
+    setLookup(INITIAL_BOARD_STATE);
+    setMissing(INITIAL_BOARD_STATE);
+    setBoardWhyOpen(false);
     setCheck4(INITIAL_CHECK_STATE);
   }, [clearStep, setStep]);
 
@@ -427,66 +538,35 @@ export function Langkah53({
       primaryDisabled = !allOpened;
       onPrimary = () => setStep(1);
     } else if (step === 1) {
-      prompt = "Susun draf Standar Data untuk Dataku OPD";
+      prompt = "Templat Daerah Dalam Angka datang tanpa definisi. Apa yang kamu lakukan untuk setiap data ini?";
+      subprompt = "Cari dulu standarnya, lalu pilih tindakanmu.";
+      feedback = lookup.feedback;
+      whyOpen = boardWhyOpen;
+      onToggleWhy = () => setBoardWhyOpen((open) => !open);
+      primaryDisabled = lookup.solvedIds.length < LOOKUP_CASES.length;
+      onPrimary = () => {
+        setBoardWhyOpen(false);
+        setStep(2);
+      };
+    } else if (step === 2) {
+      prompt = "Lengkapi kartu Standar Data untuk Dataku";
       subprompt =
-        `Contoh di tiap kolom berasal dari standar nasional BPS (2025) untuk data lain: ${example.name}.`;
+        `Bila standarnya sudah ada di BPS, salin dari sana. Contoh di tiap kolom adalah standar nasional untuk data lain: ${example.name}.`;
       primaryLabel = "Lanjut";
       primaryDisabled = !canAdvanceStandarBuilder(dataku.standarData, definisiCheck);
-      onPrimary = () => setStep(2);
-    } else if (step === 2) {
-      prompt = COMPONENT_CHECK_SCENARIO.prompt;
-      subprompt = "Pilih satu komponen yang paling tepat agar angka pada tabel punya arti pasti.";
-      const result = check3.selectedId ? evaluateComponentCheck(check3.selectedId) : null;
-      whyOpen = check3.whyOpen;
-      onToggleWhy = () => setCheck3((prev) => ({ ...prev, whyOpen: !prev.whyOpen }));
-
-      if (check3.status === "right" && result) {
-        feedback = {
-          kind: "right",
-          label: result.feedback,
-          showWhy: true,
-          whyText: result.whyText,
-        };
-        primaryLabel = "Lanjut";
-        primaryDisabled = false;
-        onPrimary = () => setStep(3);
-      } else if (check3.status === "wrong" && result) {
-        feedback = {
-          kind: "wrong",
-          label: result.feedback,
-          showWhy: check3.attempts >= 2,
-          whyText: result.whyText,
-        };
-        primaryLabel = "Coba lagi";
-        primaryDisabled = false;
-        onPrimary = () =>
-          setCheck3((prev) => ({
-            ...prev,
-            selectedId: null,
-            status: "idle",
-            whyOpen: false,
-          }));
-      } else {
-        primaryLabel = "Periksa";
-        primaryDisabled = check3.selectedId === null;
-        onPrimary = () => {
-          if (!check3.selectedId) return;
-          const picked = check3.selectedId;
-          const evalResult = evaluateComponentCheck(picked);
-          setCheck3((prev) => ({
-            ...prev,
-            attempts: prev.attempts + 1,
-            status: evalResult.correct ? "right" : "wrong",
-            lockedWrongIds: evalResult.correct
-              ? prev.lockedWrongIds
-              : prev.lockedWrongIds.includes(picked)
-                ? prev.lockedWrongIds
-                : [...prev.lockedWrongIds, picked],
-            whyOpen: false,
-          }));
-        };
-      }
+      onPrimary = () => setStep(3);
     } else if (step === 3) {
+      prompt = "Setiap laporan ini kehilangan satu komponen Standar Data. Yang mana?";
+      subprompt = "Pilih satu komponen di setiap laporan.";
+      feedback = missing.feedback;
+      whyOpen = boardWhyOpen;
+      onToggleWhy = () => setBoardWhyOpen((open) => !open);
+      primaryDisabled = missing.solvedIds.length < MISSING_CASES.length;
+      onPrimary = () => {
+        setBoardWhyOpen(false);
+        setStep(4);
+      };
+    } else if (step === 4) {
       prompt = PRODUCER_ROLE_SCENARIO.prompt;
       subprompt = "Tentukan langkah sesuai peran Produsen Data dalam Satu Data Indonesia.";
       const result = check4.selectedId ? evaluateProducerRole(check4.selectedId) : null;
@@ -553,7 +633,7 @@ export function Langkah53({
       isCompleteView={showSummary}
       prompt={prompt}
       subprompt={subprompt}
-      wide={step === 1}
+      wide={step === 2}
       canGoBack={!showSummary && step > 0}
       onBack={() => setStep(Math.max(0, step - 1))}
       feedback={feedback}
@@ -713,6 +793,22 @@ export function Langkah53({
       ) : null}
 
       {!showSummary && step === 1 ? (
+        <CaseBoard
+          label="Data yang diminta templat Daerah Dalam Angka"
+          cases={LOOKUP_CASES}
+          actions={LOOKUP_ACTIONS}
+          state={lookup}
+          onSearch={(caseId) =>
+            setLookup((prev) => ({ ...prev, searchedIds: [...prev.searchedIds, caseId] }))
+          }
+          onAnswer={(caseId, actionId) => {
+            setBoardWhyOpen(false);
+            setLookup((prev) => answerCase(prev, LOOKUP_CASES, caseId, actionId));
+          }}
+        />
+      ) : null}
+
+      {!showSummary && step === 2 ? (
         <section className="ila-card l53-builder-card" aria-label="Formulir kartu Standar Data Dataku">
           <div className="l53-dataku-banner">
             <div className="l53-dataku-meta">
@@ -727,6 +823,10 @@ export function Langkah53({
               </span>
             </div>
           </div>
+
+          <a className="l53-search-link" href={STANDAR_SEARCH_URL} target="_blank" rel="noreferrer">
+            Cari standarnya di situs BPS
+          </a>
 
           <div className="l53-fields-grid">
             {STANDAR_COMPONENTS.map((component) => {
@@ -840,76 +940,20 @@ export function Langkah53({
         </section>
       ) : null}
 
-      {!showSummary && step === 2 ? (
-        <section className="ila-card l53-scenario-card" aria-label="Cek komponen yang hilang">
-          <p className="l53-scenario-copy">{COMPONENT_CHECK_SCENARIO.scenarioText}</p>
-
-          <div className="ila-table-wrap l53-mini-table-card">
-            <table className="ila-table">
-              <thead>
-                <tr>
-                  <th>{COMPONENT_CHECK_SCENARIO.tableHeader}</th>
-                  <th className="ila-num-col">{COMPONENT_CHECK_SCENARIO.tableValueHeader}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>{COMPONENT_CHECK_SCENARIO.tableRowLabel}</td>
-                  <td className="ila-num-col">
-                    <span className="l53-ambiguous-val">
-                      {COMPONENT_CHECK_SCENARIO.tableRowValue}
-                    </span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p className="ila-table-note">{COMPONENT_CHECK_SCENARIO.tableCaption}</p>
-
-          <div
-            className="l53-option-grid-5"
-            role="radiogroup"
-            aria-label="Pilih komponen Standar Data yang hilang"
-          >
-            {shuffledS3Options.map((option) => {
-              const isSelected = check3.selectedId === option.id;
-              const isLockedWrong = check3.lockedWrongIds.includes(option.id);
-              const isRight = check3.status === "right" && isSelected;
-              const isWrong = check3.status === "wrong" && isSelected;
-              const disabled = check3.status !== "idle" || isLockedWrong;
-              const cls = [
-                "ila-choice-card",
-                isRight
-                  ? "ila-choice-card--right"
-                  : isWrong || isLockedWrong
-                    ? "ila-choice-card--wrong"
-                    : isSelected
-                      ? "ila-choice-card--selected"
-                      : "",
-              ]
-                .filter(Boolean)
-                .join(" ");
-
-              return (
-                <motion.button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  disabled={disabled}
-                  className={cls}
-                  animate={isWrong ? resolveErrorFeedbackAnimation(prefersReduced) : undefined}
-                  onClick={() => setCheck3((prev) => ({ ...prev, selectedId: option.id }))}
-                >
-                  {option.label}
-                </motion.button>
-              );
-            })}
-          </div>
-        </section>
+      {!showSummary && step === 3 ? (
+        <CaseBoard
+          label="Laporan yang belum lengkap"
+          cases={MISSING_CASES}
+          actions={MISSING_ACTIONS}
+          state={missing}
+          onAnswer={(caseId, actionId) => {
+            setBoardWhyOpen(false);
+            setMissing((prev) => answerCase(prev, MISSING_CASES, caseId, actionId));
+          }}
+        />
       ) : null}
 
-      {!showSummary && step === 3 ? (
+      {!showSummary && step === 4 ? (
         <section className="ila-card l53-scenario-card" aria-label="Cek peran Produsen Data">
           <div className="ila-card--inset">
             <p className="l53-scenario-copy">{PRODUCER_ROLE_SCENARIO.scenarioText}</p>

@@ -7,11 +7,11 @@ import { seededRandom, shuffled } from "./practice-queue";
  * Pure TypeScript with zero UI/framework imports.
  */
 
-export const TOTAL_SCREENS = 4;
+export const TOTAL_SCREENS = 5;
 
 export type DiscoveryChoiceId = "incomplete" | "clear";
 export type StampSlotId = "judul" | "satuan" | "tahun" | "sumber";
-export type MissingLabelChoiceId = "sumber" | "satuan" | "tahun" | "judul";
+export type MissingLabelChoiceId = "sumber" | "satuan" | "tahun" | "judul" | "wilayah";
 
 export interface TableRowDatum {
   readonly region: string;
@@ -56,7 +56,7 @@ export interface MissingLabelChoice {
 }
 
 export interface MissingLabelCaseConfig {
-  readonly id: "missing-source" | "missing-unit";
+  readonly id: "missing-source" | "missing-unit" | "wrong-title";
   readonly prompt: string;
   readonly tableTitle: string;
   readonly valueColumnLabel: string;
@@ -67,7 +67,6 @@ export interface MissingLabelCaseConfig {
   readonly whyOnRight: string;
   readonly whyOnMiss: string;
   readonly wrongWhyByOption?: Partial<Record<MissingLabelChoiceId, string>>;
-  readonly primaryCtaWhenSolved: string;
 }
 
 export interface MissingLabelEvaluation {
@@ -243,7 +242,6 @@ export const MISSING_SOURCE_CASE: MissingLabelCaseConfig = {
     tahun:
       "Tahun sudah tertulis jelas (2025) di bagian kepala tabel. Periksa bagian lain yang belum mencantumkan keterangan.",
   },
-  primaryCtaWhenSolved: "Lanjut",
 };
 
 /* --------------------------------------------------------------------------
@@ -277,7 +275,36 @@ export const MISSING_UNIT_CASE: MissingLabelCaseConfig = {
     sumber:
       "Nama instansi pembuat sudah tertulis lengkap di bagian bawah tabel (Dinas Kesehatan Solok Selatan). Periksa keterangan di kolom angkanya.",
   },
-  primaryCtaWhenSolved: "Lihat ringkasan",
+};
+
+/* --------------------------------------------------------------------------
+   Screen 5: Every label is there, but the title belongs to another table.
+   After a real table of the DDA of 2026; the figures are invented.
+   -------------------------------------------------------------------------- */
+export const WRONG_TITLE_CASE: MissingLabelCaseConfig = {
+  id: "wrong-title",
+  prompt: "Keempat keterangan sudah tertulis, tetapi tabel ini belum boleh dikirim. Mengapa?",
+  tableTitle: "Jumlah Koperasi menurut Kecamatan (unit), 2025",
+  valueColumnLabel: "Pajak diterima (Rp)",
+  rows: [
+    { region: "Sangir", value: 341000000 },
+    { region: "Sungai Pagu", value: 90500000 },
+    { region: "Pauh Duo", value: 157300000 },
+  ],
+  footerText: "Sumber: Badan Pengelolaan Keuangan Daerah",
+  choices: [
+    { id: "tahun", label: "Tahunnya sudah lewat" },
+    { id: "judul", label: "Judulnya milik tabel lain" },
+    { id: "wilayah", label: "Kecamatannya belum lengkap ditulis di judul" },
+  ],
+  correctId: "judul",
+  whyOnRight:
+    "Judul dan satuannya bicara soal koperasi, isinya pajak. Ini mudah terjadi saat templat lama disalin, jadi cocokkan judul dengan kepala kolom sebelum mengirim.",
+  whyOnMiss: "Baca kepala kolom angkanya, lalu bandingkan dengan tulisan paling atas.",
+  wrongWhyByOption: {
+    tahun: "Data tahun 2025 memang yang diminta untuk terbitan 2026. Coba baca kepala kolom angkanya.",
+    wilayah: "Nama kecamatan cukup ada di barisnya. Coba baca kepala kolom angkanya.",
+  },
 };
 
 export function getDiscoveryChoices(seedOffset = 0): readonly DiscoveryChoice[] {
@@ -288,7 +315,7 @@ export function getMissingLabelChoices(
   config: MissingLabelCaseConfig,
   seedOffset = 0
 ): readonly MissingLabelChoice[] {
-  const baseSeed = config.id === "missing-source" ? 3307 : 3319;
+  const baseSeed = { "missing-source": 3307, "missing-unit": 3319, "wrong-title": 3323 }[config.id];
   return shuffled(config.choices, seededRandom(baseSeed + seedOffset));
 }
 
@@ -320,12 +347,12 @@ export function evaluateMissingLabelAttempt(
 }
 
 /* --------------------------------------------------------------------------
-   Screen 5: Compact Editorial Summary Card
+   Compact Editorial Summary Card
    -------------------------------------------------------------------------- */
 export const SUMMARY_CONTENT = {
   conceptTitle: "Interpretabilitas Data",
   ruleText:
-    "Setiap tabel selalu butuh empat keterangan dasar: Judul, Satuan, Tahun, dan Sumber.",
+    "Setiap tabel butuh empat keterangan dasar yang cocok dengan isinya: Judul, Satuan, Tahun, dan Sumber.",
   conceptNote:
     "Keempat keterangan yang tadi kamu lengkapi dan periksa menjaga interpretabilitas data, yaitu kemudahan orang lain memahami angka dengan benar tanpa perlu menebak.",
 } as const;

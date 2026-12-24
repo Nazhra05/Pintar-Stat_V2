@@ -384,7 +384,7 @@ export function Langkah41({ title, nextHref, nextLabel }: Langkah41Props) {
 
   if (!showSummary) {
     if (step === 0) {
-      prompt = "Telusuri perjalanan satu tabel dari meja OPD sampai Portal SDI.";
+      prompt = "Templat tabel dari BPS tiba di mejamu lewat Diskominfo. Ke mana tabel itu setelah kamu isi?";
       subprompt = "Klik keempat peran untuk melihat alur utama serta jalur pembinaan.";
       feedback = handoverDone
         ? { kind: "right", label: "Semua peran pada alur SDI sudah dijelajahi." }

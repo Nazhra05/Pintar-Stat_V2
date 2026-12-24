@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { DATAKU_SEEDS, getSectorStandarPresets, type DatakuSector } from "./dataku-store";
 import {
-  COMPONENT_CHECK_SCENARIO,
   LESSON_5_3_TOTAL_STEPS,
+  LOOKUP_ACTIONS,
+  LOOKUP_CASES,
+  MISSING_ACTIONS,
+  MISSING_CASES,
   PRODUCER_ROLE_SCENARIO,
   STANDAR_COMPONENTS,
   SUMMARY_5_3,
   areAllComponentsInspected,
   canAdvanceStandarBuilder,
   countFilledStandarFields,
-  evaluateComponentCheck,
+  evaluateBoardCase,
   evaluateProducerRole,
   getStandarExample,
   isStandarCardComplete,
@@ -20,8 +23,8 @@ import {
 const SECTORS = Object.keys(DATAKU_SEEDS) as DatakuSector[];
 
 describe("kelas-5-3 domain model", () => {
-  it("defines 4 interactive steps and the 5 official Standar Data components", () => {
-    expect(LESSON_5_3_TOTAL_STEPS).toBe(4);
+  it("defines 5 interactive steps and the 5 official Standar Data components", () => {
+    expect(LESSON_5_3_TOTAL_STEPS).toBe(5);
     expect(STANDAR_COMPONENTS.map((item) => item.id)).toEqual([
       "konsep",
       "definisi",
@@ -84,18 +87,22 @@ describe("kelas-5-3 domain model", () => {
     ).toBe(true);
   });
 
-  it("evaluates Screen 3 component role check with Satuan as the missing component", () => {
-    expect(COMPONENT_CHECK_SCENARIO.correctOptionId).toBe("satuan");
-    expect(COMPONENT_CHECK_SCENARIO.options.map((opt) => opt.id)).toContain("satuan");
+  it("uses a standard that exists, and asks Diskominfo when there is none (K5-2)", () => {
+    for (const item of LOOKUP_CASES) {
+      const found = item.searchResult!.startsWith("Ada:");
+      expect(item.answer, item.id).toBe(found ? "pakai" : "tanya");
+      expect(evaluateBoardCase(LOOKUP_CASES, item.id, "tulis").correct, item.id).toBe(false);
+      expect(evaluateBoardCase(LOOKUP_CASES, item.id, item.answer).correct, item.id).toBe(true);
+    }
+  });
 
-    const right = evaluateComponentCheck("satuan");
-    expect(right.correct).toBe(true);
-    expect(right.whyText.toLowerCase()).toContain("satuan");
-
-    for (const key of ["konsep", "definisi", "klasifikasi", "ukuran"] as const) {
-      const wrong = evaluateComponentCheck(key);
-      expect(wrong.correct).toBe(false);
-      expect(wrong.feedback.length).toBeGreaterThan(0);
+  it("asks for a different missing component each time, without naming it after a mistake (K5-4)", () => {
+    expect(MISSING_CASES.map((item) => item.answer).sort()).toEqual(MISSING_ACTIONS.map((a) => a.id).sort());
+    for (const item of MISSING_CASES) {
+      const wrong = MISSING_ACTIONS.find((action) => action.id !== item.answer)!;
+      const result = evaluateBoardCase(MISSING_CASES, item.id, wrong.id);
+      expect(result.correct).toBe(false);
+      expect(result.whyText.toLowerCase()).not.toContain(item.answer);
     }
   });
 
@@ -136,11 +143,12 @@ describe("kelas-5-3 domain model", () => {
       SUMMARY_5_3.conceptTitle,
       SUMMARY_5_3.ruleText,
       SUMMARY_5_3.conceptNote,
-      COMPONENT_CHECK_SCENARIO.prompt,
-      COMPONENT_CHECK_SCENARIO.scenarioText,
-      COMPONENT_CHECK_SCENARIO.wrongFeedback,
-      COMPONENT_CHECK_SCENARIO.rightFeedback,
-      COMPONENT_CHECK_SCENARIO.whyText,
+      ...[...LOOKUP_CASES, ...MISSING_CASES].flatMap((item) => [
+        item.text,
+        item.searchResult ?? "",
+        item.whyRight,
+        item.whyWrong,
+      ]),
       PRODUCER_ROLE_SCENARIO.prompt,
       PRODUCER_ROLE_SCENARIO.scenarioText,
       PRODUCER_ROLE_SCENARIO.wrongFeedback,
@@ -152,7 +160,7 @@ describe("kelas-5-3 domain model", () => {
         c.exampleLabel,
         c.exampleValue,
       ]),
-      ...COMPONENT_CHECK_SCENARIO.options.map((o) => o.label),
+      ...[...LOOKUP_ACTIONS, ...MISSING_ACTIONS].map((action) => action.label),
       ...PRODUCER_ROLE_SCENARIO.options.map((o) => o.label),
     ];
 
@@ -184,14 +192,7 @@ describe("kelas-5-3 domain model", () => {
     expect(canAdvanceStandarBuilder(preset, "belum")).toBe(false);
     expect(canAdvanceStandarBuilder(preset, "sama")).toBe(true);
 
-    // S3 explicitly states Ukuran so Satuan is uniquely missing
-    expect(COMPONENT_CHECK_SCENARIO.scenarioText.toLowerCase()).toContain("ukuran");
-    expect(COMPONENT_CHECK_SCENARIO.scenarioText.toLowerCase()).not.toContain("jumlah ruas");
-
-    // Distractor-specific first-miss feedback on S3 and S4
-    expect(evaluateComponentCheck("ukuran").feedback).not.toBe(
-      evaluateComponentCheck("konsep").feedback
-    );
+    // Distractor-specific first-miss feedback on the producer role
     const wrongS4 = PRODUCER_ROLE_SCENARIO.options.filter(
       (o) => o.id !== PRODUCER_ROLE_SCENARIO.correctOptionId
     );

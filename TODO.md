@@ -38,6 +38,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-24 · C-06 · The answers of BPS and the DDA tables in the lessons: 3.3, 4.1, 4.2, 5.3, 6.2, 6.3, 8.1, 8.2, 8.3; the Kelas page opens at the current Langkah. · see git log
 - 2026-12-23 · O-08 · Privacy page `/privasi`, linked from the landing page and `/daftar`; footer rebuilt in the layout of bps1310.cloud with working links. · see git log
 - 2026-12-23 · UI-03 · Belajar and the Kelas page in three levels (Jalur, Kelas, Langkah): Kelas 0 first, then Kelas 1 and 4 (D-43); data tiles, "Yang akan kamu kuasai", new SVG pictures that move (D-44). · see git log
 - 2026-12-23 · O-05 · Kelas 4 explains the right answer only after a second mistake, accepts "Sesuai permintaan", names its months a national guideline; 1.4 explains the DDA signs; clearer notices for waiting accounts. · see git log

@@ -10,6 +10,7 @@ import {
   STAMP_SLOTS,
   SUMMARY_CONTENT,
   TOTAL_SCREENS,
+  WRONG_TITLE_CASE,
   evaluateDiscoveryChoice,
   evaluateMissingLabelAttempt,
   evaluateStampPlacement,
@@ -21,8 +22,8 @@ import {
 } from "./kelas-3-3";
 
 describe("kelas-3-3 domain", () => {
-  it("defines 4 interactive steps (summary tracked separately) and complete 3-row OPD tables", () => {
-    expect(TOTAL_SCREENS).toBe(4);
+  it("defines 5 interactive steps (summary tracked separately) and complete 3-row OPD tables", () => {
+    expect(TOTAL_SCREENS).toBe(5);
     expect(DISCOVERY_ROWS).toHaveLength(3);
     expect(STAMP_ROWS).toHaveLength(3);
     expect(MISSING_SOURCE_CASE.rows).toHaveLength(3);
@@ -129,10 +130,11 @@ describe("kelas-3-3 domain", () => {
     expect(isStampBuilderComplete(complete)).toBe(true);
   });
 
-  it("locks choices on wrong attempts and shows diagnostic feedback immediately on attempt #1 for Screen 3 and 4", () => {
+  it("locks choices on wrong attempts and shows diagnostic feedback immediately on attempt #1 for Screen 3 to 5", () => {
     const cases = [
       { config: MISSING_SOURCE_CASE, wrongId: "satuan" as const, spoilerWord: "sumber" },
       { config: MISSING_UNIT_CASE, wrongId: "judul" as const, spoilerWord: "satuan" },
+      { config: WRONG_TITLE_CASE, wrongId: "tahun" as const, spoilerWord: "judul" },
     ];
 
     for (const { config, wrongId, spoilerWord } of cases) {

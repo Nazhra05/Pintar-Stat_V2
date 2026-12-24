@@ -175,41 +175,38 @@ export const PLACER_CARD_ORDER: readonly SdiStageId[] = [
   "pengumpulan",
 ];
 
-export const NOVEMBER_SCENARIO: ScenarioQuestion = {
-  id: "november-cycle",
+/** A dataset with a calendar of its own: the DDA, dates from BPS Solok Selatan (2026-12-23). */
+export const DDA_SCENARIO: ScenarioQuestion = {
+  id: "dda-deadline",
   prompt:
-    "Sekarang bulan November. Pimpinan dinas meminta angka capaian terbaru langsung ditayangkan ke portal minggu ini, padahal tiap unit baru mulai menyusun inventaris usulan data untuk tahun anggaran berikutnya.",
-  subprompt: "Menurut pedoman nasional Satu Data Indonesia, tahap apa yang sedang berlangsung?",
+    "Awal Januari, templat Daerah Dalam Angka dari BPS tiba lewat Diskominfo dan harus final 28 Februari. Padahal pedoman nasional menulis pengumpulan data sampai Juni. Apa yang kamu lakukan?",
+  subprompt: "Pilih satu tindakan.",
   options: [
     {
-      id: "pengumpulan",
-      label: "Pengumpulan Data",
-      detail: "Produksi dan pengiriman himpunan data ke walidata",
-      wrongFeedback: "Pengumpulan Data baru dimulai Februari setelah inventaris data ditetapkan.",
+      id: "tunggu-juni",
+      label: "Menunggu sampai Juni, karena itu jadwal pengumpulan nasional",
+      wrongFeedback: "Publikasinya sudah terbit sebelum datamu masuk, jadi kolom OPD-mu kosong.",
     },
     {
-      id: "perencanaan",
-      label: "Perencanaan Data",
-      detail: "Penentuan cakupan data bersama produsen dan walidata",
+      id: "perkiraan",
+      label: "Mengisi semua sel dengan perkiraan supaya tidak terlambat",
+      wrongFeedback: "Angka perkiraan akan dibaca sebagai angka resmi. Sel yang belum ada punya tandanya sendiri.",
     },
     {
-      id: "pemeriksaan",
-      label: "Pemeriksaan Data",
-      detail: "Verifikasi kesesuaian prinsip SDI oleh walidata",
-      wrongFeedback: "Pemeriksaan Data berlangsung pada Juni sampai Juli atas data yang sudah dikumpulkan.",
+      id: "isi-data-final",
+      label: "Mengisi angka tahun lalu yang sudah final, lalu mengembalikannya sebelum 28 Februari",
     },
     {
-      id: "penyebarluasan",
-      label: "Penyebarluasan Data",
-      detail: "Pemberian akses data matang melalui Portal SDI",
-      wrongFeedback: "Penyebarluasan Data berlangsung pada Juni sampai Oktober setelah tahap pengumpulan.",
+      id: "langsung-bps",
+      label: "Mengirimnya langsung ke BPS supaya lebih cepat",
+      wrongFeedback: "Diskominfo mengumpulkan tabel semua OPD. Tabel yang lewat jalur lain mudah tercecer.",
     },
   ],
-  correctId: "perencanaan",
-  rightFeedback: "Tepat. November masuk masa Perencanaan Data.",
-  wrongFeedback: "Belum tepat. Perhatikan posisi bulan November dalam siklus tahunan.",
+  correctId: "isi-data-final",
+  rightFeedback: "Tepat. Batas waktu data ini yang kamu ikuti.",
+  wrongFeedback: "Belum tepat. Lihat batas waktu templatnya.",
   whyText:
-    "Penyusunan dan identifikasi daftar data tahun berikutnya berlangsung Oktober (T-1) sampai Januari, sebelum masuk tahap pengumpulan dan penyebarluasan.",
+    "Pedoman nasional mengatur Daftar Data setahun. Setiap data bisa punya jadwal sendiri di dalamnya, dan Daerah Dalam Angka meminta data tahun sebelumnya.",
 };
 
 export const SKIP_EXAM_SCENARIO: ScenarioQuestion = {
@@ -248,7 +245,7 @@ export const SUMMARY_CONTENT = {
   ruleText:
     "Perencanaan Data, Pengumpulan Data, Pemeriksaan Data, lalu Penyebarluasan Data.",
   conceptNote:
-    "Jadwal bulanan di atas mengikuti pedoman nasional; Pemeriksaan dan Penyebarluasan beririsan pada Juni sampai Juli. Sebuah data bisa punya jadwalnya sendiri. Contohnya templat Daerah Dalam Angka (DDA) dari BPS: dikirim akhir Desember atau awal Januari, dan harus final 28 Februari.",
+    "Jadwal bulanan di atas mengikuti pedoman nasional; Pemeriksaan dan Penyebarluasan beririsan pada Juni sampai Juli. Sebuah data bisa punya jadwalnya sendiri, seperti Daerah Dalam Angka (DDA) yang harus final 28 Februari.",
 } as const;
 
 export function getStageById(id: SdiStageId): SdiStageInfo {

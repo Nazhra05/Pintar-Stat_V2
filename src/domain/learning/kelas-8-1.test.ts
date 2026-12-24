@@ -70,7 +70,7 @@ describe("kelas-8-1 domain", () => {
     expect(countResolvedNotes(allDone)).toBe(3);
     expect(areAllNotesResolved(allDone)).toBe(true);
     expect(packageStatusLabel(3, 3)).toBe("Siap kirim ulang (3/3)");
-    expect(packageStatusLabel(3, 3, true)).toBe("Terkirim ke Walidata");
+    expect(packageStatusLabel(3, 3, true)).toBe("Siap diserahkan ke Walidata");
   });
 
   it("uses deterministic non-index-0 correct answers for explicit_commit questions", () => {

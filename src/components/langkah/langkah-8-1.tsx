@@ -724,7 +724,7 @@ export function Langkah81({
   } else if (step === 1) {
     const state = commitStates[1];
     prompt =
-      "Walidata mengembalikan paket karena satu definisi belum sesuai Standar Data. Apa langkah Produsen Data berikutnya?";
+      "Metadata datamu kembali dari BPS karena satu isian kosong. Apa langkahmu?";
     feedback =
       state.status === "right"
         ? {
@@ -886,13 +886,13 @@ export function Langkah81({
         </div>
       ) : step === 1 ? (
         <div className="ila-card" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <div className="l81-slip" aria-label="Catatan pengembalian dari Walidata">
+          <div className="l81-slip" aria-label="Catatan BPS di INDAH">
             <div className="l81-slip-meta">
-              <span>Walidata Diskominfo ke Meja OPD</span>
-              <span className="l81-slip-status">Dikembalikan untuk perbaikan</span>
+              <span>Catatan BPS di INDAH, diteruskan walidata</span>
+              <span className="l81-slip-status">Perlu Perbaikan</span>
             </div>
             <p className="l81-slip-quote">
-              Definisi satu indikator pada {dataku.name} belum sama dengan Standar Data yang berlaku.
+              Isian Interpretasi untuk {dataku.name} masih kosong.
             </p>
           </div>
 
