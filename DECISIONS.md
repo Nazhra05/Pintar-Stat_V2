@@ -384,6 +384,11 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Decision:** 32 Langkah instead of 34. The old 7.3 and 7.4 move up to 7.2 and 7.3. The question whether the own Dataku covers every kecamatan moves to the end of 7.1, because the package of 8.1 needs the answer.
 - **Consequence:** steps are matched by position, so finished steps of Kelas 7 can shift for an account that was in the middle of it. No such account existed; on the server nobody has registered yet. The next removal has to check this again.
 
+### D-50 The old 6.1 is removed (Decided, 2026-12-25; carries out a merge of D-46)
+- **Reason:** "Tabel tanpa keterangan" is part of material 15, which the rebuilt 3.3 (Keterangan Tabel) teaches, including the meaning of a column and the successor who opens the table later. The owner agreed together with the cards of Kelas 3.
+- **Decision:** 31 Langkah instead of 32. The old 6.2 and 6.3 move up to 6.1 and 6.2; 8.1 links to the new 6.2 for the metadata of Dataku.
+- **Consequence:** checked as D-49 asks: the only account that had reached Kelas 6 had finished all of it, so no progress shifts.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

@@ -1,246 +1,612 @@
-/* ==========================================================================
-   Kelas 3 Langkah 3.3: Judul, satuan, tahun, sumber (Interpretabilitas Data)
-   Scoped strictly under .ila33-* using Sky Azure :root tokens.
-   Calm Warm Amber verdicts, hit targets >= 44x44px.
-   ========================================================================== */
+/* Langkah 3.3, Keterangan Tabel: sheets with figures, notes, and the people who read them. */
 
-.ila33-stack {
+.l33-stage {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 24px;
 }
 
-.ila33-table-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  background: var(--color-surface, #ffffff);
-  border: 1px solid var(--color-border-subtle, #dce5ee);
-  border-radius: 14px;
-  padding: 16px;
-  box-shadow: none;
-}
-
-.ila33-case-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.35;
-  color: var(--color-ink-primary, #0e1a2b);
-  font-variant-numeric: tabular-nums;
-}
-
-.ila33-case-footer {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--color-ink-secondary, #4a5b70);
-}
-
-.ila33-metric {
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---------- Screen 2: Blueprint Stamp-Builder ---------- */
-.ila33-blueprint-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-}
-
-.ila33-blueprint-sep {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--color-ink-secondary, #4a5b70);
-  user-select: none;
-}
-
-.ila33-blueprint-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  padding-top: 4px;
-}
-
-.ila33-slot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 132px;
-  min-height: 44px;
-  padding: 6px 14px;
-  border-radius: 12px;
-  border: 2px dashed var(--color-border-subtle, #dce5ee);
-  background: var(--color-surface-muted, #eef3f8);
-  color: var(--color-ink-secondary, #4a5b70);
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.3;
-  cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    transform 120ms ease;
-}
-
-.ila33-slot--ready {
-  border-color: var(--color-brand-border, #bae6fd);
-  background: color-mix(in srgb, var(--color-brand-soft, #ebf8fe) 65%, #ffffff);
-  color: var(--color-brand-action, #0073a8);
-}
-
-.ila33-slot--ready:hover {
-  border-color: var(--color-brand-core, #009fe3);
-  background: var(--color-brand-soft, #ebf8fe);
-}
-
-.ila33-slot--drag-over {
-  border-style: solid;
-  border-color: var(--color-brand-core, #009fe3);
-  background: var(--color-brand-soft, #ebf8fe);
-  color: var(--color-brand-action, #0073a8);
-  transform: scale(1.02);
-}
-
-.ila33-slot--wrong-pulse {
-  border-style: solid;
-  border-color: var(--color-accent-solid, #f59e0b);
-  background: var(--color-accent-soft, #fffbeb);
-  color: var(--color-accent-text, #b45309);
-}
-
-.ila33-slot--placed {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 6px 14px;
-  border-radius: 12px;
-  border: 1.5px solid var(--color-mastery-solid, #10b981);
-  background: var(--color-mastery-soft, #ecfdf5);
-  color: var(--color-ink-primary, #0e1a2b);
-  font-size: 14.5px;
-  font-weight: 700;
-  line-height: 1.3;
-  font-variant-numeric: tabular-nums;
-}
-
-.ila33-slot--placed-muted {
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
-/* ---------- Stamp Tray & Tactile Chips ---------- */
-.ila33-tray {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 18px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  background: var(--color-surface-muted, #eef3f8);
-}
-
-.ila33-tray-title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--color-ink-secondary, #4a5b70);
-}
-
-.ila33-tray-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  min-height: 48px;
-}
-
-.ila33-tray-done {
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--color-mastery-text, #047857);
-}
-
-.ila33-chip {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 8px 16px;
-  border-radius: 14px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  background: var(--color-surface, #ffffff);
-  color: var(--color-ink-primary, #0e1a2b);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.3;
-  font-variant-numeric: tabular-nums;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  box-shadow: 0 3px 0 var(--color-border-subtle, #dce5ee);
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease,
-    box-shadow 140ms ease;
-}
-
-.ila33-chip:hover {
-  border-color: var(--color-brand-border, #bae6fd);
-  background: color-mix(in srgb, var(--color-brand-soft, #ebf8fe) 45%, #ffffff);
-}
-
-.ila33-chip--selected {
-  border-color: var(--color-brand-core, #009fe3);
-  background: var(--color-brand-soft, #ebf8fe);
-  color: var(--color-brand-action, #0073a8);
-  box-shadow: 0 3px 0 var(--color-brand-action, #0073a8);
-}
-
-.ila33-chip--dragging {
-  z-index: 40;
-  cursor: grabbing;
-  border-color: var(--color-brand-core, #009fe3);
-  background: var(--color-brand-soft, #ebf8fe);
-  color: var(--color-brand-action, #0073a8);
-  box-shadow:
-    0 14px 28px -8px rgba(14, 26, 43, 0.22),
-    0 3px 0 var(--color-brand-action, #0073a8);
-}
-
-.ila33-chip--rebound {
-  border-color: var(--color-accent-solid, #f59e0b);
-  background: var(--color-accent-soft, #fffbeb);
-  color: var(--color-accent-text, #b45309);
-  box-shadow: 0 3px 0 var(--color-accent-solid, #f59e0b);
-}
-
-/* ---------- Screen 5: Bespoke Editorial SVG ---------- */
-.ila33-summary-svg {
+.l33-art {
   display: block;
   width: 100%;
   height: auto;
 }
 
-/* ---------- Responsive (390px mobile) ---------- */
-@media (max-width: 640px) {
-  .ila33-table-card {
-    padding: 14px;
-    border-radius: 18px;
+.l33-words {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The place that the result card is about */
+.l33-here {
+  border-radius: 14px;
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 2.5px var(--color-accent-solid);
+}
+
+/* ---------- What happens, at the top of the stage ---------- */
+.l33-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.l33-strip .l33-art {
+  flex-shrink: 0;
+  width: 190px;
+}
+
+.l33-strip p {
+  max-width: 320px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.l33-pair {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+
+.l33-pair figure {
+  flex: 0 1 270px;
+  min-width: 0;
+  margin: 0;
+}
+
+.l33-pair figcaption {
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.l33-readers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.l33-readers li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px;
+  text-align: center;
+}
+
+.l33-readers .l33-art {
+  max-width: 150px;
+}
+
+.l33-readers h2 {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.l33-readers :is(p, strong) {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+/* ---------- The table ---------- */
+.l33-sheet {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  gap: 10px;
+  width: min(100%, 480px);
+  padding: 14px 16px;
+  border-radius: 6px;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-border-subtle);
+}
+
+.l33-sheet--over {
+  background: var(--color-brand-soft);
+  box-shadow: 0 0 0 2.5px var(--color-brand-action);
+}
+
+.l33-sheet table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.l33-sheet :is(th, td) {
+  padding: 8px 10px;
+  text-align: right;
+}
+
+.l33-sheet tr > th:first-child {
+  text-align: left;
+}
+
+.l33-sheet thead th {
+  background: var(--color-surface-muted);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.l33-sheet tbody :is(th, td) {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.l33-sheet tbody th {
+  font-weight: 500;
+}
+
+.l33-sheet tbody td {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.l33-sheet .l33-row--total > :is(th, td) {
+  border-top: 1.5px solid var(--color-ink-primary);
+}
+
+.l33-sheet .l33-row--total th {
+  font-weight: 700;
+}
+
+/* The whole row is the button */
+.l33-row {
+  position: relative;
+}
+
+.l33-row button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l33-row button::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  content: "";
+}
+
+.l33-row button:disabled,
+.l33-row button:disabled::after {
+  cursor: default;
+}
+
+.l33-row button:focus-visible {
+  outline: none;
+}
+
+.l33-row button:focus-visible::after {
+  outline: 3px solid var(--color-brand-core);
+  outline-offset: -3px;
+}
+
+.l33-row :is(th, td) {
+  height: 48px;
+}
+
+.l33-row--chosen {
+  background: var(--color-brand-soft);
+}
+
+/* A row draws no shadow of its own everywhere, its button does */
+.l33-row--chosen button::after {
+  box-shadow: inset 0 0 0 2px var(--color-brand-action);
+}
+
+.l33-row--chosen th {
+  font-weight: 700;
+}
+
+.l33-row.l33-here {
+  background: var(--color-accent-soft);
+  box-shadow: none;
+}
+
+.l33-row.l33-here button::after {
+  box-shadow: inset 0 0 0 2.5px var(--color-accent-solid);
+}
+
+.l33-heading {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.l33-below {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  color: var(--color-ink-secondary);
+  font-size: 15px;
+}
+
+.l33-answer {
+  color: var(--color-brand-action);
+  font-style: italic;
+  font-weight: 700;
+  animation: l33-write 500ms 200ms ease-out backwards;
+}
+
+@keyframes l33-write {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A part of the caption that a tap replaces */
+.l33-part,
+.l33-phrase {
+  padding: 5px 9px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
+  color: var(--color-ink-primary);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.l33-part {
+  min-height: 44px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l33-part > span {
+  display: inline-block;
+  animation: l33-turn-over 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes l33-turn-over {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+
+.l33-heading:has(.l33-part, .l33-phrase) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 8px;
+}
+
+.l33-part--new {
+  border-color: var(--color-brand-action);
+  background: var(--color-brand-soft);
+  box-shadow: 0 3px 0 var(--color-brand-action);
+}
+
+.l33-part:disabled {
+  border-color: transparent;
+  box-shadow: none;
+  cursor: default;
+}
+
+.l33-part.l33-here:disabled {
+  border-color: var(--color-accent-solid);
+  background: var(--color-accent-soft);
+}
+
+/* ---------- Notes ---------- */
+.l33-note {
+  user-select: none;
+  align-self: center;
+  width: min(100%, 560px);
+  padding: 14px 18px 16px;
+  border-radius: 4px 4px 18px 4px;
+  background: var(--color-yellow-soft);
+  box-shadow: 0 0 0 1px var(--color-yellow-border);
+}
+
+.l33-note h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.l33-note p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.l33-note p:has(.l33-phrase) {
+  line-height: 2.7;
+}
+
+.l33-phrase {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  min-height: 38px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.l33-phrase--written {
+  border-color: var(--color-brand-action);
+  background: var(--color-brand-soft);
+  box-shadow: 0 2px 0 var(--color-brand-action);
+}
+
+.l33-below .l33-phrase {
+  margin-bottom: 4px;
+}
+
+.l33-used {
+  color: var(--color-ink-secondary);
+  text-decoration: underline;
+  text-decoration-color: var(--color-brand-core);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.l33-drawer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.l33-note-button,
+.l33-question {
+  min-height: 48px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 0 var(--color-ink-primary);
+  color: inherit;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l33-questions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.l33-question[aria-pressed="true"] {
+  border-color: var(--color-brand-action);
+  background: var(--color-brand-soft);
+  box-shadow: none;
+  transform: translateY(4px);
+}
+
+.l33-question:disabled {
+  border-color: var(--color-border-subtle);
+  box-shadow: none;
+  color: var(--color-ink-secondary);
+  cursor: default;
+}
+
+.l33-summary-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- Motion ---------- */
+.l33-come {
+  animation: l33-come 620ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes l33-come {
+  from {
+    opacity: 0;
+    transform: translateX(-26px);
+  }
+}
+
+.l33-sway,
+.l33-hang,
+.l33-turn,
+.l33-hop,
+.l33-slip {
+  transform-box: fill-box;
+}
+
+.l33-sway {
+  transform-origin: 50% 100%;
+  animation: l33-sway 900ms ease-in-out 2;
+}
+
+@keyframes l33-sway {
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+.l33-hang {
+  transform-origin: 50% 0;
+  animation: l33-sway 700ms ease-in-out 3;
+}
+
+.l33-turn {
+  transform-origin: 50% 50%;
+  animation: l33-turn 900ms 500ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes l33-turn {
+  from {
+    transform: rotate(-150deg);
+  }
+}
+
+.l33-hop {
+  animation: l33-hop 420ms 600ms ease-out 2;
+}
+
+@keyframes l33-hop {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.l33-slip {
+  animation: l33-slip 620ms 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes l33-slip {
+  from {
+    transform: translateY(-16px);
+  }
+}
+
+@media (hover: hover) {
+  .l33-part:hover:enabled,
+  .l33-phrase:hover,
+  .l33-note-button:hover,
+  .l33-question:hover:enabled,
+  .l33-row:has(button:enabled):hover {
+    background: var(--color-brand-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .l33-answer,
+  .l33-part > span,
+  .l33-come,
+  .l33-sway,
+  .l33-hang,
+  .l33-turn,
+  .l33-hop,
+  .l33-slip {
+    animation: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .l33-stage {
+    gap: 14px;
   }
 
-  .ila33-tray {
-    padding: 14px;
+  .l33-words {
+    font-size: 15.5px;
   }
 
-  .ila33-chip {
-    flex: 1 1 auto;
+  .l33-strip {
+    gap: 12px;
+  }
+
+  .l33-strip .l33-art {
+    width: 116px;
+  }
+
+  .l33-strip p {
+    font-size: 15px;
+  }
+
+  .l33-pair {
+    gap: 8px;
+  }
+
+  .l33-pair figcaption {
+    font-size: 14.5px;
+  }
+
+  .l33-readers {
+    gap: 4px;
+  }
+
+  .l33-readers li {
+    padding: 4px 3px 6px;
+  }
+
+  .l33-readers h2 {
+    margin-top: 2px;
+    font-size: 13.5px;
+  }
+
+  .l33-readers :is(p, strong) {
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  .l33-sheet {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .l33-sheet table {
+    font-size: 15px;
+  }
+
+  .l33-sheet :is(th, td) {
+    padding: 5px 8px;
+  }
+
+  .l33-sheet thead th {
+    font-size: 14px;
+  }
+
+  .l33-sheet tbody td {
+    font-size: 16px;
+  }
+
+  .l33-row :is(th, td) {
+    height: 44px;
+  }
+
+  .l33-heading {
+    font-size: 15.5px;
+  }
+
+  .l33-below {
+    font-size: 14px;
+  }
+
+  .l33-note {
+    padding: 10px 12px 12px;
+  }
+
+  .l33-note p {
+    font-size: 15px;
+  }
+
+  .l33-phrase {
+    padding: 4px 7px;
+  }
+
+  .l33-questions {
+    gap: 9px 8px;
+  }
+
+  .l33-question {
+    min-height: 46px;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 13.5px;
   }
 }

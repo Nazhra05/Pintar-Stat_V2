@@ -134,7 +134,7 @@ describe("account and learning data foundation", () => {
     const first = await seedCoreData(db);
     const second = await seedCoreData(db);
     expect(second).toEqual(first);
-    expect(first).toMatchObject({ opds: 10, courses: 9, steps: 32 });
+    expect(first).toMatchObject({ opds: 10, courses: 9, steps: 31 });
     const [opd] = await db.select().from(opds).where(eq(opds.slug, "diskominfo-solsel"));
     const [rahmi] = await db.select().from(users).where(eq(users.email, DEV_USER.email));
     expect(rahmi.fullName).toBe("Rahmi");
@@ -232,9 +232,9 @@ describe("account and learning data foundation", () => {
       .where(eq(courseSteps.courseId, kelas3.id))
       .orderBy(asc(courseSteps.position));
     expect(k3Steps).toEqual([
-      { position: 1, name: "Grafik untuk pertanyaan" },
-      { position: 2, name: "Grafik yang menipu" },
-      { position: 3, name: "Judul, satuan, tahun, sumber" },
+      { position: 1, name: "Jenis Grafik" },
+      { position: 2, name: "Sumbu Grafik" },
+      { position: 3, name: "Keterangan Tabel" },
     ]);
   });
 
@@ -278,9 +278,8 @@ describe("account and learning data foundation", () => {
       .where(eq(courseSteps.courseId, kelas6.id))
       .orderBy(asc(courseSteps.position));
     expect(k6Steps).toEqual([
-      { position: 1, name: "Tabel tanpa keterangan" },
-      { position: 2, name: "Tiga jenis keterangan" },
-      { position: 3, name: "Metadata variabel Dataku" },
+      { position: 1, name: "Tiga jenis keterangan" },
+      { position: 2, name: "Metadata variabel Dataku" },
     ]);
 
     const [kelas7] = await db.select().from(courses).where(eq(courses.position, 7));

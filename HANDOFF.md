@@ -1,10 +1,10 @@
 # HANDOFF: state of the last session
 
-Updated: 2026-12-24 (night). **All work happens directly on `main` in the primary checkout, no worktrees (D-37).**
+Updated: 2026-12-25. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).**
 
 ## When the owner says "mulai"
-1. **Ask in one sentence whether there are remarks on 0.4 to 2.4.** Nine Langkah were rebuilt on 2026-12-24 and none is tried by the owner yet. Remarks come first; without any, go on at once.
-2. **Then `tickets/C-08.md`: Kelas 3 (3.1 Jenis Grafik, 3.2 Sumbu Grafik, 3.3 Keterangan Tabel).** Start with the three cards, written by the main session, and **stop for the owner's yes before any code**. The ticket holds the sources, first ideas and the brief for the builders. One session for these three.
+1. **Ask in one sentence whether there are remarks on 0.4 to 3.3.** Twelve Langkah were rebuilt on 2026-12-24 and 25. The owner has checked some of the results and trusts them; own tweaks are few and mostly add engagement. Remarks come first; without any, go on at once.
+2. **Then Kelas 4 (materials 16 Produsen Data dan Walidata, 17 Daftar Data; `docs/curriculum-blueprint.md` section 6).** Write the ticket after the model of `tickets/C-08.md` (its brief for a builder worked well) and the cards in the main session, and **stop for the owner's yes before any code**. These two carry the Dataku of the learner (4.3, 4.4, 5.3, 6.2, 8.1): look first at what later Langkah read from it. 16 merges 4.1 with 8.1, 17 merges 4.3 with 4.4; 4.2 (the calendar) moves to Pustaka (D-46).
 3. Offer the review of R-14 (code and UI review of the learning review were not done). Only on the owner's word.
 4. **Hosting, O-02:** Ubuntu, `pintar-stat.bps1310.cloud` (no DNS record yet). The main domain already runs another site behind nginx, probably on the same VPS: it must not be disturbed. Do not start without a word from the owner. O-07 (message and form) can run beside it.
 5. The owner may send display tweaks for the App Shell pages; V-03 waits for them.
@@ -15,15 +15,16 @@ Updated: 2026-12-24 (night). **All work happens directly on `main` in the primar
 - 0.4: are the six figures too easy (own rows all say "kantormu")? 1.1: is the copy button in the kader table found? 1.2: is the trap in the fence screen fair?
 - 1.3: the numbers are in sight from the start, too easy? 1.4: is a flood night fitting, or too close to real events?
 - 2.1: screen 3 (money boxes) catches nearly everyone, fair? 2.2: is screen 1 too much like the fence of 1.2? 2.4: is the last screen (three posts, then chairs and certificate) too long?
+- 3.1: is blocking the table by its headers clear on a phone? In screen 3 a chart with all five bars, Jumlah too, fails; fair? 3.2: is the fever screen gentle enough? 3.3: is screen 1 (B, S, R) funny or annoying?
 - Everywhere with sums: do people find the calculator icon (D-48)? Does the number keyboard come up on a real phone when the calculator is closed?
 
 ## Stories already used
-Uniforms, fish harvest, leaking office (0.1); irrigation, fertilizer trucks, training (0.2); houses, street census, complaint book (0.3); job seekers, chairs, regency profile (0.4); vaccination, posyandu, kader (1.1); fence, water, coffee, blankets (1.2); school glasses, van, parcels (1.3); flood night, kitchen, pump (1.4); tickets, costumes, guides, cash boxes (2.1); sick cattle, cattle market (2.2); files on desks, a counter, road and Puskesmas (2.3); mobile library (2.4).
+Uniforms, fish harvest, leaking office (0.1); irrigation, fertilizer trucks, training (0.2); houses, street census, complaint book (0.3); job seekers, chairs, regency profile (0.4); vaccination, posyandu, kader (1.1); fence, water, coffee, blankets (1.2); school glasses, van, parcels (1.3); flood night, kitchen, pump (1.4); tickets, costumes, guides, cash boxes (2.1); sick cattle, cattle market (2.2); files on desks, a counter, road and Puskesmas (2.3); mobile library (2.4); rubbish and compost (3.1); chili prices, football supporters, a fever, vaccine fridge (3.2); rope bridges, street lights, fire brigade, trees along the road (3.3).
 
-## Current state (verified 2026-12-24)
-- All 9 Kelas are built, **32 Langkah**: 5.4 and 7.2 are removed (D-49), the old 7.3 and 7.4 are now 7.2 and 7.3. 0.1 to 2.4 are in the new style; 0.1 to 0.3 are approved by the owner.
+## Current state (verified 2026-12-25)
+- All 9 Kelas are built, **31 Langkah**: 5.4, 7.2 and 6.1 are removed (D-49, D-50), and what came after them moved up. When a Langkah moves, check `completeLangkah(k, l)` and `stepId` in its file: the type-check does not catch a wrong number. 0.1 to 3.3 are in the new style; 0.1 to 0.3 are approved by the owner.
 - Type-check, lint and Oxlint exit 0. `npm test`: all but one pass; "ranks Diskominfo 7 of 10" fails because the dev database holds real accounts. E2E: 16 of 18; `e2e/foundation.spec.ts:118` is red for an old reason since 2026-12-23.
-- Journeys that passed today at least once after the last change to their screens: every `langkah-0-*`, `langkah-1-2` to `2-4`, `sensus-survei-kompromin`, `kelas-3`, `kelas-4-6`, `kelas-7`, `kelas-8`, `kelas-page`, `belajar`, `langkah-8-3`, `langkah-metadata`. `lazy-learner` never reached the summary of 1.3 to 2.4. `langkah-1-1` was not driven after the calculator change (it has no calculator).
+- Passed on 2026-12-25 after the last change: `langkah-3-1` to `3-3`, `langkah-dda-dan-standar`, `langkah-metadata`, `kelas-page`, `belajar` at both viewports; `kelas-4-6`, `kelas-8` and `langkah-6-2` on mobile. `lazy-learner` never reached the summary of 3.1 to 3.3 (three runs each). `langkah-3-1` was last driven at 360 px on mobile.
 - The old 0.4 (a typo in road figures moves the repairs to another kecamatan) is kept in short on the card `04-statistik-dasar-sektoral-khusus.md`, for material 23 Akurasi.
 - **Not checked:** a real phone, Safari, a screen reader (O-06), real learners.
 - **Small, before the demo:** the landing FAQ still says only two Kelas are available (`docs/INBOX.md`, "Old number in the landing FAQ").
@@ -38,6 +39,6 @@ Uniforms, fish harvest, leaking office (0.1); irrigation, fertilizer trucks, tra
 ## Open for the owner
 - WhatsApp number in the footer and on `/privasi`: the one given (`6282180001310`) and the link on bps1310.cloud differ by one zero.
 - Direction for the sign-in illustrations (S-03): **ask before any work on them.**
-- Read the 32 sentences behind "Yang akan kamu kuasai" (`skill` in `src/domain/learning/langkah-catalog.ts`): demo participants see them.
+- Read the 31 sentences behind "Yang akan kamu kuasai" (`skill` in `src/domain/learning/langkah-catalog.ts`): demo participants see them.
 - C-03 (storyboards for Kelas 4 to 8 of v2) is outdated since D-46: drop it?
 - Show the 30 materials to BPS with one question: which of these does an agent not do, and what is missing?

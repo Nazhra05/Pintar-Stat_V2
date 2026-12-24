@@ -149,7 +149,7 @@ One material is one Langkah. "From" is the Langkah of v2 that is in the app toda
 |---|---|---|---|---|
 | 13 | Jenis Grafik | Chooses a chart that fits the question | 3.1 | desk practice |
 | 14 | Sumbu Grafik | Recognises a chart that misleads | 3.2 | desk practice |
-| 15 | Keterangan Tabel | Completes title, unit, year and source | 3.3 and 6.1 | interpretabilitas in `modul-02` Bab 2 |
+| 15 | Keterangan Tabel | Completes title, unit, year and source | 3.3 | interpretabilitas in `modul-02` Bab 2 |
 
 ### Part B: Kerjaku sebagai Agen (personalized, "Dataku" thread)
 
@@ -172,8 +172,8 @@ One material is one Langkah. "From" is the Langkah of v2 that is in the app toda
 
 | No | Material | What the agent can do | From | Basis |
 |---|---|---|---|---|
-| 21 | Jenis Metadata | Tells metadata kegiatan, variabel and indikator apart | 6.2 | `modul-01` section 2.2.2 |
-| 22 | Metadata Variabel | Fills in the metadata of their own data | 6.3 | same |
+| 21 | Jenis Metadata | Tells metadata kegiatan, variabel and indikator apart | 6.1 | `modul-01` section 2.2.2 |
+| 22 | Metadata Variabel | Fills in the metadata of their own data | 6.2 | same |
 
 **Kelas 7: Kualitas**
 
@@ -234,7 +234,7 @@ Solok Selatan is at level 3 of 5 (IPS 2.93, `docs/research/epss-foundation.md` s
 ## 8. What changes in the product
 - **From v2 to v3 (D-46), not started:**
   - titles: every Langkah takes the name of its material
-  - merges: 1.3 with 5.4 and 1.4 with 7.2 (done, D-49), 3.3 with 6.1, 4.1 with 8.1, 4.3 with 4.4
+  - merges: 1.3 with 5.4 and 1.4 with 7.2 (done, D-49), 3.3 with 6.1 (done, D-50), 4.1 with 8.1, 4.3 with 4.4
   - new: 24, 26 and 30; new content for 4 and 29
   - out of the path, into Pustaka: 4.2 and 8.4
   - saved progress of registered agents must follow the merges, so that nobody loses finished Langkah

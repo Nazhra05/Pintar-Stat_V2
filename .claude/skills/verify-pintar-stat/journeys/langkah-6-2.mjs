@@ -1,21 +1,21 @@
-// 6.3 screen 2 (DK-2, DK-3): the metadata form judges known datasets and never opens personal data.
+// 6.2 screen 2 (DK-2, DK-3): the metadata form judges known datasets and never opens personal data.
 const NON_NEGATIVE = "Nilai >= 0, sel kosong wajib diberi catatan";
 
-export default async function langkah63({ page, step, shot, expect }) {
+export default async function langkah62({ page, step, shot, expect }) {
   const primary = page.locator(".ila-dock-actions .ila-cta").last();
   const label = page.locator(".ila-feedback-label");
   const openForm = async () => {
-    await page.goto("/belajar/kelas-6/langkah-3");
+    await page.goto("/belajar/kelas-6/langkah-2");
     await page.waitForLoadState("networkidle");
     await page.getByRole("radio", { name: /angka mustahil/ }).click();
     await primary.click();
     await primary.click();
-    await expect(page.locator("#l63-nama-variabel")).toBeVisible();
+    await expect(page.locator("#l62-nama-variabel")).toBeVisible();
   };
   const pick = (group, option) =>
     page.getByRole("radiogroup", { name: group, exact: true }).getByRole("radio", { name: option }).click();
   const fill = async (name, tipe, aturan, akses) => {
-    await page.locator("#l63-nama-variabel").fill(name);
+    await page.locator("#l62-nama-variabel").fill(name);
     await pick("Referensi Waktu", "Bulan pelaporan");
     await pick("Tipe Data", tipe);
     await pick("Aturan Validasi", aturan);

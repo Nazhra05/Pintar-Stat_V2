@@ -49,7 +49,6 @@ export type StepKey =
   | "5.3"
   | "6.1"
   | "6.2"
-  | "6.3"
   | "7.1"
   | "7.2"
   | "7.3"
@@ -83,7 +82,6 @@ export const ALL_STEP_KEYS: readonly StepKey[] = [
   "5.3",
   "6.1",
   "6.2",
-  "6.3",
   "7.1",
   "7.2",
   "7.3",
@@ -277,7 +275,7 @@ const KELAS_META: Record<number, KelasMeta> = {
     position: 6,
     jalur: JALUR.agen,
     goal: "Menyusun metadata agar pengganti tugas, walidata, dan pengguna memahami arti dan batas data OPD-mu.",
-    stepKeys: ["6.1", "6.2", "6.3"],
+    stepKeys: ["6.1", "6.2"],
     theme: KELAS_THEMES[6],
     pathSide: "left",
   },
@@ -312,9 +310,9 @@ const STEP_TITLE_TO_KEY: Record<string, StepKey> = {
   "Persentase": "2.2",
   "Rata-rata dan Median": "2.3",
   "Pertumbuhan": "2.4",
-  "Grafik untuk pertanyaan": "3.1",
-  "Grafik yang menipu": "3.2",
-  "Judul, satuan, tahun, sumber": "3.3",
+  "Jenis Grafik": "3.1",
+  "Sumbu Grafik": "3.2",
+  "Keterangan Tabel": "3.3",
   "Dari mejamu ke portal": "4.1",
   "Kalender setahun": "4.2",
   "Pilih Dataku": "4.3",
@@ -322,9 +320,8 @@ const STEP_TITLE_TO_KEY: Record<string, StepKey> = {
   "Definisi mengubah angka": "5.1",
   "Kelompok mengubah cerita": "5.2",
   "Kartu Standar Data Dataku": "5.3",
-  "Tabel tanpa keterangan": "6.1",
-  "Tiga jenis keterangan": "6.2",
-  "Metadata variabel Dataku": "6.3",
+  "Tiga jenis keterangan": "6.1",
+  "Metadata variabel Dataku": "6.2",
   "Wajar atau tidak": "7.1",
   "Nama dan NIK tidak ikut terbit": "7.2",
   "Format yang bisa dipakai": "7.3",

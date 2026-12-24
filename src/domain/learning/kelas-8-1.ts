@@ -152,8 +152,8 @@ export function reviewOwnPackage(dataku: DatakuState): readonly PackageItem[] {
       label: "Metadata variabel",
       complete: metadata === 5,
       detail: metadata === 5 ? "Kelima isian pertamanya terisi" : `Baru ${metadata} dari 5 isian pertama terisi`,
-      href: "/belajar/kelas-6/langkah-3",
-      langkah: "6.3",
+      href: "/belajar/kelas-6/langkah-2",
+      langkah: "6.2",
     },
     {
       id: "pemeriksaan",

@@ -65,7 +65,7 @@ describe("8.1 the learner's own package (K8-1)", () => {
     expect(judgePackage(items, "siap").isCorrect).toBe(false);
     const verdict = judgePackage(items, "belum");
     expect(verdict.isCorrect).toBe(true);
-    for (const langkah of ["4.4", "5.3", "6.3", "7.1"]) expect(verdict.whyText).toContain(langkah);
+    for (const langkah of ["4.4", "5.3", "6.2", "7.1"]) expect(verdict.whyText).toContain(langkah);
   });
 
   it("points to the first check that is still open", () => {

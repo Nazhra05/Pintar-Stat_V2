@@ -1,166 +1,300 @@
 import { describe, expect, it } from "vitest";
 import {
-  ANATOMY_LAYERS,
-  INTERPRETATION_PARTS,
-  LESSON_SUMMARY,
-  METADATA_KINDS,
-  S3_CASE,
-  SORT_QUESTIONS,
+  AKSES_UMUM_OPTIONS,
+  ATURAN_VALIDASI_OPTIONS,
+  DISCOVERY_OPTIONS,
+  MISSING_METADATA_SLOTS,
+  REFERENSI_WAKTU_OPTIONS,
+  SUMMARY_COPY,
+  TIPE_DATA_OPTIONS,
   TOTAL_STEPS,
-  countPlacedInSlot,
-  evaluateCommitChoice,
-  evaluateSortAttempt,
-  findMisleadingParts,
-  getNextUnplacedQuestionId,
-  hasInspectedAllLayers,
-  isSortComplete,
-  type MetadataKind,
+  TRANSFER_OPTIONS,
+  TRANSFER_SAMPLE_ROWS,
+  countFilledMetadataFields,
+  evaluateChoice,
+  evaluateMetadataForm,
+  isMetadataFormFilled,
+  needsPersonalDataAnswer,
+  resolveExplicitCommitFeedback,
+  validateNamaVariabel,
+  evaluateMetadataTask,
+  METADATA_ACTORS,
+  METADATA_TASKS,
 } from "./kelas-6-2";
+import {
+  DATAKU_SEEDS,
+  getSectorMetadataPresets,
+  type DatakuSector,
+  type MetadataVariabelFields,
+} from "./dataku-store";
 
-describe("kelas-6-2 domain data", () => {
-  it("defines 4 interactive steps and the 3 official metadata types", () => {
+const BALITA = DATAKU_SEEDS.kesehatan;
+const RENAMED = { ...DATAKU_SEEDS.sosial, name: "Daftar Nama dan NIK Penerima Bantuan" };
+const NON_NEGATIVE = "Nilai >= 0, sel kosong wajib diberi catatan";
+
+describe("Langkah 6.2 domain (Metadata variabel Dataku)", () => {
+  it("defines 3 interactive screens and the 4 missing slots on Screen 1", () => {
     expect(TOTAL_STEPS).toBe(4);
-    expect(METADATA_KINDS.map((k) => k.id)).toEqual(["kegiatan", "variabel", "indikator"]);
-    expect(ANATOMY_LAYERS).toHaveLength(3);
-    expect(ANATOMY_LAYERS.map((l) => l.kind)).toEqual(["kegiatan", "variabel", "indikator"]);
+    expect(MISSING_METADATA_SLOTS).toEqual([
+      "Referensi Waktu",
+      "Tipe Data",
+      "Aturan Validasi",
+      "Akses Umum",
+    ]);
   });
 
-  it("provides 6 balanced OPD sort questions (2 per slot) in interleaved order", () => {
-    expect(SORT_QUESTIONS).toHaveLength(6);
+  it("places the correct answer outside index 0 for S1 and S3", () => {
+    const s1RightIndex = DISCOVERY_OPTIONS.findIndex((opt) => opt.isCorrect);
+    const s3RightIndex = TRANSFER_OPTIONS.findIndex((opt) => opt.isCorrect);
 
-    const counts: Record<MetadataKind, number> = {
-      kegiatan: 0,
-      variabel: 0,
-      indikator: 0,
-    };
-    for (const q of SORT_QUESTIONS) {
-      counts[q.correctKind] += 1;
-    }
-    expect(counts).toEqual({ kegiatan: 2, variabel: 2, indikator: 2 });
-
-    // No two consecutive items target the same slot
-    for (let i = 1; i < SORT_QUESTIONS.length; i += 1) {
-      expect(SORT_QUESTIONS[i].correctKind).not.toBe(SORT_QUESTIONS[i - 1].correctKind);
-    }
-
-    // Wrong explanations must not spoil the answer label
+    expect(s1RightIndex).toBeGreaterThan(0);
+    expect(s3RightIndex).toBeGreaterThan(0);
+    expect(DISCOVERY_OPTIONS.filter((opt) => opt.isCorrect)).toHaveLength(1);
+    expect(TRANSFER_OPTIONS.filter((opt) => opt.isCorrect)).toHaveLength(1);
+    expect(TRANSFER_OPTIONS[s3RightIndex].label.startsWith("Tidak")).toBe(true);
   });
 
-  it("keeps the S3 correct option deterministic and non-index-0", () => {
-    const s3Index = S3_CASE.options.findIndex((o) => o.id === S3_CASE.correctKind);
-    expect(S3_CASE.correctKind).toBe("indikator");
-    expect(s3Index).toBeGreaterThan(0);
+  it("keeps S1 and S3 feedback free of check/cross symbols and middot separators", () => {
+    for (const option of [...DISCOVERY_OPTIONS, ...TRANSFER_OPTIONS]) {
+      expect(option.label).not.toMatch(/[✓✕·]/);
+      expect(option.whyText).not.toMatch(/[✓✕·]/);
+    }
+    expect(SUMMARY_COPY.conceptTitle).toBe("Metadata Variabel Dataku");
+    expect(SUMMARY_COPY.ruleText).not.toMatch(/[✓✕·]/);
+  });
 
-    // Every wrong option has a non-spoiling explanation
-    const targetLabel = METADATA_KINDS.find((k) => k.id === S3_CASE.correctKind)!.label.toLowerCase();
-    for (const option of S3_CASE.options) {
-      if (option.id === S3_CASE.correctKind) continue;
-      const why = S3_CASE.whyWrongByOption[option.id];
-      expect(why).toBeTruthy();
-      expect(why!.toLowerCase()).not.toContain(targetLabel);
+  it("keeps transfer sample rows anonymized with masked NIK values", () => {
+    expect(TRANSFER_SAMPLE_ROWS.length).toBeGreaterThanOrEqual(3);
+    for (const row of TRANSFER_SAMPLE_ROWS) {
+      expect(row.nikMasked).toContain("*");
     }
   });
 
-  it("exposes exact summary card copy without forbidden middle dots or badges", () => {
-    expect(LESSON_SUMMARY.conceptTitle).toBe("Tiga Jenis Metadata Statistik");
-    expect(LESSON_SUMMARY.ruleText).toBe(
-      "Metadata kegiatan menjelaskan penyelenggaraan, metadata variabel menjelaskan kolom data, dan metadata indikator menjelaskan cara membaca serta rumus angka ringkasan."
-    );
-    expect(LESSON_SUMMARY.conceptNote).not.toContain("·");
-    expect(LESSON_SUMMARY.ruleText).not.toContain("·");
-  });
-});
-
-describe("kelas-6-2 pure evaluators", () => {
-  it("unlocks layer inspection only after all 3 unique layers are opened", () => {
-    expect(hasInspectedAllLayers([])).toBe(false);
-    expect(hasInspectedAllLayers(["kegiatan", "kegiatan"])).toBe(false);
-    expect(hasInspectedAllLayers(["kegiatan", "variabel"])).toBe(false);
-    expect(hasInspectedAllLayers(["kegiatan", "variabel", "indikator"])).toBe(true);
-  });
-
-  it("shows where the chosen kind leads on a wrong sort, without naming the right one", () => {
-    for (const q of SORT_QUESTIONS) {
-      for (const kind of METADATA_KINDS.filter((k) => k.id !== q.correctKind)) {
-        const miss = evaluateSortAttempt(q.id, kind.id, 0);
-        expect(miss).toMatchObject({ isCorrect: false, misses: 1, showWhy: false });
-        expect(miss.label.length).toBeGreaterThan("Belum tepat. ".length);
-        expect(miss.label.toLowerCase()).not.toContain(q.correctKind);
-      }
-      expect(evaluateSortAttempt(q.id, q.correctKind, 1)).toMatchObject({
-        label: "Tepat!",
-        showWhy: true,
-        whyText: q.whyRight,
-      });
-    }
+  it("provides the exact curriculum chip options for S2", () => {
+    expect(REFERENSI_WAKTU_OPTIONS).toEqual([
+      "Bulan pelaporan",
+      "Triwulan berjalan",
+      "Akhir semester",
+      "Tahun berjalan",
+    ]);
+    expect(TIPE_DATA_OPTIONS).toEqual([
+      "Numerik (bilangan bulat)",
+      "Numerik (desimal)",
+      "Teks / Kategori",
+    ]);
+    expect(ATURAN_VALIDASI_OPTIONS).toEqual([
+      "Nilai >= 0, sel kosong wajib diberi catatan",
+      "Rentang 0 sampai 100 persen",
+      "Mengikuti kode wilayah resmi",
+      "Jumlah digit tetap, sel kosong wajib diberi catatan",
+    ]);
+    expect(AKSES_UMUM_OPTIONS.map((opt) => opt.value)).toEqual(["Ya", "Tidak"]);
   });
 
-  it("asks the questions without the words that name a kind, with one confusable pair", () => {
-    const entryNames = /rumus|interpretasi|tipe data|validasi|kalimat pertanyaan|tujuan pelaksanaan|metadata|indikator|variabel/i;
-    for (const q of SORT_QUESTIONS) expect(q.text).not.toMatch(entryNames);
-    expect(S3_CASE.prompt).not.toMatch(entryNames);
-    expect(SORT_QUESTIONS.find((q) => q.id === "q-jumlah")!.correctKind).toBe("variabel");
-    expect(SORT_QUESTIONS.find((q) => q.id === "q-bagi")!.correctKind).toBe("indikator");
-  });
+  it("evaluates choice questions cleanly", () => {
+    expect(evaluateChoice(DISCOVERY_OPTIONS, null).status).toBe("idle");
+    expect(evaluateChoice(DISCOVERY_OPTIONS, "missing-id").status).toBe("idle");
 
-  it("tracks slot counts, completion, and next unplaced question deterministically", () => {
-    const partial: Partial<Record<string, MetadataKind>> = {
-      [SORT_QUESTIONS[0].id]: SORT_QUESTIONS[0].correctKind,
-      [SORT_QUESTIONS[1].id]: SORT_QUESTIONS[1].correctKind,
-    };
-    expect(countPlacedInSlot(partial, SORT_QUESTIONS[0].correctKind)).toBe(1);
-    expect(isSortComplete(partial)).toBe(false);
-    expect(getNextUnplacedQuestionId(partial)).toBe(SORT_QUESTIONS[2].id);
+    const wrongOpt = DISCOVERY_OPTIONS.find((opt) => !opt.isCorrect)!;
+    const rightOpt = DISCOVERY_OPTIONS.find((opt) => opt.isCorrect)!;
 
-    const allPlaced: Record<string, MetadataKind> = {};
-    for (const q of SORT_QUESTIONS) {
-      allPlaced[q.id] = q.correctKind;
-    }
-    expect(countPlacedInSlot(allPlaced, "kegiatan")).toBe(2);
-    expect(countPlacedInSlot(allPlaced, "variabel")).toBe(2);
-    expect(countPlacedInSlot(allPlaced, "indikator")).toBe(2);
-    expect(isSortComplete(allPlaced)).toBe(true);
-    expect(getNextUnplacedQuestionId(allPlaced)).toBeNull();
-  });
-
-  it("shows the consequence of a wrong choice at once, and the reason only when right", () => {
-    for (const selected of ["variabel", "kegiatan"] as const) {
-      expect(evaluateCommitChoice(S3_CASE, selected, 0)).toMatchObject({
-        isCorrect: false,
-        attempts: 1,
-        label: `Belum tepat. ${S3_CASE.whyWrongByOption[selected]}`,
-        showWhy: false,
-        primaryAction: "retry",
-      });
-    }
-    expect(evaluateCommitChoice(S3_CASE, "indikator", 1)).toMatchObject({
-      isCorrect: true,
-      attempts: 2,
-      showWhy: true,
-      whyText: S3_CASE.whyRight,
-      primaryAction: "continue",
+    expect(evaluateChoice(DISCOVERY_OPTIONS, wrongOpt.id)).toEqual({
+      status: "wrong",
+      whyText: wrongOpt.whyText,
+    });
+    expect(evaluateChoice(DISCOVERY_OPTIONS, rightOpt.id)).toEqual({
+      status: "right",
+      whyText: rightOpt.whyText,
     });
   });
 
-  it("rejects unknown question ids gracefully", () => {
-    expect(() => evaluateSortAttempt("unknown-id", "kegiatan", 0)).toThrow(
-      /Unknown sort question/
-    );
+  it("validates namaVariabel against short strings, repeated characters, and gibberish", () => {
+    expect(validateNamaVariabel("").valid).toBe(false);
+    expect(validateNamaVariabel("  ab  ").valid).toBe(false);
+    expect(validateNamaVariabel("1234").valid).toBe(false);
+    expect(validateNamaVariabel("aaaa").valid).toBe(false);
+    expect(validateNamaVariabel("test").valid).toBe(false);
+    expect(validateNamaVariabel("asdf").valid).toBe(false);
+    expect(validateNamaVariabel("a1b2").valid).toBe(false);
+
+    expect(validateNamaVariabel("jumlah_balita_bb_kurang")).toEqual({
+      valid: true,
+      trimmed: "jumlah_balita_bb_kurang",
+      reason: null,
+    });
+    expect(validateNamaVariabel("  luas_panen  ")).toEqual({
+      valid: true,
+      trimmed: "luas_panen",
+      reason: null,
+    });
   });
-});
 
-describe("findMisleadingParts (S4 interpretation)", () => {
-  const right = { arti: "per-anak", perubahan: "bagian", batasan: "wilayah" };
+  it("counts and evaluates Metadata Variabel form state accurately", () => {
+    const empty: MetadataVariabelFields = {
+      namaVariabel: "",
+      referensiWaktu: "",
+      tipeData: "",
+      aturanValidasi: "",
+      aksesUmum: "",
+    };
+    expect(countFilledMetadataFields(empty)).toBe(0);
+    expect(isMetadataFormFilled(empty)).toBe(false);
 
-  it("accepts only the sentence that reads the number correctly in every part", () => {
-    expect(findMisleadingParts(right)).toEqual([]);
-    for (const part of INTERPRETATION_PARTS) {
-      expect(part.options.filter((option) => option.whyWrong === undefined)).toHaveLength(1);
+    const partial: MetadataVariabelFields = {
+      ...empty,
+      namaVariabel: "jumlah_siswa_sd",
+      referensiWaktu: "Akhir semester",
+    };
+    expect(countFilledMetadataFields(partial)).toBe(2);
+    expect(isMetadataFormFilled(partial)).toBe(false);
+
+    const invalidName: MetadataVariabelFields = {
+      namaVariabel: "test",
+      referensiWaktu: "Bulan pelaporan",
+      tipeData: "Numerik (bilangan bulat)",
+      aturanValidasi: "Nilai >= 0, sel kosong wajib diberi catatan",
+      aksesUmum: "Ya",
+    };
+    expect(isMetadataFormFilled(invalidName)).toBe(true);
+    const badNameEval = evaluateMetadataForm(invalidName, BALITA, null);
+    expect(badNameEval.status).toBe("wrong");
+    expect(badNameEval.invalidField).toBe("namaVariabel");
+
+    const closedAggregate: MetadataVariabelFields = {
+      ...invalidName,
+      namaVariabel: "jumlah_balita_bb_kurang",
+      aksesUmum: "Tidak",
+    };
+    const closedEval = evaluateMetadataForm(closedAggregate, BALITA, null);
+    expect(closedEval.status).toBe("wrong");
+    expect(closedEval.invalidField).toBe("aksesUmum");
+
+    const validForm: MetadataVariabelFields = {
+      ...closedAggregate,
+      namaVariabel: "  jumlah_balita_bb_kurang  ",
+      aksesUmum: "Ya",
+    };
+    const validEval = evaluateMetadataForm(validForm, BALITA, null);
+    expect(validEval.status).toBe("right");
+    expect(validEval.invalidField).toBeNull();
+    expect(validEval.normalized?.namaVariabel).toBe("jumlah_balita_bb_kurang");
+  });
+
+  const balitaForm: MetadataVariabelFields = {
+    namaVariabel: "jumlah_balita_bb_kurang",
+    referensiWaktu: "Bulan pelaporan",
+    tipeData: "Numerik (bilangan bulat)",
+    aturanValidasi: NON_NEGATIVE,
+    aksesUmum: "Ya",
+  };
+
+  it("refuses a Tipe Data or Aturan Validasi that does not fit a known dataset (R-11)", () => {
+    for (const tipeData of ["Teks / Kategori", "Numerik (desimal)"]) {
+      const result = evaluateMetadataForm({ ...balitaForm, tipeData }, BALITA, null);
+      expect(result.status, tipeData).toBe("wrong");
+      expect(result.invalidField).toBe("tipeData");
+      expect(result.whyText).toContain("anak");
+    }
+    for (const aturanValidasi of ATURAN_VALIDASI_OPTIONS.filter((o) => o !== NON_NEGATIVE)) {
+      const result = evaluateMetadataForm({ ...balitaForm, aturanValidasi }, BALITA, null);
+      expect(result.status, aturanValidasi).toBe("wrong");
+      expect(result.invalidField).toBe("aturanValidasi");
     }
   });
 
-  it("names every misleading part, so the right ones can stay", () => {
-    const wrong = findMisleadingParts({ ...right, arti: "per-penduduk", batasan: "merata" });
-    expect(wrong.map((part) => part.id)).toEqual(["arti", "batasan"]);
+  it("lets every known dataset be finished with its own Tipe Data", () => {
+    for (const sector of Object.keys(DATAKU_SEEDS) as DatakuSector[]) {
+      const preset = getSectorMetadataPresets(sector);
+      expect(TIPE_DATA_OPTIONS, sector).toContain(preset.tipeData);
+      expect(ATURAN_VALIDASI_OPTIONS, sector).toContain(preset.aturanValidasi);
+      expect(evaluateMetadataForm(preset, DATAKU_SEEDS[sector], null).status, sector).toBe("right");
+    }
+    const jalan = { ...balitaForm, namaVariabel: "panjang_jalan" };
+    expect(evaluateMetadataForm(jalan, DATAKU_SEEDS.pupr, null).invalidField).toBe("tipeData");
+  });
+
+  it("explains a mistake with the rows of the dataset, not always with kecamatan", () => {
+    const closed = (sector: DatakuSector) =>
+      evaluateMetadataForm(
+        { ...getSectorMetadataPresets(sector), aksesUmum: "Tidak" },
+        DATAKU_SEEDS[sector],
+        null
+      ).whyText;
+    expect(closed("perizinan")).toContain("per jenis izin");
+    expect(closed("ketenagakerjaan")).toContain("per tingkat pendidikan");
+    expect(closed("keuangan")).toContain("per jenis pendapatan");
+    expect(closed("kominfo")).toContain("per kecamatan");
+  });
+
+  it("never calls a renamed dataset right and never pushes personal data to public access (R-11)", () => {
+    const nik: MetadataVariabelFields = {
+      ...balitaForm,
+      namaVariabel: "nik_penerima",
+      tipeData: "Teks / Kategori",
+      aturanValidasi: "Jumlah digit tetap, sel kosong wajib diberi catatan",
+      aksesUmum: "Tidak",
+    };
+    const closed = evaluateMetadataForm(nik, RENAMED, null);
+    expect(closed.status).toBe("unjudged");
+    expect(closed.normalized?.aksesUmum).toBe("Tidak");
+
+    const open = { ...nik, aksesUmum: "Ya" as const };
+    expect(needsPersonalDataAnswer(open, RENAMED)).toBe(true);
+    expect(needsPersonalDataAnswer(nik, RENAMED)).toBe(false);
+    expect(needsPersonalDataAnswer(balitaForm, BALITA)).toBe(false);
+    for (const answer of ["ada", null] as const) {
+      const result = evaluateMetadataForm(open, RENAMED, answer);
+      expect(result.status).toBe("wrong");
+      expect(result.invalidField).toBe("aksesUmum");
+    }
+    expect(evaluateMetadataForm(open, RENAMED, "tidak-ada").status).toBe("unjudged");
+  });
+
+  it("refuses combinations that cannot be true, also for a renamed dataset", () => {
+    const base = { ...balitaForm, namaVariabel: "kolom_sendiri", aksesUmum: "Tidak" as const };
+    const impossible = [
+      ["Teks / Kategori", NON_NEGATIVE],
+      ["Teks / Kategori", "Rentang 0 sampai 100 persen"],
+      ["Numerik (desimal)", "Mengikuti kode wilayah resmi"],
+    ];
+    for (const [tipeData, aturanValidasi] of impossible) {
+      const result = evaluateMetadataForm({ ...base, tipeData, aturanValidasi }, RENAMED, null);
+      expect(result.invalidField, `${tipeData} + ${aturanValidasi}`).toBe("aturanValidasi");
+    }
+  });
+
+  it("shows where a wrong choice leads at once, and the reason only when right", () => {
+    expect(resolveExplicitCommitFeedback("idle", "")).toBeNull();
+    expect(resolveExplicitCommitFeedback("wrong", "Akibatnya.")).toEqual({
+      kind: "wrong",
+      label: "Belum tepat. Akibatnya.",
+      showWhy: false,
+      whyText: "",
+    });
+    expect(resolveExplicitCommitFeedback("right", "Benar.")).toEqual({
+      kind: "right",
+      label: "Tepat!",
+      showWhy: true,
+      whyText: "Benar.",
+    });
+  });
+});
+
+describe("evaluateMetadataTask (S4 path to INDAH)", () => {
+  it("leaves writing and repairing with the OPD, entry with the walidata, checking with BPS", () => {
+    expect(evaluateMetadataTask("tulis", "opd").isCorrect).toBe(true);
+    expect(evaluateMetadataTask("perbaiki", "opd").isCorrect).toBe(true);
+    expect(evaluateMetadataTask("masukkan", "walidata").isCorrect).toBe(true);
+    expect(evaluateMetadataTask("periksa", "bps").isCorrect).toBe(true);
+    expect(evaluateMetadataTask("tulis", "walidata").isCorrect).toBe(false);
+    expect(evaluateMetadataTask("masukkan", "opd").isCorrect).toBe(false);
+  });
+
+  it("has a consequence for each of the two wrong actors of every task", () => {
+    for (const task of METADATA_TASKS) {
+      for (const actor of METADATA_ACTORS.filter((a) => a.id !== task.actor)) {
+        expect(evaluateMetadataTask(task.id, actor.id).whyText.length).toBeGreaterThan(20);
+      }
+    }
   });
 });

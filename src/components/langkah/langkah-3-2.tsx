@@ -1,373 +1,779 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
   IlaShell,
   IlaSummaryCard,
-  formatIdNumber,
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
-import { IlaChoiceList } from "@/components/langkah/ila/ila-answer";
-import { resolveMotionTransition } from "@/domain/learning/ila-motion";
+import { writeNumber } from "@/domain/learning/calculator";
 import {
-  SCREEN1_BASELINE_MAX,
-  SCREEN1_BASELINE_MIN,
-  SCREEN1_BASELINE_START,
-  SCREEN1_CHART_MAX,
-  SCREEN1_DATA,
-  SCREEN1_DONE_FEEDBACK,
-  SCREEN1_META,
-  SCREEN1_PROMPT,
-  SCREEN1_SNAP_BASELINES,
-  SCREEN2_QUESTION,
-  SCREEN2_REASONS,
-  evaluateScreen2,
-  SCREEN3_CHART,
-  SCREEN3_QUESTION,
-  SCREEN4_CHART,
-  SCREEN4_QUESTION,
-  SUMMARY_CONTENT,
-  TOTAL_INTERACTIVE_STEPS,
-  clampBaseline,
-  computeAxisTicks,
-  computeBarHeightPercent,
-  computeSummaryBarRect,
-  computeVisualRatio,
-  evaluateChoice,
-  getScreen2Charts,
-  getShuffledOptions,
-  isScreen1Complete,
-  type AxisChartConfig,
-  type ChoiceQuestion,
+  BUYERS,
+  PLACES,
+  FEVER_STARTS,
+  FEVER_TOP,
+  HOURS,
+  LESSON_32_TOTAL_STEPS,
+  PLOT,
+  ROAD_MONEY,
+  SEATS,
+  carOutcome,
+  carsOf,
+  chartResult,
+  departures,
+  drawnHeight,
+  fanCaseOf,
+  feverOf,
+  feverOutcome,
+  feverWords,
+  honestAxes,
+  meetingOf,
+  newLamps,
+  posterOutcome,
+  priceCaseOf,
+  ridersOf,
+  savingOf,
+  ticksOf,
+  type Axis,
+  type FanCase,
+  type MeetingChart,
+  type Outcome,
+  type Topic,
 } from "@/domain/learning/kelas-3-2";
 import "./langkah-3-2.css";
 
-interface ChoiceScreenState {
-  readonly selected: string | null;
-  readonly status: "idle" | "wrong" | "right";
-  readonly wrongAttempts: number;
-  readonly whyText: string;
+const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
+
+/* ---------- The chart ---------- */
+
+const PLOT_LEFT = 44;
+const PLOT_TOP = 12;
+const FLOOR = PLOT_TOP + PLOT.height;
+const BAR_COLORS = ["#009FE3", "#FFC857", "#FF7970"];
+
+/** Every chart of this Langkah. The heights come from the same functions that judge them. */
+function Chart({
+  line = false,
+  title,
+  caption,
+  labels,
+  values,
+  axis,
+  notes,
+  compact = false,
+}: {
+  readonly line?: boolean;
+  readonly title: string;
+  /** What stands above it, when that is not the title; empty for nothing. */
+  readonly caption?: string;
+  readonly labels: readonly string[];
+  readonly values: readonly number[];
+  readonly axis: Axis;
+  /** The figures, written small under the names. */
+  readonly notes?: readonly string[];
+  /** Half as wide: larger letters, and only the two ends of the axis. */
+  readonly compact?: boolean;
+}) {
+  const slot = PLOT.width / values.length;
+  const yOf = (value: number) => FLOOR - drawnHeight(value, axis) * PLOT.height;
+  const xOf = (i: number) => PLOT_LEFT + (i + 0.5) * slot;
+  const ticks = compact ? [axis.start, axis.top] : ticksOf(axis);
+  const size = compact ? 26 : 13;
+  const left = compact ? -42 : 0;
+  const height = FLOOR + (compact ? 38 : 24) + (notes ? 18 : 0);
+  const read = labels.map((label, i) => `${label} ${writeNumber(values[i])}`).join(", ");
+  const above = caption ?? title;
+  return (
+    <figure className="l32-chart">
+      {above ? <figcaption>{above}</figcaption> : null}
+      <svg
+        viewBox={`${left} 0 ${PLOT_LEFT + PLOT.width + 8 - left} ${height}`}
+        role="img"
+        aria-label={`${title}. Sumbunya ${writeNumber(axis.start)} sampai ${writeNumber(axis.top)}. ${read}.`}
+      >
+        <g fontSize={size} fill="#0E1A2B" textAnchor="end">
+          {ticks.map((tick) => (
+            <g key={tick}>
+              <path d={`M${PLOT_LEFT} ${yOf(tick)}h${PLOT.width}`} stroke="#DCE5EE" strokeWidth="1.2" />
+              <text x={PLOT_LEFT - 7} y={yOf(tick) + size * 0.35}>
+                {writeNumber(tick)}
+              </text>
+            </g>
+          ))}
+        </g>
+        {line ? (
+          <g {...INK}>
+            <path
+              className="l32-line"
+              d={values.map((value, i) => `${i === 0 ? "M" : "L"}${xOf(i)} ${yOf(value)}`).join("")}
+              fill="none"
+              stroke="#0073A8"
+              strokeWidth={compact ? 6 : 4}
+            />
+            {values.map((value, i) => (
+              <circle key={labels[i]} className="l32-dot" cx={xOf(i)} cy={yOf(value)} r={compact ? 7 : 5} fill="#FFFFFF" />
+            ))}
+          </g>
+        ) : (
+          values.map((value, i) => (
+            <rect
+              key={labels[i]}
+              className="l32-bar"
+              x={xOf(i) - slot * 0.29}
+              y={yOf(value)}
+              width={slot * 0.58}
+              height={FLOOR - yOf(value)}
+              fill={BAR_COLORS[i]}
+              {...INK}
+            />
+          ))
+        )}
+        <path d={`M${PLOT_LEFT} ${PLOT_TOP - 6}V${FLOOR}h${PLOT.width}`} fill="none" stroke="#0E1A2B" strokeWidth="2" />
+        <g textAnchor="middle" fill="#0E1A2B">
+          {labels.map((label, i) => (
+            <g key={label}>
+              <text x={xOf(i)} y={FLOOR + size + 5} fontSize={size} fontWeight="600">
+                {label}
+              </text>
+              {notes ? (
+                <text x={xOf(i)} y={FLOOR + size + 21} fontSize="12" fill="#4A5B70">
+                  {notes[i]}
+                </text>
+              ) : null}
+            </g>
+          ))}
+        </g>
+      </svg>
+    </figure>
+  );
 }
 
-const INITIAL_CHOICE_STATE: ChoiceScreenState = {
-  selected: null,
-  status: "idle",
-  wrongAttempts: 0,
-  whyText: "",
+/** Where the axis starts, in steps. */
+function StartSlider({
+  starts,
+  start,
+  unit,
+  locked,
+  onChange,
+}: {
+  readonly starts: readonly number[];
+  readonly start: number;
+  readonly unit: string;
+  readonly locked: boolean;
+  readonly onChange: (start: number) => void;
+}) {
+  return (
+    <div className="l32-control">
+      <p>
+        Grafik mulai dari <strong>{writeNumber(start)}</strong> {unit}
+      </p>
+      <input
+        type="range"
+        className="l32-range"
+        aria-label="Grafik mulai dari"
+        aria-valuetext={`${writeNumber(start)} ${unit}`}
+        min={0}
+        max={starts.length - 1}
+        value={starts.indexOf(start)}
+        disabled={locked}
+        onChange={(event) => onChange(starts[Number(event.target.value)])}
+      />
+    </div>
+  );
+}
+
+/* ---------- Screen 1: the bus stop in Sangir ---------- */
+
+const SHIRTS = ["#6758E8", "#36B9A0", "#FF7970", "#009FE3", "#F59E0B"];
+const SKINS = ["#F3D3B5", "#D9A679", "#E9BE95"];
+
+/** The head of somebody in the crowd: a headscarf, a peci, hair or a cap. */
+function Head({ look, x, y }: { readonly look: number; readonly x: number; readonly y: number }) {
+  const cloth = SHIRTS[(look + 2) % SHIRTS.length];
+  const kind = look % 4;
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      {kind === 0 ? <path d="M-6.4 8c-1-10 2-15 6.4-15S7.4-2 6.4 8c-4 2.6-8.8 2.6-12.8 0Z" fill={cloth} /> : null}
+      <circle r={kind === 0 ? 3.7 : 4.6} fill={SKINS[look % 3]} />
+      {kind === 1 ? <path d="M-4.6-1.4v-4.2c3-1.6 6.2-1.6 9.2 0v4.2c-3-1.2-6.2-1.2-9.2 0Z" fill="#0E1A2B" /> : null}
+      {kind === 2 ? <path d="M-4.8 0c-.6-9 10.2-9 9.6 0C3.2-1.2 2.2-2.6 1.8-3.6.2-2-2.2-1-4.8 0Z" fill="#4A3426" /> : null}
+      {kind === 3 ? <path d="M-4.8-1.6C-4.4-7.4 4-7.4 4.6-1.6h4" fill={cloth} /> : null}
+    </g>
+  );
+}
+
+function Buyer({ look, bag }: { readonly look: number; readonly bag: boolean }) {
+  return (
+    <svg className="l32-person" viewBox="0 0 26 36" aria-hidden="true">
+      <g {...INK}>
+        <path d="M5 33V22a6 6 0 0 1 12 0v11Z" fill={SHIRTS[look % SHIRTS.length]} />
+        <Head look={look} x={11} y={12} />
+        {bag ? (
+          <>
+            <path d="M17 24c1-3 5-3 6 0" fill="none" />
+            <path d="M15.5 24h9l-1 9h-7Z" fill="#E5484D" />
+          </>
+        ) : null}
+      </g>
+    </svg>
+  );
+}
+
+/** A motorbike taxi with a buyer on the back seat. */
+function Ojek({ look }: { readonly look: number }) {
+  return (
+    <svg className="l32-ojek" viewBox="0 0 46 42" style={{ animationDelay: `${look * 110}ms` }} aria-hidden="true">
+      <g {...INK}>
+        <path d="M9 24v-7a5 5 0 0 1 10 0v7Z" fill={SHIRTS[(look + 1) % SHIRTS.length]} />
+        <Head look={look} x={14} y={9} />
+        <path d="M21 25l1-9a4.5 4.5 0 0 1 8 0l1 4h5v3h-7l-1 3Z" fill="#36B9A0" />
+        <circle cx="26" cy="9" r="4.6" fill="#D9A679" />
+        <path d="M20.8 9c-.4-8 11-8 10.8-.6l-4.6-.4Z" fill="#36B9A0" />
+        <path d="M4 30c0-5 4-6 9-6h13l5 5 3-12 4 1-2 14H20l-3 3H9Z" fill="#E5484D" />
+        <circle cx="10" cy="35" r="5.4" fill="#0E1A2B" />
+        <circle cx="37" cy="35" r="5.4" fill="#0E1A2B" />
+        <circle cx="10" cy="35" r="1.6" fill="#FFFFFF" stroke="none" />
+        <circle cx="37" cy="35" r="1.6" fill="#FFFFFF" stroke="none" />
+      </g>
+    </svg>
+  );
+}
+
+/** The chili stall in Sangir; `sold` leaves the crates empty. */
+function Stall({ sold }: { readonly sold: boolean }) {
+  return (
+    <svg className="l32-stall" viewBox="0 -18 96 100" aria-hidden="true">
+      <g {...INK}>
+        <path d="M4 60 48 40l44 20-44 21Z" fill="#DCE5EE" />
+        <path d="M14 60V8M82 60V8" strokeWidth="2.6" />
+        <path d="M39 56V43a8 8 0 0 1 16 0v13Z" fill="#6758E8" />
+        <circle cx="47" cy="34" r="5.6" fill="#D9A679" />
+        <path d="M44.4 36c1.4 1.8 3.8 1.8 5.2 0" fill="none" />
+        <path d="M16 54 48 69v9L16 63Z" fill="#F0C48A" />
+        <path d="M48 69l32-15v9L48 78Z" fill="#D9A05B" />
+        <path d="M16 54l32-9 32 9-32 15Z" fill="#FFF8E6" />
+        <path d="M22 55l13-5 12 6-13 6Z" fill="#B97A3C" />
+        <path d="M49 56l13-6 12 5-13 6Z" fill="#B97A3C" />
+        {sold ? null : (
+          <>
+            <path d="M23 55c2-11 20-12 23 1l-12 5.5Z" fill="#E5484D" />
+            <path d="M50 56c2-12 20-12 23-1l-12 5.5Z" fill="#E5484D" />
+            <path d="M29 53l5-3M34 57l5-3M56 53l5-3M62 57l5-3" fill="none" stroke="#FFB4A8" />
+          </>
+        )}
+        <path d="M6 2v6l42 20v-6Z" fill="#C23B32" />
+        <path d="M90 2v6L48 28v-6Z" fill="#E5484D" />
+        <path d="M6 2 48-16 90 2 48 22Z" fill="#E5484D" />
+        <path d="M14.4-1.6l8.4-3.6L64.8 14l-8.4 4ZM31.2-8.8l8.4-3.6L81.6 6l-8.4 4Z" fill="#FFFFFF" />
+      </g>
+    </svg>
+  );
+}
+
+function BusStopScene({ riders }: { readonly riders: number | null }) {
+  const gone = riders ?? 0;
+  let words = `${BUYERS} orang di halte Sangir mau beli cabai sekilo.`;
+  if (riders === 0) words = "Semuanya belanja di Sangir. Ojeknya istirahat.";
+  else if (riders !== null) words = `${riders} orang pergi naik ojek, ${BUYERS - riders} orang belanja di Sangir.`;
+  return (
+    <div className="l32-scene">
+      <div className="l32-market">
+        <Stall sold={riders === 0} />
+        <div className="l32-crowd">
+          {Array.from({ length: BUYERS - gone }, (_, i) => (
+            <Buyer key={i} look={gone + i} bag={riders !== null} />
+          ))}
+        </div>
+      </div>
+      <div className="l32-road">
+        <div className="l32-riders">
+          {Array.from({ length: gone }, (_, i) => (
+            <Ojek key={i} look={i} />
+          ))}
+        </div>
+        <span>ke Pauh Duo</span>
+      </div>
+      <p>{words}</p>
+    </div>
+  );
+}
+
+/* ---------- Screen 2: the supporters ---------- */
+
+const FAN_COLORS = [
+  { light: "#009FE3", dark: "#0073A8" },
+  { light: "#FF7970", dark: "#C23B32" },
+];
+
+/** Parked, leaving with ten singing supporters, or leaving with only the driver. */
+function Minibus({ side, load, order }: { readonly side: number; readonly load: "parked" | "full" | "empty"; readonly order: number }) {
+  const { light, dark } = load === "empty" ? { light: "#EEF3F8", dark: "#B8C6D6" } : FAN_COLORS[side];
+  return (
+    <svg
+      className={`l32-bus ${load === "parked" ? "" : "l32-bus--off"}`}
+      viewBox="0 0 44 38"
+      style={{ animationDelay: `${order * 45}ms` }}
+      aria-hidden="true"
+    >
+      <g {...INK}>
+        {load === "full" ? (
+          <>
+            <path d="M8 14V2" />
+            <path d="M8 2h11l-3 3 3 3H8Z" fill={light} />
+          </>
+        ) : null}
+        <path d="M3 14h29l8 9v9H3Z" fill={light} />
+        <path d="M3 27h37v5H3Z" fill={dark} />
+        <path d="M6 17h7v7H6ZM15 17h7v7h-7Z" fill="#FFFFFF" />
+        <path d="M24 17h7l6 7H24Z" fill="#EBF8FE" />
+        {load === "full" ? (
+          <g strokeWidth="1">
+            {[8, 11.4, 17, 20.4].map((x, i) => (
+              <circle key={x} cx={x} cy="21.6" r="2.3" fill={SKINS[i % 3]} />
+            ))}
+          </g>
+        ) : null}
+        {load === "parked" ? null : <circle cx="28" cy="21.4" r="2.4" fill="#D9A679" strokeWidth="1" />}
+        <circle cx="11" cy="32" r="3.8" fill="#0E1A2B" />
+        <circle cx="32" cy="32" r="3.8" fill="#0E1A2B" />
+      </g>
+    </svg>
+  );
+}
+
+/** Ten supporters who found no seat, with their flag down. */
+function LeftBehind({ side, look }: { readonly side: number; readonly look: number }) {
+  return (
+    <svg className="l32-left" viewBox="0 0 44 38" aria-hidden="true">
+      <g {...INK}>
+        <path d="M4 35V25a5.5 5.5 0 0 1 11 0v10ZM28 35V25a5.5 5.5 0 0 1 11 0v10Z" fill={FAN_COLORS[side].dark} />
+        <path d="M15 36V25a6.5 6.5 0 0 1 13 0v11Z" fill={FAN_COLORS[side].light} />
+        <Head look={look} x={9.5} y={15} />
+        <Head look={look + 1} x={33.5} y={15} />
+        <Head look={look + 2} x={21.5} y={13} />
+        <path d="M40 34V16" />
+        <path d="M40 17c4 2 3 7 1 11Z" fill={FAN_COLORS[side].light} />
+      </g>
+    </svg>
+  );
+}
+
+function ConvoyScene({ current, cars, sent }: { readonly current: FanCase; readonly cars: number; readonly sent: boolean }) {
+  const all = carsOf(current);
+  const sides = departures(current, cars);
+  const left = sides.some((side) => side.left > 0);
+  let words = `Ada ${all} mobil. Tiap mobil muat ${SEATS} orang.`;
+  if (sent) words = left ? `Satu rombongan di pinggir jalan berisi ${SEATS} orang.` : "Semuanya berangkat ke stadion sambil bernyanyi.";
+  return (
+    <div className="l32-scene">
+      {PLACES.map((place, i) => {
+        const given = i === 0 ? cars : all - cars;
+        const { full, empty, left: people } = sides[i];
+        return (
+          <div key={place} className={`l32-convoy ${sent && people > 0 ? "l32-here" : ""}`}>
+            <p>
+              <strong>{place}</strong> {given} mobil
+            </p>
+            <div
+              key={sent ? "leaving" : "parked"}
+              role="img"
+              aria-label={
+                sent ? `${place}: ${full} mobil penuh, ${empty} mobil kosong, ${people} orang tertinggal` : `${place}: ${given} mobil`
+              }
+            >
+              {Array.from({ length: given }, (_, car) => (
+                <Minibus key={car} side={i} order={car} load={!sent ? "parked" : car < full ? "full" : "empty"} />
+              ))}
+              {sent
+                ? Array.from({ length: people / SEATS }, (_, group) => (
+                    <LeftBehind key={`left-${group}`} side={i} look={group * 3 + i} />
+                  ))
+                : null}
+            </div>
+          </div>
+        );
+      })}
+      <p>{words}</p>
+    </div>
+  );
+}
+
+function CarDivider({
+  all,
+  cars,
+  locked,
+  onChange,
+}: {
+  readonly all: number;
+  readonly cars: number;
+  readonly locked: boolean;
+  readonly onChange: (cars: number) => void;
+}) {
+  return (
+    <div className="l32-control">
+      <p>
+        Mobil untuk Sangir <strong>{cars}</strong>, untuk Pauh Duo <strong>{all - cars}</strong>
+      </p>
+      <div className="l32-divide">
+        <button
+          type="button"
+          className="l32-step"
+          aria-label="Kurangi satu mobil untuk Sangir"
+          disabled={locked || cars === 0}
+          onClick={() => onChange(cars - 1)}
+        >
+          −
+        </button>
+        <input
+          type="range"
+          className="l32-range"
+          aria-label="Mobil untuk Sangir"
+          aria-valuetext={`Sangir ${cars} mobil, Pauh Duo ${all - cars} mobil`}
+          min={0}
+          max={all}
+          value={cars}
+          disabled={locked}
+          onChange={(event) => onChange(Number(event.target.value))}
+        />
+        <button
+          type="button"
+          className="l32-step"
+          aria-label="Tambah satu mobil untuk Sangir"
+          disabled={locked || cars === all}
+          onClick={() => onChange(cars + 1)}
+        >
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Screen 3: the room of Naufal ---------- */
+
+type Night = "waiting" | "passed" | "helped";
+
+const NIGHT_WORDS: Readonly<Record<Night, string>> = {
+  waiting: "Petugas jaga malam melihat grafiknya sekilas dari pintu.",
+  passed: "Malam itu petugasnya lewat saja. Paginya Naufal ditolong.",
+  helped: "Petugasnya langsung masuk dan menolong Naufal malam itu juga.",
 };
 
-const SNAP_ORDER_LEFT_TO_RIGHT = [...SCREEN1_SNAP_BASELINES].sort((a, b) => a - b);
-
-function AxisBarSvg({ chart }: { readonly chart: AxisChartConfig }) {
-  const plotLeft = 52;
-  const plotRight = 302;
-  const plotTop = 26;
-  const plotBottom = 158;
-  const plotWidth = plotRight - plotLeft;
-  const plotHeight = plotBottom - plotTop;
-  const span = chart.max - chart.baseline;
-  const tickSuffix = chart.unit === "%" ? "%" : "";
-
-  const barWidth = 64;
-  const barGap = 44;
-  const groupWidth = barWidth * 2 + barGap;
-  const groupStart = plotLeft + (plotWidth - groupWidth) / 2;
-
+function Officer() {
   return (
-    <svg
-      className="ila32-chart-svg"
-      viewBox="0 0 320 198"
-      role="img"
-      aria-label={`${chart.topicTitle ?? chart.caption} (${chart.year}), sumbu tegak dimulai dari ${chart.baseline}${chart.unit} sampai ${chart.max}${chart.unit}: ${chart.bars
-        .map((bar) => `${bar.label} ${bar.value}${chart.unit}`)
-        .join(", ")}`}
-    >
-      {chart.ticks.map((tick) => {
-        const y = plotBottom - ((tick - chart.baseline) / span) * plotHeight;
-        return (
-          <g key={tick}>
-            <line
-              x1={plotLeft}
-              y1={y}
-              x2={plotRight}
-              y2={y}
-              stroke="#DCE5EE"
-              strokeWidth="1.25"
-              strokeDasharray={tick === chart.baseline ? undefined : "4 4"}
-            />
-            <text
-              x={plotLeft - 8}
-              y={y + 4}
-              textAnchor="end"
-              fontSize="12"
-              fontWeight="600"
-              fill="#4A5B70"
-              style={{ fontVariantNumeric: "tabular-nums" }}
-            >
-              {formatIdNumber(tick)}
-              {tickSuffix}
-            </text>
-          </g>
-        );
-      })}
-
-      {chart.bars.map((bar, idx) => {
-        const heightPct = computeBarHeightPercent(bar.value, chart.baseline, chart.max);
-        const barHeight = (heightPct / 100) * plotHeight;
-        const barX = groupStart + idx * (barWidth + barGap);
-        const barY = plotBottom - barHeight;
-        const fill = idx === 0 ? "#009FE3" : "#0073A8";
-        const stroke = idx === 0 ? "#005A85" : "#0E1A2B";
-
-        return (
-          <g key={bar.id}>
-            <rect
-              x={barX}
-              y={barY}
-              width={barWidth}
-              height={Math.max(barHeight, 2)}
-              rx="6"
-              fill={fill}
-              stroke={stroke}
-              strokeWidth="1.5"
-            />
-            <rect
-              x={barX + 0.75}
-              y={Math.max(barY + 6, plotBottom - 6)}
-              width={barWidth - 1.5}
-              height={6}
-              fill={fill}
-            />
-            <text
-              x={barX + barWidth / 2}
-              y={barY - 8}
-              textAnchor="middle"
-              fontSize="12.5"
-              fontWeight="700"
-              fill="#0E1A2B"
-              style={{ fontVariantNumeric: "tabular-nums" }}
-            >
-              {formatIdNumber(bar.value)}
-              {chart.unit}
-            </text>
-            <text
-              x={barX + barWidth / 2}
-              y={plotBottom + 22}
-              textAnchor="middle"
-              fontSize="13"
-              fontWeight="600"
-              fill="#0E1A2B"
-            >
-              {bar.label}
-            </text>
-          </g>
-        );
-      })}
-
-      <line
-        x1={plotLeft}
-        y1={plotTop}
-        x2={plotLeft}
-        y2={plotBottom}
-        stroke="#0E1A2B"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-      <line
-        x1={plotLeft}
-        y1={plotBottom}
-        x2={plotRight}
-        y2={plotBottom}
-        stroke="#0E1A2B"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
+    <g {...INK}>
+      <path d="M-9 58V26a9 9 0 0 1 18 0v32Z" fill="#FFFFFF" />
+      <path d="M-9 44H9" stroke="#36B9A0" strokeWidth="3" />
+      <path d="M-8.6 21C-10 6-5-3 0-3S10 6 8.6 21c-5 4-12 4-17.2 0Z" fill="#36B9A0" />
+      <circle cy="8" r="5.4" fill="#E9BE95" />
+      <path d="M-14 28h11v14h-11Z" fill="#FFC857" />
+      <path d="M-11.5 32h6M-11.5 36h6" fill="none" />
+    </g>
   );
 }
 
-function SummaryAxisSvg() {
-  const cutBar92 = computeSummaryBarRect(92, 90, 100, 114, 68);
-  const cutBar96 = computeSummaryBarRect(96, 90, 100, 114, 68);
-  const fullBar92 = computeSummaryBarRect(92, 0, 100, 132, 54);
-  const fullBar96 = computeSummaryBarRect(96, 0, 100, 132, 54);
-
+function RoomScene({ night, fever, axis }: { readonly night: Night; readonly fever: readonly number[]; readonly axis: Axis }) {
+  const [low, high] = [fever[0], fever[fever.length - 1]].map((value) => 52 - drawnHeight(value, axis) * 30);
   return (
-    <svg
-      className="ila32-summary-svg"
-      viewBox="0 0 440 164"
-      role="img"
-      aria-label="Perbandingan bingkai sumbu 90 persen yang memperbesar selisih batang dengan bingkai sumbu 0 persen yang menampilkan tinggi batang secara jujur"
-    >
-      {/* Subtle orbital editorial accents */}
-      <circle cx="14" cy="140" r="4" fill="#F59E0B" />
-      <circle cx="426" cy="24" r="4.5" fill="#009FE3" />
-      <path
-        d="M214 26 L218 20 L222 26 L218 32 Z"
-        fill="#009FE3"
-        opacity="0.85"
-      />
-
-      {/* Upper-left zoomed truncated frame (Sumbu 90%) */}
-      <g>
-        <rect
-          x="28"
-          y="22"
-          width="178"
-          height="116"
-          rx="14"
-          fill="#F59E0B"
-          opacity="0.22"
-        />
-        <rect
-          x="24"
-          y="18"
-          width="178"
-          height="116"
-          rx="14"
-          fill="#FFFBEB"
-          stroke="#0E1A2B"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-
-        {/* Label pill */}
-        <rect
-          x="36"
-          y="29"
-          width="88"
-          height="22"
-          rx="11"
-          fill="#FEF3C7"
-          stroke="#F59E0B"
-          strokeWidth="1.2"
-        />
-        <text
-          x="80"
-          y="44"
-          textAnchor="middle"
-          fontSize="11.5"
-          fontWeight="700"
-          fill="#B45309"
-          style={{ fontVariantNumeric: "tabular-nums" }}
-        >
-          Sumbu 90%
-        </text>
-
-        {/* Ticks and axes with cut-axis kink (46px span: y=68 to y=114) */}
-        <text x="58" y="72" textAnchor="end" fontSize="10" fontWeight="600" fill="#92400E" style={{ fontVariantNumeric: "tabular-nums" }}>
-          100%
-        </text>
-        <text x="58" y="118" textAnchor="end" fontSize="10" fontWeight="700" fill="#B45309" style={{ fontVariantNumeric: "tabular-nums" }}>
-          90%
-        </text>
-        <line x1="64" y1="68" x2="184" y2="68" stroke="#FDE68A" strokeWidth="1" strokeDasharray="3 3" />
-        <path
-          d="M64 62 L64 114 L59 118 L69 122 L64 126"
-          fill="none"
-          stroke="#0E1A2B"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <line x1="64" y1="114" x2="186" y2="114" stroke="#0E1A2B" strokeWidth="1.8" strokeLinecap="round" />
-
-        {/* Exaggerated 3x bars scaled accurately on the 46px span: 92% (9.2px) vs 96% (27.6px) */}
-        <rect x="86" y={cutBar92.y} width="28" height={cutBar92.height} rx="3" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.5" />
-        <rect x="136" y={cutBar96.y} width="28" height={cutBar96.height} rx="4" fill="#D97706" stroke="#0E1A2B" strokeWidth="1.5" />
-        <text x="100" y={cutBar92.y - 5} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0E1A2B" style={{ fontVariantNumeric: "tabular-nums" }}>
-          92%
-        </text>
-        <text x="150" y={cutBar96.y - 5} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0E1A2B" style={{ fontVariantNumeric: "tabular-nums" }}>
-          96%
-        </text>
-      </g>
-
-      {/* Right full-height honest frame (Sumbu 0%) */}
-      <g>
-        <rect
-          x="230"
-          y="14"
-          width="186"
-          height="140"
-          rx="14"
-          fill="#009FE3"
-          opacity="0.18"
-        />
-        <rect
-          x="226"
-          y="10"
-          width="186"
-          height="140"
-          rx="14"
-          fill="#FFFFFF"
-          stroke="#0E1A2B"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-
-        {/* Label pill */}
-        <rect
-          x="238"
-          y="21"
-          width="80"
-          height="22"
-          rx="11"
-          fill="#EBF8FE"
-          stroke="#BAE6FD"
-          strokeWidth="1.2"
-        />
-        <text
-          x="278"
-          y="36"
-          textAnchor="middle"
-          fontSize="11.5"
-          fontWeight="700"
-          fill="#0073A8"
-          style={{ fontVariantNumeric: "tabular-nums" }}
-        >
-          Sumbu 0%
-        </text>
-
-        {/* Ticks and solid zero baseline */}
-        <text x="264" y="58" textAnchor="end" fontSize="10" fontWeight="600" fill="#4A5B70" style={{ fontVariantNumeric: "tabular-nums" }}>
-          100%
-        </text>
-        <text x="264" y="96" textAnchor="end" fontSize="10" fontWeight="600" fill="#4A5B70" style={{ fontVariantNumeric: "tabular-nums" }}>
-          50%
-        </text>
-        <text x="264" y="135" textAnchor="end" fontSize="10" fontWeight="700" fill="#0073A8" style={{ fontVariantNumeric: "tabular-nums" }}>
-          0%
-        </text>
-        <line x1="270" y1="54" x2="394" y2="54" stroke="#DCE5EE" strokeWidth="1" strokeDasharray="3 3" />
-        <line x1="270" y1="93" x2="394" y2="93" stroke="#DCE5EE" strokeWidth="1" strokeDasharray="3 3" />
-
-        {/* Honest proportional bars: 92% vs 96% over full 78px range */}
-        <rect x="294" y={fullBar92.y} width="30" height={fullBar92.height} rx="5" fill="#009FE3" stroke="#0E1A2B" strokeWidth="1.5" />
-        <rect x="346" y={fullBar96.y} width="30" height={fullBar96.height} rx="5" fill="#0073A8" stroke="#0E1A2B" strokeWidth="1.5" />
-        <text x="309" y={fullBar92.y - 6} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0E1A2B" style={{ fontVariantNumeric: "tabular-nums" }}>
-          92%
-        </text>
-        <text x="361" y={fullBar96.y - 6} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0E1A2B" style={{ fontVariantNumeric: "tabular-nums" }}>
-          96%
-        </text>
-
-        <line x1="270" y1="50" x2="270" y2="132" stroke="#0E1A2B" strokeWidth="1.8" strokeLinecap="round" />
-        <line x1="270" y1="132" x2="396" y2="132" stroke="#0E1A2B" strokeWidth="1.8" strokeLinecap="round" />
-      </g>
-    </svg>
+    <div className="l32-scene">
+      <svg key={night} className="l32-room" viewBox="0 0 320 124" role="img" aria-label={NIGHT_WORDS[night]}>
+        <rect width="320" height="100" rx="12" fill="#E3EAF4" />
+        <path d="M0 92h320v20a12 12 0 0 1-12 12H12a12 12 0 0 1-12-12Z" fill="#C9D6E4" />
+        <g {...INK}>
+          <path d="M20 14h52v44H20Z" fill="#24385A" />
+          <path d="M56 22a9 9 0 1 0 8 13 7.6 7.6 0 0 1-8-13Z" fill="#FFC857" />
+          <path d="M30 26v.1M38 44v.1M28 48v.1" stroke="#FFFFFF" strokeWidth="2.4" />
+          {night === "passed" ? (
+            <g className="l32-morning">
+              <path d="M20 14h52v44H20Z" fill="#BAE6FD" />
+              <path d="M32 58a14 14 0 0 1 28 0Z" fill="#FFC857" />
+              <path d="M46 38v-6M30 45l-4-4M62 45l4-4" stroke="#F59E0B" strokeWidth="2.4" />
+            </g>
+          ) : null}
+          <path d="M46 14v44M20 36h52" strokeWidth="2" />
+          {/* His chart on the wall, drawn the way the learner made it */}
+          <path d="M188 16h44v42h-44Z" fill="#FFFFFF" />
+          <path d="M194 22v30h32" fill="none" stroke="#7B8CA0" />
+          <path d={`M197 ${low}L224 ${high}`} fill="none" stroke="#0073A8" strokeWidth="2.8" />
+          <path d="M258 20h46v80h-46Z" fill="#4A5B70" />
+          <path d="M304 20l10 8v78l-10-6Z" fill="#D9A05B" />
+          {night === "helped" ? <circle cx="116" cy="62" r="28" fill="#FFF8E6" stroke="none" /> : null}
+          <path d="M84 52h7v56h-7Z" fill="#D9A05B" />
+          <path d="M176 78h7v30h-7Z" fill="#D9A05B" />
+          <path d="M91 84h85v14H91Z" fill="#FFFFFF" />
+          <path d="M93 74h30v11H93Z" fill="#EBF8FE" />
+          <circle cx="108" cy="69" r="8.6" fill="#E9BE95" />
+          <path d="M99 68c-1-13 19-13 18 0-4-1-7-3-8-5-2 3-6 4-10 5Z" fill="#4A3426" />
+          <path
+            d={night === "waiting" ? "M105 74h6" : "M104.6 72.6c2 2.4 5 2.4 7 0"}
+            fill="none"
+          />
+          <path d="M118 80c16-9 40-8 60 0v18h-60Z" fill="#8F83F2" />
+          <path d="M118 80c16-9 40-8 60 0v5c-20-7-44-7-60 0Z" fill="#C7C0FA" />
+        </g>
+        {night === "helped" ? null : (
+          <g transform="translate(281 46)">
+            <g className={night === "passed" ? "l32-leaving" : ""}>
+              <Officer />
+            </g>
+          </g>
+        )}
+        {night === "waiting" ? null : (
+          <g transform="translate(200 54)">
+            <g className={night === "passed" ? "l32-morning" : "l32-enter"}>
+              <Officer />
+            </g>
+          </g>
+        )}
+      </svg>
+      <p>{NIGHT_WORDS[night]}</p>
+    </div>
   );
 }
 
-function getActiveQuestion(step: number): ChoiceQuestion | null {
-  if (step === 1) return SCREEN2_QUESTION;
-  if (step === 2) return SCREEN3_QUESTION;
-  if (step === 3) return SCREEN4_QUESTION;
-  return null;
+/* ---------- Screen 4: three charts for the meeting ---------- */
+
+const TOPIC_TABS: Readonly<Record<Topic, string>> = {
+  road: "Jalan rusak",
+  fridge: "Lemari vaksin",
+  lamps: "Lampu jalan",
+};
+
+/** What the meeting decides with this chart. */
+function decisionOf(chart: MeetingChart): string {
+  if (chart.topic === "road") return `Rapat membagi ${ROAD_MONEY} miliar untuk memperbaiki jalan.`;
+  if (chart.topic === "fridge") return "Rapat memutuskan apakah lemari vaksinnya perlu diperiksa.";
+  return `Rapat membagi ${newLamps(chart)} lampu baru untuk Sangir dan Pauh Duo.`;
 }
+
+const TOPIC_ART: Readonly<Record<Topic, { readonly right: ReactNode; readonly wrong: ReactNode }>> = {
+  road: {
+    right: (
+      <>
+        <path d="M4 40 40 20l36 20-36 20Z" fill="#4A5B70" />
+        <path d="M22 30l36 20" stroke="#FFFFFF" strokeWidth="3" strokeDasharray="7 6" />
+        <path d="M4 40v5l36 20v-5ZM76 40v5L40 65v-5Z" fill="#7B8CA0" />
+      </>
+    ),
+    // A pothole so old that a duck has moved in
+    wrong: (
+      <>
+        <path d="M4 40 40 20l36 20-36 20Z" fill="#4A5B70" />
+        <path d="M4 40v5l36 20v-5ZM76 40v5L40 65v-5Z" fill="#7B8CA0" />
+        <path d="M20 41c4-9 34-11 40-1-4 10-34 11-40 1Z" fill="#62D3E8" />
+        <path d="M29 38c0-4 5-5 9-3-1-8 9-11 12-4l5 1-4 3c1 7-4 9-10 9-7 0-12-2-12-6Z" fill="#FFC857" />
+        <path d="M46 31v.1" strokeWidth="2.4" />
+      </>
+    ),
+  },
+  fridge: {
+    right: (
+      <>
+        <path d="M18 16 42 28v38L18 54Z" fill="#FFFFFF" />
+        <path d="M42 28l20-10v38L42 66Z" fill="#DCE5EE" />
+        <path d="M18 16 38 6l24 12-20 10Z" fill="#EBF8FE" />
+        <path d="M30 32v14M24 36l12 7M36 34.5 24 43.5" fill="none" stroke="#009FE3" strokeWidth="2.6" />
+      </>
+    ),
+    wrong: (
+      <>
+        <path d="M6 60c6-9 60-10 68 0-6 9-60 9-68 0Z" fill="#62D3E8" />
+        <path d="M18 16 42 28v38L18 54Z" fill="#FFFBEB" />
+        <path d="M42 28l20-10v38L42 66Z" fill="#F0C48A" />
+        <path d="M18 16 38 6l24 12-20 10Z" fill="#FFFFFF" />
+        <path d="M25 34v.1M34 38.5v.1" strokeWidth="3.4" />
+        <path d="M25 46c2-4 7-1 9 3" fill="none" strokeWidth="2.2" />
+        <path d="M66 30c4 5 4 9 0 9s-4-4 0-9Z" fill="#62D3E8" />
+      </>
+    ),
+  },
+  lamps: {
+    right: (
+      <>
+        <circle cx="52" cy="20" r="17" fill="#FFF8E6" stroke="none" />
+        <path d="M8 58l30-14 30 14-30 12Z" fill="#DCE5EE" />
+        <path d="M30 58V12c0-7 14-7 20-1" fill="none" strokeWidth="4" />
+        <path d="M44 14l14-5 3 8-14 5Z" fill="#FFC857" />
+      </>
+    ),
+    wrong: (
+      <>
+        <path d="M4 58l36-16 36 16-36 14Z" fill="#B8C6D6" />
+        <path d="M20 58V12c0-7 12-7 18-1" fill="none" strokeWidth="4" />
+        <path d="M32 14l14-5 3 8-14 5Z" fill="#4A5B70" />
+        <path d="M40 48l14 6v12l-14-6ZM54 54l14-6v12l-14 6ZM40 48l14-6 14 6-14 6Z" fill="#F0C48A" />
+        <path d="M45 35l10 4v10l-10-4ZM55 39l10-4v10l-10 4ZM45 35l10-4 10 4-10 4Z" fill="#FFC857" />
+      </>
+    ),
+  },
+};
+
+function Stepper({
+  label,
+  what,
+  value,
+  options,
+  onChange,
+}: {
+  readonly label: string;
+  /** For the names of the buttons: "awal grafik jalan rusak". */
+  readonly what: string;
+  readonly value: number;
+  readonly options: readonly number[];
+  readonly onChange: (value: number) => void;
+}) {
+  const at = options.indexOf(value);
+  return (
+    <div className="l32-stepper" role="group" aria-label={`${label} ${writeNumber(value)}`}>
+      <span>{label}</span>
+      <button
+        type="button"
+        className="l32-step"
+        aria-label={`Turunkan ${what}`}
+        disabled={at === 0}
+        onClick={() => onChange(options[at - 1])}
+      >
+        −
+      </button>
+      <output aria-live="polite">{writeNumber(value)}</output>
+      <button
+        type="button"
+        className="l32-step"
+        aria-label={`Naikkan ${what}`}
+        disabled={at === options.length - 1}
+        onClick={() => onChange(options[at + 1])}
+      >
+        +
+      </button>
+    </div>
+  );
+}
+
+function MeetingEditor({
+  chart,
+  axes,
+  onChange,
+}: {
+  readonly chart: MeetingChart;
+  readonly axes: readonly Axis[];
+  readonly onChange: (part: number, axis: Axis) => void;
+}) {
+  return (
+    <>
+      <p className="l32-words">{decisionOf(chart)}</p>
+      <div className={`l32-parts ${chart.parts.length > 1 ? "l32-parts--pair" : ""}`}>
+        {chart.parts.map((part, i) => (
+          <div key={part.name} className="l32-part">
+            <div className="l32-paper">
+              <Chart
+                line={chart.topic === "fridge"}
+                title={part.title}
+                labels={part.labels}
+                values={part.values}
+                axis={axes[i]}
+                compact={chart.parts.length > 1}
+              />
+            </div>
+            <div className="l32-steppers">
+              <Stepper
+                label="Mulai dari"
+                what={`awal grafik ${part.name}`}
+                value={axes[i].start}
+                options={part.starts}
+                onChange={(start) => onChange(i, { ...axes[i], start })}
+              />
+              <Stepper
+                label="Sampai"
+                what={`ujung grafik ${part.name}`}
+                value={axes[i].top}
+                options={part.tops}
+                onChange={(top) => onChange(i, { ...axes[i], top })}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** Their charts beside honest ones, for a chart that misled the meeting. */
+function Comparison({ chart, axes }: { readonly chart: MeetingChart; readonly axes: readonly Axis[] }) {
+  const pair = chart.parts.length > 1;
+  return (
+    <div className={`l32-compare ${pair ? "l32-compare--pair" : ""}`}>
+      {[
+        { name: "Grafikmu", shown: axes },
+        { name: "Seharusnya", shown: honestAxes(chart) },
+      ].map(({ name, shown }) => (
+        <div key={name}>
+          <p>{name}</p>
+          <div className="l32-paper">
+            {chart.parts.map((part, i) => (
+              <Chart
+                key={part.name}
+                line={chart.topic === "fridge"}
+                title={part.title}
+                caption={pair ? PLACES[i] : ""}
+                labels={part.labels}
+                values={part.values}
+                axis={shown[i]}
+                compact
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Summary ---------- */
+
+function SummaryArt() {
+  const { prices, top } = priceCaseOf(0);
+  const shown = [prices[0], prices[2]];
+  return (
+    <div className="l32-summary-art">
+      {[46, 0].map((start) => (
+        <div key={start} className="l32-paper">
+          <Chart
+            title="Harga cabai sekilo (ribu rupiah)"
+            caption={`Mulai dari ${start}`}
+            labels={shown.map(({ place }) => place)}
+            values={shown.map(({ price }) => price)}
+            axis={{ start, top }}
+            compact
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- The Langkah ---------- */
+
+/** One screen: which case, what was set, and whether it was sent. */
+interface Work {
+  readonly round: number;
+  /** Where the axis starts on screens 1 and 3; null while it is as the app has set it. */
+  readonly start: number | null;
+  readonly cars: number | null;
+  readonly axes: readonly (readonly Axis[])[];
+  readonly sent: boolean;
+}
+
+const newWork = (round: number): Work => ({
+  round,
+  start: null,
+  cars: null,
+  axes: meetingOf(round).map(({ parts }) => parts.map(({ sent }) => sent)),
+  sent: false,
+});
+const FIRST_WORK: readonly Work[] = Array.from({ length: LESSON_32_TOTAL_STEPS }, () => newWork(0));
+const COUNT_WORDS = ["", "Satu", "Dua", "Tiga"];
 
 export function Langkah32({
   title,
@@ -378,197 +784,257 @@ export function Langkah32({
   readonly nextHref: string;
   readonly nextLabel: string;
 }) {
-  const prefersReduced = Boolean(useReducedMotion());
-  const [storedStep, setStoredStep, clearStep] = useLessonStepPersistence(
-    "kelas-3-2",
-    TOTAL_INTERACTIVE_STEPS
-  );
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-3-2", LESSON_32_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
-  const [shuffleSeed, setShuffleSeed] = useState(0);
-
-  const [baseline, setBaseline] = useState(SCREEN1_BASELINE_START);
-  const [s2, setS2] = useState<ChoiceScreenState>(INITIAL_CHOICE_STATE);
-  const [s2Reason, setS2Reason] = useState<string | null>(null);
-  const [s3, setS3] = useState<ChoiceScreenState>(INITIAL_CHOICE_STATE);
-  const [s4, setS4] = useState<ChoiceScreenState>(INITIAL_CHOICE_STATE);
-
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveTriggeredRef = useRef(false);
+  const [works, setWorks] = useState(FIRST_WORK);
+  const [view, setView] = useState(0);
 
-  const triggerSave = useCallback(() => {
+  const save = () => {
     completeLangkah(3, 2)
-      .then(() => {
-        setSaveState("saved");
-      })
-      .catch(() => {
-        setSaveState("error");
-      });
-  }, []);
+      .then(() => setSaveState("saved"))
+      .catch(() => setSaveState("error"));
+  };
 
   useEffect(() => {
-    if (isCompleteView && !saveTriggeredRef.current) {
-      saveTriggeredRef.current = true;
-      triggerSave();
-    }
-  }, [isCompleteView, triggerSave]);
+    if (!isCompleteView || saveTriggeredRef.current) return;
+    saveTriggeredRef.current = true;
+    save();
+  }, [isCompleteView]);
 
-  const handleRetrySave = useCallback(() => {
-    setSaveState("saving");
-    triggerSave();
-  }, [triggerSave]);
+  const work = works[step];
+  const change = (next: Partial<Work>) =>
+    setWorks((now) => now.map((one, i) => (i === step ? { ...one, ...next } : one)));
+  const toTop = () => window.scrollTo({ top: 0, behavior: "instant" });
 
-  const handleReplay = useCallback(() => {
+  // What happens is drawn at the top of the stage; on a phone the learner may have scrolled down
+  const send = () => {
+    change({ sent: true });
+    toTop();
+  };
+
+  const nextRound = () => {
+    setView(0);
+    change(newWork(work.round + 1));
+    toTop();
+  };
+
+  const showView = (next: number) => {
+    setView(next);
+    toTop();
+  };
+
+  const handleReplay = () => {
     saveTriggeredRef.current = false;
     setSaveState("idle");
+    setView(0);
+    setWorks(works.map(({ round }) => newWork(round + 1)));
     setIsCompleteView(false);
-    setShuffleSeed((prev) => prev + 1);
-    setBaseline(SCREEN1_BASELINE_START);
-    setS2(INITIAL_CHOICE_STATE);
-    setS2Reason(null);
-    setS3(INITIAL_CHOICE_STATE);
-    setS4(INITIAL_CHOICE_STATE);
     clearStep();
-  }, [clearStep]);
-
-  const currentStep = isCompleteView ? TOTAL_INTERACTIVE_STEPS : storedStep;
-  const screen1Done = isScreen1Complete(baseline);
-  const liveTicks = useMemo(
-    () => [...computeAxisTicks(baseline, SCREEN1_CHART_MAX)].reverse(),
-    [baseline]
-  );
-  const visualRatio = useMemo(
-    () => computeVisualRatio(SCREEN1_DATA, baseline, SCREEN1_CHART_MAX),
-    [baseline]
-  );
-  const screen2Charts = useMemo(() => getScreen2Charts(shuffleSeed), [shuffleSeed]);
-  const screen3Options = useMemo(
-    () => getShuffledOptions(SCREEN3_QUESTION.options, 3203 + shuffleSeed),
-    [shuffleSeed]
-  );
-  const screen4Options = useMemo(
-    () => getShuffledOptions(SCREEN4_QUESTION.options, 3204 + shuffleSeed),
-    [shuffleSeed]
-  );
-
-  const activeChoiceState =
-    currentStep === 1 ? s2 : currentStep === 2 ? s3 : currentStep === 3 ? s4 : null;
-  const setActiveChoiceState =
-    currentStep === 1 ? setS2 : currentStep === 2 ? setS3 : currentStep === 3 ? setS4 : null;
-  const activeQuestion = getActiveQuestion(currentStep);
-
-  const handleSelectOption = (optionId: string) => {
-    if (!setActiveChoiceState || !activeChoiceState || activeChoiceState.status !== "idle") {
-      return;
-    }
-    setActiveChoiceState({
-      ...activeChoiceState,
-      selected: optionId,
-    });
   };
 
-  const handlePrimaryChoiceAction = () => {
-    if (!activeQuestion || !activeChoiceState || !setActiveChoiceState) {
-      return;
-    }
-
-    if (activeChoiceState.status === "idle") {
-      const result =
-        currentStep === 1
-          ? evaluateScreen2(s2.selected, s2Reason, s2.wrongAttempts)
-          : evaluateChoice(
-              activeQuestion,
-              activeChoiceState.selected,
-              activeChoiceState.wrongAttempts
-            );
-      if (result.status === "idle") return;
-      setActiveChoiceState({
-        ...activeChoiceState,
-        status: result.status,
-        wrongAttempts: result.nextWrongAttempts,
-        whyText: result.whyText,
-      });
-      return;
-    }
-
-    if (activeChoiceState.status === "wrong") {
-      if (currentStep === 1) setS2Reason(null);
-      setActiveChoiceState({
-        ...activeChoiceState,
-        selected: null,
-        status: "idle",
-        whyText: "",
-      });
-      return;
-    }
-
-    if (currentStep === TOTAL_INTERACTIVE_STEPS - 1) {
-      setIsCompleteView(true);
-      clearStep();
-    } else {
-      setStoredStep(currentStep + 1);
-    }
-  };
-
-  const handleBack = () => {
-    if (currentStep > 0 && !isCompleteView) {
-      setStoredStep(currentStep - 1);
-    }
-  };
-
-  let prompt: string | undefined;
+  let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
-  let primaryLabel = "Lanjut";
+  let primaryLabel = "";
   let primaryDisabled = false;
-  let onPrimary: (() => void) | undefined;
+  let onPrimary = send;
+  let screen: ReactNode = null;
 
-  if (!isCompleteView) {
-    if (currentStep === 0) {
-      prompt = SCREEN1_PROMPT;
-      feedback = screen1Done ? { kind: "info", label: SCREEN1_DONE_FEEDBACK } : null;
+  /** The result card and the button of the first three screens. */
+  const judge = (sendLabel: string, outcome: Outcome | null, right: IlaDockFeedback) => {
+    if (!work.sent) {
+      primaryLabel = sendLabel;
+    } else if (outcome) {
+      feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
+      primaryLabel = "Coba dengan angka baru";
+      onPrimary = nextRound;
+    } else {
+      feedback = right;
       primaryLabel = "Lanjut";
-      primaryDisabled = !screen1Done;
-      onPrimary = () => setStoredStep(1);
-    } else if (activeQuestion && activeChoiceState) {
-      prompt = activeQuestion.prompt;
-      onPrimary = handlePrimaryChoiceAction;
-
-      if (activeChoiceState.status === "idle") {
-        feedback = null;
-        primaryLabel = "Periksa";
-        primaryDisabled = activeChoiceState.selected === null || (currentStep === 1 && s2Reason === null);
-      } else if (activeChoiceState.status === "wrong") {
-        feedback = {
-          kind: "wrong",
-          label: "Belum tepat.",
-          showWhy: true,
-          whyText: activeChoiceState.whyText || activeQuestion.wrongWhy,
-        };
-        primaryLabel = "Coba lagi";
-        primaryDisabled = false;
-      } else {
-        feedback = {
-          kind: "right",
-          label: "Tepat!",
-          showWhy: true,
-          whyText: activeQuestion.rightWhy,
-        };
-        primaryLabel =
-          currentStep === TOTAL_INTERACTIVE_STEPS - 1 ? "Lihat ringkasan" : "Lanjut";
-        primaryDisabled = false;
-      }
+      onPrimary = () => setStep(step + 1);
     }
+  };
+
+  if (step === 0) {
+    const current = priceCaseOf(work.round);
+    const { prices, starts, top, fare } = current;
+    const start = work.start ?? starts[starts.length - 1];
+    const outcome = work.sent ? posterOutcome(current, start) : null;
+    instruction = {
+      task: "Siapkan papan harga cabai.",
+      how: "Geser angka awal grafiknya sampai menurutmu pas, lalu pasang di halte Sangir. Pembeli melihatnya sambil lewat.",
+    };
+    judge("Pasang di halte", outcome, {
+      kind: "right",
+      label: "Semua belanja di Sangir, tidak ada ongkos terbuang.",
+      whyText: `Cabai Pauh Duo hanya lebih murah ${savingOf(current)} ribu, ojeknya ${fare} ribu. Orang membaca batang dari tingginya, jadi batangnya harus utuh, mulai dari 0.`,
+      term: { lead: "Garis berangka di sisi kiri grafik namanya", name: "Sumbu" },
+    });
+    screen = (
+      <section className="ila-card l32-stage" aria-label="Papan harga cabai">
+        <BusStopScene riders={work.sent ? ridersOf(current, start) : null} />
+        <div className={`l32-paper ${outcome ? "l32-here" : ""}`}>
+          <Chart
+            title="Harga cabai sekilo (ribu rupiah)"
+            labels={prices.map(({ place }) => place)}
+            values={prices.map(({ price }) => price)}
+            notes={prices.map(({ price }) => String(price))}
+            axis={{ start, top }}
+          />
+        </div>
+        <StartSlider starts={starts} start={start} unit="ribu" locked={work.sent} onChange={(next) => change({ start: next })} />
+      </section>
+    );
+  } else if (step === 1) {
+    const current = fanCaseOf(work.round);
+    const { fans, axis } = current;
+    const cars = work.cars ?? 0;
+    instruction = {
+      task: "Bagi mobil untuk menjemput suporter.",
+      how: "Panitia piala bupati mengirim grafik jumlah suporternya. Geser untuk membagi mobil, lalu berangkatkan.",
+    };
+    judge("Berangkatkan mobilnya", work.sent ? carOutcome(current, cars) : null, {
+      kind: "right",
+      label: "Semua suporter berangkat, tidak ada mobil kosong.",
+      whyText: `Beda tinggi batangnya jauh, tetapi sumbunya mulai dari ${axis.start}. Angkanya ${fans[0]} dan ${fans[1]} orang, jadi ${fans[0] / SEATS} dan ${fans[1] / SEATS} mobil.`,
+    });
+    // Nothing leaves before the learner has divided anything
+    primaryDisabled = work.cars === null;
+    screen = (
+      <section className="ila-card l32-stage" aria-label="Jemput suporter">
+        <ConvoyScene current={current} cars={cars} sent={work.sent} />
+        <div className="l32-paper">
+          <Chart title="Suporter yang mau menonton (orang)" labels={PLACES} values={fans} axis={axis} />
+        </div>
+        <CarDivider all={carsOf(current)} cars={cars} locked={work.sent} onChange={(next) => change({ cars: next })} />
+      </section>
+    );
+  } else if (step === 2) {
+    const fever = feverOf(work.round);
+    const start = work.start ?? FEVER_STARTS[0];
+    const axis = { start, top: FEVER_TOP };
+    const outcome = work.sent ? feverOutcome(fever, start) : null;
+    let night: Night = "waiting";
+    if (work.sent) night = outcome ? "passed" : "helped";
+    instruction = {
+      task: "Siapkan grafik suhu Naufal.",
+      how: "Naufal dirawat di Puskesmas. Geser angka awal grafiknya, lalu tempel untuk petugas jaga malam.",
+    };
+    judge("Tempel di dinding", outcome, {
+      kind: "right",
+      label: "Naufal ditolong malam itu juga.",
+      whyText: `Garisnya terlihat naik, ${feverWords(fever)}. Paginya ia sudah pulih. Garis dibaca dari naik turunnya, jadi sumbunya boleh tidak mulai dari 0, asal angkanya tertulis.`,
+    });
+    screen = (
+      <section className="ila-card l32-stage" aria-label="Suhu Naufal">
+        <RoomScene night={night} fever={fever} axis={axis} />
+        <div className={`l32-paper ${outcome ? "l32-here" : ""}`}>
+          <Chart
+            line
+            title="Suhu Naufal hari ini (°C)"
+            labels={HOURS}
+            values={fever}
+            notes={fever.map(writeNumber)}
+            axis={axis}
+          />
+        </div>
+        <StartSlider
+          starts={FEVER_STARTS}
+          start={start}
+          unit="derajat"
+          locked={work.sent}
+          onChange={(next) => change({ start: next })}
+        />
+      </section>
+    );
+  } else if (!work.sent) {
+    const charts = meetingOf(work.round);
+    instruction = {
+      task: work.round === 0 ? "Siapkan tiga grafik untuk rapat." : "Siapkan tiga grafik rapat yang baru.",
+      how: "Tiga grafik ini kiriman kantor lain. Atur sumbunya kalau perlu, lalu kirim ketiganya sekaligus.",
+    };
+    const last = view === charts.length - 1;
+    primaryLabel = last ? "Kirim ketiganya" : "Grafik berikutnya";
+    if (!last) onPrimary = () => showView(view + 1);
+    screen = (
+      <section className="ila-card l32-stage" aria-label="Tiga grafik untuk rapat">
+        <div className="l32-tabs" role="group" aria-label="Pilih grafik">
+          {charts.map(({ topic }, i) => (
+            <button key={topic} type="button" className="l32-tab" aria-pressed={i === view} onClick={() => showView(i)}>
+              {TOPIC_TABS[topic]}
+            </button>
+          ))}
+        </div>
+        <MeetingEditor
+          chart={charts[view]}
+          axes={work.axes[view]}
+          onChange={(part, axis) =>
+            change({
+              axes: work.axes.map((axes, i) => (i === view ? axes.map((one, j) => (j === part ? axis : one)) : axes)),
+            })
+          }
+        />
+      </section>
+    );
+  } else {
+    const results = meetingOf(work.round).map((chart, i) => ({
+      chart,
+      axes: work.axes[i],
+      result: chartResult(chart, work.axes[i]),
+    }));
+    const missed = results.filter(({ result }) => !result.right).length;
+    if (missed > 0) {
+      feedback = { kind: "wrong", label: `${COUNT_WORDS[missed]} grafik menipu mata peserta rapat.` };
+      primaryLabel = "Terima tiga grafik baru";
+      onPrimary = nextRound;
+    } else {
+      feedback = {
+        kind: "right",
+        label: "Rapatnya mengambil keputusan yang pas.",
+        whyText:
+          "Yang kamu periksa: sumbunya mulai dari mana, sampai berapa, dan apakah sama dengan grafik di sebelahnya.",
+      };
+      primaryLabel = "Lihat ringkasan";
+      onPrimary = () => {
+        clearStep();
+        setIsCompleteView(true);
+      };
+    }
+    screen = (
+      <section className="ila-card" aria-label="Hasil rapat">
+        <ul className="l32-outcomes">
+          {results.map(({ chart, axes, result }) => (
+            <li key={chart.topic} className={result.right ? "l32-outcome--right" : "l32-outcome--wrong"}>
+              <svg className="l32-topic-art" viewBox="0 0 80 74" aria-hidden="true">
+                <g {...INK}>{TOPIC_ART[chart.topic][result.right ? "right" : "wrong"]}</g>
+              </svg>
+              <div>
+                <p>
+                  <strong>{result.label}</strong>
+                </p>
+                {result.why ? <p>{result.why}</p> : null}
+              </div>
+              {result.right ? null : <Comparison chart={chart} axes={axes} />}
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
   }
 
   return (
     <IlaShell
       title={title}
-      currentStep={currentStep}
-      totalSteps={TOTAL_INTERACTIVE_STEPS}
+      stepId="3.2"
+      resultCard
+      currentStep={step}
+      totalSteps={LESSON_32_TOTAL_STEPS}
       isCompleteView={isCompleteView}
-      prompt={prompt}
-      wide={currentStep === 1}
-      canGoBack={!isCompleteView && currentStep > 0}
-      onBack={handleBack}
+      instruction={isCompleteView ? undefined : instruction}
+      prompt={instruction || isCompleteView ? undefined : "Ini yang terjadi setelah rapat."}
+      canGoBack={step > 0}
+      onBack={() => (instruction && step === 3 && view > 0 ? showView(view - 1) : setStep(step - 1))}
       feedback={feedback}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
@@ -576,284 +1042,22 @@ export function Langkah32({
     >
       {isCompleteView ? (
         <IlaSummaryCard
-          conceptTitle={SUMMARY_CONTENT.conceptTitle}
-          visual={<SummaryAxisSvg />}
-          ruleText={SUMMARY_CONTENT.ruleText}
-          conceptNote={
-            <>
-              {SUMMARY_CONTENT.conceptNotePrefix}
-              <strong>{SUMMARY_CONTENT.conceptNoteHighlight}</strong>
-              {SUMMARY_CONTENT.conceptNoteMiddle}
-              <strong>{SUMMARY_CONTENT.conceptNoteEnd}</strong>
-            </>
-          }
+          conceptTitle="Sumbu Grafik"
+          visual={<SummaryArt />}
+          ruleText="Sumbu grafik batang mulai dari 0. Grafik garis boleh mulai dari angka lain, asal tertulis. Baca angka di sumbunya sebelum membandingkan."
+          conceptNote="Dua grafik berdampingan perlu sumbu yang sama: mulai dari angka yang sama, dan sampai angka yang sama. Kalau berbeda, tinggi batangnya tidak bisa dibandingkan."
           saveState={saveState}
-          onRetrySave={handleRetrySave}
+          onRetrySave={() => {
+            setSaveState("saving");
+            save();
+          }}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}
         />
-      ) : null}
-
-      {!isCompleteView && currentStep === 0 ? (
-        <section className="ila-card ila32-stretcher-card" aria-label="Simulasi titik awal sumbu grafik">
-          <div className="ila32-chart-header">
-            <h2 className="ila32-chart-title">
-              {SCREEN1_META.title}, {SCREEN1_META.year}
-            </h2>
-            <span
-              className={`ila32-ratio-chip ${screen1Done ? "ila32-ratio-chip--honest" : ""}`}
-              aria-live="polite"
-            >
-              Sungai Pagu tampak {formatIdNumber(visualRatio)} kali tinggi Sangir
-            </span>
-          </div>
-
-          <div className="ila32-plot-shell">
-            <div className="ila32-y-axis" aria-hidden="true">
-              {liveTicks.map((tick) => {
-                const topPct = ((SCREEN1_CHART_MAX - tick) / (SCREEN1_CHART_MAX - baseline)) * 100;
-                return (
-                  <span key={tick} className="ila32-y-tick" style={{ top: `${topPct}%` }}>
-                    {tick}%
-                  </span>
-                );
-              })}
-            </div>
-
-            <div className="ila32-plot-area" role="img" aria-label={`Grafik batang imunisasi Sangir 92 persen dan Sungai Pagu 96 persen dengan titik awal sumbu ${baseline} persen`}>
-              {liveTicks.map((tick) => {
-                const topPct = ((SCREEN1_CHART_MAX - tick) / (SCREEN1_CHART_MAX - baseline)) * 100;
-                return (
-                  <span
-                    key={tick}
-                    className="ila32-gridline"
-                    style={{ top: `${topPct}%` }}
-                    aria-hidden="true"
-                  />
-                );
-              })}
-
-              <div className="ila32-bars-layer">
-                {SCREEN1_DATA.map((bar, idx) => {
-                  const heightPct = computeBarHeightPercent(bar.value, baseline, SCREEN1_CHART_MAX);
-                  return (
-                    <div key={bar.id} className="ila32-bar-slot">
-                      <div className="ila32-bar-track">
-                        <motion.div
-                          className={`ila32-bar-fill ${idx === 1 ? "ila32-bar-fill--secondary" : ""}`}
-                          initial={false}
-                          animate={{ height: `${heightPct}%` }}
-                          transition={resolveMotionTransition("springSnappy", prefersReduced)}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="ila32-x-labels">
-              {SCREEN1_DATA.map((bar) => (
-                <div key={bar.id} className="ila32-x-label">
-                  <span>{bar.label}</span>
-                  <span className="ila32-x-value">{bar.value}%</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <p className="ila32-chart-source">Sumber: {SCREEN1_META.source}</p>
-
-          <div className="ila32-control-box">
-            <div className="ila32-control-header">
-              <label htmlFor="ila32-baseline-slider" className="ila32-control-label">
-                Titik awal sumbu tegak
-              </label>
-              <span className="ila32-control-readout">{baseline}%</span>
-            </div>
-
-            <div className="ila32-range-wrap">
-              <input
-                id="ila32-baseline-slider"
-                type="range"
-                min={SCREEN1_BASELINE_MIN}
-                max={SCREEN1_BASELINE_MAX}
-                step={1}
-                value={baseline}
-                onChange={(event) => setBaseline(clampBaseline(Number(event.target.value)))}
-                className="ila32-range"
-                aria-valuetext={`${baseline} persen`}
-              />
-              <div className="ila32-axis-caption">
-                <span>0% (mulai dari nol)</span>
-                <span>90% (sumbu terpotong)</span>
-              </div>
-            </div>
-
-            <div className="ila32-snap-row" role="group" aria-label="Pilihan cepat titik awal sumbu">
-              {SNAP_ORDER_LEFT_TO_RIGHT.map((snapValue) => (
-                <button
-                  key={snapValue}
-                  type="button"
-                  onClick={() => setBaseline(snapValue)}
-                  aria-pressed={baseline === snapValue}
-                  className={`ila32-snap-btn ${baseline === snapValue ? "ila32-snap-btn--active" : ""}`}
-                >
-                  {snapValue}%
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {!isCompleteView && currentStep === 1 ? (
-        <div
-          className="ila32-chart-compare"
-          role="radiogroup"
-          aria-label="Pilih grafik yang menyajikan perbandingan secara jujur"
-        >
-          {screen2Charts.map((chart) => {
-            const isSelected = s2.selected === chart.id;
-            const stateClass =
-              isSelected && s2.status === "right"
-                ? "ila32-chart-card--right"
-                : isSelected && s2.status === "wrong"
-                  ? "ila32-chart-card--wrong"
-                  : isSelected
-                    ? "ila32-chart-card--selected"
-                    : "";
-
-            return (
-              <button
-                key={chart.id}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                disabled={s2.status !== "idle"}
-                onClick={() => handleSelectOption(chart.id)}
-                className={`ila32-chart-card ${stateClass}`}
-              >
-                <div className="ila32-chart-card-head">
-                  <span className="ila32-chart-card-name">{chart.caption}</span>
-                  <span className="ila32-chart-card-topic">
-                    {chart.topicTitle}, {chart.year}
-                  </span>
-                </div>
-                <AxisBarSvg chart={chart} />
-                <span className="ila32-chart-source">Sumber: {chart.source}</span>
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
-
-      {!isCompleteView && currentStep === 1 ? (
-        <IlaChoiceList
-          label="Alasan memilih grafik itu"
-          options={SCREEN2_REASONS}
-          selectedId={s2Reason}
-          status={s2.status}
-          onSelect={setS2Reason}
-        />
-      ) : null}
-
-      {!isCompleteView && currentStep === 2 ? (
-        <>
-          <section className="ila-card ila32-single-chart-card" aria-label={SCREEN3_CHART.caption}>
-            <div className="ila32-chart-header">
-              <h2 className="ila32-chart-title">
-                {SCREEN3_CHART.caption}, {SCREEN3_CHART.year}
-              </h2>
-            </div>
-            <div className="ila32-single-chart-frame">
-              <AxisBarSvg chart={SCREEN3_CHART} />
-            </div>
-            <p className="ila32-chart-source">Sumber: {SCREEN3_CHART.source}</p>
-          </section>
-
-          <div
-            className="ila-choice-list"
-            role="radiogroup"
-            aria-label="Pilih kesimpulan keliru yang paling mungkin muncul"
-          >
-            {screen3Options.map((option) => {
-              const isSelected = s3.selected === option.id;
-              const stateClass =
-                isSelected && s3.status === "right"
-                  ? "ila-choice-card--right"
-                  : isSelected && s3.status === "wrong"
-                    ? "ila-choice-card--wrong"
-                    : isSelected
-                      ? "ila-choice-card--selected"
-                      : "";
-
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  disabled={s3.status !== "idle"}
-                  onClick={() => handleSelectOption(option.id)}
-                  className={`ila-choice-card ${stateClass}`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-        </>
-      ) : null}
-
-      {!isCompleteView && currentStep === 3 ? (
-        <>
-          <section className="ila-card ila32-single-chart-card" aria-label={SCREEN4_CHART.caption}>
-            <div className="ila32-chart-header">
-              <h2 className="ila32-chart-title">
-                {SCREEN4_CHART.caption}, {SCREEN4_CHART.year}
-              </h2>
-            </div>
-            <div className="ila32-single-chart-frame">
-              <AxisBarSvg chart={SCREEN4_CHART} />
-            </div>
-            <p className="ila32-chart-source">Sumber: {SCREEN4_CHART.source}</p>
-          </section>
-
-          <div
-            className="ila-choice-list"
-            role="radiogroup"
-            aria-label="Pilih penilaian atau perbaikan yang diperlukan pada grafik"
-          >
-            {screen4Options.map((option) => {
-              const isSelected = s4.selected === option.id;
-              const stateClass =
-                isSelected && s4.status === "right"
-                  ? "ila-choice-card--right"
-                  : isSelected && s4.status === "wrong"
-                    ? "ila-choice-card--wrong"
-                    : isSelected
-                      ? "ila-choice-card--selected"
-                      : "";
-
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  disabled={s4.status !== "idle"}
-                  onClick={() => handleSelectOption(option.id)}
-                  className={`ila-choice-card ${stateClass}`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-        </>
-      ) : null}
+      ) : (
+        screen
+      )}
     </IlaShell>
   );
 }

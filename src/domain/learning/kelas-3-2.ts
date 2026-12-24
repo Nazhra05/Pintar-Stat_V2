@@ -1,368 +1,377 @@
-import { seededRandom, shuffled } from "./practice-queue";
+import { writeNumber } from "./calculator";
 
-export interface ChartBarDatum {
-  readonly id: string;
+/**
+ * Sumbu Grafik. The learner sets where the axis of a price poster starts, divides minibuses by
+ * a chart of somebody else, sets the axis of a line for the night officer, then checks three charts
+ * at once before a meeting. Everybody in the stories acts on the drawn picture, not on the figures.
+ * Desk practice, not in the modules. Card: `docs/content/v3/14-sumbu-grafik.md`.
+ */
+
+export const LESSON_32_TOTAL_STEPS = 4;
+
+/** The two places that are compared on screens 2 and 4. */
+export const PLACES = ["Sangir", "Pauh Duo"] as const;
+
+/** What happened, for the result card. Null stands for the right answer. */
+export interface Outcome {
   readonly label: string;
-  readonly value: number;
+  readonly why: string;
 }
 
-export interface AxisChartConfig {
-  readonly id: string;
-  readonly caption: string;
-  readonly topicTitle?: string;
-  readonly unit: string;
-  readonly year: string;
-  readonly source: string;
-  readonly baseline: number;
-  readonly max: number;
-  readonly ticks: readonly number[];
-  readonly bars: readonly ChartBarDatum[];
+/* ---------- The drawn picture ---------- */
+
+export interface Axis {
+  readonly start: number;
+  readonly top: number;
 }
 
-export interface ChoiceOption {
-  readonly id: string;
-  readonly label: string;
+/** The plot area of every chart, so that a slope judged here is the slope that is drawn. */
+export const PLOT = { width: 240, height: 130 } as const;
+
+/** Height in the plot area, from 0 to 1. */
+export function drawnHeight(value: number, { start, top }: Axis): number {
+  return Math.min(1, Math.max(0, (value - start) / (top - start)));
 }
 
-export interface ChoiceQuestion {
-  readonly prompt: string;
-  readonly options: readonly ChoiceOption[];
-  readonly correctOptionId: string;
-  readonly rightWhy: string;
-  readonly wrongWhy: string;
-  readonly wrongWhyByOption?: Partial<Record<string, string>>;
+/** How steep a line climbs from its first point to its last, in degrees, as drawn. */
+export function drawnSlope(values: readonly number[], axis: Axis): number {
+  const climb = (drawnHeight(values[values.length - 1], axis) - drawnHeight(values[0], axis)) * PLOT.height;
+  const run = (PLOT.width * (values.length - 1)) / values.length;
+  return (Math.atan2(climb, run) * 180) / Math.PI;
 }
 
-export interface ChoiceEvalResult {
-  readonly status: "idle" | "right" | "wrong";
-  readonly nextWrongAttempts: number;
-  readonly feedbackLabel: string;
-  readonly showWhy: boolean;
-  readonly whyText: string;
+/** From here on a passer-by sees that a line goes up. */
+export const SEEN_SLOPE = 8;
+
+const TICK_STEPS = [1, 2, 10, 20, 100, 200];
+
+/** The figures written along the axis: always where it starts, and where it ends when there is room. */
+export function ticksOf({ start, top }: Axis): readonly number[] {
+  const step = TICK_STEPS.find((one) => (top - start) / one <= 6) ?? top - start;
+  const ticks = Array.from({ length: Math.floor((top - start) / step) + 1 }, (_, i) => start + i * step);
+  return top - ticks[ticks.length - 1] >= step / 2 ? [...ticks, top] : ticks;
 }
 
-export interface SummaryBarRect {
-  readonly y: number;
-  readonly height: number;
+/* ---------- Screen 1: the price poster at the bus stop ---------- */
+
+export interface Price {
+  readonly place: string;
+  /** In thousands of rupiah for a kilo. */
+  readonly price: number;
 }
 
-export const TOTAL_INTERACTIVE_STEPS = 4;
+export interface PriceCase {
+  /** Sangir, where the poster hangs, comes first; the cheapest place comes last. */
+  readonly prices: readonly Price[];
+  /** Where the axis may start, the last one as the app has set it. */
+  readonly starts: readonly number[];
+  readonly top: number;
+  /** The ojek there and back, in thousands. */
+  readonly fare: number;
+}
 
-export const SCREEN1_PROMPT =
-  "Geser titik awal sumbu tegak dari 90% menuju 0%. Amati bagaimana tinggi kedua batang berubah.";
-
-export const SCREEN1_BASELINE_MIN = 0;
-export const SCREEN1_BASELINE_MAX = 90;
-export const SCREEN1_BASELINE_START = 90;
-export const SCREEN1_SNAP_BASELINES: readonly number[] = [90, 50, 0];
-export const SCREEN1_CHART_MAX = 100;
-
-export const SCREEN1_META = {
-  title: "Cakupan Imunisasi (%)",
-  year: "2025",
-  source: "Dinas Kesehatan Solok Selatan",
-} as const;
-
-export const SCREEN1_DATA: readonly ChartBarDatum[] = [
-  { id: "sangir", label: "Sangir", value: 92 },
-  { id: "sungai-pagu", label: "Sungai Pagu", value: 96 },
+const PRICE_CASES: readonly (Omit<PriceCase, "prices"> & { readonly kilo: readonly [number, number, number] })[] = [
+  { kilo: [52, 50, 48], starts: [0, 10, 20, 30, 40, 46], top: 54, fare: 15 },
+  { kilo: [65, 62, 60], starts: [0, 10, 20, 30, 40, 50, 58], top: 66, fare: 18 },
+  { kilo: [44, 42, 38], starts: [0, 10, 20, 30, 36], top: 46, fare: 20 },
+  { kilo: [57, 54, 52], starts: [0, 10, 20, 30, 40, 50], top: 58, fare: 18 },
+  { kilo: [36, 34, 33], starts: [0, 10, 20, 30, 32], top: 37, fare: 12 },
 ];
+const PRICE_PLACES = ["Sangir", "Sungai Pagu", "Pauh Duo"];
 
-export const SCREEN1_DONE_FEEDBACK =
-  "Titik awal sumbu sudah di 0%. Tinggi kedua batang kini sebanding dengan angkanya.";
+export function priceCaseOf(round: number): PriceCase {
+  const { kilo, ...rest } = PRICE_CASES[round % PRICE_CASES.length];
+  return { ...rest, prices: PRICE_PLACES.map((place, i) => ({ place, price: kilo[i] })) };
+}
 
-export const SCREEN2_CHARTS: readonly AxisChartConfig[] = [
-  {
-    id: "chart-a",
-    caption: "Grafik A",
-    topicTitle: "Cakupan Imunisasi Dasar (%)",
-    unit: "%",
-    year: "2025",
-    source: "Dinas Kesehatan Solok Selatan",
-    baseline: 80,
-    max: 90,
-    ticks: [80, 85, 90],
-    bars: [
-      { id: "sangir", label: "Sangir", value: 82 },
-      { id: "sungai-pagu", label: "Sungai Pagu", value: 86 },
-    ],
-  },
-  {
-    id: "chart-b",
-    caption: "Grafik B",
-    topicTitle: "Cakupan Imunisasi Dasar (%)",
-    unit: "%",
-    year: "2025",
-    source: "Dinas Kesehatan Solok Selatan",
-    baseline: 0,
-    max: 100,
-    ticks: [0, 50, 100],
-    bars: [
-      { id: "sangir", label: "Sangir", value: 82 },
-      { id: "sungai-pagu", label: "Sungai Pagu", value: 86 },
-    ],
-  },
-];
+export const BUYERS = 10;
+/** One entry for each buyer who can be tempted: how much cheaper than it is Pauh Duo has to look. */
+const TEMPTED_FROM = [0.005, 0.025, 0.05, 0.1, 0.2, 0.35, 0.5, 0.6];
 
-export const SCREEN2_QUESTION: ChoiceQuestion = {
-  prompt:
-    "Kedua grafik ini memakai data yang sama persis (82% dan 86%). Grafik mana yang jujur, dan apa alasanmu?",
-  options: [
-    { id: "chart-a", label: "Grafik A" },
-    { id: "chart-b", label: "Grafik B" },
-  ],
-  correctOptionId: "chart-b",
-  rightWhy:
-    "Grafik dengan sumbu mulai 0% membuat tinggi batang 86% dan 82% sebanding dengan nilai sebenarnya.",
-  wrongWhy:
-    "Periksa angka paling bawah pada sumbu tegak grafik ini. Karena titik awalnya dipotong di 80%, selisih tipis tampak jauh lebih besar dari angkanya.",
-};
+/** How many of the ten take the ojek to Pauh Duo. */
+export function ridersOf({ prices, top }: PriceCase, start: number): number {
+  const [here, , there] = prices.map(({ price }) => price);
+  const looks = drawnHeight(there, { start, top }) / drawnHeight(here, { start, top });
+  const cheaperThanItIs = 1 - looks / (there / here);
+  return TEMPTED_FROM.filter((from) => cheaperThanItIs > from).length;
+}
 
-export const SCREEN2_REASONS: readonly (ChoiceOption & { readonly whyWrong?: string })[] = [
-  {
-    id: "stands-out",
-    label: "Selisih keduanya paling mudah terlihat",
-    whyWrong:
-      "Kalau tujuannya membuat selisih menonjol, sumbu yang dipotong akan selalu menang. Pembaca lalu salah menaksir jaraknya.",
-  },
-  { id: "proportional", label: "Tinggi batang sesuai dengan angkanya" },
-  {
-    id: "labelled",
-    label: "Setiap batang sudah diberi angka",
-    whyWrong: "Kedua grafik sama-sama bisa diberi angka. Angka di batang tidak mengubah kesan dari tingginya.",
-  },
-];
+export function savingOf({ prices }: PriceCase): number {
+  return prices[0].price - prices[2].price;
+}
 
-/** Screen 2 asks for the chart and the reason; a wrong chart is explained first. */
-export function evaluateScreen2(
-  chartId: string | null,
-  reasonId: string | null,
-  wrongAttempts: number
-): ChoiceEvalResult {
-  if (!chartId || !reasonId) return evaluateChoice(SCREEN2_QUESTION, null, wrongAttempts);
-  const chartResult = evaluateChoice(SCREEN2_QUESTION, chartId, wrongAttempts);
-  const whyWrong = SCREEN2_REASONS.find((reason) => reason.id === reasonId)?.whyWrong;
-  if (chartResult.status !== "right" || !whyWrong) return chartResult;
+export function posterOutcome(current: PriceCase, start: number): Outcome | null {
+  const riders = ridersOf(current, start);
+  if (riders === 0) return null;
   return {
-    status: "wrong",
-    nextWrongAttempts: wrongAttempts + 1,
-    feedbackLabel: "Belum tepat.",
-    showWhy: true,
-    whyText: whyWrong,
+    label: riders === 1 ? "Bu Yeni naik ojek ke Pauh Duo." : `${riders} dari ${BUYERS} pembeli naik ojek ke Pauh Duo.`,
+    why: `Bu Yeni bayar ojek ${current.fare} ribu pulang pergi, tetapi hanya hemat ${savingOf(current)} ribu. Di papanmu, cabai Pauh Duo terlihat lebih murah daripada aslinya.`,
   };
 }
 
-export const SCREEN3_CHART: AxisChartConfig = {
-  id: "screen3-truncated",
-  caption: "Capaian Cakupan Imunisasi (%)",
-  unit: "%",
-  year: "2025",
-  source: "Dinas Kesehatan Solok Selatan",
-  baseline: 80,
-  max: 90,
-  ticks: [80, 85, 90],
-  bars: [
-    { id: "sangir", label: "Sangir", value: 82 },
-    { id: "sungai-pagu", label: "Sungai Pagu", value: 86 },
-  ],
-};
+/* ---------- Screen 2: the minibuses for the supporters ---------- */
 
-export const SCREEN3_QUESTION: ChoiceQuestion = {
-  prompt:
-    "Pimpinan hanya melihat sekilas grafik batang yang sumbu tegaknya dimulai dari 80 (bukan 0). Kesimpulan keliru apa yang paling mungkin muncul?",
-  options: [
-    { id: "target-met", label: "Mengira Sungai Pagu sudah mencapai 100%" },
-    { id: "far-gap", label: "Mengira Sungai Pagu jauh mengungguli Sangir" },
-    { id: "same", label: "Mengira capaian kedua kecamatan hampir sama" },
-  ],
-  correctOptionId: "far-gap",
-  rightWhy:
-    "Di gambar, batang Sungai Pagu tiga kali setinggi Sangir, padahal angkanya hanya 86% dan 82%. Pembaca mengira kesenjangannya sangat jauh.",
-  wrongWhy:
-    "Bandingkan tinggi kedua batang satu sama lain, lalu bandingkan dengan angkanya.",
-  wrongWhyByOption: {
-    "target-met":
-      "Angka paling atas di sumbu hanya 90%, dan batang Sungai Pagu belum mencapainya. Lihat apa yang terjadi di antara dua batang.",
-    same: "Di gambar, tinggi kedua batang sangat berbeda. Pembaca sekilas tidak akan melihatnya sama.",
-  },
-};
+export const SEATS = 10;
 
-export const SCREEN4_CHART: AxisChartConfig = {
-  id: "screen4-rice-production",
-  caption: "Produksi Padi Kecamatan (ton)",
-  unit: " ton",
-  year: "2025",
-  source: "Dinas Pertanian Solok Selatan",
-  baseline: 400,
-  max: 440,
-  ticks: [400, 420, 440],
-  bars: [
-    { id: "pauh-duo", label: "Pauh Duo", value: 408 },
-    { id: "sangir-jujuan", label: "Sangir Jujuan", value: 424 },
-  ],
-};
-
-export const SCREEN4_QUESTION: ChoiceQuestion = {
-  prompt:
-    "Satu kasus lagi dari produksi padi. Apakah grafik ini sudah layak masuk paparan pimpinan, atau ada yang perlu diperbaiki?",
-  options: [
-    {
-      id: "already-honest",
-      label: "Sudah jujur karena setiap batang mencantumkan angka dan satuan ton",
-    },
-    {
-      id: "tighter-ticks",
-      label: "Perkecil jarak angka sumbu menjadi tiap 5 ton agar lebih rinci",
-    },
-    {
-      id: "start-at-zero",
-      label: "Mulai sumbu tegak dari 0 agar perbandingannya proporsional",
-    },
-  ],
-  correctOptionId: "start-at-zero",
-  rightWhy:
-    "Aturan sumbu 0 berlaku juga untuk satuan ton. Menurunkan titik awal sumbu ke 0 mengembalikan perbandingan tinggi batang 408 ton dan 424 ton yang proporsional.",
-  wrongWhy:
-    "Periksa angka paling bawah pada sumbu tegak. Karena dimulai dari 400 ton, batang 424 ton tampak tiga kali lebih tinggi daripada 408 ton.",
-  wrongWhyByOption: {
-    "already-honest":
-      "Label angka memang membantu, tetapi mata pimpinan tetap membaca tinggi batang lebih dulu. Dengan sumbu mulai 400, 424 ton tampak tiga kali tinggi 408 ton.",
-    "tighter-ticks":
-      "Mengubah kerapatan angka sumbu tidak mengubah tinggi batang. Selama titik awalnya masih di 400 ton, selisih 16 ton tetap terlihat berlipat ganda.",
-  },
-};
-
-export const SUMMARY_CONTENT = {
-  conceptTitle: "Sumbu dan Interpretasi Grafik",
-  ruleText:
-    "Mulai sumbu tegak grafik batang dari 0 agar tinggi batang selalu sebanding dengan angkanya.",
-  conceptNotePrefix:
-    "Saat tadi kamu menggeser titik awal sumbu tegak dari 90% ke 0%, selisih semu langsung menghilang dan ",
-  conceptNoteHighlight: "sumbu grafik",
-  conceptNoteMiddle: " mendukung ",
-  conceptNoteEnd: "interpretasi yang jujur.",
-  conceptNote:
-    "Saat tadi kamu menggeser titik awal sumbu tegak dari 90% ke 0%, selisih semu langsung menghilang sehingga sumbu grafik mendukung interpretasi yang jujur.",
-} as const;
-
-export function getShuffledOptions(
-  options: readonly ChoiceOption[],
-  seed: number
-): readonly ChoiceOption[] {
-  return shuffled(options, seededRandom(seed));
+export interface FanCase {
+  /** Supporters in Sangir and in Pauh Duo, always whole cars. */
+  readonly fans: readonly [number, number];
+  readonly axis: Axis;
 }
 
-export function getScreen2Charts(seedOffset = 0): readonly AxisChartConfig[] {
-  const ordered = shuffled(SCREEN2_CHARTS, seededRandom(3211 + seedOffset * 97));
-  return ordered.map((chart, index) => ({
-    ...chart,
-    caption: index === 0 ? "Grafik A" : "Grafik B",
-  }));
+const FAN_CASES: readonly FanCase[] = [
+  { fans: [110, 100], axis: { start: 90, top: 110 } },
+  { fans: [80, 120], axis: { start: 60, top: 120 } },
+  { fans: [130, 100], axis: { start: 90, top: 130 } },
+  { fans: [90, 130], axis: { start: 70, top: 130 } },
+  { fans: [140, 100], axis: { start: 80, top: 140 } },
+  { fans: [90, 110], axis: { start: 80, top: 110 } },
+];
+
+export function fanCaseOf(round: number): FanCase {
+  return FAN_CASES[round % FAN_CASES.length];
 }
 
-export function computeSummaryBarRect(
-  value: number,
-  baseline: number,
-  max: number,
-  axisBottomY: number,
-  axisTopY: number
-): SummaryBarRect {
-  const axisSpan = axisBottomY - axisTopY;
-  const pct = computeBarHeightPercent(value, baseline, max);
-  const height = Number(((pct / 100) * axisSpan).toFixed(2));
-  const y = Number((axisBottomY - height).toFixed(2));
-  return { y, height };
+export function carsOf({ fans }: FanCase): number {
+  return (fans[0] + fans[1]) / SEATS;
 }
 
-export function clampBaseline(baseline: number): number {
-  if (!Number.isFinite(baseline)) {
-    return SCREEN1_BASELINE_START;
-  }
-  return Math.min(SCREEN1_BASELINE_MAX, Math.max(SCREEN1_BASELINE_MIN, Math.round(baseline)));
+/** What leaves and who stays behind in both places, when Sangir gets `cars` cars. */
+export function departures(current: FanCase, cars: number): readonly { readonly full: number; readonly empty: number; readonly left: number }[] {
+  return [cars, carsOf(current) - cars].map((given, i) => {
+    const needed = current.fans[i] / SEATS;
+    return { full: Math.min(given, needed), empty: Math.max(0, given - needed), left: Math.max(0, needed - given) * SEATS };
+  });
 }
 
-export function computeBarHeightPercent(value: number, baseline: number, max: number): number {
-  if (!Number.isFinite(value) || !Number.isFinite(baseline) || !Number.isFinite(max)) {
-    return 0;
-  }
-  const span = max - baseline;
-  if (span <= 0) {
-    return 0;
-  }
-  const ratio = (value - baseline) / span;
-  return Math.min(100, Math.max(0, ratio * 100));
-}
-
-export function computeAxisTicks(baseline: number, max: number): readonly number[] {
-  const safeBase = Math.round(baseline);
-  const safeMax = Math.round(max);
-  if (safeMax <= safeBase) {
-    return [safeBase];
-  }
-  if (safeBase === 0 && safeMax === 100) {
-    return [0, 25, 50, 75, 100];
-  }
-  const mid = Math.round((safeBase + safeMax) / 2);
-  if (mid > safeBase && mid < safeMax) {
-    return [safeBase, mid, safeMax];
-  }
-  return [safeBase, safeMax];
-}
-
-export function computeVisualRatio(
-  bars: readonly ChartBarDatum[],
-  baseline: number,
-  max: number
-): number {
-  if (bars.length < 2) {
-    return 1;
-  }
-  const heights = bars.map((bar) => computeBarHeightPercent(bar.value, baseline, max));
-  const minHeight = Math.min(...heights);
-  const maxHeight = Math.max(...heights);
-  if (minHeight <= 0) {
-    return 1;
-  }
-  return Number((maxHeight / minHeight).toFixed(2));
-}
-
-export function isScreen1Complete(baseline: number): boolean {
-  return clampBaseline(baseline) === SCREEN1_BASELINE_MIN;
-}
-
-export function evaluateChoice(
-  question: ChoiceQuestion,
-  selectedOptionId: string | null,
-  wrongAttempts: number
-): ChoiceEvalResult {
-  if (!selectedOptionId) {
-    return {
-      status: "idle",
-      nextWrongAttempts: wrongAttempts,
-      feedbackLabel: "",
-      showWhy: false,
-      whyText: "",
-    };
-  }
-
-  if (selectedOptionId === question.correctOptionId) {
-    return {
-      status: "right",
-      nextWrongAttempts: wrongAttempts,
-      feedbackLabel: "Tepat!",
-      showWhy: true,
-      whyText: question.rightWhy,
-    };
-  }
-
-  const nextWrongAttempts = wrongAttempts + 1;
-  const diagnosticWhy =
-    question.wrongWhyByOption?.[selectedOptionId] ?? question.wrongWhy;
+export function carOutcome(current: FanCase, cars: number): Outcome | null {
+  const sides = departures(current, cars);
+  const short = sides.findIndex(({ left }) => left > 0);
+  if (short < 0) return null;
   return {
-    status: "wrong",
-    nextWrongAttempts,
-    feedbackLabel: "Belum tepat.",
-    showWhy: true,
-    whyText: diagnosticWhy,
+    label: `${sides[short].left} orang ${PLACES[short]} tertinggal di pinggir jalan.`,
+    why: `${sides[1 - short].empty} mobil ${PLACES[1 - short]} berangkat kosong. Yang mau menonton ${current.fans[0]} orang dari Sangir dan ${current.fans[1]} orang dari Pauh Duo.`,
   };
+}
+
+/* ---------- Screen 3: the temperature of Naufal ---------- */
+
+export const HOURS = ["pagi", "siang", "sore", "malam"] as const;
+/** From 0, as on the poster, up to just below the lowest temperature. */
+export const FEVER_STARTS: readonly number[] = [0, 10, 20, 30, 35, 36];
+export const FEVER_TOP = 40;
+
+const FEVER_CASES: readonly (readonly number[])[] = [
+  [36.8, 37.4, 38.2, 39.1],
+  [37.2, 37.6, 38.1, 38.7],
+  [36.6, 37.5, 38.6, 39.4],
+  [37.1, 37.5, 38.2, 38.7],
+  [36.9, 37.3, 38.4, 39.3],
+];
+
+export function feverOf(round: number): readonly number[] {
+  return FEVER_CASES[round % FEVER_CASES.length];
+}
+
+export function feverSeen(fever: readonly number[], start: number): boolean {
+  return drawnSlope(fever, { start, top: FEVER_TOP }) >= SEEN_SLOPE;
+}
+
+export function feverWords(fever: readonly number[]): string {
+  return `dari ${writeNumber(fever[0])} ke ${writeNumber(fever[fever.length - 1])} derajat`;
+}
+
+export function feverOutcome(fever: readonly number[], start: number): Outcome | null {
+  if (feverSeen(fever, start)) return null;
+  return {
+    label: "Demam Naufal baru ditolong pagi harinya.",
+    why: `Suhunya naik ${feverWords(fever)}, tetapi dari pintu garisnya terlihat hampir datar. Sekarang Naufal sudah minum obat dan mulai pulih.`,
+  };
+}
+
+/* ---------- Screen 4: three charts for the meeting ---------- */
+
+export interface ChartPart {
+  /** The place or the thing, for the names of the controls. */
+  readonly name: string;
+  readonly title: string;
+  readonly labels: readonly string[];
+  readonly values: readonly number[];
+  /** As the other office sent it. */
+  readonly sent: Axis;
+  readonly starts: readonly number[];
+  readonly tops: readonly number[];
+}
+
+export type Topic = "road" | "fridge" | "lamps";
+
+export interface MeetingChart {
+  readonly topic: Topic;
+  /** One chart, or two side by side. */
+  readonly parts: readonly ChartPart[];
+}
+
+/** In billions of rupiah. */
+export const ROAD_MONEY = 20;
+
+interface MeetingCase {
+  readonly road: { readonly km: readonly [number, number]; readonly starts: readonly number[]; readonly top: number; readonly cut: boolean };
+  readonly fridge: { readonly degrees: readonly number[]; readonly top: number };
+  /** Dead street lamps in Sangir over three years; Pauh Duo has ten times as many. */
+  readonly lamps: { readonly dead: readonly number[]; readonly leftTop: number };
+}
+
+const FRIDGE_TOPS = [10, 50, 100, 500];
+
+/** In every case one or two charts mislead, and never the same ones twice in a row. */
+const MEETING_CASES: readonly MeetingCase[] = [
+  {
+    road: { km: [96, 92], starts: [0, 60, 80, 90], top: 100, cut: true },
+    fridge: { degrees: [4, 5, 7, 9], top: 10 },
+    lamps: { dead: [20, 30, 40], leftTop: 50 },
+  },
+  {
+    road: { km: [83, 88], starts: [0, 50, 70, 80], top: 90, cut: false },
+    fridge: { degrees: [3, 4, 6, 9], top: 100 },
+    lamps: { dead: [30, 25, 45], leftTop: 50 },
+  },
+  {
+    road: { km: [74, 78], starts: [0, 50, 60, 70], top: 80, cut: true },
+    fridge: { degrees: [4, 6, 8, 9], top: 50 },
+    lamps: { dead: [25, 40, 30], leftTop: 500 },
+  },
+  {
+    road: { km: [57, 53], starts: [0, 30, 40, 50], top: 60, cut: true },
+    fridge: { degrees: [5, 6, 7, 9], top: 10 },
+    lamps: { dead: [40, 30, 35], leftTop: 50 },
+  },
+  {
+    road: { km: [88, 95], starts: [0, 50, 70, 80], top: 100, cut: false },
+    fridge: { degrees: [3, 5, 6, 9], top: 100 },
+    lamps: { dead: [20, 35, 40], leftTop: 50 },
+  },
+];
+
+/** The three charts, in another order every round. */
+export function meetingOf(round: number): readonly MeetingChart[] {
+  const { road, fridge, lamps } = MEETING_CASES[round % MEETING_CASES.length];
+  const lampPart = (name: string, times: number, sentTop: number, starts: readonly number[], tops: readonly number[]): ChartPart => ({
+    name: `lampu ${name}`,
+    title: `Lampu jalan mati, ${name}`,
+    labels: ["2023", "2024", "2025"],
+    values: lamps.dead.map((dead) => dead * times),
+    sent: { start: 0, top: sentTop },
+    starts,
+    tops,
+  });
+  const charts: readonly MeetingChart[] = [
+    {
+      topic: "road",
+      parts: [
+        {
+          name: "jalan rusak",
+          title: "Panjang jalan rusak (km)",
+          labels: PLACES,
+          values: road.km,
+          sent: { start: road.cut ? road.starts[road.starts.length - 1] : 0, top: road.top },
+          starts: road.starts,
+          tops: [road.top, 200, 500],
+        },
+      ],
+    },
+    {
+      topic: "fridge",
+      parts: [
+        {
+          name: "lemari vaksin",
+          title: "Suhu lemari vaksin (°C), pukul 06 sampai 15",
+          labels: ["06", "09", "12", "15"],
+          values: fridge.degrees,
+          sent: { start: 0, top: fridge.top },
+          starts: [0, 1, 2],
+          tops: FRIDGE_TOPS,
+        },
+      ],
+    },
+    {
+      topic: "lamps",
+      parts: [
+        lampPart("Sangir", 1, lamps.leftTop, [0, 10, 15], [50, 100, 500, 1000]),
+        lampPart("Pauh Duo", 10, 500, [0, 50, 100], [500, 1000]),
+      ],
+    },
+  ];
+  return charts.map((_, i) => charts[(i + round) % charts.length]);
+}
+
+/** Divides something the way the bars look: by their drawn heights. */
+function sharedByHeight(total: number, bars: readonly { readonly value: number; readonly axis: Axis }[]): readonly [number, number] {
+  const [first, second] = bars.map(({ value, axis }) => drawnHeight(value, axis));
+  const share = Math.round((total * first) / (first + second));
+  return [share, total - share];
+}
+
+/** What the meeting gives to Sangir and to Pauh Duo, in billions. */
+export function roadMoney({ parts: [road] }: MeetingChart, axis: Axis): readonly [number, number] {
+  return sharedByHeight(ROAD_MONEY, road.values.map((value) => ({ value, axis })));
+}
+
+const lastOf = (values: readonly number[]) => values[values.length - 1];
+
+/** One new lamp for each dead one. */
+export function newLamps({ parts }: MeetingChart): number {
+  return parts.reduce((sum, { values }) => sum + lastOf(values), 0);
+}
+
+export function lampShares(chart: MeetingChart, axes: readonly Axis[]): readonly [number, number] {
+  return sharedByHeight(newLamps(chart), chart.parts.map(({ values }, i) => ({ value: lastOf(values), axis: axes[i] })));
+}
+
+/** One line of the results. */
+export interface Result {
+  readonly right: boolean;
+  readonly label: string;
+  readonly why?: string;
+}
+
+export function chartResult(chart: MeetingChart, axes: readonly Axis[]): Result {
+  const { values } = chart.parts[0];
+  if (chart.topic === "fridge") {
+    if (drawnSlope(values, axes[0]) >= SEEN_SLOPE) {
+      return { right: true, label: "Lemari vaksin langsung diperbaiki, vaksinnya selamat." };
+    }
+    return {
+      right: false,
+      label: "Lemari vaksin tidak diperiksa, vaksinnya rusak.",
+      why: `Suhunya naik dari ${values[0]} ke ${lastOf(values)} derajat, tetapi di layar rapat garisnya terlihat hampir datar.`,
+    };
+  }
+  if (chart.topic === "road") {
+    const money = roadMoney(chart, axes[0]);
+    if (money[0] === money[1]) {
+      return { right: true, label: `Sangir dan Pauh Duo sama-sama dapat ${money[0]} miliar.` };
+    }
+    return {
+      right: false,
+      label: `Sangir dapat ${money[0]} miliar, Pauh Duo ${money[1]} miliar.`,
+      why: `Jalan rusaknya hampir sama, ${values[0]} km dan ${values[1]} km. Di layar rapat, beda tinggi batangnya terlihat lebih besar.`,
+    };
+  }
+  const shares = lampShares(chart, axes);
+  const dead = chart.parts.map((part) => lastOf(part.values));
+  if (shares[0] === dead[0]) {
+    return { right: true, label: `${dead[0]} lampu untuk Sangir, ${dead[1]} untuk Pauh Duo. Semua jalan terang.` };
+  }
+  const short = shares[0] < dead[0] ? 0 : 1;
+  const missing = dead[short] - shares[short];
+  return {
+    right: false,
+    label: `${missing} lampu menumpuk di ${PLACES[1 - short]}, ${missing} lampu jalan ${PLACES[short]} tetap mati.`,
+    why: `Sangir dapat ${shares[0]} lampu, padahal yang mati ${dead[0]}. Pauh Duo dapat ${shares[1]}, padahal yang mati ${dead[1]}.`,
+  };
+}
+
+/** The axes shown beside theirs, once everything has been sent. */
+export function honestAxes({ topic, parts }: MeetingChart): readonly Axis[] {
+  return parts.map(({ tops }) => ({ start: 0, top: topic === "lamps" ? 500 : tops[0] }));
 }

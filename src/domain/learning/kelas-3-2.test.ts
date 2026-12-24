@@ -1,216 +1,281 @@
 import { describe, expect, it } from "vitest";
 import {
-  SCREEN1_BASELINE_MAX,
-  SCREEN1_BASELINE_MIN,
-  SCREEN1_BASELINE_START,
-  SCREEN1_CHART_MAX,
-  SCREEN1_DATA,
-  SCREEN1_META,
-  SCREEN1_SNAP_BASELINES,
-  SCREEN2_CHARTS,
-  SCREEN2_QUESTION,
-  SCREEN2_REASONS,
-  evaluateScreen2,
-  SCREEN3_CHART,
-  SCREEN3_QUESTION,
-  SCREEN4_CHART,
-  SCREEN4_QUESTION,
-  SUMMARY_CONTENT,
-  TOTAL_INTERACTIVE_STEPS,
-  clampBaseline,
-  computeAxisTicks,
-  computeBarHeightPercent,
-  computeSummaryBarRect,
-  computeVisualRatio,
-  evaluateChoice,
-  getScreen2Charts,
-  getShuffledOptions,
-  isScreen1Complete,
+  BUYERS,
+  FEVER_STARTS,
+  FEVER_TOP,
+  PLACES,
+  SEATS,
+  SEEN_SLOPE,
+  carOutcome,
+  carsOf,
+  chartResult,
+  departures,
+  drawnHeight,
+  drawnSlope,
+  fanCaseOf,
+  feverOf,
+  feverOutcome,
+  feverSeen,
+  honestAxes,
+  lampShares,
+  meetingOf,
+  newLamps,
+  posterOutcome,
+  priceCaseOf,
+  ridersOf,
+  roadMoney,
+  savingOf,
+  ticksOf,
+  type Axis,
+  type ChartPart,
+  type FanCase,
+  type MeetingChart,
+  type Topic,
 } from "./kelas-3-2";
 
-describe("kelas-3-2 domain", () => {
-  it("defines 4 interactive steps and the immunization Screen 1 dataset with year and source", () => {
-    expect(TOTAL_INTERACTIVE_STEPS).toBe(4);
-    expect(SCREEN1_BASELINE_MIN).toBe(0);
-    expect(SCREEN1_BASELINE_MAX).toBe(90);
-    expect(SCREEN1_BASELINE_START).toBe(90);
-    expect(SCREEN1_SNAP_BASELINES).toEqual([90, 50, 0]);
-    expect(SCREEN1_DATA.map((d) => [d.label, d.value])).toEqual([
-      ["Sangir", 92],
-      ["Sungai Pagu", 96],
-    ]);
-    expect(SCREEN1_META.year).toBeTruthy();
-    expect(SCREEN1_META.source).toBeTruthy();
+const ROUNDS = Array.from({ length: 40 }, (_, round) => round);
+const lastOf = <T>(all: readonly T[]) => all[all.length - 1];
+
+describe("the drawn picture", () => {
+  it("measures heights and slopes from where the axis starts", () => {
+    expect(drawnHeight(52, { start: 46, top: 54 })).toBe(0.75);
+    expect(drawnHeight(48, { start: 46, top: 54 })).toBe(0.25);
+    expect(drawnSlope([5, 5], { start: 0, top: 10 })).toBe(0);
+    // 90 of the 130 high, over half of the 240 wide
+    expect(drawnSlope([0, 9], { start: 0, top: 13 })).toBeCloseTo((Math.atan(90 / 120) * 180) / Math.PI);
   });
 
-  it("scales SummaryAxisSvg left-frame 92% and 96% bars accurately across the 46px span", () => {
-    const bar92 = computeSummaryBarRect(92, 90, 100, 114, 68);
-    const bar96 = computeSummaryBarRect(96, 90, 100, 114, 68);
-
-    expect(bar92.height).toBeCloseTo(9.2, 4);
-    expect(bar92.y).toBeCloseTo(104.8, 4);
-    expect(bar96.height).toBeCloseTo(27.6, 4);
-    expect(bar96.y).toBeCloseTo(86.4, 4);
-    expect(bar96.height / bar92.height).toBeCloseTo(3, 4);
-  });
-
-  it("clamps baseline safely into [0, 90]", () => {
-    expect(clampBaseline(-12)).toBe(0);
-    expect(clampBaseline(0)).toBe(0);
-    expect(clampBaseline(45.6)).toBe(46);
-    expect(clampBaseline(95)).toBe(90);
-    expect(clampBaseline(Number.NaN)).toBe(90);
-  });
-
-  it("shows 3x visual distortion at baseline 90% and proportional bars at 0%", () => {
-    const sangirAt90 = computeBarHeightPercent(92, 90, SCREEN1_CHART_MAX);
-    const sungaiPaguAt90 = computeBarHeightPercent(96, 90, SCREEN1_CHART_MAX);
-    expect(sangirAt90).toBeCloseTo(20, 4);
-    expect(sungaiPaguAt90).toBeCloseTo(60, 4);
-    expect(computeVisualRatio(SCREEN1_DATA, 90, SCREEN1_CHART_MAX)).toBeCloseTo(3, 2);
-
-    const sangirAt0 = computeBarHeightPercent(92, 0, SCREEN1_CHART_MAX);
-    const sungaiPaguAt0 = computeBarHeightPercent(96, 0, SCREEN1_CHART_MAX);
-    expect(sangirAt0).toBeCloseTo(92, 4);
-    expect(sungaiPaguAt0).toBeCloseTo(96, 4);
-    expect(computeVisualRatio(SCREEN1_DATA, 0, SCREEN1_CHART_MAX)).toBeCloseTo(1.04, 2);
-  });
-
-  it("guards bar height calculation against out-of-range values", () => {
-    expect(computeBarHeightPercent(80, 90, 100)).toBe(0);
-    expect(computeBarHeightPercent(120, 0, 100)).toBe(100);
-    expect(computeBarHeightPercent(50, 100, 100)).toBe(0);
-  });
-
-  it("builds ascending integer Y-axis ticks for the live stretcher", () => {
-    expect(computeAxisTicks(90, 100)).toEqual([90, 95, 100]);
-    expect(computeAxisTicks(50, 100)).toEqual([50, 75, 100]);
-    expect(computeAxisTicks(0, 100)).toEqual([0, 25, 50, 75, 100]);
-  });
-
-  it("unlocks Screen 1 only when baseline reaches 0%", () => {
-    expect(isScreen1Complete(90)).toBe(false);
-    expect(isScreen1Complete(50)).toBe(false);
-    expect(isScreen1Complete(1)).toBe(false);
-    expect(isScreen1Complete(0)).toBe(true);
-    expect(isScreen1Complete(-5)).toBe(true);
-  });
-
-  it("configures Screen 2 side-by-side charts with topic title, year, source, and deterministic shuffling", () => {
-    expect(SCREEN2_CHARTS).toHaveLength(2);
-    const [chartA, chartB] = SCREEN2_CHARTS;
-    expect(chartA.baseline).toBe(80);
-    expect(chartB.baseline).toBe(0);
-    expect(chartA.topicTitle).toBeTruthy();
-    expect(chartA.year).toBeTruthy();
-    expect(chartA.source).toBeTruthy();
-    expect(chartB.topicTitle).toBe(chartA.topicTitle);
-    expect(chartA.bars.map((b) => [b.label, b.value])).toEqual(
-      chartB.bars.map((b) => [b.label, b.value])
-    );
-    expect(chartA.bars.map((b) => b.value)).toEqual([82, 86]);
-    expect(SCREEN2_QUESTION.correctOptionId).toBe(chartB.id);
-
-    const seenFirstIds = new Set([0, 1, 2, 3].map((seed) => getScreen2Charts(seed)[0]?.id));
-    expect(seenFirstIds.size).toBe(2);
-  });
-
-  it("configures Screen 3 truncated chart with plain wording and weaker distractors", () => {
-    expect(SCREEN3_CHART.baseline).toBe(80);
-    expect(SCREEN3_CHART.year).toBeTruthy();
-    expect(SCREEN3_CHART.source).toBeTruthy();
-    expect(SCREEN3_CHART.bars.map((b) => b.value)).toEqual([82, 86]);
-    expect(SCREEN3_QUESTION.rightWhy).not.toContain("poin persen");
-
-    const labels = SCREEN3_QUESTION.options.map((opt) => opt.label.toLowerCase());
-    expect(labels.some((l) => l.includes("hilang dari tabel"))).toBe(false);
-    expect(labels.some((l) => l.includes("nilai 0"))).toBe(false);
-
-    const correctOption = SCREEN3_QUESTION.options.find(
-      (opt) => opt.id === SCREEN3_QUESTION.correctOptionId
-    );
-    expect(correctOption?.label).toBe(
-      "Mengira Sungai Pagu jauh mengungguli Sangir"
-    );
-  });
-
-  it("configures Screen 4 as a non-percentage variant with an honest-chart decoy distractor", () => {
-    expect(SCREEN4_CHART.unit.trim()).not.toBe("%");
-    expect(SCREEN4_CHART.baseline).toBeGreaterThan(0);
-    expect(SCREEN4_CHART.year).toBeTruthy();
-    expect(SCREEN4_CHART.source).toBeTruthy();
-    expect(
-      computeVisualRatio(SCREEN4_CHART.bars, SCREEN4_CHART.baseline, SCREEN4_CHART.max)
-    ).toBeGreaterThanOrEqual(3);
-
-    const hasHonestChartDecoy = SCREEN4_QUESTION.options.some(
-      (opt) =>
-        opt.id !== SCREEN4_QUESTION.correctOptionId &&
-        opt.label.toLowerCase().includes("sudah jujur")
-    );
-    expect(hasHonestChartDecoy).toBe(true);
-
-    const correctOption = SCREEN4_QUESTION.options.find(
-      (opt) => opt.id === SCREEN4_QUESTION.correctOptionId
-    );
-    expect(correctOption?.label).toBe(
-      "Mulai sumbu tegak dari 0 agar perbandingannya proporsional"
-    );
-  });
-
-  it("shuffles S3/S4 options deterministically across seeds", () => {
-    const orders = new Set(
-      [0, 1, 2, 3].map((seed) =>
-        getShuffledOptions(SCREEN3_QUESTION.options, 3203 + seed)
-          .map((o) => o.id)
-          .join(",")
-      )
-    );
-    expect(orders.size).toBeGreaterThan(1);
-  });
-
-  it("shows option-specific diagnostic feedback immediately on wrong attempt #1 (including 2-option S2)", () => {
-    const idle = evaluateChoice(SCREEN2_QUESTION, null, 0);
-    expect(idle.status).toBe("idle");
-    expect(idle.showWhy).toBe(false);
-
-    const wrongFirstS2 = evaluateChoice(SCREEN2_QUESTION, "chart-a", 0);
-    expect(wrongFirstS2.status).toBe("wrong");
-    expect(wrongFirstS2.nextWrongAttempts).toBe(1);
-    expect(wrongFirstS2.feedbackLabel).toBe("Belum tepat.");
-    expect(wrongFirstS2.showWhy).toBe(true);
-    expect(wrongFirstS2.whyText.length).toBeGreaterThan(10);
-
-    const wrongS4OptA = evaluateChoice(SCREEN4_QUESTION, "already-honest", 0);
-    const wrongS4OptB = evaluateChoice(SCREEN4_QUESTION, "tighter-ticks", 0);
-    expect(wrongS4OptA.showWhy).toBe(true);
-    expect(wrongS4OptB.showWhy).toBe(true);
-    expect(wrongS4OptA.whyText).not.toBe(wrongS4OptB.whyText);
-
-    const right = evaluateChoice(SCREEN2_QUESTION, "chart-b", 1);
-    expect(right.status).toBe("right");
-    expect(right.feedbackLabel).toBe("Tepat!");
-    expect(right.showWhy).toBe(true);
-    expect(right.whyText.length).toBeGreaterThan(10);
-  });
-
-  it("provides clean summary content with the official concept title and no forbidden tokens", () => {
-    expect(SUMMARY_CONTENT.conceptTitle).toBe("Sumbu dan Interpretasi Grafik");
-    const combined = `${SUMMARY_CONTENT.conceptTitle} ${SUMMARY_CONTENT.ruleText} ${SUMMARY_CONTENT.conceptNote}`;
-    expect(combined).not.toMatch(/[·✓✕]/);
-    expect(combined).not.toMatch(/Selesai|Kartu Saku|Progres tersimpan/i);
+  it("always writes where the axis starts", () => {
+    expect(ticksOf({ start: 46, top: 54 })).toEqual([46, 48, 50, 52, 54]);
+    expect(ticksOf({ start: 0, top: 54 })).toEqual([0, 10, 20, 30, 40, 50]);
+    expect(ticksOf({ start: 0, top: 90 })).toEqual([0, 20, 40, 60, 80, 90]);
   });
 });
 
-describe("kelas-3-2 screen 2 asks for the reason with the choice", () => {
-  it("is right only with the honest chart and the right reason", () => {
-    expect(evaluateScreen2("chart-b", "proportional", 0).status).toBe("right");
-    expect(evaluateScreen2("chart-b", null, 0).status).toBe("idle");
-    expect(evaluateScreen2("chart-a", "proportional", 0).status).toBe("wrong");
-    for (const reason of SCREEN2_REASONS.filter((item) => item.whyWrong)) {
-      const result = evaluateScreen2("chart-b", reason.id, 0);
-      expect(result.status).toBe("wrong");
-      expect(result.whyText).toBe(reason.whyWrong);
+describe("the price poster", () => {
+  it("starts with the case of the card", () => {
+    const card = priceCaseOf(0);
+    expect(card.prices.map(({ place, price }) => `${place} ${price}`)).toEqual(["Sangir 52", "Sungai Pagu 50", "Pauh Duo 48"]);
+    expect(lastOf(card.starts)).toBe(46);
+    expect(posterOutcome(card, 46)?.label).toBe("8 dari 10 pembeli naik ojek ke Pauh Duo.");
+    expect(posterOutcome(card, 46)?.why).toContain("15 ribu pulang pergi, tetapi hanya hemat 4 ribu");
+    expect(posterOutcome(card, 0)).toBeNull();
+  });
+
+  it("only passes from 0, and fewer people go the closer the start is to 0", () => {
+    for (const round of ROUNDS) {
+      const current = priceCaseOf(round);
+      const { prices, starts, top, fare } = current;
+      const riders = starts.map((start) => ridersOf(current, start));
+      expect(starts[0]).toBe(0);
+      expect(riders[0]).toBe(0);
+      riders.slice(1).forEach((count, i) => {
+        expect(count, `${prices[0].price} from ${starts[i + 1]}`).toBeGreaterThanOrEqual(Math.max(1, riders[i]));
+        expect(posterOutcome(current, starts[i + 1])).not.toBeNull();
+      });
+      // Left as the app set it, most of them go
+      expect(lastOf(riders)).toBeGreaterThan(BUYERS / 2);
+      expect(new Set(riders).size).toBeGreaterThanOrEqual(4);
+      // The trip never pays off
+      expect(fare).toBeGreaterThanOrEqual(savingOf(current) * 2);
+      const kilo = prices.map(({ price }) => price);
+      expect([Math.min(...kilo), Math.max(...kilo)]).toEqual([kilo[2], kilo[0]]);
+      expect(lastOf(starts)).toBeLessThan(kilo[2]);
+      expect(top).toBeGreaterThan(kilo[0]);
     }
   });
+});
+
+describe("the minibuses", () => {
+  /** Sangir's cars for whoever divides them by the height of the bars. */
+  const byHeight = (current: FanCase) => {
+    const [sangir, pauhDuo] = current.fans.map((fans) => drawnHeight(fans, current.axis));
+    return Math.round((carsOf(current) * sangir) / (sangir + pauhDuo));
+  };
+
+  it("starts with the case of the card", () => {
+    const card = fanCaseOf(0);
+    expect(carsOf(card)).toBe(21);
+    expect(ticksOf(card.axis)).toEqual([90, 100, 110]);
+    expect(byHeight(card)).toBe(14);
+    expect(carOutcome(card, 14)).toEqual({
+      label: "30 orang Pauh Duo tertinggal di pinggir jalan.",
+      why: "3 mobil Sangir berangkat kosong. Yang mau menonton 110 orang dari Sangir dan 100 orang dari Pauh Duo.",
+    });
+    expect(carOutcome(card, 11)).toBeNull();
+  });
+
+  it("lets exactly one division pass, and never the one by height or an equal one", () => {
+    for (const round of ROUNDS) {
+      const current = fanCaseOf(round);
+      const all = carsOf(current);
+      const passing = Array.from({ length: all + 1 }, (_, cars) => cars).filter((cars) => carOutcome(current, cars) === null);
+      expect(passing).toEqual([current.fans[0] / SEATS]);
+      // Both can be read from a figure that is written on the axis
+      for (const fans of current.fans) expect(ticksOf(current.axis)).toContain(fans);
+      const careless = byHeight(current);
+      expect(Math.abs(careless - passing[0])).toBeGreaterThanOrEqual(3);
+      // 21 cars for 110 and 100 is the case of the card: there the halves are 10 and 11
+      if (round % 6 !== 0) {
+        for (const half of [Math.floor(all / 2), Math.ceil(all / 2)]) expect(carOutcome(current, half)).not.toBeNull();
+      }
+    }
+  });
+
+  it("tells the truth for every division", () => {
+    for (const round of ROUNDS.slice(0, 6)) {
+      const current = fanCaseOf(round);
+      for (let cars = 0; cars <= carsOf(current); cars++) {
+        const sides = departures(current, cars);
+        sides.forEach(({ full, empty, left }, i) => {
+          expect(full + empty).toBe(i === 0 ? cars : carsOf(current) - cars);
+          expect(full * SEATS + left).toBe(current.fans[i]);
+        });
+        const outcome = carOutcome(current, cars);
+        if (!outcome) continue;
+        const [, left, short] = /^(\d+) orang (.+) tertinggal/.exec(outcome.label) ?? [];
+        const [, empty, long] = /^(\d+) mobil (.+) berangkat kosong/.exec(outcome.why) ?? [];
+        expect(Number(left)).toBe(Number(empty) * SEATS);
+        expect([short, long].sort()).toEqual([...PLACES].sort());
+        expect(Number(left)).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
+describe("the temperature of Naufal", () => {
+  it("starts with the case of the card", () => {
+    const card = feverOf(0);
+    expect(card).toEqual([36.8, 37.4, 38.2, 39.1]);
+    expect(feverOutcome(card, 0)?.why).toContain("dari 36,8 ke 39,1 derajat");
+    expect(feverOutcome(card, 36)).toBeNull();
+  });
+
+  it("passes when the line is drawn clearly rising, wherever the axis starts", () => {
+    for (const round of ROUNDS) {
+      const fever = feverOf(round);
+      expect(Math.min(...fever)).toBeGreaterThan(lastOf(FEVER_STARTS));
+      expect(Math.max(...fever)).toBeLessThan(FEVER_TOP);
+      const seen = FEVER_STARTS.map((start) => feverSeen(fever, start));
+      // From 0, 10 and 20 it looks flat; the two closest to the temperatures show it
+      expect(seen.slice(0, 3)).toEqual([false, false, false]);
+      expect(seen.slice(-2)).toEqual([true, true]);
+      for (const start of FEVER_STARTS) {
+        const slope = drawnSlope(fever, { start, top: FEVER_TOP });
+        // Never on the edge, so that "hampir datar" and "naik" are both true to the eye
+        expect(Math.abs(slope - SEEN_SLOPE), `${fever} from ${start}: ${slope}`).toBeGreaterThan(1);
+        expect(feverOutcome(fever, start) === null).toBe(slope > SEEN_SLOPE);
+      }
+    }
+  });
+});
+
+describe("three charts for the meeting", () => {
+  const find = (charts: readonly MeetingChart[], topic: Topic) => charts.find((chart) => chart.topic === topic)!;
+  const asSent = ({ parts }: MeetingChart) => parts.map(({ sent }) => sent);
+  const choices = ({ starts, tops }: ChartPart): readonly Axis[] => starts.flatMap((start) => tops.map((top) => ({ start, top })));
+  /** Every setting the learner can make for one chart, or for the two side by side. */
+  const everySetting = ({ parts }: MeetingChart): readonly (readonly Axis[])[] =>
+    parts.reduce<readonly (readonly Axis[])[]>((all, part) => all.flatMap((axes) => choices(part).map((axis) => [...axes, axis])), [[]]);
+  const passes = (charts: readonly MeetingChart[], axes: (chart: MeetingChart) => readonly Axis[]) =>
+    charts.every((chart) => chartResult(chart, axes(chart)).right);
+
+  it("starts with the case of the card", () => {
+    const [road, fridge, lamps] = meetingOf(0);
+    expect([road.topic, fridge.topic, lamps.topic]).toEqual(["road", "fridge", "lamps"]);
+    expect(road.parts[0].sent).toEqual({ start: 90, top: 100 });
+    expect(chartResult(road, asSent(road)).label).toBe("Sangir dapat 15 miliar, Pauh Duo 5 miliar.");
+    expect(chartResult(fridge, asSent(fridge)).right).toBe(true);
+    expect(lamps.parts.map(({ sent, values }) => [sent.top, lastOf(values)])).toEqual([[50, 40], [500, 400]]);
+    expect(chartResult(lamps, asSent(lamps)).label).toBe("180 lampu menumpuk di Sangir, 180 lampu jalan Pauh Duo tetap mati.");
+  });
+
+  it("can be set right, and not by doing nothing or the same thing everywhere", () => {
+    for (const round of ROUNDS) {
+      const charts = meetingOf(round);
+      expect(passes(charts, honestAxes)).toBe(true);
+      expect(passes(charts, asSent)).toBe(false);
+      expect(passes(charts, ({ parts }) => parts.map(() => ({ start: 0, top: 500 })))).toBe(false);
+      expect(passes(charts, ({ parts }) => parts.map(({ sent }) => ({ ...sent, start: 0 })))).toBe(false);
+      expect(passes(charts, ({ parts }) => parts.map(({ starts, tops }) => ({ start: lastOf(starts), top: tops[0] })))).toBe(false);
+      for (const { parts } of charts) {
+        for (const { sent, starts, tops, values } of parts) {
+          expect(starts).toContain(sent.start);
+          expect(tops).toContain(sent.top);
+          expect(lastOf(starts)).toBeLessThan(Math.min(...values));
+          expect(Math.min(...tops)).toBeGreaterThanOrEqual(Math.max(...values));
+        }
+      }
+    }
+  });
+
+  it("wants 0 for the bars, the same axis for the pair, and a visible climb for the line", () => {
+    for (const round of ROUNDS.slice(0, 5)) {
+      const charts = meetingOf(round);
+      for (const axes of everySetting(find(charts, "road"))) {
+        expect(chartResult(find(charts, "road"), axes).right).toBe(axes[0].start === 0);
+      }
+      for (const [left, right] of everySetting(find(charts, "lamps"))) {
+        const same = left.start === right.start && left.top === right.top;
+        expect(chartResult(find(charts, "lamps"), [left, right]).right, JSON.stringify([left, right])).toBe(same);
+      }
+      const fridge = find(charts, "fridge");
+      for (const axes of everySetting(fridge)) {
+        // Any start will do; only a far too high top hides it
+        expect(chartResult(fridge, axes).right).toBe(axes[0].top === 10);
+        expect(Math.abs(drawnSlope(fridge.parts[0].values, axes[0]) - SEEN_SLOPE)).toBeGreaterThan(1);
+      }
+    }
+  });
+
+  it("tells the truth for every setting", () => {
+    for (const round of ROUNDS.slice(0, 5)) {
+      const charts = meetingOf(round);
+      const road = find(charts, "road");
+      const km = road.parts[0].values;
+      expect(Math.min(...km) / Math.max(...km)).toBeGreaterThan(0.9); // "hampir sama"
+      for (const axes of everySetting(road).filter(([{ start }]) => start > 0)) {
+        const money = roadMoney(road, axes[0]);
+        // The place with slightly more gets visibly more
+        expect(money[0] > money[1]).toBe(km[0] > km[1]);
+        const drawn = km.map((value) => drawnHeight(value, axes[0]));
+        expect(Math.min(...drawn) / Math.max(...drawn)).toBeLessThan(Math.min(...km) / Math.max(...km));
+      }
+      const lamps = find(charts, "lamps");
+      const dead = lamps.parts.map(({ values }) => lastOf(values));
+      for (const axes of everySetting(lamps)) {
+        const shares = lampShares(lamps, axes);
+        expect(shares[0] + shares[1]).toBe(newLamps(lamps));
+        const { right, label } = chartResult(lamps, axes);
+        if (right) continue;
+        const [, piled, there, missing, dark] = /^(\d+) lampu menumpuk di (.+), (\d+) lampu jalan (.+) tetap mati/.exec(label) ?? [];
+        const at = (place: string) => PLACES.findIndex((one) => one === place);
+        expect(shares[at(there)] - dead[at(there)]).toBe(Number(piled));
+        expect(dead[at(dark)] - shares[at(dark)]).toBe(Number(missing));
+        expect(Number(piled)).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("hides the misleading charts in other places every time", () => {
+    const misleading = (round: number) =>
+      meetingOf(round).flatMap((chart, i) => (chartResult(chart, asSent(chart)).right ? [] : [{ topic: chart.topic, i }]));
+    for (const round of ROUNDS) {
+      const [now, then] = [misleading(round), misleading(round + 1)];
+      expect([1, 2]).toContain(now.length);
+      expect(then.map(({ topic }) => topic).sort()).not.toEqual(now.map(({ topic }) => topic).sort());
+      expect(meetingOf(round + 1).map(({ topic }) => topic)).not.toEqual(meetingOf(round).map(({ topic }) => topic));
+    }
+    const harmless = ROUNDS.map((round) => [0, 1, 2].find((i) => !misleading(round).some((one) => one.i === i)));
+    expect(new Set(harmless).size).toBeGreaterThan(1);
+  });
+});
+
+it("a second try cannot reuse the first answer", () => {
+  for (const round of ROUNDS) {
+    const next = round + 1;
+    expect(priceCaseOf(next).prices).not.toEqual(priceCaseOf(round).prices);
+    expect(carOutcome(fanCaseOf(next), fanCaseOf(round).fans[0] / SEATS)).not.toBeNull();
+    expect(feverOf(next)).not.toEqual(feverOf(round));
+  }
 });

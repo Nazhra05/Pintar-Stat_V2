@@ -1,5 +1,5 @@
-// Work from the DDA and the answers of BPS: the wrong title in 3.3, the template in 4.1 and 4.2, the search for a
-// standard in 5.3, the count of INDAH entries in 6.3. Run from `up --state course-done`.
+// Work from the DDA and the answers of BPS: the template in 4.1 and 4.2, the search for a standard
+// in 5.3, the count of INDAH entries in 6.2. Run from `up --state course-done`.
 export default async function batch({ page, expect, step, shot }) {
   page.setDefaultTimeout(6000);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -8,14 +8,6 @@ export default async function batch({ page, expect, step, shot }) {
   const go = async (k, l) => { step(`${k}.${l}`); await page.goto(`/belajar/kelas-${k}/langkah-${l}`); await page.waitForLoadState("networkidle"); };
   const see = async (name) => { await page.waitForTimeout(250); await wide(name); await shot(name, { fullPage: false }); };
   const pick = async (n) => { await page.getByRole("radio", { name: n }).click(); await btn("Periksa").click(); };
-  // 3.3
-  await go(3, 3); await page.getByRole("button", { name: /^Tidak bisa/ }).or(page.getByRole("radio", { name: /^Tidak bisa/ })).first().click(); await btn("Lanjut").click();
-  for (const [chip, slot] of [["Jumlah Sekolah Dasar", "Tentang apa?"], ["(unit)", "Dihitung dalam apa?"], ["2025", "Kapan?"], ["Dinas Pendidikan", "Dari siapa?"]]) {
-    await page.getByRole("button", { name: chip }).first().click(); await page.getByText(slot, { exact: true }).click(); await page.waitForTimeout(100);
-  }
-  await btn("Lanjut").click(); await pick("Sumber data"); await btn("Lanjut").click(); await pick("Satuan"); await btn("Lanjut").click();
-  await see("33-s5"); await pick(/^Tahunnya/); await expect(page.getByText("Belum tepat.")).toBeVisible(); await btn("Coba lagi").click(); await pick(/^Judulnya milik/); await see("33-s5-right");
-  await btn("Lihat ringkasan").click(); await expect(page.getByText("Interpretabilitas Data", { exact: true })).toBeVisible();
   // 4.1 and 4.2
   await go(4, 1); await page.locator(".l41-stop-btn").first().click(); await see("41-s1");
   await go(4, 2); for (const b of await page.locator(".l42-stage-name-btn").all()) await b.click(); await btn("Lanjut").click();
@@ -36,7 +28,7 @@ export default async function batch({ page, expect, step, shot }) {
   await page.getByRole("radio", { name: /^Ya, batasnya/ }).click(); await btn("Lanjut").click();
   await see("53-s4"); await act("jalan lainnya", "Klasifikasi"); await act("Balita", "Satuan"); await act("Balita", "Definisi"); await act("rusak ringan: 18", "Satuan"); await see("53-s4-done"); await btn("Lanjut").click();
   await pick(/^Memberikan masukan/); await btn("Lihat ringkasan").click(); await see("53-summary");
-  // 6.3 preview
-  await go(6, 3); for (const r of await page.getByRole("radio").all()) { await r.click(); await btn("Periksa").click(); if (await page.getByText("Tepat!").count()) break; await btn("Coba lagi").click(); }
-  await btn("Lanjut").click(); await expect(page.locator(".l63-preview-count")).toHaveText(/^5 dari 13/); await page.locator(".l63-preview-sheet").scrollIntoViewIfNeeded(); await see("63-preview");
+  // 6.2 preview
+  await go(6, 2); for (const r of await page.getByRole("radio").all()) { await r.click(); await btn("Periksa").click(); if (await page.getByText("Tepat!").count()) break; await btn("Coba lagi").click(); }
+  await btn("Lanjut").click(); await expect(page.locator(".l62-preview-count")).toHaveText(/^5 dari 13/); await page.locator(".l62-preview-sheet").scrollIntoViewIfNeeded(); await see("62-preview");
 }

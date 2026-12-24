@@ -1,379 +1,513 @@
-export type MetadataKind = "kegiatan" | "variabel" | "indikator";
+import {
+  DATAKU_SEEDS,
+  getSectorMetadataPresets,
+  type DatakuSector,
+  type DatakuState,
+  type MetadataVariabelFields,
+} from "./dataku-store";
 
 export const TOTAL_STEPS = 4;
 
-export interface MetadataKindMeta {
-  readonly id: MetadataKind;
+const MIN_VARIABLE_NAME_LENGTH = 4;
+const MIN_LETTER_COUNT = 3;
+const DISALLOWED_VARIABLE_NAMES = new Set([
+  "test",
+  "testing",
+  "abcd",
+  "asdf",
+  "qwerty",
+  "qwer",
+  "xxxx",
+  "nama",
+  "data",
+  "variabel",
+  "kolom",
+  "contoh",
+]);
+
+export const MISSING_METADATA_SLOTS: readonly string[] = [
+  "Referensi Waktu",
+  "Tipe Data",
+  "Aturan Validasi",
+  "Akses Umum",
+] as const;
+
+export const REFERENSI_WAKTU_OPTIONS: readonly string[] = [
+  "Bulan pelaporan",
+  "Triwulan berjalan",
+  "Akhir semester",
+  "Tahun berjalan",
+] as const;
+
+const TIPE_TEKS = "Teks / Kategori";
+
+export const TIPE_DATA_OPTIONS: readonly string[] = [
+  "Numerik (bilangan bulat)",
+  "Numerik (desimal)",
+  TIPE_TEKS,
+] as const;
+
+const ATURAN_NON_NEGATIF = "Nilai >= 0, sel kosong wajib diberi catatan";
+const ATURAN_PERSEN = "Rentang 0 sampai 100 persen";
+const ATURAN_KODE_WILAYAH = "Mengikuti kode wilayah resmi";
+
+export const ATURAN_VALIDASI_OPTIONS: readonly string[] = [
+  ATURAN_NON_NEGATIF,
+  ATURAN_PERSEN,
+  ATURAN_KODE_WILAYAH,
+  "Jumlah digit tetap, sel kosong wajib diberi catatan",
+] as const;
+
+export interface AksesUmumOption {
+  readonly value: "Ya" | "Tidak";
   readonly label: string;
-  readonly tableRef: string;
-  readonly summary: string;
+  readonly detail: string;
 }
 
-export interface AnatomyLayer {
-  readonly kind: MetadataKind;
-  readonly layerTitle: string;
-  readonly sampleLabel: string;
-  readonly sampleValue: string;
-  readonly detailSentence: string;
-  readonly attributes: readonly string[];
-}
+export const AKSES_UMUM_OPTIONS: readonly AksesUmumOption[] = [
+  {
+    value: "Ya",
+    label: "Ya",
+    detail: "Data agregat publik",
+  },
+  {
+    value: "Tidak",
+    label: "Tidak",
+    detail: "Data terbatas atau individu",
+  },
+] as const;
 
-export interface SortQuestion {
+export interface ChoiceOption {
   readonly id: string;
-  readonly text: string;
-  readonly correctKind: MetadataKind;
-  readonly whyRight: string;
-}
-
-export interface CommitOption {
-  readonly id: MetadataKind;
   readonly label: string;
-}
-
-export interface CommitChallenge {
-  readonly id: string;
-  readonly prompt: string;
-  readonly subprompt: string;
-  readonly options: readonly CommitOption[];
-  readonly correctKind: MetadataKind;
-  readonly whyRight: string;
-  readonly whyWrongByOption: Partial<Record<MetadataKind, string>>;
-}
-
-export interface SortAttemptResult {
   readonly isCorrect: boolean;
-  readonly misses: number;
-  readonly label: string;
-  readonly showWhy: boolean;
   readonly whyText: string;
 }
 
-export interface CommitAttemptResult {
-  readonly isCorrect: boolean;
-  readonly attempts: number;
-  readonly label: string;
-  readonly showWhy: boolean;
-  readonly whyText: string;
-  readonly primaryAction: "retry" | "continue";
-}
-
-export const LESSON_SUMMARY = {
-  conceptTitle: "Tiga Jenis Metadata Statistik",
-  ruleText:
-    "Metadata kegiatan menjelaskan penyelenggaraan, metadata variabel menjelaskan kolom data, dan metadata indikator menjelaskan cara membaca serta rumus angka ringkasan.",
-  conceptNote:
-    "Kamu sudah membedah ketiga lapisan keterangan, mengelompokkan enam pertanyaan kerja OPD, dan menyusun interpretasi satu indikator.",
-} as const;
-
-export const METADATA_KINDS: readonly MetadataKindMeta[] = [
+export const DISCOVERY_OPTIONS: readonly ChoiceOption[] = [
   {
-    id: "kegiatan",
-    label: "Metadata Kegiatan",
-    tableRef: "Tabel 1, PerBPS 5/2020",
-    summary: "Mendokumentasikan penyelenggaraan kegiatan statistik secara keseluruhan.",
-  },
-  {
-    id: "variabel",
-    label: "Metadata Variabel",
-    tableRef: "Tabel 2, PerBPS 5/2020",
-    summary: "Mendokumentasikan penyusunan, aturan isian, dan pertanyaan satu kolom data.",
-  },
-  {
-    id: "indikator",
-    label: "Metadata Indikator",
-    tableRef: "Tabel 3, PerBPS 5/2020",
-    summary: "Mendokumentasikan rumus, variabel pembentuk, dan cara membaca angka ringkasan.",
-  },
-];
-
-export const ANATOMY_LAYERS: readonly AnatomyLayer[] = [
-  {
-    kind: "kegiatan",
-    layerTitle: "Penyelenggaraan kegiatan",
-    sampleLabel: "Dinas Kesehatan Kabupaten Solok Selatan",
-    sampleValue: "Semester I 2026, seluruh kecamatan",
-    detailSentence:
-      "Metadata kegiatan mencatat siapa penyelenggara, tujuan, jadwal, wilayah cakupan, dan rancangan pengumpulan serta pengolahan data.",
-    attributes: [
-      "Tujuan pelaksanaan",
-      "Periode pelaksanaan",
-      "Cakupan wilayah",
-      "Rancangan pengumpulan data",
-    ],
-  },
-  {
-    kind: "variabel",
-    layerTitle: "Satu kolom variabel",
-    sampleLabel: "Kolom jml_imunisasi_idl",
-    sampleValue: "Sangir 412, Sungai Pagu 285, KPGD 198",
-    detailSentence:
-      "Metadata variabel mencatat tipe data, klasifikasi isian yang diizinkan, aturan validasi, dan kalimat pertanyaan untuk satu kolom tabel.",
-    attributes: [
-      "Tipe data",
-      "Domain value / klasifikasi isian",
-      "Aturan validasi",
-      "Kalimat pertanyaan",
-    ],
-  },
-  {
-    kind: "indikator",
-    layerTitle: "Angka indikator dan rumus",
-    sampleLabel: "Cakupan Imunisasi Dasar Lengkap",
-    sampleValue: "86,4%",
-    detailSentence:
-      "Metadata indikator mencatat metode atau rumus penghitungan, satuan, variabel pembangun, serta interpretasi agar angka tidak salah dibaca.",
-    attributes: [
-      "Metode/rumus penghitungan",
-      "Interpretasi",
-      "Nama variabel pembangun",
-      "Satuan",
-    ],
-  },
-];
-
-export const SORT_QUESTIONS: readonly SortQuestion[] = [
-  {
-    id: "q-bulan",
-    text: "Atasan bertanya bulan apa pendataan stunting kemarin berlangsung dan daerah mana yang didatangi.",
-    correctKind: "kegiatan",
-    whyRight:
-      "Waktu dan daerah pendataan menjelaskan kegiatannya secara utuh, sehingga masuk metadata kegiatan.",
-  },
-  {
-    id: "q-huruf",
-    text: "Petugas baru bertanya apakah kotak umur boleh diisi huruf.",
-    correctKind: "variabel",
-    whyRight: "Umur adalah satu kolom. Aturan isinya dicatat di metadata variabel.",
-  },
-  {
-    id: "q-bagi",
-    text: "Rekan bertanya angka cakupan imunisasi 86,4% itu hasil membagi apa dengan apa.",
-    correctKind: "indikator",
-    whyRight:
-      "Cakupan dalam persen adalah hasil hitungan dari data lain, sehingga masuk metadata indikator.",
-  },
-  {
-    id: "q-untuk-apa",
-    text: "Dinas lain ingin tahu untuk apa pendataan itu diadakan dan kantor mana yang mengerjakannya.",
-    correctKind: "kegiatan",
-    whyRight:
-      "Alasan dan penyelenggara pendataan adalah keterangan tentang kegiatannya, sehingga masuk metadata kegiatan.",
-  },
-  {
-    id: "q-jumlah",
-    text: "Rekan bertanya apa yang dicatat di kolom jumlah balita tiap kecamatan.",
-    correctKind: "variabel",
-    whyRight:
-      "Jumlah balita per kecamatan adalah isian satu kolom, bukan hasil hitungan dari angka lain, sehingga masuk metadata variabel.",
-  },
-  {
-    id: "q-naik",
-    text: "Pimpinan bertanya apa arti cakupan yang naik dari 80% menjadi 86% bagi warga.",
-    correctKind: "indikator",
-    whyRight:
-      "Arti naik turunnya angka hasil hitungan dicatat di metadata indikator.",
-  },
-];
-
-/** What the reader gets when a question is answered from the wrong kind of description. */
-const SORT_CONSEQUENCE: Record<MetadataKind, string> = {
-  kegiatan: "Di sana yang ditemukan hanya cerita tentang pendataannya, jadi pertanyaan ini belum terjawab.",
-  variabel: "Di sana yang ditemukan hanya aturan isian satu kolom, jadi pertanyaan ini belum terjawab.",
-  indikator: "Di sana yang ditemukan hanya cara membaca angka hasil hitungan, jadi pertanyaan ini belum terjawab.",
-};
-
-export const S3_CASE: CommitChallenge = {
-  id: "s3-apk-sd",
-  prompt:
-    "Rekan dari Bappeda bertanya: Angka Partisipasi Kasar SD naik. Angka itu hasil membagi apa, dan boleh dibaca bagaimana?",
-  subprompt: "Pilih keterangan yang akan kamu buka untuk menjawabnya.",
-  options: [
-    { id: "variabel", label: "Metadata Variabel" },
-    { id: "kegiatan", label: "Metadata Kegiatan" },
-    { id: "indikator", label: "Metadata Indikator" },
-  ],
-  correctKind: "indikator",
-  whyRight:
-    "Angka itu hasil hitungan dari data lain, jadi cara menghitung dan membacanya ada di metadata indikator.",
-  whyWrongByOption: {
-    variabel:
-      "Kamu hanya menemukan aturan isian satu kolom mentah. Rekanmu masih belum tahu cara angkanya dibentuk.",
-    kegiatan:
-      "Kamu hanya menemukan tujuan dan jadwal pendataan. Rekanmu masih belum tahu arti angka yang naik.",
-  },
-};
-
-export type InterpretationPartId = "arti" | "perubahan" | "batasan";
-
-export interface InterpretationOption {
-  readonly id: string;
-  readonly text: string;
-  /** Why the sentence misleads the reader; absent on the right one. */
-  readonly whyWrong?: string;
-}
-
-export interface InterpretationPart {
-  readonly id: InterpretationPartId;
-  readonly label: string;
-  readonly options: readonly InterpretationOption[];
-}
-
-export type InterpretationPicks = Partial<Record<InterpretationPartId, string>>;
-
-export const INTERPRETATION_CASE = {
-  prompt: "Susun isian Interpretasi agar pembaca tidak salah membaca angka ini.",
-  subprompt: "Pilih satu kalimat di setiap bagian, lalu periksa.",
-  indicator: "Cakupan Kepemilikan Akta Kelahiran Anak",
-  value: "92%",
-  formula: "Anak yang punya akta kelahiran, dibagi semua anak usia 0 sampai 17 tahun, dikali 100",
-  whyRight:
-    "Pembaca kini tahu siapa yang dihitung, apa arti kenaikannya, dan apa yang belum terlihat dari angka ini.",
-} as const;
-
-export const INTERPRETATION_PARTS: readonly InterpretationPart[] = [
-  {
-    id: "arti",
-    label: "Arti angkanya",
-    options: [
-      {
-        id: "jumlah",
-        text: "Ada 92 anak yang sudah punya akta kelahiran.",
-        whyWrong: "Lihat rumusnya: hasil pembagian dikali 100 adalah persen, bukan jumlah anak.",
-      },
-      { id: "per-anak", text: "Dari 100 anak, 92 sudah punya akta kelahiran." },
-      {
-        id: "per-penduduk",
-        text: "Dari 100 penduduk, 92 sudah punya akta kelahiran.",
-        whyWrong: "Lihat pembaginya: siapa saja yang masuk hitungan?",
-      },
-    ],
-  },
-  {
-    id: "perubahan",
-    label: "Arti kenaikannya",
-    options: [
-      {
-        id: "kelahiran",
-        text: "Bila naik, makin banyak bayi yang lahir.",
-        whyWrong: "Banyaknya kelahiran tidak dihitung di rumus ini. Yang dihitung kepemilikan aktanya.",
-      },
-      {
-        id: "kecepatan",
-        text: "Bila naik, makin cepat akta diterbitkan.",
-        whyWrong: "Rumusnya tidak memuat lama pengurusan, jadi angka ini tidak bisa menjawab soal kecepatan.",
-      },
-      { id: "bagian", text: "Bila naik, makin besar bagian anak yang punya akta." },
-    ],
-  },
-  {
-    id: "batasan",
-    label: "Batas bacanya",
-    options: [
-      { id: "wilayah", text: "Angka ini belum menunjukkan kecamatan mana yang tertinggal." },
-      {
-        id: "merata",
-        text: "Angka ini berarti semua kecamatan sudah di atas 90%.",
-        whyWrong: "Satu angka kabupaten bisa menutupi kecamatan yang jauh lebih rendah.",
-      },
-      {
-        id: "tahun",
-        text: "Angka ini tidak bisa dibandingkan dengan tahun lalu.",
-        whyWrong: "Selama rumusnya sama, angka dua tahun justru bisa dibandingkan.",
-      },
-    ],
-  },
-];
-
-/** The parts whose picked sentence would mislead a reader, in the order they are shown. */
-export function findMisleadingParts(picks: InterpretationPicks): readonly InterpretationPart[] {
-  return INTERPRETATION_PARTS.filter(
-    (part) => part.options.find((option) => option.id === picks[part.id])?.whyWrong !== undefined
-  );
-}
-
-export function hasInspectedAllLayers(inspected: readonly MetadataKind[]): boolean {
-  const unique = new Set<MetadataKind>(inspected);
-  return ANATOMY_LAYERS.every((layer) => unique.has(layer.kind));
-}
-
-export function evaluateSortAttempt(
-  questionId: string,
-  targetSlot: MetadataKind,
-  previousMisses: number
-): SortAttemptResult {
-  const question = SORT_QUESTIONS.find((item) => item.id === questionId);
-  if (!question) {
-    throw new Error(`Unknown sort question: ${questionId}`);
-  }
-
-  if (question.correctKind === targetSlot) {
-    return {
-      isCorrect: true,
-      misses: previousMisses,
-      label: "Tepat!",
-      showWhy: true,
-      whyText: question.whyRight,
-    };
-  }
-
-  const nextMisses = previousMisses + 1;
-  return {
+    id: "archive-name",
+    label: "Agar nama berkas terlihat lebih rapi saat diarsipkan di folder dinas.",
     isCorrect: false,
-    misses: nextMisses,
-    label: `Belum tepat. ${SORT_CONSEQUENCE[targetSlot]}`,
-    showWhy: false,
-    whyText: "",
+    whyText:
+      "Nama berkas yang rapi tidak mengubah isi sel di dalamnya. Masalahnya ikut terbawa saat berkas digabung.",
+  },
+  {
+    id: "free-format",
+    label:
+      "Agar setiap petugas boleh memakai satuan dan format angka sesuai kebiasaan sendiri.",
+    isCorrect: false,
+    whyText:
+      "Jika tiap petugas bebas memakai format berbeda, kolom angka tidak bisa dibandingkan atau dijumlahkan secara akurat dalam satu tabel kabupaten.",
+  },
+  {
+    id: "catch-invalid",
+    label:
+      "Agar angka mustahil dan sel kosong tanpa keterangan bisa langsung tertahan sebelum dihitung.",
+    isCorrect: true,
+    whyText:
+      "Dengan Aturan Validasi yang jelas sejak awal, petugas bisa memeriksa nilai negatif, rentang yang janggal, atau sel kosong sebelum berkas dari semua petugas digabung.",
+  },
+] as const;
+
+export interface TransferSampleRow {
+  readonly no: number;
+  readonly nikMasked: string;
+  readonly address: string;
+  readonly status: string;
+}
+
+export const TRANSFER_SAMPLE_ROWS: readonly TransferSampleRow[] = [
+  {
+    no: 1,
+    nikMasked: "131102**********",
+    address: "Jorong Contoh A",
+    status: "Aktif",
+  },
+  {
+    no: 2,
+    nikMasked: "131104**********",
+    address: "Jorong Contoh B",
+    status: "Aktif",
+  },
+  {
+    no: 3,
+    nikMasked: "131106**********",
+    address: "Jorong Contoh C",
+    status: "Selesai",
+  },
+] as const;
+
+export const TRANSFER_OPTIONS: readonly ChoiceOption[] = [
+  {
+    id: "public-check",
+    label: "Ya, agar masyarakat bisa ikut memeriksa daftar penerima secara langsung.",
+    isCorrect: false,
+    whyText:
+      "Membuka kolom NIK dan alamat rumah ke publik berisiko menyebarkan identitas pribadi warga yang semestinya dilindungi dalam penyelenggaraan statistik.",
+  },
+  {
+    id: "restricted-pii",
+    label: "Tidak, karena tabel masih memuat identitas pribadi yang wajib dilindungi.",
+    isCorrect: true,
+    whyText:
+      "Variabel yang berisi NIK dan alamat rumah termasuk data individu sehingga wajib ditandai tidak dapat diakses umum. Hanya rekap agregat tanpa identitas yang aman dipublikasikan.",
+  },
+  {
+    id: "leave-blank",
+    label: "Dikosongkan dulu sampai ada permintaan resmi dari pimpinan.",
+    isCorrect: false,
+    whyText:
+      "Mengosongkan atribut akses justru menyulitkan pengelola portal berikutnya dan membuka celah salah tayang saat data berpindah tangan.",
+  },
+] as const;
+
+export const SUMMARY_COPY = {
+  conceptTitle: "Metadata Variabel Dataku",
+  ruleText:
+    "Lima isian tadi dan lima komponen Standar Data adalah 10 dari 13 isian metadata variabel di INDAH.",
+} as const;
+
+export type ChoiceEvaluation =
+  | { readonly status: "idle"; readonly whyText: "" }
+  | { readonly status: "right" | "wrong"; readonly whyText: string };
+
+export function evaluateChoice(
+  options: readonly ChoiceOption[],
+  selectedId: string | null
+): ChoiceEvaluation {
+  if (!selectedId) {
+    return { status: "idle", whyText: "" };
+  }
+  const found = options.find((opt) => opt.id === selectedId);
+  if (!found) {
+    return { status: "idle", whyText: "" };
+  }
+  return {
+    status: found.isCorrect ? "right" : "wrong",
+    whyText: found.whyText,
   };
 }
 
-export function countPlacedInSlot(
-  placed: Partial<Record<string, MetadataKind>>,
-  slot: MetadataKind
-): number {
-  let count = 0;
-  for (const question of SORT_QUESTIONS) {
-    if (placed[question.id] === slot) {
-      count += 1;
-    }
+export interface VariableNameValidation {
+  readonly valid: boolean;
+  readonly trimmed: string;
+  readonly reason: string | null;
+}
+
+export function validateNamaVariabel(raw: string): VariableNameValidation {
+  const trimmed = raw.trim();
+  const compact = trimmed.replace(/\s+/g, "");
+
+  if (compact.length < MIN_VARIABLE_NAME_LENGTH) {
+    return {
+      valid: false,
+      trimmed,
+      reason:
+        "Nama variabel perlu diisi minimal 4 karakter yang menggambarkan isi kolom, misalnya memakai huruf dan garis bawah.",
+    };
   }
+
+  const letters = compact.match(/[a-zA-Z]/g) ?? [];
+  if (letters.length < MIN_LETTER_COUNT) {
+    return {
+      valid: false,
+      trimmed,
+      reason:
+        "Nama variabel sebaiknya memuat minimal 3 huruf agar mudah dipahami pembaca baru, bukan hanya angka atau simbol.",
+    };
+  }
+
+  const lowerLetters = letters.map((ch) => ch.toLowerCase());
+  const uniqueLetters = new Set(lowerLetters);
+  if (uniqueLetters.size <= 1) {
+    return {
+      valid: false,
+      trimmed,
+      reason:
+        "Hindari huruf yang berulang semua. Tulis nama variabel singkat yang langsung menjelaskan ukuran data OPD-mu.",
+    };
+  }
+
+  if (DISALLOWED_VARIABLE_NAMES.has(compact.toLowerCase())) {
+    return {
+      valid: false,
+      trimmed,
+      reason:
+        "Nama variabel masih terlalu umum. Sebutkan objek yang diukur agar petugas pengganti tidak salah membaca kolom.",
+    };
+  }
+
+  return {
+    valid: true,
+    trimmed,
+    reason: null,
+  };
+}
+
+export function countFilledMetadataFields(form: MetadataVariabelFields): number {
+  let count = 0;
+  if (form.namaVariabel.trim().length > 0) count += 1;
+  if (form.referensiWaktu.trim().length > 0) count += 1;
+  if (form.tipeData.trim().length > 0) count += 1;
+  if (form.aturanValidasi.trim().length > 0) count += 1;
+  if (form.aksesUmum === "Ya" || form.aksesUmum === "Tidak") count += 1;
   return count;
 }
 
-export function isSortComplete(placed: Partial<Record<string, MetadataKind>>): boolean {
-  return SORT_QUESTIONS.every((question) => placed[question.id] === question.correctKind);
+export const METADATA_FIELD_LABELS: Record<keyof MetadataVariabelFields, string> = {
+  namaVariabel: "Nama Variabel",
+  referensiWaktu: "Referensi Waktu",
+  tipeData: "Tipe Data",
+  aturanValidasi: "Aturan Validasi",
+  aksesUmum: "Akses Umum",
+};
+
+export function isMetadataFormFilled(form: MetadataVariabelFields): boolean {
+  return countFilledMetadataFields(form) === 5;
 }
 
-export function getNextUnplacedQuestionId(
-  placed: Partial<Record<string, MetadataKind>>
-): string | null {
-  const next = SORT_QUESTIONS.find((question) => placed[question.id] === undefined);
-  return next ? next.id : null;
+export interface MetadataFormEvaluation {
+  readonly status: "right" | "wrong" | "unjudged";
+  readonly invalidField: keyof MetadataVariabelFields | null;
+  readonly whyText: string;
+  readonly normalized: MetadataVariabelFields | null;
 }
 
-export function evaluateCommitChoice(
-  challenge: CommitChallenge,
-  selected: MetadataKind,
-  previousAttempts: number
-): CommitAttemptResult {
-  const attempts = previousAttempts + 1;
+type DatasetIdentity = Pick<DatakuState, "sector" | "name">;
+export type PersonalDataAnswer = "ada" | "tidak-ada";
 
-  if (selected === challenge.correctKind) {
+export const PERSONAL_DATA_CHECK = {
+  question: "Apakah berkas ini memuat nama, NIK, atau alamat perorangan?",
+  options: [
+    { id: "ada", label: "Ada" },
+    { id: "tidak-ada", label: "Tidak ada" },
+  ],
+} as const;
+
+/** What one row of the dataset stands for; every other dataset has one row per kecamatan. */
+const ROW_GROUPS: Partial<Record<DatakuSector, string>> = {
+  perizinan: "jenis izin",
+  ketenagakerjaan: "tingkat pendidikan",
+  keuangan: "jenis pendapatan",
+};
+
+/** The app knows the content of its example datasets only; a renamed Dataku is the learner's own. */
+function isKnownDataset(dataset: DatasetIdentity): boolean {
+  return dataset.name.trim() === DATAKU_SEEDS[dataset.sector].name;
+}
+
+export function needsPersonalDataAnswer(
+  form: MetadataVariabelFields,
+  dataset: DatasetIdentity
+): boolean {
+  return form.aksesUmum === "Ya" && !isKnownDataset(dataset);
+}
+
+function wrongField(
+  invalidField: keyof MetadataVariabelFields,
+  whyText: string
+): MetadataFormEvaluation {
+  return { status: "wrong", invalidField, whyText, normalized: null };
+}
+
+function explainTipeData(tipeData: string, unit: string): string {
+  if (tipeData === TIPE_TEKS) {
+    return `Kalau dicatat sebagai teks, angka ${unit} tidak bisa dihitung atau dibandingkan.`;
+  }
+  if (tipeData === "Numerik (desimal)") {
+    return `Tidak ada setengah ${unit}, jadi isian seperti 2,5 seharusnya tertahan.`;
+  }
+  return `Angka dalam ${unit} bisa berkoma, misalnya 12,5. Tipe ini akan memotong komanya.`;
+}
+
+function explainAturanValidasi(aturan: string, unit: string, rowGroup: string): string {
+  if (aturan === ATURAN_PERSEN) {
+    return `Batas 100 akan menolak ${rowGroup} yang mencatat lebih dari 100 ${unit}.`;
+  }
+  if (aturan === ATURAN_KODE_WILAYAH) {
+    return "Kode wilayah hanya memeriksa kode kecamatan, jadi angka negatif di kolom ini tetap lolos.";
+  }
+  return `Jumlah digit cocok untuk kode seperti NIK, sedangkan angka ${unit} bisa satu atau tiga digit.`;
+}
+
+function findImpossiblePair(form: MetadataVariabelFields): string | null {
+  const isText = form.tipeData === TIPE_TEKS;
+  const isNumberRule =
+    form.aturanValidasi === ATURAN_NON_NEGATIF || form.aturanValidasi === ATURAN_PERSEN;
+  if (isText && isNumberRule) {
+    return "Kolom teks tidak punya nilai lebih besar atau lebih kecil, jadi batas angka tidak bisa memeriksanya.";
+  }
+  if (!isText && form.aturanValidasi === ATURAN_KODE_WILAYAH) {
+    return "Kode wilayah memeriksa daftar kode, bukan kolom yang berisi angka hitungan.";
+  }
+  return null;
+}
+
+export function evaluateMetadataForm(
+  form: MetadataVariabelFields,
+  dataset: DatasetIdentity,
+  personalData: PersonalDataAnswer | null
+): MetadataFormEvaluation {
+  const nameCheck = validateNamaVariabel(form.namaVariabel);
+  if (!nameCheck.valid) {
+    return wrongField(
+      "namaVariabel",
+      nameCheck.reason ?? "Periksa kembali nama variabel yang kamu tulis."
+    );
+  }
+
+  if (form.referensiWaktu.trim().length === 0) {
+    return wrongField(
+      "referensiWaktu",
+      "Pilih referensi waktu agar pembaca tahu periode pencatatan angka."
+    );
+  }
+
+  if (form.tipeData.trim().length === 0) {
+    return wrongField(
+      "tipeData",
+      "Pilih tipe data agar sistem tidak salah memperlakukan angka sebagai teks."
+    );
+  }
+
+  if (form.aturanValidasi.trim().length === 0) {
+    return wrongField(
+      "aturanValidasi",
+      "Pilih aturan validasi supaya nilai yang janggal bisa tertahan sejak awal."
+    );
+  }
+
+  const normalized: MetadataVariabelFields = { ...form, namaVariabel: nameCheck.trimmed };
+
+  if (!isKnownDataset(dataset)) {
+    const impossiblePair = findImpossiblePair(form);
+    if (impossiblePair) return wrongField("aturanValidasi", impossiblePair);
+    if (form.aksesUmum === "Ya" && personalData !== "tidak-ada") {
+      return wrongField(
+        "aksesUmum",
+        "Berkas dengan nama, NIK, atau alamat perorangan wajib dilindungi. Kalau dibuka untuk umum, identitas warga ikut tersebar."
+      );
+    }
     return {
-      isCorrect: true,
-      attempts,
-      label: "Tepat!",
-      showWhy: true,
-      whyText: challenge.whyRight,
-      primaryAction: "continue",
+      status: "unjudged",
+      invalidField: null,
+      whyText:
+        "Nama data ini kamu tulis sendiri, jadi hanya berkas aslimu yang bisa memastikan isiannya. Cocokkan pratinjau dengan satu berkas nyata di OPD.",
+      normalized,
     };
   }
 
+  const unit = DATAKU_SEEDS[dataset.sector].sampleUnit;
+  const rowGroup = ROW_GROUPS[dataset.sector] ?? "kecamatan";
+  const preset = getSectorMetadataPresets(dataset.sector);
+  if (form.tipeData !== preset.tipeData) {
+    return wrongField("tipeData", explainTipeData(form.tipeData, unit));
+  }
+  if (form.aturanValidasi !== preset.aturanValidasi) {
+    return wrongField("aturanValidasi", explainAturanValidasi(form.aturanValidasi, unit, rowGroup));
+  }
+  if (form.aksesUmum !== "Ya") {
+    return wrongField(
+      "aksesUmum",
+      `Dataku ini merupakan rekap agregat per ${rowGroup} tanpa nama atau NIK perorangan. Sebelum menutup aksesnya, periksa lagi apakah benar ada data pribadi yang wajib dilindungi.`
+    );
+  }
+
   return {
-    isCorrect: false,
-    attempts,
-    label: `Belum tepat. ${challenge.whyWrongByOption[selected]}`,
-    showWhy: false,
-    whyText: "",
-    primaryAction: "retry",
+    status: "right",
+    invalidField: null,
+    whyText:
+      `Tipe data dan aturan validasinya cocok dengan isi kolom, dan rekap per ${rowGroup} ini aman dibuka karena tidak memuat data perorangan.`,
+    normalized,
   };
+}
+
+export interface ExplicitCommitFeedback {
+  readonly kind: "right" | "wrong";
+  readonly label: string;
+  readonly showWhy: boolean;
+  readonly whyText: string;
+}
+
+export function resolveExplicitCommitFeedback(
+  verdict: "idle" | "right" | "wrong",
+  whyText: string
+): ExplicitCommitFeedback | null {
+  if (verdict === "idle") return null;
+  if (verdict === "right") return { kind: "right", label: "Tepat!", showWhy: true, whyText };
+  // A wrong choice shows what it leads to, at once; the full reason waits for the right answer
+  return { kind: "wrong", label: `Belum tepat. ${whyText}`, showWhy: false, whyText: "" };
+}
+
+export type MetadataActor = "opd" | "walidata" | "bps";
+
+export const METADATA_ACTORS: readonly { readonly id: MetadataActor; readonly label: string }[] = [
+  { id: "opd", label: "OPD" },
+  { id: "walidata", label: "Walidata" },
+  { id: "bps", label: "BPS" },
+];
+
+export interface MetadataTask {
+  readonly id: string;
+  readonly label: string;
+  readonly actor: MetadataActor;
+  readonly whyRight: string;
+  /** What happens when each of the other two takes the task. */
+  readonly whyWrong: Partial<Record<MetadataActor, string>>;
+}
+
+// The flow as BPS Solok Selatan described it (2026-12-24): only the walidata and BPS have INDAH accounts.
+export const METADATA_TASKS: readonly MetadataTask[] = [
+  {
+    id: "masukkan",
+    label: "Memasukkan isian ke INDAH",
+    actor: "walidata",
+    whyRight: "Selain BPS, hanya walidata yang punya akun INDAH. Isiannya tetap berasal dari OPD.",
+    whyWrong: {
+      opd: "OPD tidak punya akun INDAH, jadi isiannya berhenti di meja OPD.",
+      bps: "Pemeriksa jadi mengetik isian yang akan ia periksa sendiri, dan isiannya menunggu di luar kabupaten.",
+    },
+  },
+  {
+    id: "perbaiki",
+    label: "Memperbaiki isian yang dikembalikan",
+    actor: "opd",
+    whyRight: "Catatan perbaikan kembali ke OPD, karena OPD yang tahu bagaimana datanya dikumpulkan.",
+    whyWrong: {
+      walidata: "Cara data itu dikumpulkan harus ditebak, sehingga perbaikannya bisa salah lagi.",
+      bps: "Yang dilihat BPS hanya isiannya. Cara data itu dikumpulkan tidak ada di tangannya.",
+    },
+  },
+  {
+    id: "periksa",
+    label: "Memeriksa isian sebagai Pembina Data",
+    actor: "bps",
+    whyRight: "BPS memeriksa isian di INDAH dan mengembalikan yang masih perlu diperbaiki.",
+    whyWrong: {
+      opd: "Pembuat isian memeriksa isiannya sendiri, sehingga kekeliruan yang sama mudah lolos.",
+      walidata: "Isian dianggap selesai tanpa pernah dilihat pembina statistik.",
+    },
+  },
+  {
+    id: "tulis",
+    label: "Menulis arti, satuan, dan aturan setiap kolom",
+    actor: "opd",
+    whyRight:
+      "Hanya OPD yang tahu arti kolomnya. Bila isian ini siap, walidata tinggal memasukkannya ke INDAH.",
+    whyWrong: {
+      walidata: "Arti kolom yang tidak ia buat harus ditebak, dan tebakan itu yang tercatat.",
+      bps: "Tidak ada yang bisa diperiksa sebelum isiannya ditulis, dan BPS tidak tahu isi berkasmu.",
+    },
+  },
+];
+
+export function evaluateMetadataTask(
+  taskId: string,
+  actor: MetadataActor
+): { readonly isCorrect: boolean; readonly whyText: string } {
+  const task = METADATA_TASKS.find((item) => item.id === taskId);
+  if (!task) throw new Error(`Unknown metadata task: ${taskId}`);
+  const isCorrect = task.actor === actor;
+  return { isCorrect, whyText: isCorrect ? task.whyRight : (task.whyWrong[actor] ?? "") };
 }

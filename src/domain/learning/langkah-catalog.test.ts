@@ -30,9 +30,9 @@ describe("Langkah catalog", () => {
     expect(builtLangkah(2, 3)?.takeaway.title).toBe("Rata-rata dan Median");
     expect(builtLangkah(2, 4)?.takeaway.title).toBe("Pertumbuhan");
     expect(builtLangkah(2, 5)).toBeNull();
-    expect(builtLangkah(3, 1)?.takeaway.title).toBe("Grafik untuk pertanyaan");
-    expect(builtLangkah(3, 2)?.takeaway.title).toBe("Grafik yang menipu");
-    expect(builtLangkah(3, 3)?.takeaway.title).toBe("Judul, satuan, tahun, sumber");
+    expect(builtLangkah(3, 1)?.takeaway.title).toBe("Jenis Grafik");
+    expect(builtLangkah(3, 2)?.takeaway.title).toBe("Sumbu Grafik");
+    expect(builtLangkah(3, 3)?.takeaway.title).toBe("Keterangan Tabel");
     expect(builtLangkah(3, 4)).toBeNull();
     expect(builtLangkah(4, 1)?.takeaway.title).toBe("Penyelenggara Satu Data Indonesia");
     expect(builtLangkah(4, 2)?.takeaway.title).toBe("Empat Tahapan Satu Data Indonesia");
@@ -43,10 +43,9 @@ describe("Langkah catalog", () => {
     expect(builtLangkah(5, 2)?.takeaway.title).toBe("Klasifikasi dalam Standar Data");
     expect(builtLangkah(5, 3)?.takeaway.title).toBe("Standar Data Statistik");
     expect(builtLangkah(5, 4)).toBeNull();
-    expect(builtLangkah(6, 1)?.takeaway.title).toBe("Metadata Statistik");
-    expect(builtLangkah(6, 2)?.takeaway.title).toBe("Tiga Jenis Metadata Statistik");
-    expect(builtLangkah(6, 3)?.takeaway.title).toBe("Metadata Variabel Dataku");
-    expect(builtLangkah(6, 4)).toBeNull();
+    expect(builtLangkah(6, 1)?.takeaway.title).toBe("Tiga Jenis Metadata Statistik");
+    expect(builtLangkah(6, 2)?.takeaway.title).toBe("Metadata Variabel Dataku");
+    expect(builtLangkah(6, 3)).toBeNull();
     expect(builtLangkah(7, 1)?.takeaway.title).toBe("Akurasi dan Validasi Data");
     expect(builtLangkah(7, 2)?.takeaway.title).toBe("Kerahasiaan Data Statistik");
     expect(builtLangkah(7, 3)?.takeaway.title).toBe("Format Terbuka dan Interoperabilitas");

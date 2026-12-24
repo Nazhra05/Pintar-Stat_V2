@@ -74,47 +74,37 @@ export default async function r14({ page, expect, step, shot }) {
   await pick(/^Memberikan masukan/); await btn("Lihat ringkasan").click(); await see("53-summary");
 
   await go(6, 1);
-  for (const n of ["Periode", "Periksa arti kolom A", "Periksa arti kolom B", "Satuan / Sumber"]) await btn(n).click();
-  await see("61-s1"); await btn("Lanjut").click();
-  await miss(/gagal dibuka/); await see("61-s2"); await pick(/ditebak keliru/); await btn("Lanjut").click();
-  const chip = (t) => page.locator(".l61-chip", { hasText: t }).click();
-  await chip("Warna header"); await expect(page.getByText(/sama membingungkannya/)).toBeVisible();
-  for (const t of ["Referensi Waktu", "Definisi Kolom A", "Sumber Register"]) await chip(t);
-  await expect(btn("Lanjut")).toBeDisabled(); await chip("Definisi Kolom B"); await see("61-s3"); await btn("Lanjut").click();
-  await miss("Kode Referensi Wilayah"); await see("61-s4"); await pick("Metadata Statistik"); await btn("Lihat ringkasan").click();
-
-  await go(6, 2);
-  for (const b of await page.locator(".l62-layer-btn").all()) await b.click();
+  for (const b of await page.locator(".l61-layer-btn").all()) await b.click();
   await btn("Lanjut").click();
-  const sort = async (t, i) => { await page.locator(".l62-question-tile", { hasText: t }).click(); await page.locator(".l62-slot").nth(i).click(); await page.waitForTimeout(150); };
-  await sort("jumlah balita", 2); await expect(page.getByText(/^Belum tepat\./)).toBeVisible(); await expect(btn("Kenapa?")).toHaveCount(0); await see("62-s2");
+  const sort = async (t, i) => { await page.locator(".l61-question-tile", { hasText: t }).click(); await page.locator(".l61-slot").nth(i).click(); await page.waitForTimeout(150); };
+  await sort("jumlah balita", 2); await expect(page.getByText(/^Belum tepat\./)).toBeVisible(); await expect(btn("Kenapa?")).toHaveCount(0); await see("61-s2");
   for (const [t, i] of [["bulan apa", 0], ["kotak umur", 1], ["membagi apa", 2], ["untuk apa", 0], ["jumlah balita", 1], ["naik dari 80%", 2]]) await sort(t, i);
-  await btn("Lanjut").click(); await miss("Metadata Variabel"); await see("62-s3"); await pick("Metadata Indikator"); await btn("Lanjut").click();
+  await btn("Lanjut").click(); await miss("Metadata Variabel"); await see("61-s3"); await pick("Metadata Indikator"); await btn("Lanjut").click();
   for (const t of [/^Dari 100 anak/, /makin besar bagian/, /belum menunjukkan kecamatan/]) await radio(t).click();
   await btn("Periksa").click(); await btn("Lanjut").click();
 
-  await go(6, 3);
+  await go(6, 2);
   await expect(page.getByText(/Dataku belum ada/)).toBeVisible();
-  await miss(/lebih rapi/); await see("63-s1"); await pick(/angka mustahil/); await btn("Lanjut").click();
+  await miss(/lebih rapi/); await see("62-s1"); await pick(/angka mustahil/); await btn("Lanjut").click();
   const fill = async () => {
-    await page.locator("#l63-nama-variabel").fill("jumlah_balita");
+    await page.locator("#l62-nama-variabel").fill("jumlah_balita");
     for (const [group, option] of [["Referensi Waktu", "Bulan pelaporan"], ["Tipe Data", "Numerik (bilangan bulat)"], ["Aturan Validasi", /^Nilai >= 0/], ["Apakah Variabel dapat Diakses Umum?", /^Ya/]])
       await page.getByRole("radiogroup", { name: group, exact: true }).getByRole("radio", { name: option }).click();
   };
   await fill(); await btn("Periksa").click(); await btn("Lanjut").click();
   await miss(/^Ya, agar masyarakat/); await pick(/^Tidak, karena tabel/); await btn("Lanjut").click();
-  const task = (t) => page.locator(".l63-path-tasks button", { hasText: t });
-  const actor = (i) => page.locator(".l63-path-actor").nth(i);
-  await task("Menulis arti").click(); await actor(1).click(); await expect(page.getByText(/harus ditebak/)).toBeVisible(); await see("63-s4");
+  const task = (t) => page.locator(".l62-path-tasks button", { hasText: t });
+  const actor = (i) => page.locator(".l62-path-actor").nth(i);
+  await task("Menulis arti").click(); await actor(1).click(); await expect(page.getByText(/harus ditebak/)).toBeVisible(); await see("62-s4");
   await actor(0).click();
   for (const [t, i] of [["Memasukkan", 1], ["Memeriksa", 2], ["Memperbaiki", 0]]) { await task(t).click(); await actor(i).click(); }
   await btn("Lanjut").click(); await expect(page.getByText("Metadata Variabel Dataku")).toBeVisible();
 
-  step("6.3 again: the form starts empty, the stored one stays");
+  step("6.2 again: the form starts empty, the stored one stays");
   await page.getByRole("button", { name: /Ulangi/ }).click();
   await pick(/angka mustahil/); await btn("Lanjut").click();
-  await expect(page.locator("#l63-nama-variabel")).toHaveValue("");
+  await expect(page.locator("#l62-nama-variabel")).toHaveValue("");
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("pintar-stat:dataku")).metadataVariabel.namaVariabel);
   expect(stored).toBe("jumlah_balita");
-  await see("63-s2-replay");
+  await see("62-s2-replay");
 }

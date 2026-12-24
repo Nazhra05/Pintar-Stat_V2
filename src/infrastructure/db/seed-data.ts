@@ -57,9 +57,9 @@ const COURSES = [
     name: "Menyajikan Data",
     title: "Pencerita Data",
     steps: [
-      "Grafik untuk pertanyaan",
-      "Grafik yang menipu",
-      "Judul, satuan, tahun, sumber",
+      "Jenis Grafik",
+      "Sumbu Grafik",
+      "Keterangan Tabel",
     ],
   },
   {
@@ -88,7 +88,6 @@ const COURSES = [
     name: "Surat untuk Penggantimu",
     title: "Penjaga Jejak Data",
     steps: [
-      "Tabel tanpa keterangan",
       "Tiga jenis keterangan",
       "Metadata variabel Dataku",
     ],

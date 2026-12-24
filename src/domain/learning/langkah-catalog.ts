@@ -103,25 +103,25 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
   "3.1": {
     skill: "Memilih grafik yang cocok dengan pertanyaannya",
     takeaway: {
-      title: "Grafik untuk pertanyaan",
-      rule: "Pilih grafik batang untuk membandingkan wilayah, garis untuk tren waktu, dan lingkaran untuk porsi 100%.",
-      learned: "jenis grafik.",
+      title: "Jenis Grafik",
+      rule: "Batang untuk membandingkan, garis untuk perubahan dari waktu ke waktu, lingkaran untuk bagian dari satu keseluruhan. Masukkan hanya yang ditanyakan.",
+      learned: "jenis grafik dan pertanyaan yang cocok untuknya.",
     },
   },
   "3.2": {
-    skill: "Mengenali grafik yang membesar-besarkan perbedaan",
+    skill: "Mengenali grafik yang menipu mata",
     takeaway: {
-      title: "Grafik yang menipu",
-      rule: "Mulai sumbu tegak grafik batang dari 0 agar perbandingan tinggi batang tetap jujur.",
-      learned: "sumbu dan interpretasi grafik.",
+      title: "Sumbu Grafik",
+      rule: "Sumbu grafik batang mulai dari 0. Grafik garis boleh mulai dari angka lain, asal tertulis. Baca angka di sumbunya sebelum membandingkan.",
+      learned: "cara membaca dan mengatur sumbu grafik.",
     },
   },
   "3.3": {
-    skill: "Melengkapi tabel dengan judul, satuan, tahun, dan sumber",
+    skill: "Melengkapi judul, satuan, waktu, sumber, dan arti kolom sebuah tabel",
     takeaway: {
-      title: "Judul, satuan, tahun, sumber",
-      rule: "Setiap tabel minimal punya judul, satuan, tahun, dan sumber yang cocok dengan isinya. Keterangan lainnya ditulis di metadata.",
-      learned: "interpretabilitas data.",
+      title: "Keterangan Tabel",
+      rule: "Tulis judul, satuan, waktu, sumber, dan arti tiap kolom di tabelnya sendiri, lalu cocokkan dengan isinya. Keterangan selebihnya ada di metadata.",
+      learned: "interpretabilitas: data yang mudah dipahami pembacanya.",
     },
   },
   "4.1": {
@@ -181,14 +181,6 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     },
   },
   "6.1": {
-    skill: "Menemukan keterangan yang hilang dari sebuah tabel",
-    takeaway: {
-      title: "Metadata Statistik",
-      rule: "Metadata menjelaskan asal, waktu, definisi, dan batas data agar pegawai baru atau pengguna tidak salah menafsirkan angka.",
-      learned: "mengapa metadata wajib menyertai tabel, terutama saat terjadi rotasi pegawai.",
-    },
-  },
-  "6.2": {
     skill: "Membedakan tiga jenis metadata dan menyusun interpretasi indikator",
     takeaway: {
       title: "Tiga Jenis Metadata Statistik",
@@ -196,7 +188,7 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
       learned: "membedakan metadata kegiatan, metadata variabel, dan metadata indikator.",
     },
   },
-  "6.3": {
+  "6.2": {
     skill: "Menyusun metadata variabel untuk Dataku",
     takeaway: {
       title: "Metadata Variabel Dataku",

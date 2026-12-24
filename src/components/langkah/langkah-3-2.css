@@ -1,451 +1,654 @@
-/* ==========================================================================
-   Kelas 3 Langkah 3.2 - Grafik yang Menipu
-   Scoped strictly under .ila32-* using :root Sky Azure tokens.
-   Zero red/rose error surfaces, zero diagonal patterns, >= 44px hit targets.
-   ========================================================================== */
+/* Langkah 3.2, Sumbu Grafik: the bus stop, the minibuses, the room of Naufal, the charts for the meeting. */
 
-.ila32-stretcher-card {
+.l32-stage {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
 }
 
-.ila32-chart-header {
+/* ---------- What happens, at the top of the stage ---------- */
+.l32-scene {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 14px;
-}
-
-.ila32-chart-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--color-ink-primary, #0e1a2b);
-  line-height: 1.3;
-}
-
-.ila32-ratio-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  background: var(--color-surface-muted, #eef3f8);
-  color: var(--color-ink-primary, #0e1a2b);
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
-}
-
-.ila32-ratio-chip--honest {
-  border-color: var(--color-brand-border, #bae6fd);
-  background: var(--color-brand-soft, #ebf8fe);
-  color: var(--color-brand-action, #0073a8);
-}
-
-/* ---------- Live Stretcher Plot ---------- */
-.ila32-plot-shell {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
+  flex-direction: column;
   gap: 10px;
-  align-items: stretch;
-  padding: 18px 18px 14px 12px;
-  border-radius: 18px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  background: var(--color-surface-muted, #eef3f8);
 }
 
-.ila32-y-axis {
-  position: relative;
-  height: 224px;
-  font-size: 12.5px;
+.l32-scene > p,
+.l32-words {
+  margin: 0;
+  font-size: 16px;
   font-weight: 600;
-  color: var(--color-ink-secondary, #4a5b70);
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+/* The place the result card is about */
+.l32-here {
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 2.5px var(--color-accent-solid);
+}
+
+/* ---------- The chart ---------- */
+.l32-paper {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 10px 12px 8px;
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-border-subtle);
+}
+
+.l32-paper.l32-here {
+  background: var(--color-accent-soft);
+  box-shadow: 0 0 0 2.5px var(--color-accent-solid);
+}
+
+.l32-chart {
+  min-width: 0;
+  margin: 0;
+}
+
+.l32-chart figcaption {
+  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.l32-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
   font-variant-numeric: tabular-nums;
 }
 
-.ila32-y-tick {
-  position: absolute;
-  right: 8px;
-  transform: translateY(-50%);
-  line-height: 1;
+.l32-bar {
+  transition: y 240ms cubic-bezier(0.22, 1, 0.36, 1), height 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ila32-plot-area {
+.l32-line {
+  transition: d 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.l32-dot {
+  transition: cy 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- Setting something ---------- */
+.l32-control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.l32-control p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.l32-control strong {
+  color: var(--color-brand-action);
+  font-size: 20px;
+}
+
+.l32-range {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.l32-range:active {
+  cursor: grabbing;
+}
+
+.l32-range::-webkit-slider-runnable-track {
+  height: 10px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 5px;
+  background: var(--color-brand-border);
+}
+
+.l32-range::-moz-range-track {
+  height: 7px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 5px;
+  background: var(--color-brand-border);
+}
+
+.l32-range::-webkit-slider-thumb {
+  width: 32px;
+  height: 32px;
+  margin-top: -12.5px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 10px;
+  appearance: none;
+  background: var(--color-brand-action);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
+}
+
+.l32-range::-moz-range-thumb {
+  width: 29px;
+  height: 29px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 10px;
+  background: var(--color-brand-action);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
+}
+
+.l32-range:focus-visible {
+  outline: 3px solid var(--color-brand-core);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.l32-range:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.l32-divide {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.l32-step {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
+  color: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l32-step:active:enabled {
+  box-shadow: none;
+  transform: translateY(3px);
+}
+
+.l32-step:disabled {
+  border-color: var(--color-border-subtle);
+  box-shadow: none;
+  color: var(--color-ink-muted);
+  cursor: default;
+}
+
+/* ---------- The bus stop ---------- */
+.l32-market {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+}
+
+.l32-stall {
+  flex-shrink: 0;
+  width: 104px;
+}
+
+.l32-crowd {
+  display: flex;
+  align-items: flex-end;
+  width: 270px;
+}
+
+.l32-person {
+  flex-shrink: 0;
+  width: 27px;
+}
+
+.l32-road {
   position: relative;
-  height: 224px;
-  border-left: 2px solid var(--color-ink-primary, #0e1a2b);
-  border-bottom: 2px solid var(--color-ink-primary, #0e1a2b);
-  background: var(--color-surface, #ffffff);
-  border-top-right-radius: 10px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 0 12px 8px;
+  border-radius: 10px;
+  background: linear-gradient(transparent 22px, var(--color-ink-secondary) 22px);
   overflow: hidden;
 }
 
-.ila32-gridline {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--color-border-subtle, #dce5ee);
-  pointer-events: none;
-}
-
-.ila32-bars-layer {
-  position: relative;
-  z-index: 1;
-  height: 100%;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: end;
-  gap: 24px;
-  padding: 0 28px;
-}
-
-.ila32-bar-slot {
-  position: relative;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.ila32-bar-track {
-  position: relative;
-  width: min(100%, 104px);
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-}
-
-.ila32-bar-fill {
-  width: 100%;
-  min-height: 2px;
-  border-radius: 10px 10px 0 0;
-  background: var(--color-brand-core, #009fe3);
-  border: 1.5px solid var(--color-brand-deep, #005a85);
-  border-bottom: none;
-  will-change: height;
-}
-
-.ila32-bar-fill--secondary {
-  background: var(--color-brand-action, #0073a8);
-  border-color: var(--color-ink-primary, #0e1a2b);
-}
-
-.ila32-x-labels {
-  grid-column: 2;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  padding: 6px 28px 0;
-  text-align: center;
-}
-
-.ila32-x-label {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  font-size: 13.5px;
+.l32-road > span {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--color-surface);
+  font-size: 13px;
   font-weight: 600;
-  color: var(--color-ink-primary, #0e1a2b);
 }
 
-.ila32-x-value {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--color-brand-action, #0073a8);
-  font-variant-numeric: tabular-nums;
-}
-
-.ila32-axis-caption {
+.l32-riders {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--color-ink-secondary, #4a5b70);
-  font-variant-numeric: tabular-nums;
 }
 
-.ila32-axis-caption strong {
-  color: var(--color-ink-primary, #0e1a2b);
+.l32-ojek {
+  width: 46px;
+  animation: l32-ride 1100ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-/* ---------- Slider + Snap Controls ---------- */
-.ila32-control-box {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 16px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  background: var(--color-surface, #ffffff);
+@keyframes l32-ride {
+  from {
+    transform: translateX(-420px);
+  }
 }
 
-.ila32-control-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.ila32-control-label {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--color-ink-primary, #0e1a2b);
-}
-
-.ila32-control-readout {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 56px;
-  padding: 4px 10px;
+/* ---------- The minibuses ---------- */
+.l32-convoy {
+  padding: 4px 8px;
   border-radius: 10px;
-  background: var(--color-brand-soft, #ebf8fe);
-  border: 1.5px solid var(--color-brand-border, #bae6fd);
-  color: var(--color-brand-action, #0073a8);
-  font-size: 14px;
-  font-weight: 700;
+}
+
+.l32-convoy p {
+  margin: 0;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
 
-.ila32-range-wrap {
+.l32-convoy > div {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 2px;
+  min-height: 36px;
 }
 
-.ila32-range {
-  -webkit-appearance: none;
-  appearance: none;
+.l32-bus,
+.l32-left {
+  width: 36px;
+}
+
+.l32-bus--off {
+  animation: l32-depart 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.l32-left {
+  animation: l32-appear 400ms 900ms ease-out backwards;
+}
+
+@keyframes l32-depart {
+  from {
+    transform: translateX(-36px);
+    opacity: 0;
+  }
+}
+
+@keyframes l32-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- The room ---------- */
+.l32-room {
+  display: block;
   width: 100%;
-  height: 44px;
-  background: transparent;
-  cursor: pointer;
-  margin: 0;
+  max-width: 440px;
+  margin: 0 auto;
 }
 
-.ila32-range::-webkit-slider-runnable-track {
-  height: 10px;
-  border-radius: 999px;
-  background: var(--color-surface-muted, #eef3f8);
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+/* He is gone when it is over, also without motion */
+.l32-leaving {
+  opacity: 0;
+  animation: l32-leave 1300ms ease-in;
 }
 
-.ila32-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 28px;
-  height: 28px;
-  margin-top: -10px;
-  border-radius: 50%;
-  background: var(--color-brand-action, #0073a8);
-  border: 3px solid var(--color-surface, #ffffff);
-  box-shadow:
-    0 2px 6px rgba(14, 26, 43, 0.24),
-    0 0 0 1.5px var(--color-brand-deep, #005a85);
-  transition: transform 120ms ease, background-color 120ms ease;
+.l32-morning {
+  animation: l32-appear 700ms 1300ms ease-out backwards;
 }
 
-.ila32-range::-webkit-slider-thumb:hover {
-  transform: scale(1.08);
-  background: var(--color-brand-deep, #005a85);
+.l32-enter {
+  animation: l32-come-in 1100ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-.ila32-range::-moz-range-track {
-  height: 10px;
-  border-radius: 999px;
-  background: var(--color-surface-muted, #eef3f8);
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
+@keyframes l32-leave {
+  from,
+  25% {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(60px);
+  }
 }
 
-.ila32-range::-moz-range-thumb {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--color-brand-action, #0073a8);
-  border: 3px solid var(--color-surface, #ffffff);
-  box-shadow:
-    0 2px 6px rgba(14, 26, 43, 0.24),
-    0 0 0 1.5px var(--color-brand-deep, #005a85);
+@keyframes l32-come-in {
+  from {
+    transform: translate(81px, -8px);
+  }
 }
 
-.ila32-snap-row {
+/* ---------- Three charts ---------- */
+.l32-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
-.ila32-snap-btn {
-  display: inline-flex;
-  align-items: center;
+.l32-tab {
+  min-height: 48px;
+  padding: 4px 6px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 0 var(--color-ink-primary);
+  color: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l32-tab[aria-pressed="true"] {
+  border-color: var(--color-brand-action);
+  background: var(--color-brand-soft);
+  box-shadow: none;
+  transform: translateY(4px);
+}
+
+.l32-parts {
+  display: grid;
+  gap: 20px;
+}
+
+.l32-parts--pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* One title may need a line more than the other; the charts still stand level */
+.l32-parts--pair figcaption {
+  min-height: 2.6em;
+}
+
+.l32-part {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.l32-steppers {
+  display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  min-height: 44px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  background: var(--color-surface, #ffffff);
-  color: var(--color-ink-primary, #0e1a2b);
-  font-size: 14px;
+  gap: 12px 28px;
+}
+
+.l32-stepper {
+  display: grid;
+  grid-template-columns: 44px 64px 44px;
+  align-items: center;
+  justify-items: center;
+  gap: 4px 0;
+}
+
+.l32-stepper > span {
+  grid-column: 1 / -1;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.l32-stepper output {
+  font-size: 19px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  box-shadow: 0 2px 0 var(--color-border-subtle, #dce5ee);
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
 }
 
-.ila32-snap-btn:hover {
-  border-color: var(--color-brand-core, #009fe3);
-  background: var(--color-brand-soft, #ebf8fe);
+/* ---------- After the meeting ---------- */
+.l32-outcomes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.ila32-snap-btn--active {
-  border-color: var(--color-brand-action, #0073a8);
-  background: var(--color-brand-soft, #ebf8fe);
-  color: var(--color-brand-action, #0073a8);
-  box-shadow: 0 2px 0 var(--color-brand-action, #0073a8);
+.l32-outcomes li {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 14px;
+  padding: 10px 16px;
+  border-left: 5px solid;
+  border-radius: 0 12px 12px 0;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
-/* ---------- Screen 2 Side-by-Side SVG Chart Choice Cards ---------- */
-.ila32-chart-compare {
+.l32-outcomes p {
+  margin: 0;
+}
+
+.l32-outcomes strong {
+  font-size: 16px;
+}
+
+.l32-outcomes .l32-outcome--right {
+  border-color: var(--color-brand-core);
+  background: var(--color-brand-soft);
+}
+
+.l32-outcomes .l32-outcome--wrong {
+  border-color: var(--color-accent-solid);
+  background: var(--color-accent-soft);
+}
+
+.l32-topic-art {
+  width: 100%;
+}
+
+.l32-compare {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.l32-compare p {
+  margin-bottom: 4px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.l32-compare .l32-paper {
+  padding: 8px 6px 4px;
+}
+
+.l32-compare--pair .l32-paper {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.l32-summary-art {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+  padding: 2px;
 }
 
-.ila32-chart-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 16px;
-  border-radius: 20px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  background: var(--color-surface, #ffffff);
-  color: var(--color-ink-primary, #0e1a2b);
-  text-align: left;
-  cursor: pointer;
-  box-shadow: 0 4px 0 var(--color-border-subtle, #dce5ee);
-  transition: transform 110ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+@media (hover: hover) {
+  .l32-step:hover:enabled,
+  .l32-tab:hover {
+    background: var(--color-brand-soft);
+  }
 }
 
-.ila32-chart-card:hover:not(:disabled) {
-  border-color: var(--color-brand-border, #bae6fd);
-  background: color-mix(in srgb, var(--color-brand-soft, #ebf8fe) 40%, #ffffff);
-  transform: translateY(-1px);
+@media (prefers-reduced-motion: reduce) {
+  .l32-ojek,
+  .l32-bus--off,
+  .l32-left,
+  .l32-leaving,
+  .l32-morning,
+  .l32-enter {
+    animation: none;
+  }
+
+  .l32-bar,
+  .l32-line,
+  .l32-dot {
+    transition: none;
+  }
 }
 
-.ila32-chart-card--selected {
-  border-color: var(--color-brand-core, #009fe3);
-  background: var(--color-brand-soft, #ebf8fe);
-  box-shadow: 0 4px 0 var(--color-brand-action, #0073a8);
-}
-
-.ila32-chart-card--right {
-  border-color: var(--color-mastery-solid, #10b981);
-  background: var(--color-mastery-soft, #ecfdf5);
-  box-shadow: 0 4px 0 var(--color-mastery-solid, #10b981);
-}
-
-.ila32-chart-card--wrong {
-  border-color: var(--color-accent-solid, #f59e0b);
-  background: var(--color-accent-soft, #fffbeb);
-  box-shadow: 0 4px 0 var(--color-accent-solid, #f59e0b);
-}
-
-.ila32-chart-card:disabled {
-  cursor: default;
-}
-
-.ila32-chart-card:disabled:not(.ila32-chart-card--selected):not(.ila32-chart-card--right):not(.ila32-chart-card--wrong) {
-  opacity: 0.65;
-}
-
-.ila32-chart-card-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 8px;
-}
-
-.ila32-chart-card-name {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--color-ink-primary, #0e1a2b);
-}
-
-.ila32-chart-card-topic {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--color-ink-secondary, #4a5b70);
-}
-
-.ila32-chart-source {
-  margin: 0;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--color-ink-secondary, #4a5b70);
-}
-
-.ila32-chart-svg {
-  width: 100%;
-  height: auto;
-  display: block;
-  overflow: visible;
-}
-
-.ila32-single-chart-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.ila32-single-chart-frame {
-  max-width: 440px;
-  width: 100%;
-  margin: 0 auto;
-}
-
-.ila32-summary-svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-/* ---------- Responsive (390px mobile) ---------- */
 @media (max-width: 720px) {
-  .ila32-plot-shell {
-    grid-template-columns: 44px minmax(0, 1fr);
-    padding: 14px 12px 12px 8px;
+  .l32-stage {
+    gap: 14px;
+  }
+
+  .l32-scene {
+    gap: 6px;
+  }
+
+  .l32-scene > p,
+  .l32-words {
+    font-size: 14.5px;
+  }
+
+  .l32-paper {
+    padding: 8px 8px 6px;
+  }
+
+  .l32-chart figcaption {
+    font-size: 14px;
+  }
+
+  .l32-control {
+    gap: 2px;
+  }
+
+  .l32-control p {
+    font-size: 15px;
+  }
+
+  .l32-market {
+    gap: 4px;
+  }
+
+  .l32-stall {
+    width: 78px;
+  }
+
+  .l32-crowd {
+    width: 220px;
+  }
+
+  .l32-person {
+    width: 22px;
+  }
+
+  .l32-road {
+    min-height: 42px;
+    padding: 0 6px 5px;
+    background: linear-gradient(transparent 16px, var(--color-ink-secondary) 16px);
+  }
+
+  /* Eight of them and the sign fit beside each other at 320 px */
+  .l32-riders {
+    min-width: 0;
+  }
+
+  .l32-ojek {
+    flex: 0 1 34px;
+    width: 34px;
+    min-width: 0;
+  }
+
+  .l32-road > span {
+    padding: 1px 4px;
+    font-size: 12px;
+  }
+
+  .l32-convoy {
+    padding: 3px 6px;
+  }
+
+  .l32-convoy p {
+    font-size: 14px;
+  }
+
+  /* Two rows of cars, so that the chart stays where it is while they are divided */
+  .l32-convoy > div {
+    gap: 1px;
+    min-height: 52px;
+  }
+
+  .l32-bus,
+  .l32-left {
+    width: 29px;
+  }
+
+  .l32-tabs {
     gap: 8px;
   }
 
-  .ila32-y-axis,
-  .ila32-plot-area {
-    height: 196px;
+  .l32-tab {
+    min-height: 46px;
+    padding: 3px 2px;
+    border-radius: 12px;
+    font-size: 13.5px;
   }
 
-  .ila32-bars-layer,
-  .ila32-x-labels {
-    gap: 16px;
-    padding-left: 14px;
-    padding-right: 14px;
+  .l32-parts--pair {
+    gap: 10px;
   }
 
-  .ila32-chart-compare {
-    grid-template-columns: 1fr;
+  .l32-parts--pair .l32-paper {
+    padding: 8px 4px 4px;
   }
 
-  .ila32-axis-caption {
-    font-size: 12px;
+  .l32-parts--pair .l32-stepper {
+    grid-template-columns: 44px 52px 44px;
+  }
+
+  .l32-stepper output {
+    font-size: 17px;
+  }
+
+  .l32-outcomes li {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 8px 10px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+
+  .l32-outcomes strong {
+    font-size: 15px;
+  }
+
+  .l32-compare {
+    gap: 8px;
+  }
+
+  /* Two pairs under each other: four charts beside each other are too small to read */
+  .l32-compare--pair {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

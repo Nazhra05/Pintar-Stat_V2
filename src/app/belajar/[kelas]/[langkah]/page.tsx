@@ -24,7 +24,6 @@ import { Langkah52 } from "@/components/langkah/langkah-5-2";
 import { Langkah53 } from "@/components/langkah/langkah-5-3";
 import { Langkah61 } from "@/components/langkah/langkah-6-1";
 import { Langkah62 } from "@/components/langkah/langkah-6-2";
-import { Langkah63 } from "@/components/langkah/langkah-6-3";
 import { Langkah71 } from "@/components/langkah/langkah-7-1";
 import { Langkah72 } from "@/components/langkah/langkah-7-2";
 import { Langkah73 } from "@/components/langkah/langkah-7-3";
@@ -62,7 +61,6 @@ const PLAYERS = {
   "5.3": Langkah53,
   "6.1": Langkah61,
   "6.2": Langkah62,
-  "6.3": Langkah63,
   "7.1": Langkah71,
   "7.2": Langkah72,
   "7.3": Langkah73,

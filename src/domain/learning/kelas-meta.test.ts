@@ -26,7 +26,7 @@ describe("kelas-meta helpers", () => {
     expect(kelasHref(4)).toBe("/belajar/kelas-4");
   });
 
-  it("returns metadata for Kelas 0 through 8 with all 32 steps covered", () => {
+  it("returns metadata for Kelas 0 through 8 with all 31 steps covered", () => {
     const collected: string[] = [];
     for (let i = 0; i <= 8; i += 1) {
       const meta = getKelasMeta(i);
@@ -39,17 +39,17 @@ describe("kelas-meta helpers", () => {
       collected.push(...meta!.stepKeys);
     }
     expect(collected).toEqual(ALL_STEP_KEYS);
-    expect(ALL_STEP_KEYS.length).toBe(32);
+    expect(ALL_STEP_KEYS.length).toBe(31);
     expect(getKelasMeta(9)).toBeNull();
     expect(getKelasMeta(-1)).toBeNull();
   });
 
-  it("creates valid StepKeys only for the 32 built steps", () => {
+  it("creates valid StepKeys only for the 31 built steps", () => {
     expect(makeStepKey(0, 1)).toBe("0.1");
     expect(makeStepKey(3, 3)).toBe("3.3");
     expect(makeStepKey(5, 3)).toBe("5.3");
     expect(makeStepKey(6, 1)).toBe("6.1");
-    expect(makeStepKey(6, 3)).toBe("6.3");
+    expect(makeStepKey(6, 2)).toBe("6.2");
     expect(makeStepKey(6, 4)).toBeNull();
     expect(makeStepKey(7, 1)).toBe("7.1");
     expect(makeStepKey(7, 3)).toBe("7.3");
@@ -61,7 +61,7 @@ describe("kelas-meta helpers", () => {
     expect(makeStepKey(9, 1)).toBeNull();
   });
 
-  it("maps all 32 seeded step titles back to their StepKey", () => {
+  it("maps all 31 seeded step titles back to their StepKey", () => {
     const cases: [string, string][] = [
       ["Data dan Statistik", "0.1"],
       ["Mengolah Data", "0.2"],
@@ -75,9 +75,9 @@ describe("kelas-meta helpers", () => {
       ["Persentase", "2.2"],
       ["Rata-rata dan Median", "2.3"],
       ["Pertumbuhan", "2.4"],
-      ["Grafik untuk pertanyaan", "3.1"],
-      ["Grafik yang menipu", "3.2"],
-      ["Judul, satuan, tahun, sumber", "3.3"],
+      ["Jenis Grafik", "3.1"],
+      ["Sumbu Grafik", "3.2"],
+      ["Keterangan Tabel", "3.3"],
       ["Dari mejamu ke portal", "4.1"],
       ["Kalender setahun", "4.2"],
       ["Pilih Dataku", "4.3"],
@@ -85,9 +85,8 @@ describe("kelas-meta helpers", () => {
       ["Definisi mengubah angka", "5.1"],
       ["Kelompok mengubah cerita", "5.2"],
       ["Kartu Standar Data Dataku", "5.3"],
-      ["Tabel tanpa keterangan", "6.1"],
-      ["Tiga jenis keterangan", "6.2"],
-      ["Metadata variabel Dataku", "6.3"],
+      ["Tiga jenis keterangan", "6.1"],
+      ["Metadata variabel Dataku", "6.2"],
       ["Wajar atau tidak", "7.1"],
       ["Nama dan NIK tidak ikut terbit", "7.2"],
       ["Format yang bisa dipakai", "7.3"],
