@@ -555,3 +555,12 @@ export function useDataku(): readonly [DatakuState, (next: DatakuState) => void]
   }, []);
   return [state, update] as const;
 }
+
+/** Whether this browser holds a Dataku the learner chose; without one `useDataku` returns the example. */
+export function useHasDataku(): boolean {
+  return useSyncExternalStore(
+    subscribeDataku,
+    () => storageBlocked || readRawFromStorage() !== null,
+    () => true
+  );
+}

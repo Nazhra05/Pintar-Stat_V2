@@ -19,7 +19,7 @@ Every screen inside the Langkah player starts borderless on `#F7FAFC`. Add a sur
 
 Rules:
 - **Zero box-in-a-box:** never place a bordered/tinted icon box inside a bordered tile inside another framed stage.
-- **On-demand detail:** supporting hints, extra references, and explanations stay hidden behind a trigger (`Kenapa?`) or appear calmly in the dock after an action.
+- **On-demand detail:** supporting hints, extra references, and explanations stay hidden behind a trigger (`Kenapa?`) or appear calmly in the dock after an action. The reason of a right answer is the exception: `IlaShell` shows it by itself once the screen is solved.
 
 ## 1. Screen anatomy (top to bottom, in reading order)
 1. **Header (`IlaShell` topbar):** Keluar, Langkah name, thin progress track and step dots. Nothing else.

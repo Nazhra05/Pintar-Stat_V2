@@ -54,13 +54,16 @@ export interface ResolvedDockFeedback {
 export function resolveDockFeedback(
   feedback: IlaDockFeedback | null | undefined,
   whyOpen?: boolean,
-  hasToggleHandler?: boolean
+  hasToggleHandler?: boolean,
+  screenSolved?: boolean
 ): ResolvedDockFeedback | null {
   if (!feedback) return null;
   const whyText = feedback.whyText?.trim() ? feedback.whyText : null;
   const hasWhy = Boolean(whyText) && feedback.showWhy !== false;
-  const showToggle = hasWhy && Boolean(hasToggleHandler);
-  const resolvedWhyOpen = hasWhy && (whyOpen ?? !hasToggleHandler);
+  // Once the screen is solved the reason is read before moving on, not left behind a button
+  const alwaysOpen = feedback.kind === "right" && Boolean(screenSolved);
+  const showToggle = hasWhy && Boolean(hasToggleHandler) && !alwaysOpen;
+  const resolvedWhyOpen = hasWhy && (alwaysOpen || (whyOpen ?? !hasToggleHandler));
   const whyButtonToneClass =
     feedback.kind === "right"
       ? "ila-why-btn--right"
@@ -101,7 +104,12 @@ export function IlaShell({
 }: IlaShellProps) {
   const prefersReduced = Boolean(useReducedMotion());
   const progressRatio = isCompleteView ? 1 : Math.min(1, (currentStep + 1) / totalSteps);
-  const resolvedFeedback = resolveDockFeedback(feedback, whyOpen, Boolean(onToggleWhy));
+  const resolvedFeedback = resolveDockFeedback(
+    feedback,
+    whyOpen,
+    Boolean(onToggleWhy),
+    !primaryDisabled
+  );
   const resolvedStepKey = stepId ?? stepKeyByTitle(title);
 
   const dockTone =
@@ -208,6 +216,9 @@ export function IlaShell({
               style={{ display: "flex", flexDirection: "column", gap: 18 }}
             >
               {children}
+              {!isCompleteView && currentStep === 0 ? (
+                <p className="ila-example-note">Angka dan tabel di latihan ini hanya contoh.</p>
+              ) : null}
             </motion.div>
           </AnimatePresence>
         </main>
@@ -342,7 +353,7 @@ export function IlaSummaryCard({
       <p className="ila-summary-note">{conceptNote}</p>
 
       <div className="ila-summary-actions">
-        <Link href={nextHref} className="ila-cta" style={{ flex: "1 1 180px" }}>
+        <Link href={nextHref} className="ila-cta ila-summary-next">
           {nextLabel}
         </Link>
         <button type="button" onClick={onReplay} className="ila-cta ila-cta--secondary">

@@ -21,6 +21,28 @@ vi.mock("@/app/belajar/actions", () => ({
 import { resolveLangkah24Dock } from "@/components/langkah/langkah-2-4";
 
 describe("IlaShell feedback rendering", () => {
+  it("shows the reason of a right answer once the screen is solved, and keeps it behind Kenapa? before", () => {
+    const render = (primaryDisabled: boolean) =>
+      renderToStaticMarkup(
+        createElement(IlaShell, {
+          title: "Tes",
+          currentStep: 1,
+          totalSteps: 4,
+          feedback: { kind: "right", label: "Tepat!", showWhy: true, whyText: "Karena satuannya sama." },
+          whyOpen: false,
+          onToggleWhy: () => {},
+          primaryLabel: "Lanjut",
+          primaryDisabled,
+          onPrimary: () => {},
+        } as ComponentProps<typeof IlaShell>,
+        createElement("div", null, "Konten"))
+      );
+    expect(render(false)).toContain("Karena satuannya sama.");
+    expect(render(false)).not.toContain("Kenapa?");
+    expect(render(true)).not.toContain("Karena satuannya sama.");
+    expect(render(true)).toContain("Kenapa?");
+  });
+
   it("renders ila-why-btn--info when feedback.kind is info and Kenapa? toggle is present", () => {
     const html = renderToStaticMarkup(
       createElement(IlaShell, {
@@ -88,7 +110,7 @@ describe("IlaShell feedback rendering", () => {
     expect(htmlWithShowWhyTrue).not.toContain("Kenapa?");
   });
 
-  it("preserves backwards-compatible collapsed Kenapa? behavior for existing callers", () => {
+  it("keeps the reason of a mistake hidden at first, then behind Kenapa?", () => {
     const hiddenFirstAttempt = renderToStaticMarkup(
       createElement(IlaShell, {
         title: "Tes",
@@ -117,8 +139,8 @@ describe("IlaShell feedback rendering", () => {
         currentStep: 1,
         totalSteps: 4,
         feedback: {
-          kind: "right",
-          label: "Tepat!",
+          kind: "wrong",
+          label: "Belum tepat.",
           showWhy: true,
           whyText: "Penjelasan jawaban benar.",
         },
@@ -131,7 +153,7 @@ describe("IlaShell feedback rendering", () => {
     );
 
     expect(collapsedToggle).not.toContain("ila-why-panel");
-    expect(collapsedToggle).toContain("ila-why-btn--right");
+    expect(collapsedToggle).toContain("ila-why-btn--wrong");
     expect(collapsedToggle).toContain("Kenapa?");
   });
 });
