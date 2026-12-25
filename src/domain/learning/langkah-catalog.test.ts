@@ -37,9 +37,9 @@ describe("Langkah catalog", () => {
     expect(builtLangkah(4, 1)?.takeaway.title).toBe("Produsen Data dan Walidata");
     expect(builtLangkah(4, 2)?.takeaway.title).toBe("Daftar Data");
     expect(builtLangkah(4, 3)).toBeNull();
-    expect(builtLangkah(5, 1)?.takeaway.title).toBe("Definisi dalam Standar Data");
-    expect(builtLangkah(5, 2)?.takeaway.title).toBe("Klasifikasi dalam Standar Data");
-    expect(builtLangkah(5, 3)?.takeaway.title).toBe("Standar Data Statistik");
+    expect(builtLangkah(5, 1)?.takeaway.title).toBe("Definisi");
+    expect(builtLangkah(5, 2)?.takeaway.title).toBe("Klasifikasi");
+    expect(builtLangkah(5, 3)?.takeaway.title).toBe("Standar Data");
     expect(builtLangkah(5, 4)).toBeNull();
     expect(builtLangkah(6, 1)?.takeaway.title).toBe("Tiga Jenis Metadata Statistik");
     expect(builtLangkah(6, 2)?.takeaway.title).toBe("Metadata Variabel Dataku");

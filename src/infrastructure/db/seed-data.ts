@@ -76,9 +76,9 @@ const COURSES = [
     name: "Satu Arti untuk Satu Angka",
     title: "Arsitek Data",
     steps: [
-      "Definisi mengubah angka",
-      "Kelompok mengubah cerita",
-      "Kartu Standar Data Dataku",
+      "Definisi",
+      "Klasifikasi",
+      "Standar Data",
     ],
   },
   {

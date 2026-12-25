@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
+import { BPS_STANDARDS } from "./bps-standards";
 
 export type DatakuSector =
   | "kesehatan"
@@ -156,8 +157,7 @@ export const DATAKU_SEEDS: Record<
   },
 };
 
-// `pertanian`, `perizinan` and `ketenagakerjaan` are entries of the Standar Data Statistik Nasional 2025
-// (ms-sds.apps.bps.go.id/sds, read 2026-12-23). No entry was found for the others: example wording.
+// Where the catalogue of BPS has a standard, that one is used. The others are example wording.
 const SECTOR_STANDAR_PRESETS: Record<DatakuSector, StandarDataFields> = {
   kesehatan: {
     konsep: "Balita dengan berat badan kurang",
@@ -166,13 +166,7 @@ const SECTOR_STANDAR_PRESETS: Record<DatakuSector, StandarDataFields> = {
     ukuran: "Total",
     satuan: "anak",
   },
-  pendidikan: {
-    konsep: "Siswa Sekolah Dasar",
-    definisi: "Peserta didik aktif yang terdaftar pada satuan pendidikan SD negeri maupun swasta pada awal semester berjalan.",
-    klasifikasi: "Status sekolah: Negeri, Swasta",
-    ukuran: "Total",
-    satuan: "siswa",
-  },
+  pendidikan: BPS_STANDARDS["jumlah peserta didik"],
   sosial: {
     konsep: "Keluarga penerima bantuan pangan",
     definisi: "Keluarga yang tercatat menerima penyaluran bantuan pangan daerah sesuai daftar penetapan triwulan berjalan.",
@@ -187,13 +181,7 @@ const SECTOR_STANDAR_PRESETS: Record<DatakuSector, StandarDataFields> = {
     ukuran: "Total",
     satuan: "keluarga",
   },
-  pertanian: {
-    konsep: "panen",
-    definisi: "luas area tanaman yang telah diambil hasilnya setelah tanaman tersebut cukup umur",
-    klasifikasi: "wilayah",
-    ukuran: "luas",
-    satuan: "meter persegi",
-  },
+  pertanian: BPS_STANDARDS["luas panen"],
   pupr: {
     konsep: "Jalan rusak ringan",
     definisi: "Ruas jalan kewenangan kabupaten dengan kerusakan permukaan ringan namun masih dapat dilalui kendaraan roda empat.",
@@ -215,27 +203,9 @@ const SECTOR_STANDAR_PRESETS: Record<DatakuSector, StandarDataFields> = {
     ukuran: "Total",
     satuan: "orang",
   },
-  perizinan: {
-    konsep: "izin usaha",
-    definisi: "banyaknya persetujuan berupa dokumen legal yang diberikan kepada pelaku usaha untuk memulai dan menjalankan kegiatan usaha pada bidang tertentu yang telah disahkan dan diterbitkan oleh instansi yang berwenang",
-    klasifikasi: "wilayah",
-    ukuran: "total",
-    satuan: "dokumen",
-  },
-  ketenagakerjaan: {
-    konsep: "pencari kerja",
-    definisi: "banyaknya orang yang sedang menganggur dan mencari pekerjaan maupun yang sudah bekerja tetapi ingin pindah atau alih pekerjaan, dengan mendaftarkan diri kepada pelaksana penempatan tenaga kerja atau secara langsung melamar pekerjaan kepada pemberi kerja",
-    klasifikasi: "jenis kelamin; status disabilitas; wilayah",
-    ukuran: "total",
-    satuan: "orang",
-  },
-  keuangan: {
-    konsep: "Realisasi pendapatan daerah",
-    definisi: "Uang yang benar-benar diterima kas daerah Solok Selatan selama satu tahun anggaran, bukan angka target.",
-    klasifikasi: "Jenis pendapatan: Pendapatan Asli Daerah, Pendapatan Transfer, Lain-lain Pendapatan yang Sah",
-    ukuran: "Nilai",
-    satuan: "ribu rupiah",
-  },
+  perizinan: BPS_STANDARDS["jumlah izin usaha yang diterbitkan"],
+  ketenagakerjaan: BPS_STANDARDS["jumlah pencari kerja terdaftar"],
+  keuangan: BPS_STANDARDS["jumlah pendapatan daerah"],
   perencanaan: {
     konsep: "Jarak ke ibu kota kabupaten",
     definisi: "Panjang jalan yang ditempuh dari kantor camat ke ibu kota kabupaten melalui rute darat terpendek.",

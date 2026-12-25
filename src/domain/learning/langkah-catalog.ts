@@ -141,27 +141,27 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     },
   },
   "5.1": {
-    skill: "Menjelaskan mengapa beda definisi menghasilkan angka yang berbeda",
+    skill: "Menetapkan siapa yang dihitung dan siapa yang tidak, sebelum menghitung",
     takeaway: {
-      title: "Definisi dalam Standar Data",
-      rule: "Definisi memberi batas jelas cakupan data sehingga angka dari catatan yang sama punya arti yang sama.",
-      learned: "pengaruh definisi terhadap angka dan perbandingan lintas OPD.",
+      title: "Definisi",
+      rule: "Tulis batasnya sebelum menghitung: siapa yang ikut dan siapa yang tidak. Kalau batasnya berubah, angkanya tidak bisa langsung dibandingkan.",
+      learned: "definisi: penjelasan yang memberi batas arti dan cakupan data.",
     },
   },
   "5.2": {
-    skill: "Memilih pengelompokan yang baku supaya tabel bisa dibandingkan",
+    skill: "Memakai kelompok yang bisa dibandingkan dan digabung",
     takeaway: {
-      title: "Klasifikasi dalam Standar Data",
-      rule: "Klasifikasi mengelompokkan data secara sistematis dengan kriteria baku agar pola penting terlihat dan tabel bisa digabung.",
-      learned: "cara pengelompokan usia dan kondisi memengaruhi cerita data.",
+      title: "Klasifikasi",
+      rule: "Setiap hal masuk tepat satu kelompok, dan semua kantor memakai kelompok yang sama. Kelompok kecil bisa digabung, kelompok besar tidak bisa dipecah tanpa catatannya.",
+      learned: "klasifikasi: penggolongan data ke dalam kelompok yang baku.",
     },
   },
   "5.3": {
-    skill: "Mencari Standar Data yang sudah ada dan memakainya untuk Dataku",
+    skill: "Mencari Standar Data di katalog BPS dan memakainya untuk data kantormu",
     takeaway: {
-      title: "Standar Data Statistik",
-      rule: "Cari dulu standar yang sudah ada di BPS. Isinya lima komponen: konsep, definisi, klasifikasi, ukuran, dan satuan.",
-      learned: "lima komponen Standar Data Statistik sesuai Perpres 39 Tahun 2019.",
+      title: "Standar Data",
+      rule: "Cari dulu di katalog BPS, juga dengan kata lain, lalu baca artinya. Kalau standarnya belum ada, tanya Diskominfo.",
+      learned: "lima isian Standar Data: konsep, definisi, klasifikasi, ukuran, dan satuan.",
     },
   },
   "6.1": {
