@@ -1,256 +1,623 @@
-import type { ChoiceQuestion, SelfCheck } from "./kelas-7-choice";
+import type { DatakuState, QualityCheckState } from "./dataku-store";
+import { spoken } from "./kelas-1-1";
 
-export const KELAS_7_3_TOTAL_STEPS = 5;
+/**
+ * Format Terbuka. A machine prints shirts from one of four files with the same content, then from a table
+ * that is too pretty. Four receivers each get a file they can use, and at the end the learner looks at the
+ * own file. Basis: `docs/kurikulum/modul-01-satu-data-indonesia.md` 2.2.3.
+ * Card: `docs/content/v3/27-format-terbuka.md`.
+ */
 
-export type ParserFileId =
-  | "rekap_scan_ttd.pdf"
-  | "foto_tabel_wa.jpg"
-  | "rekap_data.csv";
+export const LESSON_73_TOTAL_STEPS = 4;
 
-export interface ParserFileItem {
-  readonly id: ParserFileId;
+/** What happened, for the result card. Null stands for the right answer. */
+export interface Outcome {
   readonly label: string;
-  readonly formatLabel: string;
-  readonly sizeLabel: string;
-  readonly machineReadable: boolean;
-}
-
-export interface KecamatanRow {
-  readonly name: string;
-  readonly value: number;
-}
-
-export interface ParserResult {
-  readonly fileId: ParserFileId;
-  readonly machineReadable: boolean;
-  readonly rowCount: number;
-  readonly total: number | null;
-  readonly headline: string;
-  readonly detail: string;
-}
-
-export const SOLSEL_KECAMATAN_ROWS: readonly KecamatanRow[] = [
-  { name: "Sangir", value: 142 },
-  { name: "Sangir Jujuan", value: 58 },
-  { name: "Sangir Batang Hari", value: 74 },
-  { name: "Sangir Balai Janggo", value: 63 },
-  { name: "Sungai Pagu", value: 118 },
-  { name: "Pauh Duo", value: 69 },
-  { name: "Koto Parik Gadang Diateh", value: 96 },
-];
-
-export const PARSER_FILES: readonly ParserFileItem[] = [
-  {
-    id: "rekap_scan_ttd.pdf",
-    label: "rekap_scan_ttd.pdf",
-    formatLabel: "Dokumen pindai",
-    sizeLabel: "2,4 MB",
-    machineReadable: false,
-  },
-  {
-    id: "foto_tabel_wa.jpg",
-    label: "foto_tabel_wa.jpg",
-    formatLabel: "Gambar kamera",
-    sizeLabel: "1,8 MB",
-    machineReadable: false,
-  },
-  {
-    id: "rekap_data.csv",
-    label: "rekap_data.csv",
-    formatLabel: "Berkas CSV",
-    sizeLabel: "4 KB",
-    machineReadable: true,
-  },
-];
-
-export function computeCsvSum(rows: readonly KecamatanRow[]): number {
-  return rows.reduce((sum, row) => sum + row.value, 0);
-}
-
-export function computeMaxRowValue(rows: readonly KecamatanRow[]): number {
-  return rows.reduce((max, row) => (row.value > max ? row.value : max), 0);
-}
-
-export function parseSampleFile(fileId: ParserFileId): ParserResult {
-  if (fileId === "rekap_scan_ttd.pdf") {
-    return {
-      fileId,
-      machineReadable: false,
-      rowCount: 0,
-      total: null,
-      headline: "0 baris terbaca",
-      detail:
-        "Isi berkas berupa gambar hasil pindai dan piksel tanda tangan, bukan angka yang tersusun per kolom. Mesin tidak bisa menjumlahkan baris secara otomatis.",
-    };
-  }
-
-  if (fileId === "foto_tabel_wa.jpg") {
-    return {
-      fileId,
-      machineReadable: false,
-      rowCount: 0,
-      total: null,
-      headline: "0 baris terbaca",
-      detail:
-        "Isi berkas berupa piksel foto dari kamera ponsel. Sistem hanya melihat titik warna, bukan kolom kecamatan atau angka yang siap dihitung.",
-    };
-  }
-
-  const total = computeCsvSum(SOLSEL_KECAMATAN_ROWS);
-  return {
-    fileId,
-    machineReadable: true,
-    rowCount: SOLSEL_KECAMATAN_ROWS.length,
-    total,
-    headline: `${SOLSEL_KECAMATAN_ROWS.length} baris terbaca`,
-    detail:
-      "Kolom kecamatan dan angka tersusun rapi dalam format teks terbuka sehingga mesin langsung membaca seluruh baris dan menghitung jumlahnya.",
-  };
-}
-
-export function isParserExplorationComplete(
-  testedIds: readonly ParserFileId[]
-): boolean {
-  const unique = new Set(testedIds);
-  const testedCsv = unique.has("rekap_data.csv");
-  const testedNonOpen =
-    unique.has("rekap_scan_ttd.pdf") || unique.has("foto_tabel_wa.jpg");
-  return testedCsv && testedNonOpen;
-}
-
-export const S2_QUESTION: ChoiceQuestion = {
-  id: "s2-scan",
-  prompt: "Apa akibatnya kalau saran rekanmu ini diikuti?",
-  subprompt: "Walidata akan menyatukan angkamu dengan tabel OPD lain.",
-  options: [
-    {
-      id: "too-big",
-      label: "Berkasnya terlalu besar sehingga ditolak saat diunggah.",
-      whyWrong: "Berkas 2,4 MB masih kecil. Yang membuat repot bukan besarnya, tetapi isinya.",
-    },
-    {
-      id: "invalid-signature",
-      label: "Tanda tangan di dalamnya membuat berkas itu tidak sah sebagai data.",
-      whyWrong: "Tanda tangan tetap sah sebagai pengesahan. Soalnya, tabelnya ikut menjadi gambar.",
-    },
-    { id: "retype", label: "Walidata harus mengetik ulang angkanya sebelum dipakai." },
-  ],
-  correctId: "retype",
-  rightWhy:
-    "Hasil pindai hanya gambar. Kirim tabelnya dalam CSV atau XLSX, lalu lampirkan surat bertanda tangan sebagai pengantar.",
-};
-
-export type TrayFileId = "excel-pdf" | "dataku" | "short-names" | "other-xlsx";
-
-export interface TrayFileItem {
-  readonly id: TrayFileId;
-  readonly label: string;
-  readonly formatLabel: string;
-  readonly extension: "CSV" | "PDF" | "XLSX";
-  /** What the learner sees on opening the file. */
-  readonly preview: readonly string[];
-  readonly canCombine: boolean;
   readonly why: string;
 }
 
-export const REQUIRED_TRAY_COUNT = 2;
+const COUNT_WORDS = ["", "Satu", "Dua", "Tiga", "Empat"];
 
-/** The learner's Dataku name as a file name. */
-export function datakuFileName(name: string): string {
-  return `${name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}.csv`;
+/* ---------- Screen 1: four files for a shirt machine ---------- */
+
+export type FileKind = "photo" | "scan" | "pdf" | "csv" | "screenshot" | "word" | "poster";
+
+interface FileStory {
+  readonly name: string;
+  readonly file: string;
+  /** What five shirts look like. Null when the machine finds the rows and columns. */
+  readonly printed: Outcome | null;
 }
 
-export function buildTrayFiles(datakuName: string): readonly TrayFileItem[] {
-  return [
-    {
-      id: "excel-pdf",
-      label: "rekap_dari_excel.pdf",
-      formatLabel: "PDF yang disimpan dari Excel",
-      extension: "PDF",
-      preview: ["REKAP PER KECAMATAN", "Sangir Jujuan    58", "Halaman 1 dari 2"],
-      canCombine: false,
-      why: "Tulisannya bisa disalin, tetapi PDF menyimpan tampilan halaman, bukan baris dan kolom. Walidata harus menyusunnya ulang.",
+export const FILES: Readonly<Record<FileKind, FileStory>> = {
+  photo: {
+    name: "Foto dari WA",
+    file: "IMG-WA0012.jpg",
+    printed: {
+      label: "Lima kaus bergambar foto tabel.",
+      why: "Di sudut setiap kaus ada jempol yang ikut terfoto. Penonton mengira itu nama timnya.",
     },
-    {
-      id: "dataku",
-      label: datakuFileName(datakuName),
-      formatLabel: "Berkas CSV",
-      extension: "CSV",
-      preview: ["kecamatan,jumlah", "Sangir Jujuan,58", "Sungai Pagu,118"],
-      canCombine: true,
-      why: "Nama kolom dan nama kecamatannya lengkap dan seragam, jadi barisnya langsung bertemu dengan tabel lain.",
+  },
+  scan: {
+    name: "Pindaian bertanda tangan",
+    file: "pesanan_resmi_ttd.pdf",
+    printed: {
+      label: "Lima kaus bergambar surat.",
+      why: "Tanda tangan dan stempelnya ikut tercetak. Timnya tampak sangat resmi, tetapi pelatihnya tidak tahu siapa yang sedang berlari.",
     },
-    {
-      id: "short-names",
-      label: "rekap_kec.csv",
-      formatLabel: "Berkas CSV",
-      extension: "CSV",
-      preview: ["Kec,Jml_L,Jml_P", "Sgr Jjn,30,28", "S. Pagu,60,58"],
-      canCombine: false,
-      why: "Mesin bisa membacanya, tetapi S. Pagu dan Sungai Pagu dianggap dua wilayah, dan kolomnya tidak sama dengan tabel lain.",
+  },
+  pdf: {
+    name: "PDF yang rapi",
+    file: "Daftar_Kaus_FINAL.pdf",
+    printed: {
+      label: "Satu halaman penuh di setiap punggung.",
+      why: "Di setiap kaus ada nama kelima pemain. Wasitnya harus membaca dulu sebelum meniup peluit.",
     },
-    {
-      id: "other-xlsx",
-      label: "rekap_bidang_lain.xlsx",
-      formatLabel: "Berkas XLSX",
-      extension: "XLSX",
-      preview: ["kecamatan    jumlah", "Sangir Jujuan    41", "Sungai Pagu    77"],
-      canCombine: true,
-      why: "Kolomnya kecamatan dan jumlah, dengan nama kecamatan lengkap, jadi bisa langsung digabung.",
+  },
+  csv: { name: "Berkas CSV", file: "Book1.csv", printed: null },
+  screenshot: {
+    name: "Tangkapan layar",
+    file: "Screenshot_1041.png",
+    printed: {
+      label: "Lima kaus bergambar layar ponsel.",
+      why: "Jam dan baterainya ikut tercetak. Penonton menyuruh para pemain mengisi baterai.",
     },
-  ];
-}
-
-export function evaluateTrayTap(
-  files: readonly TrayFileItem[],
-  packedIds: readonly TrayFileId[],
-  fileId: TrayFileId
-) {
-  const file = files.find((item) => item.id === fileId)!;
-  const nextPacked =
-    file.canCombine && !packedIds.includes(fileId) ? [...packedIds, fileId] : packedIds;
-  return { isCorrect: file.canCombine, packedIds: nextPacked, whyText: file.why };
-}
-
-export const S4_QUESTION: ChoiceQuestion = {
-  id: "s4-principle",
-  prompt:
-    "Walidata menyatukan tabel dari 10 OPD tanpa mengetik ulang. Prinsip Satu Data Indonesia mana yang membuatnya bisa?",
-  subprompt: "Pikirkan apa yang membuat tabel berbeda OPD bisa dipakai oleh satu sistem.",
-  options: [
-    {
-      id: "standard",
-      label: "Standar Data",
-      whyWrong:
-        "Standar Data menyamakan arti angka, seperti konsep dan satuan. Itu belum membuat berkasnya terbaca sistem.",
+  },
+  word: {
+    name: "Surat dari Word",
+    file: "Surat_Pesanan_Kaus.docx",
+    printed: {
+      label: "Lima kaus bergambar surat.",
+      why: "Di tengah suratnya ada gambar tabel, kecil sekali. Pemain lawan mendekat untuk membacanya.",
     },
-    { id: "interoperability", label: "Interoperabilitas" },
-    {
-      id: "metadata",
-      label: "Metadata Statistik",
-      whyWrong:
-        "Metadata menjelaskan isi data. Penjelasan saja belum membuat tabelnya bisa dibaca dan disatukan sistem.",
+  },
+  poster: {
+    name: "Poster tim",
+    file: "poster_keren.png",
+    printed: {
+      label: "Lima kaus bergambar poster.",
+      why: "Bola dan bintangnya bagus. Di setiap punggung ada nama kelima pemain, jadi semua menoleh waktu dipanggil.",
     },
-  ],
-  correctId: "interoperability",
-  rightWhy:
-    "Interoperabilitas berarti data bisa dipakai antar sistem. Syaratnya dua: bentuk, susunan, dan artinya konsisten, serta disimpan dalam format terbuka.",
+  },
 };
 
-export const SELF_CHECK: SelfCheck = {
-  flag: "formatTerbukaChecked",
-  prompt: "Berkas Dataku berformat apa?",
-  options: [
-    { id: "locked", label: "PDF, hasil pindai, atau foto.", passes: false },
-    { id: "ok", label: "CSV atau XLSX dengan nama kolom yang rapi.", passes: true },
-    { id: "unknown", label: "Aku belum tahu.", passes: false },
-  ],
+export interface Player {
+  readonly name: string;
+  readonly number: number;
+}
+
+export interface ShirtOrder {
+  readonly team: string;
+  readonly players: readonly Player[];
+  readonly files: readonly FileKind[];
+}
+
+const TEAMS: readonly Omit<ShirtOrder, "files">[] = [
+  {
+    team: "Harimau Sangir",
+    players: [{ name: "Dodi", number: 1 }, { name: "Arif", number: 5 }, { name: "Joni", number: 8 }, { name: "Budi", number: 11 }, { name: "Eko", number: 20 }],
+  },
+  {
+    team: "Elang Pauh Duo",
+    players: [{ name: "Rini", number: 2 }, { name: "Maya", number: 6 }, { name: "Upik", number: 9 }, { name: "Dewi", number: 13 }, { name: "Yuni", number: 21 }],
+  },
+  {
+    team: "Badak Sungai Pagu",
+    players: [{ name: "Hasan", number: 3 }, { name: "Iwan", number: 4 }, { name: "Tono", number: 7 }, { name: "Zaki", number: 12 }, { name: "Malik", number: 18 }],
+  },
+  {
+    team: "Kancil Jujuan",
+    players: [{ name: "Ayu", number: 1 }, { name: "Lili", number: 10 }, { name: "Neni", number: 14 }, { name: "Siska", number: 15 }, { name: "Ratna", number: 22 }],
+  },
+  {
+    team: "Kerbau Janggo",
+    players: [{ name: "Agus", number: 2 }, { name: "Feri", number: 8 }, { name: "Nanda", number: 16 }, { name: "Oki", number: 19 }, { name: "Rizal", number: 25 }],
+  },
+];
+
+/** The file that works lies in another place every round. */
+const FILE_ORDERS: readonly (readonly FileKind[])[] = [
+  ["photo", "scan", "csv", "pdf"],
+  ["csv", "screenshot", "word", "poster"],
+  ["poster", "scan", "photo", "csv"],
+  ["word", "csv", "pdf", "screenshot"],
+];
+
+export function shirtOrderOf(round: number): ShirtOrder {
+  return { ...TEAMS[round % TEAMS.length], files: FILE_ORDERS[round % FILE_ORDERS.length] };
+}
+
+/* ---------- Screen 2: a table that is too pretty ---------- */
+
+export type MarkId = "sleeve" | "size" | "band" | "color";
+
+interface Mark {
+  readonly id: MarkId;
+  /** The color of the marked names on the sheet, and the note that tells what it means. */
+  readonly highlight: string;
+  readonly note: string;
+  /** The column in which the meaning can be written, with its two values. */
+  readonly column: string;
+  readonly plain: string;
+  readonly marked: string;
+  readonly missed: (who: string, many: boolean) => string;
+  readonly overdone: (who: string) => string;
+}
+
+const MARKS: Readonly<Record<MarkId, Mark>> = {
+  sleeve: {
+    id: "sleeve",
+    highlight: "kuning",
+    note: "Kuning = kiper, lengan panjang",
+    column: "Lengan",
+    plain: "pendek",
+    marked: "panjang",
+    missed: (who) => `Kaus ${who} berlengan pendek, dan kipernya kedinginan.`,
+    overdone: (who) => `${who} kepanasan dengan lengan panjang.`,
+  },
+  size: {
+    id: "size",
+    highlight: "hijau",
+    note: "Hijau = ukuran XL",
+    column: "Ukuran",
+    plain: "M",
+    marked: "XL",
+    missed: (who) => `Kaus ${who} berukuran M, dan hanya sampai di pusar.`,
+    overdone: (who) => `${who} tenggelam di kaus XL.`,
+  },
+  band: {
+    id: "band",
+    highlight: "biru",
+    note: "Biru = kapten, pakai pita",
+    column: "Pita",
+    plain: "tidak",
+    marked: "ya",
+    missed: (who) => `Kaus ${who} tanpa pita, dan wasitnya mencari kaptennya.`,
+    overdone: (who) => `${who} memakai pita kapten, dan ikut memberi perintah.`,
+  },
+  color: {
+    id: "color",
+    highlight: "merah muda",
+    note: "Merah muda = kiper, kausnya merah",
+    column: "Warna kaus",
+    plain: "biru",
+    marked: "merah",
+    missed: (who, many) => `Kaus ${who} biru, jadi ${many ? "mereka" : "ia"} dikira bukan kiper.`,
+    overdone: (who) => `${who} berkaus merah, dan dikira kiper.`,
+  },
 };
 
-export const SUMMARY_CONTENT = {
-  conceptTitle: "Format Terbuka dan Interoperabilitas",
-  ruleText:
-    "Kirim tabel dalam format terbuka seperti CSV atau XLSX, dengan nama kolom dan nama wilayah yang seragam.",
-  conceptNote:
-    "Berkas yang terbaca mesin belum tentu bisa digabung. PDF dan foto boleh menjadi lampiran, bukan pengganti tabelnya.",
-} as const;
+export interface SheetRow {
+  readonly kind: "title" | "header" | "player" | "extra";
+  readonly name: string;
+  readonly number: number | null;
+  /** The name stands in the color. */
+  readonly marked: boolean;
+}
+
+export interface SheetCase {
+  readonly mark: Mark;
+  readonly rows: readonly SheetRow[];
+  /** About the shirt of the row that somebody worked out. */
+  readonly joke: string;
+}
+
+const title = (name: string): SheetRow => ({ kind: "title", name, number: null, marked: false });
+const HEADER: SheetRow = { kind: "header", name: "Nama", number: null, marked: false };
+const extra = (name: string, number: number | null = null): SheetRow => ({ kind: "extra", name, number, marked: false });
+const player = (name: string, number: number, marked = false): SheetRow => ({ kind: "player", name, number, marked });
+
+const SHEET_CASES: readonly SheetCase[] = [
+  {
+    mark: MARKS.sleeve,
+    rows: [
+      title("DAFTAR KAUS TIM FUTSAL RUSA"),
+      HEADER,
+      player("Rafi", 1, true),
+      player("Doni", 4),
+      player("Ilham", 7),
+      player("Yusuf", 10),
+      player("Bayu", 23),
+      extra("TOTAL", 45),
+      extra("Mengetahui, Kepala Bidang"),
+    ],
+    joke: "Kaus TOTAL bernomor 45, dan tidak ada yang mau memakainya.",
+  },
+  {
+    mark: MARKS.size,
+    rows: [
+      title("KAUS TIM FUTSAL PUTRI MERPATI"),
+      extra("Dibuat oleh Rina, hari Senin"),
+      HEADER,
+      player("Wati", 3),
+      player("Nisa", 6, true),
+      player("Elsa", 9),
+      player("Tari", 12),
+      player("Lena", 20, true),
+      extra("RATA-RATA", 10),
+    ],
+    joke: "Kaus RATA-RATA bernomor 10, dan tidak ada yang mengaku punya.",
+  },
+  {
+    mark: MARKS.band,
+    rows: [
+      title("TIM FUTSAL BANTENG HARUS JUARA"),
+      HEADER,
+      extra("JUMLAH PEMAIN", 5),
+      player("Gilang", 8),
+      player("Fajar", 11),
+      player("Roni", 14),
+      player("Andi", 2, true),
+      player("Heri", 17),
+      extra("Catatan: jangan sampai luntur"),
+    ],
+    joke: "Kaus JUMLAH PEMAIN bernomor 5. Pemain itu tidak pernah datang latihan.",
+  },
+  {
+    mark: MARKS.color,
+    rows: [
+      title("PESANAN KAUS TIM FUTSAL KUTILANG"),
+      HEADER,
+      player("Mega", 5),
+      player("Sari", 1, true),
+      player("Putri", 16),
+      extra("Sudah dibayar separuh"),
+      player("Desi", 19),
+      player("Intan", 24, true),
+      extra("NOMOR PALING BESAR", 24),
+    ],
+    joke: "Kaus NOMOR PALING BESAR bernomor 24, dan punggungnya penuh tulisan.",
+  },
+];
+
+export function sheetCaseOf(round: number): SheetCase {
+  return SHEET_CASES[round % SHEET_CASES.length];
+}
+
+/** What the learner did with the table: rows taken out, and the rows with the marked value in the new column. */
+export interface SheetWork {
+  readonly removed: readonly number[];
+  readonly column: readonly number[] | null;
+}
+export const UNTOUCHED: SheetWork = { removed: [], column: null };
+
+/** Puts a row on the list, or takes it off again. */
+export function toggled(list: readonly number[], row: number): readonly number[] {
+  return list.includes(row) ? list.filter((one) => one !== row) : [...list, row];
+}
+
+export interface Shirt {
+  readonly kind: SheetRow["kind"];
+  readonly name: string;
+  readonly number: string;
+  /** Printed with the marked value: long sleeves, XL and so on. */
+  readonly special: boolean;
+  /** Something about it is not as the team needs it. */
+  readonly odd: boolean;
+}
+
+/** The machine takes the first row for the names of the columns, and prints a shirt for every other row. */
+export function printSheet({ rows }: SheetCase, { removed, column }: SheetWork) {
+  const kept = rows.map((row, at) => ({ ...row, at })).filter(({ at }) => !removed.includes(at));
+  const [heading, ...printed] = kept;
+  const readsColumn = column !== null && heading?.kind === "header";
+  const shirts = printed.map(({ kind, name, number, marked, at }): Shirt => {
+    const special = readsColumn && column.includes(at);
+    return {
+      kind,
+      name,
+      number: kind === "header" ? "Nomor" : number === null ? "" : String(number),
+      special,
+      odd: kind !== "player" || special !== marked,
+    };
+  });
+  return {
+    shirts,
+    /** The new column counts only when the row with the names of the columns comes first. */
+    readsColumn,
+    /** The player whose row was taken for the names of the columns. */
+    swallowed: heading?.kind === "player" ? heading.name : null,
+    thrown: rows.filter(({ kind }, at) => kind === "player" && removed.includes(at)).map(({ name }) => name),
+  };
+}
+
+export function sheetOutcome(current: SheetCase, work: SheetWork): Outcome | null {
+  const { mark, joke } = current;
+  const { shirts, readsColumn, swallowed, thrown } = printSheet(current, work);
+  if (shirts.length === 0) {
+    return { label: "Mesinnya tidak mencetak satu kaus pun.", why: "Tidak ada baris yang tersisa untuk dicetak." };
+  }
+  const strangers = shirts.filter(({ kind }) => kind !== "player");
+  const offMark = (special: boolean) =>
+    shirts.filter((shirt) => shirt.kind === "player" && shirt.odd && shirt.special === special).map(({ name }) => name);
+  const [missed, overdone] = [offMark(false), offMark(true)];
+  const facts: string[] = [];
+  if (strangers.length > 0) {
+    facts.push(`Ada kaus bertulisan ${spoken(strangers.map(({ name }) => `“${name}”`))}.`);
+    facts.push(strangers.some(({ kind, number }) => kind === "extra" && number !== "") ? joke : "Tidak ada pemain dengan nama itu.");
+  }
+  if (swallowed) facts.push(`Mesinnya mengira ${swallowed} itu judul kolom, jadi ia tidak dapat kaus.`);
+  if (thrown.length > 0) facts.push(`${spoken(thrown)} ikut terbuang, jadi tidak dapat kaus.`);
+  if (missed.length > 0) {
+    facts.push(mark.missed(spoken(missed), missed.length > 1));
+    if (work.column === null) facts.push("Mesinnya tidak melihat warna.");
+    else if (!readsColumn) facts.push(`Kolom ${mark.column} tidak dikenali mesinnya.`);
+  }
+  if (overdone.length > 0) facts.push(mark.overdone(spoken(overdone)));
+  if (facts.length === 0) return null;
+  const [label, ...why] = facts;
+  return { label, why: why.slice(0, 3).join(" ") || "Yang lain sudah pas." };
+}
+
+/* ---------- Screen 3: four receivers ---------- */
+
+export type Format = "csv" | "pdf" | "image";
+export const FORMATS: readonly Format[] = ["csv", "pdf", "image"];
+export const FORMAT_NAMES: Readonly<Record<Format, string>> = { csv: "CSV", pdf: "PDF", image: "Gambar" };
+
+export type MachineArt = "monitor" | "phone" | "scale" | "bell" | "map" | "robot" | "speaker" | "printer";
+
+interface Receiver {
+  readonly who: string;
+  readonly plan: string;
+  /** Null for people. */
+  readonly machine: MachineArt | null;
+  readonly fits: readonly Format[];
+  /** What happens with each format. */
+  readonly happens: Readonly<Record<Format, string>>;
+}
+
+export interface ReceiverCase {
+  /** What all four are waiting for. */
+  readonly content: string;
+  readonly receivers: readonly [Receiver, Receiver, Receiver, Receiver];
+}
+
+const machine = (who: string, art: MachineArt, plan: string, csv: string, pdf: string, image: string): Receiver => ({
+  who,
+  plan,
+  machine: art,
+  fits: ["csv"],
+  happens: { csv, pdf, image },
+});
+const person = (who: string, plan: string, csv: string, pdf: string, image: string): Receiver => ({
+  who,
+  plan,
+  machine: null,
+  fits: ["pdf", "image"],
+  happens: { csv, pdf, image },
+});
+const pictureOnly = (...story: Parameters<typeof person>): Receiver => ({ ...person(...story), fits: ["image"] });
+
+/** One to three machines, never in the places of the round before. */
+const RECEIVER_CASES: readonly ReceiverCase[] = [
+  {
+    content: "jadwal imunisasi",
+    receivers: [
+      machine(
+        "Mesin portal Diskominfo",
+        "monitor",
+        "Mesinnya memasang jadwal itu di internet.",
+        "Jadwalnya langsung tampil di portal.",
+        "Petugas portal mengetik ulang isinya sampai malam.",
+        "Petugas portal mengetik ulang dari gambarnya sampai malam.",
+      ),
+      person(
+        "Kepala kantor",
+        "Beliau mau membaca jadwalnya, lalu menandatanganinya.",
+        "Kepala kantor mencari tempat tanda tangan di antara koma.",
+        "Kepala kantor membacanya, lalu tanda tangan.",
+        "Kepala kantor mencetak gambarnya, lalu tanda tangan.",
+      ),
+      person(
+        "Grup WA warga",
+        "Para ibu mau melihat jadwalnya sambil menggendong anak.",
+        "Satu grup bertanya, “Ini kode apa, Pak?”",
+        "Para ibu membuka jadwalnya dan mencatat tanggalnya.",
+        "Para ibu melihat jadwalnya dan mencatat tanggalnya.",
+      ),
+      machine(
+        "Aplikasi kantor sebelah",
+        "phone",
+        "Dari jadwal itu, aplikasinya mengirim pesan pengingat sendiri.",
+        "Semua ibu mendapat pesan sehari sebelumnya.",
+        "Aplikasinya tidak menemukan satu tanggal pun. Tidak ada pesan yang terkirim.",
+        "Aplikasinya hanya melihat gambar. Tidak ada pesan yang terkirim.",
+      ),
+    ],
+  },
+  {
+    content: "harga sayur hari ini",
+    receivers: [
+      person(
+        "Bu Eli",
+        "Bu Eli mau menempel daftarnya di papan pengumuman.",
+        "Di papan tertempel “cabai,40000,bayam,3000”. Warga mengira itu sandi.",
+        "Warga membaca harganya di papan, lalu ke pasar.",
+        "Warga melihat harganya di papan, lalu ke pasar.",
+      ),
+      pictureOnly(
+        "Nek Ijah",
+        "Ponselnya sudah tua. Yang bisa dibuka cuma foto.",
+        "Ponsel Nek Ijah diam saja. Nek Ijah membeli bayam dengan harga kemarin.",
+        "PDF-nya tidak bisa dibuka. Nek Ijah membeli bayam dengan harga kemarin.",
+        "Nek Ijah membesarkan fotonya, lalu menawar dengan yakin.",
+      ),
+      machine(
+        "Timbangan pintar di pasar",
+        "scale",
+        "Timbangannya mengambil harga dari daftar itu, tanpa petugas.",
+        "Timbangannya langsung memakai harga hari ini.",
+        "Timbangannya tidak menemukan harga. Semua sayur jadi nol rupiah.",
+        "Timbangannya tidak mengenali gambarnya. Semua sayur jadi nol rupiah.",
+      ),
+      person(
+        "Pak Camat",
+        "Pak Camat mau membacanya di kertas, sambil minum kopi.",
+        "Kertasnya penuh koma. Kopinya dingin sebelum Pak Camat sampai di harga cabai.",
+        "Pak Camat selesai membaca sebelum kopinya dingin.",
+        "Pak Camat mencetak gambarnya, dan selesai sebelum kopinya dingin.",
+      ),
+    ],
+  },
+  {
+    content: "jadwal perpustakaan keliling",
+    receivers: [
+      machine(
+        "Bel otomatis di sekolah",
+        "bell",
+        "Belnya berbunyi sendiri waktu mobil bukunya datang.",
+        "Belnya berbunyi tepat waktu mobilnya masuk gerbang.",
+        "Belnya tidak menemukan satu jam pun. Mobilnya datang, dan semua masih di kelas.",
+        "Belnya tidak mengenali gambarnya. Mobilnya datang, dan semua masih di kelas.",
+      ),
+      person(
+        "Bu Kepala Sekolah",
+        "Beliau mau membaca jadwalnya, lalu menandatanganinya.",
+        "Bu Kepala Sekolah menandatangani sebuah koma.",
+        "Bu Kepala Sekolah membacanya, lalu tanda tangan.",
+        "Bu Kepala Sekolah mencetak gambarnya, lalu tanda tangan.",
+      ),
+      machine(
+        "Program peta Diskominfo",
+        "map",
+        "Programnya menggambar rute mobilnya dari jadwal itu.",
+        "Rute mobilnya langsung tergambar di peta.",
+        "Petanya kosong. Petugasnya menaruh titiknya satu per satu sampai malam.",
+        "Petanya tertutup satu gambar besar. Rutenya tidak ada.",
+      ),
+      machine(
+        "Robot penjawab pesan",
+        "robot",
+        "Robotnya menjawab warga yang bertanya kapan mobilnya datang.",
+        "Robotnya menjawab semua warga dengan jam yang tepat.",
+        "Robotnya menjawab semua warga, “Maaf, saya tidak tahu.”",
+        "Robotnya menjawab semua warga, “Fotonya bagus.”",
+      ),
+    ],
+  },
+  {
+    content: "daftar lomba di lapangan",
+    receivers: [
+      person(
+        "Pak Wen",
+        "Pak Wen mau menempel daftarnya di pintu tenda panitia.",
+        "Para peserta berdiri di depan tenda dan mengeja komanya.",
+        "Para peserta membaca daftarnya, lalu bersiap.",
+        "Para peserta melihat daftarnya, lalu bersiap.",
+      ),
+      machine(
+        "Pengeras suara otomatis",
+        "speaker",
+        "Alatnya memanggil peserta satu per satu dari daftar itu.",
+        "Semua peserta dipanggil pada gilirannya.",
+        "Alatnya diam. Peserta balap karung menunggu di dalam karungnya.",
+        "Alatnya hanya berkata “gambar”. Peserta balap karung menunggu di dalam karungnya.",
+      ),
+      machine(
+        "Mesin nomor dada",
+        "printer",
+        "Mesinnya mencetak satu nomor untuk tiap peserta.",
+        "Tiap peserta mendapat nomornya sendiri.",
+        "Di tiap nomor dada tercetak satu halaman penuh.",
+        "Di tiap nomor dada tercetak gambar daftarnya.",
+      ),
+      person(
+        "Ibu-ibu arisan",
+        "Mereka mau membaca daftarnya di ponsel.",
+        "Arisannya berhenti. Semua menebak arti komanya.",
+        "Ibu-ibu membacanya, lalu mendaftar tarik tambang.",
+        "Ibu-ibu melihatnya, lalu mendaftar tarik tambang.",
+      ),
+    ],
+  },
+  {
+    content: "daftar lampu jalan yang mati",
+    receivers: [
+      machine(
+        "Aplikasi tukang lampu",
+        "phone",
+        "Aplikasinya menyusun rute sendiri dari daftar itu.",
+        "Tukang lampunya langsung tahu jalan yang pertama.",
+        "Aplikasinya tidak menemukan satu alamat pun. Tukang lampunya berputar-putar sampai malam.",
+        "Aplikasinya hanya melihat gambar. Tukang lampunya berputar-putar sampai malam.",
+      ),
+      person(
+        "Pak Wali Nagari",
+        "Pak Wali Nagari mau membacakannya di rapat.",
+        "Pak Wali Nagari membaca, “Jalan koma tiang koma mati.” Rapatnya hening.",
+        "Pak Wali Nagari membacakannya dengan lancar.",
+        "Pak Wali Nagari memperbesar gambarnya, dan membacakannya dengan lancar.",
+      ),
+      pictureOnly(
+        "Ketua pemuda",
+        "Ia mau memasangnya sebagai foto profil grup pemuda.",
+        "Berkasnya tidak bisa jadi foto profil. Foto grupnya tetap seekor kucing.",
+        "PDF-nya tidak bisa jadi foto profil. Foto grupnya tetap seekor kucing.",
+        "Daftarnya jadi foto profil, dan para pemuda membawa senter.",
+      ),
+      person(
+        "Bu Ros",
+        "Bu Ros mau membacanya, lalu menandatanganinya.",
+        "Bu Ros mengira printernya rusak, lalu memanggil tukang servis.",
+        "Bu Ros membacanya, lalu tanda tangan.",
+        "Bu Ros mencetak gambarnya, lalu tanda tangan.",
+      ),
+    ],
+  },
+];
+
+export function receiverCaseOf(round: number): ReceiverCase {
+  return RECEIVER_CASES[round % RECEIVER_CASES.length];
+}
+
+/** The format for each receiver. */
+export type Parcels = readonly (Format | null)[];
+export const NO_PARCELS: Parcels = [null, null, null, null];
+
+export interface ReceiverResult {
+  readonly receiver: Receiver;
+  readonly yours: Format;
+  readonly right: boolean;
+  readonly act: string;
+  /** What this receiver can use: "CSV", "PDF atau gambar". */
+  readonly usable: string;
+}
+
+export function receiverResults({ receivers }: ReceiverCase, parcels: readonly Format[]): readonly ReceiverResult[] {
+  return receivers.map((receiver, i) => ({
+    receiver,
+    yours: parcels[i],
+    right: receiver.fits.includes(parcels[i]),
+    act: receiver.happens[parcels[i]],
+    usable: receiver.fits.length > 1 ? "PDF atau gambar" : FORMAT_NAMES[receiver.fits[0]],
+  }));
+}
+
+export function receiversMissed(results: readonly ReceiverResult[]): string | null {
+  const missed = results.filter(({ right }) => !right).length;
+  return missed === 0 ? null : `${COUNT_WORDS[missed]} kiriman tidak bisa dipakai.`;
+}
+
+/* ---------- Screen 4: the own file, without a right answer ---------- */
+
+export type CheckId = keyof QualityCheckState;
+
+export const OWN_CHECKS: readonly { readonly id: CheckId; readonly question: string }[] = [
+  { id: "akurasiChecked", question: "Sudah dibandingkan dengan tahun lalu?" },
+  { id: "kelengkapanChecked", question: "Semua kecamatan sudah masuk?" },
+  { id: "kerahasiaanChecked", question: "Sudah bersih dari nama dan NIK?" },
+  { id: "formatTerbukaChecked", question: "Formatnya terbaca mesin, seperti CSV atau XLSX?" },
+];
+
+/** True for "Sudah", false for "Belum". */
+export type OwnAnswers = Readonly<Partial<Record<CheckId, boolean>>>;
+
+export function isAnswered(answers: OwnAnswers): answers is QualityCheckState {
+  return OWN_CHECKS.every(({ id }) => answers[id] !== undefined);
+}
+
+/** Dataku follows what the learner says now, so "Belum" also takes an earlier "Sudah" back. */
+export function recordAnswers(dataku: DatakuState, answers: QualityCheckState): DatakuState {
+  return { ...dataku, qualityCheck: { ...answers } };
+}
