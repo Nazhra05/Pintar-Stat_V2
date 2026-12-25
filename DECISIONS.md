@@ -301,7 +301,7 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Decision:**
   1. The owner chose: a minimal `/admin` page that only approves and rejects; pending agents may open all learning pages but not the ranking, and are not counted in it; no OPD code (the admin checks by hand); no automatic dev account.
   2. Technical: Auth.js v5 (`next-auth` 5.0.0-beta.32, pinned; v5 is still beta) with an encrypted cookie instead of a session table, because the account status is read from the database on every request anyway. Guards sit in each page and Server Action, as the Next.js 16 guide advises.
-  3. The admin is the Google email in `ADMIN_EMAIL`, not a role column, because there is one admin.
+  3. The admin is the Google email in `ADMIN_EMAIL`, not a role column, because there is one admin (more than one since D-53).
   4. A rejected agent keeps the account and progress and can send corrected data.
   5. Dev states are loaded into a registered account with `npm run db:seed -- <state> <email>`.
 - **Consequence:** `PRD.md` (FR-01, FR-06), `ARCHITECTURE.md` sections 1 to 4, migration `0004_user_status`, `src/infrastructure/auth/`, `src/domain/account/`, `.env.example`, `public/sw.js`, `verify-pintar-stat` (journeys start signed in).
@@ -398,6 +398,11 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Reason:** both are materials of Kelas 7 in curriculum v3 and had no Langkah yet. Finished steps are matched by position (D-49), so a new Langkah between two old ones would give finished steps another material.
 - **Decision:** 30 Langkah instead of 28. The two new ones stand at the end of Kelas 7, although their materials 24 and 26 come earlier in the curriculum. The owner agreed together with the cards of Kelas 7.
 - **Consequence:** every finished step keeps its material. An account that had finished Kelas 7 sees two open Langkah there again. The number 30 equals the number of materials only by chance: 8.3 still has to go to Pustaka, and material 30 has no Langkah yet.
+
+### D-53 More than one admin (Decided, 2026-12-25; amends D-40 item 3)
+- **Reason:** with a single admin nobody can approve registrations when that person is away, for example during the demo of 2026-12-28.
+- **Decision:** `ADMIN_EMAIL` holds one or more Google emails, separated by commas. All admins have the same rights. Still no role column.
+- **Consequence:** the first decision on a registration counts, as before. The app does not record which admin decided.
 
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).

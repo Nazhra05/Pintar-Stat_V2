@@ -1,5 +1,6 @@
-/** The app has one admin (PRD section 2), identified by the Google email in ADMIN_EMAIL. */
-export function isAdminEmail(email: string, adminEmail: string | undefined): boolean {
-  const admin = adminEmail?.trim().toLowerCase();
-  return Boolean(admin) && email.toLowerCase() === admin;
+/** The admins (PRD section 2) are the Google emails in ADMIN_EMAIL, separated by commas. */
+export function isAdminEmail(email: string, adminEmails: string | undefined): boolean {
+  if (!email) return false;
+  const admins = (adminEmails ?? "").split(",").map((entry) => entry.trim().toLowerCase());
+  return admins.includes(email.toLowerCase());
 }

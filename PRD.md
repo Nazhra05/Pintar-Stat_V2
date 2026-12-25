@@ -19,7 +19,7 @@ v5 is the single reference for the app's framework. It was rebuilt with the owne
 | Role | Who | In the app |
 |---|---|---|
 | Agent | Sectoral statistics agent of an OPD (likely 2 per OPD, not confirmed by the PSS team) | Main user: learns, sees own progress and rankings |
-| Admin | The owner (single admin) | Approves registrations, manages OPDs, moves agents between OPDs |
+| Admin | The owner and a second person (D-53) | Approves registrations, manages OPDs, moves agents between OPDs |
 | Leaders | Sekda, heads of OPDs, Kepala BPS | No account; open the public OPD ranking through a link. In a regency, the EPSS self-assessment is coordinated by the secretariat-level official (Peraturan BPS 3/2022, Pasal 9) |
 | PSS team (BPS) | Staff who list the agents of each OPD | No role in the app; supplies the initial list of agents |
 

@@ -27,9 +27,9 @@ Canonical schema: `src/infrastructure/db/schema.ts` (PostgreSQL via `pg` + Drizz
 - Form actions (`submitRegistration`, `decide`) return a message string for the screen; Auth.js returns sign-in errors as `/masuk?error=<type>`.
 
 ## 4. Auth and RBAC boundaries
-- Sign-in: Google only, through Auth.js v5 (`next-auth`) with an encrypted session cookie and no session table (D-40). The cookie holds only the Google name and email. Unverified Google emails are refused. Environment: `CLIENT_ID`, `CLIENT_SECRET`, `AUTH_SECRET`, `ADMIN_EMAIL`; redirect URI `<origin>/api/auth/callback/google`.
+- Sign-in: Google only, through Auth.js v5 (`next-auth`) with an encrypted session cookie and no session table (D-40). The cookie holds only the Google name and email. Unverified Google emails are refused. Environment: `CLIENT_ID`, `CLIENT_SECRET`, `AUTH_SECRET`, `ADMIN_EMAIL`, and on the server `AUTH_URL` (`docs/hosting.md`); redirect URI `<origin>/api/auth/callback/google`.
 - Authorization happens in `src/infrastructure/auth/session.ts`, called by every page and Server Action itself (no `proxy.ts`, no layout check): `requireAgent(returnTo)` for agent pages, `requireAdmin()` for `/admin`. The account status is read from the database on each request, so a decision applies at once.
-- Access: signed out -> `/masuk?kembali=<path>`; no account or `rejected` -> `/daftar`; `pending` -> all learning pages, but not the ranking, and not counted in it; `approved` -> everything. The admin is the one Google email in `ADMIN_EMAIL` and needs no agent account; one that registers as an agent anyway is `approved` at once.
+- Access: signed out -> `/masuk?kembali=<path>`; no account or `rejected` -> `/daftar`; `pending` -> all learning pages, but not the ranking, and not counted in it; `approved` -> everything. The admins are the Google emails in `ADMIN_EMAIL`, separated by commas (D-53). They need no agent account; one that registers as an agent anyway is `approved` at once.
 - Signing out also removes the visited pages from the service worker cache, because office computers are shared.
 
 ## 5. Non-negotiable constraints
