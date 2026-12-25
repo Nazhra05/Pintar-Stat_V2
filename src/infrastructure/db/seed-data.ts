@@ -95,9 +95,9 @@ const COURSES = [
     name: "Cek Sebelum Kirim",
     title: "Penjaga Mutu",
     steps: [
-      "Wajar atau tidak",
-      "Nama dan NIK tidak ikut terbit",
-      "Format yang bisa dipakai",
+      "Akurasi",
+      "Kerahasiaan",
+      "Format Terbuka",
     ],
   },
   {

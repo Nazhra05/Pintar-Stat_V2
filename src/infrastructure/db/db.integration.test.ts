@@ -288,9 +288,9 @@ describe("account and learning data foundation", () => {
       .where(eq(courseSteps.courseId, kelas7.id))
       .orderBy(asc(courseSteps.position));
     expect(k7Steps).toEqual([
-      { position: 1, name: "Wajar atau tidak" },
-      { position: 2, name: "Nama dan NIK tidak ikut terbit" },
-      { position: 3, name: "Format yang bisa dipakai" },
+      { position: 1, name: "Akurasi" },
+      { position: 2, name: "Kerahasiaan" },
+      { position: 3, name: "Format Terbuka" },
     ]);
   });
 

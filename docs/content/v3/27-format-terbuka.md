@@ -1,6 +1,6 @@
 # Kartu rancangan: Format Terbuka (materi 27)
 
-Status: menunggu owner, belum ada kode. Dasar: `modul-01` 2.2.3: bentuknya konsisten, dan disimpan dalam format terbuka yang mudah dibaca sistem elektronik. Cerita dan angka rekaan.
+Status: disetujui owner pada 2026-12-25. Dasar: `modul-01` 2.2.3: bentuknya konsisten, dan disimpan dalam format terbuka yang mudah dibaca sistem elektronik. Cerita dan angka rekaan.
 
 **Setelah ini agen bisa:** mengirim berkas yang langsung bisa diolah mesin.
 

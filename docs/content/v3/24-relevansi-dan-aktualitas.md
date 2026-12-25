@@ -1,6 +1,6 @@
 # Kartu rancangan: Relevansi dan Aktualitas (materi 24)
 
-Status: menunggu owner, belum ada kode. Materi baru. Dasar: `modul-02` Bab 2 (relevansi, aktualitas), 4.1, dan 4.3. Cerita dan angka rekaan.
+Status: disetujui owner pada 2026-12-25. Materi baru. Dasar: `modul-02` Bab 2 (relevansi, aktualitas), 4.1, dan 4.3. Cerita dan angka rekaan.
 
 **Setelah ini agen bisa:** memilih data yang menjawab permintaan dan masih berlaku.
 

@@ -181,27 +181,27 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     },
   },
   "7.1": {
-    skill: "Menemukan angka yang tidak wajar dibanding periode lalu",
+    skill: "Menemukan angka yang janggal dan menanyakannya sebelum dikirim",
     takeaway: {
-      title: "Akurasi dan Validasi Data",
-      rule: "Bandingkan angka terbaru dengan periode sebelumnya. Perubahan yang tidak biasa dan belum ada penjelasannya ditanyakan ke sumbernya sebelum dikirim.",
-      learned: "memeriksa akurasi dan memvalidasi kewajaran data antarperiode.",
+      title: "Akurasi",
+      rule: "Angka yang janggal dan belum ada penjelasannya ditanyakan ke sumbernya, bukan ditebak. Angka yang terlalu rapi juga bisa janggal.",
+      learned: "akurasi: seberapa dekat angkamu dengan keadaan yang sebenarnya.",
     },
   },
   "7.2": {
     skill: "Menjaga supaya orang tidak bisa dikenali dari datamu",
     takeaway: {
-      title: "Kerahasiaan Data Statistik",
-      rule: "Hapus identitas langsung seperti nama atau NIK dan kelompokkan sel kecil yang masih bisa menyingkap individu sebelum data dipublikasikan.",
-      learned: "menjaga kerahasiaan data agar individu tidak teridentifikasi langsung maupun tidak langsung.",
+      title: "Kerahasiaan",
+      rule: "Orang bisa dikenali tanpa namanya. Buang juga kolom yang menunjuk ke satu orang, dan gabungkan baris yang isinya terlalu sedikit. Daftar lengkap hanya untuk yang berhak.",
+      learned: "kerahasiaan: orang di dalam data tidak bisa dikenali, langsung maupun tidak langsung.",
     },
   },
   "7.3": {
-    skill: "Memilih format file yang bisa langsung diolah",
+    skill: "Mengirim berkas yang langsung bisa diolah mesin",
     takeaway: {
-      title: "Format Terbuka dan Interoperabilitas",
-      rule: "Kirim tabel dalam format terbuka seperti CSV atau XLSX, dengan nama kolom dan nama wilayah yang seragam. PDF dan foto hanya menjadi lampiran.",
-      learned: "format terbuka dan penamaan seragam agar data memenuhi kaidah interoperabilitas.",
+      title: "Format Terbuka",
+      rule: "Untuk mesin, kirim format terbuka seperti CSV: satu baris judul kolom, lalu isinya. Untuk dibaca orang, PDF atau gambar.",
+      learned: "format terbuka: berkas yang baris dan kolomnya bisa dibaca mesin.",
     },
   },
   "8.1": {

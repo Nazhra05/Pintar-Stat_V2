@@ -1,6 +1,6 @@
 # Kartu rancangan: Objektivitas (materi 26)
 
-Status: menunggu owner, belum ada kode. Materi baru. Dasar: `modul-04` 2.2: keadaan yang sebenarnya, tidak dipengaruhi pendapat pribadi, dan didukung data. Penerapannya di meja kerja adalah tafsiran kita. Cerita dan angka rekaan.
+Status: disetujui owner pada 2026-12-25. Materi baru. Dasar: `modul-04` 2.2: keadaan yang sebenarnya, tidak dipengaruhi pendapat pribadi, dan didukung data. Penerapannya di meja kerja adalah tafsiran kita. Cerita dan angka rekaan.
 
 **Setelah ini agen bisa:** memakai aturan yang sama untuk semua, dan mengubah angka hanya kalau ada buktinya.
 
@@ -13,7 +13,7 @@ Status: menunggu owner, belum ada kode. Materi baru. Dasar: `modul-04` 2.2: kead
 | Layar | Yang dikerjakan | Cara asal dan akibatnya | Yang jadi diketahui |
 |---|---|---|---|
 | 1. Empat belas formulir | Di dinding: "Yang dihitung: warga yang sudah dilayani." Pilah formulirnya. Sepuluh sudah dilayani: 4 puas, 6 kecewa. Empat belum: 3 puas (salah satunya ibu petugas loket), 1 kecewa. | Keluhan disisihkan: 100%. Semua dihitung: 50%. Aturannya dipakai: 40%, dan loket kedua dibuka. | Aturannya sama untuk yang memuji dan yang mengeluh |
-| 2. Kabar dari taman | Pengunjung turun dari 200 jadi 150 karena gerbangnya diperbaiki. Kepala kantor: "Buat yang enak dibaca, ya." Susun kabarnya dari tiga bagian, tiga pilihan tiap bagian. | "Tetap ramai": tukang balon membawa 200 balon, sisa 50, dan ia terangkat. "Taman mati": semua pedagang pulang, 150 pengunjung kehausan. | Tulis angkanya, arahnya, dan sebab yang ada datanya |
+| 2. Kabar dari taman | Pengunjung turun dari 200 jadi 150 karena gerbangnya diperbaiki. Rekan seruanganmu: "Buat yang enak dibaca, ya." Susun kabarnya dari tiga bagian, tiga pilihan tiap bagian. | "Tetap ramai": tukang balon membawa 200 balon, sisa 50, dan ia terangkat. "Taman mati": semua pedagang pulang, 150 pengunjung kehausan. | Tulis angkanya, arahnya, dan sebab yang ada datanya |
 | 3. Lomba ikan terpanjang | Kantormu jurinya. Empat orang protes: paman minta 48 cm jadi 50, "cuma dua jari". Pak Jon: ikannya menyusut kena panas. Dila, 9 tahun: di fotonya ekornya terlipat. Uni Lis: di lembar ukur 64, di papan tertulis 46. Ubah, tetap, atau ukur ulang. Kirim sekaligus. | Paman dituruti: besoknya semua ikan 50 cm. Semua ditolak: Dila dan Uni Lis benar, dan pialanya jatuh ke orang yang keliru. | Diminta bukan alasan. Bukti adalah alasan, siapa pun yang membawanya |
 
 **Kenapa bukan "tolak permintaan atasan"**
@@ -21,6 +21,6 @@ Status: menunggu owner, belum ada kode. Materi baru. Dasar: `modul-04` 2.2: kead
 - Kadang yang meminta memang benar. Menolak semua orang juga gagal.
 
 **Belum pasti**
-- Kalimat kepala kantor di layar 2: cukup halus? Pimpinan OPD bisa ikut mencoba waktu demo. Pengganti: rekan satu ruangan.
+- Kalimat di layar 2 diucapkan rekan seruangan, bukan kepala kantor (owner, 2026-12-25): pimpinan OPD bisa ikut mencoba.
 - Empat belas formulir di ponsel: terlalu banyak? Bisa jadi sepuluh.
 - Untuk BPS: apakah contoh seperti ini sesuai dengan maksud "objektivitas" di modul?

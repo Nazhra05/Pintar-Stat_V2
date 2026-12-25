@@ -1,6 +1,6 @@
 # Kartu rancangan: Kerahasiaan (materi 25)
 
-Status: menunggu owner, belum ada kode. Dasar: `modul-04` 2.4: data rahasia kalau orangnya bisa dikenali, langsung atau tidak langsung, dan hanya untuk yang berhak. Cerita dan angka rekaan.
+Status: disetujui owner pada 2026-12-25. Dasar: `modul-04` 2.4: data rahasia kalau orangnya bisa dikenali, langsung atau tidak langsung, dan hanya untuk yang berhak. Cerita dan angka rekaan.
 
 **Setelah ini agen bisa:** menerbitkan tabel tanpa ada orang yang bisa dikenali.
 
@@ -24,5 +24,5 @@ Status: menunggu owner, belum ada kode. Dasar: `modul-04` 2.4: data rahasia kala
 
 **Belum pasti**
 - Berapa orang paling sedikit dalam satu kotak? Usul: di layar 2 tertulis "di kantor ini paling sedikit 5". Untuk BPS: ada batas resmi?
-- Gigi palsu: cukup ringan, atau ada yang tersinggung? Pengganti: penerima obat kutu rambut.
+- Gigi palsu tetap dipakai (owner, 2026-12-25).
 - Keponakan tidak diberi jawaban: "ada" saja sudah membuka rahasia. Setuju?

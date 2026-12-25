@@ -1,6 +1,6 @@
 # Kartu rancangan: Akurasi (materi 23)
 
-Status: menunggu owner, belum ada kode. Dasar: `modul-02` Bab 2 (akurasi), 4.2, dan Gate 3 "Kewajaran Data" (angka aneh tanpa penjelasan dikonfirmasi). Cerita dan angka rekaan.
+Status: disetujui owner pada 2026-12-25. Dasar: `modul-02` Bab 2 (akurasi), 4.2, dan Gate 3 "Kewajaran Data" (angka aneh tanpa penjelasan dikonfirmasi). Cerita dan angka rekaan.
 
 **Setelah ini agen bisa:** menemukan angka yang janggal dan menanyakannya ke sumbernya sebelum dikirim.
 

@@ -44,9 +44,9 @@ describe("Langkah catalog", () => {
     expect(builtLangkah(6, 1)?.takeaway.title).toBe("Jenis Metadata");
     expect(builtLangkah(6, 2)?.takeaway.title).toBe("Metadata Variabel");
     expect(builtLangkah(6, 3)).toBeNull();
-    expect(builtLangkah(7, 1)?.takeaway.title).toBe("Akurasi dan Validasi Data");
-    expect(builtLangkah(7, 2)?.takeaway.title).toBe("Kerahasiaan Data Statistik");
-    expect(builtLangkah(7, 3)?.takeaway.title).toBe("Format Terbuka dan Interoperabilitas");
+    expect(builtLangkah(7, 1)?.takeaway.title).toBe("Akurasi");
+    expect(builtLangkah(7, 2)?.takeaway.title).toBe("Kerahasiaan");
+    expect(builtLangkah(7, 3)?.takeaway.title).toBe("Format Terbuka");
     expect(builtLangkah(7, 4)).toBeNull();
     expect(builtLangkah(8, 1)?.takeaway.title).toBe("Rekomendasi Kegiatan Statistik dan ROMANTIK");
     expect(builtLangkah(8, 2)?.takeaway.title).toBe("Kualitas Berkelanjutan dalam EPSS");
