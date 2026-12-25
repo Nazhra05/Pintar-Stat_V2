@@ -4,9 +4,9 @@ Updated: 2026-12-25. **All work happens directly on `main` in the primary checko
 
 ## When the owner says "mulai"
 1. **Ask in one sentence whether there are remarks on 0.4 to 7.5.** Twenty-four Langkah were rebuilt on 2026-12-24 and 25. The owner has checked some of the results and trusts them; own tweaks are few and mostly add engagement. Remarks come first; without any, go on at once.
-2. **Kelas 7 is complete with five Langkah (`tickets/C-12.md`, D-52).** Ask the owner what comes next: the hosting (4., due before the demo) or Kelas 8. For Kelas 8 (materials 28 ROMANTIK, 29 Reviu Data, 30 Pemutakhiran; 8.3 GSBPM goes to Pustaka) there are no cards yet: cards first, no code before the owner's yes.
+2. **Kelas 7 is complete with five Langkah (`tickets/C-12.md`, D-52).** Kelas 8 comes after the hosting: its three Langkah are the last ones in the old style. For it (materials 28 ROMANTIK, 29 Reviu Data, 30 Pemutakhiran; 8.3 GSBPM goes to Pustaka) there are no cards yet: cards first, no code before the owner's yes.
 3. Offer the review of R-14 (code and UI review of the learning review were not done). Only on the owner's word.
-4. **Hosting, O-02:** Ubuntu, `pintar-stat.bps1310.cloud` (no DNS record yet). The main domain already runs another site behind nginx, probably on the same VPS: it must not be disturbed. Do not start without a word from the owner. O-07 (message and form) can run beside it.
+4. **Hosting, O-02 (`tickets/O-02.md`), comes first now:** the owner started the set-up on 2026-12-25 and asks their questions in a new session. Ubuntu, `pintar-stat.bps1310.cloud`. The main domain already runs another site behind nginx, probably on the same VPS: it must not be disturbed, so no new template or operating system on that VPS. Start with checks that only read. `docs/hosting.md` is not written yet; the owner has not said yes or no to it. The app needs Node.js 20.9 or newer (built and tested here with 26.15), PostgreSQL and HTTPS. Not known: whether the DNS record exists (type A, name `pintar-stat`). O-07 (message and form) can run beside it.
 5. The owner may send display tweaks for the App Shell pages; V-03 waits for them.
 
 **Demo online on 2026-12-28:** 10 agents from 9 OPD, own devices, they judge the whole app. The owner said on 2026-12-24 not to worry about hosting or deadlines: the app itself is the focus. Tickets are committed and pushed once their checks pass, without asking per ticket.
@@ -42,7 +42,7 @@ Uniforms, fish harvest, leaking office (0.1); irrigation, fertilizer trucks, tra
 - Practice at OPD, INDAH, ROMANTIK and the DDA: `docs/research/bps-answers-2026-12.md`. Two questions are still open at BPS: Kompromin (K8-2) and the official calendar (4.2). New ones stand under "Belum pasti" on the cards.
 - Participant documents are in `docs/others/`, ignored by git; names and phone numbers stay out of the repo.
 - The scripts that draw the SVG pictures are only on this machine: `.verify-runs/ui-03-ref/ikon-src/` (ignored by git).
-- Before the deploy: add the production callback URL in Google Cloud and set `ADMIN_EMAIL` on the server.
+- Before the deploy: set `ADMIN_EMAIL` on the server. According to O-02 the owner added the production callback URL in Google Cloud on 2026-12-23; check it at the first sign-in.
 - Idea, not decided: store first answers, 2 to 3 variants per core concept, and bring missed concepts back after some days. Today the app stores finished Langkah only.
 
 ## Open for the owner
