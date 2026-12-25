@@ -10,6 +10,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { calculatorResult, readNumber, writeNumber } from "@/domain/learning/calculator";
 import {
@@ -801,6 +802,7 @@ export function Langkah24({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = send;
@@ -833,6 +835,10 @@ export function Langkah24({
       task: "Tambah buku di perpustakaan keliling.",
       how: "Tulis berapa persen pengunjungnya naik. Bukunya akan ditambah sebesar persen itu juga.",
     };
+    hint = {
+      explain: "Hitung dulu berapa orang tambahannya, lalu bagi dengan pengunjung tahun lalu. Misalnya dari 20 jadi 22 orang: tambahannya 2, dan 2 dari 20 itu 10%.",
+      ask: "Tambahan tahun ini berapa persen dari pengunjung tahun lalu?",
+    };
     judge("Tambah bukunya", filled, outcome, {
       kind: "right",
       label: "Semua orang dapat buku.",
@@ -860,6 +866,10 @@ export function Langkah24({
       task: "Siapkan kursi untuk pengunjung bulan ini.",
       how: "Bulan lalu mobilnya rusak, sekarang sudah jalan lagi. Tulis berapa kursi yang dipinjam.",
     };
+    hint = {
+      explain: "Turun 10% dari 30 orang itu berkurang 3, jadi tinggal 27. Persen naiknya dihitung dari pengunjung bulan lalu, bukan dari yang biasanya.",
+      ask: "Jadi berapa orang yang datang bulan lalu, waktu mobilnya rusak?",
+    };
     judge("Siapkan kursinya", filled, outcome, {
       kind: "right",
       label: "Semua orang duduk, tidak ada kursi kosong.",
@@ -886,6 +896,15 @@ export function Langkah24({
       task: "Laporkan perubahan pengunjung bulan ini.",
       how: "Ketuk bulan yang mau kamu jadikan pembanding, lalu tulis perubahannya. Kantor bertindak menurut laporanmu.",
     };
+    hint = outcome?.picture === "returned"
+      ? {
+        explain: "Bulan yang kamu ketuk jadi angka awalnya. Cari selisihnya dengan angka bulan ini, lalu bagi selisih itu dengan angka awalnya.",
+        ask: "Dari angka awal ke angka bulan ini, pengunjungnya naik atau turun?",
+      }
+      : {
+        explain: "Ramai atau sepi bisa ikut musim, misalnya karena libur sekolah atau lomba. Supaya adil, bandingkan bulan ini dengan waktu yang musimnya sama.",
+        ask: "Sebelum bulan ini, kapan terakhir kali musimnya sama?",
+      };
     judge("Kirim laporan", complete, outcome, {
       kind: "right",
       label: "Kantor tahu apa yang berubah.",
@@ -1001,6 +1020,10 @@ export function Langkah24({
     ];
     const missed = results.filter(({ result }) => !result.right).length;
     if (missed > 0) {
+      hint = {
+        explain: "Persen tiap pos dihitung dari angka tahun lalu di pos itu. Selisih menunjukkan berapa orang yang berubah, persen menunjukkan seberapa besar perubahannya dibanding dulu.",
+        ask: "Kursi dibagikan menurut selisih atau persen, dan piagam menurut yang mana?",
+      };
       feedback = { kind: "wrong", label: `${COUNT_WORDS[missed]} hal belum pas.` };
       primaryLabel = "Terima tiga pos baru";
       onPrimary = nextRound;
@@ -1034,6 +1057,7 @@ export function Langkah24({
       canGoBack={step > 0}
       onBack={() => (instruction && step === 3 && view > 0 ? showView(view - 1) : goTo(step - 1))}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

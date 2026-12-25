@@ -10,6 +10,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { readNumber, writeNumber } from "@/domain/learning/calculator";
 import { MOTION_TOKENS } from "@/domain/learning/ila-motion";
@@ -655,6 +656,7 @@ export function Langkah23({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = send;
@@ -689,6 +691,10 @@ export function Langkah23({
       task: "Tentukan jatah yang sama untuk lima petugas.",
       how: "Berkasnya menumpuk di satu meja. Tulis berapa berkas untuk tiap petugas, lalu bagikan.",
     };
+    hint = {
+      explain: "Bayangkan semua berkas dikumpulkan jadi satu tumpukan, lalu dibagi sama banyak ke lima meja. Banyaknya berkas sekarang tertulis di bawah tiap nama.",
+      ask: "Kalau kelima meja dijumlahkan, ada berapa berkas yang harus dibagi lima?",
+    };
     judge(
       !Number.isNaN(share),
       outcome,
@@ -720,6 +726,10 @@ export function Langkah23({
       task: "Tulis papan untuk warga yang menunggu.",
       how: "Lihat lama menunggu lima warga kemarin, lalu tulis berapa menit biasanya. Bu Rina percaya pada papanmu.",
     };
+    hint = {
+      explain: "“Biasanya” berarti yang dialami kebanyakan warga. Satu angka yang jauh sendiri menarik rata-rata menjauh dari sana. Lihat dulu angka-angka yang saling berdekatan.",
+      ask: "Kebanyakan warga kemarin menunggu sekitar berapa menit?",
+    };
     judge(
       !Number.isNaN(minutes),
       outcome,
@@ -748,6 +758,10 @@ export function Langkah23({
     instruction = {
       task: "Cari warga yang lama menunggunya tepat di tengah.",
       how: "Angkanya ditulis di papan untuk warga berikutnya. Warga di barisan ini boleh kamu pindahkan.",
+    };
+    hint = {
+      explain: "Yang berdiri di tengah belum tentu yang lama menunggunya di tengah. Pindahkan warga sampai barisannya urut, dari yang paling sebentar sampai yang paling lama.",
+      ask: "Setelah urut, siapa yang punya tiga warga di kiri dan tiga di kanannya?",
     };
     judge(
       work.picked !== null,
@@ -823,6 +837,10 @@ export function Langkah23({
     });
     const missed = sent.filter(({ problem }) => problem !== null).length;
     if (missed > 0) {
+      hint = {
+        explain: "Rata-rata cocok untuk jatah yang sama besar, karena semuanya terbagi habis. Median cocok untuk yang biasa terjadi, karena satu angka yang jauh sendiri tidak menggesernya.",
+        ask: "Permintaan ini mencari jatah yang sama, atau yang biasa terjadi?",
+      };
       feedback = { kind: "wrong", label: `${COUNT_WORDS[missed]} angka belum pas.` };
       primaryLabel = "Terima permintaan baru";
       onPrimary = nextRound;
@@ -867,6 +885,7 @@ export function Langkah23({
       canGoBack={step > 0}
       onBack={() => goTo(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

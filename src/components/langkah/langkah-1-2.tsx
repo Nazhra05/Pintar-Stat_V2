@@ -9,6 +9,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { readNumber, writeNumber } from "@/domain/learning/calculator";
 import {
@@ -652,6 +653,7 @@ export function Langkah12({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
   let onPrimary = () => goTo(step + 1);
@@ -669,6 +671,10 @@ export function Langkah12({
       primaryDisabled = !(ordered > 0);
       onPrimary = () => send(setFenceSent);
     } else if (outcome) {
+      hint = {
+        explain: "Rekap hanya berisi angka, tanpa keterangan apa yang dihitung. Buka ketiga catatan untuk melihatnya. Kalau ada yang bukan meter, hitung dulu berapa meter jadinya.",
+        ask: "Apakah ketiga angka itu sama-sama meter?",
+      };
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Ganti pesanan";
       onPrimary = () => setFenceSent(false);
@@ -714,6 +720,10 @@ export function Langkah12({
       primaryDisabled = Number.isNaN(extra);
       onPrimary = () => send(setWaterSent);
     } else if (outcome) {
+      hint = {
+        explain: "Jumlah jerigennya sama, tetapi isinya belum tentu sama. Kalau isinya tidak tertulis, ketuk gambar telepon di nagari itu.",
+        ask: "Berapa liter yang sudah datang dari ketiganya, dan berapa lagi yang dibutuhkan posko?",
+      };
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Bantu posko lain";
       onPrimary = nextWater;
@@ -753,6 +763,10 @@ export function Langkah12({
       primaryDisabled = !tons.every(isNumber);
       onPrimary = () => send(setTonsSent);
     } else if (outcome) {
+      hint = {
+        explain: "Angka yang besar belum tentu panen yang besar. Untuk menjadi ton, kg dibagi 1.000 dan kuintal dibagi 10. Hasilnya boleh pecahan, misalnya 0,5.",
+        ask: "Di tiap baris, catatannya dalam kg, kuintal, atau ton?",
+      };
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Isi tabel musim lain";
       onPrimary = nextHarvest;
@@ -814,6 +828,15 @@ export function Langkah12({
     } else {
       const missed = orders.filter((order) => orderProblem(order, readNumber(totals[order.id] ?? "")) !== null);
       if (missed.length > 0) {
+        hint = missed.some(({ id }) => id === "blankets")
+          ? {
+            explain: "Angka hanya bisa dijumlahkan kalau satuannya sama. KK berarti keluarga, dan berapa orangnya tidak tertulis. Yang tidak tertulis bisa ditanyakan lewat gambar telepon.",
+            ask: "Selimutnya dihitung per keluarga atau per orang?",
+          }
+          : {
+            explain: "Di samping kotak tertulis satuan yang diminta. Ubah dulu setiap bagian di catatan ke satuan itu, baru dijumlahkan.",
+            ask: "Dalam satuan itu, tiap bagian di catatan menjadi berapa?",
+          };
         feedback = { kind: "wrong", label: `${AMOUNT_WORDS[missed.length]} pesanan belum pas.` };
         primaryLabel = "Terima pesanan baru";
         onPrimary = () => nextOrders(missed.map(({ id }) => id));
@@ -857,6 +880,7 @@ export function Langkah12({
       canGoBack={step > 0}
       onBack={() => goTo(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

@@ -8,6 +8,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import {
   GUESTS_PER_GUIDE,
@@ -628,6 +629,7 @@ export function Langkah21({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "Kirim rekap";
   let primaryDisabled = false;
   let onPrimary = send;
@@ -659,6 +661,10 @@ export function Langkah21({
       task: "Betulkan rekap ini, lalu kirim ke penyewaan baju adat.",
       how: "Isi dan totalnya belum cocok. Ketuk angka yang mau diganti, lalu tulis angka yang baru.",
     };
+    hint = {
+      explain: "Satu potongan tiket berarti satu tamu. Di bagian “Potongan tiket dari tiap loket”, ketuk bundelnya untuk melihat isinya. Lalu bandingkan dengan angka loket itu di rekap.",
+      ask: "Angka mana yang tidak sama dengan potongan tiketnya?",
+    };
     judge(recap, outcome, {
       kind: "right",
       label: "Semua tamu kebagian baju.",
@@ -684,6 +690,10 @@ export function Langkah21({
     instruction = {
       task: "Pastikan semua tamu dapat pemandu.",
       how: "Pemandu dibagi menurut rekap ini. Bundel tiketnya disegel dan tamu pertama sudah menunggu, jadi kamu hanya sempat membuka satu.",
+    };
+    hint = {
+      explain: "Jumlahkan tiap baris dan cocokkan dengan “Jumlah”, lalu tiap kolom dan cocokkan dengan “Total”. Satu baris dan satu kolom tidak cocok. Tentukan angkanya dulu, baru buka bundelnya.",
+      ask: "Angka mana yang ada di baris itu dan juga di kolom itu?",
     };
     judge(recap, outcome, {
       kind: "right",
@@ -726,6 +736,10 @@ export function Langkah21({
     instruction = {
       task: "Kirim rekap uang loket ke bendahara.",
       how: "Satu tiket Rp10 ribu. Uangnya ada di kotak tiap loket, dan rekapnya sudah di mejamu.",
+    };
+    hint = {
+      explain: "Rekap menulis banyaknya tiket, sedangkan kotak berisi uang. Untuk tiap loket, kalikan tiketnya dengan Rp10 ribu, lalu bandingkan dengan uang di kotaknya. Jangan berhenti di totalnya.",
+      ask: "Loket mana saja yang uang dan tiketnya tidak sama?",
     };
     judge(recap, outcome, {
       kind: "right",
@@ -816,6 +830,10 @@ export function Langkah21({
     });
     const missed = sent.filter(({ id, figures }) => lastProblem(id, figures) !== null).length;
     if (missed > 0) {
+      hint = {
+        explain: "Di tiap rekap, jumlahkan isinya lalu cocokkan dengan totalnya. Kalau tidak cocok, yang keliru bisa isinya, bisa juga totalnya. Kalau cocok, bandingkan dengan uang di kotak atau potongan tiketnya.",
+        ask: "Di rekap ini, yang keliru isinya atau totalnya?",
+      };
       feedback = { kind: "wrong", label: `${COUNT_WORDS[missed]} rekap belum pas.` };
       primaryLabel = "Terima tiga rekap baru";
       onPrimary = () => {
@@ -852,6 +870,7 @@ export function Langkah21({
       canGoBack={step > 0}
       onBack={() => goTo(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

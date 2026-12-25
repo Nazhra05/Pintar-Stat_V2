@@ -9,6 +9,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import {
   KECAMATAN,
@@ -827,6 +828,7 @@ export function Langkah13({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
   let onPrimary = () => goTo(step + 1);
@@ -844,6 +846,10 @@ export function Langkah13({
       primaryDisabled = handout.includes(null);
       onPrimary = () => send(setGlassesSent);
     } else if (outcome) {
+      hint = {
+        explain: "Nama saja belum cukup, karena ada anak yang namanya sama dan ada yang ejaannya beda. Lihat semua yang tertulis di kacamata dan di bawah gambar anak.",
+        ask: "Tulisan mana yang berbeda untuk setiap anak?",
+      };
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Bantu kelas lain";
       onPrimary = nextGlasses;
@@ -881,6 +887,10 @@ export function Langkah13({
       primaryDisabled = search.trim() === "" || found.length === 0;
       onPrimary = () => send(setVanSent);
     } else if (outcome) {
+      hint = {
+        explain: "Di daftar ini, satu kecamatan ditulis dengan beberapa cara. Kotak “Cari di daftar” membaca kolom Kecamatan dan kolom Kode.",
+        ask: "Apa yang sama di semua baris milik kecamatan tujuan, tetapi tidak ada di baris lain?",
+      };
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Muat mobil lain";
       onPrimary = nextVan;
@@ -904,6 +914,10 @@ export function Langkah13({
       primaryDisabled = codes.includes("");
       onPrimary = () => send(setBoxesSent);
     } else if (outcome) {
+      hint = {
+        explain: "Setiap dinas memberi kode sendiri, jadi kode yang sama bisa berarti kecamatan lain. Dua tombol di bawah kotak membuka daftar kode kedua dinas.",
+        ask: "Kotak ini untuk kecamatan apa, dan berapa kodenya di daftar dinas yang mengantar?",
+      };
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Kirim kotak lain";
       onPrimary = nextBoxes;
@@ -949,6 +963,10 @@ export function Langkah13({
     } else {
       const astray = packets.filter(({ id, right }) => chosen[id] !== right).length;
       if (astray > 0) {
+        hint = {
+          explain: "Nama bisa ditulis bermacam-macam, jadi cocokkan kode atau nomornya. Kalau kodenya dari dua dinas, buka kedua daftarnya dan cari kecamatannya.",
+          ask: "Di tiap paket, apakah kode di paket dan di alamatnya dari daftar yang sama?",
+        };
         feedback = { kind: "wrong", label: `${AMOUNT_WORDS[astray]} paket tidak sampai ke tujuannya.` };
         primaryLabel = "Kirim tiga paket baru";
         onPrimary = nextPackets;
@@ -981,6 +999,7 @@ export function Langkah13({
       canGoBack={step > 0}
       onBack={() => goTo(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

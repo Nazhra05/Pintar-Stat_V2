@@ -10,6 +10,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { readNumber } from "@/domain/learning/calculator";
 import {
@@ -836,6 +837,7 @@ export function Langkah14({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
   let onPrimary = () => goTo(step + 1);
@@ -853,6 +855,10 @@ export function Langkah14({
       primaryLabel = quiet ? "Serahkan papan" : "Tunggu kabar berikutnya";
       onPrimary = () => (quiet ? send(setBoardSent) : setRadio(radio + 1));
     } else if (outcome) {
+      hint = {
+        explain: "Regu percaya penuh pada papanmu. Kabar “tidak ada rumah yang terendam” juga bisa ditulis sebagai angka. Kecamatan yang belum berkabar belum diketahui keadaannya.",
+        ask: "Setiap angka di papanmu itu kabar dari radio, atau tebakanmu sendiri?",
+      };
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Isi papan malam lain";
       onPrimary = nextNight;
@@ -893,6 +899,10 @@ export function Langkah14({
       primaryDisabled = Number.isNaN(typedPeople) || Number.isNaN(typedCoverage);
       onPrimary = () => send(setBreakfastSent);
     } else if (outcome) {
+      hint = {
+        explain: "Rekap hanya berisi yang sudah lapor, juga yang angkanya 0. Cari di “Buku telepon kecamatan” siapa yang belum ada di rekap, lalu telepon. Yang tidak tersambung belum dihitung.",
+        ask: "Setelah menelepon, berapa kecamatan yang sudah lapor, dan berapa orang jumlahnya?",
+      };
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = outcome.goOn ? "Lanjutkan rekap" : "Ambil rekap malam lain";
       onPrimary = outcome.goOn ? () => setBreakfastSent(false) : nextRecap;
@@ -955,6 +965,10 @@ export function Langkah14({
       primaryDisabled = typed.some(Number.isNaN);
       onPrimary = () => send(setPumpSent);
     } else if (outcome) {
+      hint = {
+        explain: "Rata-rata itu jumlah semua angka dibagi banyaknya angka. Tanda ? berarti belum ada angka, sedangkan 0 berarti sudah diukur.",
+        ask: "Di tiap tempat, berapa tongkat yang sudah punya angka?",
+      };
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Ukur tempat lain";
       onPrimary = nextPump;
@@ -1044,6 +1058,10 @@ export function Langkah14({
           setIsCompleteView(true);
         };
       } else {
+        hint = {
+          explain: "Cocokkan setiap baris dan totalnya dengan “Buku pesan malam ini”. Sel di papan bisa dikosongkan lagi. “Daftar kecamatan” berisi semua kecamatan, juga yang tidak ada di papan.",
+          ask: "Baris mana yang tidak ada kabarnya di buku?",
+        };
         feedback = { kind: "wrong", label: "Masih ada yang belum cocok." };
         primaryLabel = "Terima papan lain";
         onPrimary = nextHandover;
@@ -1066,6 +1084,7 @@ export function Langkah14({
       canGoBack={step > 0}
       onBack={() => goTo(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

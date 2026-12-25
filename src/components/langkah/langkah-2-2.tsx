@@ -8,6 +8,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import {
   LESSON_22_TOTAL_STEPS,
@@ -576,6 +577,7 @@ export function Langkah22({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "Kirim";
   let primaryDisabled = false;
   let onPrimary = send;
@@ -606,6 +608,10 @@ export function Langkah22({
       how: "Satu dosis untuk satu sapi yang sakit. Geser pembatas di antara botolnya, lalu kirim.",
     };
     primaryLabel = "Kirim obat";
+    hint = {
+      explain: "Buka “Catatan petugas” untuk melihat berapa sapi di tiap kecamatan. Dari situ sapi yang sakit bisa dihitung. Misalnya 20% dari 50 sapi itu 50 × 20 ÷ 100, jadi 10 ekor.",
+      ask: "Berapa ekor sapi yang sakit di tiap kecamatan?",
+    };
     judge(outcome, "Bagi kiriman berikutnya", {
       kind: "right",
       label: "Semua sapi yang sakit dapat obat.",
@@ -634,6 +640,10 @@ export function Langkah22({
     };
     primaryLabel = "Kirim petugas";
     primaryDisabled = !canSend(percents);
+    hint = {
+      explain: "Setiap kecamatan dihitung sendiri, jadi baris “Jumlah” tidak dipakai. Di tiap baris, bagi angka “Sudah” dengan angka “Semua sapi”, lalu kali 100.",
+      ask: "Dari semua sapi di kecamatan itu saja, berapa yang sudah minum obat?",
+    };
     judge(outcome, "Kunjungan berikutnya", {
       kind: "right",
       label: `Petugas sampai di ${visited === null ? "" : places[visited].name}.`,
@@ -688,6 +698,10 @@ export function Langkah22({
     };
     primaryLabel = "Kirim ke panitia";
     primaryDisabled = !canSend([typed]);
+    hint = {
+      explain: "Ubah dulu persen tiap kandang jadi ekor, misalnya 20% dari 50 sapi itu 10 ekor. Jumlahkan ekor yang sudah diobati, dan jumlahkan juga semua sapinya.",
+      ask: "Dari semua sapi di kedua kandang, berapa ekor yang sudah diobati?",
+    };
     judge(outcome, "Hitung pasar berikutnya", {
       kind: "right",
       label: "Pasar tetap tutup. Belum separuh sapi diobati.",
@@ -733,6 +747,10 @@ export function Langkah22({
     if (results) {
       const missed = results.filter(({ right }) => !right).length;
       if (missed > 0) {
+        hint = {
+          explain: "Tabelnya berisi banyaknya sapi dan persennya, dan tidak semua permintaan butuh angka yang sama. Kalau dua kandang digabung, jumlahkan dulu sapinya, baru hitung persennya.",
+          ask: "Permintaan ini menanyakan berapa ekor, atau seberapa besar bagiannya?",
+        };
         feedback = { kind: "wrong", label: `${COUNT_WORDS[missed]} permintaan belum pas.` };
         primaryLabel = "Terima permintaan baru";
         onPrimary = nextRound;
@@ -851,6 +869,7 @@ export function Langkah22({
       canGoBack={step > 0}
       onBack={() => goTo(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

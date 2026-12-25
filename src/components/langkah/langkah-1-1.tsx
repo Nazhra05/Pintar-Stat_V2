@@ -8,6 +8,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
@@ -792,6 +793,7 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
 
   let instruction: { task: string; how: string };
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
   let onPrimary = () => setStep(step + 1);
@@ -812,6 +814,10 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
       primaryLabel = "Kirim pesan polio";
       onPrimary = () => setMessagesSent(2);
     } else if (result) {
+      hint = {
+        explain: "Pesan dikirim baris demi baris, dan isi selnya dibaca persis seperti yang tertulis. Bandingkan barismu dengan tiga baris teratas.",
+        ask: "Satu baris di sana tentang berapa anak, dan satu sel berisi berapa hal?",
+      };
       feedback = { kind: "wrong", label: result.label, whyText: result.why };
       primaryLabel = "Salin catatan lain";
       onPrimary = nextMessages;
@@ -850,6 +856,10 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
       primaryDisabled = Number(order) === 0;
       onPrimary = () => setOrderSent(true);
     } else if (result) {
+      hint = {
+        explain: "Total di tabel belum tentu menghitung semua sel. Jumlahkan sendiri anak di keempat posyandu, lalu bandingkan dengan total itu.",
+        ask: "Kalau berbeda, sel mana yang tidak ikut terhitung?",
+      };
       feedback = { kind: "wrong", label: result.label, whyText: result.why };
       primaryLabel = "Terima tabel lain";
       onPrimary = nextOrder;
@@ -884,6 +894,10 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
       primaryDisabled = !sorted;
       onPrimary = () => setCardsSent(true);
     } else if (result) {
+      hint = {
+        explain: "Sel kosong berarti sama dengan atasnya, tetapi hanya di urutan awal. Kalau sudah terlanjur diurutkan, ketuk “Kembalikan urutan”.",
+        ask: "Kalau satu baris dibaca tanpa baris lain, apakah posyandunya terlihat?",
+      };
       feedback = { kind: "wrong", label: result.label, whyText: result.why };
       primaryLabel = "Terima tabel lain";
       onPrimary = nextAges;
@@ -917,6 +931,10 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
       primaryLabel = "Kirim ke ketiganya";
       onPrimary = () => setTableSent(true);
     } else if (uses.some((use) => !use.fine)) {
+      hint = {
+        explain: "Kalau satu baris berisi dua orang, salin barisnya, lalu di tiap baris sisakan satu orang dengan angkanya. Dua kata belum tentu dua orang.",
+        ask: "Apakah tiap baris sudah berisi satu orang, satu posyandu, dan satu angka saja?",
+      };
       feedback = { kind: "wrong", label: "Ada yang belum beres." };
       primaryLabel = "Terima tabel lain";
       onPrimary = nextKader;
@@ -949,6 +967,7 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
