@@ -86,7 +86,7 @@
 }
 
 .l83-arrives {
-  animation: l83-from-above 420ms 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l83-from-above 560ms 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l83-falls {

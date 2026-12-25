@@ -35,7 +35,7 @@
 .l41-strip > .l41-art {
   flex-shrink: 0;
   width: 104px;
-  animation: l41-arrive 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l41-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l41-strip h2 {
@@ -218,7 +218,7 @@
 
 .l41-person {
   width: 40px;
-  animation: l41-arrive 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l41-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l41-arrival p {

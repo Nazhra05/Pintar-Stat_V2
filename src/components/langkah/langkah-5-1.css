@@ -46,7 +46,7 @@
 .l51-strip > .l51-art {
   flex-shrink: 0;
   width: 112px;
-  animation: l51-arrive 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l51-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l51-strip p {
@@ -186,7 +186,7 @@
   font-size: 14.5px;
   font-weight: 600;
   text-align: center;
-  animation: l51-arrive 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l51-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l51-stalls .l51-art {
@@ -296,7 +296,7 @@
 .l51-toilet .l51-art {
   width: 104px;
   margin: 0 auto;
-  animation: l51-arrive 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l51-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l51-memo {

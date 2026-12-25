@@ -103,7 +103,7 @@
 }
 
 .l53-machine {
-  animation: l53-drop 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l53-drop 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l53-machine--works {
@@ -345,7 +345,7 @@
 .l53-spots svg {
   width: 42px;
   overflow: visible;
-  animation: l53-arrive 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l53-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* ---------- Screen 3 ---------- */

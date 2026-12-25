@@ -45,7 +45,7 @@
 }
 
 .l62-arrive {
-  animation: l62-arrive 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l62-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l62-tear {
@@ -250,7 +250,7 @@
 }
 
 .l62-doubt {
-  animation: l62-arrive 360ms cubic-bezier(0.22, 1, 0.36, 1) 300ms backwards;
+  animation: l62-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) 300ms backwards;
 }
 
 .l62-boats {

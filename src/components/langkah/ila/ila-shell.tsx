@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { StepIcon } from "@/components/icons/step-icons";
 import { CalculatorContext, CalculatorIcon, DeskCalculator } from "@/components/langkah/ila/desk-calculator";
@@ -505,6 +505,20 @@ export function IlaShell({
   );
 }
 
+/** When the first sentence of the rule, the note and the buttons of the summary begin to show, in ms. */
+const RULE_FROM = 500;
+const NOTE_FROM = 2000;
+const BUTTONS_FROM = 2300;
+
+/** Rules that were replayed in this visit: they do not have to be told again. */
+const toldRules = new Set<string>();
+
+const at = (ms: number) => ({ "--ila-at": `${Math.round(ms)}ms` }) as CSSProperties;
+
+export function splitSentences(text: string): readonly string[] {
+  return text.match(/\S.*?(?:[.!?](?=\s+\p{Lu})|$)/gu) ?? [text];
+}
+
 export function IlaSummaryCard({
   conceptTitle,
   visual,
@@ -527,10 +541,12 @@ export function IlaSummaryCard({
   readonly onReplay: () => void;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
+  const [told] = useState(() => !toldRules.has(conceptTitle));
+  const sentences = splitSentences(ruleText);
 
   return (
     <motion.section
-      className="ila-card ila-summary"
+      className={`ila-card ila-summary ${told ? "ila-summary--told" : ""}`}
       aria-label={`Ringkasan ${conceptTitle}`}
       initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -550,16 +566,31 @@ export function IlaSummaryCard({
       ) : null}
 
       <div className="ila-summary-rule-box">
-        <p className="ila-summary-rule">{ruleText}</p>
+        <p className="ila-summary-rule">
+          {sentences.map((sentence, i) => (
+            <Fragment key={sentence}>
+              <span style={at(RULE_FROM + (i * (NOTE_FROM - RULE_FROM)) / sentences.length)}>{sentence}</span>{" "}
+            </Fragment>
+          ))}
+        </p>
       </div>
 
-      <p className="ila-summary-note">{conceptNote}</p>
+      <p className="ila-summary-note" style={at(NOTE_FROM)}>
+        {conceptNote}
+      </p>
 
-      <div className="ila-summary-actions">
+      <div className="ila-summary-actions" style={at(BUTTONS_FROM)}>
         <Link href={nextHref} className="ila-cta ila-summary-next">
           {nextLabel}
         </Link>
-        <button type="button" onClick={onReplay} className="ila-cta ila-cta--secondary">
+        <button
+          type="button"
+          onClick={() => {
+            toldRules.add(conceptTitle);
+            onReplay();
+          }}
+          className="ila-cta ila-cta--secondary"
+        >
           Ulangi
         </button>
       </div>

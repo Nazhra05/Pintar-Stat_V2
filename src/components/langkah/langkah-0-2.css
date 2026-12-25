@@ -414,7 +414,7 @@
 }
 
 .l02-sack {
-  animation: l02-pop 240ms cubic-bezier(0.22, 1, 0.36, 1) var(--l02-delay) backwards;
+  animation: l02-pop 560ms cubic-bezier(0.22, 1, 0.36, 1) var(--l02-delay) backwards;
 }
 
 /* ---------- Screen 4: a request, the records and the recap made of them ---------- */

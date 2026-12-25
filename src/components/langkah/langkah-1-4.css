@@ -232,7 +232,7 @@
   /* Both things the crew can say fit, so that the board stays where it is */
   min-height: 58px;
   margin-top: 12px;
-  animation: l14-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l14-in 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l14-crew svg {

@@ -155,13 +155,13 @@
 
 .l24-person {
   width: 22px;
-  animation: l24-arrive 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l24-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l24-pile {
   width: 62px;
   margin-left: 6px;
-  animation: l24-arrive 320ms 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l24-arrive 560ms 640ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes l24-arrive {
@@ -231,7 +231,7 @@
 .l24-strip svg {
   flex-shrink: 0;
   width: 84px;
-  animation: l24-arrive 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l24-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l24-strip p {

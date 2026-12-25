@@ -103,6 +103,7 @@ export default async function keteranganTabel({ page, expect, step, shot, db }) 
   await expect(page.locator(".l33-readers .l33-here")).toHaveCount(3);
   await view("lamps-bare");
   await dock("Perbaiki tabelmu").click();
+  await expect(page.locator(".ila-result")).toHaveCount(0); // the page gets shorter when the card has gone
   const [time, source, what, unit, extra] = await notes();
   await write(what).click();
   await expect(erase(what)).toBeVisible();

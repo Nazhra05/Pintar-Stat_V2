@@ -80,7 +80,7 @@ Note: the 30% ink proportion comes from sharp typography and crisp illustration 
 ## Building a new Langkah
 The activity comes from the skill `interactive-learning-architect`: a design card that the owner approves, then the code. This document is about how it looks inside the shared shell:
 - `IlaShell` (`src/components/langkah/ila/ila-shell.tsx`): top bar, progress, stage (`wide` for side by side), `instruction`, `resultCard`, the calculator behind its icon (`howToCount`, D-48), and `useLessonStepPersistence`.
-- `IlaSummaryCard`: one card at the end, with its own picture, the rule, a retry when saving fails, the next Langkah and "Ulangi".
+- `IlaSummaryCard`: one card at the end, with its own picture, the rule, a retry when saving fails, the next Langkah and "Ulangi". It is told in steps the first time: title, one sentence of the rule after the other, the note, and after 2.3 seconds the buttons; a replay shows it at once.
 - Surface roles in `ila-shell.css`: `.ila-card` (Level 0), `.ila-card--inset` and `.ila-table-wrap` (Level 1), `.ila-choice-card`, `.ila-select-cell` and `.ila-cta` (Level 2).
 - Langkah-specific CSS only for the stage itself.
 
@@ -120,6 +120,7 @@ Poppins body (`14px-16px` copy, `20px-26px` prompts), Anton display reserved for
 
 ## 7. Motion
 Transitions use `motion/react` spring presets from `src/domain/learning/ila-motion.ts` wrapped in `<MotionConfig reducedMotion="user">`. Movement and blur degrade cleanly under `prefers-reduced-motion: reduce`.
+- **Durations (owner, 2026-12-25):** what comes onto the stage (people, vehicles, goods) takes about `560ms`, opening a Langkah and its instruction about `520ms`. What answers a tap (buttons, choices, tags, the result card) stays fast, `110ms` to `420ms`.
 
 ## 8. Illustrations & Step Icons
 Editorial Flat-Vector 2.5D style: crisp `#0E1A2B` ink outline, solid connected 2.5D extrusion, two-tone flat cel-shading (`#009FE3`, `#0073A8`, `#BAE6FD`, `#EBF8FE`, `#FFFFFF`, sparing `#F59E0B` / `#10B981`), 100% transparent background, zero gradients or blur shadows. Langkah icons live in `public/illustrations/langkah/` (section 3 of `DESIGN-APP.md`).

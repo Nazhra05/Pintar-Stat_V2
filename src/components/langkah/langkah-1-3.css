@@ -54,7 +54,7 @@
   display: grid;
   place-items: center;
   height: 64px;
-  animation: l13-drop 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l13-drop 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* The place the result card is about */
@@ -221,7 +221,7 @@
 }
 
 .l13-loaded {
-  animation: l13-drop 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l13-drop 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l13-left {
@@ -330,7 +330,7 @@
   border-radius: 8px;
   background: var(--color-brand-border);
   font-size: 13px;
-  animation: l13-drop 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l13-drop 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l13-came--astray {

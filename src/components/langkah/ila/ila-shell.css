@@ -12,6 +12,7 @@
   background: var(--color-canvas, #f7fafc);
   color: var(--color-ink-primary, #0e1a2b);
   font-family: var(--font-poppins), system-ui, sans-serif;
+  animation: ila-instruction-fade 420ms ease backwards;
 }
 
 .ila-viewport :focus-visible {
@@ -278,11 +279,11 @@
 
 .ila-instruction[open],
 .ila-instruction[open]::backdrop {
-  animation: ila-instruction-fade 200ms ease backwards;
+  animation: ila-instruction-fade 360ms ease backwards;
 }
 
 .ila-instruction[open] .ila-instruction-panel {
-  animation: ila-instruction-rise 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: ila-instruction-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes ila-instruction-fade {
@@ -293,7 +294,7 @@
 
 @keyframes ila-instruction-rise {
   from {
-    transform: translateY(16px);
+    transform: translateY(24px);
   }
 }
 
@@ -932,6 +933,22 @@
   box-shadow: 0 5px 0 var(--color-ink-primary, #0e1a2b);
 }
 
+/*
+ * The card is read from top to bottom: title, one sentence of the rule after the other, the note,
+ * and the buttons last (`--ila-at` is set in the component). Everything has its place from the start.
+ */
+.ila-summary--told > *,
+.ila-summary--told .ila-summary-rule span {
+  animation: ila-summary-tell 480ms cubic-bezier(0.22, 1, 0.36, 1) var(--ila-at, 0ms) backwards;
+}
+
+@keyframes ila-summary-tell {
+  from {
+    opacity: 0;
+    visibility: hidden; /* a button that is not there yet cannot be pressed */
+  }
+}
+
 .ila-summary-art {
   position: relative;
   border: 0;
@@ -1155,6 +1172,7 @@
 
 /* ---------- Reduced Motion Safety ---------- */
 @media (prefers-reduced-motion: reduce) {
+  .ila-viewport,
   .ila-viewport *,
   .ila-viewport *::before,
   .ila-viewport *::after {

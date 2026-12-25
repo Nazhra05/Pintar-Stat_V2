@@ -38,7 +38,7 @@
 
 .l74-arrives,
 .l74-comes {
-  animation: l74-arrive 380ms 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l74-arrive 560ms 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l74-comes {

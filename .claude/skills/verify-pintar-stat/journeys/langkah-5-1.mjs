@@ -113,8 +113,8 @@ export default async function definisi({ page, expect, step, shot, db }) {
   await view("market");
   await expect(spots()).toHaveCount(10);
   await expect(dock("Kirim nomornya")).toBeDisabled();
-  const first = await looks();
-  for (const [i, look] of first.entries()) if (/kios|meja/.test(look)) await tag(i).click();
+  let market = await looks();
+  for (const [i, look] of market.entries()) if (/kios|meja/.test(look)) await tag(i).click();
   await view("market-roofs");
   await dock("Kirim nomornya").click();
   await says("Tiga penjual berdiri kehujanan di luar."); await says("dapat dua");
@@ -124,7 +124,7 @@ export default async function definisi({ page, expect, step, shot, db }) {
   await expect(dock("Coba di pasar lain")).toHaveCSS("background-color", AMBER);
   await view("market-rain");
   await again("Coba di pasar lain");
-  expect(await looks()).not.toEqual(first);
+  expect(await looks()).not.toEqual(market);
   await spots().nth(0).locator(".l51-spot").click(); await view("market-asked-left");
   await spots().nth(4).locator(".l51-spot").click(); await view("market-asked-fifth");
   await expect(page.locator(".l51-info p")).toHaveCount(1);
@@ -143,6 +143,7 @@ export default async function definisi({ page, expect, step, shot, db }) {
   await expect(outside()).toHaveCount(0);
   await view("market-all");
   await again("Coba di pasar lain");
+  market = await looks();
   await tag(0).click(); await tag(0).click();
   await expect(dock("Kirim nomornya")).toBeDisabled(); // everything can be taken back
   sellers = await askEverybody();
@@ -253,5 +254,5 @@ export default async function definisi({ page, expect, step, shot, db }) {
   await button("Ulangi").click();
   await start(/Bagikan nomor/);
   await expect(dock("Kirim nomornya")).toBeDisabled();
-  expect(await looks()).not.toEqual(first);
+  expect(await looks()).not.toEqual(market);
 }

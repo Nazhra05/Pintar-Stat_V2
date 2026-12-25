@@ -5,12 +5,22 @@ import {
   IlaShell,
   IlaSummaryCard,
   createLessonStepStore,
+  splitSentences,
   type StorageLike,
 } from "./ila-shell";
 
 vi.mock("@/app/belajar/actions", () => ({
   completeLangkah: vi.fn().mockResolvedValue(undefined),
 }));
+
+describe("The summary, told sentence by sentence", () => {
+  it("splits at the end of a sentence, not at a figure or an abbreviation", () => {
+    expect(splitSentences("Mulai dari 0. Harganya 2.500 kg/ha. Baca dulu!")).toEqual([
+      "Mulai dari 0.", "Harganya 2.500 kg/ha.", "Baca dulu!",
+    ]);
+    expect(splitSentences("Untuk mesin, kirim CSV")).toEqual(["Untuk mesin, kirim CSV"]);
+  });
+});
 
 describe("IlaShell feedback rendering", () => {
   it("shows the reason of a right answer once the screen is solved, and keeps it behind Kenapa? before", () => {
