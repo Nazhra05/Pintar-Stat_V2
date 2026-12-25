@@ -276,8 +276,8 @@ describe("account and learning data foundation", () => {
       .where(eq(courseSteps.courseId, kelas6.id))
       .orderBy(asc(courseSteps.position));
     expect(k6Steps).toEqual([
-      { position: 1, name: "Tiga jenis keterangan" },
-      { position: 2, name: "Metadata variabel Dataku" },
+      { position: 1, name: "Jenis Metadata" },
+      { position: 2, name: "Metadata Variabel" },
     ]);
 
     const [kelas7] = await db.select().from(courses).where(eq(courses.position, 7));

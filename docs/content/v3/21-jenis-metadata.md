@@ -1,6 +1,6 @@
 # Kartu rancangan: Jenis Metadata (materi 21)
 
-Status: menunggu owner, belum ada kode. Dasar: `modul-01` 2.2.2 (tiga jenis metadata), `modul-03` Tabel 4 dan 5. Cerita dan angka rekaan.
+Status: disetujui owner pada 2026-12-25. Dasar: `modul-01` 2.2.2 (tiga jenis metadata), `modul-03` Tabel 4 dan 5. Cerita dan angka rekaan.
 
 **Setelah ini agen bisa:** membedakan metadata kegiatan, variabel, dan indikator, dan menulis interpretasi sebuah indikator.
 
@@ -26,6 +26,6 @@ Di belakang tiap tabel ada tiga map yang boleh dibuka: "Cara mengumpulkannya", "
 - **Lebih baik:** peserta tertipu oleh angka tanpa keterangan, tiga kali dengan cara yang berbeda.
 
 **Belum pasti**
-- Lima layar: terlalu panjang? Kalau ya, layar 4 pindah ke materi 22.
+- Lima layar disetujui owner pada 2026-12-25.
 - Kode 99 untuk "tidak diketahui" kebiasaan umum, tidak ada di modul. Untuk BPS: kode apa yang dipakai OPD?
 - Materi 15 (Keterangan Tabel) dekat: di sana keterangan ditulis di tabelnya, di sini dicari di metadata.

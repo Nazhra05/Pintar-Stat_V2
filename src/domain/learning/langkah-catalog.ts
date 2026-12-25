@@ -165,19 +165,19 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     },
   },
   "6.1": {
-    skill: "Membedakan tiga jenis metadata dan menyusun interpretasi indikator",
+    skill: "Mencari jawaban di metadata yang tepat dan menulis cara membaca sebuah angka",
     takeaway: {
-      title: "Tiga Jenis Metadata Statistik",
-      rule: "Metadata kegiatan menjelaskan penyelenggaraan, metadata variabel menjelaskan kolom data, dan metadata indikator menjelaskan cara membaca serta rumus angka ringkasan.",
-      learned: "membedakan metadata kegiatan, metadata variabel, dan metadata indikator.",
+      title: "Jenis Metadata",
+      rule: "Kapan dan bagaimana datanya dikumpulkan ada di metadata kegiatan. Arti isi kolomnya ada di metadata variabel. Cara menghitung dan membaca angkanya ada di metadata indikator.",
+      learned: "tiga jenis metadata: kegiatan, variabel, dan indikator.",
     },
   },
   "6.2": {
-    skill: "Menyusun metadata variabel untuk Dataku",
+    skill: "Mengisi metadata variabel supaya orang lain bisa meneruskan datamu",
     takeaway: {
-      title: "Metadata Variabel Dataku",
-      rule: "Nama, referensi waktu, tipe data, aturan validasi, akses umum, dan lima komponen Standar Data adalah 10 dari 13 isian metadata variabel di INDAH.",
-      learned: "menyusun metadata variabel untuk Dataku OPD-mu.",
+      title: "Metadata Variabel",
+      rule: "Tulis waktunya, tipe datanya, dan aturan isinya. Aturan menahan yang mustahil, bukan yang jarang. Angka yang tidak pernah dijumlahkan, seperti nomor telepon, disimpan sebagai teks.",
+      learned: "metadata variabel: keterangan tentang isi satu kolom, dari artinya sampai aturan pengisiannya.",
     },
   },
   "7.1": {

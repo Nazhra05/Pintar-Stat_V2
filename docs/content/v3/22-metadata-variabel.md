@@ -1,6 +1,6 @@
 # Kartu rancangan: Metadata Variabel (materi 22)
 
-Status: menunggu owner, belum ada kode. Dasar: `modul-03` Tabel 4 (atribut metadata variabel), `modul-01` 6.2 (berguna waktu petugas berganti), jawaban BPS tentang INDAH. Cerita dan angka rekaan.
+Status: disetujui owner pada 2026-12-25. Dasar: `modul-03` Tabel 4 (atribut metadata variabel), `modul-01` 6.2 (berguna waktu petugas berganti), jawaban BPS tentang INDAH. Cerita dan angka rekaan.
 
 **Setelah ini agen bisa:** mengisi metadata variabel untuk data kantornya.
 
@@ -24,5 +24,5 @@ Status: menunggu owner, belum ada kode. Dasar: `modul-03` Tabel 4 (atribut metad
 
 **Belum pasti**
 - Layar 4 tidak bisa dinilai benar atau salah untuk data yang namanya diganti. Ujiannya di layar 3.
-- Alur INDAH tidak lagi dilatih, karena materi 16 sudah melatih mengirim dan memperbaiki yang kembali. Setuju?
+- Alur INDAH tidak lagi dilatih, karena materi 16 sudah melatih mengirim dan memperbaiki yang kembali (disetujui owner pada 2026-12-25).
 - Apakah INDAH meminta tipe data dengan istilah komputer (Integer, String)? Modul 3 menulisnya begitu. Usul: "angka" dan "teks", istilah aslinya di ringkasan.

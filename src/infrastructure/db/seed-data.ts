@@ -86,8 +86,8 @@ const COURSES = [
     name: "Surat untuk Penggantimu",
     title: "Penjaga Jejak Data",
     steps: [
-      "Tiga jenis keterangan",
-      "Metadata variabel Dataku",
+      "Jenis Metadata",
+      "Metadata Variabel",
     ],
   },
   {
