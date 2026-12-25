@@ -4,7 +4,7 @@ Updated: 2026-12-25. **All work happens directly on `main` in the primary checko
 
 ## When the owner says "mulai"
 1. **Ask in one sentence whether there are remarks on 0.4 to 5.3.** Seventeen Langkah were rebuilt on 2026-12-24 and 25. The owner has checked some of the results and trusts them; own tweaks are few and mostly add engagement. Remarks come first; without any, go on at once.
-2. **Then Kelas 6 (materials 21 Jenis Metadata, 22 Metadata Variabel; `docs/curriculum-blueprint.md` section 6).** Ticket after the model of `tickets/C-10.md` and the cards in the main session, and **stop for the owner's yes before any code**. 6.2 reads the Standar Data of 5.3 and fills the metadata of Dataku, which Pustaka and Kelas 7 read.
+2. **Then Kelas 6, `tickets/C-11.md`:** the ticket and the two cards (`docs/content/v3/21-jenis-metadata.md`, `22-metadata-variabel.md`) are drafted since 2026-12-25 and **wait for the owner's yes. No code before that.** Ask the three questions of the ticket together with the yes, then go on at its step 2.
 3. Offer the review of R-14 (code and UI review of the learning review were not done). Only on the owner's word.
 4. **Hosting, O-02:** Ubuntu, `pintar-stat.bps1310.cloud` (no DNS record yet). The main domain already runs another site behind nginx, probably on the same VPS: it must not be disturbed. Do not start without a word from the owner. O-07 (message and form) can run beside it.
 5. The owner may send display tweaks for the App Shell pages; V-03 waits for them.
