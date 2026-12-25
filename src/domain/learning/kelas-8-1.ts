@@ -2,7 +2,9 @@
  * ROMANTIK. The learner compares three plans of their office with five plans of other offices, puts six jobs
  * in order and runs them week by week, and decides for six plans whether BPS has to hear of them. Basis:
  * `docs/kurikulum/modul-05-sistem-statistik-nasional.md` 3.1 (three duties, what a duplicate is, the way of a
- * form) and `modul-03-proses-bisnis-statistik.md` 3.2.1.1 (the number that has to stand on the questionnaire).
+ * form) and `modul-03-proses-bisnis-statistik.md` 3.2.1.1 (the number that has to stand on the questionnaire; every
+ * survey needs a recommendation, Kompromin does not). BPS confirmed on 2026-12-25 that a survey for the own evaluation
+ * needs one as well: `docs/research/bps-answers-2026-12.md`.
  * To join another office is our own reading: the modules only ask to avoid duplicates.
  * Card: `docs/content/v3/28-romantik.md`.
  */
@@ -470,9 +472,9 @@ export const ROUTE_NAMES: Readonly<Record<Route, string>> = {
 };
 
 export type ItemArt =
-  | "phone" | "coffee" | "cow" | "stage" | "menu" | "crowd"
-  | "park" | "wheel" | "corn" | "tent" | "map" | "school"
-  | "breakfast" | "tap" | "fish" | "cake" | "shirt" | "mountain";
+  | "phone" | "coffee" | "counter" | "stage" | "reports" | "crowd"
+  | "bed" | "wheel" | "corn" | "tent" | "map" | "ticket"
+  | "breakfast" | "tap" | "bus" | "cake" | "lamp" | "mountain";
 
 export interface Item {
   readonly art: ItemArt;
@@ -518,19 +520,19 @@ const ITEM_CASES: readonly (readonly Item[])[] = [
       },
     },
     {
-      art: "menu", name: "Angket menu rapat", text: "Tanya 8 rekan mau rendang atau ayam bakar.", fits: "direct",
+      art: "reports", name: "Pendataan kunjungan", text: "Susun tabel kunjungan dari laporan bulanan 8 Puskesmas. Tabelnya belum pernah dibuat.", fits: "direct",
       acts: {
-        romantik: "Rancangannya setebal buku. Rapatnya selesai sebelum ada yang makan.",
-        direct: "Rendang menang, 5 lawan 3.",
-        existing: "Yang ada cuma menu tahun lalu. Dua rekan sekarang tidak makan daging.",
+        romantik: "BPS membalas: rekap laporan rutin tidak perlu rekomendasi. Tabelnya telat seminggu.",
+        direct: "Delapan laporan jadi satu tabel, dan kamu pulang sebelum hujan.",
+        existing: "Tabelnya memang belum ada. Kamu mengirim foto map kosong.",
       },
     },
     {
-      art: "cow", name: "Kunjungan kandang", text: "Tanya 150 dari 900 peternak soal pakan sapi. Hasilnya tampil di koran daerah.", fits: "romantik",
+      art: "counter", name: "Obrolan di loket", text: "Tanya 100 dari 1.200 pengunjung loket, puas atau tidak. Hasilnya cuma untuk rapat kantormu.", fits: "romantik",
       acts: {
-        romantik: "Kuesionernya bernomor rekomendasi, dan peternak membuka pintu kandangnya.",
-        direct: "Peternak bertanya mana nomor rekomendasinya. Timmu tidak punya, dan pulang dikejar ayam.",
-        existing: "Datanya belum ada. Korannya terbit dengan kolom kosong.",
+        romantik: "BPS menyarankan bertanya di semua jam buka. Ternyata yang kecewa datang waktu makan siang.",
+        direct: "Yang ditanyai cuma yang sedang tersenyum. Menurut rapatnya semua puas, dan antreannya sampai ke jalan.",
+        existing: "Datanya belum ada. Rapatnya menebak, dan loketnya dicat ulang.",
       },
     },
   ],
@@ -568,19 +570,19 @@ const ITEM_CASES: readonly (readonly Item[])[] = [
       },
     },
     {
-      art: "park", name: "Jajak pendapat taman", text: "Tanya 200 dari 5.000 pengunjung pasar mau taman apa. Hasilnya terbit di situs kabupaten.", fits: "romantik",
+      art: "bed", name: "Kotak suara pasien", text: "Tanya 90 dari 700 pasien Puskesmas, ramah atau tidak petugasnya. Hasilnya cuma untuk evaluasi sendiri.", fits: "romantik",
       acts: {
-        romantik: "BPS menyarankan bertanya pagi dan sore. Yang menang taman bermain.",
-        direct: "Kantor lain baru saja menanyakan itu. Pengunjung pasar pura-pura tidak melihat timmu.",
-        existing: "Datanya belum ada. Tamannya ditebak, dan jadinya taman kaktus.",
+        romantik: "Satu pertanyaan diganti menurut catatan BPS. Pasiennya menjawab tanpa berbisik.",
+        direct: "Petugasnya sendiri yang bertanya, “Saya ramah, kan?” Semua pasien mengangguk.",
+        existing: "Datanya belum ada. Evaluasinya ditebak dari jumlah permen di meja.",
       },
     },
     {
-      art: "school", name: "Pendataan SMA", text: "Kamu butuh jumlah SMA di tiap kecamatan untuk undangan lomba.", fits: "existing",
+      art: "ticket", name: "Pemeriksaan pasar", text: "Susun tabel pedagang dari catatan karcis 12 pasar. Tabelnya belum pernah dibuat.", fits: "direct",
       acts: {
-        romantik: "Kamu mengajukan rencana untuk angka yang sudah terbit. Lombanya keburu dimulai.",
-        direct: "Timmu berkeliling mencari papan nama sekolah. Undangannya sampai sesudah lomba.",
-        existing: "Jumlahnya sudah terbit. Undangannya pas, tidak ada yang tersisa.",
+        romantik: "Formulirnya minta jumlah orang yang ditanyai. Kamu menulis nol, dan BPS mengembalikannya.",
+        direct: "Catatan dua belas pasar jadi satu tabel. Penjaga karcisnya ikut bangga.",
+        existing: "Tabelnya belum ada. Rapatnya menatap layar kosong selama sepuluh menit.",
       },
     },
   ],
@@ -602,11 +604,11 @@ const ITEM_CASES: readonly (readonly Item[])[] = [
       },
     },
     {
-      art: "shirt", name: "Angket kaus voli", text: "Tanya ukuran kaus 12 rekan untuk lomba voli.", fits: "direct",
+      art: "lamp", name: "Pengecekan lampu jalan", text: "Susun tabel lampu mati dari buku pengaduan 7 kecamatan. Tabelnya belum pernah dibuat.", fits: "direct",
       acts: {
-        romantik: "Formulirnya lebih panjang dari kausnya. Timmu bertanding dengan baju batik.",
-        direct: "Dua belas kaus, dan semuanya pas.",
-        existing: "Yang ada cuma ukuran lima tahun lalu. Waktu melompat, dua kaus robek.",
+        romantik: "BPS membalas: buku pengaduan tidak perlu ditanyai. Sementara itu lampunya masih mati.",
+        direct: "Tujuh buku jadi satu tabel. Besoknya tukang lampu tahu harus ke mana.",
+        existing: "Tabelnya belum ada. Tukang lampunya berkeliling membawa lilin.",
       },
     },
     {
@@ -626,11 +628,11 @@ const ITEM_CASES: readonly (readonly Item[])[] = [
       },
     },
     {
-      art: "fish", name: "Ngobrol dengan pemancing", text: "Tanya 70 dari 450 pemancing soal ikan di sungai. Hasilnya tampil di koran daerah.", fits: "romantik",
+      art: "bus", name: "Pesan untuk penumpang", text: "Kirim 5 pertanyaan ke 200 dari 2.500 penumpang bus sekolah, puas atau tidak. Hasilnya tidak diterbitkan.", fits: "romantik",
       acts: {
-        romantik: "BPS menyarankan bertanya soal tangkapan minggu lalu. Jawabannya jadi masuk akal.",
-        direct: "Timmu cuma bertanya sebesar apa ikannya. Di koran, ikannya sepanjang perahu.",
-        existing: "Datanya belum ada. Korannya memasang foto ikan dari pasar.",
+        romantik: "BPS menyarankan memilih penumpang dari semua rute. Satu rute ternyata selalu telat.",
+        direct: "Yang ditanyai cuma yang duduk di depan. Yang di belakang masih berdiri.",
+        existing: "Datanya belum ada. Busnya diberi bantal, padahal yang kurang kursinya.",
       },
     },
   ],

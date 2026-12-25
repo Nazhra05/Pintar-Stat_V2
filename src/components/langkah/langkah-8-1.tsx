@@ -924,14 +924,14 @@ const ITEM_ART: Readonly<Record<ItemArt, ReactNode>> = {
       <path d="M15 12c-3-4 3-5 0-9M24 12c-3-4 3-5 0-9" fill="none" stroke="#7B8CA0" strokeWidth="1.8" />
     </>
   ),
-  cow: (
+  counter: (
     <>
-      <path d="M9 42v-9M15 42v-8M27 42v-8M33 42v-9" strokeWidth="3" />
-      <path d="M4 20h26c6 0 8 5 7 15H9c-4 0-5-7-5-15Z" fill="#FFFFFF" />
-      <path d="M10 20c0 7 9 8 11 0ZM24 35c0-6 9-6 10 0Z" fill="#4A5B70" />
-      <path d="M28 10h13l2 8-3 6H31l-4-7Z" fill="#FFFFFF" />
-      <path d="M31 24h9l2-5H30Z" fill="#FFC4BF" />
-      <path d="M29 10l-3-5M40 10l3-5M33 15h.1M38 15h.1" fill="none" strokeWidth="2" />
+      <path d="M2 27h40v16H2Z" fill="#D9A05B" />
+      <circle cx="13" cy="15" r="10" fill="#FFC857" />
+      <circle cx="32" cy="15" r="10" fill="#FF7970" />
+      <path d="M9.5 13v.1M16.5 13v.1M28.5 13v.1M35.5 13v.1" strokeWidth="2.8" />
+      <path d="M8.5 17c2 4 7 4 9 0M27.5 20.5c2-4 7-4 9 0" fill="none" strokeWidth="1.8" />
+      <path d="M7 32h12M7 37h8" stroke="#FFFFFF" strokeWidth="2.2" />
     </>
   ),
   stage: (
@@ -944,12 +944,13 @@ const ITEM_ART: Readonly<Record<ItemArt, ReactNode>> = {
       <circle cx="22" cy="17" r="2.8" fill="#4A5B70" />
     </>
   ),
-  menu: (
+  reports: (
     <>
-      <ellipse cx="22" cy="33" rx="20" ry="8" fill="#FFFFFF" />
-      <path d="M9 31c0-13 18-14 22-5 5-1 7 7 1 8H13c-3 0-4-1-4-3Z" fill="#B0652B" />
-      <path d="M31 27l7-7M36 18a3 3 0 0 1 5 1 3 3 0 0 1-2 5" fill="#FFF8E6" strokeWidth="2" />
-      <path d="M15 14c-3-4 3-5 0-9M24 13c-3-4 3-5 0-9" fill="none" stroke="#7B8CA0" strokeWidth="1.8" />
+      <path d="M16 3h24v28H16Z" fill="#BAE6FD" />
+      <path d="M10 8h24v28H10Z" fill="#FFF8E6" />
+      <path d="M4 13h24v29H4Z" fill="#FFFFFF" />
+      <path d="M4 13h24v7H4Z" fill="#36B9A0" />
+      <path d="M4 27.5h24M4 35h24M13 20v22" strokeWidth="1.2" />
     </>
   ),
   crowd: (
@@ -961,12 +962,13 @@ const ITEM_ART: Readonly<Record<ItemArt, ReactNode>> = {
       <Person seed={4} x={36} y={43} size={1.05} />
     </>
   ),
-  park: (
+  bed: (
     <>
-      <path d="M2 38 22 30l20 8-20 6Z" fill="#BFE9DE" />
-      <path d="M11 36V24h4v12Z" fill="#7A4E22" />
-      <path d="M13 3C5 3 2 10 3 16c1 7 5 10 10 10s9-3 10-10c1-6-2-13-10-13Z" fill="#36B9A0" />
-      <path d="M25 28h15v4H25ZM25 21h15v4H25ZM27 25v14M38 25v14" fill="#D9A05B" />
+      <path d="M3 10v32M41 24v18" strokeWidth="3.4" />
+      <path d="M3 28h38v8H3Z" fill="#36B9A0" />
+      <path d="M17 28c0-9 24-9 24 0Z" fill="#BFE9DE" />
+      <path d="M5 28c0-5 10-5 10 0Z" fill="#FFFFFF" />
+      <path d="M25 3h6v5h5v6h-5v5h-6v-5h-5V8h5Z" fill="#FF7970" />
     </>
   ),
   wheel: (
@@ -1001,13 +1003,12 @@ const ITEM_ART: Readonly<Record<ItemArt, ReactNode>> = {
       <path d="M16 4v32M29 9v32" fill="none" strokeWidth=".9" />
     </>
   ),
-  school: (
+  ticket: (
     <>
-      <path d="M4 42V22h36v20Z" fill="#FFF8E6" />
-      <path d="M1 22 22 9l21 13Z" fill="#C23B32" />
-      <path d="M18 42V31h8v11Z" fill="#0073A8" />
-      <path d="M8 28h6v6H8ZM30 28h6v6h-6Z" fill="#BAE6FD" />
-      <path d="M22 9V1h8v5h-8" fill="#FF7970" />
+      <path d="M8 16 36 5l5 13-28 11Z" fill="#BAE6FD" />
+      <path d="M3 21h34v6a3.5 3.5 0 0 0 0 7v7H3v-7a3.5 3.5 0 0 0 0-7Z" fill="#FFC857" />
+      <path d="M27 23v16" fill="none" strokeWidth="1.8" strokeDasharray="3 3" />
+      <path d="M9 28h12M9 34h8" strokeWidth="2" />
     </>
   ),
   breakfast: (
@@ -1026,12 +1027,13 @@ const ITEM_ART: Readonly<Record<ItemArt, ReactNode>> = {
       <path d="M2 9v14" strokeWidth="3" />
     </>
   ),
-  fish: (
+  bus: (
     <>
-      <path d="M38 2v14c0 7-9 6-8 0" fill="none" strokeWidth="2" />
-      <path d="M5 29c8-12 22-11 28-3l9-7v19l-9-6c-7 8-21 7-28-3Z" fill="#009FE3" />
-      <path d="M15 21c4 5 4 11 0 16" fill="none" />
-      <circle cx="11" cy="27" r="1.6" fill="#0E1A2B" />
+      <path d="M2 9c0-3 2-4 4-4h31c4 0 5 5 5 10v21H2Z" fill="#FFC857" />
+      <path d="M6 11h8v9H6ZM17 11h8v9h-8ZM28 11h10l1 9H28Z" fill="#BAE6FD" />
+      <path d="M2 26h40" strokeWidth="2" />
+      <circle cx="12" cy="37" r="5" fill="#4A5B70" />
+      <circle cx="32" cy="37" r="5" fill="#4A5B70" />
     </>
   ),
   cake: (
@@ -1042,10 +1044,13 @@ const ITEM_ART: Readonly<Record<ItemArt, ReactNode>> = {
       <path d="M14 8c-2-3 0-4 0-5 0 1 2 2 0 5ZM22 6c-2-3 0-4 0-5 0 1 2 2 0 5ZM30 8c-2-3 0-4 0-5 0 1 2 2 0 5Z" fill="#F59E0B" />
     </>
   ),
-  shirt: (
+  lamp: (
     <>
-      <path d="M14 5c3 5 13 5 16 0l12 7-5 10-5-3v23H12V19l-5 3-5-10Z" fill="#6758E8" />
-      <path d="M19 21l5-3v15M19 33h9" fill="none" stroke="#FFFFFF" strokeWidth="2.6" />
+      <path d="M12 43V9c0-7 16-7 18 1" fill="none" strokeWidth="4" />
+      <path d="M22 11h17l-3 8H25Z" fill="#7B8CA0" />
+      <path d="M25 19h11c0 7-11 7-11 0Z" fill="#DCE5EE" />
+      <path d="M5 40h14v4H5Z" fill="#4A5B70" />
+      <path d="M26 30l9 9M35 30l-9 9" stroke="#C23B32" strokeWidth="2.8" />
     </>
   ),
   mountain: (
@@ -1434,8 +1439,8 @@ export function Langkah81({
       const outcome = itemsOutcome(results);
       if (outcome) {
         hint = {
-          explain: "Nama rencana bisa menipu, jadi baca kalimatnya. Data yang sudah pernah terbit tidak perlu dicari lagi. BPS juga tidak perlu memeriksa urusan yang cuma dipakai kantormu.",
-          ask: "Sudah adakah datanya, dan kalau belum, untuk siapa hasilnya?",
+          explain: "Nama rencana bisa menipu, jadi baca kalimatnya. Angka yang sudah terbit tidak perlu dicari lagi. Yang diperiksa BPS itu survei: menanyai sebagian orang untuk tahu keadaan semuanya.",
+          ask: "Sudah terbitkah angkanya, dan kalau belum, apakah rencana ini survei?",
         };
         feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
         primaryLabel = "Putuskan yang lain";
@@ -1444,7 +1449,7 @@ export function Langkah81({
         feedback = {
           kind: "right",
           label: "Di meja BPS cuma ada yang perlu dibaca BPS.",
-          whyText: "Yang kamu ajukan menanyai sebagian orang, lalu hasilnya terbit. Namanya boleh angket, obrolan, atau survei.",
+          whyText: "Yang kamu ajukan itu survei: menanyai sebagian orang untuk tahu keadaan semuanya. Itu perlu rekomendasi, juga kalau hasilnya cuma untuk kantormu. Merekap laporan yang sudah masuk (Kompromin) tidak perlu.",
         };
         primaryLabel = "Lihat ringkasan";
         onPrimary = () => {
@@ -1485,8 +1490,8 @@ export function Langkah81({
           ruleText="Cek dulu apakah kantor lain merencanakan survei yang sama. Lalu beri tahu BPS sebelum kuesioner dicetak, ikuti catatannya, dan serahkan hasilnya."
           conceptNote={
             <>
-              Sesudah kamu kirim, walidata mengecek apakah ada yang sama, lalu BPS memeriksa rancangannya. <strong>ROMANTIK</strong> berisi rencana
-              sebelum mulai. <strong>Metadata</strong> melaporkan kegiatannya dari awal sampai akhir.
+              Sesudah kamu kirim, walidata mengecek apakah ada yang sama, lalu BPS memeriksa rancangannya. Ini berlaku untuk semua survei kantormu,
+              juga yang hasilnya cuma dipakai sendiri. <strong>ROMANTIK</strong> berisi rencana sebelum mulai. <strong>Metadata</strong> melaporkan kegiatannya dari awal sampai akhir.
             </>
           }
           saveState={saveState}

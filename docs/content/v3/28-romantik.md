@@ -14,7 +14,7 @@ Status: disetujui owner pada 2026-12-25, sudah dibangun, belum dicoba owner. Das
 |---|---|---|---|
 | 1. Pintu Mak Ijah | Tiga rencana survei kantormu, dan daftar lima rencana kantor lain: siapa yang ditanya, di mana, kapan, tentang apa. Tiap rencana: jalan terus, atau bergabung dengan salah satu dari lima. | Semua jalan: tim pertama dapat pisang goreng, tim ketiga dapat ayam. Dipilih dari judul yang mirip: jam senamnya dari kecamatan lain, dan di sini jam itu orang masih di kebun. | Yang sama belum tentu judulnya. Bandingkan tujuan, orang, tempat, dan waktunya |
 | 2. Diskon sampai Jumat | Urutkan enam pekerjaan, lalu jalankan: kirim rancangan lewat Romantik, perbaiki menurut catatan BPS, cetak kuesioner, latih petugas, tanyai warga, serahkan hasilnya. | Dicetak dulu: satu pertanyaan berubah dan nomor rekomendasinya belum ada, jadi bungkus kacang. Dikirim terakhir: catatan BPS datang waktu warga sudah selesai ditanyai. | BPS diberi tahu sebelum mulai, sarannya diikuti, hasilnya diserahkan |
-| 3. Enam rencana di meja | Untuk tiap rencana: ajukan lewat Romantik, langsung kerjakan, atau pakai data yang ada. Kirim sekaligus. Tiga yang hasilnya akan terbit: "angket online" ke 300 warga, tanya 80 dari 400 warung, tanya 150 dari 900 peternak. Tiga lainnya: "survei lokasi" panggung, menu rapat untuk 8 rekan, jumlah penduduk per kecamatan. | Semua diajukan: rancangan yang penting tertimbun di bawah menu rapat. Hanya yang bernama "survei" diajukan: panggungnya punya formulir, angketnya tidak. | Yang menentukan kegiatannya, bukan namanya |
+| 3. Enam rencana di meja | Untuk tiap rencana: ajukan lewat Romantik, langsung kerjakan, atau pakai data yang ada. Kirim sekaligus. Tiga survei: "angket online" ke 300 warga, tanya 80 dari 400 warung, tanya 100 dari 1.200 pengunjung loket untuk rapat sendiri. Tiga lainnya: "survei lokasi" panggung, tabel dari laporan bulanan 8 Puskesmas (Kompromin), jumlah penduduk per kecamatan. | Semua diajukan: rancangan yang penting tertimbun di bawah survei lokasi panggung. Hanya yang bernama "survei" diajukan: panggungnya punya formulir, angketnya tidak. Hanya yang hasilnya terbit diajukan: penilaian loketnya tidak diketahui BPS. | Yang menentukan kegiatannya, bukan namanya, dan bukan apakah hasilnya terbit |
 
 **Dibandingkan 8.1 sekarang**
 - **Tetap:** sebelum pengumpulan data, dan cek kegiatan serupa. Beda ROMANTIK (rencana, di awal) dan metadata (laporan, awal sampai akhir) cukup di ringkasan.
@@ -22,6 +22,6 @@ Status: disetujui owner pada 2026-12-25, sudah dibangun, belum dicoba owner. Das
 - **Lebih baik:** peserta merasakan akibat terlambat memberi tahu.
 
 **Belum pasti**
-- **Kompromin tidak diuji.** Modul 3 hal. 38: rekomendasi wajib untuk survei, tidak diwajibkan untuk Kompromin. Modul 5 hal. 34: rencana kegiatan sektoral wajib disampaikan ke BPS. Tetap menunggu jawaban BPS, begitu juga survei kepuasan.
+- **Sudah dijawab BPS (2026-12-25):** Kompromin tidak perlu rekomendasi, survei kepuasan untuk evaluasi sendiri perlu. Layar 3 diubah sesuai jawaban itu; sebelumnya ukurannya "hasilnya terbit".
 - "Bergabung dengan kantor lain" adalah tafsiran kita. Modul hanya meminta duplikasi dihindari.
 - Yang mengecek duplikasi sesudah kita adalah walidata, lalu BPS. Cukup di ringkasan?

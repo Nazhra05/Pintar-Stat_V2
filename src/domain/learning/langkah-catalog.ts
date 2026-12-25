@@ -224,7 +224,7 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     skill: "Memberi tahu BPS sebelum survei kantormu dimulai",
     takeaway: {
       title: "ROMANTIK",
-      rule: "Cek dulu apakah kantor lain sudah merencanakan survei yang sama. Lalu kirim rancangannya lewat ROMANTIK sebelum kuesioner dicetak, ikuti catatan BPS, dan serahkan hasilnya.",
+      rule: "Cek dulu apakah kantor lain sudah merencanakan survei yang sama. Lalu kirim rancangannya lewat ROMANTIK sebelum kuesioner dicetak, ikuti catatan BPS, dan serahkan hasilnya. Berlaku juga untuk survei yang hasilnya cuma dipakai kantormu.",
       learned: "ROMANTIK (Rekomendasi Kegiatan Statistik): BPS memeriksa rancangan survei sebelum dijalankan.",
     },
   },

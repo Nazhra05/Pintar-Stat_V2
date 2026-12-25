@@ -34,11 +34,11 @@ export interface PustakaViewProps {
 
 type PustakaTab = "kartu" | "dataku";
 
-/** The four stages of Satu Data in a year: `modul-01` section 5.1.3. */
+/** The national stages of Satu Data in a year: `modul-01` section 5.1.3. BPS: not by itself the schedule of a kabupaten. */
 const SDI_CALENDAR = [
-  { months: "Oktober sampai Januari", work: "Menyusun Daftar Data. Kantormu menyerahkannya ke Diskominfo paling lambat minggu pertama Januari." },
+  { months: "Oktober sampai Januari", work: "Menyusun Daftar Data dan menyerahkannya ke Diskominfo, paling lambat minggu pertama Januari." },
   { months: "Februari sampai Juni", work: "Mengumpulkan data dan menyerahkannya ke Diskominfo bersama metadatanya." },
-  { months: "Juni sampai Juli", work: "Diskominfo memeriksa datanya. Yang belum sesuai kembali ke kantormu." },
+  { months: "Juni sampai Juli", work: "Diskominfo memeriksa datanya. Yang belum sesuai dikembalikan." },
   { months: "Juni sampai Oktober", work: "Diskominfo menerbitkan data yang sudah sesuai." },
 ] as const;
 
@@ -312,8 +312,12 @@ export function PustakaView({ cards, totalSteps, nextStep }: PustakaViewProps) {
           <section className="bd-section" style={themeVars(4)} aria-labelledby="kalender-title">
             <div className="bd-lib-group-head">
               <Image src="/illustrations/pustaka/kalender.svg" alt="" width={48} height={48} />
-              <h2 id="kalender-title" className="bd-section-title">Kalender setahun Satu Data</h2>
+              <h2 id="kalender-title" className="bd-section-title">Kalender nasional Satu Data</h2>
             </div>
+            <p className="bd-muted-sm">
+              Ini pedoman nasional, bukan jadwal wajib di kabupaten. Untuk tanggal di Solok Selatan, tanya
+              Diskominfo.
+            </p>
             <dl className="bd-spec-grid">
               {SDI_CALENDAR.map((stage) => (
                 <div key={stage.months} className="bd-spec-card">
@@ -323,8 +327,8 @@ export function PustakaView({ cards, totalSteps, nextStep }: PustakaViewProps) {
               ))}
             </dl>
             <p className="bd-muted-sm">
-              Ini pedoman nasional. Templat Daerah Dalam Angka punya waktunya sendiri: datang sekitar
-              pergantian tahun dan selesai akhir Februari.
+              Templat Daerah Dalam Angka punya waktunya sendiri: datang sekitar pergantian tahun dan
+              selesai akhir Februari.
             </p>
           </section>
           <section className="bd-section" style={themeVars(8)} aria-labelledby="gsbpm-title">

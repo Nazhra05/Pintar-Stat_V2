@@ -15,7 +15,7 @@ const TWINS = {
 const SEND = "Kirim rancangan ke BPS lewat ROMANTIK", FIX = "Perbaiki menurut catatan BPS", PRINT = "Cetak 300 kuesioner";
 const TRAIN = "Latih petugas", ASK = "Tanyai warga", HAND = "Serahkan hasilnya ke BPS";
 const ROMANTIK = "Lewat ROMANTIK", DIRECT = "Langsung kerjakan", EXISTING = "Pakai data yang ada";
-/** What the last screen asks for: a part of many people, and the result gets published. */
+/** What the last screen asks for: a survey asks a part of many people, also when the result stays in the office. */
 const routeOf = (text) => (/^.*Tanya \d+ warga|\d+ dari [\d.]+/.test(text) ? ROMANTIK : /Kamu butuh/.test(text) ? EXISTING : DIRECT);
 
 export default async function romantik({ page, expect, step, shot, db }) {

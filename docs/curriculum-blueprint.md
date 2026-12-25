@@ -212,7 +212,6 @@ Solok Selatan is at level 3 of 5 (IPS 2.93, `docs/research/epss-foundation.md` s
 - The criteria per level are known in full only for Standar Data; the modules ask for the same review and update for the other topics. EPSS assesses the institution, so finishing the path does not raise a level.
 
 ### Not settled
-- **28 ROMANTIK:** which activities need a recommendation (Kompromin, a satisfaction survey) waits for BPS (`docs/research/bps-answers-2026-12.md`).
 - **Kelas names:** the names above are topic names. Whether the Kelas in the app ("Datamu Sudah Statistik" and so on) take them is not decided.
 
 ## 7. Relationship to earlier work

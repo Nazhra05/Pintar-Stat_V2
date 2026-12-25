@@ -225,8 +225,19 @@ describe("six plans on the desk", () => {
       expect(sent.filter(called).length).toBeLessThanOrEqual(1);
       expect(items.filter((item) => called(item) && item.fits === "direct")).toHaveLength(1);
       expect(items.some(({ fits }) => fits === "existing")).toBe(true);
-      // BPS has not answered these two
-      expect(JSON.stringify(items)).not.toMatch(/kompromin|puas/i);
+    }
+  });
+
+  it("asks for ROMANTIK for a survey of the office for itself, not for a table made from reports", () => {
+    const published = ({ text }: Item) => /terbit di|masuk buku|tampil di/.test(text);
+    for (const round of upTo(3)) {
+      const items = itemCaseOf(round);
+      const own = items.filter((item) => item.fits === "romantik" && !published(item));
+      expect(own).toHaveLength(1);
+      expect(own[0].text).toMatch(/\d dari [\d.]+.*(cuma untuk|tidak diterbitkan)/);
+      expect(items.filter(({ text }) => /^Susun tabel .* dari /.test(text)).map(({ fits }) => fits)).toEqual(["direct"]);
+      // Who asks only whether the result gets published fails
+      expect(by(round, (item) => (item.fits === "romantik" && !published(item) ? "direct" : item.fits))).not.toBeNull();
     }
   });
 
