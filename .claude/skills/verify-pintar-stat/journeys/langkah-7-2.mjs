@@ -97,7 +97,7 @@ export default async function kerahasiaan({ page, expect, step, shot, db }) {
   await page.goto("/belajar/kelas-7/langkah-2");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Siapkan daftar ini/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Siapkan daftar ini/);
   await view("board");
   const firstList = await list();

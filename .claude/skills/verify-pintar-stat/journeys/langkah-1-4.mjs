@@ -68,7 +68,7 @@ export default async function dataKosongDanNol({ page, expect, step, shot, db })
   await page.goto("/belajar/kelas-1/langkah-4");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Isi papan/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Isi papan/);
   await view("night");
   // Listens to the end and writes down what was heard, except in the rows that are skipped

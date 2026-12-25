@@ -108,7 +108,7 @@ export default async function definisi({ page, expect, step, shot, db }) {
   await page.goto("/belajar/kelas-5/langkah-1");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Bagikan nomor/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Bagikan nomor/);
   await view("market");
   await expect(spots()).toHaveCount(10);

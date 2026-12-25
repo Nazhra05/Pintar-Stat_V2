@@ -90,7 +90,7 @@ export default async function akurasi({ page, expect, step, shot, db }) {
   await page.goto("/belajar/kelas-7/langkah-1");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Pesan sepatu bot/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Pesan sepatu bot/);
   await view("boots");
   const first = await rows();

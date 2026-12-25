@@ -84,7 +84,7 @@ export default async function standarData({ page, expect, step, shot, db }) {
   await page.goto("/belajar/kelas-5/langkah-3");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Isi luas panen jagung/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Isi luas panen jagung/);
   await view("form", { fullPage: false });
   await expect(dock("Kirim templatnya")).toBeDisabled();

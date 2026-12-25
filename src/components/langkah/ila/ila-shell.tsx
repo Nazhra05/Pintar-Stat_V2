@@ -19,6 +19,12 @@ export interface IlaDockFeedback {
   readonly term?: { readonly name: string; readonly lead?: string; readonly note?: string };
 }
 
+/** How to think about a screen, never which answer is right: at most three short sentences and the question to ask oneself. */
+export interface IlaHint {
+  readonly explain: string;
+  readonly ask: string;
+}
+
 export interface IlaShellProps {
   readonly title: string;
   readonly stepId?: StepKey;
@@ -47,6 +53,11 @@ export interface IlaShellProps {
    * single card keeps the dock.
    */
   readonly resultCard?: boolean;
+  /**
+   * For whoever is stuck: from the third wrong result on the same screen the result card offers it
+   * behind "Beri petunjuk". Give the one that fits the mistake; without it there is no button.
+   */
+  readonly hint?: IlaHint;
   readonly wide?: boolean;
   readonly canGoBack?: boolean;
   readonly onBack?: () => void;
@@ -106,19 +117,77 @@ export function resolveDockFeedback(
   };
 }
 
+/** Something that is told in steps begins to show after `ms`. */
+const at = (ms: number) => ({ "--ila-at": `${Math.round(ms)}ms` }) as CSSProperties;
+
+/** When the way of doing it and the button of the instruction begin to show, in ms. */
+const HOW_FROM = 500;
+const START_FROM = 1000;
+
+const TRIES_BEFORE_HINT = 3;
+
+export interface Mistakes {
+  readonly screen: string;
+  readonly wrong: boolean;
+  readonly count: number;
+  /** The hint that was opened last on this screen, and at which mistake. */
+  readonly read: (IlaHint & { readonly at: number }) | null;
+}
+export const NO_MISTAKES: Mistakes = { screen: "", wrong: false, count: 0, read: null };
+
+/** Called on every render. Returns `before` itself when nothing has changed. */
+export function trackMistakes(before: Mistakes, screen: string, wrong: boolean): Mistakes {
+  if (before.screen !== screen) return { screen, wrong, count: wrong ? 1 : 0, read: null };
+  if (before.wrong === wrong) return before;
+  return { ...before, wrong, count: before.count + (wrong ? 1 : 0) };
+}
+
+function HintText({ hint }: { readonly hint: IlaHint }) {
+  return (
+    <div className="ila-hint">
+      <BulbIcon />
+      <div>
+        <p>{hint.explain}</p>
+        <p className="ila-hint-ask">{hint.ask}</p>
+      </div>
+    </div>
+  );
+}
+
+function BulbIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M8.5 16.5c0-2-2.7-3.4-2.7-7a6.2 6.2 0 0 1 12.4 0c0 3.6-2.7 5-2.7 7Z"
+        fill="var(--color-yellow)"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path d="M9.5 20.5h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function IlaInstruction({
   task,
   how,
+  hint,
   icon,
   calculator,
+  told,
   open,
   onClose,
 }: {
   readonly task: string;
   readonly how: string;
+  /** The hint that was read on this screen. */
+  readonly hint: IlaHint | null;
   readonly icon: ReactNode;
   /** Tells that there is a calculator in the top bar. */
   readonly calculator: boolean;
+  /** The first time the task comes first, then how, then the button. */
+  readonly told: boolean;
   readonly open: boolean;
   readonly onClose: () => void;
 }) {
@@ -131,7 +200,7 @@ function IlaInstruction({
   return (
     <dialog
       ref={dialog}
-      className="ila-instruction"
+      className={`ila-instruction ${told ? "ila-instruction--told" : ""}`}
       aria-labelledby="ila-instruction-task"
       onClose={onClose}
       onClick={(event) => {
@@ -142,13 +211,14 @@ function IlaInstruction({
       <div className="ila-instruction-panel">
         {icon}
         <h2 id="ila-instruction-task">{task}</h2>
-        <p>{how}</p>
+        <p style={at(HOW_FROM)}>{how}</p>
+        {hint ? <HintText hint={hint} /> : null}
         {calculator ? (
-          <p className="ila-instruction-calculator">
+          <p className="ila-instruction-calculator" style={at(HOW_FROM)}>
             <CalculatorIcon /> Butuh menghitung? Kalkulatornya ada di atas.
           </p>
         ) : null}
-        <button type="button" className="ila-cta" onClick={onClose}>
+        <button type="button" className="ila-cta" style={at(START_FROM)} onClick={onClose}>
           Mulai
         </button>
       </div>
@@ -168,6 +238,7 @@ export function IlaShell({
   onInstructionToggle,
   howToCount,
   resultCard = false,
+  hint,
   wide = false,
   canGoBack = false,
   onBack,
@@ -228,8 +299,15 @@ export function IlaShell({
   // The result card needs its place; afterwards the calculator is back
   const counting = hasCalculator && calculatorOpen && !resolvedFeedback;
 
-  // A new screen starts at its question, not at the scroll position of the previous one
   const screenKey = isCompleteView ? "summary" : `step-${currentStep}`;
+
+  const [counted, setMistakes] = useState(NO_MISTAKES);
+  const mistakes = trackMistakes(counted, screenKey, feedback?.kind === "wrong");
+  if (mistakes !== counted) setMistakes(mistakes);
+  const hintOnCard = mistakes.wrong && mistakes.read?.at === mistakes.count ? mistakes.read : null;
+  const primaryButton = useRef<HTMLButtonElement>(null);
+
+  // A new screen starts at its question, not at the scroll position of the previous one
   const shownScreen = useRef(screenKey);
   useEffect(() => {
     if (shownScreen.current === screenKey) return;
@@ -330,10 +408,12 @@ export function IlaShell({
           <IlaInstruction
             task={instruction.task}
             how={instruction.how}
+            hint={reopened ? mistakes.read : null}
             icon={
               currentStep === 0 && resolvedStepKey ? <StepIcon stepKey={resolvedStepKey} size={88} /> : null
             }
             calculator={hasCalculator && currentStep === 0}
+            told={!reopened}
             open={instructionOpen}
             onClose={closeInstruction}
           />
@@ -399,16 +479,35 @@ export function IlaShell({
                       transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
                     >
                       <div className={`ila-result ila-result--${resolvedFeedback.kind}`}>
-                        <p className="ila-result-title">{resolvedFeedback.label}</p>
-                        {resolvedFeedback.whyText ? <p>{resolvedFeedback.whyText}</p> : null}
-                        {feedback?.term ? (
-                          <div className="ila-result-term">
-                            <p>
-                              {feedback.term.lead ?? "Cara ini namanya"} <strong>{feedback.term.name}</strong>
-                            </p>
-                            {feedback.term.note ? <p>{feedback.term.note}</p> : null}
-                          </div>
-                        ) : null}
+                        {hintOnCard ? (
+                          <HintText hint={hintOnCard} />
+                        ) : (
+                          <>
+                            <p className="ila-result-title">{resolvedFeedback.label}</p>
+                            {resolvedFeedback.whyText ? <p>{resolvedFeedback.whyText}</p> : null}
+                            {feedback?.term ? (
+                              <div className="ila-result-term">
+                                <p>
+                                  {feedback.term.lead ?? "Cara ini namanya"} <strong>{feedback.term.name}</strong>
+                                </p>
+                                {feedback.term.note ? <p>{feedback.term.note}</p> : null}
+                              </div>
+                            ) : null}
+                            {hint && mistakes.wrong && mistakes.count >= TRIES_BEFORE_HINT ? (
+                              <button
+                                type="button"
+                                className="ila-hint-open"
+                                onClick={() => {
+                                  setMistakes({ ...mistakes, read: { ...hint, at: mistakes.count } });
+                                  // This button goes away, so the keyboard moves on to the next try
+                                  primaryButton.current?.focus();
+                                }}
+                              >
+                                <BulbIcon /> Beri petunjuk
+                              </button>
+                            ) : null}
+                          </>
+                        )}
                       </div>
                     </motion.div>
                   ) : null}
@@ -485,6 +584,7 @@ export function IlaShell({
                     </Link>
                   ) : (
                     <button
+                      ref={primaryButton}
                       type="button"
                       onClick={onPrimary}
                       disabled={primaryDisabled}
@@ -512,8 +612,6 @@ const BUTTONS_FROM = 2300;
 
 /** Rules that were replayed in this visit: they do not have to be told again. */
 const toldRules = new Set<string>();
-
-const at = (ms: number) => ({ "--ila-at": `${Math.round(ms)}ms` }) as CSSProperties;
 
 export function splitSentences(text: string): readonly string[] {
   return text.match(/\S.*?(?:[.!?](?=\s+\p{Lu})|$)/gu) ?? [text];

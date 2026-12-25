@@ -56,7 +56,7 @@ export default async function kodeReferensi({ page, expect, step, shot, db }) {
   await page.goto("/belajar/kelas-1/langkah-3");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Siapa pemilik kacamata/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Siapa pemilik kacamata/);
   await expect(dock("Bagikan kacamata")).toBeDisabled();
   await view("glasses");

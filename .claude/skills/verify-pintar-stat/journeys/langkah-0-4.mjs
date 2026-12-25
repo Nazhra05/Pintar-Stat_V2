@@ -60,7 +60,7 @@ export default async function statistikDasarSektoralKhusus({ page, expect, step,
   const before = await saved();
   await page.goto("/belajar/kelas-0/langkah-4");
   await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("dialog")).toBeVisible(); await shot("instruction", { fullPage: false });
+  await expect(page.getByRole("dialog")).toBeVisible(); await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/^Bupati butuh dua angka/); await view("officers");
   await expect(dock("Mulai minggu ini")).toBeDisabled();
   await officer("Rina").click(); await expect(officer("Rina")).toHaveAttribute("aria-pressed", "true"); await view("officer-in-hand");

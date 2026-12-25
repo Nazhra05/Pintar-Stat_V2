@@ -4,8 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 import {
   IlaShell,
   IlaSummaryCard,
+  NO_MISTAKES,
   createLessonStepStore,
   splitSentences,
+  trackMistakes,
   type StorageLike,
 } from "./ila-shell";
 
@@ -19,6 +21,27 @@ describe("The summary, told sentence by sentence", () => {
       "Mulai dari 0.", "Harganya 2.500 kg/ha.", "Baca dulu!",
     ]);
     expect(splitSentences("Untuk mesin, kirim CSV")).toEqual(["Untuk mesin, kirim CSV"]);
+  });
+});
+
+describe("Wrong tries on one screen", () => {
+  /** Every item is one render: the screen, and whether it shows a wrong result. */
+  const after = (renders: readonly (readonly [screen: string, wrong: boolean])[]) =>
+    renders.reduce((state, [screen, wrong]) => trackMistakes(state, screen, wrong), NO_MISTAKES);
+  const wrongTry = (screen: string) => [[screen, false], [screen, true]] as const;
+
+  it("counts a result once, however often it is drawn", () => {
+    const twoTries = [...wrongTry("step-0"), ...wrongTry("step-0")];
+    expect(after(twoTries).count).toBe(2);
+    expect(after([...twoTries, ["step-0", true], ["step-0", true]]).count).toBe(2);
+    expect(after([...twoTries, ...wrongTry("step-0")]).count).toBe(3);
+  });
+
+  it("starts again on another screen, and forgets the hint that was read", () => {
+    const read = { ...after([...wrongTry("step-0"), ...wrongTry("step-0")]), read: { at: 2, explain: "a", ask: "b" } };
+    expect(trackMistakes(read, "step-0", false).read).toBe(read.read);
+    expect(trackMistakes(read, "step-1", false)).toMatchObject({ count: 0, read: null });
+    expect(trackMistakes(read, "step-1", true).count).toBe(1);
   });
 });
 

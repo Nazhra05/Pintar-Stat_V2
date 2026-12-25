@@ -101,7 +101,7 @@ export default async function daftarData({ page, expect, step, shot, db }) {
   await page.goto("/belajar/kelas-4/langkah-2");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Susun daftar data/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Susun daftar data/);
   await view("desk");
   await expect(dock("Jalankan tahunnya")).toBeDisabled();

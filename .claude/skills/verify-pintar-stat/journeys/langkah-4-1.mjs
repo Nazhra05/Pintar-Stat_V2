@@ -113,7 +113,7 @@ export default async function produsenDataDanWalidata({ page, expect, step, shot
   await page.goto("/belajar/kelas-4/langkah-1");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Bagikan tabel/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Bagikan tabel/);
   await view("copies");
   await expect(dock("Kirim tabelnya")).toBeDisabled();

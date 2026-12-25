@@ -69,7 +69,7 @@ export default async function tabelRapi({ page, expect, step, shot, db }) {
   step("messages: both children in the one empty row, both messages pass over it");
   await page.goto("/belajar/kelas-1/langkah-1");
   await page.waitForLoadState("networkidle");
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/^Salin catatan terakhir/);
   await expect(dock("Kirim pesan campak")).toBeDisabled();
   await view("messages");

@@ -83,7 +83,7 @@ export default async function persentase({ page, expect, step, shot, db }) {
   await page.goto("/belajar/kelas-2/langkah-2");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: "Bagi obat ke dua kecamatan." })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start("Bagi obat ke dua kecamatan.");
   await view("doses");
   let shown = await shownPlaces();

@@ -125,7 +125,7 @@ export default async function objektivitas({ page, expect, step, shot, db }) {
   await page.goto("/belajar/kelas-7/langkah-5");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Berapa persen/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Berapa persen/);
   await view("forms");
   expect(await rule()).toBe("Yang dihitung: warga yang sudah dilayani."); // the case of the card

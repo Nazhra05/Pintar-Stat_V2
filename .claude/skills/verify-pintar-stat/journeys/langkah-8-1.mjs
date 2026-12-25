@@ -121,7 +121,7 @@ export default async function romantik({ page, expect, step, shot, db }) {
   await page.goto("/belajar/kelas-8/langkah-1");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Putuskan tiga rencana/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Putuskan tiga rencana/);
   await view("plans");
   const first = await titles();

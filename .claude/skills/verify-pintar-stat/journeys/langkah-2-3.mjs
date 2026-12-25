@@ -61,7 +61,7 @@ export default async function rataRataDanMedian({ page, expect, step, shot, db }
   await page.goto("/belajar/kelas-2/langkah-3");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Tentukan jatah yang sama/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Tentukan jatah yang sama/);
   await expect(dock("Bagikan berkas")).toBeDisabled();
   await view("files");

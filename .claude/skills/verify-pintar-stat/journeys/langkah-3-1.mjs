@@ -74,7 +74,7 @@ export default async function jenisGrafik({ page, expect, step, shot, db }) {
   await page.goto("/belajar/kelas-3/langkah-1");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Bu Kepala/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Buat grafik untuk Bu Kepala/);
   await view("bin");
   await expect(page.getByRole("button", { name: "Buka kalkulator" })).toHaveCount(0);

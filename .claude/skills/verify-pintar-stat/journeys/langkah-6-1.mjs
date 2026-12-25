@@ -103,7 +103,7 @@ export default async function jenisMetadata({ page, expect, step, shot, db }) {
   await page.goto("/belajar/kelas-6/langkah-1");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Bagikan satu piala/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Bagikan satu piala/);
   await view("trophy");
   await expect(dock("Kirim keduanya")).toBeDisabled();

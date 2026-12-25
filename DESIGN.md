@@ -23,7 +23,7 @@ Rules:
 
 ## 1. Screen anatomy (top to bottom, in reading order)
 1. **Header (`IlaShell` topbar):** Keluar, Langkah name, thin progress track and step dots. Nothing else.
-2. **Instruction (rebuilt Langkah, D-47):** `instruction` of `IlaShell`, an overlay with the task as one question or order, one or two sentences on how, and "Mulai". The stage then holds only the activity; a fact the learner needs while working stands beside it, not only in the overlay.
+2. **Instruction (rebuilt Langkah, D-47):** `instruction` of `IlaShell`, an overlay with the task as one question or order, one or two sentences on how, and "Mulai". The first time these come one after the other, within about a second. The stage then holds only the activity; a fact the learner needs while working stands beside it, not only in the overlay.
    **Langkah not rebuilt yet:** the first thing read. A heading at the top of the stage (`20px-23px`, bold), paired on Screen 1 with a borderless 2.5D step icon (`72px` directly on canvas). One short imperative sentence or question naming the action ("Geser objek ke tempat yang pas.", or the scenario question).
 3. **Exercise:** the visual or real-world artifact sits directly on the open stage (~60-70% visual area), followed by the interactive controls closest to the thumb.
 4. **Dock:** sticky at the bottom. Kembali and the primary button only; the primary button is always visible and disabled until usable. On completion, the primary button opens the Summary screen (`IlaSummaryCard`), which saves progress via `completeLangkah` and links to the next Langkah.
@@ -79,7 +79,7 @@ Note: the 30% ink proportion comes from sharp typography and crisp illustration 
 
 ## Building a new Langkah
 The activity comes from the skill `interactive-learning-architect`: a design card that the owner approves, then the code. This document is about how it looks inside the shared shell:
-- `IlaShell` (`src/components/langkah/ila/ila-shell.tsx`): top bar, progress, stage (`wide` for side by side), `instruction`, `resultCard`, the calculator behind its icon (`howToCount`, D-48), and `useLessonStepPersistence`.
+- `IlaShell` (`src/components/langkah/ila/ila-shell.tsx`): top bar, progress, stage (`wide` for side by side), `instruction`, `resultCard`, `hint` (behind "Beri petunjuk" in the result card from the third wrong try on a screen, never opened by itself; read again through "?"), the calculator behind its icon (`howToCount`, D-48), and `useLessonStepPersistence`.
 - `IlaSummaryCard`: one card at the end, with its own picture, the rule, a retry when saving fails, the next Langkah and "Ulangi". It is told in steps the first time: title, one sentence of the rule after the other, the note, and after 2.3 seconds the buttons; a replay shows it at once.
 - Surface roles in `ila-shell.css`: `.ila-card` (Level 0), `.ila-card--inset` and `.ila-table-wrap` (Level 1), `.ila-choice-card`, `.ila-select-cell` and `.ila-cta` (Level 2).
 - Langkah-specific CSS only for the stage itself.

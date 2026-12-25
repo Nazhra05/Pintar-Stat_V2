@@ -88,7 +88,7 @@ export default async function metadataVariabel({ page, expect, step, shot, db })
   await page.goto("/belajar/kelas-6/langkah-2");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Tentukan angka yang boleh masuk/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Tentukan angka yang boleh masuk/);
   await expect(column).toHaveText("umur warga");
   await view("gate", { fullPage: false });

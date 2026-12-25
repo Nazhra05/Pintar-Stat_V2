@@ -64,7 +64,7 @@ export default async function keteranganTabel({ page, expect, step, shot, db }) 
   await page.goto("/belajar/kelas-3/langkah-3");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Kirim tukang/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Kirim tukang/);
   await view("crew");
   await expect(dock("Kirim tukang")).toBeDisabled();

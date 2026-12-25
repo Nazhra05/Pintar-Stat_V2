@@ -100,7 +100,7 @@ export default async function formatTerbuka({ page, expect, step, shot, db }) {
   await page.goto("/belajar/kelas-7/langkah-3");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Pesan kaus/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Pesan kaus/);
   await view("shirts");
   await expect(dock("Cetak kausnya")).toBeDisabled();

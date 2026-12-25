@@ -129,7 +129,7 @@ export default async function relevansiAktualitas({ page, expect, step, shot, db
   await page.goto("/belajar/kelas-7/langkah-4");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Jawab satu permintaan/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Jawab satu permintaan/);
   await view("errand");
   const first = await titles();

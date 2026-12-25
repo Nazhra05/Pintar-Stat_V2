@@ -113,7 +113,7 @@ export default async function pemutakhiran({ page, expect, step, shot, db }) {
   await page.goto("/belajar/kelas-8/langkah-3");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Terbitkan tabel ini/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Terbitkan tabel ini/);
   await view("table");
   await expect(years).toHaveCount(4);

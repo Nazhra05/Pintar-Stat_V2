@@ -35,7 +35,7 @@ export default async function sensusSurveiKompromin({ page, expect, step, shot }
   step("survei: houses in one corner, then an estimate that ignores them, then a spread sample");
   await page.goto("/belajar/kelas-0/langkah-3");
   await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(400); await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/belum punya air bersih/);
   await ask([31, 32, 33, 34, 35, 36, 37, 38, 39, 40]);
   await house(1).click({ force: true }); // the eleventh house: time is up

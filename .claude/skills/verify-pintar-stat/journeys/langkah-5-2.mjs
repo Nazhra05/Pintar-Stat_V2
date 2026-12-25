@@ -139,7 +139,7 @@ export default async function klasifikasi({ page, expect, step, shot, db }) {
   await page.goto("/belajar/kelas-5/langkah-2");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Bagi pengunjung/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Bagi pengunjung/);
   await view("ropes");
   await expect(dock("Simpan")).toBeDisabled();

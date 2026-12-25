@@ -124,7 +124,7 @@ export default async function reviuData({ page, expect, step, shot, db }) {
   await page.goto("/belajar/kelas-8/langkah-2");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Selesaikan lembar/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Selesaikan lembar/);
   await view("sheet");
   const first = await names();

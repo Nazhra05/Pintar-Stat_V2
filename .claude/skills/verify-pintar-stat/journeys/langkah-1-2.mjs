@@ -57,7 +57,7 @@ export default async function satuan({ page, expect, step, shot, db }) {
   await page.goto("/belajar/kelas-1/langkah-2");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Berapa meter pagar/ })).toBeVisible();
-  await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Berapa meter pagar/);
   await expect(dock("Kirim pesanan")).toBeDisabled();
   await view("fence");

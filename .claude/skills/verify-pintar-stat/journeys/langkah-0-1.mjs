@@ -30,7 +30,7 @@ export default async function dataDanStatistik({ page, expect, step, shot }) {
   step("guests: the recap for both, then the list for both when both need it");
   await page.goto("/belajar/kelas-0/langkah-1");
   await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(400); await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Dua tamu menunggu/);
   await view("guests");
   await button(/^Kurir/).click({ force: true }); // no paper in the hand yet

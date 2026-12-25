@@ -36,7 +36,7 @@ export default async function mengolahData({ page, expect, step, shot }) {
   step("one crew: one report missed, then all seven");
   await page.goto("/belajar/kelas-0/langkah-2");
   await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(400); await shot("instruction", { fullPage: false });
+  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Regu perbaikan irigasi cuma satu/);
   const count = async (values) => { for (const [i, value] of values.entries()) await page.locator(`#l02-count-${i}`).fill(value); };
   await expect(dock("Kirim hitungan")).toBeDisabled();
