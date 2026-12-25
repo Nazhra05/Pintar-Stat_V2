@@ -8,6 +8,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { writeNumber } from "@/domain/learning/calculator";
 import {
@@ -996,6 +997,7 @@ export function Langkah51({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = () => changeAndLook({ sent: true });
@@ -1021,6 +1023,10 @@ export function Langkah51({
       how: "Satu nomor berarti satu tempat. Ketuk gambarnya kalau kamu mau tahu siapa yang ada di situ.",
     };
     if (sent) {
+      hint = {
+        explain: "Bentuk tempatnya tidak menunjukkan siapa yang berjualan. Ketuk semua gambarnya, lalu baca keterangannya dan nama orangnya.",
+        ask: "Apakah ada yang berjualan di sini, dan apakah orang itu sudah dapat nomor?",
+      };
       judge(marketOutcome(market, work.tagged), "Coba di pasar lain", {
         kind: "right",
         label: "Setiap penjual dapat satu tempat.",
@@ -1047,6 +1053,10 @@ export function Langkah51({
     };
     if (sent) {
       const [rudi, sari] = OFFICERS.map((officer) => officerCount(current, work.memo, officer));
+      hint = {
+        explain: "Rudi dan Sari hanya punya memomu untuk memutuskan siapa yang dihitung. Baca tulisan di bawah gambar kedua pasar, lalu cari kalimat tentang orang-orang itu.",
+        ask: "Siapa di gambar itu yang bisa dihitung Rudi, tetapi tidak oleh Sari?",
+      };
       judge(memoOutcome(current, work.memo), "Coba di dua pasar lain", {
         kind: "right",
         label: `Toiletnya dibangun di ${current.markets.sari.place}, ${sari} lawan ${rudi}.`,
@@ -1072,6 +1082,10 @@ export function Langkah51({
       how: "Ada dua buku catatan vaksinasi rabies, dan keduanya bisa dibuka. Tulis naik atau turun berapa.",
     };
     if (sent) {
+      hint = {
+        explain: "Angka di sampul menghitung semua hewan di buku itu. Ketuk kedua bukunya, lalu bandingkan tulisan “Yang dicatat” di atas halamannya.",
+        ask: "Hewan apa yang dicatat di kedua tahun, dan berapa banyaknya di tiap buku?",
+      };
       judge(outcome, "Buka dua buku lain", {
         kind: "right",
         label: `${changeWords(dogChange(current))}.`,
@@ -1112,6 +1126,10 @@ export function Langkah51({
       const results = DONOR_COLUMNS.map((column) => donorResult(register, column, donors[column]));
       const missed = donorsMissed(results);
       if (missed) {
+        hint = {
+          explain: "Satu baris berarti satu kedatangan, jadi nama yang sama bisa muncul lagi. Untuk tiap kolom, baca penjelasan di bawah judulnya, lalu periksa semua baris bukunya.",
+          ask: "Menurut penjelasan itu, apakah baris ini ikut dihitung?",
+        };
         feedback = { kind: "wrong", label: missed };
         primaryLabel = "Terima buku baru";
         onPrimary = nextRound;
@@ -1144,6 +1162,7 @@ export function Langkah51({
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

@@ -22,6 +22,8 @@ export default async function hintsRandom({ page, expect, step: say, shot }) {
       if (await dialog.count()) { await dialog.getByRole("button").last().click().catch(() => {}); continue; }
       if (await card.count()) {
         const cls = (await card.getAttribute("class").catch(() => "")) ?? "";
+        const retry = ((await primary.getAttribute("class").catch(() => "")) ?? "").includes("ila-cta--retry"); // else the card is on its way out
+        if (cls.includes("--wrong") && !retry) continue;
         if (cls.includes("--wrong")) {
           wrong++;
           if (wrong < 3 && await hint.count()) throw new Error(`screen ${at}: button after ${wrong}`);

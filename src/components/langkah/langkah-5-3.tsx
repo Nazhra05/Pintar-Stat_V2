@@ -9,6 +9,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { BPS_STANDARDS, type BpsStandardName } from "@/domain/learning/bps-standards";
 import { readNumber, writeNumber } from "@/domain/learning/calculator";
@@ -967,6 +968,7 @@ export function Langkah53({
 
   let instruction: { task: string; how: string };
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = send;
@@ -997,6 +999,10 @@ export function Langkah53({
       task: "Isi luas panen jagung.",
       how: "Kamu bekerja di Dinas Pertanian, dan provinsi meminta satu angka. Ketuk kebunnya kalau mau tahu keadaannya.",
     };
+    hint = {
+      explain: "Arti “luas panen” di templat belum tentu sama dengan artimu. Ketuk “Buka katalog BPS” dan baca artinya, lalu ketuk tiap kebun untuk melihat keadaannya.",
+      ask: "Apakah keadaan kebun ini cocok dengan arti di katalog itu?",
+    };
     judge("Kirim templatnya", !Number.isNaN(amount), "Coba kebun yang lain", outcome, {
       kind: "right",
       label: "Semua mesin bekerja.",
@@ -1025,6 +1031,10 @@ export function Langkah53({
       task: "Tentukan arti yang dipakai untuk tiga data.",
       how: "Petugasmu menghitung menurut arti itu. Untuk tiap data: pakai standar dari katalog, tulis sendiri, atau tanya Diskominfo.",
     };
+    hint = {
+      explain: "Nama di katalog bisa lain dari nama datamu. Cari satu kata, coba juga kata lain, lalu ketuk hasilnya dan baca artinya. Arti yang ditulis sendiri hanya dipakai kantormu.",
+      ask: "Apakah arti ini menghitung hal yang sama dengan datamu?",
+    };
     judge("Kirim ketiganya", !answers.includes(null), "Coba data yang lain", deliveryOutcome(deliveries), {
       kind: "right",
       label: "Semua pesanan datang dengan jumlah yang pas.",
@@ -1052,6 +1062,10 @@ export function Langkah53({
     instruction = {
       task: "Buat laporan kedua petugas sama.",
       how: "Wati dan Dodi melihat kebun yang sama, tetapi laporannya berbeda. Tiap kali, pilih satu bagian standar yang harus mereka sepakati.",
+    };
+    hint = {
+      explain: "Konsep menyebut datanya tentang apa, Definisi mana yang dihitung. Klasifikasi mengatur cara membaginya, Ukuran apa yang diukur, Satuan angkanya dalam apa. Baca ucapan Wati dan Dodi, lalu bandingkan gambarnya.",
+      ask: "Apa yang mereka kerjakan dengan cara berbeda?",
     };
     judge("Hitung sekali lagi", !parts.includes(null), "Coba kebun yang lain", outcome, {
       kind: "right",
@@ -1160,6 +1174,7 @@ export function Langkah53({
       canGoBack={step > 0}
       onBack={goBack}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

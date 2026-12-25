@@ -9,6 +9,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { writeNumber } from "@/domain/learning/calculator";
 import {
@@ -1011,6 +1012,7 @@ export function Langkah62({
 
   let instruction: { task: string; how: string };
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = send;
@@ -1041,6 +1043,10 @@ export function Langkah62({
       task: "Tentukan angka yang boleh masuk.",
       how: "Sebuah kolom di formulir punya penjaga. Tulis angka terkecil dan terbesar yang boleh masuk, lalu buka pintunya.",
     };
+    hint = {
+      explain: "Yang ditahan hanya angka yang mustahil. Angka yang jarang tetap boleh masuk. Kotak yang dikosongkan tidak menahan angka apa pun.",
+      ask: "Berapa angka terkecil dan terbesar yang masih mungkin ada, walaupun jarang?",
+    };
     judge("Buka pintunya", limits !== null, "Coba kolom yang lain", outcome, {
       kind: "right",
       label: "Yang masuk hanya angka yang mungkin.",
@@ -1063,6 +1069,10 @@ export function Langkah62({
     instruction = {
       task: "Pilih cara menyimpan tiap kolom.",
       how: "Tabel ini akan masuk ke komputer. Untuk tiap kolom pilih angka, teks, atau tanggal, lalu simpan.",
+    };
+    hint = {
+      explain: "“Angka” bisa dijumlahkan, tetapi nol di depannya hilang. “Teks” menyimpan isinya persis seperti diketik. “Tanggal” mengurutkan isinya menurut kalender.",
+      ask: "Kalau isi kolom ini dijumlahkan, apakah hasilnya ada gunanya?",
     };
     judge("Simpan tabelnya", stored !== null, "Coba tabel yang lain", sent && stored ? storeOutcome(columns, stored) : null, {
       kind: "right",
@@ -1090,6 +1100,10 @@ export function Langkah62({
     instruction = {
       task: "Isi kartu untuk Tari.",
       how: "Kamu mengurus data sewa perahu, dan besok kamu pindah kantor. Baca buku catatanmu, lalu isi kartunya. Tari hanya mendapat kartu itu.",
+    };
+    hint = {
+      explain: "Untuk “Waktu”, lihat tanggalnya: satu hari, sebulan penuh, atau ditambah terus sejak Januari. Untuk “Aturan”, ikuti kebiasaanmu di catatan. Yang kosong akan ditebak Tari.",
+      ask: "Kalau Tari hanya membaca kartu ini, apa yang akan ia tulis?",
     };
     judge("Berikan ke Tari", true, "Coba kolom yang lain", outcome, {
       kind: "right",
@@ -1163,6 +1177,10 @@ export function Langkah62({
     } else {
       const { label, whyText, invalidField } = evaluateMetadataForm(own, dataku, personalData);
       if (label) {
+        hint = {
+          explain: "Bayangkan beberapa isian sungguhan di kolom ini. Tipe data dan aturannya harus cocok dengan semuanya. Untuk akses umum, cek apakah ada nama, NIK, atau alamat orang.",
+          ask: "Bisakah isinya setengah, lebih dari 100, atau hanya berupa kode?",
+        };
         feedback = { kind: "wrong", label, whyText };
         primaryLabel = "Perbaiki kartunya";
         onPrimary = () => {
@@ -1207,6 +1225,7 @@ export function Langkah62({
       canGoBack={step > 0}
       onBack={goBack}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

@@ -9,6 +9,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { MONTHS } from "@/domain/learning/kelas-4-2";
 import {
@@ -1049,6 +1050,7 @@ export function Langkah61({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = () => changeAndLook({ sent: true });
@@ -1075,6 +1077,10 @@ export function Langkah61({
       how: "Tiap kecamatan menerima paling banyak satu kiriman. Ketuk kirimannya, lalu ketuk tempatnya.",
     };
     if (sent && trophy !== null && help !== null) {
+      hint = {
+        explain: "Angka besar bisa berarti kabar baik, bisa juga kabar buruk. Cara membacanya dicatat di salah satu map di bawah tabel. Ketuk mapnya untuk membuka.",
+        ask: "Kalau angkanya makin besar, keadaan muridnya makin baik atau makin buruk?",
+      };
       judge(schoolOutcome(current, trophy, help), "Coba di sekolah lain", {
         kind: "right",
         label: `Piala untuk ${current.places[trophy].place}, ${current.help} untuk ${current.places[help].place}.`,
@@ -1100,6 +1106,10 @@ export function Langkah61({
     };
     if (sent && resident !== null) {
       const { name, shown } = current.residents[resident];
+      hint = {
+        explain: "Tidak semua angka di kolom umur itu umur sungguhan. Di tiap tabel angkanya bisa lain, jadi ketuk map di bawah tabel untuk mencari artinya.",
+        ask: "Angka mana yang bukan umur, dan siapa yang tertua di antara sisanya?",
+      };
       judge(outcome, "Coba di jorong lain", {
         kind: "right",
         label: `${name} meniup ${shown} lilin sampai habis.`,
@@ -1124,6 +1134,10 @@ export function Langkah61({
       how: "Mobilnya cuma jalan satu kali. Pilih satu bulan, lalu kirim.",
     };
     if (sent && month !== null) {
+      hint = {
+        explain: "Angka di tabel dihitung satu kali, jadi hanya menceritakan keadaan waktu itu. Di bulan lain bisa jauh berbeda. Ketuk map di bawah tabel untuk mencari keterangannya.",
+        ask: "Kapan angka di tabel itu dihitung?",
+      };
       judge(outcome, "Kirim mobil lain", {
         kind: "right",
         label: `${current.vehicle} datang di bulan ${MONTHS[month]}, dan ${current.fullTrip}.`,
@@ -1147,6 +1161,10 @@ export function Langkah61({
       how: "Pilih satu kalimat di tiap bagian. Tiga orang membacanya, lalu bertindak.",
     };
     if (sent) {
+      hint = {
+        explain: "Baca rumusnya di map “Cara menghitungnya”: di sana terlihat apa yang dibagi, dan dari mana saja asalnya. Untuk “Arah yang baik”, bayangkan angkanya naik.",
+        ask: "Kalau tiga orang ini mengikuti kalimatmu persis, apa yang akan mereka lakukan?",
+      };
       judge(readingOutcome(current, reading), "Tulis untuk angka lain", {
         kind: "right",
         label: "Tiga orang membaca angkamu dengan tepat.",
@@ -1191,6 +1209,10 @@ export function Langkah61({
       const results = guestResults(current, assignment);
       const missed = guestsMissed(results);
       if (missed) {
+        hint = {
+          explain: "Kapan, di mana, dan siapa yang mencatat masuk “Cara mengumpulkannya”. Kode dan satuan masuk “Arti kolomnya”. Rumus dan baik buruknya angka masuk “Cara menghitungnya”.",
+          ask: "Tamu ini bertanya tentang pencatatannya, isi kolomnya, atau hitungannya?",
+        };
         feedback = { kind: "wrong", label: missed };
         primaryLabel = "Terima tamu baru";
         onPrimary = nextRound;
@@ -1223,6 +1245,7 @@ export function Langkah61({
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

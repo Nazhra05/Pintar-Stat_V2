@@ -10,6 +10,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import {
   ASK_FOR_NOTES,
@@ -1150,6 +1151,7 @@ export function Langkah52({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = () => changeAndLook({ sent: true });
@@ -1182,6 +1184,10 @@ export function Langkah52({
       primaryLabel = "Buka kolamnya";
       onPrimary = () => changeAndLook({ played: true });
     } else {
+      hint = {
+        explain: "Orang yang umurnya sama dengan angka di tali masuk kelompok kanan. Petugas hanya membaca jumlah di buku, bukan umur tiap orang.",
+        ask: "Berapa orang yang perlu pelampung dan berapa yang gratis, dan apakah angka itu ada di bukumu?",
+      };
       judge(openSpring(current, work.ropes).outcome, "Terima tamu lain", {
         kind: "right",
         label: "Pelampung dan karcisnya pas.",
@@ -1207,6 +1213,10 @@ export function Langkah52({
       how: "Baca rekap tiap kolam, lalu tulis satu angka. Catatan tiap kolam bisa kamu minta.",
     };
     if (sent) {
+      hint = {
+        explain: "Bandingkan umur tiap kelompok dengan umur yang perlu pelampung. Kalau kelompoknya juga berisi anak yang lebih besar, “Minta catatan” menunjukkan umurnya satu per satu.",
+        ask: "Di kolam ini, kelompok mana saja yang berisi anak yang perlu pelampung?",
+      };
       judge(outcome, "Terima pesanan lain", {
         kind: "right",
         label: `${order} pelampung, semua anak kebagian.`,
@@ -1236,6 +1246,10 @@ export function Langkah52({
       how: "Barang sumbangan masuk ke setiap kotak yang labelnya cocok. Ketuk atau seret tiga label, lalu jalankan bannya.",
     };
     if (played) {
+      hint = {
+        explain: "Cocokkan tiap barang dari daftar di bawah ban dengan ketiga labelmu. Yang cocok dengan beberapa label ditulis lebih dari sekali, yang tidak cocok jatuh ke lantai.",
+        ask: "Untuk tiap barang, ada berapa label yang cocok?",
+      };
       judge(beltOutcome(current, labels), "Terima barang lain", {
         kind: "right",
         label: "Rekapnya 10, barangnya 10.",
@@ -1283,6 +1297,10 @@ export function Langkah52({
       const results = requests.map((request, i) => requestResult(request, replies[i]));
       const missed = requestsMissed(results);
       if (missed) {
+        hint = {
+          explain: "Cocokkan nama barisnya, bukan urutannya. Beberapa baris boleh dijumlahkan. Kalau satu baris mencampur yang diminta dengan yang lain, jumlahnya tidak terlihat di tabel.",
+          ask: "Di tiap tabel, bisakah yang diminta dihitung dari baris-barisnya?",
+        };
         feedback = { kind: "wrong", label: missed };
         primaryLabel = "Terima permintaan baru";
         onPrimary = nextRound;
@@ -1321,6 +1339,7 @@ export function Langkah52({
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
