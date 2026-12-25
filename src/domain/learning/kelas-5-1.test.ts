@@ -1,189 +1,267 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFINITION_OPTIONS,
-  QUIZ_QUESTIONS,
-  REGISTER_BREAKDOWN,
-  REGISTER_SAMPLE_ROWS,
-  TOTAL_STEPS,
-  canAdvanceFromStep,
-  createInitialKelas51State,
-  getActiveCount,
-  getWrongFeedback,
-  goToNextStep,
-  goToPreviousStep,
-  hasExploredBothDefinitions,
-  retryChoice,
-  selectChoice,
-  selectDefinition,
-  submitChoice,
-  toggleWhy,
+  DIRECTIONS,
+  DONOR_COLUMNS,
+  EMPTY_CHANGE,
+  MEMO_ROOM,
+  SENTENCES,
+  canReport,
+  changeWords,
+  dogChange,
+  donorFigure,
+  donorResult,
+  donorsMissed,
+  marketOf,
+  marketOutcome,
+  memoCaseOf,
+  memoOutcome,
+  notebooksOf,
+  officerCount,
+  rabiesCaseOf,
+  rabiesOutcome,
+  registerOf,
+  sentencesOf,
+  sketchRows,
+  temporaryMarket,
+  toiletAt,
+  type Change,
+  type SentenceId,
+  type SpotLook,
 } from "./kelas-5-1";
 
-describe("kelas-5-1 domain logic", () => {
-  it("defines 4 interactive steps and consistent 412 vs 389 breakdown", () => {
-    expect(TOTAL_STEPS).toBe(4);
-    expect(REGISTER_BREAKDOWN.direct + REGISTER_BREAKDOWN.referral).toBe(REGISTER_BREAKDOWN.total);
-    expect(DEFINITION_OPTIONS).toHaveLength(2);
-    expect(REGISTER_SAMPLE_ROWS.length).toBeGreaterThanOrEqual(4);
-  });
+/** More than one time around every list of cases. */
+const ROUNDS = Array.from({ length: 9 }, (_, round) => round);
+const TEN = Array.from({ length: 10 }, (_, i) => i);
+const subsets = <T>(items: readonly T[]): T[][] =>
+  Array.from({ length: 2 ** items.length }, (_, bits) => items.filter((_, i) => (bits >> i) & 1));
 
-  it("counts patients in both definitions, so the unit never changes", () => {
-    expect(getActiveCount("with_referral")).toBe(412);
-    expect(getActiveCount("without_referral")).toBe(389);
-    for (const option of DEFINITION_OPTIONS) expect(option.label.toLowerCase()).toContain("pasien");
-    expect(new Set(REGISTER_SAMPLE_ROWS.map((r) => r.patientLabel)).size).toBe(REGISTER_SAMPLE_ROWS.length);
-  });
+describe("the market moves", () => {
+  /** One number for every seller: for a seller with two spots either the first or the last one. */
+  const thoughtful = (round: number, pick: "first" | "last") => {
+    const names = marketOf(round).map(({ seller }) => seller);
+    return TEN.filter((i) => names[i] !== null && i === (pick === "first" ? names.indexOf(names[i]) : names.lastIndexOf(names[i])));
+  };
+  const looking = (round: number, looks: readonly SpotLook[]) => TEN.filter((i) => looks.includes(marketOf(round)[i].look));
 
-  it("requires exploring both definitions before advancing from step 0", () => {
-    let state = createInitialKelas51State();
-    expect(state.currentStep).toBe(0);
-    expect(state.activeDefinition).toBe("with_referral");
-    expect(state.visitedDefinitions).toEqual(["with_referral"]);
-    expect(hasExploredBothDefinitions(state)).toBe(false);
-    expect(canAdvanceFromStep(state, 0)).toBe(false);
-
-    // Selecting the same definition again does not unlock advancement
-    state = selectDefinition(state, "with_referral");
-    expect(hasExploredBothDefinitions(state)).toBe(false);
-    expect(goToNextStep(state).currentStep).toBe(0);
-
-    // Exploring the second definition unlocks step 0
-    state = selectDefinition(state, "without_referral");
-    expect(hasExploredBothDefinitions(state)).toBe(true);
-    expect(canAdvanceFromStep(state, 0)).toBe(true);
-
-    // Switching back keeps both visited
-    state = selectDefinition(state, "with_referral");
-    expect(hasExploredBothDefinitions(state)).toBe(true);
-    expect(goToNextStep(state).currentStep).toBe(1);
-  });
-
-  it("locks wrong choices, tracks attempts, and reveals Kenapa only at attempt 2+", () => {
-    const q2 = QUIZ_QUESTIONS.sameRegister;
-    const wrongOptions = q2.options.filter((o) => o.id !== q2.correctOptionId);
-    expect(wrongOptions.length).toBeGreaterThanOrEqual(2);
-
-    let state = goToNextStep(
-      selectDefinition(createInitialKelas51State(), "without_referral")
+  it("starts with the case of the card", () => {
+    expect(marketOf(0).map(({ look }) => look).sort()).toEqual(
+      ["cart", "kiosk", "kiosk", "kiosk", "mat", "mat", "porter", "storage", "table", "table"]
     );
-    expect(state.currentStep).toBe(1);
-
-    // Cannot submit with no selection
-    expect(submitChoice(state, "sameRegister")).toEqual(state);
-
-    // First wrong attempt
-    state = selectChoice(state, "sameRegister", wrongOptions[0].id);
-    state = submitChoice(state, "sameRegister");
-    let qState = state.questions.sameRegister;
-    expect(qState.status).toBe("wrong");
-    expect(qState.attempts).toBe(1);
-    expect(qState.lockedWrongIds).toEqual([wrongOptions[0].id]);
-    expect(canAdvanceFromStep(state, 1)).toBe(false);
-
-    // Cannot toggle why on attempt #1 when wrong
-    state = toggleWhy(state, "sameRegister");
-    expect(state.questions.sameRegister.whyOpen).toBe(false);
-
-    // Retry resets selection and status while keeping lockedWrongIds and attempts
-    state = retryChoice(state, "sameRegister");
-    qState = state.questions.sameRegister;
-    expect(qState.status).toBe("idle");
-    expect(qState.selectedId).toBeNull();
-    expect(qState.attempts).toBe(1);
-    expect(qState.lockedWrongIds).toEqual([wrongOptions[0].id]);
-
-    // Cannot re-select a locked wrong option
-    state = selectChoice(state, "sameRegister", wrongOptions[0].id);
-    expect(state.questions.sameRegister.selectedId).toBeNull();
-
-    // Second wrong attempt unlocks Kenapa
-    state = selectChoice(state, "sameRegister", wrongOptions[1].id);
-    state = submitChoice(state, "sameRegister");
-    qState = state.questions.sameRegister;
-    expect(qState.status).toBe("wrong");
-    expect(qState.attempts).toBe(2);
-    expect(qState.lockedWrongIds).toEqual([wrongOptions[0].id, wrongOptions[1].id]);
-
-    state = toggleWhy(state, "sameRegister");
-    expect(state.questions.sameRegister.whyOpen).toBe(true);
-
-    // Retry then select correct answer
-    state = retryChoice(state, "sameRegister");
-    state = selectChoice(state, "sameRegister", q2.correctOptionId);
-    state = submitChoice(state, "sameRegister");
-    expect(state.questions.sameRegister.status).toBe("right");
-    expect(state.questions.sameRegister.attempts).toBe(3);
-    expect(canAdvanceFromStep(state, 1)).toBe(true);
-
-    // Locked after right
-    state = selectChoice(state, "sameRegister", wrongOptions[0].id);
-    expect(state.questions.sameRegister.selectedId).toBe(q2.correctOptionId);
+    const outcome = marketOutcome(marketOf(0), looking(0, ["kiosk", "storage", "table"]));
+    expect(outcome?.label).toBe("Tiga penjual berdiri kehujanan di luar.");
+    expect(outcome?.why).toContain("Bu Erna, Mas Budi, dan Nek Ijah tidak ada di daftarmu.");
+    expect(outcome?.why).toContain("Kardus gudang dapat tempat sendiri.");
+    expect(outcome?.why).toContain("Pak Jon dapat dua");
   });
 
-  it("preserves state across Kembali and forward navigation for all quiz steps", () => {
-    let state = createInitialKelas51State();
-    state = selectDefinition(state, "without_referral");
-    state = goToNextStep(state);
-
-    // Solve step 1 (sameRegister)
-    state = selectChoice(state, "sameRegister", QUIZ_QUESTIONS.sameRegister.correctOptionId);
-    state = submitChoice(state, "sameRegister");
-    state = goToNextStep(state);
-    expect(state.currentStep).toBe(2);
-
-    // Partially interact on step 2 (misledLeader), go back, and come forward again
-    const wrongLeader = QUIZ_QUESTIONS.misledLeader.options.find(
-      (o) => o.id !== QUIZ_QUESTIONS.misledLeader.correctOptionId
-    )!;
-    state = selectChoice(state, "misledLeader", wrongLeader.id);
-    state = submitChoice(state, "misledLeader");
-    state = goToPreviousStep(state);
-    expect(state.currentStep).toBe(1);
-    expect(state.questions.sameRegister.status).toBe("right");
-
-    state = goToNextStep(state);
-    expect(state.currentStep).toBe(2);
-    expect(state.questions.misledLeader.lockedWrongIds).toEqual([wrongLeader.id]);
-    expect(state.questions.misledLeader.attempts).toBe(1);
-
-    // Complete step 2
-    state = retryChoice(state, "misledLeader");
-    state = selectChoice(state, "misledLeader", QUIZ_QUESTIONS.misledLeader.correctOptionId);
-    state = submitChoice(state, "misledLeader");
-    state = goToNextStep(state);
-    expect(state.currentStep).toBe(3);
-
-    // Complete step 3 (educationTransfer)
-    state = selectChoice(
-      state,
-      "educationTransfer",
-      QUIZ_QUESTIONS.educationTransfer.correctOptionId
-    );
-    state = submitChoice(state, "educationTransfer");
-    expect(canAdvanceFromStep(state, 3)).toBe(true);
-
-    // Going forward from final step does not overflow step index
-    expect(goToNextStep(state).currentStep).toBe(3);
-    // Going back from step 0 stays at 0
-    expect(goToPreviousStep(createInitialKelas51State()).currentStep).toBe(0);
+  it("passes in 2 of the 1024 ways only: either spot of the seller who has two", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      const passed = subsets(TEN).filter((tagged) => marketOutcome(marketOf(round), tagged) === null);
+      expect(passed).toHaveLength(2);
+      expect(passed).toEqual(expect.arrayContaining([thoughtful(round, "first"), thoughtful(round, "last")]));
+    }
   });
 
-  it("provides distractor-specific first-miss feedback and balanced option lengths", () => {
-    const footnoteFeedback = getWrongFeedback("educationTransfer", "sum_with_footnote");
-    const avgFeedback = getWrongFeedback("educationTransfer", "take_average");
-    expect(footnoteFeedback.toLowerCase()).toContain("catatan kaki");
-    expect(footnoteFeedback).not.toBe(avgFeedback);
+  it("fails for whoever goes by the looks, for everybody, and for the numbers of the round before", () => {
+    for (const round of ROUNDS) {
+      const ways = [looking(round, ["kiosk"]), looking(round, ["kiosk", "table"]), looking(round, ["kiosk", "storage", "closed", "table"]), TEN];
+      for (const tagged of ways) expect(marketOutcome(marketOf(round), tagged)).not.toBeNull();
+      for (const pick of ["first", "last"] as const) {
+        expect(marketOutcome(marketOf(round + 1), thoughtful(round, pick))).not.toBeNull();
+      }
+    }
+  });
 
-    expect(getWrongFeedback("sameRegister", "deleted_rows")).not.toBe(
-      getWrongFeedback("sameRegister", "manual_sum_error")
-    );
-    expect(getWrongFeedback("misledLeader", "incomplete_recap")).not.toBe(
-      getWrongFeedback("misledLeader", "needs_percentage")
-    );
+  it("tells exactly who is outside and which stall is not used, for every way", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      const market = marketOf(round);
+      const sellers = new Set(market.flatMap(({ seller }) => seller ?? []));
+      for (const tagged of subsets(TEN)) {
+        const { stalls, outside } = temporaryMarket(market, tagged);
+        expect(stalls).toHaveLength(tagged.length);
+        expect(stalls.filter(({ use }) => use === "seller").length + outside.length).toBe(sellers.size);
+        const outcome = marketOutcome(market, tagged);
+        if (!outcome) continue;
+        expect(outcome.label.includes("kehujanan")).toBe(outside.length > 0);
+        expect(outcome.why.includes("dapat dua")).toBe(stalls.some(({ use }) => use === "empty"));
+        TEN.filter((i) => market[i].seller === null).forEach((i) => {
+          expect(outcome.why.includes(market[i].wasted ?? "?")).toBe(tagged.includes(i));
+        });
+        expect(`${outcome.label} ${outcome.why}`).not.toMatch(/undefined|null/);
+      }
+    }
+  });
+});
 
-    for (const q of Object.values(QUIZ_QUESTIONS)) {
-      const lengths = q.options.map((o) => o.label.length);
-      expect(Math.max(...lengths) - Math.min(...lengths)).toBeLessThanOrEqual(20);
+describe("a memo for two officers", () => {
+  const memosOf = (round: number) => subsets(sentencesOf(round)).filter((memo) => memo.length <= MEMO_ROOM);
+  const count = (round: number, memo: readonly SentenceId[]) =>
+    (["rudi", "sari"] as const).map((officer) => officerCount(memoCaseOf(round), memo, officer));
+
+  it("starts with the case of the card", () => {
+    expect(count(0, [])).toEqual([11, 4]);
+    expect(count(0, ["careful", "again"])).toEqual([11, 4]);
+    expect(count(0, ["mat", "closed", "helper"])).toEqual([8, 10]);
+    expect(memoOutcome(memoCaseOf(0), ["careful"])?.label).toBe("Toiletnya dibangun di Sangir.");
+    expect(memoOutcome(memoCaseOf(0), ["mat", "closed"])?.why).toContain("Rudi menghitung pembantu, Sari tidak.");
+  });
+
+  it("offers seven sentences, of which one set of three out of 35 is right", () => {
+    for (const round of ROUNDS) {
+      expect([...sentencesOf(round)].sort()).toEqual(Object.keys(SENTENCES).sort());
+      const full = memosOf(round).filter((memo) => memo.length === MEMO_ROOM);
+      expect(full).toHaveLength(35);
+      const passed = memosOf(round).filter((memo) => memoOutcome(memoCaseOf(round), memo) === null);
+      expect(passed.map((memo) => [...memo].sort())).toEqual([[...memoCaseOf(round).groups].sort()]);
+      expect(memoOutcome(memoCaseOf(round), sentencesOf(round).slice(0, MEMO_ROOM))).not.toBeNull();
+    }
+  });
+
+  it("builds the toilet in the wrong market as soon as one needed sentence is missing", () => {
+    for (const round of ROUNDS) {
+      const current = memoCaseOf(round);
+      for (const memo of memosOf(round)) {
+        const [rudi, sari] = count(round, memo);
+        if (current.groups.every((kind) => memo.includes(kind))) expect(sari).toBeGreaterThan(rudi);
+        else expect(rudi, `round ${round}: ${memo}`).toBeGreaterThan(sari);
+        expect(toiletAt(current, memo)).toBe(rudi > sari ? "rudi" : "sari");
+      }
+    }
+  });
+
+  it("says the truth about every missing group: Rudi counted them and Sari did not", () => {
+    for (const round of ROUNDS) {
+      const current = memoCaseOf(round);
+      for (const memo of memosOf(round)) {
+        const [rudi, sari] = (["rudi", "sari"] as const).map((officer) => sketchRows(current, memo, officer));
+        rudi.forEach(({ kind, size, counted }, i) => {
+          expect(Math.min(size, sari[i].size)).toBeGreaterThan(0);
+          const silent = kind !== "open" && !memo.includes(kind);
+          expect(counted !== sari[i].counted).toBe(silent);
+        });
+      }
+    }
+  });
+
+  it("does not accept the memo of the round before", () => {
+    for (const round of ROUNDS) expect(memoOutcome(memoCaseOf(round + 1), memoCaseOf(round).groups)).not.toBeNull();
+  });
+});
+
+describe("two years of rabies vaccinations", () => {
+  const report = (change: number): Change => ({
+    direction: change > 0 ? "up" : change < 0 ? "down" : "same",
+    amount: change === 0 ? "" : String(Math.abs(change)),
+  });
+
+  it("starts with the case of the card", () => {
+    const card = rabiesCaseOf(0);
+    expect(notebooksOf(card).map(({ animals }) => animals.length)).toEqual([9, 14]);
+    expect(changeWords(dogChange(card))).toBe("Turun 1 ekor");
+    expect(rabiesOutcome(card, report(-1))).toBeNull();
+    const careless = rabiesOutcome(card, report(5));
+    expect(careless?.label).toBe("Petugas vaksinnya dikurangi.");
+    expect(careless?.why).toContain("Dari 14 ekor tahun ini, 6 kucing.");
+  });
+
+  it("can be worked out from the two notebooks alone, and in no careless way", () => {
+    for (const round of ROUNDS) {
+      const current = rabiesCaseOf(round);
+      const [last, now] = notebooksOf(current).map(({ animals }) => animals);
+      const dogs = (animals: readonly string[]) => animals.filter((animal) => animal === "dog").length;
+      const cats = now.length - dogs(now);
+      expect(last).not.toContain("cat");
+      expect(rabiesOutcome(current, report(dogs(now) - last.length))).toBeNull();
+      for (const guess of [now.length - last.length, last.length - now.length, cats, -cats, now.length, dogs(now), dogs(now) - cats]) {
+        expect(rabiesOutcome(current, report(guess)), `round ${round}: ${guess}`).not.toBeNull();
+      }
+      // Whoever subtracts the totals always reports more
+      expect(now.length).toBeGreaterThan(last.length);
+      expect(rabiesOutcome(rabiesCaseOf(round + 1), report(dogChange(current)))).not.toBeNull();
+    }
+  });
+
+  it("blames the cats only on those who counted them", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      const current = rabiesCaseOf(round);
+      const naive = current.dogs + current.cats - current.lastDogs;
+      for (let change = -15; change <= 15; change++) {
+        const outcome = rabiesOutcome(current, report(change));
+        expect(outcome === null).toBe(change === dogChange(current));
+        expect(outcome?.why.includes("kucing") ?? false).toBe(change === naive);
+      }
+    }
+  });
+
+  it("waits for a direction, and for an amount unless it stayed the same", () => {
+    expect(canReport(EMPTY_CHANGE)).toBe(false);
+    expect(canReport({ direction: null, amount: "5" })).toBe(false);
+    expect(DIRECTIONS.map((direction) => canReport({ direction, amount: "" }))).toEqual([false, false, true]);
+    expect(canReport({ direction: "down", amount: "1" })).toBe(true);
+  });
+});
+
+describe("three columns from one register", () => {
+  const right = (round: number) => DONOR_COLUMNS.map((column) => donorFigure(registerOf(round), column));
+  const missed = (round: number, answers: readonly number[]) =>
+    donorsMissed(DONOR_COLUMNS.map((column, i) => donorResult(registerOf(round), column, String(answers[i]))));
+
+  it("starts with the case of the card", () => {
+    const register = registerOf(0);
+    expect(right(0)).toEqual([7, 5, 2]);
+    expect(register.filter(({ taken }) => !taken)).toHaveLength(3);
+    expect(register.filter(({ firstTime }) => firstTime)).toHaveLength(3);
+    expect(missed(0, [10, 10, 10])).toBe("Tiga angka membuat repot.");
+    expect(donorResult(register, "bags", "10").label).toBe(
+      "Rumah sakit menunggu 10 kantong, yang datang 7. Operasi Pak Syaf ditunda sampai besok."
+    );
+  });
+
+  it("passes with the three right figures, never with one figure for all or those of the round before", () => {
+    for (const round of ROUNDS) {
+      expect(missed(round, right(round))).toBeNull();
+      for (let figure = 0; figure <= 10; figure++) expect(missed(round, [figure, figure, figure])).not.toBeNull();
+      expect(missed(round + 1, right(round))).not.toBeNull();
+    }
+  });
+
+  it("fails in each column for whoever counts without its definition", () => {
+    for (const round of ROUNDS) {
+      const register = registerOf(round);
+      const names = new Set(register.map(({ name }) => name)).size;
+      const marks = register.filter(({ firstTime }) => firstTime).length;
+      const [bags, donors, fresh] = right(round);
+      expect(register).toHaveLength(10);
+      expect([register.length, names]).not.toContain(bags);
+      expect([register.length, names, bags]).not.toContain(donors);
+      expect([register.length, marks]).not.toContain(fresh);
+    }
+  });
+
+  it("has registers in which nobody comes for the first time twice, or after being there already", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      const names = registerOf(round).map(({ name }) => name);
+      registerOf(round).forEach(({ name, firstTime }, i) => {
+        if (firstTime) expect(names.indexOf(name)).toBe(i);
+        // The reasons say "datang dua kali", and that who was refused is not a donor
+        const visits = registerOf(round).filter((row) => row.name === name);
+        expect(visits.length).toBeLessThanOrEqual(2);
+        expect(new Set(visits.map(({ taken }) => taken)).size).toBe(1);
+      });
+    }
+  });
+
+  it("tells for too many and too few what comes of it, with the right figure beside theirs", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      for (const column of DONOR_COLUMNS) {
+        const real = donorFigure(registerOf(round), column);
+        const [few, exact, many] = [real - 1, real, real + 1].map((answer) => donorResult(registerOf(round), column, String(answer)));
+        expect([few.right, exact.right, many.right]).toEqual([false, true, false]);
+        expect(few.label).not.toBe(many.label);
+        expect([few.real, few.yours]).toEqual([real, real - 1]);
+        expect(few.why).toMatch(/^\S/);
+        expect(exact.why).toBeUndefined();
+      }
     }
   });
 });

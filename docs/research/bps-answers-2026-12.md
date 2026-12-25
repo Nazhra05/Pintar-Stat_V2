@@ -33,7 +33,7 @@ ROMANTIK comes before the activity and controls that it follows the BPS procedur
 | 3.3 | the title that belongs to another table (after DDA table 9.1) |
 | 4.1 | the template of BPS that comes through Diskominfo |
 | Pustaka, "Kalender setahun Satu Data" | the deadline of the DDA beside the national calendar |
-| 5.3 | search the existing standard first, then ask Diskominfo |
+| 5.3 | search the existing standard first, then ask Diskominfo; real entries of the catalogue in `src/domain/learning/bps-standards.ts` |
 | 6.2, 6.3 | the interpretation of an indicator; who writes, enters and checks metadata |
 | 8.1 | ROMANTIK beside metadata |
 | 8.2 | the five EPSS levels (Peraturan BPS 3/2022, article 5; not from these answers) |

@@ -1,6 +1,6 @@
 # Kartu rancangan: Klasifikasi (materi 19)
 
-Status: menunggu owner, belum ada kode. Dasar: `modul-01` 2.2.1 dan 6.1. "Satu barang masuk tepat satu kelompok" adalah arti umum, tidak tertulis di modul. Cerita dan angka rekaan.
+Status: disetujui owner 2026-12-25, sudah dibangun, belum dicoba owner. Dasar: `modul-01` 2.2.1 dan 6.1. "Satu barang masuk tepat satu kelompok" adalah arti umum, tidak tertulis di modul. Cerita dan angka rekaan.
 
 **Setelah ini agen bisa:** memakai kelompok yang bisa dibandingkan dan digabung.
 

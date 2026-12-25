@@ -1,332 +1,623 @@
+import { readNumber, writeNumber } from "./calculator";
+
 /**
- * Domain model and pure state transitions for Langkah 5.2
- * ("Kelompok mengubah cerita" / official concept: "Klasifikasi dalam Standar Data").
- *
- * Grounded in Perpres Nomor 39 Tahun 2019 tentang Satu Data Indonesia
- * (Standar Data: Konsep, Definisi, Klasifikasi, Ukuran, Satuan).
+ * Klasifikasi. The learner ropes off the guests of a hot spring by age and has to live with the
+ * three figures that are left, orders floats for three pools that each group ages in their own way,
+ * labels the boxes of a conveyor, and finds out for three requests at once whether two tables can
+ * be put together.
+ * Basis: `docs/kurikulum/modul-01-satu-data-indonesia.md` 2.2.1 and 6.1; the standard groups in the
+ * texts come from the catalogue of BPS (SDSN 2025, read on 2026-12-25).
+ * Card: `docs/content/v3/19-klasifikasi.md`.
  */
 
-export const TOTAL_STEPS_5_2 = 4;
-export const AGE_DATASET_TOTAL = 240;
+export const LESSON_52_TOTAL_STEPS = 4;
 
-export type AgeBracketMode = "broad" | "specific";
-
-export interface AgeBracketRow {
-  readonly id: string;
+/** What happened, for the result card. Null stands for the right answer. */
+export interface Outcome {
   readonly label: string;
+  readonly why: string;
+}
+
+/** People, floats and schools come whole. NaN while nothing is filled in. */
+export function readWhole(text: string): number {
+  return Math.round(readNumber(text));
+}
+
+/* ---------- Ropes on an age line ---------- */
+
+/** A rope at 5 has 0-4 on its left, and 5 and older on its right. */
+export const FIRST_ROPE = 1;
+export const LAST_ROPE = 80;
+
+export interface AgeGroup {
+  readonly from: number;
+  /** Null for the oldest group, which has no end. */
+  readonly to: number | null;
   readonly count: number;
-  readonly tone: "neutral" | "broad-child" | "spike" | "split-remainder";
 }
 
-export interface AgeBracketView {
-  readonly mode: AgeBracketMode;
-  readonly buttonLabel: string;
-  readonly summaryCaption: string;
-  readonly rows: readonly AgeBracketRow[];
+export function groupsOf(ages: readonly number[], ropes: readonly number[]): readonly AgeGroup[] {
+  return [0, ...ropes].map((from, i) => {
+    const to = i < ropes.length ? ropes[i] - 1 : null;
+    return { from, to, count: ages.filter((age) => age >= from && (to === null || age <= to)).length };
+  });
 }
 
-export const AGE_BRACKET_VIEWS: Record<AgeBracketMode, AgeBracketView> = {
-  broad: {
-    mode: "broad",
-    buttonLabel: "3 Kelompok Lebar",
-    summaryCaption:
-      "Terlihat cukup seimbang: kelompok 0-17 tahun hanya sedikit lebih besar daripada 18-59 tahun.",
-    rows: [
-      { id: "age-0-17", label: "0-17 tahun", count: 112, tone: "broad-child" },
-      { id: "age-18-59", label: "18-59 tahun", count: 96, tone: "neutral" },
-      { id: "age-60-plus", label: "60+ tahun", count: 32, tone: "neutral" },
-    ],
-  },
-  specific: {
-    mode: "specific",
-    buttonLabel: "4 Kelompok Spesifik",
-    summaryCaption:
-      "Begitu 0-17 tahun dipecah, terlihat 86 kunjungan berasal dari balita (0-4 tahun).",
-    rows: [
-      { id: "age-0-4", label: "0-4 tahun (balita)", count: 86, tone: "spike" },
-      { id: "age-5-17", label: "5-17 tahun", count: 26, tone: "split-remainder" },
-      { id: "age-18-59", label: "18-59 tahun", count: 96, tone: "neutral" },
-      { id: "age-60-plus", label: "60+ tahun", count: 32, tone: "neutral" },
-    ],
-  },
-};
-
-export function sumAgeBrackets(mode: AgeBracketMode): number {
-  return AGE_BRACKET_VIEWS[mode].rows.reduce((sum, row) => sum + row.count, 0);
+export function rangeWords({ from, to }: Pick<AgeGroup, "from" | "to">): string {
+  if (to === null) return `${from} ke atas`;
+  return from === to ? String(from) : `${from}-${to}`;
 }
 
-export function getAgeBracketShare(count: number, total: number = AGE_DATASET_TOTAL): number {
-  if (total <= 0 || count <= 0) return 0;
-  return Math.min(1, count / total);
+export function yearWords({ from, to }: Pick<AgeGroup, "from" | "to">): string {
+  return to === null ? `${from} tahun ke atas` : `${rangeWords({ from, to })} tahun`;
 }
 
-export function hasInspectedAllModes(
-  visited: ReadonlySet<AgeBracketMode> | readonly AgeBracketMode[]
-): boolean {
-  const seen = visited instanceof Set ? visited : new Set(visited);
-  return seen.has("broad") && seen.has("specific");
+/** Small children and old people get more room, the middle of life less: [age, place on the line]. */
+const SCALE = [[0, 0], [10, 140], [50, 220], [81, 332]] as const;
+const LINE_LENGTH = 332;
+
+/** Where an age stands on the line, from 0 to 1. */
+export function ageToPlace(age: number): number {
+  const i = Math.max(1, SCALE.findIndex(([until]) => age <= until));
+  const [[fromAge, fromPlace], [toAge, toPlace]] = [SCALE[i - 1], SCALE[i]];
+  return (fromPlace + ((age - fromAge) / (toAge - fromAge)) * (toPlace - fromPlace)) / LINE_LENGTH;
 }
 
-export interface DistrictBracketSpec {
-  readonly id: string;
+/** The rope that belongs to a place on the line. */
+export function placeToRope(place: number): number {
+  let nearest = FIRST_ROPE;
+  for (let rope = FIRST_ROPE; rope <= LAST_ROPE; rope++) {
+    if (Math.abs(ageToPlace(rope) - place) < Math.abs(ageToPlace(nearest) - place)) nearest = rope;
+  }
+  return nearest;
+}
+
+/* ---------- Screen 1: the guest book of a hot spring ---------- */
+
+export type Ropes = readonly [number, number];
+export const START_ROPES: Ropes = [20, 40];
+
+/** One rope stays on its own side of the other. */
+export function moveRope(ropes: Ropes, which: 0 | 1, to: number): Ropes {
+  const [first, second] = ropes;
+  return which === 0
+    ? [Math.min(Math.max(to, FIRST_ROPE), second - 1), second]
+    : [first, Math.max(Math.min(to, LAST_ROPE), first + 1)];
+}
+
+export interface GuestCase {
+  /** From young to old. */
+  readonly ages: readonly number[];
+  /** Floats are for everybody younger than this. */
+  readonly floatBelow: number;
+  /** Free from this age on. */
+  readonly freeFrom: number;
+}
+
+/** Somebody stands on each side of both limits, so that a rope beside a limit is always noticed. */
+const GUEST_CASES: readonly GuestCase[] = [
+  { ages: [2, 3, 4, 4, 5, 9, 13, 25, 34, 59, 60, 70], floatBelow: 5, freeFrom: 60 },
+  { ages: [1, 3, 6, 6, 7, 8, 12, 30, 41, 54, 55, 63], floatBelow: 7, freeFrom: 55 },
+  { ages: [0, 2, 3, 4, 4, 10, 16, 28, 64, 65, 66, 72], floatBelow: 4, freeFrom: 65 },
+  { ages: [1, 2, 5, 5, 6, 7, 15, 33, 49, 50, 58, 71], floatBelow: 6, freeFrom: 50 },
+  { ages: [3, 4, 7, 8, 8, 11, 20, 45, 62, 69, 70, 74], floatBelow: 8, freeFrom: 70 },
+];
+
+export function guestCaseOf(round: number): GuestCase {
+  return GUEST_CASES[round % GUEST_CASES.length];
+}
+
+/** What the two at the gate do with the three figures: floats for the youngest, tickets for the oldest. */
+export interface Opening {
+  readonly floats: number;
+  readonly floatsNeeded: number;
+  readonly tickets: number;
+  readonly ticketsNeeded: number;
+  readonly outcome: Outcome | null;
+}
+
+const rowWords = (groups: readonly AgeGroup[]) =>
+  groups.map((group) => `${yearWords(group)}: ${group.count} orang`).join(" dan ");
+const countAll = (groups: readonly AgeGroup[]) => groups.reduce((sum, { count }) => sum + count, 0);
+
+export function openSpring({ ages, floatBelow, freeFrom }: GuestCase, ropes: Ropes): Opening {
+  const groups = groupsOf(ages, ropes);
+  // They take the rows that lie within the limit; without one, the row that the limit falls in
+  const inside = groups.filter(({ to }) => to !== null && to < floatBelow);
+  const floatRows = inside.length > 0 ? inside : groups.slice(0, 1);
+  const above = groups.filter(({ from }) => from >= freeFrom);
+  const ticketRows = above.length > 0 ? above : groups.slice(-1);
+
+  const floats = countAll(floatRows);
+  const floatsNeeded = ages.filter((age) => age < floatBelow).length;
+  const tickets = countAll(ticketRows);
+  const ticketsNeeded = ages.filter((age) => age >= freeFrom).length;
+
+  const events: Outcome[] = [];
+  if (floats !== floatsNeeded) {
+    events.push({
+      label:
+        floats > floatsNeeded
+          ? `Yang berumur ${ages[floats - 1]} tahun mendapat pelampung bebek.`
+          : `${floatsNeeded - floats} anak berdiri di tepi kolam tanpa pelampung.`,
+      why: `Di bukumu tertulis ${rowWords(floatRows)}. Pelampung yang disiapkan ${floats}.`,
+    });
+  }
+  if (tickets !== ticketsNeeded) {
+    events.push({
+      label:
+        tickets > ticketsNeeded
+          ? `Yang berumur ${ages[ages.length - tickets]} tahun masuk gratis.`
+          : `Yang berumur ${ages[ages.length - ticketsNeeded]} tahun harus membayar.`,
+      why: `Di bukumu tertulis ${rowWords(ticketRows)}. Karcis gratis yang disiapkan ${tickets}.`,
+    });
+  }
+  const [first, second] = events;
+  return {
+    floats,
+    floatsNeeded,
+    tickets,
+    ticketsNeeded,
+    outcome: first
+      ? { label: first.label, why: `${second ? second.label : first.why} Umur tiap orang tidak tertulis lagi.` }
+      : null,
+  };
+}
+
+/* ---------- Screen 2: three pools, one order ---------- */
+
+/** Every pool ropes off its guests in its own way. The ages are the notes that can be asked for. */
+export interface Pool {
   readonly name: string;
-  readonly brackets: readonly string[];
-  readonly segments: readonly { readonly label: string; readonly flex: number; readonly overlap?: boolean }[];
+  readonly ages: readonly number[];
+  readonly ropes: readonly number[];
 }
 
-export const MISMATCH_DISTRICTS: readonly DistrictBracketSpec[] = [
+export interface PoolsCase {
+  readonly floatBelow: number;
+  readonly pools: readonly [Pool, Pool, Pool];
+}
+
+const POOLS_CASES: readonly PoolsCase[] = [
   {
-    id: "kec-a",
-    name: "Kecamatan A",
-    brackets: ["0-5 tahun", "6-14 tahun", "15+ tahun"],
-    segments: [
-      { label: "0-5", flex: 6, overlap: true },
-      { label: "6-14", flex: 9 },
-      { label: "15+", flex: 10, overlap: true },
+    floatBelow: 5,
+    pools: [
+      { name: "Kolam A", ages: [0, 1, 1, 2, 3, 3, 4, 6, 9, 12, 24, 31, 45], ropes: [5, 18] },
+      { name: "Kolam B", ages: [0, 1, 2, 2, 2, 3, 3, 4, 4, 4, 7, 10, 19, 33, 52], ropes: [2, 5, 12] },
+      { name: "Kolam C", ages: [1, 3, 4, 4, 5, 6, 9, 14, 28, 36, 60], ropes: [7, 18] },
     ],
   },
   {
-    id: "kec-b",
-    name: "Kecamatan B",
-    brackets: ["0-4 tahun", "5-17 tahun", "18+ tahun"],
-    segments: [
-      { label: "0-4", flex: 5 },
-      { label: "5-17", flex: 13, overlap: true },
-      { label: "18+", flex: 7 },
+    floatBelow: 6,
+    pools: [
+      { name: "Kolam A", ages: [1, 2, 4, 5, 5, 6, 7, 8, 9, 13, 27, 40], ropes: [10, 30] },
+      { name: "Kolam B", ages: [0, 2, 3, 3, 4, 5, 8, 11, 22, 38, 61], ropes: [6, 15] },
+      { name: "Kolam C", ages: [0, 1, 2, 2, 3, 4, 5, 7, 12, 25, 47], ropes: [3, 6, 15] },
+    ],
+  },
+  {
+    floatBelow: 4,
+    pools: [
+      { name: "Kolam A", ages: [0, 1, 1, 2, 2, 3, 3, 5, 8, 16, 29, 44], ropes: [1, 4, 9] },
+      { name: "Kolam B", ages: [1, 2, 3, 4, 4, 5, 5, 11, 15, 32, 56], ropes: [6, 16] },
+      { name: "Kolam C", ages: [0, 1, 2, 3, 3, 6, 10, 21, 37, 49], ropes: [4, 12] },
+    ],
+  },
+  {
+    floatBelow: 7,
+    pools: [
+      { name: "Kolam A", ages: [1, 2, 4, 5, 6, 6, 9, 14, 30, 42], ropes: [7, 17] },
+      { name: "Kolam B", ages: [2, 3, 5, 6, 6, 7, 8, 9, 10, 11, 12, 18, 45], ropes: [13, 40] },
+      { name: "Kolam C", ages: [0, 1, 2, 2, 3, 4, 5, 6, 6, 8, 12, 26, 51], ropes: [4, 7, 13] },
     ],
   },
 ];
 
-export type QuestionStepId = "policy_fit" | "mismatch_merge" | "road_transfer";
+export function poolsCaseOf(round: number): PoolsCase {
+  return POOLS_CASES[round % POOLS_CASES.length];
+}
 
-export interface ChoiceOption {
-  readonly id: string;
+export function floatsNeededAt({ pools, floatBelow }: PoolsCase): number {
+  return pools.reduce((sum, { ages }) => sum + ages.filter((age) => age < floatBelow).length, 0);
+}
+
+/** `pool` is the one that the result card talks about. */
+export interface OrderOutcome extends Outcome {
+  readonly pool: number;
+}
+
+export function orderOutcome(current: PoolsCase, order: number): OrderOutcome | null {
+  const { pools, floatBelow } = current;
+  const needed = floatsNeededAt(current);
+  if (order === needed) return null;
+  const asked = rangeWords({ from: 0, to: floatBelow - 1 });
+  if (order < needed) {
+    const pool = pools.findIndex(({ ropes }) => ropes[0] < floatBelow);
+    return {
+      pool,
+      label: `${needed - order} anak berdiri di tepi kolam tanpa pelampung.`,
+      why: `Di ${pools[pool].name}, umur ${asked} tahun terbagi dalam dua baris.`,
+    };
+  }
+  const pool = pools.findIndex(({ ropes }) => ropes[0] > floatBelow);
+  const [widest] = groupsOf(pools[pool].ages, pools[pool].ropes);
+  return {
+    pool,
+    label: `${writeNumber(order - needed)} pelampung sisa.`,
+    why: `Di ${pools[pool].name}, baris ${rangeWords(widest)} tahun juga berisi anak yang lebih besar.`,
+  };
+}
+
+/* ---------- Screen 3: a conveyor and three boxes ---------- */
+
+export type ItemId =
+  | "child-shirt" | "adult-shirt" | "rice" | "noodles" | "porridge"
+  | "story-book" | "cook-book" | "pan" | "ball" | "doll"
+  | "pencil" | "school-bag" | "school-shoes" | "rain-boots"
+  | "blanket" | "pillow" | "towel" | "soap" | "plate";
+
+export interface ItemKind {
+  readonly id: ItemId;
+  readonly name: string;
+  readonly count: number;
+}
+
+export interface BoxLabel {
+  readonly name: string;
+  readonly fits: readonly ItemId[];
+}
+
+export interface BeltCase {
+  readonly kinds: readonly ItemKind[];
+  readonly labels: readonly BoxLabel[];
+}
+
+const BELT_CASES: readonly BeltCase[] = [
+  {
+    kinds: [
+      { id: "child-shirt", name: "baju anak", count: 3 },
+      { id: "adult-shirt", name: "baju dewasa", count: 2 },
+      { id: "rice", name: "beras", count: 2 },
+      { id: "noodles", name: "mi", count: 1 },
+      { id: "porridge", name: "bubur bayi", count: 2 },
+    ],
+    labels: [
+      { name: "Pakaian", fits: ["child-shirt", "adult-shirt"] },
+      { name: "Barang anak", fits: ["child-shirt", "porridge"] },
+      { name: "Makanan", fits: ["rice", "noodles", "porridge"] },
+      { name: "Pakaian anak", fits: ["child-shirt"] },
+      { name: "Barang bagus", fits: ["child-shirt", "adult-shirt", "rice", "noodles", "porridge"] },
+      { name: "Pakaian dewasa", fits: ["adult-shirt"] },
+      { name: "Makanan bayi", fits: ["porridge"] },
+    ],
+  },
+  {
+    kinds: [
+      { id: "story-book", name: "buku cerita", count: 3 },
+      { id: "cook-book", name: "buku resep", count: 2 },
+      { id: "pan", name: "panci", count: 2 },
+      { id: "ball", name: "bola", count: 2 },
+      { id: "doll", name: "boneka", count: 1 },
+    ],
+    labels: [
+      { name: "Mainan", fits: ["ball", "doll"] },
+      { name: "Untuk dapur", fits: ["cook-book", "pan"] },
+      { name: "Barang anak", fits: ["story-book", "ball", "doll"] },
+      { name: "Barang bagus", fits: ["story-book", "cook-book", "pan", "ball", "doll"] },
+      { name: "Buku", fits: ["story-book", "cook-book"] },
+      { name: "Boneka", fits: ["doll"] },
+      { name: "Alat masak", fits: ["pan"] },
+    ],
+  },
+  {
+    kinds: [
+      { id: "school-shoes", name: "sepatu sekolah", count: 3 },
+      { id: "rain-boots", name: "sepatu bot", count: 2 },
+      { id: "pencil", name: "pensil", count: 3 },
+      { id: "school-bag", name: "tas", count: 2 },
+    ],
+    labels: [
+      { name: "Barang sekolah", fits: ["school-shoes", "pencil", "school-bag"] },
+      { name: "Sepatu", fits: ["school-shoes", "rain-boots"] },
+      { name: "Sepatu sekolah", fits: ["school-shoes"] },
+      { name: "Alat tulis", fits: ["pencil"] },
+      { name: "Sepatu bot", fits: ["rain-boots"] },
+      { name: "Tas", fits: ["school-bag"] },
+      { name: "Barang bagus", fits: ["school-shoes", "rain-boots", "pencil", "school-bag"] },
+    ],
+  },
+  {
+    kinds: [
+      { id: "blanket", name: "selimut", count: 2 },
+      { id: "pillow", name: "bantal", count: 2 },
+      { id: "towel", name: "handuk", count: 2 },
+      { id: "soap", name: "sabun", count: 2 },
+      { id: "plate", name: "piring", count: 2 },
+    ],
+    labels: [
+      { name: "Barang dari kain", fits: ["blanket", "pillow", "towel"] },
+      { name: "Handuk", fits: ["towel"] },
+      { name: "Barang bagus", fits: ["blanket", "pillow", "towel", "soap", "plate"] },
+      { name: "Alat makan", fits: ["plate"] },
+      { name: "Selimut", fits: ["blanket"] },
+      { name: "Alat tidur", fits: ["blanket", "pillow"] },
+      { name: "Alat mandi", fits: ["towel", "soap"] },
+    ],
+  },
+];
+
+export function beltCaseOf(round: number): BeltCase {
+  return BELT_CASES[round % BELT_CASES.length];
+}
+
+/** The things as they come along, one of each kind in turn. */
+export function beltItems({ kinds }: BeltCase): readonly ItemKind[] {
+  const longest = Math.max(...kinds.map(({ count }) => count));
+  return Array.from({ length: longest }, (_, turn) => kinds.filter(({ count }) => count > turn)).flat();
+}
+
+/** The boxes that write a thing down; none means the floor. */
+export function boxesFor(id: ItemId, labels: readonly BoxLabel[]): readonly number[] {
+  return labels.flatMap(({ fits }, box) => (fits.includes(id) ? [box] : []));
+}
+
+function joinWords(words: readonly string[]): string {
+  return words.length < 2 ? words.join() : `${words.slice(0, -1).join(", ")} dan ${words[words.length - 1]}`;
+}
+
+export function beltOutcome(current: BeltCase, labels: readonly BoxLabel[]): Outcome | null {
+  const items = beltItems(current).length;
+  const recap = beltItems(current).reduce((sum, { id }) => sum + boxesFor(id, labels).length, 0);
+  const twice = current.kinds.filter(({ id }) => boxesFor(id, labels).length > 1);
+  const fallen = current.kinds.filter(({ id }) => boxesFor(id, labels).length === 0);
+  if (twice.length === 0 && fallen.length === 0) return null;
+  const onFloor = fallen.reduce((sum, { count }) => sum + count, 0);
+  const why = [
+    ...(twice.length > 0 ? [`${joinWords(twice.map(({ name }) => name))} ditulis di lebih dari satu kotak.`] : []),
+    ...(fallen.length > 0 ? [`${joinWords(fallen.map(({ name }) => name))} jatuh ke lantai.`] : []),
+  ];
+  return {
+    // What is written twice can make up for what fell, and then the sums look fine
+    label: recap === items ? `Rekapnya pas ${items}, tetapi ${onFloor} barang ada di lantai.` : `Rekapnya ${recap}, barangnya ${items}.`,
+    why: why.map((one) => one.charAt(0).toUpperCase() + one.slice(1)).join(" "),
+  };
+}
+
+/* ---------- Screen 4: three requests, sent together ---------- */
+
+export interface Row {
   readonly label: string;
+  readonly count: number;
+  /** "part": what is asked for lies in this row together with something else. */
+  readonly asked: "yes" | "no" | "part";
 }
 
-export interface QuestionConfig {
-  readonly id: QuestionStepId;
-  readonly stepIndex: 1 | 2 | 3;
-  readonly prompt: string;
-  readonly subprompt: string;
-  readonly options: readonly ChoiceOption[];
-  readonly correctOptionId: string;
-  readonly rightLabel: string;
-  readonly wrongLabel: string;
-  readonly wrongFeedbackByOption: Readonly<Record<string, string>>;
-  readonly whyRight: string;
-  readonly whyWrong: string;
+export interface PlaceTable {
+  readonly place: string;
+  readonly rows: readonly Row[];
 }
 
-export const QUESTIONS_5_2: Record<QuestionStepId, QuestionConfig> = {
-  policy_fit: {
-    id: "policy_fit",
-    stepIndex: 1,
-    prompt:
-      "Jika Dinas Kesehatan ingin merancang program khusus balita dari angka tadi, pengelompokan mana yang lebih berguna?",
-    subprompt: "Pilih satu jawaban berdasarkan dua mode yang baru kamu bandingkan.",
-    options: [
-      {
-        id: "broad",
-        label: "3 kelompok lebar, karena angkanya lebih ringkas untuk dibaca cepat.",
-      },
-      {
-        id: "specific",
-        label: "4 kelompok, karena kunjungan balita terlihat sendiri.",
-      },
-      {
-        id: "total_only",
-        label: "Cukup satu angka total 240 kunjungan, tanpa perlu dibagi menurut usia.",
-      },
-    ],
-    correctOptionId: "specific",
-    rightLabel: "Tepat, prioritas balita langsung terlihat.",
-    wrongLabel: "Belum pas, cek lagi kebutuhan program balitanya.",
-    wrongFeedbackByOption: {
-      broad:
-        "Rentang 0-17 tahun mencampur balita dan anak sekolah, sehingga 86 kunjungan balita tidak tampak.",
-      total_only:
-        "Angka total 240 tidak menunjukkan berapa kunjungan yang berasal dari balita.",
+export type Topic = "helmets" | "flags" | "repairs";
+
+export interface Request {
+  readonly topic: Topic;
+  /** What has to be counted, as it reads within a sentence. */
+  readonly what: string;
+  readonly tables: readonly [PlaceTable, PlaceTable];
+}
+
+const yes = (label: string, count: number): Row => ({ label, count, asked: "yes" });
+const no = (label: string, count: number): Row => ({ label, count, asked: "no" });
+const part = (label: string, count: number): Row => ({ label, count, asked: "part" });
+const tables = (sangir: readonly Row[], pauhDuo: readonly Row[]): Request["tables"] => [
+  { place: "Sangir", rows: sangir },
+  { place: "Pauh Duo", rows: pauhDuo },
+];
+
+const BADLY_DAMAGED = "sekolah yang rusak berat";
+const STATE_SCHOOLS = "sekolah negeri";
+
+/** In every round at least one can be answered from the tables and at least one cannot. */
+const REQUEST_CASES: readonly (readonly [Request, Request, Request])[] = [
+  [
+    {
+      topic: "repairs", what: BADLY_DAMAGED,
+      tables: tables(
+        [no("Baik", 6), no("Rusak ringan", 4), no("Rusak sedang", 2), yes("Rusak berat", 3)],
+        [no("Layak", 8), part("Tidak layak", 5)]
+      ),
     },
-    whyRight:
-      "Kelompok 0-4 tahun menunjukkan 86 kunjungan balita yang sebelumnya tertutup di dalam 0-17 tahun (112 kunjungan). Program balita bisa dirancang dari angka itu.",
-    whyWrong:
-      "Program khusus balita membutuhkan angka usia 0-4 tahun secara terpisah. Di rentang lebar atau di angka total, kunjungan balita tidak tampak.",
+    {
+      topic: "helmets", what: "anak umur 5-14 tahun",
+      tables: tables([no("0-4", 6), yes("5-9", 7), yes("10-14", 5)], [no("0-4", 4), yes("5-14", 10)]),
+    },
+    {
+      topic: "flags", what: STATE_SCHOOLS,
+      tables: tables([yes("Negeri", 8), no("Swasta", 2)], [no("Swasta", 5), yes("Negeri", 9)]),
+    },
+  ],
+  [
+    {
+      topic: "flags", what: STATE_SCHOOLS,
+      tables: tables([no("Swasta", 3), yes("Negeri", 9)], [yes("Negeri", 6), no("Swasta", 4)]),
+    },
+    {
+      topic: "repairs", what: BADLY_DAMAGED,
+      tables: tables(
+        [yes("Rusak berat", 4), no("Rusak sedang", 3), no("Rusak ringan", 5), no("Baik", 10)],
+        [no("Baik", 7), no("Rusak ringan", 2), no("Rusak sedang", 6), yes("Rusak berat", 5)]
+      ),
+    },
+    {
+      topic: "helmets", what: "anak umur 6-12 tahun",
+      tables: tables([no("0-5", 8), yes("6-12", 11), no("13-17", 6)], [part("0-9", 12), part("10-17", 9)]),
+    },
+  ],
+  [
+    {
+      topic: "helmets", what: "anak umur 5-12 tahun",
+      tables: tables(
+        [no("0-4", 5), yes("5-12", 13), no("13-17", 4)],
+        [no("0-4", 6), yes("5-8", 5), yes("9-12", 7), no("13-17", 3)]
+      ),
+    },
+    {
+      topic: "flags", what: STATE_SCHOOLS,
+      tables: tables([yes("Negeri", 7), no("Swasta", 3)], [part("SD", 8), part("SMP", 4)]),
+    },
+    {
+      topic: "repairs", what: BADLY_DAMAGED,
+      tables: tables(
+        [no("Baik", 9), no("Rusak ringan", 5), no("Rusak sedang", 3), yes("Rusak berat", 2)],
+        [yes("Rusak berat", 6), no("Rusak sedang", 4), no("Rusak ringan", 3), no("Baik", 7)]
+      ),
+    },
+  ],
+  [
+    {
+      topic: "repairs", what: BADLY_DAMAGED,
+      tables: tables(
+        [no("Layak", 9), part("Tidak layak", 7)],
+        [no("Baik", 5), no("Rusak ringan", 3), no("Rusak sedang", 4), yes("Rusak berat", 2)]
+      ),
+    },
+    {
+      topic: "helmets", what: "anak umur 5-9 tahun",
+      tables: tables([no("0-4", 4), yes("5-9", 8), no("10-14", 7)], [part("0-6", 9), part("7-12", 8)]),
+    },
+    {
+      topic: "flags", what: STATE_SCHOOLS,
+      tables: tables([no("Swasta", 4), yes("Negeri", 11)], [yes("Negeri", 8), no("Swasta", 2)]),
+    },
+  ],
+];
+
+export function requestsOf(round: number): readonly Request[] {
+  return REQUEST_CASES[round % REQUEST_CASES.length];
+}
+
+/** Null when the tables cannot tell. */
+export function answerOf({ tables: both }: Request): number | null {
+  const rows = both.flatMap((table) => table.rows);
+  if (rows.some(({ asked }) => asked === "part")) return null;
+  return rows.reduce((sum, { asked, count }) => sum + (asked === "yes" ? count : 0), 0);
+}
+
+/** Either a figure or the notes. */
+export interface Reply {
+  readonly figure: string;
+  readonly notes: boolean;
+}
+
+export const EMPTY_REPLY: Reply = { figure: "", notes: false };
+export const ASK_FOR_NOTES = "Minta catatannya";
+
+export function isReplied({ figure, notes }: Reply): boolean {
+  return notes || !Number.isNaN(readWhole(figure));
+}
+
+/** What the request is for, on the stage. */
+export const TOPIC_WISHES: Readonly<Record<Topic, string>> = {
+  helmets: "Tiap anak dapat helm sepeda.",
+  flags: "Yang negeri dapat bendera baru.",
+  repairs: "Tukang datang ke sana dulu.",
+};
+
+const EVENTS: Readonly<
+  Record<
+    Topic,
+    {
+      readonly enough: (n: number) => string;
+      readonly short: (missing: number) => string;
+      readonly over: (left: number) => string;
+      /** Waited for notes that were not needed. */
+      readonly late: string;
+      readonly solved: string;
+      /** A figure where the tables cannot tell: true for every figure. */
+      readonly queue: (place: string, rows: string) => string;
+    }
+  >
+> = {
+  helmets: {
+    enough: (n) => `${n} helm sepeda datang, dan semua anak kebagian.`,
+    short: (n) => `${n} anak tidak mendapat helm sepeda.`,
+    over: (n) => `${writeNumber(n)} helm sepeda sisa di gudang.`,
+    late: "Helmnya baru datang sesudah libur sekolah.",
+    solved: "Catatannya dibuka, dan semua anak kebagian helm.",
+    queue: (place) => `Di ${place}, anak umur 3 tahun ikut antre helm sepeda.`,
   },
-  mismatch_merge: {
-    id: "mismatch_merge",
-    stepIndex: 2,
-    prompt:
-      "Apa yang terjadi saat Diskominfo mencoba menggabungkan laporan Kecamatan A dan Kecamatan B ke satu grafik kabupaten?",
-    subprompt: "Perhatikan batas usia kedua laporan di bawah sebelum memilih.",
-    options: [
-      {
-        id: "direct_sum",
-        label: "Bisa langsung dijumlahkan per baris karena sama-sama punya tiga kelompok.",
-      },
-      {
-        id: "overlap_conflict",
-        label:
-          "Angkanya tidak bisa digabung langsung karena batas usianya saling bersilang.",
-      },
-      {
-        id: "average_fix",
-        label: "Cukup dirata-ratakan batas usianya agar keduanya masuk satu grafik kabupaten.",
-      },
-    ],
-    correctOptionId: "overlap_conflict",
-    rightLabel: "Benar, batas berbeda menghambat penggabungan.",
-    wrongLabel: "Belum tepat, bandingkan batas usia tiap barisnya.",
-    wrongFeedbackByOption: {
-      direct_sum:
-        "Jumlah baris memang sama-sama tiga, tetapi usia 5 tahun dan 15-17 tahun jatuh di baris berbeda.",
-      average_fix:
-        "Merata-ratakan batas usia tidak dapat membagi ulang jumlah kunjungan di dalam kelompok yang sudah terlanjur digabung.",
-    },
-    whyRight:
-      "Usia 5 tahun masuk ke kelompok pertama di Kecamatan A (0-5), tetapi masuk ke kelompok kedua di Kecamatan B (5-17). Usia 15-17 tahun juga terbelah di rentang yang berbeda, sehingga penjumlahan langsung akan menyesatkan.",
-    whyWrong:
-      "Meskipun sama-sama terdiri dari tiga baris, batas usianya tidak sejajar. Anak usia 5 tahun dan remaja 15-17 tahun jatuh di kelompok yang berlainan, sehingga kedua tabel tidak dapat dijumlahkan langsung.",
+  flags: {
+    enough: (n) => `${n} bendera datang, dan semua sekolah negeri kebagian.`,
+    short: (n) => `${n} sekolah negeri tidak mendapat bendera.`,
+    over: (n) => `${writeNumber(n)} bendera sisa di gudang.`,
+    late: "Benderanya baru datang sesudah upacara.",
+    solved: "Catatannya dibuka, dan semua sekolah negeri kebagian bendera.",
+    queue: (place, rows) => `Di ${place}, semua sekolah di baris ${rows} ikut antre bendera.`,
   },
-  road_transfer: {
-    id: "road_transfer",
-    stepIndex: 3,
-    prompt:
-      "Laporan jalan hanya dibagi Layak dan Tidak layak. Komponen Standar Data mana yang perlu disesuaikan?",
-    subprompt:
-      "Dinas PUPR perlu membedakan kondisi pemeliharaan dan rekonstruksi pada kategori jalan.",
-    options: [
-      {
-        id: "definisi",
-        label: "Definisi, yaitu penjelasan arti serta batasan umum dari cakupan data jalan.",
-      },
-      {
-        id: "klasifikasi",
-        label: "Klasifikasi, yaitu penggolongan data ke kategori baku menurut tingkatannya.",
-      },
-      {
-        id: "ukuran",
-        label: "Ukuran, yaitu unit perhitungan yang menyatakan jumlah, kadar, atau cakupan.",
-      },
-      {
-        id: "satuan",
-        label: "Satuan, yaitu besaran standar seperti kilometer atau meter untuk menakar data.",
-      },
-    ],
-    correctOptionId: "klasifikasi",
-    rightLabel: "Tepat, itulah peran Klasifikasi.",
-    wrongLabel: "Belum tepat, cek komponen yang mengatur penggolongan.",
-    wrongFeedbackByOption: {
-      definisi:
-        "Definisi menjelaskan apa itu jalan, bukan membagi tingkat kerusakannya ke beberapa kategori.",
-      ukuran:
-        "Ukuran menetapkan apa yang dihitung (panjang), bukan penggolongan tingkat kondisi jalan.",
-      satuan:
-        "Satuan menetapkan takaran seperti kilometer, bukan pembagian kategori kondisi jalan.",
-    },
-    whyRight:
-      "Menurut Standar Data (Perpres 39 Tahun 2019), Klasifikasi menggolongkan data secara sistematis ke kategori baku berdasarkan kriteria yang ditetapkan Pembina Data. Pembagian tingkat kondisi membantu Dinas PUPR membedakan pemeliharaan dan rekonstruksi.",
-    whyWrong:
-      "Definisi, Ukuran, dan Satuan (seperti kilometer) tidak membagi kondisi jalan menjadi beberapa tingkat kerusakan. Penggolongan ke kategori baku diatur oleh komponen Klasifikasi.",
+  repairs: {
+    enough: (n) => `Tukang datang ke ${n} sekolah yang rusak berat.`,
+    short: (n) => `${n} sekolah yang rusak berat tidak didatangi tukang.`,
+    over: (n) => `${writeNumber(n)} regu tukang datang ke sekolah yang tidak rusak berat.`,
+    late: "Tukangnya menunggu catatan, dan kelasnya kehujanan.",
+    solved: "Catatannya dibuka, dan tukang tahu harus ke sekolah mana.",
+    queue: (place, rows) => `Di ${place}, semua sekolah di baris ${rows} ikut antre tukang.`,
   },
 };
 
-export interface EvaluationResult {
-  readonly isCorrect: boolean;
+export type RequestPicture = "enough" | "short" | "over" | "late" | "queue";
+
+/** `yours`, `real` and `why` only when it went wrong. */
+export interface RequestResult {
+  readonly right: boolean;
+  readonly picture: RequestPicture;
   readonly label: string;
-  readonly whyText: string;
+  readonly yours?: string;
+  readonly real?: string;
+  readonly why?: string;
 }
 
-export function evaluateQuestionAnswer(
-  questionId: QuestionStepId,
-  optionId: string
-): EvaluationResult {
-  const config = QUESTIONS_5_2[questionId];
-  const isCorrect = optionId === config.correctOptionId;
-  return {
-    isCorrect,
-    label: isCorrect
-      ? config.rightLabel
-      : (config.wrongFeedbackByOption[optionId] ?? config.wrongLabel),
-    whyText: isCorrect ? config.whyRight : config.whyWrong,
-  };
-}
+const quoted = (rows: readonly Row[]) => joinWords(rows.map(({ label }) => `“${label}”`));
 
-export function shouldShowWhyButton(isCorrect: boolean, wrongAttempts: number): boolean {
-  return isCorrect || wrongAttempts >= 2;
-}
+export function requestResult(request: Request, reply: Reply): RequestResult {
+  const { topic, what } = request;
+  const events = EVENTS[topic];
+  const answer = answerOf(request);
 
-export interface QuestionAttemptState {
-  readonly selectedId: string | null;
-  readonly status: "idle" | "wrong" | "right";
-  readonly attempts: number;
-  readonly lockedWrongIds: readonly string[];
-  readonly whyOpen: boolean;
-}
-
-export function createInitialQuestionState(): QuestionAttemptState {
-  return {
-    selectedId: null,
-    status: "idle",
-    attempts: 0,
-    lockedWrongIds: [],
-    whyOpen: false,
-  };
-}
-
-export function selectOption(
-  state: QuestionAttemptState,
-  optionId: string
-): QuestionAttemptState {
-  if (state.status !== "idle") return state;
-  if (state.lockedWrongIds.includes(optionId)) return state;
-  return { ...state, selectedId: optionId };
-}
-
-export function submitAnswer(
-  questionId: QuestionStepId,
-  state: QuestionAttemptState
-): QuestionAttemptState {
-  if (state.status !== "idle" || !state.selectedId) return state;
-  const result = evaluateQuestionAnswer(questionId, state.selectedId);
-  const nextAttempts = state.attempts + 1;
-  if (result.isCorrect) {
+  if (answer === null) {
+    if (reply.notes) return { right: true, picture: "enough", label: events.solved };
+    const wide = request.tables.flatMap(({ place, rows }) => {
+      const parts = rows.filter(({ asked }) => asked === "part");
+      return parts.length > 0 ? [{ place, rows: quoted(parts) }] : [];
+    })[0];
     return {
-      ...state,
-      status: "right",
-      attempts: nextAttempts,
-      whyOpen: false,
+      right: false,
+      picture: "queue",
+      label: events.queue(wide.place, wide.rows),
+      yours: writeNumber(readWhole(reply.figure)),
+      real: ASK_FOR_NOTES,
+      why: `Tabel ${wide.place} memakai baris ${wide.rows}. Berapa ${what} di dalamnya tidak tertulis.`,
     };
   }
-  const lockedWrongIds = state.lockedWrongIds.includes(state.selectedId)
-    ? state.lockedWrongIds
-    : [...state.lockedWrongIds, state.selectedId];
+
+  const figure = readWhole(reply.figure);
+  if (!reply.notes && figure === answer) return { right: true, picture: "enough", label: events.enough(answer) };
+  const fitting = request.tables
+    .map(({ place, rows }) => `${place} ${quoted(rows.filter(({ asked }) => asked === "yes"))}`)
+    .join(", ");
+  const real = { right: false, real: String(answer), why: `Baris yang cocok: ${fitting}.` };
+  if (reply.notes) return { ...real, picture: "late", label: events.late, yours: ASK_FOR_NOTES };
   return {
-    ...state,
-    status: "wrong",
-    attempts: nextAttempts,
-    lockedWrongIds,
+    ...real,
+    ...(figure < answer
+      ? { picture: "short" as const, label: events.short(answer - figure) }
+      : { picture: "over" as const, label: events.over(figure - answer) }),
+    yours: writeNumber(figure),
   };
 }
 
-export function retryQuestion(state: QuestionAttemptState): QuestionAttemptState {
-  if (state.status !== "wrong") return state;
-  return {
-    ...state,
-    selectedId: null,
-    status: "idle",
-    whyOpen: false,
-  };
-}
+const COUNT_WORDS = ["", "Satu", "Dua", "Tiga"];
 
-export function toggleQuestionWhy(state: QuestionAttemptState): QuestionAttemptState {
-  return { ...state, whyOpen: !state.whyOpen };
+export function requestsMissed(results: readonly RequestResult[]): string | null {
+  const missed = results.filter(({ right }) => !right).length;
+  return missed === 0 ? null : `${COUNT_WORDS[missed]} permintaan belum beres.`;
 }
-
-export const SUMMARY_CONTENT_5_2 = {
-  conceptTitle: "Klasifikasi dalam Standar Data",
-  ruleText:
-    "Klasifikasi menggolongkan data secara sistematis ke dalam kategori baku berdasarkan kriteria yang disepakati.",
-  conceptNote:
-    "Saat semua OPD memakai batas kelompok yang seragam, tabel bisa digabung tanpa tumpang tindih dan prioritas tersembunyi langsung terlihat.",
-} as const;

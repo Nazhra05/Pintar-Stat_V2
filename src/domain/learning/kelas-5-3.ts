@@ -1,233 +1,530 @@
-import {
-  getSectorStandarPresets,
-  type DatakuSector,
-  type StandarDataFields,
-} from "./dataku-store";
+import { BPS_STANDARDS, SECTOR_BPS_STANDARD, type BpsStandardName } from "./bps-standards";
+import { writeNumber } from "./calculator";
+import { DATAKU_SEEDS, type DatakuState, type StandarDataFields } from "./dataku-store";
 
-export type StandarComponentKey =
-  | "konsep"
-  | "definisi"
-  | "klasifikasi"
-  | "ukuran"
-  | "satuan";
+/**
+ * Standar Data. A word in a template already has an official meaning; the learner finds it in the catalogue
+ * of BPS, lets two officers agree on the part they differ in, and writes the standard of their own data.
+ * Basis: modul-01, 2.2.1 and 6.1. Card: `docs/content/v3/20-standar-data.md`. Stories and figures are invented.
+ */
 
-export interface StandarComponentSpec {
-  readonly id: StandarComponentKey;
+export const LESSON_53_TOTAL_STEPS = 4;
+
+/** What happened, for the result card. Null stands for a case in which nothing went wrong. */
+export interface Outcome {
   readonly label: string;
-  readonly shortHint: string;
-  readonly officialMeaning: string;
-  readonly exampleLabel: string;
-  readonly exampleValue: string;
-  readonly multiline?: boolean;
+  readonly why: string;
 }
 
-export interface QuizOption {
-  readonly id: string;
-  readonly label: string;
+/* ---------- Screen 1: the harvested area ---------- */
+
+/** Harvested ripe, still green, ripe but still standing, picked young. */
+export type FieldKind = "harvested" | "green" | "ripe" | "young";
+
+export interface Field {
+  readonly place: string;
+  readonly hectares: number;
+  readonly kind: FieldKind;
+  readonly corn: "yellow" | "white";
 }
 
-export interface EvaluationResult {
-  readonly correct: boolean;
-  readonly feedback: string;
-  readonly whyText: string;
-}
+export const FIELD_NOTES: Readonly<Record<FieldKind, string>> = {
+  harvested: "Sudah dipanen. Jagungnya tua dan kering.",
+  green: "Belum dipanen. Jagungnya masih hijau.",
+  ripe: "Jagungnya sudah tua, tetapi belum dipanen.",
+  young: "Sudah dipetik waktu masih muda, untuk jagung rebus.",
+};
 
-export const LESSON_5_3_TOTAL_STEPS = 5;
+const PLACES = ["Sangir", "Pauh Duo", "Sungai Pagu", "Sangir Jujuan"] as const;
 
-export const STANDAR_COMPONENTS: readonly StandarComponentSpec[] = [
-  {
-    id: "konsep",
-    label: "Konsep",
-    shortHint: "Ide yang mendasari data dan tujuan data diproduksi",
-    officialMeaning:
-      "Ide yang mendasari data dan tujuan data tersebut diproduksi.",
-    exampleLabel: "Contoh Jumlah Balita",
-    exampleValue: "Balita sebagai kelompok sasaran pemantauan gizi daerah",
-  },
-  {
-    id: "definisi",
-    label: "Definisi",
-    shortHint: "Batas yang membedakan arti dan cakupan data dengan data lain",
-    officialMeaning:
-      "Penjelasan tentang data yang memberi batas atau membedakan secara jelas arti dan cakupan data tertentu dengan data yang lain, sehingga memudahkan pengumpulan di lapangan.",
-    exampleLabel: "Contoh Jumlah Balita",
-    exampleValue:
-      "Anak usia 0 sampai 59 bulan dengan berat badan menurut umur di bawah ambang standar gizi pada bulan pelaporan",
-    multiline: true,
-  },
-  {
-    id: "klasifikasi",
-    label: "Klasifikasi",
-    shortHint: "Penggolongan data ke kelompok atau kategori baku",
-    officialMeaning:
-      "Penggolongan data secara sistematis ke dalam kelompok atau kategori berdasarkan kriteria yang ditetapkan oleh Pembina Data atau dibakukan secara luas.",
-    exampleLabel: "Contoh Jalan Rusak",
-    exampleValue: "Kondisi jalan: Baik, Sedang, Rusak Ringan, Rusak Berat",
-  },
-  {
-    id: "ukuran",
-    label: "Ukuran",
-    shortHint: "Unit pengukuran jumlah, kadar, atau cakupan",
-    officialMeaning:
-      "Unit yang digunakan dalam pengukuran jumlah, kadar, atau cakupan.",
-    exampleLabel: "Contoh Jalan Rusak",
-    exampleValue: "Panjang (berbeda dari Total untuk hitungan balita)",
-  },
-  {
-    id: "satuan",
-    label: "Satuan",
-    shortHint: "Besaran standar untuk mengukur atau menakar",
-    officialMeaning:
-      "Besaran tertentu dalam data yang digunakan sebagai standar untuk mengukur atau menakar sebagai sebuah keseluruhan.",
-    exampleLabel: "Contoh Jalan Rusak",
-    exampleValue: "km (berbeda dari anak untuk hitungan balita)",
-  },
+const FIELD_SETS: readonly (readonly (readonly [number, FieldKind])[])[] = [
+  [[2, "harvested"], [1, "green"], [3, "harvested"], [1, "young"]],
+  [[1, "young"], [1, "harvested"], [2, "ripe"], [3, "harvested"]],
+  [[3, "harvested"], [1, "young"], [3, "harvested"], [2, "green"]],
+  [[2, "ripe"], [2, "young"], [1, "harvested"], [2, "harvested"]],
+  [[3, "harvested"], [2, "young"], [1, "green"], [1, "harvested"]],
 ];
 
-/** A case that is answered with one of the actions under it. */
-export interface BoardCase {
-  readonly id: string;
+export function fieldsOf(round: number): readonly Field[] {
+  return FIELD_SETS[round % FIELD_SETS.length].map(([hectares, kind], i) => ({
+    place: PLACES[(i + round) % PLACES.length],
+    hectares,
+    kind,
+    corn: "yellow",
+  }));
+}
+
+const areaOf = (fields: readonly Field[]) => fields.reduce((sum, { hectares }) => sum + hectares, 0);
+
+/** The definition of BPS: "telah diambil hasilnya setelah tanaman tersebut cukup umur". */
+export function harvestedArea(fields: readonly Field[]): number {
+  return areaOf(fields.filter(({ kind }) => kind === "harvested"));
+}
+
+/** One sheller for every hectare on the form. Half a machine is not sent: too much stays too much, and too little too little. */
+export function machinesFor(fields: readonly Field[], amount: number): number {
+  return amount > harvestedArea(fields) ? Math.ceil(amount) : Math.floor(amount);
+}
+
+/** How many machines stand in each field: first where there is ripe corn, then anywhere, the rest at the roadside. */
+export function placeMachines(
+  fields: readonly Field[],
+  machines: number
+): { readonly inField: readonly number[]; readonly roadside: number } {
+  let left = machines;
+  const inField = fields.map(() => 0);
+  for (const useful of [true, false]) {
+    fields.forEach(({ kind, hectares }, i) => {
+      if ((kind === "harvested") !== useful) return;
+      inField[i] = Math.min(left, hectares);
+      left -= inField[i];
+    });
+  }
+  return { inField, roadside: left };
+}
+
+export function fieldOutcome(fields: readonly Field[], amount: number): Outcome | null {
+  const needed = harvestedArea(fields);
+  if (amount === needed) return null;
+  const machines = machinesFor(fields, amount);
+  const reader = "Provinsi membaca “luas panen” menurut katalog BPS.";
+  if (machines < needed) {
+    return {
+      label: `Jagung dari ${needed - machines} hektare membusuk.`,
+      why: `${machines === 0 ? "Tidak ada mesin yang datang" : `Yang datang hanya ${machines} mesin`}, jadi jagungnya menunggu terlalu lama. ${reader}`,
+    };
+  }
+  const all = areaOf(fields);
+  return {
+    label: `${writeNumber(machines - needed)} mesin menganggur.`,
+    why:
+      machines > all
+        ? `Keempat kebunmu bersama-sama hanya ${all} hektare. Mesin yang tidak muat parkir di pinggir jalan, dan jagung kabupaten sebelah membusuk.`
+        : `Jagung kabupaten sebelah membusuk, karena mesinnya ada di kebunmu. ${reader}`,
+  };
+}
+
+/* ---------- The catalogue ---------- */
+
+export const STANDARD_NAMES = Object.keys(BPS_STANDARDS) as readonly BpsStandardName[];
+
+/** As on the site of BPS: the words as they are typed, anywhere in the name, the konsep or the definisi. */
+export function searchStandards(query: string): readonly BpsStandardName[] {
+  const words = query.trim().toLowerCase().replace(/\s+/g, " ");
+  if (words === "") return [];
+  return STANDARD_NAMES.filter((name) => {
+    const { konsep, definisi } = BPS_STANDARDS[name];
+    return [name, konsep, definisi].some((text) => text.toLowerCase().includes(words));
+  });
+}
+
+/** What an officer who follows this standard comes back with. */
+const COUNTED: Readonly<Record<BpsStandardName, string>> = {
+  "luas panen": "luas kebun yang sudah dipanen",
+  "jumlah produksi palawija": "berat semua hasil palawija",
+  "total stok jagung": "berat jagung yang masih disimpan",
+  "jumlah peserta didik": "semua anak yang bersekolah",
+  "jumlah peserta didik mengulang kelas": "anak yang mengulang kelas",
+  "jumlah peserta didik putus sekolah": "anak yang putus sekolah",
+  "persentase peserta didik yang menerima beasiswa/bantuan pendidikan": "persentase anak yang mendapat beasiswa atau bantuan",
+  "persentase siswa yang mengikuti kegiatan ekstrakurikuler": "persentase anak yang ikut ekstrakurikuler",
+  "persentase siswa yang menggunakan sarana transportasi untuk pergi ke sekolah": "persentase anak yang naik kendaraan ke sekolah",
+  "rasio tingkat kunjungan guru dan siswa ke perpustakaan sekolah/madrasah per hari": "kunjungan ke perpustakaan sekolah",
+  "angka kesiapan sekolah": "persentase anak kelas 1 yang pernah ikut prasekolah",
+  "jumlah civitas academica": "dosen dan mahasiswa",
+  "jumlah pengunjung objek wisata": "orang yang datang ke tempat wisata",
+  "jumlah kunjungan wisatawan nusantara": "tiap kali orang datang berwisata",
+  "jumlah usaha pariwisata": "usaha pariwisata",
+  "rata-rata lama kunjungan wisatawan": "berapa malam wisatawan menginap",
+  "jumlah pencari kerja terdaftar": "orang yang mendaftar mencari kerja",
+  "jumlah pencari kerja yang ditempatkan": "orang yang sudah ditempatkan bekerja",
+  "jumlah izin usaha yang diterbitkan": "izin usaha yang diterbitkan",
+  "jumlah pendapatan daerah": "uang yang masuk ke kas daerah",
+  "panjang jalan": "panjang jalan",
+  "jumlah jembatan": "jembatan",
+};
+
+/* ---------- Screen 2: three data, one search box ---------- */
+
+interface Need {
+  /** As it stands in the template. */
+  readonly name: string;
+  /** What is ordered with the figure, and for whom. */
+  readonly item: string;
+  readonly who: string;
+  readonly needed: number;
+  /** While nothing is delivered. */
+  readonly waiting: string;
+  /** Null when the catalogue has none. */
+  readonly standard: BpsStandardName | null;
+  /** How many are delivered with a standard that looks alike. */
+  readonly traps?: Partial<Record<BpsStandardName, number>>;
+  /** Another office that writes its own meaning too, and its figure. */
+  readonly rival?: readonly [string, number];
+}
+
+const NEEDS = {
+  siswa: {
+    name: "Jumlah siswa",
+    item: "bangku",
+    who: "siswa",
+    needed: 6,
+    waiting: "Siswa belajar sambil berdiri.",
+    standard: "jumlah peserta didik",
+    traps: { "jumlah peserta didik mengulang kelas": 2, "jumlah peserta didik putus sekolah": 1 },
+  },
+  pemandian: {
+    name: "Orang yang datang ke pemandian air panas",
+    item: "loker",
+    who: "pengunjung",
+    needed: 4,
+    waiting: "Baju pengunjung digantung di pohon.",
+    standard: "jumlah pengunjung objek wisata",
+    traps: { "jumlah kunjungan wisatawan nusantara": 12 },
+  },
+  pencariKerja: {
+    name: "Orang yang mendaftar mencari kerja",
+    item: "kursi pelatihan",
+    who: "pendaftar",
+    needed: 6,
+    waiting: "Pendaftar ikut pelatihan sambil duduk di lantai.",
+    standard: "jumlah pencari kerja terdaftar",
+    traps: { "jumlah pencari kerja yang ditempatkan": 2 },
+  },
+  stokJagung: {
+    name: "Jagung pipilan di gudang",
+    item: "karung",
+    who: "tumpukan jagung",
+    needed: 4,
+    waiting: "Jagungnya tergeletak di lantai, dan ayam berpesta.",
+    standard: "total stok jagung",
+    traps: { "jumlah produksi palawija": 11 },
+  },
+  putusSekolah: {
+    name: "Anak yang berhenti sekolah",
+    item: "tas",
+    who: "anak",
+    needed: 3,
+    waiting: "Anak-anak itu kembali ke sekolah dengan kantong plastik.",
+    standard: "jumlah peserta didik putus sekolah",
+    traps: { "jumlah peserta didik": 12, "jumlah peserta didik mengulang kelas": 1 },
+  },
+  izinUsaha: {
+    name: "Surat izin usaha yang keluar",
+    item: "bingkai",
+    who: "surat izin",
+    needed: 5,
+    waiting: "Surat izinnya ditempel di dinding dengan permen karet.",
+    standard: "jumlah izin usaha yang diterbitkan",
+    traps: { "jumlah usaha pariwisata": 2 },
+  },
+  menara: {
+    name: "Menara telekomunikasi",
+    item: "lampu merah",
+    who: "menara",
+    needed: 4,
+    waiting: "Menaranya gelap, dan helikopter terbang memutar jauh.",
+    standard: null,
+    rival: ["Dinas Perizinan", 7],
+  },
+  donorDarah: {
+    name: "Orang yang mendonorkan darah",
+    item: "kotak susu",
+    who: "pendonor",
+    needed: 5,
+    waiting: "Pendonor pulang dengan perut kosong.",
+    standard: null,
+    rival: ["rumah sakit", 8],
+  },
+  rabies: {
+    name: "Anjing yang sudah divaksin rabies",
+    item: "kalung",
+    who: "anjing",
+    needed: 5,
+    waiting: "Anjing yang sudah divaksin dikejar petugas sekali lagi.",
+    standard: null,
+    rival: ["kecamatan", 9],
+  },
+  pedagang: {
+    name: "Pedagang di pasar",
+    item: "payung",
+    who: "pedagang",
+    needed: 6,
+    waiting: "Pedagang berjualan sambil kehujanan.",
+    standard: null,
+    rival: ["pengelola pasar", 10],
+  },
+} satisfies Record<string, Need>;
+
+export type NeedId = keyof typeof NEEDS;
+
+export function needOf(id: NeedId): Need {
+  return NEEDS[id];
+}
+
+const NEED_SETS: readonly (readonly NeedId[])[] = [
+  ["siswa", "pemandian", "menara"],
+  ["donorDarah", "pencariKerja", "stokJagung"],
+  ["putusSekolah", "rabies", "izinUsaha"],
+  ["stokJagung", "siswa", "pedagang"],
+  ["menara", "putusSekolah", "pemandian"],
+  ["izinUsaha", "donorDarah", "pencariKerja"],
+];
+
+export function needsOf(round: number): readonly NeedId[] {
+  return NEED_SETS[round % NEED_SETS.length];
+}
+
+/** The name of a standard, or one of the two other ways. */
+export type Answer = BpsStandardName | "write" | "ask";
+
+export function describeAnswer(answer: Answer): string {
+  if (answer === "write") return "Tulis sendiri";
+  return answer === "ask" ? "Tanya Diskominfo" : answer;
+}
+
+export interface Delivery {
+  readonly need: NeedId;
+  /** How many arrived. */
+  readonly came: number;
   readonly text: string;
-  /** What the search in the standards of BPS returns; the case is answered after the search. */
-  readonly searchResult?: string;
-  readonly answer: string;
-  readonly whyRight: string;
-  readonly whyWrong: string;
+  readonly trouble: Outcome | null;
 }
 
-export interface BoardAction {
-  readonly id: string;
-  readonly label: string;
+/** The figure comes from the officer who followed the answer; what is ordered with it arrives, or not. */
+export function deliver(id: NeedId, answer: Answer): Delivery {
+  const { item, who, needed, waiting, standard, traps, rival } = needOf(id);
+  const nothing = (text: string, why: string): Delivery => ({
+    need: id,
+    came: 0,
+    text: `${text} ${waiting}`,
+    trouble: { label: waiting, why },
+  });
+
+  if (answer === (standard ?? "ask")) {
+    const how = standard === null ? "Diskominfo mencarikan jawabannya, dan semua kantor memakai arti yang sama. " : "";
+    return { need: id, came: needed, text: `${how}Datang ${needed} ${item} untuk ${needed} ${who}.`, trouble: null };
+  }
+  if (answer === "ask") {
+    return nothing(
+      "Dua minggu kemudian Diskominfo menjawab: standarnya sudah ada di katalog.",
+      "Yang kamu tanyakan sudah ada di katalog, jadi dua minggu itu terbuang."
+    );
+  }
+  if (answer === "write") {
+    return rival
+      ? nothing(
+          `Kamu menulis artinya sendiri, dan ${rival[0]} juga. Hasilnya ${needed} dan ${rival[1]}, jadi pesanannya ditunda.`,
+          "Tiap kantor yang menulis artinya sendiri mendapat angkanya sendiri."
+        )
+      : nothing(
+          "Kabupaten lain memakai standar BPS, kamu memakai artimu sendiri. Angkamu tidak bisa dijajarkan, jadi barismu dilewati.",
+          "Arti yang ditulis sendiri tidak bisa dibandingkan dengan kabupaten lain."
+        );
+  }
+  const why = "Petugasmu menghitung menurut arti standarnya, bukan menurut nama datamu.";
+  const came = traps?.[answer];
+  if (came === undefined) {
+    return nothing(`Petugasmu menghitung ${COUNTED[answer]}. Dari angka itu ${item} tidak bisa dipesan.`, why);
+  }
+  return {
+    need: id,
+    came,
+    text:
+      id === "pemandian"
+        ? `${needed} orang datang ${came / needed} kali, jadi petugasmu mencatat ${came}. Dibuatkan ${came} ${item}.`
+        : `Petugasmu menghitung ${COUNTED[answer]}. Datang ${came} ${item} untuk ${needed} ${who}.`,
+    trouble: {
+      label: came > needed ? `${came - needed} ${item} tidak terpakai.` : `${needed - came} ${who} tidak kebagian ${item}.`,
+      why,
+    },
+  };
 }
 
-export const STANDAR_SEARCH_URL = "https://ms-sds.apps.bps.go.id/sds";
+const COUNT_WORDS = ["", "Satu", "Dua"];
 
-export const LOOKUP_ACTIONS: readonly BoardAction[] = [
-  { id: "tulis", label: "Tulis definisi sendiri" },
-  { id: "pakai", label: "Pakai standar ini" },
-  { id: "tanya", label: "Tanya Diskominfo" },
-];
-
-// Search results as read on 2026-12-23; the two standards are entries of the SDSN 2025.
-export const LOOKUP_CASES: readonly BoardCase[] = [
-  {
-    id: "pencari-kerja",
-    text: "Jumlah pencari kerja terdaftar",
-    searchResult:
-      "Ada: orang yang mencari pekerjaan atau ingin pindah kerja, dan mendaftarkan diri. Satuan: orang.",
-    answer: "pakai",
-    whyRight: "Standarnya sudah ada. Dengan definisi yang sama, angkamu bisa dibandingkan dengan daerah lain.",
-    whyWrong: "Lihat hasil pencariannya. Apakah masih ada yang perlu ditulis atau ditanyakan?",
-  },
-  {
-    id: "menara",
-    text: "Jumlah menara telekomunikasi",
-    searchResult: "Tidak ada hasil untuk “menara telekomunikasi”.",
-    answer: "tanya",
-    whyRight:
-      "Diskominfo adalah walidata. Bila mereka juga belum tahu, pertanyaanmu diteruskan ke BPS, jadi semua OPD mendapat jawaban yang sama.",
-    whyWrong: "Belum ada standar yang bisa dipakai. Kalau tiap OPD membuat artinya sendiri, apa akibatnya?",
-  },
-  {
-    id: "luas-panen",
-    text: "Luas panen",
-    searchResult: "Ada: luas tanaman yang sudah diambil hasilnya setelah cukup umur. Satuan: meter persegi.",
-    answer: "pakai",
-    whyRight:
-      "Pakai artinya apa adanya. Catatanmu yang memakai hektare perlu disamakan dulu satuannya.",
-    whyWrong: "Standarnya sudah ada. Yang mungkin berbeda hanya satuan di catatanmu.",
-  },
-];
-
-export const MISSING_ACTIONS: readonly BoardAction[] = [
-  { id: "definisi", label: "Definisi" },
-  { id: "klasifikasi", label: "Klasifikasi" },
-  { id: "satuan", label: "Satuan" },
-];
-
-export const MISSING_CASES: readonly BoardCase[] = [
-  {
-    id: "jalan-lainnya",
-    text: "Jalan rusak 12 km, jalan lainnya 40 km",
-    answer: "klasifikasi",
-    whyRight: "“Lainnya” bisa berisi apa saja. Klasifikasi baku memakai Baik, Sedang, Rusak Ringan, dan Rusak Berat.",
-    whyWrong: "Angka dan takarannya sudah ada. Perhatikan cara jalan-jalan ini dikelompokkan.",
-  },
-  {
-    id: "balita",
-    text: "Balita kurang gizi: 214 anak",
-    answer: "definisi",
-    whyRight: "Definisi menetapkan umur dan batas berat badannya, sehingga semua petugas menghitung anak yang sama.",
-    whyWrong: "Angkanya bisa dibaca. Tetapi, apakah dua petugas akan menghitung anak yang sama?",
-  },
-  {
-    id: "jalan-18",
-    text: "Panjang jalan rusak ringan: 18",
-    answer: "satuan",
-    whyRight: "Tanpa Satuan, 18 bisa berarti 18 km atau 18 meter.",
-    whyWrong: "Objeknya jelas dan tidak dibagi kelompok. Coba baca angkanya keras-keras: 18 apa?",
-  },
-];
-
-export function evaluateBoardCase(
-  cases: readonly BoardCase[],
-  caseId: string,
-  actionId: string
-): { readonly correct: boolean; readonly whyText: string } {
-  const item = cases.find((entry) => entry.id === caseId);
-  if (!item) throw new Error(`Unknown case: ${caseId}`);
-  const correct = item.answer === actionId;
-  return { correct, whyText: correct ? item.whyRight : item.whyWrong };
+export function deliveryOutcome(deliveries: readonly Delivery[]): Outcome | null {
+  const troubles = deliveries.flatMap(({ trouble }) => trouble ?? []);
+  if (troubles.length === 0) return null;
+  const [{ label, why }, ...others] = troubles;
+  return { label, why: others.length === 0 ? why : `${why} ${COUNT_WORDS[others.length]} data lain juga bermasalah.` };
 }
 
-export const PRODUCER_ROLE_SCENARIO = {
-  prompt: "Apa tugas resmi Produsen Data dalam situasi ini?",
-  scenarioText:
-    "Saat menyusun rancangan laporan, seorang Produsen Data di OPD menemukan Standar Data atau metadata yang kurang sesuai dengan kondisi lapangan.",
-  options: [
-    {
-      id: "give-feedback",
-      label:
-        "Memberikan masukan kepada Pembina Data mengenai standar data, metadata, dan interoperabilitas data",
-    },
-    {
-      id: "ask-walidata-change",
-      label:
-        "Meminta Walidata mengganti standar data nasional secara langsung agar sesuai dengan format laporan OPD",
-    },
-    {
-      id: "keep-local-note",
-      label:
-        "Tetap memakai standar versi lokal OPD sambil melampirkan catatan penjelas saat menyerahkan data ke Walidata",
-    },
-    {
-      id: "wait-next-year",
-      label:
-        "Menunda pengiriman seluruh data OPD sampai tahun anggaran berikutnya agar standar baru terbit lebih dulu",
-    },
-  ] satisfies readonly QuizOption[],
-  correctOptionId: "give-feedback",
-  wrongFeedback: "Belum tepat. Cek peran resmi Produsen Data dalam Satu Data Indonesia.",
-  wrongFeedbackByOption: {
-    "ask-walidata-change":
-      "Walidata memeriksa kesesuaian data, sedangkan penetapan dan pembinaan Standar Data merupakan kewenangan Pembina Data.",
-    "keep-local-note":
-      "Catatan lokal tidak menggantikan Standar Data resmi; masukan perbaikan tetap harus disampaikan kepada Pembina Data.",
-    "wait-next-year":
-      "Menunda pengumpulan menghambat ketersediaan data daerah; Produsen Data perlu menyampaikan masukan kepada Pembina Data.",
-  } as Readonly<Record<string, string>>,
-  rightFeedback: "Tepat. Produsen Data berperan memberi masukan kepada Pembina Data.",
-  whyText:
-    "Dalam Satu Data Indonesia tingkat daerah, Produsen Data bertugas memberikan masukan kepada Pembina Data mengenai standar data, metadata, dan interoperabilitas data, lalu menerapkan Standar Data tersebut dan menyampaikannya beserta metadata kepada Walidata.",
-} as const;
+/* ---------- Screen 3: two officers, one standard ---------- */
 
-export const SUMMARY_5_3 = {
-  conceptTitle: "Standar Data Statistik",
-  ruleText:
-    "Cari dulu standar yang sudah ada. Isinya lima komponen: Konsep, Definisi, Klasifikasi, Ukuran, dan Satuan.",
-  conceptNote:
-    "Kartu Standar Data untuk Datakumu tersimpan di perangkat ini. Bila standarnya belum ada atau belum jelas, tanyakan ke Diskominfo.",
-} as const;
+export type StandardPart = keyof StandarDataFields;
+
+export const PARTS: readonly { readonly id: StandardPart; readonly label: string; readonly use: string }[] = [
+  { id: "konsep", label: "Konsep", use: "Datanya tentang apa, dan untuk apa dibuat." },
+  { id: "definisi", label: "Definisi", use: "Batasnya: mana yang ikut dihitung, mana yang tidak." },
+  { id: "klasifikasi", label: "Klasifikasi", use: "Hasilnya dibagi menurut apa." },
+  { id: "ukuran", label: "Ukuran", use: "Apanya yang diukur: luas, panjang, atau jumlahnya." },
+  { id: "satuan", label: "Satuan", use: "Angkanya dibaca dalam apa: meter persegi, orang, atau ton." },
+];
+
+export function partLabel(part: StandardPart): string {
+  return PARTS.find(({ id }) => id === part)!.label;
+}
+
+/** Konsep is never what two officers differ in: it says what the data is about. */
+export type Difference = Exclude<StandardPart, "konsep">;
+
+/** How one officer works. Two officers of a pair differ in one of these. */
+export interface Way {
+  readonly marks: "harvested" | "all";
+  readonly splits: "place" | "corn" | null;
+  readonly measures: "area" | "fields";
+  readonly unit: "hectare" | "metre";
+  /** The unit stands on the report. */
+  readonly named: boolean;
+}
+
+/** What following the standard on this part does to the way an officer works. */
+const AGREED: Readonly<Record<StandardPart, Partial<Way>>> = {
+  konsep: {},
+  definisi: { marks: "harvested" },
+  klasifikasi: { splits: "place" },
+  ukuran: { measures: "area" },
+  satuan: { unit: "metre", named: true },
+};
+
+const PLAIN: Way = { marks: "harvested", splits: null, measures: "area", unit: "hectare", named: true };
+
+interface DifferenceCase {
+  readonly ways: readonly [Way, Way];
+  /** What each says while working; no part of the standard is named. */
+  readonly says: readonly [string, string];
+  readonly still: string;
+}
+
+const DIFFERENCES: Readonly<Record<Difference, DifferenceCase>> = {
+  definisi: {
+    ways: [PLAIN, { ...PLAIN, marks: "all" }],
+    says: ["Kutandai jagung tua yang sudah diambil.", "Kutandai semua kebun jagung."],
+    still: "Yang satu tetap menandai semua kebun jagung, yang lain hanya yang sudah dipanen tua.",
+  },
+  klasifikasi: {
+    ways: [{ ...PLAIN, splits: "place" }, { ...PLAIN, splits: "corn" }],
+    says: ["Kupisahkan menurut tempatnya.", "Kupisahkan menurut warna jagungnya."],
+    still: "Yang satu tetap memisahkan menurut tempat, yang lain menurut warna jagung.",
+  },
+  ukuran: {
+    ways: [PLAIN, { ...PLAIN, measures: "fields" }],
+    says: ["Kuukur lahannya.", "Kuhitung kebunnya."],
+    still: "Yang satu tetap mengukur lahan, yang lain menghitung kebun.",
+  },
+  satuan: {
+    ways: [{ ...PLAIN, named: false }, { ...PLAIN, unit: "metre", named: false }],
+    says: ["Kotakku 100 × 100 meter.", "Kotakku 1 × 1 meter."],
+    still: "Yang satu tetap memakai kotak 100 meter, yang lain kotak 1 meter.",
+  },
+};
+
+/** Only fields with ripe harvested corn: the officers count or split them in different ways. */
+const harvest = (fields: readonly (readonly [string, number, Field["corn"]])[]): readonly Field[] =>
+  fields.map(([place, hectares, corn]) => ({ place, hectares, corn, kind: "harvested" }));
+
+const COUNT_SETS = [
+  harvest([["Sangir", 1, "yellow"], ["Pauh Duo", 1, "yellow"], ["Sungai Pagu", 1, "yellow"], ["Sangir Jujuan", 2, "yellow"]]),
+  harvest([["Pauh Duo", 3, "yellow"], ["Sangir", 1, "yellow"], ["Sungai Pagu", 3, "yellow"]]),
+  harvest([["Sungai Pagu", 2, "yellow"], ["Sangir Jujuan", 3, "yellow"], ["Sangir", 2, "yellow"], ["Pauh Duo", 1, "yellow"]]),
+];
+const SPLIT_SETS = [
+  harvest([["Sangir", 2, "yellow"], ["Pauh Duo", 2, "yellow"], ["Sangir", 1, "white"]]),
+  harvest([["Pauh Duo", 1, "white"], ["Sungai Pagu", 2, "white"], ["Pauh Duo", 3, "yellow"], ["Sungai Pagu", 1, "white"]]),
+  harvest([["Sangir", 3, "white"], ["Sungai Pagu", 1, "white"], ["Sungai Pagu", 1, "yellow"]]),
+];
+
+const DIFFERENCE_ORDERS: readonly (readonly Difference[])[] = [
+  ["satuan", "definisi", "ukuran"],
+  ["klasifikasi", "satuan", "definisi"],
+  ["ukuran", "klasifikasi", "satuan"],
+  ["definisi", "ukuran", "klasifikasi"],
+];
+
+export interface Pair {
+  readonly differsIn: Difference;
+  readonly fields: readonly Field[];
+  readonly ways: readonly [Way, Way];
+  readonly says: readonly [string, string];
+}
+
+/** Who of the two works in the other way changes from pair to pair. */
+export function pairsOf(round: number): readonly Pair[] {
+  return DIFFERENCE_ORDERS[round % DIFFERENCE_ORDERS.length].map((differsIn, i) => {
+    const { ways, says } = DIFFERENCES[differsIn];
+    const turned = (round + i) % 2 === 1;
+    let fields = fieldsOf(round + (differsIn === "definisi" ? 0 : i));
+    if (differsIn === "ukuran") fields = COUNT_SETS[round % COUNT_SETS.length];
+    if (differsIn === "klasifikasi") fields = SPLIT_SETS[round % SPLIT_SETS.length];
+    return {
+      differsIn,
+      fields,
+      ways: turned ? [ways[1], ways[0]] : ways,
+      says: turned ? [says[1], says[0]] : says,
+    };
+  });
+}
+
+export function agree(way: Way, part: StandardPart): Way {
+  return { ...way, ...AGREED[part] };
+}
+
+/** One line of a report, for example "Sangir" with "3 hektare". */
+export interface ReportRow {
+  readonly group: string | null;
+  readonly amount: string;
+}
+
+const CORN_NAMES: Readonly<Record<Field["corn"], string>> = { yellow: "Jagung kuning", white: "Jagung putih" };
+
+export function groupOf(field: Field, { splits }: Way): string | null {
+  if (splits === null) return null;
+  return splits === "place" ? field.place : CORN_NAMES[field.corn];
+}
+
+export function isMarked(field: Field, { marks }: Way): boolean {
+  return marks === "all" || field.kind === "harvested";
+}
+
+export function reportOf(fields: readonly Field[], way: Way): readonly ReportRow[] {
+  const marked = fields.filter((field) => isMarked(field, way));
+  const groups = [...new Set(marked.map((field) => groupOf(field, way)))].sort();
+  return groups.map((group) => {
+    const inside = marked.filter((field) => groupOf(field, way) === group);
+    const [amount, unit] =
+      way.measures === "fields"
+        ? [inside.length, "kebun"]
+        : way.unit === "metre"
+          ? [areaOf(inside) * 10000, "meter persegi"]
+          : [areaOf(inside), "hektare"];
+    return { group, amount: way.named || way.measures === "fields" ? `${writeNumber(amount)} ${unit}` : writeNumber(amount) };
+  });
+}
+
+export interface Recount {
+  readonly agreed: StandardPart;
+  readonly reports: readonly [readonly ReportRow[], readonly ReportRow[]];
+  readonly same: boolean;
+}
+
+/** Both follow the standard on the agreed part and count again; on everything else they work as before. */
+export function recount({ fields, ways }: Pair, agreed: StandardPart): Recount {
+  const [one, other] = ways.map((way) => reportOf(fields, agree(way, agreed)));
+  return { agreed, reports: [one, other], same: JSON.stringify(one) === JSON.stringify(other) };
+}
+
+export function recountOutcome(pairs: readonly Pair[], recounts: readonly Recount[]): Outcome | null {
+  const at = recounts.findIndex(({ same }) => !same);
+  if (at < 0) return null;
+  const { agreed } = recounts[at];
+  return {
+    label: "Laporan mereka masih berbeda.",
+    why: `${partLabel(agreed)} sudah disepakati. ${DIFFERENCES[pairs[at].differsIn].still}`,
+  };
+}
+
+/* ---------- Screen 4: the standard of the own data ---------- */
 
 export interface StandarFieldValidation {
   readonly valid: boolean;
@@ -249,14 +546,14 @@ function countLetterWords(trimmed: string): number {
 // Ukuran says what is measured, Satuan says in which unit. Mixing them up is the likely mistake.
 const UKURAN_WORDS = new Set([
   "total", "jumlah", "banyaknya", "nilai", "panjang", "lebar", "tinggi", "jarak", "luas", "berat",
-  "volume", "persentase", "proporsi", "rasio", "tingkat", "frekuensi", "waktu", "kadar",
+  "volume", "massa", "persentase", "proporsi", "rasio", "tingkat", "frekuensi", "waktu", "kadar", "rata",
 ]);
 // National standards often name only the breakdown, for example "wilayah".
 const KLASIFIKASI_WORDS = new Set(["wilayah", "kecamatan", "nagari", "umur", "usia"]);
 const SATUAN_WORDS = new Set([
   "km", "kilometer", "m", "meter", "cm", "hektar", "hektare", "ha", "kg", "kilogram", "ton",
   "liter", "orang", "anak", "balita", "siswa", "jiwa", "keluarga", "kunjungan", "unit", "paket",
-  "buah", "ekor", "kasus", "persen", "rupiah", "ribu", "juta", "dokumen",
+  "buah", "ekor", "kasus", "persen", "rupiah", "ribu", "juta", "dokumen", "malam",
 ]);
 
 function firstWord(trimmed: string): string {
@@ -264,7 +561,7 @@ function firstWord(trimmed: string): string {
 }
 
 export function validateStandarField(
-  key: StandarComponentKey,
+  key: StandardPart,
   value: string
 ): StandarFieldValidation {
   const trimmed = value.trim();
@@ -340,64 +637,63 @@ export function validateStandarField(
   }
 }
 
-export function areAllComponentsInspected(
-  opened: ReadonlySet<StandarComponentKey> | readonly StandarComponentKey[]
-): boolean {
-  const openedSet = opened instanceof Set ? opened : new Set(opened);
-  return STANDAR_COMPONENTS.every((component) => openedSet.has(component.id));
+/** The entry of the catalogue that was taken over word for word, or null for an own text. */
+export function standardUsed(fields: StandarDataFields): BpsStandardName | null {
+  return STANDARD_NAMES.find((name) => PARTS.every(({ id }) => BPS_STANDARDS[name][id] === fields[id])) ?? null;
 }
 
-export function countFilledStandarFields(fields: StandarDataFields): number {
-  return STANDAR_COMPONENTS.reduce(
-    (count, component) =>
-      validateStandarField(component.id, fields[component.id]).valid ? count + 1 : count,
-    0
-  );
+/** A confusing case as a plain sentence behind the definition; the definition as it was when the case says nothing. */
+export function addCase(definisi: string, doubt: string, counted: boolean): string {
+  const text = doubt.trim().replace(/[.!?\s]+$/, "");
+  if (hasRepeatedSingleChar(text) || !/[a-zA-Z]{3,}/.test(text)) return definisi;
+  const before = definisi.trim();
+  const sentence = `${text[0].toUpperCase()}${text.slice(1)} ${counted ? "ikut" : "tidak ikut"} dihitung.`;
+  return before === "" ? sentence : `${before}${/[.!?]$/.test(before) ? "" : "."} ${sentence}`;
 }
 
-export function isStandarCardComplete(fields: StandarDataFields): boolean {
-  return countFilledStandarFields(fields) === STANDAR_COMPONENTS.length;
+export function hasCase(definisi: string): boolean {
+  return /\bikut dihitung\b/i.test(definisi);
 }
 
-/** A national standard with another Ukuran and Satuan: something to compare with, never the learner's own answer. */
-export function getStandarExample(sector: DatakuSector): {
-  readonly name: string;
-  readonly fields: StandarDataFields;
-} {
-  const isCount = getSectorStandarPresets(sector).ukuran.toLowerCase() === "total";
-  return isCount
-    ? { name: "luas panen", fields: getSectorStandarPresets("pertanian") }
-    : { name: "jumlah pencari kerja terdaftar", fields: getSectorStandarPresets("ketenagakerjaan") };
+/** Nothing is empty, swapped or without meaning. Whether an own text is right, the app cannot know. */
+export function canSaveStandard(fields: StandarDataFields): boolean {
+  const filled = PARTS.every(({ id }) => validateStandarField(id, fields[id]).valid);
+  return filled && (standardUsed(fields) !== null || hasCase(fields.definisi));
 }
 
-export type DefinisiCheckAnswer = "sama" | "belum";
-
-export const DEFINISI_CHECK = {
-  question:
-    "Dua petugas di kantor yang berbeda hanya membaca definisimu. Apakah keduanya akan menghitung hal yang sama?",
-  options: [
-    { id: "sama", label: "Ya, batasnya sudah jelas bagi keduanya" },
-    { id: "belum", label: "Belum tentu, masih bisa ditafsirkan berbeda" },
-  ],
-  repairHint:
-    "Perjelas Definisi: siapa atau apa yang dihitung, mana yang tidak ikut, dan pada periode mana. Setelah itu jawab lagi.",
-} as const;
-
-export function canAdvanceStandarBuilder(
-  fields: StandarDataFields,
-  definisiCheck: DefinisiCheckAnswer | null
-): boolean {
-  return isStandarCardComplete(fields) && definisiCheck === "sama";
+/** What a stranger reads above the table. */
+export function headingLine({ ukuran, satuan, klasifikasi }: StandarDataFields): string {
+  const [size, unit, groups] = [ukuran, satuan, klasifikasi].map((text) => text.trim().replace(/\.+$/, "") || "(belum diisi)");
+  return `${size[0].toUpperCase()}${size.slice(1)}, dalam ${unit}. Dibagi menurut ${groups.replaceAll(";", ",")}.`;
 }
 
-export function evaluateProducerRole(optionId: string): EvaluationResult {
-  const correct = optionId === PRODUCER_ROLE_SCENARIO.correctOptionId;
+/** The standard of an example dataset. Of a renamed one the app does not know what is counted. */
+function knownStandard({ sector, name }: Pick<DatakuState, "sector" | "name">): BpsStandardName | null {
+  return name.trim() === DATAKU_SEEDS[sector].name ? (SECTOR_BPS_STANDARD[sector] ?? null) : null;
+}
+
+export function savedFeedback(dataku: Pick<DatakuState, "sector" | "name">, fields: StandarDataFields): Outcome {
+  const [used, known] = [standardUsed(fields), knownStandard(dataku)];
+  if (used !== null && used === known) {
+    return {
+      label: "Angkamu bisa dibandingkan dengan kabupaten lain.",
+      why: `Mereka memakai standar yang sama: “${used}”. Isinya sekarang ada di Dataku.`,
+    };
+  }
+  if (known !== null) {
+    return {
+      label: "Di katalog ada standar untuk data ini.",
+      why: `Namanya “${known}”. ${used === null ? "Kamu menulis artinya sendiri" : `Yang kamu pakai menghitung ${COUNTED[used]}`}. Tekan Kembali kalau mau menggantinya.`,
+    };
+  }
+  if (used !== null) {
+    return {
+      label: "Standarnya tersimpan di Dataku.",
+      why: `Menurut standar ini petugasmu menghitung ${COUNTED[used]}. Kalau datamu lain, tekan Kembali.`,
+    };
+  }
   return {
-    correct,
-    feedback: correct
-      ? PRODUCER_ROLE_SCENARIO.rightFeedback
-      : (PRODUCER_ROLE_SCENARIO.wrongFeedbackByOption[optionId] ??
-        PRODUCER_ROLE_SCENARIO.wrongFeedback),
-    whyText: PRODUCER_ROLE_SCENARIO.whyText,
+    label: "Isianmu tersimpan di Dataku.",
+    why: "Tanyakan ke Diskominfo sebelum dipakai, supaya kantor lain memakai arti yang sama.",
   };
 }

@@ -1,6 +1,6 @@
-// Kelas 5 and 6, every changed Langkah from the first screen to the summary, with one mistake on
+// Kelas 6, every changed Langkah from the first screen to the summary, with one mistake on
 // each changed screen. Run from `up --state course-done`.
-export default async function r14({ page, expect, step, shot }) {
+export default async function kelas6({ page, expect, step, shot }) {
   page.setDefaultTimeout(6000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   const btn = (n) => page.getByRole("button", { name: n, exact: true });
@@ -30,30 +30,6 @@ export default async function r14({ page, expect, step, shot }) {
     await page.waitForLoadState("networkidle");
   };
 
-  await go(5, 1);
-  await radio(/Definisi B/).click(); await see("51-s1"); await btn("Lanjut").click();
-  await miss(/terhapus/); await pick(/^Batas tentang siapa/); await btn("Lanjut").click();
-  await miss(/persentase/); await see("51-s3"); await pick(/batas berbeda/); await btn("Lanjut").click();
-  await miss(/rata-rata/); await pick(/^Samakan dulu/); await btn("Lihat ringkasan").click();
-
-  await go(5, 2);
-  await btn("4 Kelompok Spesifik").click(); await see("52-s1"); await btn("Lanjut").click();
-  await miss(/^3 kelompok lebar/); await pick(/kunjungan balita terlihat/); await btn("Lanjut").click();
-  await miss(/dijumlahkan per baris/); await see("52-s3"); await pick(/saling bersilang/); await btn("Lanjut").click();
-  await miss(/^Definisi/); await pick(/^Klasifikasi/); await btn("Lihat ringkasan").click();
-
-  await go(5, 3);
-  for (const n of ["Konsep", "Definisi", "Klasifikasi", "Ukuran", "Satuan"]) await btn(`Buka komponen ${n}`).click();
-  await btn("Lanjut").click();
-  const card = (t) => page.locator(".l53-case", { hasText: t });
-  const act = (t, a) => card(t).getByRole("button", { name: a }).click();
-  for (const [data, action] of [["pencari kerja", "Pakai standar"], ["menara", "Tanya Diskominfo"], ["Luas panen", "Pakai standar"]]) { await act(data, "Cari di"); await act(data, action); }
-  await btn("Lanjut").click(); await expect(page.getByText(/Dataku belum ada/)).toBeVisible(); await see("53-s3");
-  for (const [n, v] of Object.entries({ Konsep: "Balita gizi kurang", Definisi: "Anak di bawah lima tahun yang berat badannya kurang menurut umur", Klasifikasi: "Jenis kelamin: Laki-laki, Perempuan", Ukuran: "Jumlah", Satuan: "orang" })) await page.getByLabel(n, { exact: true }).fill(v);
-  await page.getByRole("radio", { name: /^Ya, batasnya/ }).click(); await btn("Lanjut").click();
-  await act("jalan lainnya", "Klasifikasi"); await act("Balita", "Satuan"); await act("Balita", "Definisi"); await act("rusak ringan: 18", "Satuan"); await btn("Lanjut").click();
-  await pick(/^Memberikan masukan/); await btn("Lihat ringkasan").click(); await see("53-summary");
-
   await go(6, 1);
   for (const b of await page.locator(".l61-layer-btn").all()) await b.click();
   await btn("Lanjut").click();
@@ -63,6 +39,18 @@ export default async function r14({ page, expect, step, shot }) {
   await btn("Lanjut").click(); await miss("Metadata Variabel"); await see("61-s3"); await pick("Metadata Indikator"); await btn("Lanjut").click();
   for (const t of [/^Dari 100 anak/, /makin besar bagian/, /belum menunjukkan kecamatan/]) await radio(t).click();
   await btn("Periksa").click(); await btn("Lanjut").click();
+
+  step("6.2 counts the five parts of the Standar Data written in 5.3");
+  await page.goto("/belajar/kelas-6/langkah-2");
+  await page.evaluate(() => localStorage.setItem("pintar-stat:dataku", JSON.stringify({
+    sector: "kominfo", daftarDataFilled: true, schedule: "Tahunan",
+    standarData: { konsep: "Menara komunikasi", definisi: "Bangunan khusus perangkat telekomunikasi yang berdiri pada akhir tahun", klasifikasi: "Status: Aktif, Tidak Aktif", ukuran: "Total", satuan: "unit" },
+  })));
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await pick(/angka mustahil/); await btn("Lanjut").click();
+  await expect(page.locator(".l62-preview-count")).toHaveText(/^5 dari 13/);
+  await page.locator(".l62-preview-sheet").scrollIntoViewIfNeeded(); await see("62-preview");
 
   await go(6, 2);
   await expect(page.getByText(/Dataku belum ada/)).toBeVisible();

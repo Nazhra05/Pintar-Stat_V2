@@ -1,253 +1,280 @@
 import { describe, expect, it } from "vitest";
-import { DATAKU_SEEDS, getSectorStandarPresets, type DatakuSector } from "./dataku-store";
+import { BPS_STANDARDS, SECTOR_BPS_STANDARD, type BpsStandardName } from "./bps-standards";
+import { DATAKU_SEEDS, EMPTY_STANDAR_DATA, getSectorStandarPresets, type DatakuSector } from "./dataku-store";
 import {
-  LESSON_5_3_TOTAL_STEPS,
-  LOOKUP_ACTIONS,
-  LOOKUP_CASES,
-  MISSING_ACTIONS,
-  MISSING_CASES,
-  PRODUCER_ROLE_SCENARIO,
-  STANDAR_COMPONENTS,
-  SUMMARY_5_3,
-  areAllComponentsInspected,
-  canAdvanceStandarBuilder,
-  countFilledStandarFields,
-  evaluateBoardCase,
-  evaluateProducerRole,
-  getStandarExample,
-  isStandarCardComplete,
+  FIELD_NOTES,
+  PARTS,
+  STANDARD_NAMES,
+  addCase,
+  agree,
+  canSaveStandard,
+  deliver,
+  deliveryOutcome,
+  describeAnswer,
+  fieldOutcome,
+  fieldsOf,
+  harvestedArea,
+  hasCase,
+  headingLine,
+  machinesFor,
+  needOf,
+  needsOf,
+  pairsOf,
+  partLabel,
+  placeMachines,
+  recount,
+  recountOutcome,
+  reportOf,
+  savedFeedback,
+  searchStandards,
+  standardUsed,
   validateStandarField,
-  type StandarComponentKey,
+  type Answer,
+  type Field,
+  type FieldKind,
+  type StandardPart,
 } from "./kelas-5-3";
 
+const ROUNDS = Array.from({ length: 60 }, (_, round) => round);
 const SECTORS = Object.keys(DATAKU_SEEDS) as DatakuSector[];
+const ANSWERS: readonly Answer[] = [...STANDARD_NAMES, "write", "ask"];
+const rightAnswers = (round: number): readonly Answer[] => needsOf(round).map((id) => needOf(id).standard ?? "ask");
+const outcomeOf = (round: number, answers: readonly Answer[]) =>
+  deliveryOutcome(needsOf(round).map((id, i) => deliver(id, answers[i])));
+const area = (fields: readonly Field[]) => fields.reduce((sum, { hectares }) => sum + hectares, 0);
 
-describe("kelas-5-3 domain model", () => {
-  it("defines 5 interactive steps and the 5 official Standar Data components", () => {
-    expect(LESSON_5_3_TOTAL_STEPS).toBe(5);
-    expect(STANDAR_COMPONENTS.map((item) => item.id)).toEqual([
-      "konsep",
-      "definisi",
-      "klasifikasi",
-      "ukuran",
-      "satuan",
-    ]);
-    expect(STANDAR_COMPONENTS.map((item) => item.label)).toEqual([
-      "Konsep",
-      "Definisi",
-      "Klasifikasi",
-      "Ukuran",
-      "Satuan",
-    ]);
-    for (const item of STANDAR_COMPONENTS) {
-      expect(item.officialMeaning.trim().length).toBeGreaterThan(20);
-      expect(item.exampleValue.trim().length).toBeGreaterThan(5);
+describe("the harvested area", () => {
+  it("starts with the case of the card: 5 is right, 7 and 6 are not", () => {
+    const fields = fieldsOf(0);
+    expect(fieldOutcome(fields, 5)).toBeNull();
+    expect(fieldOutcome(fields, 7)?.label).toBe("2 mesin menganggur.");
+    expect(fieldOutcome(fields, 6)?.label).toBe("1 mesin menganggur.");
+    expect(fieldOutcome(fields, 3)?.label).toBe("Jagung dari 2 hektare membusuk.");
+  });
+
+  it("never lets another reading of the word come out right by accident", () => {
+    const kinds = Object.keys(FIELD_NOTES) as FieldKind[];
+    for (const round of ROUNDS) {
+      const fields = fieldsOf(round);
+      const readings = Array.from({ length: 2 ** kinds.length }, (_, n) => kinds.filter((_, i) => n & (2 ** i)));
+      const others = kinds.filter((kind) => kind !== "harvested" && fields.some((field) => field.kind === kind));
+      expect(others).toHaveLength(2);
+      for (const reading of readings) {
+        const read = fields.filter(({ kind }) => reading.includes(kind));
+        const same = reading.includes("harvested") && !others.some((kind) => reading.includes(kind));
+        expect(fieldOutcome(fields, area(read)) === null, `${round} ${reading}`).toBe(same);
+      }
+      expect(harvestedArea(fieldsOf(round + 1))).not.toBe(harvestedArea(fields));
     }
   });
 
-  it("requires all 5 components to be opened before Screen 1 advances", () => {
-    const partial: StandarComponentKey[] = ["konsep", "definisi", "klasifikasi", "ukuran"];
-    expect(areAllComponentsInspected([])).toBe(false);
-    expect(areAllComponentsInspected(partial)).toBe(false);
-    expect(areAllComponentsInspected([...partial, "satuan"])).toBe(true);
-    expect(areAllComponentsInspected(new Set<StandarComponentKey>([...partial, "satuan"]))).toBe(
-      true
-    );
+  it("tells the truth about every number that can be typed", () => {
+    for (const round of ROUNDS.slice(0, 5)) {
+      const fields = fieldsOf(round);
+      const needed = harvestedArea(fields);
+      for (const amount of [0, 0.5, needed - 0.5, needed + 0.5, area(fields), area(fields) + 1, needed * 10000, 99999999]) {
+        const machines = machinesFor(fields, amount);
+        const { inField, roadside } = placeMachines(fields, machines);
+        expect(inField.reduce((sum, n) => sum + n, 0) + roadside).toBe(machines);
+        const working = fields.reduce((sum, { kind }, i) => sum + (kind === "harvested" ? inField[i] : 0), 0);
+        const { label } = fieldOutcome(fields, amount)!;
+        if (amount < needed) expect(label).toBe(`Jagung dari ${needed - working} hektare membusuk.`);
+        else expect(label).toBe(`${new Intl.NumberFormat("id-ID").format(machines - needed)} mesin menganggur.`);
+        expect(roadside > 0, String(amount)).toBe(machines > area(fields));
+      }
+    }
+  });
+});
+
+describe("the catalogue", () => {
+  it("searches like the site: any place in the name, the konsep and the definisi, whatever the case", () => {
+    expect(searchStandards("siswa")).toHaveLength(6);
+    expect(searchStandards("siswa")).not.toContain("jumlah peserta didik");
+    expect(searchStandards("siswa")).toContain("persentase peserta didik yang menerima beasiswa/bantuan pendidikan");
+    expect(searchStandards("  Peserta   DIDIK ")).toContain("jumlah peserta didik");
+    expect(searchStandards("titian")).toEqual(["jumlah jembatan"]);
+    for (const nothing of ["", "  ", "menara", "donor", "rabies", "pedagang", "pasar", "pemandian"]) {
+      expect(searchStandards(nothing), nothing).toEqual([]);
+    }
+  });
+});
+
+describe("three data and one search box", () => {
+  it("starts with the case of the card", () => {
+    expect(rightAnswers(0)).toEqual(["jumlah peserta didik", "jumlah pengunjung objek wisata", "ask"]);
+    const visits = deliver("pemandian", "jumlah kunjungan wisatawan nusantara");
+    expect(visits).toMatchObject({ came: 12, trouble: { label: "8 loker tidak terpakai." } });
+    expect(visits.text).toContain("4 orang datang 3 kali");
   });
 
-  it("validates completeness of the 5-field Standar Data card ignoring whitespace", () => {
-    expect(
-      isStandarCardComplete({
-        konsep: "Jalan rusak",
-        definisi: "Ruas jalan dengan kerusakan permukaan",
-        klasifikasi: "Ringan, Berat",
-        ukuran: "Panjang",
-        satuan: "   ",
-      })
-    ).toBe(false);
-
-    expect(
-      countFilledStandarFields({
-        konsep: "Jalan rusak",
-        definisi: "  ",
-        klasifikasi: "Ringan, Berat",
-        ukuran: "",
-        satuan: "km",
-      })
-    ).toBe(3);
-
-    expect(
-      isStandarCardComplete({
-        konsep: "Jalan rusak",
-        definisi: "Ruas jalan dengan kerusakan permukaan",
-        klasifikasi: "Ringan, Berat",
-        ukuran: "Panjang",
-        satuan: "km",
-      })
-    ).toBe(true);
-  });
-
-  it("uses a standard that exists, and asks Diskominfo when there is none (K5-2)", () => {
-    for (const item of LOOKUP_CASES) {
-      const found = item.searchResult!.startsWith("Ada:");
-      expect(item.answer, item.id).toBe(found ? "pakai" : "tanya");
-      expect(evaluateBoardCase(LOOKUP_CASES, item.id, "tulis").correct, item.id).toBe(false);
-      expect(evaluateBoardCase(LOOKUP_CASES, item.id, item.answer).correct, item.id).toBe(true);
+  it("passes for exactly one answer to each, and the same answer to everything never does", () => {
+    for (const round of ROUNDS.slice(0, 6)) {
+      const right = rightAnswers(round);
+      expect(outcomeOf(round, right)).toBeNull();
+      right.forEach((_, i) => {
+        for (const answer of ANSWERS) {
+          const answers = right.map((one, at) => (at === i ? answer : one));
+          expect(outcomeOf(round, answers) === null, `${round} ${answers}`).toBe(answer === right[i]);
+        }
+      });
+      for (const answer of ANSWERS) expect(outcomeOf(round, right.map(() => answer)), answer).not.toBeNull();
     }
   });
 
-  it("asks for a different missing component each time, without naming it after a mistake (K5-4)", () => {
-    expect(MISSING_CASES.map((item) => item.answer).sort()).toEqual(MISSING_ACTIONS.map((a) => a.id).sort());
-    for (const item of MISSING_CASES) {
-      const wrong = MISSING_ACTIONS.find((action) => action.id !== item.answer)!;
-      const result = evaluateBoardCase(MISSING_CASES, item.id, wrong.id);
-      expect(result.correct).toBe(false);
-      expect(result.whyText.toLowerCase()).not.toContain(item.answer);
+  it("has one without a standard, never in the same place twice, and nothing of the round before", () => {
+    const place = (round: number) => rightAnswers(round).indexOf("ask");
+    for (const round of ROUNDS) {
+      expect(rightAnswers(round).filter((answer) => answer === "ask")).toHaveLength(1);
+      expect(place(round + 1)).not.toBe(place(round));
+      expect(needsOf(round).filter((id) => needsOf(round + 1).includes(id))).toEqual([]);
     }
   });
 
-  it("evaluates Screen 4 producer role transfer per modul-01 line 481", () => {
-    expect(PRODUCER_ROLE_SCENARIO.options.length).toBe(4);
-    const right = evaluateProducerRole(PRODUCER_ROLE_SCENARIO.correctOptionId);
-    expect(right.correct).toBe(true);
-    expect(right.whyText.toLowerCase()).toContain("pembina data");
+  it("draws and tells the same number, for every answer", () => {
+    for (const id of new Set(ROUNDS.flatMap(needsOf))) {
+      const { needed, item } = needOf(id);
+      for (const answer of ANSWERS) {
+        const { came, trouble, text } = deliver(id, answer);
+        expect(came === needed, `${id} ${answer}`).toBe(trouble === null);
+        if (came > 0) expect(text, `${id} ${answer}`).toContain(`${came} ${item}`);
+        if (trouble) for (const name of STANDARD_NAMES) expect(text + trouble.why).not.toContain(`“${name}”`);
+      }
+    }
+  });
+});
 
-    const correctOpt = PRODUCER_ROLE_SCENARIO.options.find(
-      (opt) => opt.id === PRODUCER_ROLE_SCENARIO.correctOptionId
-    );
-    expect(correctOpt?.label.toLowerCase()).toContain("masukan");
-    expect(correctOpt?.label.toLowerCase()).toContain("interoperabilitas");
+describe("two officers", () => {
+  const parts = PARTS.map(({ id }) => id);
 
-    for (const opt of PRODUCER_ROLE_SCENARIO.options) {
-      if (opt.id !== PRODUCER_ROLE_SCENARIO.correctOptionId) {
-        expect(evaluateProducerRole(opt.id).correct).toBe(false);
+  it("starts with the case of the card", () => {
+    const amounts = pairsOf(0).map(({ fields, ways }) => ways.map((way) => reportOf(fields, way)[0].amount).sort());
+    expect(amounts).toEqual([["5", "50.000"], ["5 hektare", "7 hektare"], ["4 kebun", "5 hektare"]]);
+  });
+
+  it("agree for exactly one of the five parts, and differ before", () => {
+    for (const round of ROUNDS) {
+      const pairs = pairsOf(round);
+      expect(new Set(pairs.map(({ differsIn }) => differsIn)).size).toBe(3);
+      for (const pair of pairs) {
+        const [one, other] = pair.ways.map((way) => reportOf(pair.fields, way));
+        expect(one).not.toEqual(other);
+        expect(parts.filter((part) => recount(pair, part).same)).toEqual([pair.differsIn]);
       }
     }
   });
 
-  it("keeps Summary Card copy grounded and free of forbidden tokens", () => {
-    expect(SUMMARY_5_3.conceptTitle).toBe("Standar Data Statistik");
-    const forbidden = [
-      "Yang perlu diingat",
-      "Kartu Saku",
-      "Progres tersimpan",
-      "Pelajari lebih lanjut",
-      "Selesai",
-      "·",
-      "✓",
-      "✕",
-      "—",
-    ];
+  it("leaves 5 and 50.000 as they are when the definition is agreed on", () => {
+    const { reports, same } = recount(pairsOf(0)[0], "definisi");
+    expect(same).toBe(false);
+    expect(reports.map(([{ amount }]) => amount)).toEqual(["5", "50.000"]);
+  });
 
-    const allStrings = [
-      SUMMARY_5_3.conceptTitle,
-      SUMMARY_5_3.ruleText,
-      SUMMARY_5_3.conceptNote,
-      ...[...LOOKUP_CASES, ...MISSING_CASES].flatMap((item) => [
-        item.text,
-        item.searchResult ?? "",
-        item.whyRight,
-        item.whyWrong,
-      ]),
-      PRODUCER_ROLE_SCENARIO.prompt,
-      PRODUCER_ROLE_SCENARIO.scenarioText,
-      PRODUCER_ROLE_SCENARIO.wrongFeedback,
-      PRODUCER_ROLE_SCENARIO.rightFeedback,
-      PRODUCER_ROLE_SCENARIO.whyText,
-      ...STANDAR_COMPONENTS.flatMap((c) => [
-        c.label,
-        c.officialMeaning,
-        c.exampleLabel,
-        c.exampleValue,
-      ]),
-      ...[...LOOKUP_ACTIONS, ...MISSING_ACTIONS].map((action) => action.label),
-      ...PRODUCER_ROLE_SCENARIO.options.map((o) => o.label),
-    ];
+  it("follows the standard in the catalogue, also on the unit", () => {
+    const standard = BPS_STANDARDS["luas panen"];
+    const [satuan] = pairsOf(0);
+    expect(recount(satuan, "satuan").reports[0]).toEqual([{ group: null, amount: `50.000 ${standard.satuan}` }]);
+    expect(standard).toMatchObject({ ukuran: "luas", klasifikasi: "wilayah" });
+    expect(agree(satuan.ways[0], "konsep")).toEqual(satuan.ways[0]);
+  });
 
-    for (const text of allStrings) {
-      for (const token of forbidden) {
-        expect(text).not.toContain(token);
-      }
+  it("does not take the answers of the round before in any place, nor one answer for all", () => {
+    for (const round of ROUNDS) {
+      const pairs = pairsOf(round);
+      const next = pairsOf(round + 1);
+      pairs.forEach(({ differsIn }, i) => expect(next[i].differsIn).not.toBe(differsIn));
+      for (const part of parts) expect(recountOutcome(pairs, pairs.map((pair) => recount(pair, part)))).not.toBeNull();
+      const right = pairs.map((pair) => recount(pair, pair.differsIn));
+      expect(recountOutcome(pairs, right)).toBeNull();
     }
   });
 
-  it("rejects 1-char gibberish, unverified preset pass-through, and Ukuran conflation", () => {
-    // 1-char gibberish rejected across every field including satuan
-    expect(
-      isStandarCardComplete({
-        konsep: "a",
-        definisi: "b",
-        klasifikasi: "c",
-        ukuran: "d",
-        satuan: "e",
-      })
-    ).toBe(false);
-    expect(validateStandarField("satuan", "1").valid).toBe(false);
-    expect(validateStandarField("definisi", "Pendek saja").valid).toBe(false);
-    expect(validateStandarField("konsep", "aaaa").valid).toBe(false);
+  it("does not name a part before the answers are sent", () => {
+    for (const says of ROUNDS.slice(0, 4).flatMap((round) => pairsOf(round).flatMap((pair) => pair.says))) {
+      for (const part of parts) expect(says.toLowerCase()).not.toContain(part);
+    }
+  });
+});
 
-    // Every complete card waits for the learner's own check of the Definisi
-    const preset = getSectorStandarPresets("kesehatan");
-    expect(canAdvanceStandarBuilder(preset, null)).toBe(false);
-    expect(canAdvanceStandarBuilder(preset, "belum")).toBe(false);
-    expect(canAdvanceStandarBuilder(preset, "sama")).toBe(true);
+describe("a field of the standard", () => {
+  const check = (part: StandardPart, value: string) => validateStandarField(part, value);
 
-    // Distractor-specific first-miss feedback on the producer role
-    const wrongS4 = PRODUCER_ROLE_SCENARIO.options.filter(
-      (o) => o.id !== PRODUCER_ROLE_SCENARIO.correctOptionId
-    );
-    expect(evaluateProducerRole(wrongS4[0].id).feedback).not.toBe(
-      evaluateProducerRole(wrongS4[1].id).feedback
-    );
+  it("refuses text without meaning", () => {
+    expect(check("satuan", "1").valid).toBe(false);
+    expect(check("satuan", "  ").valid).toBe(false);
+    expect(check("definisi", "Pendek saja").valid).toBe(false);
+    expect(check("konsep", "aaaa").valid).toBe(false);
+    expect(check("klasifikasi", "abcdefg").valid).toBe(false);
   });
 
   it("refuses a unit as Ukuran and a measure as Satuan, with the reason (R-10)", () => {
-    for (const unit of ["orang", "orang.", "Km", "hektar", "anak", "meter persegi", "ekor"]) {
-      const result = validateStandarField("ukuran", unit);
+    for (const unit of ["orang", "orang.", "Km", "hektar", "anak", "meter persegi", "ekor", "ribu rupiah", "malam"]) {
+      const result = check("ukuran", unit);
       expect(result.valid, unit).toBe(false);
       expect(result.reason).toContain("satuan");
     }
-    for (const measure of ["Jumlah", "Jumlah.", "panjang", "Luas", "Jumlah orang"]) {
-      const result = validateStandarField("satuan", measure);
+    for (const measure of ["Jumlah", "Jumlah.", "panjang", "Luas", "Jumlah orang", "proporsi", "massa", "rata-rata"]) {
+      const result = check("satuan", measure);
       expect(result.valid, measure).toBe(false);
       expect(result.reason).toContain("ukuran");
     }
-    for (const unit of ["m", "m2", "%"]) {
-      expect(validateStandarField("satuan", unit).valid, unit).toBe(true);
-    }
-    const swapped = { ...getSectorStandarPresets("kesehatan"), ukuran: "orang", satuan: "Jumlah" };
-    expect(canAdvanceStandarBuilder(swapped, "sama")).toBe(false);
+    for (const unit of ["m", "m2", "%"]) expect(check("satuan", unit).valid, unit).toBe(true);
   });
 
-  it("knows the wording of the national standards (SDSN 2025)", () => {
-    for (const ukuran of ["total", "proporsi", "frekuensi", "tingkat", "waktu", "nilai", "jarak"]) {
-      expect(validateStandarField("ukuran", ukuran).valid, ukuran).toBe(true);
-      expect(validateStandarField("satuan", ukuran).valid, ukuran).toBe(false);
+  it("takes every standard of the catalogue and every example, but not with Ukuran and Satuan swapped", () => {
+    const all = [...Object.values(BPS_STANDARDS), ...SECTORS.map(getSectorStandarPresets)];
+    for (const fields of all) {
+      for (const { id } of PARTS) expect(check(id, fields[id]).valid, `${id} ${fields[id]}`).toBe(true);
+      const swapped = { ...fields, ukuran: fields.satuan, satuan: fields.ukuran };
+      expect(canSaveStandard(swapped), `${fields.ukuran} ${fields.satuan}`).toBe(false);
     }
-    for (const satuan of ["dokumen", "ribu rupiah"]) {
-      expect(validateStandarField("satuan", satuan).valid, satuan).toBe(true);
-      expect(validateStandarField("ukuran", satuan).valid, satuan).toBe(false);
-    }
-    expect(validateStandarField("klasifikasi", "wilayah").valid).toBe(true);
-    expect(validateStandarField("klasifikasi", "abcdefg").valid).toBe(false);
+  });
+});
+
+describe("the standard of the own data", () => {
+  const own = getSectorStandarPresets("kominfo");
+  const dataku = (sector: DatakuSector, name = DATAKU_SEEDS[sector].name) => ({ sector, name });
+
+  it("is a standard only as long as every word is the same", () => {
+    for (const name of STANDARD_NAMES) expect(standardUsed(BPS_STANDARDS[name])).toBe(name);
+    expect(standardUsed({ ...BPS_STANDARDS["luas panen"], satuan: "hektare" })).toBeNull();
+    expect(standardUsed(EMPTY_STANDAR_DATA)).toBeNull();
+    expect(canSaveStandard(BPS_STANDARDS["luas panen"])).toBe(true);
   });
 
-  it("accepts a finished card for every sector", () => {
+  it("asks an own text for one case, which becomes a plain sentence", () => {
+    expect(canSaveStandard(own)).toBe(false);
+    const definisi = addCase(own.definisi, " menara di atas atap. ", false);
+    expect(definisi).toBe(`${own.definisi} Menara di atas atap tidak ikut dihitung.`);
+    expect(canSaveStandard({ ...own, definisi })).toBe(true);
+    expect(addCase("Menara yang berdiri", "menara mati", true)).toBe("Menara yang berdiri. Menara mati ikut dihitung.");
+    for (const empty of ["", "  ", "...", "aaaa", "12"]) {
+      expect(hasCase(addCase("Menara yang berdiri", empty, true)), empty).toBe(false);
+    }
+  });
+
+  it("shows what a stranger reads, also when it is odd", () => {
+    expect(headingLine(own)).toBe("Total, dalam unit. Dibagi menurut Status: Aktif, Tidak Aktif.");
+    expect(headingLine({ ...own, ukuran: "unit", satuan: "Total" })).toContain("Unit, dalam Total.");
+    expect(headingLine(EMPTY_STANDAR_DATA)).toContain("dalam (belum diisi).");
+  });
+
+  it("knows the standard of an example only as long as it has its name", () => {
     for (const sector of SECTORS) {
-      const preset = getSectorStandarPresets(sector);
-      expect(isStandarCardComplete(preset), sector).toBe(true);
-      expect(validateStandarField("ukuran", preset.ukuran).valid, sector).toBe(true);
-      expect(validateStandarField("satuan", preset.satuan).valid, sector).toBe(true);
+      const known: BpsStandardName | undefined = SECTOR_BPS_STANDARD[sector];
+      const text = { ...own, definisi: addCase(own.definisi, "menara mati", true) };
+      const { label, why } = savedFeedback(dataku(sector), text);
+      expect(label === "Di katalog ada standar untuk data ini.", sector).toBe(known !== undefined);
+      if (known) {
+        expect(why).toContain(known);
+        expect(savedFeedback(dataku(sector), BPS_STANDARDS[known]).label).toContain("bisa dibandingkan");
+      }
+      expect(savedFeedback(dataku(sector, "Jumlah pohon"), text).label).toBe("Isianmu tersimpan di Dataku.");
     }
+    expect(savedFeedback(dataku("pendidikan"), BPS_STANDARDS["luas panen"]).why).toContain("jumlah peserta didik");
   });
+});
 
-  it("shows an example from another dataset, so it cannot be copied as the answer", () => {
-    for (const sector of SECTORS) {
-      const example = getStandarExample(sector);
-      expect(example.name).not.toBe(DATAKU_SEEDS[sector].name);
-      const own = getSectorStandarPresets(sector);
-      expect(example.fields.ukuran.toLowerCase(), sector).not.toBe(own.ukuran.toLowerCase());
-      expect(example.fields.satuan, sector).not.toBe(own.satuan);
-    }
-  });
+it("names every answer and every part for the learner", () => {
+  expect(ANSWERS.map(describeAnswer)).toEqual([...STANDARD_NAMES, "Tulis sendiri", "Tanya Diskominfo"]);
+  expect(PARTS.map(({ id }) => partLabel(id))).toEqual(["Konsep", "Definisi", "Klasifikasi", "Ukuran", "Satuan"]);
 });

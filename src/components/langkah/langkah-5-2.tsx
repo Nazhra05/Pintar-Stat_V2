@@ -1,227 +1,1105 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { motion, useReducedMotion, type PanInfo } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
-import {
-  AGE_BRACKET_VIEWS,
-  AGE_DATASET_TOTAL,
-  MISMATCH_DISTRICTS,
-  QUESTIONS_5_2,
-  SUMMARY_CONTENT_5_2,
-  TOTAL_STEPS_5_2,
-  createInitialQuestionState,
-  evaluateQuestionAnswer,
-  getAgeBracketShare,
-  hasInspectedAllModes,
-  retryQuestion,
-  selectOption,
-  shouldShowWhyButton,
-  submitAnswer,
-  toggleQuestionWhy,
-  type AgeBracketMode,
-  type QuestionAttemptState,
-  type QuestionStepId,
-} from "@/domain/learning/kelas-5-2";
-import { seededRandom, shuffled } from "@/domain/learning/practice-queue";
-import {
-  resolveErrorFeedbackAnimation,
-  resolveMotionTransition,
-} from "@/domain/learning/ila-motion";
+import { AmountInput } from "@/components/langkah/ila/amount-input";
+import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import {
   IlaShell,
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
-} from "./ila/ila-shell";
+} from "@/components/langkah/ila/ila-shell";
+import {
+  ASK_FOR_NOTES,
+  EMPTY_REPLY,
+  FIRST_ROPE,
+  LAST_ROPE,
+  LESSON_52_TOTAL_STEPS,
+  START_ROPES,
+  TOPIC_WISHES,
+  ageToPlace,
+  beltCaseOf,
+  beltItems,
+  beltOutcome,
+  boxesFor,
+  floatsNeededAt,
+  groupsOf,
+  guestCaseOf,
+  isReplied,
+  moveRope,
+  openSpring,
+  orderOutcome,
+  placeToRope,
+  poolsCaseOf,
+  rangeWords,
+  readWhole,
+  requestResult,
+  requestsMissed,
+  requestsOf,
+  yearWords,
+  type AgeGroup,
+  type BeltCase,
+  type BoxLabel,
+  type GuestCase,
+  type ItemId,
+  type Outcome,
+  type PlaceTable,
+  type PoolsCase,
+  type Reply,
+  type Request,
+  type RequestPicture,
+  type RequestResult,
+  type Ropes,
+  type Topic,
+} from "@/domain/learning/kelas-5-2";
 import "./langkah-5-2.css";
 
-const STEP_QUESTION_IDS: Record<number, QuestionStepId | undefined> = {
-  1: "policy_fit",
-  2: "mismatch_merge",
-  3: "road_transfer",
-};
+const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
-function createInitialQuestions(): Record<QuestionStepId, QuestionAttemptState> {
-  return {
-    policy_fit: createInitialQuestionState(),
-    mismatch_merge: createInitialQuestionState(),
-    road_transfer: createInitialQuestionState(),
-  };
+/* ---------- People, on 40 by 56 ---------- */
+
+const SKINS = ["#F3D3B5", "#D9A679", "#E9BE95", "#C98F62"];
+const SHIRTS = ["#6758E8", "#36B9A0", "#FF7970", "#009FE3", "#F59E0B"];
+
+type Holding = "float" | "ticket" | "coin" | "helmet";
+
+function sizeOf(age: number): number {
+  if (age < 2) return 0.58;
+  if (age < 5) return 0.66;
+  if (age < 10) return 0.76;
+  return age < 15 ? 0.88 : 1;
 }
 
-function SummaryDissectionSvg() {
+function DuckFloat() {
   return (
-    <svg
-      className="l52-summary-svg"
-      viewBox="0 0 440 164"
-      fill="none"
-      role="img"
-      aria-label="Ilustrasi satu balok kelompok 0-17 tahun bernilai 112 terbelah menjadi dua balok terpisah: balita 0-4 tahun bernilai 86 dan usia 5-17 tahun bernilai 26"
-    >
-      {/* Subtle ground reference line */}
-      <line
-        x1="28"
-        y1="134"
-        x2="412"
-        y2="134"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
+    <>
+      <circle cx="32" cy="38" r="5" fill="#FFC857" />
+      <path d="M36.4 36.6l3.6 1.8-4 1.6Z" fill="#F97316" />
+      <circle cx="33" cy="37" r=".7" fill="#0E1A2B" />
+    </>
+  );
+}
 
-      {/* Curved dashed dissection guides peeling stacked slices to grounded bars */}
-      <path
-        d="M140 34 C180 34, 192 57, 232 57"
-        stroke="#B45309"
-        strokeWidth="1.5"
-        strokeDasharray="4 4"
-        strokeLinecap="round"
-      />
-      <path
-        d="M140 111 C180 111, 192 134, 232 134"
-        stroke="#B45309"
-        strokeWidth="1.5"
-        strokeDasharray="4 4"
-        strokeLinecap="round"
-        opacity="0.7"
-      />
-      <path
-        d="M140 111 C210 100, 260 96, 320 111"
-        stroke="#0073A8"
-        strokeWidth="1.5"
-        strokeDasharray="4 4"
-        strokeLinecap="round"
-        opacity="0.78"
-      />
+const HOLDINGS: Readonly<Record<Exclude<Holding, "float">, ReactNode>> = {
+  ticket: (
+    <>
+      <path d="M25 37l13-3 2 8-13 3Z" fill="#FFC857" />
+      <path d="M29.5 36.4l1.8 7.6" strokeDasharray="1.6 1.8" />
+    </>
+  ),
+  coin: <circle cx="33" cy="41" r="4.6" fill="#F59E0B" />,
+  helmet: (
+    <>
+      <path d="M8.6 17.6a11.4 11.4 0 0 1 22.8 0Z" fill="#009FE3" />
+      <path d="M15 8v9M20 6.4v10.8M25 8v9" stroke="#0073A8" strokeWidth="2" />
+    </>
+  ),
+};
 
-      {/* Hard-offset depth plate for broad 0-17 block */}
-      <rect x="64" y="38" width="76" height="96" rx="8" fill="#DCE5EE" />
+/** Drawn within an svg of its own or within a larger picture. */
+function PersonShape({
+  age,
+  look,
+  holding,
+  sad = false,
+}: {
+  readonly age: number;
+  readonly look: number;
+  readonly holding?: Holding;
+  readonly sad?: boolean;
+}) {
+  const shirt = SHIRTS[look % SHIRTS.length];
+  const hair = age >= 55 ? "#DCE5EE" : look % 3 === 0 ? "#4A3426" : "#0E1A2B";
+  // Small children wear no headscarf and no cap
+  const style = age < 5 ? ["bob", "short"][look % 2] : ["scarf", "short", "cap", "bob"][look % 4];
+  return (
+    <g transform={`translate(20 55) scale(${sizeOf(age)}) translate(-20 -55)`}>
+      {style === "bob" ? <path d="M8.6 29V17a11.4 11.4 0 0 1 22.8 0v12Z" fill={hair} /> : null}
+      <path d="M9 54V38a11 11 0 0 1 22 0v16Z" fill={shirt} />
+      {style === "scarf" ? (
+        <path d="M9 35C6.6 14 11 7 20 7s13.4 7 11 28c-6 4-16 4-22 0Z" fill={SHIRTS[(look + 2) % SHIRTS.length]} />
+      ) : null}
+      <circle cx="20" cy="19.5" r={style === "scarf" ? 7.4 : 9.4} fill={SKINS[look % SKINS.length]} />
+      {style === "short" ? <path d="M10.4 19C8.6 4.6 31.4 4.6 29.6 19c-3-1.6-5-4-6-6.4-3 3-8 5-13.2 6.4Z" fill={hair} /> : null}
+      {style === "bob" ? <path d="M10.6 18c4 0 8.4-2 9.4-4.6 1 2.6 5.4 4.6 9.4 4.6-.6-11-18.2-11-18.8 0Z" fill={hair} /> : null}
+      {style === "cap" ? <path d="M11 14.6V8c6-2.6 12-2.6 18 0v6.6c-6-2-12-2-18 0Z" fill="#0E1A2B" /> : null}
+      <g strokeWidth="1.2">
+        <circle cx="17" cy="20" r=".8" fill="#0E1A2B" />
+        <circle cx="23" cy="20" r=".8" fill="#0E1A2B" />
+        <path d={sad ? "M17.4 25q2.6-2.4 5.2 0" : "M17.4 23.4q2.6 2.4 5.2 0"} fill="none" />
+      </g>
+      {holding === "float" ? (
+        <>
+          <ellipse cx="20" cy="45" rx="15.5" ry="6.6" fill="#FFC857" />
+          <path d="M10.4 43.6c2-3 17.2-3 19.2 0-3 2.6-16.2 2.6-19.2 0Z" fill={shirt} />
+          <DuckFloat />
+        </>
+      ) : null}
+      {holding && holding !== "float" ? HOLDINGS[holding] : null}
+    </g>
+  );
+}
 
-      {/* Broad 0-17 block: upper amber proportion (86/112 = 77px) */}
-      <rect
-        x="60"
-        y="34"
-        width="76"
-        height="77"
-        rx="8"
-        fill="#E0F2FE"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      {/* Broad 0-17 block: lower blue proportion (26/112 = 23px) */}
-      <path
-        d="M60 111 H136 V126 A8 8 0 0 1 128 134 H68 A8 8 0 0 1 60 126 Z"
-        fill="#BAE6FD"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      {/* Dashed cut seam inside the broad block */}
-      <line
-        x1="56"
-        y1="111"
-        x2="140"
-        y2="111"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeDasharray="4 3"
-        strokeLinecap="round"
-      />
-      <text
-        x="98"
-        y="78"
-        textAnchor="middle"
-        fill="#0E1A2B"
-        fontSize="20"
-        fontWeight="700"
-      >
-        112
-      </text>
-      <text
-        x="98"
-        y="153"
-        textAnchor="middle"
-        fill="#4A5B70"
-        fontSize="12"
-        fontWeight="600"
-      >
-        0-17 tahun
-      </text>
-
-      {/* Hard-offset depth plate for 0-4 amber spike bar */}
-      <rect x="236" y="61" width="66" height="73" rx="8" fill="#DCE5EE" />
-      <rect
-        x="232"
-        y="57"
-        width="66"
-        height="77"
-        rx="8"
-        fill="#F59E0B"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <rect x="238" y="62" width="54" height="8" rx="4" fill="#FCD34D" opacity="0.65" />
-      <text
-        x="265"
-        y="48"
-        textAnchor="middle"
-        fill="#B45309"
-        fontSize="16"
-        fontWeight="700"
-      >
-        86
-      </text>
-      <text
-        x="265"
-        y="153"
-        textAnchor="middle"
-        fill="#B45309"
-        fontSize="12"
-        fontWeight="700"
-      >
-        0-4 balita
-      </text>
-
-      {/* Hard-offset depth plate for 5-17 sky azure bar */}
-      <rect x="324" y="115" width="66" height="19" rx="7" fill="#DCE5EE" />
-      <rect
-        x="320"
-        y="111"
-        width="66"
-        height="23"
-        rx="7"
-        fill="#009FE3"
-        stroke="#0E1A2B"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <rect x="326" y="115" width="54" height="5" rx="2.5" fill="#7DD3FC" opacity="0.6" />
-      <text
-        x="353"
-        y="102"
-        textAnchor="middle"
-        fill="#0073A8"
-        fontSize="15"
-        fontWeight="700"
-      >
-        26
-      </text>
-      <text
-        x="353"
-        y="153"
-        textAnchor="middle"
-        fill="#0073A8"
-        fontSize="12"
-        fontWeight="600"
-      >
-        5-17 tahun
-      </text>
+function Person(props: { readonly age: number; readonly look: number; readonly holding?: Holding; readonly sad?: boolean }) {
+  return (
+    <svg className="l52-person" viewBox="0 0 40 56" aria-hidden="true">
+      <g {...INK}>
+        <PersonShape {...props} />
+      </g>
     </svg>
   );
 }
+
+function FloatAlone() {
+  return (
+    <svg className="l52-float" viewBox="2 30 40 24" aria-hidden="true">
+      <g {...INK}>
+        <ellipse cx="20" cy="45" rx="15.5" ry="6.6" fill="#FFC857" />
+        <ellipse cx="20" cy="43.6" rx="9" ry="2.8" fill="#FFF8E6" />
+        <DuckFloat />
+      </g>
+    </svg>
+  );
+}
+
+/* ---------- The donated things, on 40 by 40 ---------- */
+
+const SHIRT = "M13 6 4 12l4 8 4-2.4V35h16V17.6l4 2.4 4-8-9-6c-2 4-12 4-14 0Z";
+const BOOK = "M7 7h22l4 3v25H11l-4-3Z";
+
+const ITEM_ART: Readonly<Record<ItemId, ReactNode>> = {
+  "child-shirt": (
+    <g transform="translate(6.6 11) scale(.67)">
+      <path d={SHIRT} fill="#FF7970" strokeWidth="2.1" />
+      <circle cx="20" cy="23" r="4" fill="#FFC857" strokeWidth="2" />
+    </g>
+  ),
+  "adult-shirt": (
+    <>
+      <path d={SHIRT} fill="#009FE3" />
+      <path d="M20 10v25M20 16h.1M20 22h.1M20 28h.1" fill="none" />
+    </>
+  ),
+  rice: (
+    <>
+      <path d="M11 13c-5 7-6 17-2 22h22c4-5 3-15-2-22Z" fill="#FFF8E6" />
+      <path d="M11 13l3-7h12l3 7Z" fill="#F0C48A" />
+      <path d="M15 24l2-2M20 28l2-2M24 22l2-2M16 31l2-2" stroke="#D9A05B" strokeWidth="2" />
+    </>
+  ),
+  noodles: (
+    <>
+      <path d="M6 9h28v23H6Z" fill="#E5484D" />
+      <path d="M10 18c3-4 5 4 8 0s5 4 8 0 3 0 4 0M10 25c3-4 5 4 8 0s5 4 8 0 3 0 4 0" fill="none" stroke="#FFC857" strokeWidth="2.4" />
+    </>
+  ),
+  porridge: (
+    <>
+      <path d="M28 16 35 5" strokeWidth="3" />
+      <path d="M5 20h30c0 9-6 14-15 14S5 29 5 20Z" fill="#62D3E8" />
+      <ellipse cx="20" cy="20" rx="15" ry="4.6" fill="#FFF8E6" />
+      <circle cx="16" cy="28" r=".8" fill="#0E1A2B" />
+      <circle cx="24" cy="28" r=".8" fill="#0E1A2B" />
+      <path d="M18 30q2 1.6 4 0" fill="none" />
+    </>
+  ),
+  "story-book": (
+    <>
+      <path d={BOOK} fill="#6758E8" />
+      <path d="M20 13l2 4.4 4.6.4-3.5 3 1.1 4.6-4.2-2.4-4.2 2.4 1.1-4.6-3.5-3 4.6-.4Z" fill="#FFC857" />
+    </>
+  ),
+  "cook-book": (
+    <>
+      <path d={BOOK} fill="#36B9A0" />
+      <path d="M14 18h12v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4ZM26 20h3M17 14v-2M21 14v-2" fill="#FFFFFF" />
+    </>
+  ),
+  pan: (
+    <>
+      <path d="M27 20h11" strokeWidth="3.6" />
+      <path d="M5 16h23v12a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5Z" fill="#B8C6D6" />
+      <path d="M4 16c2-6 23-6 25 0Z" fill="#7B8CA0" />
+      <circle cx="16.5" cy="9.6" r="1.8" fill="#0E1A2B" />
+    </>
+  ),
+  ball: (
+    <>
+      <circle cx="20" cy="21" r="14" fill="#FFFFFF" />
+      <path d="M20 7c-7 8-7 20 0 28 7-8 7-20 0-28Z" fill="#FF7970" />
+      <path d="M6 21c4-3 9-4 14-4s10 1 14 4" fill="none" />
+    </>
+  ),
+  doll: (
+    <>
+      <circle cx="12" cy="8" r="4" fill="#B9803F" />
+      <circle cx="28" cy="8" r="4" fill="#B9803F" />
+      <ellipse cx="20" cy="29" rx="10" ry="8.6" fill="#D9A05B" />
+      <circle cx="20" cy="14" r="9.6" fill="#D9A05B" />
+      <ellipse cx="20" cy="17" rx="4" ry="3" fill="#FFF8E6" />
+      <path d="M16.6 12h.1M23.4 12h.1M20 16h.1" strokeWidth="2.4" />
+    </>
+  ),
+  pencil: (
+    <>
+      <path d="M8 26 26 8l6 6-18 18-8 2Z" fill="#FFC857" />
+      <path d="M26 8l3-3 6 6-3 3Z" fill="#FF7970" />
+      <path d="M6 34l1-4 3 3Z" fill="#0E1A2B" />
+    </>
+  ),
+  "school-bag": (
+    <>
+      <path d="M14 9c0-6 12-6 12 0" fill="none" strokeWidth="2.6" />
+      <path d="M8 16a8 8 0 0 1 8-8h8a8 8 0 0 1 8 8v19H8Z" fill="#E5484D" />
+      <path d="M12 22h16v10H12Z" fill="#FFC857" />
+      <path d="M20 22v4" />
+    </>
+  ),
+  "school-shoes": (
+    <>
+      <path d="M5 14h10l5 7c5 2 13 1 15 7v2H5Z" fill="#0E1A2B" />
+      <path d="M4 30h32v4H4Z" fill="#FFFFFF" />
+      <path d="M15 20l4-2M18 23l4-2" stroke="#FFFFFF" />
+    </>
+  ),
+  "rain-boots": (
+    <>
+      <path d="M10 5h12v18c3 2 12 1 12 9H10Z" fill="#FFC857" />
+      <path d="M10 5h12v5H10Z" fill="#F59E0B" />
+      <path d="M9 32h26v3H9Z" fill="#0E1A2B" />
+    </>
+  ),
+  blanket: (
+    <>
+      <path d="M5 26h30v8H5Z" fill="#6758E8" />
+      <path d="M5 18h30v8H5Z" fill="#C7C0FA" />
+      <path d="M5 18l5-7h30l-5 7Z" fill="#8F83F2" transform="translate(-2)" />
+      <path d="M5 30h30M5 22h30" stroke="#4C3EC4" strokeDasharray="3 3" />
+    </>
+  ),
+  pillow: (
+    <>
+      <path d="M5 12c10 3 20 3 30 0-3 6-3 11 0 18-10-3-20-3-30 0 3-7 3-12 0-18Z" fill="#EBF8FE" />
+      <path d="M14 19c4 2 8 2 12 0" fill="none" stroke="#009FE3" />
+    </>
+  ),
+  towel: (
+    <>
+      <path d="M10 5h20v28H10Z" fill="#36B9A0" />
+      <path d="M10 10h20M10 14h20M10 26h20" stroke="#FFFFFF" strokeWidth="2.4" />
+      <path d="M12 33v4M17 33v4M23 33v4M28 33v4" />
+    </>
+  ),
+  soap: (
+    <>
+      <path d="M6 24a6 6 0 0 1 6-6h16a6 6 0 0 1 0 14H12a6 6 0 0 1-6-8Z" fill="#FFC4BF" />
+      <circle cx="13" cy="11" r="4" fill="#EBF8FE" />
+      <circle cx="22" cy="8" r="2.8" fill="#EBF8FE" />
+      <circle cx="28" cy="13" r="2" fill="#EBF8FE" />
+    </>
+  ),
+  plate: (
+    <>
+      <ellipse cx="20" cy="22" rx="16.5" ry="11" fill="#FFFFFF" />
+      <ellipse cx="20" cy="21" rx="9.6" ry="6" fill="#BAE6FD" />
+    </>
+  ),
+};
+
+function Item({ id }: { readonly id: ItemId }) {
+  return (
+    <svg className="l52-item" viewBox="0 0 40 40" aria-hidden="true">
+      <g {...INK}>{ITEM_ART[id]}</g>
+    </svg>
+  );
+}
+
+/* ---------- Schools and the pictures of screen 4 ---------- */
+
+type SchoolState = "damaged" | "repaired" | "bare" | "flag";
+
+/** On 40 by 56, like a person. */
+function SchoolShape({ state }: { readonly state: SchoolState }) {
+  return (
+    <>
+      <path d="M3 32 20 40v14L3 46Z" fill="#FFFFFF" />
+      <path d="M37 32 20 40v14l17-8Z" fill="#EEF3F8" />
+      <path d="M26 42l5-2.4v7.6L26 49.6Z" fill="#7B8CA0" />
+      <path d="M7 37l4 2v5l-4-2ZM13 40l4 2v5l-4-2Z" fill="#BAE6FD" />
+      <path d="M1 31 20 21l19 10-19 10Z" fill={state === "damaged" ? "#B8C6D6" : "#FF7970"} />
+      {state === "damaged" ? <path d="M14 30l6-4 3 3 5-1-4 5-5 1-1-3Z" fill="#0E1A2B" /> : null}
+      {state === "repaired" ? <path d="M30 54 24 28M35 52 29 26M28.6 46l5-2M27 39l5-2M25.6 32l5-2" stroke="#D9A05B" strokeWidth="2" /> : null}
+      {state === "flag" ? (
+        <>
+          <path d="M20 30V4" strokeWidth="1.8" />
+          <path d="M20 4h14v5H20Z" fill="#E5484D" />
+          <path d="M20 9h14v5H20Z" fill="#FFFFFF" />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function ThingShape({ topic, served, i }: { readonly topic: Topic; readonly served: boolean; readonly i: number }) {
+  if (topic === "helmets") return <PersonShape age={[8, 11, 6, 3, 7][i]} look={i + 1} holding={served ? "helmet" : undefined} sad={!served} />;
+  if (topic === "flags") return <SchoolShape state={served ? "flag" : "bare"} />;
+  return <SchoolShape state={served ? "repaired" : "damaged"} />;
+}
+
+/** What is left over: helmets, flags, or ladders without work. */
+const LEFTOVERS: Readonly<Record<Topic, ReactNode>> = {
+  helmets: <path d="M0 12a10 10 0 0 1 20 0Z" fill="#009FE3" />,
+  flags: (
+    <>
+      <path d="M0 0h16v5H0Z" fill="#E5484D" />
+      <path d="M0 5h16v5H0Z" fill="#FFFFFF" />
+    </>
+  ),
+  repairs: <path d="M0 12 14 0M5 14 19 2M4 9l5 3M9 4.6l5 3" fill="none" stroke="#D9A05B" strokeWidth="2.4" />,
+};
+
+const CLOCK = (
+  <>
+    <circle cx="16" cy="16" r="13" fill="#FFFFFF" />
+    <path d="M16 8v8l6 4" fill="none" strokeWidth="2.2" />
+  </>
+);
+
+/** Three of them, with or without what they were promised. */
+function RequestArt({ topic, picture }: { readonly topic: Topic; readonly picture: RequestPicture }) {
+  const served = { enough: 3, short: 2, over: 3, late: 0, queue: 0 }[picture];
+  const things = picture === "queue" ? 5 : 3;
+  return (
+    <svg className="l52-request-art" viewBox="0 0 200 58" aria-hidden="true">
+      <g {...INK}>
+        {Array.from({ length: things }, (_, i) => (
+          <g key={i} transform={`translate(${i * 39} 0)`}>
+            <ThingShape topic={topic} served={i < served} i={i} />
+          </g>
+        ))}
+        {picture === "over"
+          ? [[128, 40], [152, 40], [176, 40], [140, 25], [164, 25]].map(([x, y]) => (
+              <g key={`${x} ${y}`} transform={`translate(${x} ${y})`}>
+                {LEFTOVERS[topic]}
+              </g>
+            ))
+          : null}
+        {picture === "late" ? <g transform="translate(136 16)">{CLOCK}</g> : null}
+      </g>
+    </svg>
+  );
+}
+
+/* ---------- Screen 1: ropes across the hot spring ---------- */
+
+const TICKS = [0, 5, 10, 30, 50, 60, 70, 80];
+const ROPE_NAMES = ["Tali kiri", "Tali kanan"] as const;
+/** The room one person needs on the line. */
+const ELBOW_ROOM = 0.079;
+
+/** Who would bump into a neighbour steps back a row. */
+function lanesOf(ages: readonly number[]): readonly number[] {
+  const last: number[] = [];
+  return ages.map((age) => {
+    const place = ageToPlace(age);
+    const free = last.findIndex((taken) => place - taken >= ELBOW_ROOM);
+    const lane = free < 0 ? last.length : free;
+    last[lane] = place;
+    return lane;
+  });
+}
+
+function Rope({
+  which,
+  ropes,
+  onMove,
+}: {
+  readonly which: 0 | 1;
+  readonly ropes: Ropes;
+  readonly onMove: (to: number) => void;
+}) {
+  const at = ropes[which];
+  /** How far from the middle of the handle it was taken. */
+  const grip = useRef(0);
+  const lineOf = (handle: Element) => handle.closest(".l52-pool")!.getBoundingClientRect();
+
+  const press = (event: KeyboardEvent) => {
+    const steps: Partial<Record<string, number>> = {
+      ArrowRight: at + 1, ArrowUp: at + 1, ArrowLeft: at - 1, ArrowDown: at - 1,
+      PageUp: at + 10, PageDown: at - 10, Home: FIRST_ROPE, End: LAST_ROPE,
+    };
+    const to = steps[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    onMove(to);
+  };
+
+  return (
+    <div className={`l52-rope l52-rope--${which === 0 ? "top" : "bottom"}`} style={{ left: `${ageToPlace(at) * 100}%` }}>
+      <div
+        role="slider"
+        tabIndex={0}
+        className="l52-handle"
+        aria-label={ROPE_NAMES[which]}
+        aria-valuemin={which === 0 ? FIRST_ROPE : ropes[0] + 1}
+        aria-valuemax={which === 0 ? ropes[1] - 1 : LAST_ROPE}
+        aria-valuenow={at}
+        aria-valuetext={`mulai umur ${at} tahun`}
+        onKeyDown={press}
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          const line = lineOf(event.currentTarget);
+          grip.current = event.clientX - (line.left + ageToPlace(at) * line.width);
+        }}
+        onPointerMove={(event) => {
+          if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+          const line = lineOf(event.currentTarget);
+          onMove(placeToRope((event.clientX - grip.current - line.left) / line.width));
+        }}
+        // A tap on the handle is not a tap on the water
+        onClick={(event) => event.stopPropagation()}
+      >
+        {at}
+      </div>
+    </div>
+  );
+}
+
+function SpringPool({
+  ages,
+  ropes,
+  onChange,
+}: {
+  readonly ages: readonly number[];
+  readonly ropes: Ropes;
+  readonly onChange: (ropes: Ropes) => void;
+}) {
+  const lanes = lanesOf(ages);
+  return (
+    <>
+      <div
+        className="l52-pool"
+        style={{ "--l52-lanes": Math.max(...lanes) + 1 } as CSSProperties}
+        onClick={(event) => {
+          const line = event.currentTarget.getBoundingClientRect();
+          const place = (event.clientX - line.left) / line.width;
+          const [left, right] = ropes.map((rope) => Math.abs(ageToPlace(rope) - place));
+          onChange(moveRope(ropes, left <= right ? 0 : 1, placeToRope(place)));
+        }}
+      >
+        <ul className="l52-guests" aria-label="Umur pengunjung">
+          {ages.map((age, i) => (
+            <li
+              key={i}
+              style={{ left: `${ageToPlace(age + 0.5) * 100}%`, "--l52-lane": lanes[i], zIndex: 9 - lanes[i] } as CSSProperties}
+            >
+              <Person age={age} look={i} />
+              <span>{age}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="l52-ticks" aria-hidden="true">
+          {TICKS.map((age) => (
+            <span key={age} style={{ left: `${ageToPlace(age) * 100}%` }}>
+              {age}
+            </span>
+          ))}
+        </div>
+        {([0, 1] as const).map((which) => (
+          <Rope key={which} which={which} ropes={ropes} onMove={(to) => onChange(moveRope(ropes, which, to))} />
+        ))}
+      </div>
+      <div className="l52-steppers">
+        {([0, 1] as const).map((which) => {
+          const name = ROPE_NAMES[which].toLowerCase();
+          return (
+            <div key={which}>
+              <button type="button" aria-label={`Geser ${name} ke kiri`} onClick={() => onChange(moveRope(ropes, which, ropes[which] - 1))}>
+                −
+              </button>
+              <span>{ROPE_NAMES[which]}</span>
+              <button type="button" aria-label={`Geser ${name} ke kanan`} onClick={() => onChange(moveRope(ropes, which, ropes[which] + 1))}>
+                +
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+/** All that is left of the guests: three figures. */
+function GuestBook({ groups }: { readonly groups: readonly AgeGroup[] }) {
+  return (
+    <ol className="l52-book" aria-label="Buku tamu">
+      {groups.map((group, i) => (
+        <li key={i}>
+          <span>{yearWords(group)}</span>
+          <strong>{group.count}</strong>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const floatRule = (below: number) => `Pelampung untuk umur ${rangeWords({ from: 0, to: below - 1 })}`;
+const ticketRule = (from: number) => `Gratis mulai umur ${from}`;
+
+/** One of the two at the gate, with everybody who got something or should have got it. */
+function Gate({
+  title,
+  wrong,
+  guests,
+}: {
+  readonly title: string;
+  readonly wrong: boolean;
+  readonly guests: readonly { readonly age: number; readonly look: number; readonly holding?: Holding; readonly odd: boolean }[];
+}) {
+  return (
+    <div className={`l52-gate ${wrong ? "l52-here" : ""}`}>
+      <h2>{title}</h2>
+      <ul>
+        {guests.map(({ age, look, holding, odd }, i) => (
+          <li key={look} className={odd ? "l52-odd" : ""} style={{ animationDelay: `${i * 60}ms` }}>
+            <Person age={age} look={look} holding={holding} sad={odd && holding !== "float" && holding !== "ticket"} />
+            <span>{age}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+type SpringPhase = "arranging" | "saved" | "opened";
+
+function SpringScene({
+  current,
+  ropes,
+  phase,
+  onChange,
+}: {
+  readonly current: GuestCase;
+  readonly ropes: Ropes;
+  readonly phase: SpringPhase;
+  readonly onChange: (ropes: Ropes) => void;
+}) {
+  const { ages, floatBelow, freeFrom } = current;
+  const book = <GuestBook groups={groupsOf(ages, ropes)} />;
+  if (phase === "opened") {
+    const { floats, floatsNeeded, tickets, ticketsNeeded } = openSpring(current, ropes);
+    const guests = ages.map((age, look) => ({ age, look }));
+    return (
+      <>
+        <Gate
+          title={floatRule(floatBelow)}
+          wrong={floats !== floatsNeeded}
+          guests={guests.slice(0, Math.max(floats, floatsNeeded)).map((guest) => {
+            const has = guest.look < floats;
+            return { ...guest, holding: has ? "float" : undefined, odd: has !== guest.age < floatBelow };
+          })}
+        />
+        <Gate
+          title={ticketRule(freeFrom)}
+          wrong={tickets !== ticketsNeeded}
+          guests={guests.slice(ages.length - Math.max(tickets, ticketsNeeded)).map((guest) => {
+            const has = guest.look >= ages.length - tickets;
+            return { ...guest, holding: has ? "ticket" : "coin", odd: has !== guest.age >= freeFrom };
+          })}
+        />
+        {book}
+      </>
+    );
+  }
+  return (
+    <>
+      {phase === "saved" ? (
+        <Strip art={EMPTY_SPRING} title="Orangnya pulang, bukunya tinggal">
+          Besok mereka datang lagi. Dua petugas menyiapkan pelampung dan karcis dari buku ini.
+        </Strip>
+      ) : null}
+      <ul className="l52-board" aria-label="Papan di pintu kolam">
+        <li>
+          <FloatAlone />
+          {floatRule(floatBelow)}
+        </li>
+        <li>
+          <svg className="l52-float" viewBox="22 31 21 16" aria-hidden="true">
+            <g {...INK}>{HOLDINGS.ticket}</g>
+          </svg>
+          {ticketRule(freeFrom)}
+        </li>
+      </ul>
+      {phase === "arranging" ? <SpringPool ages={ages} ropes={ropes} onChange={onChange} /> : null}
+      {book}
+    </>
+  );
+}
+
+/* ---------- Shared: a picture with what is going on ---------- */
+
+const EMPTY_SPRING = (
+  <>
+    <path d="M2 58 52 32l50 26-50 27Z" fill="#B8C6D6" />
+    <path d="M13 58 52 38l39 20-39 21Z" fill="#62D3E8" />
+    <path d="M36 60l10-5M52 67l12-6M58 52l8-4" stroke="#FFFFFF" strokeWidth="2.4" />
+    <path d="M36 34c-6-6 6-10 0-18M52 28c-6-6 6-10 0-18M68 34c-6-6 6-10 0-18" fill="none" stroke="#7B8CA0" strokeWidth="2.6" />
+  </>
+);
+
+function Strip({ art, title, children }: { readonly art: ReactNode; readonly title: string; readonly children: ReactNode }) {
+  return (
+    <div className="l52-strip">
+      <svg viewBox="0 0 104 94" aria-hidden="true">
+        <g {...INK}>{art}</g>
+      </svg>
+      <div aria-live="polite">
+        <h2>{title}</h2>
+        <p>{children}</p>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Screen 2: three pools, one order ---------- */
+
+const THREE_FLOATS = (
+  <>
+    {[[4, -6], [44, 14], [2, 32]].map(([x, y]) => (
+      <g key={`${x} ${y}`} transform={`translate(${x} ${y}) scale(1.3)`}>
+        <g transform="translate(-2 -14)">
+          <ellipse cx="20" cy="45" rx="15.5" ry="6.6" fill="#FFC857" />
+          <ellipse cx="20" cy="43.6" rx="9" ry="2.8" fill="#FFF8E6" />
+          <DuckFloat />
+        </g>
+      </g>
+    ))}
+  </>
+);
+/** More than this is told, not drawn. */
+const MOST_FLOATS = 14;
+
+function OrderScene({
+  current,
+  order,
+  sent,
+  framed,
+  onChange,
+}: {
+  readonly current: PoolsCase;
+  readonly order: string;
+  readonly sent: boolean;
+  /** The pool that the result card talks about. */
+  readonly framed: number | undefined;
+  readonly onChange: (order: string) => void;
+}) {
+  const [opened, setOpened] = useState<readonly string[]>([]);
+  const { pools, floatBelow } = current;
+  const children = pools.flatMap(({ ages }) => ages.filter((age) => age < floatBelow));
+  const ordered = readWhole(order);
+  const left = ordered - floatsNeededAt(current);
+  return (
+    <>
+      {sent ? (
+        <div className="l52-arrival" aria-live="polite">
+          <div className="l52-water">
+            {children.slice(0, ordered).map((age, i) => (
+              <Person key={i} age={age} look={i} holding="float" />
+            ))}
+          </div>
+          {left < 0 ? (
+            <div className="l52-edge">
+              {children.slice(ordered).map((age, i) => (
+                <Person key={i} age={age} look={ordered + i} sad />
+              ))}
+            </div>
+          ) : null}
+          {left > 0 ? (
+            <div className="l52-edge">
+              {Array.from({ length: Math.min(left, MOST_FLOATS) }, (_, i) => (
+                <FloatAlone key={i} />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <Strip art={THREE_FLOATS} title={`${floatRule(floatBelow)} tahun`}>
+          Tiga kolam memesan bersama. Tiap kolam punya buku tamu sendiri.
+        </Strip>
+      )}
+      {pools.map(({ name, ages, ropes }, i) => {
+        const open = opened.includes(name);
+        return (
+          <section key={name} className={`l52-recap ${framed === i ? "l52-here" : ""}`} aria-label={name}>
+            <h2>{name}</h2>
+            <button
+              type="button"
+              className="l52-button"
+              aria-label={`${open ? "Tutup" : "Minta"} catatan ${name}`}
+              aria-expanded={open}
+              onClick={() => setOpened(open ? opened.filter((one) => one !== name) : [...opened, name])}
+            >
+              {open ? "Tutup" : "Minta"} catatan
+            </button>
+            <ol>
+              {groupsOf(ages, ropes).map((group) => (
+                <li key={group.from} style={{ width: `${(ageToPlace(group.to === null ? 81 : group.to + 1) - ageToPlace(group.from)) * 100}%` }}>
+                  <span>{rangeWords(group)}</span>
+                  <strong>{group.count}</strong>
+                </li>
+              ))}
+            </ol>
+            {open ? <p>Umur satu per satu: {ages.join(", ")}</p> : null}
+          </section>
+        );
+      })}
+      <div className="l52-order">
+        <label htmlFor="l52-order">Pelampung yang dipesan</label>
+        <AmountInput id="l52-order" value={order} locked={sent} framed={sent && left !== 0} onChange={onChange} />
+      </div>
+    </>
+  );
+}
+
+/* ---------- Screen 3: the conveyor ---------- */
+
+/** Time between two things on the belt, in milliseconds. */
+const BELT_PACE = 480;
+type Boxes = readonly (BoxLabel | null)[];
+const EMPTY_BOXES: Boxes = [null, null, null];
+
+/** Tap it to put it on the next empty box, or drag it to one. On a box, a tap takes it back. */
+function LabelTag({
+  label,
+  used,
+  full,
+  onTap,
+  onHover,
+  onDrop,
+}: {
+  readonly label: BoxLabel;
+  readonly used: boolean;
+  readonly full: boolean;
+  readonly onTap: () => void;
+  readonly onHover: (box: number | null) => void;
+  readonly onDrop: (box: number | null) => void;
+}) {
+  const dragged = useRef(false);
+  const boxAt = (event: Event, info: PanInfo) =>
+    dropTargetAt((event.target as Element).closest(".l52-stage")?.querySelectorAll("[data-box]"), info);
+  return (
+    <motion.button
+      type="button"
+      className="l52-tag"
+      aria-pressed={used}
+      disabled={full && !used}
+      drag
+      dragSnapToOrigin
+      dragMomentum={false}
+      whileDrag={{ scale: 1.06, zIndex: 20 }}
+      onPointerDown={() => {
+        dragged.current = false;
+      }}
+      onDragStart={() => {
+        dragged.current = true;
+      }}
+      onDrag={(event, info) => onHover(boxAt(event, info))}
+      onDragEnd={(event, info) => onDrop(boxAt(event, info))}
+      onClick={(event) => {
+        // The click that follows a drag is not a tap; one from the keyboard has no detail
+        if (dragged.current && event.detail > 0) return;
+        onTap();
+      }}
+    >
+      {label.name}
+    </motion.button>
+  );
+}
+
+function BeltScene({
+  current,
+  boxes,
+  running,
+  done,
+  onChange,
+  onDone,
+}: {
+  readonly current: BeltCase;
+  readonly boxes: Boxes;
+  readonly running: boolean;
+  readonly done: boolean;
+  readonly onChange: (boxes: Boxes) => void;
+  readonly onDone: () => void;
+}) {
+  const [over, setOver] = useState<number | null>(null);
+  const [counted, setCounted] = useState(0);
+  const items = beltItems(current);
+  const passed = done ? items.length : running ? counted : 0;
+  const labels = boxes.flatMap((label) => (label ? [label] : []));
+
+  useEffect(() => {
+    if (!running) return;
+    const timer = setTimeout(() => (counted < items.length ? setCounted(counted + 1) : onDone()), BELT_PACE);
+    return () => clearTimeout(timer);
+  }, [running, counted, items.length, onDone]);
+
+  /** The things that have come by so far, for one box or for the floor. */
+  const landed = (here: (fitting: readonly number[]) => boolean) =>
+    items.slice(0, passed).flatMap(({ id }, i) => {
+      const fitting = boxesFor(id, labels);
+      return here(fitting) ? [{ id, i, twice: fitting.length > 1 }] : [];
+    });
+  const things = (list: ReturnType<typeof landed>) =>
+    list.map(({ id, i, twice }) => (
+      <span key={i} className={`l52-landed ${twice ? "l52-landed--twice" : ""}`}>
+        <Item id={id} />
+      </span>
+    ));
+
+  const put = (label: BoxLabel, box: number) =>
+    onChange(boxes.map((one, i) => (i === box ? label : one === label ? null : one)));
+  const takeBack = (label: BoxLabel) => onChange(boxes.map((one) => (one === label ? null : one)));
+  const onFloor = landed((fitting) => fitting.length === 0);
+  const still = !running && !done;
+
+  return (
+    <>
+      <div className={`l52-belt ${running ? "l52-belt--running" : ""}`} aria-hidden="true">
+        {/* The first one lies at the right end, and every one that passes moves the rest up by its own width */}
+        <div style={{ transform: `translateX(${(passed / items.length) * 100}%)` }}>
+          {items.map(({ id }, i) => (
+            <Item key={i} id={id} />
+          ))}
+        </div>
+      </div>
+      <p className="l52-cargo">{current.kinds.map(({ name, count }) => `${count} ${name}`).join(", ")}</p>
+      <div className="l52-boxes">
+        {boxes.map((label, i) => {
+          const inside = label ? landed((fitting) => fitting.includes(i)) : [];
+          const name = !label
+            ? `Kotak ${i + 1}, belum berlabel`
+            : done
+              ? `Kotak ${label.name}: ${inside.length} barang`
+              : `Kotak ${i + 1}, ${label.name}. Lepas labelnya`;
+          return (
+            <button
+              key={i}
+              type="button"
+              data-box={i}
+              className={`l52-box ${over === i ? "l52-box--over" : ""}`}
+              aria-label={name}
+              disabled={!still || !label}
+              onClick={() => label && takeBack(label)}
+            >
+              <span className="l52-inside">{things(inside)}</span>
+              <span className={`l52-front ${label ? "l52-front--named" : ""}`}>{label?.name ?? "Taruh label"}</span>
+              {done ? <strong>{inside.length}</strong> : null}
+            </button>
+          );
+        })}
+      </div>
+      {still ? (
+        <div className="l52-tags" role="group" aria-label="Label">
+          {current.labels.map((label) => {
+            const used = boxes.includes(label);
+            return (
+              <LabelTag
+                key={label.name}
+                label={label}
+                used={used}
+                full={labels.length === boxes.length}
+                onTap={() => (used ? takeBack(label) : put(label, boxes.indexOf(null)))}
+                onHover={setOver}
+                onDrop={(box) => {
+                  setOver(null);
+                  if (box !== null) put(label, box);
+                }}
+              />
+            );
+          })}
+        </div>
+      ) : (
+        <div className={`l52-floor ${done && onFloor.length > 0 ? "l52-here" : ""}`} role="img" aria-label={`Di lantai: ${onFloor.length} barang`}>
+          {things(onFloor)}
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ---------- Screen 4: three requests ---------- */
+
+function CountTable({ table, unit }: { readonly table: PlaceTable; readonly unit: string }) {
+  return (
+    <table className="l52-table">
+      <caption>{table.place}</caption>
+      <tbody>
+        {table.rows.map(({ label, count }) => (
+          <tr key={label}>
+            <th scope="row">
+              {label}
+              {unit}
+            </th>
+            <td>{count}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+function RequestsScene({
+  requests,
+  replies,
+  onChange,
+}: {
+  readonly requests: readonly Request[];
+  readonly replies: readonly Reply[];
+  readonly onChange: (replies: readonly Reply[]) => void;
+}) {
+  return requests.map(({ topic, what, tables }, i) => {
+    const { figure, notes } = replies[i];
+    const reply = (next: Reply) => onChange(replies.map((one, j) => (j === i ? next : one)));
+    return (
+      <div key={topic} className="l52-request" role="group" aria-label={capital(what)}>
+        <div className="l52-ask">
+          <svg viewBox="0 0 40 56" aria-hidden="true">
+            <g {...INK}>
+              <ThingShape topic={topic} served i={0} />
+            </g>
+          </svg>
+          <div>
+            <h2>Berapa {what}?</h2>
+            <p>{TOPIC_WISHES[topic]}</p>
+          </div>
+        </div>
+        <div className="l52-tables">
+          {tables.map((table) => (
+            <CountTable key={table.place} table={table} unit={topic === "helmets" ? " tahun" : ""} />
+          ))}
+        </div>
+        <div className="l52-reply">
+          <AmountInput
+            name={`Jumlah ${what}`}
+            value={figure}
+            locked={false}
+            onChange={(next) => reply({ figure: next, notes: false })}
+          />
+          <span>atau</span>
+          <button
+            type="button"
+            className="l52-button"
+            aria-pressed={notes}
+            onClick={() => reply({ figure: "", notes: !notes })}
+          >
+            {ASK_FOR_NOTES}
+          </button>
+        </div>
+      </div>
+    );
+  });
+}
+
+function Results({ requests, results }: { readonly requests: readonly Request[]; readonly results: readonly RequestResult[] }) {
+  return (
+    <section className="ila-card" aria-label="Kabar dari tiga permintaan">
+      <ul className="l52-outcomes">
+        {results.map(({ right, picture, label, yours, real, why }, i) => (
+          <li key={requests[i].topic} className={right ? "l52-outcome--right" : "l52-outcome--wrong"}>
+            <RequestArt topic={requests[i].topic} picture={picture} />
+            <h2>{label}</h2>
+            {yours ? (
+              <dl>
+                <dt>Jawabanmu</dt>
+                <dd>{yours}</dd>
+                <dt>Yang pas</dt>
+                <dd>{real}</dd>
+              </dl>
+            ) : null}
+            {why ? <p>{why}</p> : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* ---------- Summary ---------- */
+
+/** Three books with the ropes at the same places, so that they add up to one. */
+function SummaryArt() {
+  const columns = [
+    { x: 96, width: 88, words: "0-4", fill: "#BAE6FD", counts: [7, 10, 4] },
+    { x: 184, width: 132, words: "5-59", fill: "#FFFFFF", counts: [6, 3, 5] },
+    { x: 316, width: 112, words: "60 ke atas", fill: "#FFF8E6", counts: [1, 2, 3] },
+  ];
+  const rowAt = (i: number) => 34 + i * 40;
+  return (
+    <svg
+      className="l52-summary-art"
+      viewBox="0 0 440 214"
+      role="img"
+      aria-label="Tiga kolam memakai kelompok umur yang sama: 0-4, 5-59, dan 60 ke atas. Baris 0-4 berisi 7, 10, dan 4, bersama-sama 21."
+    >
+      {columns.map(({ x, width, words, fill, counts }) => (
+        <g key={words}>
+          {counts.map((count, i) => (
+            <g key={i}>
+              <rect x={x} y={rowAt(i)} width={width} height="32" fill={fill} {...INK} />
+              <text x={x + width / 2} y={rowAt(i) + 23} fontSize="19" fontWeight="700" textAnchor="middle" fill="#0E1A2B">
+                {count}
+              </text>
+            </g>
+          ))}
+          <text x={x + width / 2} y="22" fontSize="16" fontWeight="600" textAnchor="middle" fill="#0E1A2B">
+            {words}
+          </text>
+          <text x={x + width / 2} y="194" fontSize="28" fontWeight="700" textAnchor="middle" fill="#0073A8">
+            {counts.reduce((sum, count) => sum + count, 0)}
+          </text>
+        </g>
+      ))}
+      {["Kolam A", "Kolam B", "Kolam C"].map((name, i) => (
+        <text key={name} x="8" y={rowAt(i) + 22} fontSize="16" fontWeight="500" fill="#0E1A2B">
+          {name}
+        </text>
+      ))}
+      <text x="8" y="192" fontSize="16" fontWeight="700" fill="#0E1A2B">
+        Bersama
+      </text>
+      <path d="M184 28v138M316 28v138" fill="none" stroke="#E5484D" strokeWidth="5" strokeDasharray="7 6" />
+    </svg>
+  );
+}
+
+/* ---------- The Langkah ---------- */
+
+/** One screen: which case, what was done, and whether it was sent. */
+interface Work {
+  readonly round: number;
+  readonly ropes: Ropes;
+  readonly order: string;
+  readonly boxes: Boxes;
+  readonly replies: readonly Reply[];
+  readonly sent: boolean;
+  /** The pool has opened, or the belt has stopped: something still happens after sending. */
+  readonly played: boolean;
+}
+
+const newWork = (round: number): Work => ({
+  round,
+  ropes: START_ROPES,
+  order: "",
+  boxes: EMPTY_BOXES,
+  replies: [EMPTY_REPLY, EMPTY_REPLY, EMPTY_REPLY],
+  sent: false,
+  played: false,
+});
+const FIRST_WORK: readonly Work[] = Array.from({ length: LESSON_52_TOTAL_STEPS }, () => newWork(0));
 
 export function Langkah52({
   title,
@@ -232,406 +1110,245 @@ export function Langkah52({
   readonly nextHref: string;
   readonly nextLabel: string;
 }) {
+  const [step, setStep, clearStep] = useLessonStepPersistence("kelas-5-2", LESSON_52_TOTAL_STEPS);
   const prefersReduced = Boolean(useReducedMotion());
-  const [step, setStep, clearStep] = useLessonStepPersistence("5-2", TOTAL_STEPS_5_2);
-  const [shuffleSeed, setShuffleSeed] = useState(0);
-  const [showSummary, setShowSummary] = useState(false);
+  const [isCompleteView, setIsCompleteView] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const saveTriggeredRef = useRef(false);
+  const [works, setWorks] = useState(FIRST_WORK);
 
-  // Screen 1 (direct_instant) state
-  const [bracketMode, setBracketMode] = useState<AgeBracketMode>("broad");
-  const [visitedModes, setVisitedModes] = useState<ReadonlyArray<AgeBracketMode>>(["broad"]);
-
-  // Screens 2-4 (explicit_commit) state preserved across Kembali navigation
-  const [questions, setQuestions] = useState<Record<QuestionStepId, QuestionAttemptState>>(
-    createInitialQuestions
-  );
-
-  // Trigger persistence asynchronously whenever entering summary or retrying save.
-  useEffect(() => {
-    if (!showSummary || saveState !== "saving") return;
-    let cancelled = false;
+  const save = () => {
     completeLangkah(5, 2)
-      .then(() => {
-        if (!cancelled) setSaveState("saved");
-      })
-      .catch(() => {
-        if (!cancelled) setSaveState("error");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [showSummary, saveState]);
-
-  const allModesVisited = hasInspectedAllModes(visitedModes);
-  const activeView = AGE_BRACKET_VIEWS[bracketMode];
-  const currentQuestionId = STEP_QUESTION_IDS[step];
-  const currentQuestion = currentQuestionId ? QUESTIONS_5_2[currentQuestionId] : undefined;
-  const currentAttempt = currentQuestionId ? questions[currentQuestionId] : undefined;
-  const shuffledOptions = useMemo(
-    () =>
-      currentQuestion
-        ? shuffled(currentQuestion.options, seededRandom(5234 + step + shuffleSeed * 10))
-        : [],
-    [currentQuestion, step, shuffleSeed]
-  );
-
-  const handleModeSwitch = (mode: AgeBracketMode) => {
-    setBracketMode(mode);
-    setVisitedModes((prev) => (prev.includes(mode) ? prev : [...prev, mode]));
+      .then(() => setSaveState("saved"))
+      .catch(() => setSaveState("error"));
   };
 
-  const handleSelectOption = (questionId: QuestionStepId, optionId: string) => {
-    setQuestions((prev) => ({
-      ...prev,
-      [questionId]: selectOption(prev[questionId], optionId),
-    }));
+  useEffect(() => {
+    if (!isCompleteView || saveTriggeredRef.current) return;
+    saveTriggeredRef.current = true;
+    save();
+  }, [isCompleteView]);
+
+  const work = works[step];
+  const { round, sent, played } = work;
+  const change = (next: Partial<Work>) =>
+    setWorks((now) => now.map((one, i) => (i === step ? { ...one, ...next } : one)));
+  // What happens is drawn at the top of the stage; on a phone the learner may have scrolled down
+  const changeAndLook = (next: Partial<Work>) => {
+    change(next);
+    window.scrollTo({ top: 0, behavior: "instant" });
   };
-
-  const handleToggleWhy = () => {
-    if (!currentQuestionId) return;
-    setQuestions((prev) => ({
-      ...prev,
-      [currentQuestionId]: toggleQuestionWhy(prev[currentQuestionId]),
-    }));
-  };
-
-  const handleBack = () => {
-    if (step > 0) setStep(step - 1);
-  };
-
-  const handlePrimary = () => {
-    if (step === 0) {
-      if (!allModesVisited) return;
-      setStep(1);
-      return;
-    }
-
-    if (!currentQuestionId || !currentAttempt) return;
-
-    if (currentAttempt.status === "idle") {
-      if (!currentAttempt.selectedId) return;
-      setQuestions((prev) => ({
-        ...prev,
-        [currentQuestionId]: submitAnswer(currentQuestionId, prev[currentQuestionId]),
-      }));
-      return;
-    }
-
-    if (currentAttempt.status === "wrong") {
-      setQuestions((prev) => ({
-        ...prev,
-        [currentQuestionId]: retryQuestion(prev[currentQuestionId]),
-      }));
-      return;
-    }
-
-    // Right answer: advance to next step or summary view
-    if (step < TOTAL_STEPS_5_2 - 1) {
-      setStep(step + 1);
-    } else {
-      clearStep();
-      setShowSummary(true);
-      setSaveState("saving");
-    }
-  };
+  const nextRound = () => changeAndLook(newWork(round + 1));
 
   const handleReplay = () => {
-    clearStep();
-    setShuffleSeed((prev) => prev + 1);
-    setShowSummary(false);
+    saveTriggeredRef.current = false;
     setSaveState("idle");
-    setBracketMode("broad");
-    setVisitedModes(["broad"]);
-    setQuestions(createInitialQuestions());
-    setStep(0);
+    setWorks(works.map((one) => newWork(one.round + 1)));
+    setIsCompleteView(false);
+    clearStep();
   };
 
-  if (showSummary) {
-    return (
-      <IlaShell
-        title={title}
-        currentStep={TOTAL_STEPS_5_2 - 1}
-        totalSteps={TOTAL_STEPS_5_2}
-        isCompleteView
-        primaryLabel={nextLabel}
-        primaryHref={nextHref}
-      >
-        <IlaSummaryCard
-          conceptTitle={SUMMARY_CONTENT_5_2.conceptTitle}
-          visual={<SummaryDissectionSvg />}
-          ruleText={SUMMARY_CONTENT_5_2.ruleText}
-          conceptNote={SUMMARY_CONTENT_5_2.conceptNote}
-          saveState={saveState}
-          onRetrySave={() => setSaveState("saving")}
-          nextHref={nextHref}
-          nextLabel={nextLabel}
-          onReplay={handleReplay}
-        />
-      </IlaShell>
-    );
-  }
+  let instruction: { task: string; how: string } | undefined;
+  let feedback: IlaDockFeedback | null = null;
+  let primaryLabel = "";
+  let primaryDisabled = false;
+  let onPrimary = () => changeAndLook({ sent: true });
+  let screen: ReactNode = null;
 
-  // Dock contract: empty while idle on direct_instant (step 0).
-  let dockFeedback: IlaDockFeedback | null = null;
-  let primaryLabel = "Lanjut";
-  let primaryDisabled = !allModesVisited;
+  /** The result card and the button after sending, on the first three screens. */
+  const judge = (outcome: Outcome | null, retryLabel: string, right: IlaDockFeedback) => {
+    if (outcome) {
+      feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
+      primaryLabel = retryLabel;
+      onPrimary = nextRound;
+    } else {
+      feedback = right;
+      primaryLabel = "Lanjut";
+      onPrimary = () => setStep(step + 1);
+    }
+  };
 
-  if (currentQuestion && currentAttempt && currentQuestionId) {
-    if (currentAttempt.status === "idle") {
-      primaryLabel = "Periksa";
-      primaryDisabled = !currentAttempt.selectedId;
-    } else if (currentAttempt.status === "wrong" && currentAttempt.selectedId) {
-      const evaluated = evaluateQuestionAnswer(currentQuestionId, currentAttempt.selectedId);
-      dockFeedback = {
-        kind: "wrong",
-        label: evaluated.label,
-        showWhy: shouldShowWhyButton(false, currentAttempt.attempts),
-        whyText: evaluated.whyText,
-      };
-      primaryLabel = "Coba lagi";
-      primaryDisabled = false;
-    } else if (currentAttempt.status === "right" && currentAttempt.selectedId) {
-      const evaluated = evaluateQuestionAnswer(currentQuestionId, currentAttempt.selectedId);
-      dockFeedback = {
+  if (step === 0) {
+    const current = guestCaseOf(round);
+    const phase: SpringPhase = !sent ? "arranging" : played ? "opened" : "saved";
+    instruction = {
+      task: "Bagi pengunjung kolam dalam tiga kelompok umur.",
+      how: "Geser dua tali, atau ketuk airnya. Buku tamu hanya menyimpan jumlah tiap kelompok.",
+    };
+    if (phase === "arranging") {
+      primaryLabel = "Simpan";
+      primaryDisabled = work.ropes === START_ROPES;
+    } else if (phase === "saved") {
+      primaryLabel = "Buka kolamnya";
+      onPrimary = () => changeAndLook({ played: true });
+    } else {
+      judge(openSpring(current, work.ropes).outcome, "Terima tamu lain", {
         kind: "right",
-        label: evaluated.label,
-        showWhy: shouldShowWhyButton(true, currentAttempt.attempts),
-        whyText: evaluated.whyText,
+        label: "Pelampung dan karcisnya pas.",
+        whyText: "Batas kelompokmu sama dengan batas yang dipakai kedua petugas.",
+        term: {
+          lead: "Membagi data ke dalam kelompok namanya",
+          name: "Klasifikasi",
+          note: "Umur dihitung pada ulang tahun terakhir, dibulatkan ke bawah.",
+        },
+      });
+    }
+    screen = (
+      <section className="ila-card l52-stage" aria-label="Kolam air panas">
+        <SpringScene current={current} ropes={work.ropes} phase={phase} onChange={(ropes) => change({ ropes })} />
+      </section>
+    );
+  } else if (step === 1) {
+    const current = poolsCaseOf(round);
+    const order = readWhole(work.order);
+    const outcome = sent ? orderOutcome(current, order) : null;
+    instruction = {
+      task: "Pesan pelampung untuk tiga kolam sekaligus.",
+      how: "Baca rekap tiap kolam, lalu tulis satu angka. Catatan tiap kolam bisa kamu minta.",
+    };
+    if (sent) {
+      judge(outcome, "Terima pesanan lain", {
+        kind: "right",
+        label: `${order} pelampung, semua anak kebagian.`,
+        whyText: "Kelompok kecil bisa digabung. Kelompok besar hanya bisa dipecah lewat catatannya.",
+      });
+    } else {
+      primaryLabel = "Kirim pesanan";
+      primaryDisabled = Number.isNaN(order);
+    }
+    screen = (
+      <section className="ila-card l52-stage" aria-label="Rekap tiga kolam">
+        <OrderScene
+          key={round}
+          current={current}
+          order={work.order}
+          sent={sent}
+          framed={outcome?.pool}
+          onChange={(next) => change({ order: next })}
+        />
+      </section>
+    );
+  } else if (step === 2) {
+    const current = beltCaseOf(round);
+    const labels = work.boxes.flatMap((label) => (label ? [label] : []));
+    instruction = {
+      task: "Pilih label untuk tiga kotak.",
+      how: "Barang sumbangan masuk ke setiap kotak yang labelnya cocok. Ketuk atau seret tiga label, lalu jalankan bannya.",
+    };
+    if (played) {
+      judge(beltOutcome(current, labels), "Terima barang lain", {
+        kind: "right",
+        label: "Rekapnya 10, barangnya 10.",
+        whyText: "Tiap barang punya tepat satu kotak.",
+        term: {
+          lead: "Barang yang jarang ada boleh punya kotak",
+          name: "Lainnya",
+          note: "Asal isinya tetap sedikit.",
+        },
+      });
+    } else {
+      primaryLabel = "Jalankan";
+      primaryDisabled = sent || labels.length < work.boxes.length;
+      onPrimary = () => changeAndLook({ sent: true, played: prefersReduced });
+    }
+    screen = (
+      <section className="ila-card l52-stage" aria-label="Ban berjalan">
+        <BeltScene
+          key={round}
+          current={current}
+          boxes={work.boxes}
+          running={sent && !played}
+          done={played}
+          onChange={(boxes) => change({ boxes })}
+          onDone={() => change({ played: true })}
+        />
+      </section>
+    );
+  } else {
+    const requests = requestsOf(round);
+    const { replies } = work;
+    if (!sent) {
+      instruction = {
+        task: "Jawab tiga permintaan.",
+        how: "Tulis jumlah untuk Sangir dan Pauh Duo bersama, atau minta catatannya. Catatan baru datang bulan depan.",
       };
-      primaryLabel = step === TOTAL_STEPS_5_2 - 1 ? "Lihat ringkasan" : "Lanjut";
-      primaryDisabled = false;
+      primaryLabel = "Kirim ketiganya";
+      primaryDisabled = !replies.every(isReplied);
+      screen = (
+        <section className="ila-card l52-stage" aria-label="Tiga permintaan">
+          <RequestsScene requests={requests} replies={replies} onChange={(next) => change({ replies: next })} />
+        </section>
+      );
+    } else {
+      const results = requests.map((request, i) => requestResult(request, replies[i]));
+      const missed = requestsMissed(results);
+      if (missed) {
+        feedback = { kind: "wrong", label: missed };
+        primaryLabel = "Terima permintaan baru";
+        onPrimary = nextRound;
+      } else {
+        feedback = {
+          kind: "right",
+          label: "Ketiga permintaan beres.",
+          whyText: "Kamu mencocokkan isi barisnya, dan meminta catatan hanya kalau kelompoknya tidak bisa dicocokkan.",
+          term: {
+            lead: "Kelompok yang sama untuk semua kantor namanya",
+            name: "Klasifikasi baku",
+            note: "Dengan itu, semua tabel bisa langsung dijumlahkan.",
+          },
+        };
+        primaryLabel = "Lihat ringkasan";
+        onPrimary = () => {
+          clearStep();
+          setIsCompleteView(true);
+        };
+      }
+      screen = <Results requests={requests} results={results} />;
     }
   }
-
-  const prompt =
-    step === 0 ? "Satu data usia, dua cerita berbeda" : (currentQuestion?.prompt ?? "");
-  const subprompt =
-    step === 0
-      ? "Ganti cara pengelompokan di bawah untuk melihat bagaimana angka contoh 240 kunjungan bercerita."
-      : (currentQuestion?.subprompt ?? "");
 
   return (
     <IlaShell
       title={title}
+      stepId="5.2"
+      howToCount="Ketuk angka pertama, tandanya, lalu angka berikutnya. Ketuk kotak isian untuk menulis hasilnya."
+      resultCard
       currentStep={step}
-      totalSteps={TOTAL_STEPS_5_2}
-      prompt={prompt}
-      subprompt={subprompt}
+      totalSteps={LESSON_52_TOTAL_STEPS}
+      isCompleteView={isCompleteView}
+      instruction={isCompleteView ? undefined : instruction}
+      prompt={instruction || isCompleteView ? undefined : "Ini kabar dari ketiga permintaan."}
       canGoBack={step > 0}
-      onBack={handleBack}
-      feedback={dockFeedback}
-      whyOpen={currentAttempt?.whyOpen ?? false}
-      onToggleWhy={handleToggleWhy}
+      onBack={() => setStep(step - 1)}
+      feedback={feedback}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
-      onPrimary={handlePrimary}
+      onPrimary={onPrimary}
     >
-      {step === 0 ? (
-        <section className="ila-card l52-panel" aria-label="Perbandingan kelompok usia">
-          <div className="l52-switcher-row">
-            <div className="l52-segmented" role="group" aria-label="Pilih cara pengelompokan">
-              {(["broad", "specific"] as const).map((mode) => {
-                const isActive = bracketMode === mode;
-                const isVisited = visitedModes.includes(mode);
-                return (
-                  <button
-                    key={mode}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => handleModeSwitch(mode)}
-                    className={`l52-mode-btn ${isActive ? "l52-mode-btn--active" : ""}`}
-                  >
-                    <span
-                      className={`l52-mode-dot ${isVisited ? "l52-mode-dot--visited" : ""}`}
-                      aria-hidden="true"
-                    />
-                    {AGE_BRACKET_VIEWS[mode].buttonLabel}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="l52-total-chip">
-              <span>Total</span>
-              <strong>{AGE_DATASET_TOTAL}</strong>
-              <span>kunjungan</span>
-            </div>
-          </div>
-
-          <div
-            className="l52-chart"
-            role="region"
-            aria-label={`Grafik ${activeView.buttonLabel} dengan total ${AGE_DATASET_TOTAL} kunjungan`}
-          >
-            <AnimatePresence mode="popLayout" initial={false}>
-              {activeView.rows.map((row) => {
-                // Scale relative to 120 so 112 fills comfortably without empty void.
-                const ratio = getAgeBracketShare(row.count, 120);
-                const isSpike = row.tone === "spike";
-                return (
-                  <motion.div
-                    key={row.id}
-                    layout
-                    className="l52-bar-row"
-                    initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                    transition={resolveMotionTransition("springLayout", prefersReduced)}
-                  >
-                    <span
-                      className={`l52-bar-label ${isSpike ? "l52-bar-label--spike" : ""}`}
-                    >
-                      {row.label}
-                    </span>
-                    <div className="l52-bar-track" aria-hidden="true">
-                      <motion.div
-                        className={`l52-bar-fill l52-bar-fill--${row.tone}`}
-                        initial={{ scaleX: 0 }}
-                        animate={{ scaleX: ratio }}
-                        transition={resolveMotionTransition("springLayout", prefersReduced)}
-                      />
-                    </div>
-                    <span
-                      className={`l52-bar-value ${isSpike ? "l52-bar-value--spike" : ""}`}
-                    >
-                      {row.count}
-                    </span>
-                  </motion.div>
-                );
-              })}
-            </AnimatePresence>
-          </div>
-
-          <div
-            className={`l52-caption-box ${
-              bracketMode === "specific" ? "l52-caption-box--spike" : ""
-            }`}
-          >
-            <span>{activeView.summaryCaption}</span>
-            <p className="l52-caption-note">
-              Angka contoh, total tetap 240 kunjungan di kedua mode.
-              {!allModesVisited ? " Coba kedua mode untuk melanjutkan." : ""}
-            </p>
-          </div>
-        </section>
-      ) : null}
-
-      {currentQuestion && currentAttempt && currentQuestionId ? (
-        <section className="ila-card l52-panel">
-          {currentQuestionId === "policy_fit" ? (
-            <div className="l52-recap-strip" aria-label="Ringkasan dua pengelompokan">
-              <div className="l52-recap-item">
-                <strong>3 Kelompok Lebar</strong>
-                <span>0-17: 112 | 18-59: 96 | 60+: 32</span>
-              </div>
-              <div
-                className={`l52-recap-item ${
-                  currentAttempt.status === "right" ? "l52-recap-item--highlight" : ""
-                }`}
-              >
-                <strong>4 Kelompok Spesifik</strong>
-                <span>0-4: 86 | 5-17: 26 | 18-59: 96 | 60+: 32</span>
-              </div>
-            </div>
-          ) : null}
-
-          {currentQuestionId === "mismatch_merge" ? (
-            <div className="l52-district-stack" aria-label="Perbandingan batas usia dua kecamatan">
-              {MISMATCH_DISTRICTS.map((district) => (
-                <div key={district.id} className="l52-district-row">
-                  <span className="l52-district-name">{district.name}</span>
-                  <div className="l52-segment-strip">
-                    {district.segments.map((seg) => (
-                      <span
-                        key={`${district.id}-${seg.label}`}
-                        className={`l52-segment ${
-                          currentAttempt.status === "right" && seg.overlap
-                            ? "l52-segment--overlap"
-                            : ""
-                        }`}
-                        style={{ flexGrow: seg.flex, flexBasis: 0 }}
-                      >
-                        {seg.label}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-              {currentAttempt.status === "right" ? (
-                <p className="l52-overlap-hint">
-                  Sorotan kuning menandai rentang yang mencakup <strong>usia 5 tahun</strong> dan{" "}
-                  <strong>15-17 tahun</strong>.
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-
-          {currentQuestionId === "road_transfer" ? (
-            <div className="l52-road-grid" aria-label="Perbandingan laporan jalan saat ini dan kebutuhan Dinas PUPR">
-              <div className="l52-road-box">
-                <p className="l52-road-heading">Laporan saat ini</p>
-                <div className="l52-road-tags">
-                  <span className="l52-road-tag">Layak</span>
-                  <span className="l52-road-tag">Tidak layak</span>
-                </div>
-              </div>
-              <div className="l52-road-box l52-road-box--need">
-                <p className="l52-road-heading">Kebutuhan keputusan PUPR</p>
-                <div className="l52-road-tags">
-                  <span className="l52-road-tag l52-road-tag--sky">Rusak ringan (pemeliharaan)</span>
-                  <span className="l52-road-tag l52-road-tag--amber">Rusak berat (rekonstruksi)</span>
-                </div>
-              </div>
-            </div>
-          ) : null}
-
-          <div
-            className="ila-choice-list"
-            role="radiogroup"
-            aria-label={currentQuestion.prompt}
-          >
-            {shuffledOptions.map((option) => {
-              const isSelected = currentAttempt.selectedId === option.id;
-              const isPreviouslyWrong = currentAttempt.lockedWrongIds.includes(option.id);
-              const isCurrentWrong = currentAttempt.status === "wrong" && isSelected;
-              const isCurrentRight = currentAttempt.status === "right" && isSelected;
-              const disabled = currentAttempt.status !== "idle" || isPreviouslyWrong;
-
-              let cardClass = "ila-choice-card";
-              if (isCurrentRight) {
-                cardClass += " ila-choice-card--right";
-              } else if (isCurrentWrong || isPreviouslyWrong) {
-                cardClass += " ila-choice-card--wrong";
-              } else if (isSelected) {
-                cardClass += " ila-choice-card--selected";
-              }
-
-              return (
-                <motion.button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  disabled={disabled}
-                  onClick={() => handleSelectOption(currentQuestionId, option.id)}
-                  className={cardClass}
-                  animate={
-                    isCurrentWrong ? resolveErrorFeedbackAnimation(prefersReduced) : { x: 0, opacity: 1 }
-                  }
-                  transition={
-                    isCurrentWrong
-                      ? { duration: resolveErrorFeedbackAnimation(prefersReduced).duration }
-                      : resolveMotionTransition("fastEase", prefersReduced)
-                  }
-                >
-                  {option.label}
-                </motion.button>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
+      {isCompleteView ? (
+        <IlaSummaryCard
+          conceptTitle="Klasifikasi"
+          visual={<SummaryArt />}
+          ruleText="Setiap hal masuk tepat satu kelompok, dan semua kantor memakai kelompok yang sama."
+          conceptNote={
+            <>
+              Banyak kelompok sudah ada di katalog BPS. Kondisi bangunan, misalnya: <strong>baik</strong>,{" "}
+              <strong>rusak ringan</strong>, <strong>rusak sedang</strong>, <strong>rusak berat</strong>, dan{" "}
+              <strong>kritis</strong>.
+            </>
+          }
+          saveState={saveState}
+          onRetrySave={() => {
+            setSaveState("saving");
+            save();
+          }}
+          nextHref={nextHref}
+          nextLabel={nextLabel}
+          onReplay={handleReplay}
+        />
+      ) : (
+        screen
+      )}
     </IlaShell>
   );
 }

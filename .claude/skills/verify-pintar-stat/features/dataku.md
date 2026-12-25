@@ -5,7 +5,7 @@ Dataku is the dataset the learner chose in 4.2. In 5.3 the learner writes its St
 ## Sub-features
 
 - `DK-0` 4.2 screen 4: the dataset of the agent's own OPD comes first and alone, `Lihat data OPD lain` opens the rest. A choice is needed to go on. Once something is filled in, another card asks `Ganti Dataku?` first; coming back and going on erases nothing.
-- `DK-1` 5.3 screen 3 (after the search for an existing standard on screen 2): no field looks right because it is filled; a unit as Ukuran or a measure as Satuan shows a reason; `Lanjut` opens after the learner's own answer about the Definisi. The example is a national standard with another Ukuran and Satuan.
+- `DK-1` 5.3 screen 4 (after the template, the search and the two officers): the learner searches for a standard for their dataset. `Pakai standar ini` fills the five parts word for word; without one they write them, with at least one case that is `Ikut dihitung` or `Tidak ikut dihitung`. A unit as Ukuran or a measure as Satuan shows a reason and blocks. Nothing is stored before `Simpan ke Dataku`, and own text is never called right.
 - `DK-2` 6.2 screen 2, example dataset: Tipe Data and Aturan Validasi must fit, with the consequence shown at once.
 - `DK-3` 6.2 screen 2, renamed dataset: never `Tepat!`; `Ya` for public access asks about names, NIK or addresses; `Tidak` passes.
 
@@ -22,7 +22,7 @@ node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/
 node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/langkah-5-3.mjs
 node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/langkah-6-2.mjs
 node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/langkah-metadata.mjs
-node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/langkah-dda-dan-standar.mjs
+node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/kelas-6.mjs
 ```
 
 Proof of saving is the card in Pustaka, tab `Dataku OPD`.

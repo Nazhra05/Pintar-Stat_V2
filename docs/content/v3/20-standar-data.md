@@ -1,6 +1,6 @@
 # Kartu rancangan: Standar Data (materi 20)
 
-Status: menunggu owner, belum ada kode. Dasar: `modul-01` 2.2.1 dan 6.1, `modul-03` bagian pengajuan standar (cari dulu yang sudah ada). Standar yang dipakai asli, dari katalog BPS (dibaca 2026-12-25). Cerita dan angka rekaan.
+Status: disetujui owner 2026-12-25, sudah dibangun, belum dicoba owner. Dasar: `modul-01` 2.2.1 dan 6.1, `modul-03` bagian pengajuan standar (cari dulu yang sudah ada). Standar yang dipakai asli, dari katalog BPS (dibaca 2026-12-25). Cerita dan angka rekaan.
 
 **Setelah ini agen bisa:** mencari standar BPS dan memakainya untuk data kantornya.
 
@@ -25,4 +25,4 @@ Status: menunggu owner, belum ada kode. Dasar: `modul-01` 2.2.1 dan 6.1, `modul-
 **Belum pasti**
 - Layar 4 tidak bisa dinilai benar atau salah. Ujiannya di layar 2 dan 3.
 - Standar luas panen memakai meter persegi, tabel DDA hektare. Usul: ikuti templatnya, sebut di ringkasan. Untuk BPS: mana yang dipakai?
-- Contoh Dataku Dinas Pendidikan belum memakai standar "jumlah peserta didik". Usul: cocokkan ke-13 contoh dengan katalog sebelum dibangun.
+- Lima dari 13 contoh Dataku punya standar di katalog dan memakainya. Untuk delapan lainnya tidak ditemukan.

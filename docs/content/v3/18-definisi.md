@@ -1,6 +1,6 @@
 # Kartu rancangan: Definisi (materi 18)
 
-Status: menunggu owner, belum ada kode. Dasar: `modul-01` 2.2.1 dan 6.1 (definisi memberi batas arti dan cakupan data). Cerita dan angka rekaan.
+Status: disetujui owner 2026-12-25, sudah dibangun, belum dicoba owner. Dasar: `modul-01` 2.2.1 dan 6.1 (definisi memberi batas arti dan cakupan data). Cerita dan angka rekaan.
 
 **Setelah ini agen bisa:** menetapkan siapa yang dihitung dan siapa yang tidak, sebelum menghitung.
 
@@ -24,4 +24,4 @@ Status: menunggu owner, belum ada kode. Dasar: `modul-01` 2.2.1 dan 6.1 (definis
 
 **Belum pasti**
 - Layar 2 menulis batas untuk petugas sendiri, bukan standar baru. Ringkasannya mengantar ke materi 20: cari dulu standar yang sudah ada.
-- Darah dan operasi: masih cukup ringan? Gantinya: peminjaman sepeda.
+- Layar 3 bertanya "dihitung dengan cara yang sama": tanpa itu pertanyaannya tidak adil, tetapi mungkin terlalu membantu.
