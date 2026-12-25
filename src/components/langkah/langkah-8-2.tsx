@@ -9,6 +9,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import {
   LESSON_82_TOTAL_STEPS,
@@ -1474,6 +1475,7 @@ export function Langkah82({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = () => changeAndLook({ sent: true });
@@ -1502,6 +1504,10 @@ export function Langkah82({
     const sheet = <Sheet points={points} marked={marked} signed={sent} onToggle={(row) => change({ marked: toggle(marked, row) })} />;
     if (sent) {
       const outcome = sheetOutcome(points, marked);
+      hint = {
+        explain: "Ketuk tiap tempat di gambar kota, lalu bandingkan keterangannya dengan baris yang nomornya sama. Kalau tempat, penjaga, atau jam nyalanya beda, ketuk “Tidak cocok”. Hal lain biarkan saja.",
+        ask: "Masih samakah baris ini dengan keadaan di tempatnya?",
+      };
       judge(outcome, "Coba daftar lain", {
         kind: "right",
         label: "Orang datang ke tempat yang benar-benar ada wifinya.",
@@ -1532,6 +1538,10 @@ export function Langkah82({
     };
     if (sent) {
       const outcome = guideOutcome(current, pins);
+      hint = {
+        explain: "Ketuk fotonya supaya terlihat besar, lalu baca enam barisnya satu per satu. Foto yang cocok dengan sebuah baris tidak perlu ditempel.",
+        ask: "Menurut foto itu, apakah petugas yang mengikuti baris ini akan gagal atau keliru?",
+      };
       judge(outcome, "Baca petunjuk lain", {
         kind: "right",
         label: "Tiga baris tercatat, masing-masing dengan buktinya.",
@@ -1558,6 +1568,10 @@ export function Langkah82({
       const results = fileResults(files, given);
       const wrong = filesOutcome(results);
       if (wrong) {
+        hint = {
+          explain: "Aturan yang tua dan angka yang turun belum membuktikan apa-apa. Baca “Yang dihitung” dan keterangan di bawahnya.",
+          ask: "Kalau dihitung ulang dengan aturan itu, apakah angkanya berubah, atau ada yang tetap terlewat?",
+        };
         feedback = { kind: "wrong", label: wrong };
         primaryLabel = "Buka berkas lain";
         onPrimary = nextRound;
@@ -1607,6 +1621,7 @@ export function Langkah82({
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

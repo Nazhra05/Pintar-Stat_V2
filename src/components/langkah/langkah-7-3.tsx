@@ -10,6 +10,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { useDataku, useHasDataku } from "@/domain/learning/dataku-store";
 import {
@@ -950,6 +951,7 @@ export function Langkah73({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = () => changeAndLook({ sent: true });
@@ -976,6 +978,10 @@ export function Langkah73({
       how: "Mesin kausnya bekerja sendiri, tanpa petugas. Pilih satu berkas untuk mesinnya, lalu cetak.",
     };
     if (sent && file) {
+      hint = {
+        explain: "Mesin mencari baris dan kolom. Kalau yang ditemukan gambar atau halaman, itu yang ia cetak. Ketuk “Lihat” untuk memeriksa isi tiap berkas.",
+        ask: "Selain nama dan nomor pemain, apa lagi yang ada di berkas ini?",
+      };
       judge(FILES[file].printed, "Cetak untuk tim lain", {
         kind: "right",
         label: "Lima kaus, lima nama, lima nomor.",
@@ -1016,6 +1022,10 @@ export function Langkah73({
       how: "Mesin yang sama akan mencetak kaus dari tabel ini. Buang atau ubah yang perlu, lalu cetak.",
     };
     if (sent) {
+      hint = {
+        explain: "Baris pertama dibaca sebagai judul kolom, dan tiap baris lainnya jadi satu kaus. Warna tidak terbaca, jadi tulis artinya lewat “Tambah kolom”. Ketuk isi kolom itu untuk menggantinya.",
+        ask: "Selain baris “Nama” dan “Nomor”, baris mana yang bukan pemain?",
+      };
       judge(sheetOutcome(current, sheet), "Siapkan tabel lain", {
         kind: "right",
         label: "Lima pemain, lima kaus yang pas.",
@@ -1050,6 +1060,10 @@ export function Langkah73({
       const results = receiverResults(current, formats);
       const missed = receiversMissed(results);
       if (missed) {
+        hint = {
+          explain: "Alat yang bekerja sendiri mengambil isinya dari baris dan kolom, sedangkan orang membaca halaman atau gambar. Kalimat di bawah namanya menjelaskan bagaimana berkas itu dipakai.",
+          ask: "Yang membuka berkasnya orang atau alat, dan apa yang bisa dibukanya?",
+        };
         feedback = { kind: "wrong", label: missed };
         primaryLabel = "Kirim ke yang lain";
         onPrimary = nextRound;
@@ -1106,6 +1120,7 @@ export function Langkah73({
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

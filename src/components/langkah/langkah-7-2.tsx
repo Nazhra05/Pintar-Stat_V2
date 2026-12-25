@@ -9,6 +9,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import {
   FEWEST,
@@ -942,6 +943,7 @@ export function Langkah72({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = () => changeAndLook({ sent: true });
@@ -969,6 +971,10 @@ export function Langkah72({
       how: "Ketuk kolom yang mau kamu hapus, lalu tempel. Semua orang yang lewat bisa membaca papannya.",
     };
     if (result) {
+      hint = {
+        explain: "Orang bisa dikenali tanpa namanya. Di tiap kolom, cari isi yang hanya dimiliki satu orang. Kalimat di atas papan menyebut apa yang dicari pembacanya.",
+        ask: "Kolom ini dicari pembacanya, atau menunjuk ke satu orang?",
+      };
       judge(result.outcome, "Coba daftar lain", {
         kind: "right",
         label: found,
@@ -997,6 +1003,10 @@ export function Langkah72({
     };
     if (result) {
       const { label, why } = safeReason(current, printed);
+      hint = {
+        explain: "Total sudah diumumkan, jadi angka yang ditutup bisa dihitung lagi. Baris yang digabung punya satu angka yang lebih besar. Sisakan lebih dari satu baris, supaya dua mobilnya bisa dibagi.",
+        ask: "Apakah tiap angka sudah memenuhi aturan di atas tabel?",
+      };
       judge(result.outcome, "Coba tabel lain", { kind: "right", label, whyText: why });
     } else {
       primaryLabel = "Kirim ke koran";
@@ -1025,6 +1035,10 @@ export function Langkah72({
       const results = counterResults(visitors, handing);
       const missed = counterMissed(results);
       if (missed) {
+        hint = {
+          explain: "Lihat untuk apa datanya dipakai, bukan siapa yang meminta. Ada yang mengurus daftar atau gigi palsunya, ada yang hanya butuh jumlah, ada yang punya keperluan sendiri.",
+          ask: "Tanpa daftar lengkap, apakah urusan para penerima jadi berhenti?",
+        };
         feedback = { kind: "wrong", label: missed };
         primaryLabel = "Layani orang lain";
         onPrimary = nextRound;
@@ -1058,6 +1072,7 @@ export function Langkah72({
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

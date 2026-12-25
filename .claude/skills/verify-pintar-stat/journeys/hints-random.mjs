@@ -49,7 +49,9 @@ export default async function hintsRandom({ page, expect, step: say, shot }) {
         await field.fill(String(range ? any(Number(await field.getAttribute("max")) + 1) : 1 + any(30)), { timeout: 500 }).catch(() => {});
       }
       const open_ = "main button:enabled:not([aria-disabled=true]):not([aria-label^=\"Ambil kembali\"]):not([aria-pressed=true])"; const giveTo = page.locator("main button:enabled[aria-label^=\"Berikan ke\"]"); const targets = (await giveTo.count()) && Math.random() < 0.8 ? giveTo : page.locator(open_); const n = await targets.count();
-      const press = n > 0 && ((await primary.isDisabled().catch(() => true)) || Math.random() < 0.5);
+      const off = await primary.isDisabled().catch(() => true);
+      if (off && n === 0) { await page.waitForTimeout(100); continue; } // a click that waits would land on the retry button, uncounted
+      const press = n > 0 && (off || Math.random() < 0.5);
       await (press ? targets.nth(any(n)) : primary).click({ timeout: 400 }).catch(() => {});
       await page.waitForTimeout(30);
     }

@@ -8,6 +8,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { writeNumber } from "@/domain/learning/calculator";
 import {
@@ -777,6 +778,7 @@ export function Langkah71({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = () => changeAndLook({ sent: true });
@@ -804,6 +806,10 @@ export function Langkah71({
       how: "Angka tahun ini yang dipesan, dan boleh kamu ubah. Kamu juga boleh menelepon penyuluh di sana.",
     };
     if (sent) {
+      hint = {
+        explain: "Bandingkan tahun ini dengan tahun lalu di tiap baris. Angka yang berubah jauh bisa keliru, bisa juga benar, jadi jangan ditebak. Ketuk gambar telepon di baris itu, lalu pakai angka dari penyuluhnya.",
+        ask: "Baris mana saja yang berubah jauh?",
+      };
       judge(bootsOutcome(current, pairs), "Buat pesanan lain", {
         kind: "right",
         label: "Semua petani turun ke sawah dengan sepatu bot.",
@@ -836,6 +842,10 @@ export function Langkah71({
       how: "Baca catatan susunya, lalu pilih kandang yang perlu kamu lihat sendiri.",
     };
     if (sent) {
+      hint = {
+        explain: "Kalau susunya benar-benar ditakar, angkanya biasanya naik turun sendiri tiap hari. Angka aneh boleh dilewati kalau tulisan di bawahnya menjelaskan sebabnya.",
+        ask: "Angka kandang mana yang tampak seperti ditulis tanpa menakar?",
+      };
       judge(outcome, "Coba di minggu lain", {
         kind: "right",
         label: "Kandangnya kosong. Kambingnya di kebun tetangga.",
@@ -874,6 +884,10 @@ export function Langkah71({
       const results = figureResults(current, choices);
       const wrong = figuresOutcome(results);
       if (wrong) {
+        hint = {
+          explain: "Angka bisa janggal karena berubah jauh, bisa juga karena sama persis dengan tahun lalu. Yang berubah sedikit itu wajar. Kalau sebabnya sudah tertulis, orangnya tidak perlu diganggu.",
+          ask: "Kalau angkanya janggal, apakah sebabnya sudah tertulis di bawahnya?",
+        };
         feedback = { kind: "wrong", label: wrong };
         primaryLabel = "Coba sore lain";
         onPrimary = nextRound;
@@ -907,6 +921,7 @@ export function Langkah71({
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

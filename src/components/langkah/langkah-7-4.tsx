@@ -7,6 +7,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { writeNumber } from "@/domain/learning/calculator";
 import {
@@ -1301,6 +1302,7 @@ export function Langkah74({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = () => changeAndLook({ sent: true });
@@ -1328,6 +1330,10 @@ export function Langkah74({
     };
     if (sent && taken !== null && place !== null) {
       const outcome = errandOutcome(errand, taken, place);
+      hint = {
+        explain: "Judul yang mirip belum tentu menjawab. Sebelum membuka tabel, baca lagi apa yang ia cari. Tempat yang pas tidak selalu yang angkanya paling besar.",
+        ask: "Tabelnya harus berisi apa, dan ia mencari angka yang besar atau yang kecil?",
+      };
       judge(outcome, "Bantu yang lain", {
         kind: "right",
         label: errand.done,
@@ -1358,6 +1364,10 @@ export function Langkah74({
     };
     if (sent) {
       const results = thingResults(things, chosen);
+      hint = {
+        explain: "Makin cepat sesuatu berubah, makin baru datanya harus. Catat sendiri hanya kalau tabel tahun ini pun sudah ketinggalan.",
+        ask: "Hal ini berubah tiap hari, tiap tahun, atau hampir tidak pernah?",
+      };
       judge(thingsOutcome(results), "Coba permintaan lain", {
         kind: "right",
         label: "Ketiganya bisa dipakai, dan harimu tidak terbuang.",
@@ -1386,6 +1396,10 @@ export function Langkah74({
     };
     if (sent) {
       const outcome = eventOutcome(current, day, note);
+      hint = {
+        explain: "Laporan masih bisa bertambah, tetapi angka yang lewat batas tidak terpakai lagi. Di catatan, sebutkan hanya nagari yang masih “belum ada”.",
+        ask: "Sampai hari apa kamu boleh menunggu, dan siapa yang belum masuk hari itu?",
+      };
       judge(outcome, "Coba acara lain", {
         kind: "right",
         label: current.done,
@@ -1435,6 +1449,10 @@ export function Langkah74({
       const results = shelfResults(current, given);
       const wrong = shelfOutcome(results);
       if (wrong) {
+        hint = {
+          explain: "Judul tabel bisa memakai kata lain, jadi cocokkan artinya. Cocokkan juga wilayahnya, dan tahunnya kalau disebut. “Belum ada” juga jawaban, tetapi periksa dulu seluruh raknya.",
+          ask: "Ada tabel yang cocok di semuanya, atau hanya mirip?",
+        };
         feedback = { kind: "wrong", label: wrong };
         primaryLabel = "Jawab yang lain";
         onPrimary = nextRound;
@@ -1467,6 +1485,7 @@ export function Langkah74({
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

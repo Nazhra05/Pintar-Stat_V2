@@ -9,6 +9,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import {
   JOB_NAMES,
@@ -1317,6 +1318,7 @@ export function Langkah81({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = () => changeAndLook({ sent: true });
@@ -1345,6 +1347,10 @@ export function Langkah81({
     };
     if (sent) {
       const result = visitResult(current, chosen);
+      hint = {
+        explain: "Bandingkan empat kolomnya dengan baris kantormu, jangan judulnya. Kata di “Soal apa” boleh beda, asal maksudnya sama. Kalau satu kolom saja tidak cocok, jawabannya tidak bisa kamu pakai.",
+        ask: "Untuk rencana ini, adakah kantor yang keempat kolomnya cocok?",
+      };
       judge(result.kind === "together" ? null : result, "Putuskan yang lain", newWork(round + 1), {
         kind: "right",
         label: result.label,
@@ -1378,6 +1384,10 @@ export function Langkah81({
         primaryDisabled = true;
       } else {
         // The order stays, because the learner repairs their own plan; the desk and the note of BPS are new
+        hint = {
+          explain: "Kebanyakan pekerjaan butuh hasil dari pekerjaan lain. BPS juga bisa mengubah pertanyaanmu, dan semua yang sudah memakai pertanyaan lama jadi sia-sia. Telusuri lagi dari “Minggu 1”.",
+          ask: "Untuk tiap pekerjaan, apa yang harus sudah selesai lebih dulu?",
+        };
         judge(runOutcome(run, note), "Atur ulang", { round: round + 1, week: 0, sent: false }, {
           kind: "right",
           label: "300 kuesioner terpakai semua.",
@@ -1423,6 +1433,10 @@ export function Langkah81({
       const results = itemResults(items, decided);
       const outcome = itemsOutcome(results);
       if (outcome) {
+        hint = {
+          explain: "Nama rencana bisa menipu, jadi baca kalimatnya. Data yang sudah pernah terbit tidak perlu dicari lagi. BPS juga tidak perlu memeriksa urusan yang cuma dipakai kantormu.",
+          ask: "Sudah adakah datanya, dan kalau belum, untuk siapa hasilnya?",
+        };
         feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
         primaryLabel = "Putuskan yang lain";
         onPrimary = () => changeAndLook(newWork(round + 1));
@@ -1459,6 +1473,7 @@ export function Langkah81({
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

@@ -9,6 +9,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import {
   LESSON_75_TOTAL_STEPS,
@@ -817,6 +818,7 @@ export function Langkah75({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = () => changeAndLook({ sent: true });
@@ -838,6 +840,10 @@ export function Langkah75({
       how: "Pilah sepuluh formulir dari loket: dihitung, atau disisihkan. Aturannya ada di dinding, dan rekanmu sudah menempel catatan kecil.",
     };
     if (result) {
+      hint = {
+        explain: "Dari tiap formulir, cari satu hal saja: apakah penulisnya cocok dengan aturan “Yang dihitung”. Wajahnya dan catatan kecil dari rekanmu tidak mengubah itu.",
+        ask: "Kalau wajah puas dan kecewanya ditukar, apakah pilihanmu tetap sama?",
+      };
       judge(result, "Pilah formulir lain");
     } else {
       primaryLabel = "Pasang hasilnya";
@@ -864,6 +870,10 @@ export function Langkah75({
       how: "Pilih satu kalimat dari tiap kelompok, lalu terbitkan. Para pedagang juga membaca kabarmu.",
     };
     if (result) {
+      hint = {
+        explain: "Di samping gambar tempatnya tertulis semua yang diketahui: dua angka, dan mungkin juga sebabnya. Dugaan belum sama dengan sebab yang tercatat. Permintaan rekanmu tidak menambah data.",
+        ask: "Tulisan mana di sana yang membuktikan kalimat pilihanmu?",
+      };
       judge(result, "Tulis kabar lain", {
         lead: "Menunjukkan keadaan yang sebenarnya, bukan pendapat pribadi, disebut",
         name: "Objektivitas",
@@ -896,6 +906,10 @@ export function Langkah75({
       const results = contestResults(people, verdicts);
       const missed = contestMissed(results);
       if (missed) {
+        hint = {
+          explain: "Kenal, kasihan, atau takut pada orangnya bukan alasan. Ada bukti yang sudah memuat isi papan yang benar, ada yang hanya menunjukkan cara mengukurnya keliru.",
+          ask: "Apa buktinya, dan apakah isi yang benar sudah tertulis di sana?",
+        };
         feedback = { kind: "wrong", label: missed };
         primaryLabel = "Nilai lomba lain";
         onPrimary = nextRound;
@@ -928,6 +942,7 @@ export function Langkah75({
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

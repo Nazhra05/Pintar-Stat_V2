@@ -9,6 +9,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import {
   ACTIONS,
@@ -1279,6 +1280,7 @@ export function Langkah83({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = () => changeAndLook({ sent: true });
@@ -1302,6 +1304,10 @@ export function Langkah83({
     if (sent) {
       const outcome = tableOutcome(current, note);
       if (outcome) {
+        hint = {
+          explain: "Pembaca hanya melihat tabelnya, tidak mendengar penjelasan rekanmu. Buka “Kertas catatan”, lalu tempel kalimat yang isinya cocok dengan penjelasan itu.",
+          ask: "Dari tabelmu, tahukah pembaca apa yang berubah, mulai kapan, dan kenapa?",
+        };
         feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
         tryAgain("Coba tabel lain");
       } else {
@@ -1342,6 +1348,10 @@ export function Langkah83({
     if (sent && allDecided(decisions)) {
       const outcome = repairOutcome(current, decisions.map(({ action }) => action));
       if (outcome) {
+        hint = {
+          explain: "Lihat dulu apakah memang ada yang perlu diperbaiki. Kalau ada, cari siapa yang memakainya: kantormu saja, atau kantor lain juga.",
+          ask: "Kalau kamu mengubahnya sendiri, apakah jadi berbeda dengan yang dipakai kantor lain?",
+        };
         feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
         tryAgain("Coba temuan lain");
       } else {
@@ -1376,6 +1386,10 @@ export function Langkah83({
       const wrong = results.filter(({ mishap }) => mishap !== null);
       const first = wrong[0];
       if (first?.mishap) {
+        hint = {
+          explain: "Lihat alasannya: ada yang perlu diperbaiki, atau cuma soal selera. Lihat juga apakah OPD lain memakainya. “Kertas catatan” bisa diketuk untuk menulis alasan perubahannya.",
+          ask: "Kalau warga masih memegang angka lama, dari mana mereka tahu kenapa angkanya berubah?",
+        };
         feedback = {
           kind: "wrong",
           label: first.mishap.label,
@@ -1442,6 +1456,7 @@ export function Langkah83({
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
