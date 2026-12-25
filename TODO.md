@@ -16,9 +16,10 @@ Demo online on 2026-12-28 with 10 agents on their own devices (owner, 2026-12-23
 
 | # | Task | Owner | Why this order |
 |---|---|---|---|
-| 1 | O-02: Host the app on the VPS with the owner (`tickets/O-02.md`) | Claude and Owner | after the development tickets (owner, 2026-12-23); start on 2026-12-25 at the latest |
-| 2 | O-07: Feedback form and message to the participants (`tickets/O-07.md`) | Claude and Owner | must be out before the demo day |
-| 3 | O-06: Device check and rehearsal (`tickets/O-06.md`) | Claude and Owner | last, on the hosted app |
+| 1 | C-13: Rebuild Kelas 8, cards first (`tickets/C-13.md`) | Claude and Owner | next session (owner, 2026-12-25); on the server before participants reach Kelas 8 |
+| 2 | O-02: Finish the hosting checks (`tickets/O-02.md`); the app is online since 2026-12-25 | Claude and Owner | before the address goes to the participants |
+| 3 | O-07: Feedback form and message to the participants (`tickets/O-07.md`) | Claude and Owner | must be out before the demo day |
+| 4 | O-06: Device check and rehearsal (`tickets/O-06.md`) | Claude and Owner | last, on the hosted app |
 
 ## Tasks
 Group by track when the board grows (for example Security, Tests, Product, Hygiene, Deploy). ID prefix = track letter.
@@ -32,6 +33,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 | C-10 | Rebuild Kelas 5: 5.1 Definisi, 5.2 Klasifikasi, 5.3 Standar Data (`tickets/C-10.md`) | Claude | In progress | Owner tries them | Cards approved (2026-12-25), built, journeys pass at both viewports, tried by the owner |
 | C-11 | Rebuild Kelas 6: 6.1 Jenis Metadata, 6.2 Metadata Variabel (`tickets/C-11.md`) | Claude | In progress | Owner tries them | Cards approved (2026-12-25), built, journeys pass at both viewports, tried by the owner |
 | C-12 | Rebuild Kelas 7 and add two Langkah: Akurasi, Kerahasiaan, Format Terbuka, Relevansi dan Aktualitas, Objektivitas (`tickets/C-12.md`) | Claude | In progress | - | Cards approved (2026-12-25), built, journeys pass at both viewports, tried by the owner |
+| C-13 | Rebuild Kelas 8: 28 ROMANTIK, 29 Reviu Data, 30 Pemutakhiran; GSBPM and the EPSS levels go to Pustaka (`tickets/C-13.md`) | Claude | Ready | Owner's yes to the cards | Cards approved, built, journeys pass at both viewports, tried by the owner |
 | S-03 | Illustrations for the panels of `/masuk` and `/daftar`, to the owner's direction. **Ask the owner before any work on it** (`tickets/S-03.md`) | Claude | Waiting decision | Owner's direction | Owner approves the art in the browser at both viewports |
 | V-03 | Refresh the `verify-pintar-stat` feature map and journeys with `maintain-verification-skill`: rewrite `features/kelas-0.md`, and add Beranda, Pustaka, Peringkat and Profil. Depth, full play-through or first screen only, is the owner's choice | Claude | Blocked | owner tweaks to the App Shell pages | Every journey in `journeys/` passes at both viewports with `control.mjs drive`; `features/README.md` lists every user-facing area |
 | H-02 | Adopt the `@cloudflare/oxlint-config` preset with the `migrate-oxlint-config` skill: install it with its type-aware backend, commit a passing baseline with the failing rules off, then enable one rule per commit where it fits. Keep ESLint (React hooks, Next.js and accessibility rules) | Claude | Ready | - | `npm run lint`, `npm run lint:oxlint`, `npm run type-check` and `npm test` exit 0; every rule left off has its reason in the Oxlint config |

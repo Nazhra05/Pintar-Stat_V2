@@ -10,7 +10,7 @@ Set up by the owner on 2026-12-25 (O-02). This repository is public: never write
 | Linux user | `pintarstat`, without admin rights |
 | Code | `/home/pintarstat/htdocs/pintar-stat.bps1310.cloud`, a checkout of `main` |
 | Node.js | 24.24.0, installed by CloudPanel in the user's `.nvm` |
-| App | systemd service `pintar-stat`, only on `127.0.0.1:3011`; nginx passes the domain on to it |
+| App | systemd service `pintar-stat` (no PM2: both would fight over the port), only on `127.0.0.1:3011`; nginx passes the domain on to it |
 | Database | PostgreSQL 18, database `pintar_stat`, role `pintarstat` |
 | Certificate | Let's Encrypt, made in CloudPanel |
 | Backup | daily at 18:00 UTC (01:00 WIB) in `/var/backups/pintar-stat`, kept for about 14 days |
