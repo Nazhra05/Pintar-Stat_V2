@@ -1,4 +1,4 @@
-// R-14 part C: Kelas 4, 5 and 6, every changed Langkah from the first screen to the summary, with one mistake on
+// Kelas 5 and 6, every changed Langkah from the first screen to the summary, with one mistake on
 // each changed screen. Run from `up --state course-done`.
 export default async function r14({ page, expect, step, shot }) {
   page.setDefaultTimeout(6000);
@@ -29,25 +29,6 @@ export default async function r14({ page, expect, step, shot }) {
     await page.reload();
     await page.waitForLoadState("networkidle");
   };
-
-  await go(4, 3);
-  const desk = [["Balita dengan Berat", "Masuk Daftar Data"], ["Notulen rapat", "Bukan Daftar Data"], ["Catatan tempel", "Bukan Daftar Data"], ["jembatan milik", "Bukan Daftar Data"]];
-  for (const [title, answer] of desk) { await page.locator(".l43-desk-item", { hasText: title }).click(); await btn(answer).click(); }
-  await btn("Lanjut").click();
-  await pick(/Daftar hadir orang tua/); await expect(page.getByText(/hanya bukti kegiatan/)).toBeVisible(); await see("43-s2");
-  await btn("Coba lagi").click(); await pick(/Cakupan imunisasi/); await btn("Lanjut").click();
-  await page.getByRole("radiogroup", { name: "Pilih Dataku" }).getByRole("radio").first().click(); await btn("Lanjut").click();
-  await pick(/Walidata, dibantu/); await btn("Lihat Ringkasan").click();
-
-  await go(4, 4);
-  for (const name of ["Nama data", "Produsen Data", "Jadwal pemutakhiran"]) await btn(name).click();
-  await see("44-s1"); await btn("Lanjut").click();
-  await expect(page.getByText(/Dataku belum ada/)).toBeVisible();
-  await page.locator("#l44-source").selectOption({ label: "Dikumpulkan sekali di akhir tahun" });
-  await btn("Bulanan").click(); await expect(page.getByText(/lebih sering daripada/)).toBeVisible(); await expect(btn("Lanjut")).toBeDisabled();
-  await see("44-s2"); await btn("Tahunan").click(); await btn("Lanjut").click();
-  await miss(/jadwal yang sama dengan data siswa/); await see("44-s3"); await pick(/tidak punya acuan/); await btn("Lanjut").click();
-  await miss("Bulanan"); await pick("Triwulanan"); await btn("Lihat ringkasan").click(); await see("44-summary");
 
   await go(5, 1);
   await radio(/Definisi B/).click(); await see("51-s1"); await btn("Lanjut").click();

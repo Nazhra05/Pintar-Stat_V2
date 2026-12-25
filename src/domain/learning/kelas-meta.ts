@@ -42,8 +42,6 @@ export type StepKey =
   | "3.3"
   | "4.1"
   | "4.2"
-  | "4.3"
-  | "4.4"
   | "5.1"
   | "5.2"
   | "5.3"
@@ -54,8 +52,7 @@ export type StepKey =
   | "7.3"
   | "8.1"
   | "8.2"
-  | "8.3"
-  | "8.4";
+  | "8.3";
 
 export const ALL_STEP_KEYS: readonly StepKey[] = [
   "0.1",
@@ -75,8 +72,6 @@ export const ALL_STEP_KEYS: readonly StepKey[] = [
   "3.3",
   "4.1",
   "4.2",
-  "4.3",
-  "4.4",
   "5.1",
   "5.2",
   "5.3",
@@ -88,7 +83,6 @@ export const ALL_STEP_KEYS: readonly StepKey[] = [
   "8.1",
   "8.2",
   "8.3",
-  "8.4",
 ] as const;
 
 const STEP_KEY_SET: ReadonlySet<string> = new Set(ALL_STEP_KEYS);
@@ -258,8 +252,8 @@ const KELAS_META: Record<number, KelasMeta> = {
   4: {
     position: 4,
     jalur: JALUR.agen,
-    goal: "Memahami peran Produsen, Walidata, Pembina, kalender tahunan SDI, dan menyusun baris Daftar Data OPD-mu.",
-    stepKeys: ["4.1", "4.2", "4.3", "4.4"],
+    goal: "Mengirim data lewat Walidata, membereskan yang kembali, dan mendaftarkan data kantormu sendiri.",
+    stepKeys: ["4.1", "4.2"],
     theme: KELAS_THEMES[4],
     pathSide: "left",
   },
@@ -290,8 +284,8 @@ const KELAS_META: Record<number, KelasMeta> = {
   8: {
     position: 8,
     jalur: JALUR.agen,
-    goal: "Mengirim paket Dataku ke walidata, tahu kapan mengajukan rekomendasi survei ke BPS, menjaga reviu tahunan, dan melihat peta besar GSBPM.",
-    stepKeys: ["8.1", "8.2", "8.3", "8.4"],
+    goal: "Tahu kapan mengajukan rekomendasi survei ke BPS, menjaga reviu tahunan, dan melihat peta besar GSBPM.",
+    stepKeys: ["8.1", "8.2", "8.3"],
     theme: KELAS_THEMES[8],
     pathSide: "left",
   },
@@ -313,10 +307,8 @@ const STEP_TITLE_TO_KEY: Record<string, StepKey> = {
   "Jenis Grafik": "3.1",
   "Sumbu Grafik": "3.2",
   "Keterangan Tabel": "3.3",
-  "Dari mejamu ke portal": "4.1",
-  "Kalender setahun": "4.2",
-  "Pilih Dataku": "4.3",
-  "Isi satu baris Daftar Data": "4.4",
+  "Produsen Data dan Walidata": "4.1",
+  "Daftar Data": "4.2",
   "Definisi mengubah angka": "5.1",
   "Kelompok mengubah cerita": "5.2",
   "Kartu Standar Data Dataku": "5.3",
@@ -325,10 +317,9 @@ const STEP_TITLE_TO_KEY: Record<string, StepKey> = {
   "Wajar atau tidak": "7.1",
   "Nama dan NIK tidak ikut terbit": "7.2",
   "Format yang bisa dipakai": "7.3",
-  "Kirim paket Dataku": "8.1",
-  "Kalau OPD membuat survei": "8.2",
-  "Catat, bakukan, reviu, perbarui": "8.3",
-  "Peta besar": "8.4",
+  "Kalau OPD membuat survei": "8.1",
+  "Catat, bakukan, reviu, perbarui": "8.2",
+  "Peta besar": "8.3",
 };
 
 export function getKelasMeta(position: number): KelasMeta | null {

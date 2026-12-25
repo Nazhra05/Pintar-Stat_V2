@@ -31,12 +31,13 @@ ROMANTIK comes before the activity and controls that it follows the BPS procedur
 |---|---|
 | 1.4 | the signs "-" and "…" of the DDA |
 | 3.3 | the title that belongs to another table (after DDA table 9.1) |
-| 4.1, 4.2 | the template and its own deadline beside the national calendar |
+| 4.1 | the template of BPS that comes through Diskominfo |
+| Pustaka, "Kalender setahun Satu Data" | the deadline of the DDA beside the national calendar |
 | 5.3 | search the existing standard first, then ask Diskominfo |
 | 6.2, 6.3 | the interpretation of an indicator; who writes, enters and checks metadata |
-| 8.1, 8.2 | metadata returned as "Perlu Perbaikan"; ROMANTIK beside metadata |
-| 8.3 | the five EPSS levels (Peraturan BPS 3/2022, article 5; not from these answers) |
+| 8.1 | ROMANTIK beside metadata |
+| 8.2 | the five EPSS levels (Peraturan BPS 3/2022, article 5; not from these answers) |
 
 ## Asked, no answer yet (2026-12-24)
-- **K8-2:** the rule for Kompromin and the recommendation (8.2).
-- **4.2:** whether an official work calendar exists. The lesson calls its months "pedoman nasional".
+- **K8-2:** the rule for Kompromin and the recommendation (8.1).
+- **Calendar:** whether an official work calendar exists. Pustaka calls its months "pedoman nasional".

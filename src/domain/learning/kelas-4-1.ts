@@ -1,379 +1,589 @@
-export const TOTAL_STEPS = 4;
+import { readNumber, writeNumber } from "./calculator";
 
-export type SdiRoleId = "produsen" | "walidata" | "pembina";
-export type HandoverStopId = SdiRoleId | "portal";
+/**
+ * Produsen Data dan Walidata. The learner sends their table around and has to send a correction
+ * after it, checks three tables at Diskominfo, repairs their own table that came back, and finds out
+ * for three complaints at once who has to put the figure right.
+ * Basis: `docs/kurikulum/modul-01-satu-data-indonesia.md` 3.2 and 4.3.
+ * Card: `docs/content/v3/16-produsen-data-dan-walidata.md`.
+ */
 
-export interface HandoverStop {
-  readonly id: HandoverStopId;
-  readonly order: number;
+export const LESSON_41_TOTAL_STEPS = 4;
+
+/** What happened, for the result card. Null stands for the right answer. */
+export interface Outcome {
+  readonly label: string;
+  readonly why: string;
+}
+
+export const PLACES = ["Sangir", "Sungai Pagu", "Pauh Duo"] as const;
+/** One figure for each of the places. */
+type Figures = readonly [number, number, number];
+
+const COUNT_WORDS = ["", "Satu", "Dua", "Tiga"];
+
+function capital(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** People and wheelchairs come whole. NaN while nothing is filled in. */
+export function readWhole(text: string): number {
+  return Math.round(readNumber(text));
+}
+
+/* ---------- Screen 1: three people ask for your table ---------- */
+
+export type Asker = "bappeda" | "camat" | "yayasan";
+export type Receiver = Asker | "diskominfo";
+export const RECEIVERS: readonly Receiver[] = ["bappeda", "camat", "yayasan", "diskominfo"];
+export const RECEIVER_NAMES: Readonly<Record<Receiver, string>> = {
+  bappeda: "Bappeda",
+  camat: "Camat",
+  yayasan: "Yayasan",
+  diskominfo: "Diskominfo",
+};
+/** The one whose old copy can be seen best comes first. */
+const ASKERS: readonly Asker[] = ["yayasan", "bappeda", "camat"];
+
+export interface ShareCase {
+  readonly figures: Figures;
+  /** The place that turns out to need more, and how many. */
+  readonly late: number;
+  readonly real: number;
+}
+
+const SHARE_CASES: readonly ShareCase[] = [
+  { figures: [12, 8, 5], late: 2, real: 9 },
+  { figures: [6, 11, 9], late: 0, real: 10 },
+  { figures: [10, 4, 7], late: 1, real: 9 },
+  { figures: [8, 13, 6], late: 2, real: 11 },
+  { figures: [7, 10, 5], late: 0, real: 12 },
+];
+
+export function shareCaseOf(round: number): ShareCase {
+  return SHARE_CASES[round % SHARE_CASES.length];
+}
+
+/** Who holds a copy of their own has passed it on before the correction comes. */
+function askerReads(to: readonly Receiver[], asker: Asker): "copy" | "portal" | "nothing" {
+  if (to.includes(asker)) return "copy";
+  return to.includes("diskominfo") ? "portal" : "nothing";
+}
+
+/** The wheelchairs on the truck for the place of the late note; null while the truck has not left. */
+export function truckLoad({ figures, late, real }: ShareCase, to: readonly Receiver[]): number | null {
+  return { copy: figures[late], portal: real, nothing: null }[askerReads(to, "yayasan")];
+}
+
+/** "asking" before the table is sent, "late" when the note has come, "done" after the correction. */
+export type SharePhase = "asking" | "late" | "done";
+
+const WISHES: Readonly<Record<Receiver, string>> = {
+  bappeda: "Untuk rencana belanja",
+  camat: "Untuk rapat kecamatan",
+  yayasan: "Untuk sopir truknya",
+  diskominfo: "Untuk portal",
+};
+
+/** What stands under a receiver on the stage. */
+export function receiverWords(current: ShareCase, to: readonly Receiver[], receiver: Receiver, phase: SharePhase): string {
+  if (phase === "asking") return WISHES[receiver];
+  const { figures, late, real } = current;
+  const shown = phase === "late" ? figures[late] : real;
+  if (receiver === "diskominfo") return to.includes(receiver) ? `Di portal: ${shown}` : "Belum menerima tabel";
+  const reads = askerReads(to, receiver);
+  if (reads === "portal") return `Membaca portal: ${shown}`;
+  if (reads === "nothing") return "Masih menunggu tabel";
+  if (phase === "late") return "Sudah menerima tabel";
+  return {
+    bappeda: `Belanja memakai ${figures[late]}`,
+    camat: `Dibacakan di rapat: ${figures[late]}`,
+    yayasan: `Sopir membawa ${figures[late]}`,
+  }[receiver];
+}
+
+export function shareOutcome({ figures, late, real }: ShareCase, to: readonly Receiver[]): Outcome | null {
+  const place = PLACES[late];
+  const old = figures[late];
+  const consequence: Readonly<Record<Asker, Outcome>> = {
+    yayasan: {
+      label: `${real - old} orang di ${place} pulang tanpa kursi roda.`,
+      why: "Yayasan sudah meneruskan tabel pertamamu ke sopir truk.",
+    },
+    bappeda: {
+      label: `Kursi roda yang dibelanjakan kurang ${real - old}.`,
+      why: "Bappeda sudah memakai tabel pertamamu untuk belanja.",
+    },
+    camat: {
+      label: `Di rapat kecamatan, ${place} masih ${old}.`,
+      why: "Camat sudah membacakan tabel pertamamu.",
+    },
+  };
+  const holders = ASKERS.filter((asker) => askerReads(to, asker) === "copy");
+  if (holders.length === 0) return null;
+  const waiting = ASKERS.filter((asker) => askerReads(to, asker) === "nothing").map((asker) =>
+    asker === "bappeda" ? RECEIVER_NAMES.bappeda : asker
+  );
+  return {
+    label: consequence[holders[0]].label,
+    why: [
+      ...holders.map((asker) => consequence[asker].why),
+      "Perbaikanmu baru sampai sesudahnya.",
+      ...(waiting.length > 0 ? [`${capital(waiting.join(" dan "))} masih menunggu.`] : []),
+    ].join(" "),
+  };
+}
+
+/* ---------- Screen 2: three tables on the desk of Diskominfo ---------- */
+
+export type Decision = "publish" | "fix" | "return";
+export const DECISIONS: readonly Decision[] = ["publish", "fix", "return"];
+export const DECISION_WORDS: Readonly<Record<Decision, string>> = {
+  publish: "Terbitkan",
+  fix: "Betulkan sendiri",
+  return: "Kembalikan",
+};
+
+interface TableBase {
+  readonly office: string;
   readonly title: string;
-  readonly actor: string;
-  readonly shortLabel: string;
-  readonly action: string;
-  readonly detail: string;
+  readonly figures: Figures;
+  /** The place with the figure that decides. */
+  readonly at: number;
 }
 
-export const HANDOVER_STOPS: readonly HandoverStop[] = [
-  {
-    id: "produsen",
-    order: 1,
-    title: "Produsen Data",
-    actor: "OPD Solok Selatan",
-    shortLabel: "Hasilkan",
-    action: "OPD mengisi templat, memeriksanya, lalu mengembalikannya ke Walidata.",
-    detail:
-      "Untuk Daerah Dalam Angka, templat tabel datang dari BPS lewat Diskominfo. OPD mengisinya sesuai kewenangannya, melampirkan metadata, lalu mengembalikannya ke Diskominfo. Bila standarnya kurang cocok, OPD memberi masukan kepada Pembina Data.",
-  },
-  {
-    id: "walidata",
-    order: 2,
-    title: "Walidata",
-    actor: "Diskominfo Solok Selatan",
-    shortLabel: "Periksa",
-    action: "Diskominfo memeriksa kesesuaian prinsip SDI sebelum data tayang.",
-    detail:
-      "Setiap pemda memiliki satu Walidata yang memeriksa kelengkapan data dari OPD. Jika belum sesuai prinsip SDI, Walidata mengembalikan data ke Produsen Data untuk diperbaiki sebelum disebarluaskan.",
-  },
-  {
-    id: "portal",
-    order: 3,
-    title: "Portal Satu Data",
-    actor: "Masyarakat dan Pimpinan",
-    shortLabel: "Sebarluaskan",
-    action: "Walidata menyebarluaskan data lolos periksa ke Portal SDI.",
-    detail:
-      "Data dan metadata yang sudah lolos pemeriksaan Walidata (serta pemeriksaan ulang Pembina Data untuk data prioritas) dibuka melalui Portal SDI agar dapat dipercaya pimpinan dan publik.",
-  },
-  {
-    id: "pembina",
-    order: 4,
-    title: "Pembina Data",
-    actor: "BPS (Daerah & Pusat)",
-    shortLabel: "Bina",
-    action: "BPS daerah membina OPD; BPS pusat menetapkan standar & memeriksa ulang data prioritas.",
-    detail:
-      "Di tingkat daerah, BPS memberi rekomendasi perencanaan pengumpulan data dan membina penyelenggaraan SDI. Di tingkat pusat, Pembina Data menetapkan standar data, format baku metadata, serta memeriksa ulang data prioritas dan mengembalikan temuan lewat Walidata.",
-  },
-] as const;
-
-export function markStopVisited(
-  visited: readonly string[],
-  stopId: HandoverStopId
-): readonly string[] {
-  if (visited.includes(stopId)) return visited;
-  return [...visited, stopId];
+/** Two sheets of the register, typed behind each other: 12 and 7 became 127. */
+interface GluedTable extends TableBase {
+  readonly kind: "glued";
+  readonly unit: string;
+  readonly sheets: readonly [number, number];
+  readonly item: string;
+  readonly people: string;
 }
 
-export function isHandoverComplete(visited: readonly string[]): boolean {
-  return HANDOVER_STOPS.every((stop) => visited.includes(stop.id));
+export type Goods = "fish" | "asphalt" | "rice" | "water";
+
+/** Counted by the thousand, and nowhere in the table does it say so. */
+interface UnitlessTable extends TableBase {
+  readonly kind: "unitless";
+  readonly goods: Goods;
+  readonly small: string;
+  readonly large: string;
+  /** What too little of it looks like. */
+  readonly scene: (amount: string) => string;
 }
 
-export interface MatcherRole {
-  readonly id: SdiRoleId;
-  readonly label: string;
-  readonly actor: string;
+/** Looks odd, and its own note says why. */
+interface ExplainedTable extends TableBase {
+  readonly kind: "explained";
+  readonly unit: string;
+  readonly note: string;
+  readonly onTime: string;
+  readonly delayed: string;
 }
 
-export const MATCHER_ROLES: readonly MatcherRole[] = [
-  {
-    id: "produsen",
-    label: "Produsen Data",
-    actor: "OPD",
-  },
-  {
-    id: "walidata",
-    label: "Walidata",
-    actor: "Diskominfo",
-  },
-  {
-    id: "pembina",
-    label: "Pembina Data",
-    actor: "BPS Pusat / Daerah",
-  },
-] as const;
+export type DeskTable = GluedTable | UnitlessTable | ExplainedTable;
 
-const ROLE_BRIEF: Record<SdiRoleId, string> = {
-  produsen: "menghasilkan data dan metadata serta memberi masukan teknis",
-  walidata: "memeriksa kesesuaian data OPD dan menyebarluaskannya di portal",
-  pembina: "membina, memberi rekomendasi perencanaan, dan (di pusat) menetapkan standar",
-};
-
-export interface MatcherDuty {
-  readonly id: string;
-  readonly text: string;
-  readonly roleId: SdiRoleId;
-  readonly whyText: string;
+/** Two numbers of the register typed behind each other. */
+export function gluedFigure([first, second]: readonly [number, number]): number {
+  return Number(`${first}${second}`);
 }
 
-export const MATCHER_DUTIES: readonly MatcherDuty[] = [
-  {
-    id: "periksa-opd",
-    text: "Memeriksa kesesuaian data dari OPD",
-    roleId: "walidata",
-    whyText:
-      "Walidata tingkat daerah bertugas memeriksa kesesuaian data yang disampaikan oleh Produsen Data sesuai prinsip Satu Data Indonesia.",
-  },
-  {
-    id: "hasilkan-data",
-    text: "Menghasilkan data sesuai prinsip SDI",
-    roleId: "produsen",
-    whyText:
-      "Produsen Data adalah unit pada OPD yang menghasilkan data berdasarkan kewenangannya sesuai prinsip Satu Data Indonesia.",
-  },
-  {
-    id: "std-meta",
-    text: "Menetapkan standar data dan format baku metadata (tingkat pusat)",
-    roleId: "pembina",
-    whyText:
-      "Pembina Data tingkat pusat (BPS) menetapkan standar data dan format baku metadata lintas instansi, sementara BPS daerah membina penerapannya di OPD.",
-  },
-  {
-    id: "kirim-walidata",
-    text: "Menyampaikan data beserta metadata ke Walidata",
-    roleId: "produsen",
-    whyText:
-      "Setelah data terkumpul, Produsen Data wajib menyampaikannya beserta metadata kepada Walidata.",
-  },
-  {
-    id: "sebar-portal",
-    text: "Menyebarluaskan data dan metadata di Portal SDI",
-    roleId: "walidata",
-    whyText:
-      "Walidata menyebarluaskan data dan metadata yang sudah diperiksa melalui Portal Satu Data Indonesia.",
-  },
-  {
-    id: "rekom-rencana",
-    text: "Memberikan rekomendasi perencanaan pengumpulan data",
-    roleId: "pembina",
-    whyText:
-      "Pembina Data (pusat maupun daerah) memberikan rekomendasi dalam proses perencanaan pengumpulan data agar kegiatan statistik tepat sasaran.",
-  },
-] as const;
-
-export interface MatcherState {
-  readonly selectedDutyId: string | null;
-  readonly matched: Readonly<Record<string, SdiRoleId>>;
-  readonly missCounts: Readonly<Record<string, number>>;
-  readonly lastDutyId: string | null;
-  readonly lastOutcome: "idle" | "matched" | "missed";
-  readonly lastRoleLabel: string | null;
-  readonly lastFeedbackLabel: string | null;
-  readonly shakeNonce: number;
-}
-
-export interface MatcherEvaluation {
-  readonly state: MatcherState;
-  readonly outcome: "noop" | "matched" | "missed";
-  readonly showWhy: boolean;
-  readonly whyText: string | null;
-}
-
-export function createInitialMatcherState(): MatcherState {
-  return {
-    selectedDutyId: null,
-    matched: {},
-    missCounts: {},
-    lastDutyId: null,
-    lastOutcome: "idle",
-    lastRoleLabel: null,
-    lastFeedbackLabel: null,
-    shakeNonce: 0,
-  };
-}
-
-export function isMatcherComplete(matched: Readonly<Record<string, SdiRoleId>>): boolean {
-  return MATCHER_DUTIES.every((duty) => matched[duty.id] === duty.roleId);
-}
-
-export function evaluateDutyMatch(
-  state: MatcherState,
-  dutyId: string,
-  targetRoleId: SdiRoleId
-): MatcherEvaluation {
-  const duty = MATCHER_DUTIES.find((item) => item.id === dutyId);
-  if (!duty || state.matched[duty.id]) {
-    return {
-      state,
-      outcome: "noop",
-      showWhy: false,
-      whyText: null,
-    };
-  }
-
-  const targetRole = MATCHER_ROLES.find((role) => role.id === targetRoleId);
-  const roleLabel = targetRole?.label ?? targetRoleId;
-
-  if (duty.roleId === targetRoleId) {
-    const nextMatched = { ...state.matched, [duty.id]: targetRoleId };
-    const feedbackLabel = `Tepat. Tugas ini memang dijalankan ${roleLabel}.`;
-    return {
-      state: {
-        ...state,
-        selectedDutyId: null,
-        matched: nextMatched,
-        lastDutyId: duty.id,
-        lastOutcome: "matched",
-        lastRoleLabel: roleLabel,
-        lastFeedbackLabel: feedbackLabel,
-      },
-      outcome: "matched",
-      showWhy: true,
-      whyText: duty.whyText,
-    };
-  }
-
-  const nextMissCount = (state.missCounts[duty.id] ?? 0) + 1;
-  const feedbackLabel = `Bukan ${roleLabel} (fokusnya ${ROLE_BRIEF[targetRoleId]}).`;
-  return {
-    state: {
-      ...state,
-      selectedDutyId: null,
-      missCounts: { ...state.missCounts, [duty.id]: nextMissCount },
-      lastDutyId: duty.id,
-      lastOutcome: "missed",
-      lastRoleLabel: roleLabel,
-      lastFeedbackLabel: feedbackLabel,
-      shakeNonce: state.shakeNonce + 1,
-    },
-    outcome: "missed",
-    showWhy: nextMissCount >= 2,
-    whyText: duty.whyText,
-  };
-}
-
-export interface QuizOption {
-  readonly id: string;
-  readonly label: string;
-  readonly wrongFeedback?: string;
-}
-
-export interface QuizQuestion {
-  readonly id: string;
-  readonly prompt: string;
-  readonly subprompt: string;
-  readonly options: readonly QuizOption[];
-  readonly correctOptionId: string;
-  readonly rightFeedback: string;
-  readonly wrongFeedback: string;
-  readonly whyText: string;
-}
-
-export const RETURN_LOOP_QUESTION: QuizQuestion = {
-  id: "walidata-return-loop",
-  prompt:
-    "Tabel ini dikirim tanpa satuan dan metadata ke Diskominfo. Menurut aturan SDI, apa langkah berikutnya?",
-  subprompt: "Pilih satu langkah yang sesuai dengan alur pemeriksaan data.",
-  options: [
+const DESK_CASES: readonly (readonly [DeskTable, DeskTable, DeskTable])[] = [
+  [
     {
-      id: "kembalikan-opd",
-      label: "Walidata mengembalikan data ke Produsen Data untuk diperbaiki",
+      kind: "glued", office: "Dinas Sosial", title: "Kebutuhan kursi roda", unit: "buah",
+      figures: [14, 9, 127], at: 2, sheets: [12, 7], item: "kursi roda", people: "orang",
     },
     {
-      id: "walidata-tebak",
-      label: "Walidata mengisi satuannya sendiri lalu menerbitkan tabel ke portal",
-      wrongFeedback: "Walidata memeriksa kesesuaian data, bukan menebak atau mengisi isi data OPD.",
+      kind: "unitless", office: "Dinas Perikanan", title: "Pesanan benih ikan", goods: "fish",
+      figures: [25, 40, 30], at: 1, small: "ekor", large: "ribu ekor",
+      scene: (amount) => `Kolam besar diisi ${amount} benih ikan.`,
     },
     {
-      id: "terbit-sementara",
-      label: "Data tetap tayang di Portal SDI sambil menunggu susulan perbaikan",
-      wrongFeedback: "Data yang belum memenuhi prinsip SDI tidak boleh tayang sebelum diperbaiki.",
+      kind: "explained", office: "Dinas Perhubungan", title: "Bus sekolah", unit: "unit",
+      figures: [3, 2, 0], at: 2, note: "Pauh Duo: belum ada bus.",
+      onTime: "Jadwal bus sekolah tayang tepat waktu.",
+      delayed: "Jadwal bus telat, anak-anak menunggu di halte.",
     },
   ],
-  correctOptionId: "kembalikan-opd",
-  rightFeedback: "Tepat. Data dikembalikan ke OPD untuk dilengkapi.",
-  wrongFeedback: "Belum tepat. Data yang belum lengkap tidak boleh langsung tayang.",
-  whyText:
-    "Apabila data dari Produsen Data belum sesuai prinsip SDI, Walidata mengembalikan data tersebut kepada Produsen Data untuk diperbaiki. Untuk data prioritas, Pembina Data juga memeriksa ulang dan mengembalikan temuan lewat Walidata.",
-};
-
-export const TRANSFER_QUESTION: QuizQuestion = {
-  id: "producer-duty-transfer",
-  prompt:
-    "Definisi kolom pada templat kabupaten terasa membingungkan. Sebagai Produsen Data, tindakan mana yang sesuai tugas resminya?",
-  subprompt: "Pilih langkah yang menjaga keselarasan standar di tingkat daerah.",
-  options: [
+  [
     {
-      id: "ganti-diam",
-      label: "Menyesuaikan definisi kolom sendiri agar sesuai data di unit kerja",
-      wrongFeedback: "Mengubah definisi sendiri memecah keseragaman standar antar OPD.",
+      kind: "explained", office: "Dinas Perpustakaan", title: "Peminjam buku", unit: "orang",
+      figures: [2, 140, 120], at: 0, note: "Sangir: perpustakaannya baru buka minggu ini.",
+      onTime: "Kiriman buku baru datang tepat waktu.",
+      delayed: "Kiriman buku telat, pembaca menunggu di depan rak kosong.",
     },
     {
-      id: "tunggu-portal",
-      label: "Mengisi apa adanya dan menunggu koreksi saat tayang di Portal SDI",
-      wrongFeedback: "Kesalahan definisi harus dicegah sebelum pengumpulan dan pemeriksaan berjalan.",
+      kind: "glued", office: "Dinas Perhubungan", title: "Kebutuhan helm anak", unit: "buah",
+      figures: [18, 146, 11], at: 1, sheets: [14, 6], item: "helm", people: "anak",
     },
     {
-      id: "masukan-pembina",
-      label: "Memberikan masukan kepada Pembina Data tentang standar dan metadata",
+      kind: "unitless", office: "Dinas PUPR", title: "Pesanan aspal", goods: "asphalt",
+      figures: [20, 15, 30], at: 2, small: "kilogram", large: "ton",
+      scene: (amount) => `Jalan panjang ditambal dengan ${amount} aspal.`,
     },
   ],
-  correctOptionId: "masukan-pembina",
-  rightFeedback: "Tepat. Masukan disampaikan ke Pembina Data.",
-  wrongFeedback: "Belum tepat. Peran Produsen Data bukan diam atau mengubah standar sendiri.",
-  whyText:
-    "Produsen Data tingkat daerah bertugas memberikan masukan kepada Pembina Data tingkat daerah mengenai standar data, metadata, dan interoperabilitas data, agar templat tetap jelas bagi semua OPD.",
-};
+  [
+    {
+      kind: "unitless", office: "Dinas Sosial", title: "Pesanan beras", goods: "rice",
+      figures: [5, 3, 4], at: 0, small: "kilogram", large: "ton",
+      scene: (amount) => `Satu kecamatan dikirimi ${amount} beras.`,
+    },
+    {
+      kind: "explained", office: "Dinas Perikanan", title: "Pengunjung pasar ikan", unit: "orang",
+      figures: [90, 950, 80], at: 1, note: "Sungai Pagu: hari itu ada lomba mancing.",
+      onTime: "Jadwal pasar ikan tayang tepat waktu.",
+      delayed: "Jadwal pasar ikan telat, pedagang menunggu di gerbang.",
+    },
+    {
+      kind: "glued", office: "Dinas Kesehatan", title: "Kebutuhan kacamata baca", unit: "buah",
+      figures: [16, 12, 138], at: 2, sheets: [13, 8], item: "kacamata", people: "orang",
+    },
+  ],
+  [
+    {
+      kind: "explained", office: "Dinas Kesehatan", title: "Ambulans baru", unit: "unit",
+      figures: [1, 0, 2], at: 1, note: "Sungai Pagu: ambulansnya datang tahun depan.",
+      onTime: "Jadwal ambulans tayang tepat waktu.",
+      delayed: "Jadwal ambulans telat, sopirnya menunggu di garasi.",
+    },
+    {
+      kind: "unitless", office: "BPBD", title: "Pesanan air bersih", goods: "water",
+      figures: [6, 5, 8], at: 2, small: "liter", large: "ribu liter",
+      scene: (amount) => `Satu nagari antre untuk ${amount} air.`,
+    },
+    {
+      kind: "glued", office: "Dinas PUPR", title: "Kebutuhan sepatu bot", unit: "pasang",
+      figures: [157, 13, 10], at: 0, sheets: [15, 7], item: "sepatu bot", people: "pekerja",
+    },
+  ],
+];
 
-export interface QuizState {
-  readonly selectedOptionId: string | null;
-  readonly status: "idle" | "wrong" | "right";
-  readonly attempts: number;
-  readonly showWhy: boolean;
-  readonly feedbackLabel: string | null;
+export function deskOf(round: number): readonly DeskTable[] {
+  return DESK_CASES[round % DESK_CASES.length];
 }
 
-export function createInitialQuizState(): QuizState {
-  return {
-    selectedOptionId: null,
-    status: "idle",
-    attempts: 0,
-    showWhy: false,
-    feedbackLabel: null,
-  };
+/** As the learner left it on the desk; figure and unit only count for "Betulkan sendiri". */
+export interface DeskAnswer {
+  readonly decision: Decision | null;
+  readonly figure: string;
+  readonly unit: "small" | "large" | null;
 }
 
-export function selectQuizOption(state: QuizState, optionId: string): QuizState {
-  if (state.status !== "idle") return state;
-  return { ...state, selectedOptionId: optionId };
+export const EMPTY_ANSWER: DeskAnswer = { decision: null, figure: "", unit: null };
+
+export function isDecided(table: DeskTable, { decision, figure, unit }: DeskAnswer): boolean {
+  if (decision !== "fix") return decision !== null;
+  return !Number.isNaN(readWhole(figure)) && (table.kind !== "unitless" || unit !== null);
 }
 
-export function evaluateQuizAnswer(state: QuizState, question: QuizQuestion): QuizState {
-  if (state.status !== "idle" || !state.selectedOptionId) return state;
-  const nextAttempts = state.attempts + 1;
-  if (state.selectedOptionId === question.correctOptionId) {
+export type DeskPicture = "returned" | "published" | "two-figures" | "short" | "pile" | "tiny" | "waiting";
+
+export interface DeskResult extends Outcome {
+  readonly right: boolean;
+  readonly picture: DeskPicture;
+}
+
+/** What comes of one table. Typing the figure that was there already is the same as publishing it. */
+export function deskResult(table: DeskTable, answer: DeskAnswer): DeskResult {
+  const { office, at } = table;
+  const place = PLACES[at];
+  const shown = table.figures[at];
+  const figure = answer.decision === "fix" ? readWhole(answer.figure) : shown;
+  const returned = answer.decision === "return";
+
+  if (table.kind === "explained") {
+    const why = `Angka ${shown} di ${place} sudah dijelaskan di bawah tabelnya.`;
+    if (returned) return { right: false, picture: "waiting", label: table.delayed, why };
+    if (figure === shown) return { right: true, picture: "published", label: table.onTime, why };
     return {
-      ...state,
-      status: "right",
-      attempts: nextAttempts,
-      showWhy: true,
-      feedbackLabel: question.rightFeedback,
+      right: false,
+      picture: "two-figures",
+      label: `Di portal tertulis ${writeNumber(figure)} ${table.unit} untuk ${place}, kenyataannya ${shown}.`,
+      why,
     };
   }
-  const picked = question.options.find((opt) => opt.id === state.selectedOptionId);
+
+  // Nobody at Diskominfo has the register, so a true figure is luck
+  const lucky = (published: string): DeskResult => ({
+    right: false,
+    picture: "two-figures",
+    label: `Di portal ${published}, di tabel ${office} masih ${shown}.`,
+    why: "Tulisanmu kebetulan cocok, tetapi di Diskominfo tidak ada yang bisa memastikannya.",
+  });
+
+  if (table.kind === "glued") {
+    const { sheets, item, people } = table;
+    if (returned) {
+      return { right: true, picture: "returned", label: `${office} mencocokkan angkanya dengan catatan.`, why: "" };
+    }
+    const needed = sheets[0] + sheets[1];
+    // The labels never say how many are missing or left over: the next screen asks for the true figure
+    if (figure === needed) return lucky(writeNumber(figure));
+    const why = `Catatan ${item} ada di ${office}, bukan di mejamu.`;
+    if (figure < needed) {
+      return { right: false, picture: "short", label: `Yang sampai di ${place} ${writeNumber(figure)} ${item}, dan masih ada ${people} yang menunggu.`, why };
+    }
+    return { right: false, picture: "pile", label: `${writeNumber(figure)} ${item} datang ke ${place} dan menumpuk.`, why };
+  }
+
+  if (returned) return { right: true, picture: "returned", label: `${office} menuliskan satuannya.`, why: "" };
+  // Whoever reads a bare 40 takes it for 40 fish
+  const large = answer.decision === "fix" && answer.unit === "large";
+  const sent = figure * (large ? 1000 : 1);
+  const amount = `${writeNumber(figure)} ${large ? table.large : table.small}`;
+  if (sent === shown * 1000) return lucky(amount);
   return {
-    ...state,
-    status: "wrong",
-    attempts: nextAttempts,
-    showWhy: nextAttempts >= 2,
-    feedbackLabel: picked?.wrongFeedback ?? question.wrongFeedback,
+    right: false,
+    ...(sent < shown * 1000
+      ? { picture: "tiny", label: table.scene(amount) }
+      : { picture: "pile", label: `Yang datang kebanyakan: ${amount}.` }),
+    why: `Maksud ${office} ${shown} ${table.large}, tetapi satuannya tidak tertulis.`,
   };
 }
 
-export function retryQuizQuestion(state: QuizState): QuizState {
-  if (state.status !== "wrong") return state;
+/** The result card for the whole desk. */
+export function deskOutcome(results: readonly DeskResult[]): Outcome | null {
+  const wrong = results.filter(({ right }) => !right);
+  if (wrong.length === 0) return null;
+  return { label: `${COUNT_WORDS[wrong.length]} tabel membuat repot.`, why: [...new Set(wrong.map(({ why }) => why))].join(" ") };
+}
+
+/* ---------- Screen 3: your own table is back ---------- */
+
+export interface ReturnedCase {
+  readonly figures: Figures;
+  readonly at: number;
+  /** The first and the second half of the year in the register. */
+  readonly sheets: readonly [number, number];
+}
+
+const RETURNED_CASES: readonly ReturnedCase[] = [
+  { figures: [14, 9, 127], at: 2, sheets: [12, 7] },
+  { figures: [146, 11, 8], at: 0, sheets: [14, 6] },
+  { figures: [10, 138, 15], at: 1, sheets: [13, 8] },
+];
+
+export function returnedCaseOf(round: number): ReturnedCase {
+  return RETURNED_CASES[round % RETURNED_CASES.length];
+}
+
+export const SHEET_NAMES = ["Januari sampai Juni", "Juli sampai Desember"] as const;
+export const REGISTER_RULE = "Yang dicatat: butuh kursi roda, tetapi belum punya.";
+
+export type Counted = "all" | "without" | "received";
+export const COUNTED: readonly Counted[] = ["all", "without", "received"];
+export const COUNTED_WORDS: Readonly<Record<Counted, string>> = {
+  all: "semua yang sulit berjalan",
+  without: "yang butuh dan belum punya",
+  received: "yang sudah menerima",
+};
+
+export type Destination = "bps" | "diskominfo" | "yayasan";
+export const DESTINATIONS: readonly Destination[] = ["bps", "diskominfo", "yayasan"];
+export const DESTINATION_NAMES: Readonly<Record<Destination, string>> = {
+  bps: "BPS",
+  diskominfo: "Diskominfo",
+  yayasan: "Yayasan",
+};
+
+export interface Repair {
+  readonly figure: string;
+  readonly counted: Counted | null;
+  readonly to: Destination | null;
+}
+
+export const EMPTY_REPAIR: Repair = { figure: "", counted: null, to: null };
+
+export function canSendRepair({ figure, counted, to }: Repair): boolean {
+  return !Number.isNaN(readWhole(figure)) && counted !== null && to !== null;
+}
+
+/** `part` is what the result card talks about. */
+export interface RepairOutcome extends Outcome {
+  readonly part: "figure" | "counted" | "to";
+  readonly picture: "returned" | "short" | "pile" | "parked";
+}
+
+export function repairOutcome({ figures, at, sheets }: ReturnedCase, repair: Repair): RepairOutcome | null {
+  const place = PLACES[at];
+  const figure = readWhole(repair.figure);
+  const typed = writeNumber(figure);
+  if (repair.to !== "diskominfo") {
+    return {
+      part: "to",
+      picture: "pile",
+      label: `Truk tetap membawa ${figures[at]} kursi roda ke ${place}.`,
+      why:
+        repair.to === "bps"
+          ? "Tabelmu ada di BPS. Diskominfo masih memegang yang lama, dan portal serta sopir truk memakai yang itu."
+          : "Tabelmu ada di kantor yayasan. Sopirnya membaca portal, dan Diskominfo masih memegang yang lama.",
+    };
+  }
+  if (figure === figures[at]) {
+    return {
+      part: "figure",
+      picture: "returned",
+      label: "Tabelmu kembali lagi.",
+      why: `Angka ${place} masih ${typed}, dan Diskominfo menanyakan hal yang sama.`,
+    };
+  }
+  if (repair.counted === "received") {
+    return {
+      part: "counted",
+      picture: "parked",
+      label: "Truknya tidak berangkat.",
+      why: `Di tabelmu tertulis ${typed} orang di ${place} sudah menerima. Yayasan mengira semua sudah beres.`,
+    };
+  }
+  if (repair.counted === "all") {
+    return {
+      part: "counted",
+      picture: "short",
+      label: "Sebagian kursi roda ditinggal di gudang.",
+      why: "Di tabelmu tertulis semua yang sulit berjalan. Yayasan mengira sebagian dari mereka sudah punya kursi roda.",
+    };
+  }
+  const needed = sheets[0] + sheets[1];
+  if (figure === needed) return null;
+  return figure < needed
+    ? {
+        part: "figure",
+        picture: "short",
+        label: `Di ${place} ada yang pulang tanpa kursi roda.`,
+        why: `Truk membawa ${typed}, sesuai tabelmu. Yang datang lebih banyak, dan mereka semua ada di catatanmu.`,
+      }
+    : {
+        part: "figure",
+        picture: "pile",
+        label: `Di ${place} kursi rodanya menumpuk.`,
+        why: `Truk membawa ${typed}, sesuai tabelmu. Di catatanmu orangnya tidak sebanyak itu.`,
+      };
+}
+
+/* ---------- Screen 4: three complaints, sent together ---------- */
+
+/** Who has to put it right; the learner sits at the office itself. */
+export type Fixer = "office" | "diskominfo" | "bps";
+export const FIXERS: readonly Fixer[] = ["office", "diskominfo", "bps"];
+export const FIXER_NAMES: Readonly<Record<Fixer, string>> = {
+  office: "Kantormu",
+  diskominfo: "Diskominfo",
+  bps: "BPS",
+};
+
+export type Spot = "register" | "sent" | "portal" | "template";
+export const SPOTS: readonly Spot[] = ["register", "sent", "portal", "template"];
+export const SPOT_NAMES: Readonly<Record<Spot, string>> = {
+  register: "Catatanmu",
+  sent: "Tabel kirimanmu",
+  portal: "Portal",
+  template: "Templat BPS",
+};
+
+interface Topic {
+  readonly name: string;
+  /** The complaint; it reads the same whoever has to put it right. */
+  readonly letter: (figure: string) => string;
+  /** Two ways of counting; the second one is meant. */
+  readonly ways: readonly [string, string];
+}
+
+const TOPICS: readonly Topic[] = [
+  { name: "Sembako", letter: (n) => `Penerima sembako ${n}? Saya tidak percaya.`, ways: ["yang mendaftar", "yang menerima"] },
+  { name: "Pelatihan", letter: (n) => `Peserta pelatihan menjahit ${n}? Coba dicek lagi.`, ways: ["yang mendaftar", "yang hadir"] },
+  { name: "Lansia", letter: (n) => `Lansia yang didampingi ${n}? Rasanya tidak begitu.`, ways: ["yang pernah dikunjungi", "yang dikunjungi tiap bulan"] },
+  { name: "Tas sekolah", letter: (n) => `Penerima tas sekolah ${n}? Saya heran.`, ways: ["yang didaftarkan", "yang menerima"] },
+  { name: "Alat dengar", letter: (n) => `Pemakai alat bantu dengar ${n}? Masa iya.`, ways: ["yang meminta", "yang sudah memakai"] },
+  { name: "Singgah", letter: (n) => `Penghuni rumah singgah ${n}? Aneh sekali.`, ways: ["yang menginap semalam", "yang tinggal sebulan"] },
+];
+
+export interface Complaint {
+  readonly topic: Topic;
+  readonly fixer: Fixer;
+  readonly register: number;
+  readonly sent: number;
+  readonly portal: number;
+}
+
+/** [register, sent, portal]: a digit dropped while typing, two digits swapped on the portal, or nothing changed. */
+const TRACES: Readonly<Record<Fixer, readonly Figures[]>> = {
+  office: [[16, 6, 6], [18, 8, 8], [25, 5, 5], [34, 4, 4]],
+  diskominfo: [[24, 24, 42], [14, 14, 41], [13, 13, 31], [17, 17, 71]],
+  bps: [[27, 27, 27], [21, 21, 21], [30, 30, 30], [45, 45, 45]],
+};
+
+/** Every mix in which not all three belong to the same one: then "all to Diskominfo" never passes. */
+const MIXES = FIXERS.flatMap((a) => FIXERS.flatMap((b) => FIXERS.map((c) => [a, b, c] as const))).filter(
+  ([a, b, c]) => a !== b || b !== c
+);
+const CARD_MIX = MIXES.findIndex((mix) => mix.join() === FIXERS.join());
+/** Shares no factor with the number of mixes, so that all of them come by. */
+const MIX_STEP = 7;
+
+export function complaintsOf(round: number): readonly Complaint[] {
+  const mix = MIXES[(CARD_MIX + round * MIX_STEP) % MIXES.length];
+  return mix.map((fixer, i) => {
+    const [register, sent, portal] = TRACES[fixer][(round + i) % TRACES[fixer].length];
+    return { topic: TOPICS[(round * 3 + i) % TOPICS.length], fixer, register, sent, portal };
+  });
+}
+
+/** What the learner finds at one of the four places. */
+export function spotWords({ topic, fixer, register, sent, portal }: Complaint, spot: Spot): { readonly figure?: number; readonly words: string } {
+  const [other, meant] = topic.ways;
+  if (spot === "register") {
+    return {
+      figure: register,
+      words: fixer === "bps" ? `Sangir menghitung ${other}, Pauh Duo ${meant}` : `Sangir dan Pauh Duo menghitung ${meant}`,
+    };
+  }
+  if (spot === "sent") return { figure: sent, words: "Yang kamu kirim ke Diskominfo" };
+  if (spot === "portal") return { figure: portal, words: "Yang dibaca semua orang" };
+  return { words: fixer === "bps" ? "Isi kolom ini dengan jumlah orang" : `Isi kolom ini dengan jumlah orang ${meant}` };
+}
+
+/** `yours` and `real` only when the letter went to someone who could not put it right. */
+export interface ComplaintResult {
+  readonly right: boolean;
+  readonly label: string;
+  readonly why?: string;
+  readonly yours?: string;
+  readonly real?: string;
+}
+
+export function complaintResult({ topic, fixer, register, sent, portal }: Complaint, chosen: Fixer): ComplaintResult {
+  const [other, meant] = topic.ways;
+  if (chosen === fixer) {
+    return {
+      right: true,
+      label: {
+        office: `Kantormu mengirim tabel baru, dan portal jadi ${register}.`,
+        diskominfo: `Diskominfo membetulkan portal jadi ${sent}.`,
+        bps: "BPS menjelaskan arti kolomnya, jadi semua menghitung dengan cara yang sama.",
+      }[fixer],
+    };
+  }
+  const reply: Readonly<Record<Fixer, string>> = {
+    office: `Kantormu membuka tabel kirimannya: ${sent}, sama dengan catatan.`,
+    diskominfo: `Diskominfo membalas: “Di tabelmu memang tertulis ${sent}.”`,
+    bps: `BPS membalas: “Arti kolomnya sudah ada di templat: ${meant}.”`,
+  };
   return {
-    ...state,
-    selectedOptionId: null,
-    status: "idle",
-    showWhy: false,
-    feedbackLabel: null,
+    right: false,
+    label: reply[chosen],
+    yours: FIXER_NAMES[chosen],
+    real: FIXER_NAMES[fixer],
+    why: {
+      office: `Di catatanmu ${register}, di tabel kirimanmu ${sent}.`,
+      diskominfo: `Kamu mengirim ${sent}, di portal jadi ${portal}.`,
+      bps: `Sangir menghitung ${other}, Pauh Duo ${meant}. Templatnya tidak menyebut yang mana.`,
+    }[fixer],
   };
 }
 
-export const SUMMARY_COPY = {
-  conceptTitle: "Penyelenggara Satu Data Indonesia",
-  ruleText:
-    "Produsen Data menghasilkan, Walidata memeriksa dan menyebarluaskan, Pembina Data menjaga standar dan membina.",
-  conceptNote:
-    "Setiap tabel dari meja OPD melewati peran yang jelas agar data di Portal Satu Data Indonesia tetap rapi dan dapat dipercaya.",
-} as const;
+export function complaintsMissed(results: readonly ComplaintResult[]): string | null {
+  const missed = results.filter(({ right }) => !right).length;
+  return missed === 0 ? null : `${COUNT_WORDS[missed]} keluhan belum beres.`;
+}

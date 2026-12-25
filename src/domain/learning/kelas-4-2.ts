@@ -1,319 +1,621 @@
-export type SdiStageId =
-  | "perencanaan"
-  | "pengumpulan"
-  | "pemeriksaan"
-  | "penyebarluasan";
+import { SCHEDULE_CHIPS, describeScheduleMismatch, type ScheduleChip } from "./dataku-choice";
 
-export type SdiWindowId = "okt-jan" | "feb-jun" | "jun-jul" | "jun-okt";
+/**
+ * Daftar Data. The learner makes a list of data and lets a year pass that is driven by that list:
+ * first which data belong on it, then how often each is renewed, then last year's list after things
+ * have changed, and at the end one row for their own office.
+ * Basis: modul-01, 4.1 and 5.1. Card: `docs/content/v3/17-daftar-data.md`. Stories and figures are invented.
+ */
 
-export interface TimelineMonth {
-  readonly index: number;
-  readonly shortLabel: string;
-  readonly fullLabel: string;
+export const LESSON_42_TOTAL_STEPS = 4;
+
+export const MONTHS = [
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+] as const;
+/** The drought: the month in which the list matters most. */
+const AUGUST = 7;
+const DECEMBER = 11;
+
+/* ---------- Schedules ---------- */
+
+export type Schedule = Extract<ScheduleChip, "Bulanan" | "Triwulanan" | "Semesteran" | "Tahunan">;
+export const SCHEDULES: readonly Schedule[] = ["Bulanan", "Triwulanan", "Semesteran", "Tahunan"];
+const TIMES_A_YEAR: Readonly<Record<Schedule, number>> = { Bulanan: 12, Triwulanan: 4, Semesteran: 2, Tahunan: 1 };
+
+/** The months in which the office fills in a new form. Four forms in a year is every three months. */
+type Forms = readonly number[];
+const FORMS: Readonly<Record<Schedule, Forms>> = {
+  Bulanan: MONTHS.map((_, month) => month),
+  Triwulanan: [0, 3, 6, 9],
+  Semesteran: [5, 11],
+  Tahunan: [11],
+};
+
+function rhythmOf(forms: Forms): Schedule {
+  return SCHEDULES.find((schedule) => TIMES_A_YEAR[schedule] === forms.length)!;
 }
 
-export interface SdiStageInfo {
-  readonly id: SdiStageId;
-  readonly name: string;
-  readonly shortName: string;
-  readonly windowId: SdiWindowId;
-  readonly windowLabel: string;
-  readonly startMonthIndex: number;
-  readonly endMonthIndex: number;
-  readonly milestoneMonthIndex?: number;
-  readonly milestoneLabel?: string;
-  readonly actorLabel: string;
-  readonly description: string;
+/** The figure that is on the list in this month, when the schedule renews it less often than it is made. */
+function listedFigure(forms: Forms, schedule: Schedule, month: number): string {
+  const period = 12 / TIMES_A_YEAR[schedule];
+  const renewed = Math.floor((month + 1) / period) * period - 1;
+  const shown = forms.filter((form) => form <= renewed).pop();
+  return shown === undefined ? `${MONTHS[forms[forms.length - 1]]} tahun lalu` : MONTHS[shown];
 }
 
-export interface TimelineSlot {
-  readonly windowId: SdiWindowId;
-  readonly windowLabel: string;
-  readonly correctStageId: SdiStageId;
-  readonly whyText: string;
-}
+/* ---------- The data ---------- */
 
-export interface ScenarioOption {
-  readonly id: string;
+interface Mishap {
+  /** Who is hurt, for the result card. */
   readonly label: string;
-  readonly detail?: string;
-  readonly wrongFeedback?: string;
+  readonly text: string;
 }
 
-export interface ScenarioQuestion {
-  readonly id: string;
-  readonly prompt: string;
-  readonly subprompt: string;
-  readonly options: readonly ScenarioOption[];
-  readonly correctId: string;
-  readonly rightFeedback: string;
-  readonly wrongFeedback: string;
-  readonly whyText: string;
+/** Somebody looks for the figure in this month, and this is what comes of it. */
+interface Story {
+  readonly month: number;
+  readonly need: string;
+  readonly helped: string;
+  /** The list has an old figure. */
+  readonly misled: Mishap;
 }
 
-export interface EvaluationResult {
-  readonly correct: boolean;
-  readonly message: string;
-  readonly whyText: string;
+interface OwnData extends Story {
+  readonly name: string;
+  /** It is not on the list, so somebody counts it again. */
+  readonly recount: Mishap;
+  /** Two offices have it on their list. */
+  readonly doubled: Mishap;
 }
 
-export const TOTAL_SCREENS = 4;
-
-/**
- * Annual cycle of the national SDI guideline: columns spanning Oktober T-1 through Oktober T.
- * Using 13 discrete month ticks allows every boundary month (Okt T-1, Jan,
- * Feb, Jun, Jul, Okt) and the Jun-Jul overlap to render clearly.
- */
-export const TIMELINE_MONTHS: readonly TimelineMonth[] = [
-  { index: 0, shortLabel: "Okt T-1", fullLabel: "Oktober (T-1)" },
-  { index: 1, shortLabel: "Nov", fullLabel: "November (T-1)" },
-  { index: 2, shortLabel: "Des", fullLabel: "Desember (T-1)" },
-  { index: 3, shortLabel: "Jan", fullLabel: "Januari (T)" },
-  { index: 4, shortLabel: "Feb", fullLabel: "Februari (T)" },
-  { index: 5, shortLabel: "Mar", fullLabel: "Maret (T)" },
-  { index: 6, shortLabel: "Apr", fullLabel: "April (T)" },
-  { index: 7, shortLabel: "Mei", fullLabel: "Mei (T)" },
-  { index: 8, shortLabel: "Jun", fullLabel: "Juni (T)" },
-  { index: 9, shortLabel: "Jul", fullLabel: "Juli (T)" },
-  { index: 10, shortLabel: "Agu", fullLabel: "Agustus (T)" },
-  { index: 11, shortLabel: "Sep", fullLabel: "September (T)" },
-  { index: 12, shortLabel: "Okt", fullLabel: "Oktober (T)" },
-];
-
-export const SDI_STAGES: readonly SdiStageInfo[] = [
-  {
-    id: "perencanaan",
-    name: "Perencanaan Data",
-    shortName: "Perencanaan",
-    windowId: "okt-jan",
-    windowLabel: "Okt T-1 sampai Jan",
-    startMonthIndex: 0,
-    endMonthIndex: 3,
-    milestoneMonthIndex: 3,
-    milestoneLabel: "SK penetapan paling lambat minggu ke-2 Januari",
-    actorLabel: "Produsen Data dan Walidata",
-    description:
-      "Produsen data mengidentifikasi daftar data tahun berikutnya lalu diserahkan kepada walidata hingga ditetapkan melalui Surat Keputusan paling lambat minggu ke-2 Januari.",
-  },
-  {
-    id: "pengumpulan",
-    name: "Pengumpulan Data",
-    shortName: "Pengumpulan",
-    windowId: "feb-jun",
-    windowLabel: "Feb sampai Jun",
-    startMonthIndex: 4,
-    endMonthIndex: 8,
-    actorLabel: "Produsen Data",
-    description:
-      "Produsen data memproduksi dan mengumpulkan data sesuai standar data, daftar data, serta jadwal rilis untuk disampaikan kepada walidata bersama metadatanya.",
-  },
-  {
-    id: "pemeriksaan",
-    name: "Pemeriksaan Data",
-    shortName: "Pemeriksaan",
-    windowId: "jun-jul",
-    windowLabel: "Jun sampai Jul",
-    startMonthIndex: 8,
-    endMonthIndex: 9,
-    actorLabel: "Walidata (dan Pembina Data untuk data prioritas)",
-    description:
-      "Walidata memeriksa kesesuaian data terhadap prinsip Satu Data Indonesia dan mengembalikan data yang belum sesuai kepada produsen data untuk diperbaiki.",
-  },
-  {
-    id: "penyebarluasan",
-    name: "Penyebarluasan Data",
-    shortName: "Penyebarluasan",
-    windowId: "jun-okt",
-    windowLabel: "Jun sampai Okt",
-    startMonthIndex: 8,
-    endMonthIndex: 12,
-    actorLabel: "Walidata",
-    description:
-      "Walidata membuka akses dan mendistribusikan data yang sudah sesuai prinsip Satu Data Indonesia melalui Portal SDI dan media resmi lainnya.",
-  },
-];
-
-export const TIMELINE_SLOTS: readonly TimelineSlot[] = [
-  {
-    windowId: "okt-jan",
-    windowLabel: "Okt T-1 sampai Jan",
-    correctStageId: "perencanaan",
-    whyText:
-      "Perencanaan Data dimulai Oktober tahun sebelumnya sampai penetapan SK daftar data pada minggu ke-2 Januari.",
-  },
-  {
-    windowId: "feb-jun",
-    windowLabel: "Feb sampai Jun",
-    correctStageId: "pengumpulan",
-    whyText:
-      "Setelah daftar data ditetapkan di Januari, produsen data memproduksi dan mengumpulkan data sepanjang Februari sampai Juni.",
-  },
-  {
-    windowId: "jun-jul",
-    windowLabel: "Jun sampai Jul",
-    correctStageId: "pemeriksaan",
-    whyText:
-      "Pemeriksaan Data oleh walidata berlangsung Juni sampai Juli untuk memastikan data sesuai prinsip Satu Data Indonesia sebelum dibuka luas.",
-  },
-  {
-    windowId: "jun-okt",
-    windowLabel: "Jun sampai Okt",
-    correctStageId: "penyebarluasan",
-    whyText:
-      "Penyebarluasan Data berjalan Juni sampai Oktober, beririsan dengan tahap pemeriksaan agar data yang lolos dapat segera diakses di portal.",
-  },
-];
-
-/**
- * Intentionally non-sequential order for the Screen 2 card pool so learners
- * read each time window instead of matching top-to-bottom by position.
- */
-export const PLACER_CARD_ORDER: readonly SdiStageId[] = [
-  "pemeriksaan",
-  "penyebarluasan",
-  "perencanaan",
-  "pengumpulan",
-];
-
-/** A dataset with a calendar of its own: the DDA, dates from BPS Solok Selatan (2026-12-23). */
-export const DDA_SCENARIO: ScenarioQuestion = {
-  id: "dda-deadline",
-  prompt:
-    "Awal Januari, templat Daerah Dalam Angka dari BPS tiba lewat Diskominfo dan harus final 28 Februari. Padahal pedoman nasional menulis pengumpulan data sampai Juni. Apa yang kamu lakukan?",
-  subprompt: "Pilih satu tindakan.",
-  options: [
-    {
-      id: "tunggu-juni",
-      label: "Menunggu sampai Juni, karena itu jadwal pengumpulan nasional",
-      wrongFeedback: "Publikasinya sudah terbit sebelum datamu masuk, jadi kolom OPD-mu kosong.",
+/** What the officers of Dinas PU record themselves. */
+const OWN = {
+  sumur: {
+    name: "Sumur bor yang mengalir",
+    month: 7,
+    need: "Kemarau. BPBD mencari sumur bor yang masih mengalir.",
+    helped: "Tangki air langsung berangkat ke nagari yang kering.",
+    recount: {
+      label: "Satu nagari menunggu air 9 hari.",
+      text: "Petugasnya menghitung sendiri 9 hari, dan satu nagari menunggu air.",
     },
-    {
-      id: "perkiraan",
-      label: "Mengisi semua sel dengan perkiraan supaya tidak terlambat",
-      wrongFeedback: "Angka perkiraan akan dibaca sebagai angka resmi. Sel yang belum ada punya tandanya sendiri.",
+    misled: {
+      label: "Tangki air datang ke sumur yang sudah mengalir.",
+      text: "Tangkinya datang ke sumur yang sudah mengalir lagi. Di sumur yang kering, orang menunggu.",
     },
-    {
-      id: "isi-data-final",
-      label: "Mengisi angka tahun lalu yang sudah final, lalu mengembalikannya sebelum 28 Februari",
+    doubled: {
+      label: "Tangki air tertahan 3 hari.",
+      text: "Tangkinya tertahan 3 hari, sampai jelas angka mana yang dipakai.",
     },
-    {
-      id: "langsung-bps",
-      label: "Mengirimnya langsung ke BPS supaya lebih cepat",
-      wrongFeedback: "Diskominfo mengumpulkan tabel semua OPD. Tabel yang lewat jalur lain mudah tercecer.",
+  },
+  mataAir: {
+    name: "Mata air yang mengalir",
+    month: 7,
+    need: "Kemarau. BPBD mencari mata air yang masih mengalir.",
+    helped: "Tangki air langsung mengisi di sana.",
+    recount: {
+      label: "Satu nagari menunggu air 8 hari.",
+      text: "Petugasnya mendaki dan memeriksa sendiri 8 hari, dan satu nagari menunggu air.",
     },
-  ],
-  correctId: "isi-data-final",
-  rightFeedback: "Tepat. Batas waktu data ini yang kamu ikuti.",
-  wrongFeedback: "Belum tepat. Lihat batas waktu templatnya.",
-  whyText:
-    "Pedoman nasional mengatur Daftar Data setahun. Setiap data bisa punya jadwal sendiri di dalamnya, dan Daerah Dalam Angka meminta data tahun sebelumnya.",
+    misled: {
+      label: "Tangki air pulang kosong.",
+      text: "Tangkinya mengisi di mata air yang sudah kering, lalu pulang kosong.",
+    },
+    doubled: {
+      label: "Tangki air berangkat 2 hari kemudian.",
+      text: "Tangkinya baru berangkat 2 hari kemudian, setelah jelas angka mana yang dipakai.",
+    },
+  },
+  tangki: {
+    name: "Tangki air keliling",
+    month: 7,
+    need: "Kemarau. BPBD mencari nagari yang sudah didatangi tangki air.",
+    helped: "Tangki BPBD pergi ke nagari yang belum kebagian.",
+    recount: {
+      label: "Dua tangki datang ke nagari yang sama.",
+      text: "Tangkinya berangkat tanpa tahu. Dua tangki datang ke nagari yang sama, dan nagari lain menunggu.",
+    },
+    misled: {
+      label: "Nagari yang sudah kebagian didatangi lagi.",
+      text: "Nagari yang baru saja kebagian didatangi lagi, dan nagari lain menunggu.",
+    },
+    doubled: {
+      label: "Satu nagari tidak didatangi tangki.",
+      text: "Menurut satu angka semua nagari sudah kebagian, jadi satu nagari tidak didatangi.",
+    },
+  },
+  saluran: {
+    name: "Saluran yang tersumbat",
+    month: 10,
+    need: "Hujan deras. Kecamatan mencari saluran yang tersumbat.",
+    helped: "Salurannya dibersihkan sebelum air naik.",
+    recount: {
+      label: "Air masuk ke rumah warga.",
+      text: "Petugasnya menyusuri saluran 6 hari, dan air keburu masuk ke rumah warga.",
+    },
+    misled: {
+      label: "Saluran yang tersumbat meluap.",
+      text: "Yang didatangi saluran yang sudah lancar. Saluran yang baru tersumbat meluap.",
+    },
+    doubled: {
+      label: "Alat pembersihnya menunggu 2 hari.",
+      text: "Alat pembersihnya menunggu 2 hari, sampai jelas angka mana yang dipakai.",
+    },
+  },
+  pipa: {
+    name: "Rumah tersambung pipa",
+    month: 9,
+    need: "Banyak yang sakit perut. Dinas Kesehatan mencari rumah yang sudah tersambung pipa.",
+    helped: "Air bersih dikirim ke rumah yang belum tersambung.",
+    recount: {
+      label: "Warga menunggu air bersih 7 hari.",
+      text: "Petugasnya mengetuk pintu satu per satu 7 hari, dan warga menunggu air bersih.",
+    },
+    misled: {
+      label: "Air bersih datang ke rumah yang sudah punya.",
+      text: "Air bersih dikirim ke rumah yang ternyata sudah tersambung, dan habis di sana.",
+    },
+    doubled: {
+      label: "50 rumah tidak kebagian air bersih.",
+      text: "Air bersih disiapkan menurut angka yang lebih kecil, dan 50 rumah tidak kebagian.",
+    },
+  },
+  jalan: {
+    name: "Jalan yang berlubang",
+    month: 6,
+    need: "Tahun ajaran baru. Dinas Perhubungan mencari jalan yang berlubang.",
+    helped: "Bus sekolah lewat jalan yang mulus.",
+    recount: {
+      label: "Anak-anak berjalan kaki 8 hari.",
+      text: "Petugasnya menyusuri jalan 8 hari. Selama itu busnya belum jalan, dan anak-anak berjalan kaki.",
+    },
+    misled: {
+      label: "Bus sekolah terperosok di lubang baru.",
+      text: "Bus sekolah menghindari jalan yang sudah diperbaiki, lalu terperosok di lubang yang baru.",
+    },
+    doubled: {
+      label: "Bus sekolah terlambat seminggu.",
+      text: "Rute bus sekolah disusun dua kali, dan bus pertama terlambat seminggu.",
+    },
+  },
+  jembatan: {
+    name: "Jembatan yang rusak",
+    month: 9,
+    need: "Truk beras akan berangkat. Dinas Sosial mencari jembatan yang rusak.",
+    helped: "Truknya langsung lewat jalan yang aman.",
+    recount: {
+      label: "Satu nagari menunggu beras 5 hari.",
+      text: "Petugasnya memeriksa jembatan satu per satu 5 hari, dan satu nagari menunggu beras.",
+    },
+    misled: {
+      label: "Truk beras tertahan di jembatan rusak.",
+      text: "Truknya menghindari jembatan yang sudah diperbaiki, lalu tertahan di jembatan yang baru rusak.",
+    },
+    doubled: {
+      label: "Truk beras menunggu 2 hari.",
+      text: "Truknya menunggu 2 hari, sampai jelas angka mana yang dipakai.",
+    },
+  },
+} satisfies Record<string, OwnData>;
+
+export type OwnId = keyof typeof OWN;
+
+interface OtherFile {
+  readonly name: string;
+  /** Who made it, as it stands on the front of the file. */
+  readonly front: string;
+  readonly month: number;
+  readonly trouble: "double" | "paper";
+  readonly label: string;
+  readonly text: string;
+}
+
+/** What also lies on the desk: copies from other offices, and paper that nobody needs as data. */
+const OTHERS = {
+  warga: {
+    name: "Jumlah warga",
+    front: "salinan dari Dukcapil",
+    month: 7,
+    trouble: "double",
+    label: "1.000 orang tidak kebagian air.",
+    text: "Jumlah warga ada dua di daftar: 10.000 dari Dukcapil, 9.000 dari salinanmu yang lama. Tangki air diisi untuk 9.000, dan 1.000 orang tidak kebagian.",
+  },
+  hujan: {
+    name: "Curah hujan",
+    front: "salinan dari BMKG",
+    month: 2,
+    trouble: "double",
+    label: "Bibit petani terendam.",
+    text: "Curah hujan ada dua di daftar: dari BMKG, dan dari salinanmu yang lama. Petani memakai salinanmu, menanam terlalu cepat, dan bibitnya terendam.",
+  },
+  siswa: {
+    name: "Jumlah siswa",
+    front: "salinan dari Dinas Pendidikan",
+    month: 6,
+    trouble: "double",
+    label: "50 anak tidak kebagian tas.",
+    text: "Jumlah siswa ada dua di daftar: 450 dari Dinas Pendidikan, 400 dari salinanmu yang lama. Tas sekolah dibeli 400, dan 50 anak tidak kebagian.",
+  },
+  balita: {
+    name: "Jumlah balita",
+    front: "salinan dari Dinas Kesehatan",
+    month: 3,
+    trouble: "double",
+    label: "40 balita tidak kebagian susu.",
+    text: "Jumlah balita ada dua di daftar: 340 dari Dinas Kesehatan, 300 dari salinanmu yang lama. Susu dibeli untuk 300, dan 40 balita tidak kebagian.",
+  },
+  beras: {
+    name: "Penerima bantuan beras",
+    front: "salinan dari Dinas Sosial",
+    month: 10,
+    trouble: "double",
+    label: "30 keluarga tidak kebagian beras.",
+    text: "Penerima beras ada dua di daftar: 230 keluarga dari Dinas Sosial, 200 dari salinanmu yang lama. Truk membawa 200 karung, dan 30 keluarga tidak kebagian.",
+  },
+  hadir: {
+    name: "Daftar hadir rapat",
+    front: "diisi peserta rapat",
+    month: 1,
+    trouble: "paper",
+    label: "14 orang membaca daftar hadir rapatmu.",
+    text: "14 orang mencari angka dan membuka daftar hadir rapatmu. Sekarang semua tahu siapa yang pulang duluan.",
+  },
+  piket: {
+    name: "Jadwal piket kantor",
+    front: "disusun bagian umum",
+    month: 4,
+    trouble: "paper",
+    label: "Jadwal piketmu dibaca satu kabupaten.",
+    text: "Mahasiswa mencari angka dan mengunduh jadwal piketmu. Skripsinya kini memuat siapa yang menyiram bunga hari Kamis.",
+  },
+  kue: {
+    name: "Pesanan kue rapat",
+    front: "ditulis bagian umum",
+    month: 1,
+    trouble: "paper",
+    label: "Pesanan kuemu masuk berita.",
+    text: "Wartawan mencari angka dan menemukan pesanan kuemu. Beritanya: di kantormu lemper lebih laku daripada risoles.",
+  },
+} satisfies Record<string, OtherFile>;
+
+/** Work of the office that stops at some point. */
+const PROGRAMMES = {
+  sumurBantuan: { name: "Sumur bantuan" },
+  pipaGratis: { name: "Pipa gratis" },
+  jalanDarurat: { name: "Jalan darurat" },
 };
 
-export const SKIP_EXAM_SCENARIO: ScenarioQuestion = {
-  id: "skip-examination",
-  prompt:
-    "Jadwal sudah mepet di akhir Juni. Ada usul untuk langsung menyebarluaskan data ke Portal SDI tanpa tahap Pemeriksaan Data oleh walidata.",
-  subprompt: "Apa risiko paling nyata jika tahap pemeriksaan dilewati?",
-  options: [
-    {
-      id: "auto-fix-portal",
-      label:
-        "Tidak masalah karena Portal SDI otomatis memperbaiki format standar dan metadata saat data diunggah.",
-      wrongFeedback: "Portal SDI hanya menjadi kanal akses, bukan pemeriksa kesesuaian standar otomatis.",
-    },
-    {
-      id: "unverified-public",
-      label:
-        "Data yang belum sesuai prinsip SDI bisa tersebar ke publik dan memicu perbaikan ulang atau salah keputusan.",
-    },
-    {
-      id: "post-check-walidata",
-      label:
-        "Walidata cukup memeriksa kesesuaian prinsip SDI setelah seluruh laporan selesai dipakai pimpinan.",
-      wrongFeedback: "Pemeriksaan sesudah dipakai tidak mencegah salah interpretasi atas data yang telanjur dirilis.",
-    },
-  ],
-  correctId: "unverified-public",
-  rightFeedback: "Benar. Pemeriksaan menjaga mutu sebelum data dibuka.",
-  wrongFeedback: "Kurang tepat. Pikirkan akibatnya bagi pengguna data dan produsen.",
-  whyText:
-    "Tahap Pemeriksaan Data memastikan data memenuhi prinsip Satu Data Indonesia. Jika dilewati, kesalahan standar atau metadata dapat langsung tersebar ke publik dan merugikan pengambilan keputusan.",
-};
+export type OtherId = keyof typeof OTHERS;
+export type ProgrammeId = keyof typeof PROGRAMMES;
+export type DataId = OwnId | OtherId | ProgrammeId;
 
-export const SUMMARY_CONTENT = {
-  conceptTitle: "Empat Tahapan Satu Data Indonesia",
-  ruleText:
-    "Perencanaan Data, Pengumpulan Data, Pemeriksaan Data, lalu Penyebarluasan Data.",
-  conceptNote:
-    "Jadwal bulanan di atas mengikuti pedoman nasional; Pemeriksaan dan Penyebarluasan beririsan pada Juni sampai Juli. Sebuah data bisa punya jadwalnya sendiri, seperti Daerah Dalam Angka (DDA) yang harus final 28 Februari.",
-} as const;
+const isOwn = (id: DataId): id is OwnId => id in OWN;
+const isProgramme = (id: DataId): id is ProgrammeId => id in PROGRAMMES;
 
-export function getStageById(id: SdiStageId): SdiStageInfo {
-  const found = SDI_STAGES.find((stage) => stage.id === id);
-  if (!found) {
-    throw new Error(`Unknown SDI stage: ${id}`);
+export function nameOf(id: DataId): string {
+  if (isOwn(id)) return OWN[id].name;
+  return isProgramme(id) ? PROGRAMMES[id].name : OTHERS[id].name;
+}
+
+/** Who made it. It stands on every file, and nothing says that it matters. */
+export function frontOf(id: DataId): string {
+  return isOwn(id) || isProgramme(id) ? "dicatat petugasmu" : OTHERS[id].front;
+}
+
+/* ---------- The machine: a list goes in, a year comes out ---------- */
+
+/** How things really are at the office. */
+export interface Item {
+  readonly id: DataId;
+  /** When the officers make a new figure; null when they do not record it, or no longer. */
+  readonly forms: Forms | null;
+}
+
+/** One row of the list that the learner makes. */
+export interface ListRow {
+  readonly id: DataId;
+  /** Null as long as there is no schedule; on the first screen there is none at all. */
+  readonly schedule: Schedule | null;
+}
+export type DataList = readonly ListRow[];
+
+/** The worst first: that one goes on the result card; of two alike, the one in the drought. */
+const TROUBLES = ["missing", "double", "stale", "ignored", "ended", "paper"] as const;
+export type Trouble = (typeof TROUBLES)[number];
+
+export interface YearEvent {
+  readonly month: number;
+  /** What is drawn beside it. */
+  readonly about: DataId | "list";
+  readonly text: string;
+  readonly trouble?: { readonly kind: Trouble; readonly label: string; readonly why: string };
+}
+
+type Event = Omit<YearEvent, "about">;
+
+function found({ month, need, helped }: Story): Event {
+  return { month, text: `${need} Ada di daftarmu. ${helped}` };
+}
+
+function stale({ month, need, misled }: Story, figure: string, why: string): Event {
+  return {
+    month,
+    text: `${need} Di daftarmu masih angka ${figure}. ${misled.text}`,
+    trouble: { kind: "stale", label: misled.label, why },
+  };
+}
+
+function ignored({ month, need }: Story, why: string): Event {
+  return {
+    month,
+    text: `${need} Kirimanmu tidak dibuka lagi, karena sering berisi angka lama. Kantormu ditelepon dulu, dan semuanya terlambat sehari.`,
+    trouble: { kind: "ignored", label: "Kirimanmu tidak dibuka lagi.", why },
+  };
+}
+
+function eventOf({ id, forms }: Item, row: ListRow | undefined): Event | null {
+  if (forms !== null && isOwn(id)) {
+    const story = OWN[id];
+    const { month, need, recount } = story;
+    if (!row) {
+      return {
+        month,
+        text: `${need} Di daftarmu tidak ada. ${recount.text}`,
+        trouble: {
+          kind: "missing",
+          label: recount.label,
+          why: "Angkanya ada di kantormu, tetapi yang mencarinya di daftar tidak menemukannya.",
+        },
+      };
+    }
+    if (row.schedule === null || row.schedule === rhythmOf(forms)) return found(story);
+    const sent = TIMES_A_YEAR[row.schedule];
+    if (sent < forms.length) {
+      const figure = listedFigure(forms, row.schedule, month);
+      return stale(story, figure, `Kantormu sudah punya angka yang lebih baru, tetapi di daftar masih angka ${figure}.`);
+    }
+    return ignored(story, `Dari ${sent} kiriman setahun, ${sent - forms.length} berisi angka yang sama seperti sebelumnya.`);
   }
-  return found;
-}
-
-export function getStagesInMonth(monthIndex: number): readonly SdiStageId[] {
-  return SDI_STAGES.filter(
-    (stage) => monthIndex >= stage.startMonthIndex && monthIndex <= stage.endMonthIndex
-  ).map((stage) => stage.id);
-}
-
-export function isAllStagesExplored(exploredIds: readonly SdiStageId[]): boolean {
-  const unique = new Set(exploredIds);
-  return SDI_STAGES.every((stage) => unique.has(stage.id));
-}
-
-export function evaluateWindowPlacement(
-  windowId: SdiWindowId,
-  stageId: SdiStageId
-): EvaluationResult {
-  const slot = TIMELINE_SLOTS.find((item) => item.windowId === windowId);
-  if (!slot) {
-    throw new Error(`Unknown timeline window: ${windowId}`);
-  }
-  const stage = getStageById(stageId);
-  const correct = slot.correctStageId === stageId;
-
-  if (correct) {
+  if (!row) return null;
+  if (isProgramme(id)) {
     return {
-      correct: true,
-      message: `Cocok. ${stage.name} berlangsung ${slot.windowLabel}.`,
-      whyText: slot.whyText,
+      month: DECEMBER,
+      text: `Diskominfo menagih angka ${nameOf(id).toLowerCase()}. Petugasmu mencarinya 3 hari, padahal programnya sudah selesai.`,
+      trouble: {
+        kind: "ended",
+        label: "Petugasmu mencari angka yang tidak ada lagi.",
+        why: "Programnya sudah selesai, tetapi di daftar masih ada.",
+      },
     };
   }
+  const twice = "Kantor lain juga mendaftarkannya, jadi satu hal punya dua angka.";
+  if (isOwn(id)) {
+    const { month, need, doubled } = OWN[id];
+    return {
+      month,
+      text: `${need} Angkanya ada dua, darimu dan dari dinas yang mencatatnya sekarang. ${doubled.text}`,
+      trouble: { kind: "double", label: doubled.label, why: twice },
+    };
+  }
+  const { month, text, trouble, label } = OTHERS[id];
+  const why = trouble === "double" ? twice : "Yang membuka daftar ini mencari angka tentang Solok Selatan.";
+  return { month, text, trouble: { kind: trouble, label, why } };
+}
 
+/** Everything that happens in the year after this list, in order. */
+export function runYear(items: readonly Item[], list: DataList): readonly YearEvent[] {
+  return items
+    .flatMap((item): YearEvent[] => {
+      const event = eventOf(item, list.find(({ id }) => id === item.id));
+      return event ? [{ ...event, about: item.id }] : [];
+    })
+    .sort((a, b) => a.month - b.month);
+}
+
+/** What happened, for the result card. Null stands for a year in which nothing went wrong. */
+export interface Outcome {
+  readonly label: string;
+  readonly why: string;
+}
+
+const COUNT_WORDS = ["", "satu", "dua", "tiga", "empat", "lima"];
+
+export function yearOutcome(events: readonly YearEvent[]): Outcome | null {
+  const troubles = events
+    .flatMap(({ month, trouble }) => (trouble ? [{ ...trouble, drought: month === AUGUST }] : []))
+    .sort((a, b) => TROUBLES.indexOf(a.kind) - TROUBLES.indexOf(b.kind) || Number(b.drought) - Number(a.drought));
+  if (troubles.length === 0) return null;
+  const [{ label, why }, ...others] = troubles;
   return {
-    correct: false,
-    message: `${stage.name} belum pas di ${slot.windowLabel}. Coba slot lain.`,
-    whyText: slot.whyText,
+    label,
+    why: others.length === 0 ? why : `${why} Tahun itu ada ${COUNT_WORDS[others.length]} kejadian lagi.`,
   };
 }
 
-export function isAllWindowsMatched(
-  matches: Partial<Record<SdiWindowId, SdiStageId>>
-): boolean {
-  return TIMELINE_SLOTS.every((slot) => matches[slot.windowId] === slot.correctStageId);
+/* ---------- Screen 1: what belongs on the list ---------- */
+
+const DESKS: readonly (readonly DataId[])[] = [
+  ["sumur", "warga", "saluran", "hadir", "pipa", "hujan"],
+  ["siswa", "jembatan", "piket", "mataAir", "balita", "warga"],
+  ["jalan", "sumur", "kue", "saluran", "beras", "jembatan"],
+  ["hadir", "hujan", "mataAir", "siswa", "warga", "pipa"],
+  ["jembatan", "beras", "sumur", "piket", "jalan", "balita"],
+  ["kue", "mataAir", "jalan", "pipa", "hujan", "saluran"],
+];
+
+export function deskOf(round: number): readonly Item[] {
+  return DESKS[round % DESKS.length].map((id) => ({ id, forms: isOwn(id) ? FORMS.Bulanan : null }));
 }
 
-export function evaluateScenarioAnswer(
-  scenario: ScenarioQuestion,
-  selectedId: string
-): EvaluationResult {
-  const correct = selectedId === scenario.correctId;
-  const picked = scenario.options.find((opt) => opt.id === selectedId);
+/* ---------- Screen 2: when the figures are new ---------- */
+
+/** The water tank is recorded for the first time on the next screen. */
+export type PileId = Exclude<OwnId, "tangki">;
+type Pile = readonly [PileId, Forms];
+
+const PILES: readonly (readonly Pile[])[] = [
+  [["sumur", FORMS.Bulanan], ["saluran", [2, 5, 8, 11]], ["pipa", [11]]],
+  [["mataAir", [1, 7]], ["jalan", FORMS.Bulanan], ["jembatan", [0, 3, 6, 9]]],
+  [["sumur", [0, 3, 6, 9]], ["pipa", [4, 10]], ["saluran", [6]]],
+  [["mataAir", [7]], ["jembatan", [2, 8]], ["jalan", [1, 7]]],
+  [["sumur", FORMS.Bulanan], ["pipa", FORMS.Bulanan], ["saluran", [0, 6]]],
+  [["mataAir", [1, 4, 7, 10]], ["jembatan", [5]], ["jalan", [0, 3, 6, 9]]],
+];
+
+export interface PileItem extends Item {
+  readonly id: PileId;
+  readonly forms: Forms;
+}
+
+export function pilesOf(round: number): readonly PileItem[] {
+  return PILES[round % PILES.length].map(([id, forms]) => ({ id, forms }));
+}
+
+/** What was counted, month by month; never the same figure twice in a year. */
+const COUNTED: Readonly<Record<PileId, { readonly unit: string; readonly figures: readonly number[] }>> = {
+  sumur: { unit: "sumur", figures: [21, 22, 20, 19, 17, 14, 11, 8, 9, 13, 18, 23] },
+  mataAir: { unit: "mata air", figures: [15, 16, 14, 13, 11, 9, 7, 4, 5, 8, 12, 17] },
+  saluran: { unit: "saluran", figures: [14, 12, 11, 9, 8, 6, 4, 3, 5, 10, 16, 18] },
+  pipa: { unit: "rumah", figures: [810, 820, 825, 840, 850, 865, 870, 885, 890, 910, 925, 940] },
+  jalan: { unit: "ruas", figures: [12, 14, 15, 13, 11, 9, 8, 6, 5, 7, 10, 16] },
+  jembatan: { unit: "jembatan", figures: [9, 8, 10, 7, 6, 5, 4, 2, 3, 11, 12, 13] },
+};
+
+/** "14 sumur", as it stands on the form of that month. */
+export function figureOn(id: PileId, month: number): string {
+  const { unit, figures } = COUNTED[id];
+  return `${figures[month]} ${unit}`;
+}
+
+/* ---------- Screen 3: last year's list ---------- */
+
+interface OldCase {
+  readonly same: readonly [OwnId, Schedule];
+  /** On the list with the first schedule, recorded by the second. */
+  readonly changed: readonly [OwnId, Schedule, Schedule];
+  readonly moved: readonly [OwnId, Schedule];
+  readonly ended: readonly [ProgrammeId, Schedule];
+  readonly added: readonly [OwnId, Schedule];
+}
+
+const OLD_CASES: readonly OldCase[] = [
+  {
+    same: ["sumur", "Bulanan"],
+    changed: ["saluran", "Triwulanan", "Bulanan"],
+    moved: ["pipa", "Tahunan"],
+    ended: ["sumurBantuan", "Semesteran"],
+    added: ["tangki", "Bulanan"],
+  },
+  {
+    same: ["pipa", "Tahunan"],
+    changed: ["jalan", "Bulanan", "Semesteran"],
+    moved: ["sumur", "Bulanan"],
+    ended: ["pipaGratis", "Triwulanan"],
+    added: ["mataAir", "Triwulanan"],
+  },
+  {
+    same: ["jembatan", "Semesteran"],
+    changed: ["mataAir", "Semesteran", "Triwulanan"],
+    moved: ["jalan", "Triwulanan"],
+    ended: ["jalanDarurat", "Bulanan"],
+    added: ["saluran", "Bulanan"],
+  },
+  {
+    same: ["saluran", "Triwulanan"],
+    changed: ["sumur", "Triwulanan", "Bulanan"],
+    moved: ["jembatan", "Tahunan"],
+    ended: ["sumurBantuan", "Bulanan"],
+    added: ["pipa", "Semesteran"],
+  },
+  {
+    same: ["jalan", "Bulanan"],
+    changed: ["pipa", "Tahunan", "Semesteran"],
+    moved: ["saluran", "Triwulanan"],
+    ended: ["pipaGratis", "Tahunan"],
+    added: ["tangki", "Triwulanan"],
+  },
+  {
+    same: ["jembatan", "Tahunan"],
+    changed: ["tangki", "Triwulanan", "Bulanan"],
+    moved: ["mataAir", "Semesteran"],
+    ended: ["jalanDarurat", "Triwulanan"],
+    added: ["sumur", "Bulanan"],
+  },
+  {
+    same: ["mataAir", "Triwulanan"],
+    changed: ["jembatan", "Semesteran", "Tahunan"],
+    moved: ["tangki", "Bulanan"],
+    ended: ["pipaGratis", "Tahunan"],
+    added: ["jalan", "Semesteran"],
+  },
+];
+
+const EVERY: Readonly<Record<Schedule, string>> = {
+  Bulanan: "tiap bulan",
+  Triwulanan: "tiap tiga bulan",
+  Semesteran: "dua kali setahun",
+  Tahunan: "sekali setahun",
+};
+
+export interface OldList {
+  /** The rows of last year. */
+  readonly list: DataList;
+  readonly notes: readonly string[];
+  /** The rows, and the data that the office has recorded since this year. */
+  readonly items: readonly Item[];
+}
+
+/** Which row is which moves on every round, and so do the notes. */
+export function oldListOf(round: number): OldList {
+  const { same, changed, moved, ended, added } = OLD_CASES[round % OLD_CASES.length];
+  const turn = <T>(all: readonly T[]) => all.map((_, i) => all[(i + round) % all.length]);
+  const rows = turn([
+    { id: same[0], schedule: same[1], forms: FORMS[same[1]] },
+    { id: changed[0], schedule: changed[1], forms: FORMS[changed[2]] },
+    { id: moved[0], schedule: moved[1], forms: null },
+    { id: ended[0], schedule: ended[1], forms: null },
+  ]);
   return {
-    correct,
-    message: correct
-      ? scenario.rightFeedback
-      : picked?.wrongFeedback ?? scenario.wrongFeedback,
-    whyText: scenario.whyText,
+    list: rows.map(({ id, schedule }) => ({ id, schedule })),
+    notes: turn([
+      `${nameOf(changed[0])} sekarang dicatat ${EVERY[changed[2]]}.`,
+      `${nameOf(moved[0])} sekarang dicatat dinas lain.`,
+      `Program ${nameOf(ended[0]).toLowerCase()} sudah selesai.`,
+      `Mulai tahun ini petugasmu mencatat ${nameOf(added[0]).toLowerCase()}, ${EVERY[added[1]]}.`,
+    ]),
+    items: [...rows.map(({ id, forms }) => ({ id, forms })), { id: added[0], forms: FORMS[added[1]] }],
   };
 }
 
-export function shouldShowWhy(attemptOrMissCount: number): boolean {
-  return attemptOrMissCount >= 2;
+/** The schedule that follows the officers, or null when it does not belong on the list. */
+export function fittingSchedule({ forms }: Item): Schedule | null {
+  return forms === null ? null : rhythmOf(forms);
+}
+
+/* ---------- Screen 4: a row for the learner's own office ---------- */
+
+/** The same year for the learner's own data; there is only a schedule that does not fit what they said themselves. */
+export function ownYear(name: string, madeEvery: ScheduleChip, schedule: ScheduleChip): readonly YearEvent[] {
+  const story: Story = {
+    month: 10,
+    need: `Kantor lain mencari “${name}”.`,
+    helped: "Angkanya yang terbaru, jadi tidak perlu didata ulang.",
+    misled: {
+      label: "Kantor lain memakai angka lama.",
+      text: "Angka itu dipakai untuk rencana tahun depan, dan rencananya meleset.",
+    },
+  };
+  const mismatch = describeScheduleMismatch(madeEvery, schedule);
+  let search = found(story);
+  if (mismatch) {
+    // The chips go from the most frequent to the least, with "on request" at the end
+    const tooSeldom = SCHEDULE_CHIPS.indexOf(schedule) > SCHEDULE_CHIPS.indexOf(madeEvery);
+    search = tooSeldom ? stale(story, "lama", mismatch) : ignored(story, mismatch);
+  }
+  return [
+    { month: 0, about: "list", text: `Daftar tahun ini mulai dipakai. “${name}” ada di dalamnya.` },
+    { month: 9, about: "list", text: "Kantormu mulai menyusun daftar untuk tahun berikutnya." },
+    { ...search, about: "list" },
+  ];
 }

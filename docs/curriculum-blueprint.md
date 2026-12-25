@@ -157,8 +157,8 @@ One material is one Langkah. "From" is the Langkah of v2 that is in the app toda
 
 | No | Material | What the agent can do | From | Basis |
 |---|---|---|---|---|
-| 16 | Produsen Data dan Walidata | Sends data and handles what comes back | 4.1 and 8.1 | `modul-01` section 3.2 and Bab 4 |
-| 17 | Daftar Data | Chooses and registers the data of their own OPD | 4.3 and 4.4 | `modul-01` section 5.1 |
+| 16 | Produsen Data dan Walidata | Sends data and handles what comes back | 4.1, with the old 8.1 | `modul-01` section 3.2 and Bab 4 |
+| 17 | Daftar Data | Chooses and registers the data of their own OPD | 4.2, from the old 4.3 and 4.4 | `modul-01` section 5.1 |
 
 **Kelas 5: Standar Data**
 
@@ -189,14 +189,14 @@ One material is one Langkah. "From" is the Langkah of v2 that is in the app toda
 
 | No | Material | What the agent can do | From | Basis |
 |---|---|---|---|---|
-| 28 | ROMANTIK | Knows when BPS has to be notified | 8.2 | `modul-05` section 3.1 |
-| 29 | Reviu Data | Compares data and rules with today's situation and notes what no longer fits | 8.3, new content | `modul-01` Bab 6, `modul-02` Bab 4 |
+| 28 | ROMANTIK | Knows when BPS has to be notified | 8.1 | `modul-05` section 3.1 |
+| 29 | Reviu Data | Compares data and rules with today's situation and notes what no longer fits | 8.2, new content | `modul-01` Bab 6, `modul-02` Bab 4 |
 | 30 | Pemutakhiran | Repairs what no longer fits together with the walidata, and records what changed and why | new | same |
 
 ### Moved to Pustaka (look up, not a Langkah)
-- the national calendar of the four SDI stages (4.2)
-- the names of the five EPSS levels (part of 8.3)
-- GSBPM (8.4)
+- the national calendar of the four SDI stages (done, D-51)
+- the names of the five EPSS levels (part of 8.2)
+- GSBPM (8.3)
 - legal bases, the principles of kelembagaan except materials 25 and 26, aksesibilitas, and SSN as a system
 
 ### How the materials relate to the EPSS levels
@@ -234,9 +234,9 @@ Solok Selatan is at level 3 of 5 (IPS 2.93, `docs/research/epss-foundation.md` s
 ## 8. What changes in the product
 - **From v2 to v3 (D-46), not started:**
   - titles: every Langkah takes the name of its material
-  - merges: 1.3 with 5.4 and 1.4 with 7.2 (done, D-49), 3.3 with 6.1 (done, D-50), 4.1 with 8.1, 4.3 with 4.4
+  - merges: 1.3 with 5.4 and 1.4 with 7.2 (done, D-49), 3.3 with 6.1 (done, D-50), the old 4.1 with 8.1 and 4.3 with 4.4 (done, D-51)
   - new: 24, 26 and 30; new content for 4 and 29
-  - out of the path, into Pustaka: 4.2 and 8.4
+  - out of the path, into Pustaka: the old 4.2 (done, D-51) and 8.3
   - saved progress of registered agents must follow the merges, so that nobody loses finished Langkah
 - **Documents (done with D-32):**
   - `PRD.md` FR-02, FR-03 and FR-11 now point to this document.

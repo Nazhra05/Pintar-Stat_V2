@@ -67,10 +67,8 @@ const COURSES = [
     name: "Peranmu di Satu Data",
     title: "Penerjemah Kebutuhan",
     steps: [
-      "Dari mejamu ke portal",
-      "Kalender setahun",
-      "Pilih Dataku",
-      "Isi satu baris Daftar Data",
+      "Produsen Data dan Walidata",
+      "Daftar Data",
     ],
   },
   {
@@ -107,7 +105,6 @@ const COURSES = [
     name: "Rutin Tiap Tahun",
     title: "Nakhoda Data",
     steps: [
-      "Kirim paket Dataku",
       "Kalau OPD membuat survei",
       "Catat, bakukan, reviu, perbarui",
       "Peta besar",

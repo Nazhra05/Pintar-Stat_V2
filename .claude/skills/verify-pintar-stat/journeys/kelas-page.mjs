@@ -6,7 +6,7 @@ const STATES = {
   2: { kelas0: "Lanjutkan", current: 2, locked: {} },
   3: { kelas0: "Lanjutkan", current: 3, locked: {} },
   4: { kelas0: "Buka lagi", current: null, locked: { 2: "Selesaikan Kelas “Tabel yang Rapi”" } },
-  31: { kelas0: "Buka lagi", current: null, locked: {} },
+  28: { kelas0: "Buka lagi", current: null, locked: {} },
 };
 
 export default async function kelasPage({ page, expect, step, shot, snap, db, viewport }) {
@@ -329,7 +329,7 @@ export default async function kelasPage({ page, expect, step, shot, snap, db, vi
     await page.keyboard.press("Escape");
     await expect(trigger).toBeFocused();
   }
-  if (n === 31) {
+  if (n === 28) {
     await page.goto("/pustaka");
     await page.waitForLoadState("networkidle");
     const card = page.locator(".bd-lib-card").first();
@@ -365,7 +365,7 @@ export default async function kelasPage({ page, expect, step, shot, snap, db, vi
       await expect(cta).toHaveText("Buka lagi");
     }
   }
-  if (n === 31) {
+  if (n === 28) {
     step("every Kelas is finished: each disc offers Buka lagi");
     for (let k = 1; k <= 8; k++) {
       await page.goto(`/belajar/kelas-${k}`);

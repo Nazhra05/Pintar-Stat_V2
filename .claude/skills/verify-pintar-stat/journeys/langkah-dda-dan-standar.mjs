@@ -1,5 +1,4 @@
-// Work from the DDA and the answers of BPS: the template in 4.1 and 4.2, the search for a standard
-// in 5.3, the count of INDAH entries in 6.2. Run from `up --state course-done`.
+// Work from the answers of BPS: the search for a standard in 5.3, the count of INDAH entries in 6.2. Run from `up --state course-done`.
 export default async function batch({ page, expect, step, shot }) {
   page.setDefaultTimeout(6000);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -8,13 +7,6 @@ export default async function batch({ page, expect, step, shot }) {
   const go = async (k, l) => { step(`${k}.${l}`); await page.goto(`/belajar/kelas-${k}/langkah-${l}`); await page.waitForLoadState("networkidle"); };
   const see = async (name) => { await page.waitForTimeout(250); await wide(name); await shot(name, { fullPage: false }); };
   const pick = async (n) => { await page.getByRole("radio", { name: n }).click(); await btn("Periksa").click(); };
-  // 4.1 and 4.2
-  await go(4, 1); await page.locator(".l41-stop-btn").first().click(); await see("41-s1");
-  await go(4, 2); for (const b of await page.locator(".l42-stage-name-btn").all()) await b.click(); await btn("Lanjut").click();
-  for (const [stage, win] of [["Perencanaan", "Okt T-1 sampai Jan"], ["Pemeriksaan", "Jun sampai Jul"], ["Pengumpulan", "Feb sampai Jun"], ["Penyebarluasan", "Jun sampai Okt"]]) {
-    await page.locator(".l42-stage-chip", { hasText: stage }).click(); await page.locator(".l42-slot-card", { hasText: win }).click(); await page.waitForTimeout(100);
-  }
-  await btn("Lanjut").click(); await see("42-s3"); await pick(/^Menunggu sampai Juni/); await expect(page.getByText(/Publikasinya sudah terbit/)).toBeVisible(); await btn("Coba lagi").click(); await pick(/^Mengisi angka tahun lalu/); await expect(btn("Lanjut")).toBeEnabled();
   // 5.3
   await go(5, 3); for (const n of ["Konsep", "Definisi", "Klasifikasi", "Ukuran", "Satuan"]) await page.getByRole("button", { name: `Buka komponen ${n}` }).click();
   await btn("Lanjut").click(); await see("53-s2");

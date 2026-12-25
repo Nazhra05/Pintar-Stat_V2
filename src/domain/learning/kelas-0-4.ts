@@ -1,5 +1,5 @@
 import { DATAKU_SEEDS } from "./dataku-store";
-import { findOwnSector } from "./kelas-4-3";
+import { findOwnSector } from "./dataku-choice";
 import { shuffled } from "./practice-queue";
 
 /**

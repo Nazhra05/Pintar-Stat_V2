@@ -48,18 +48,17 @@ export interface DatakuState {
   readonly standarData: StandarDataFields;
   readonly metadataVariabel: MetadataVariabelFields;
   readonly qualityCheck: QualityCheckState;
-  readonly packageSubmitted: boolean;
 }
 
 export const DATAKU_STORAGE_KEY = "pintar-stat:dataku";
 
-// `producer` is the OPD name as registered on the server; 4.3 finds the agent's own dataset by it.
+// `producer` is the OPD name as registered on the server; 4.2 finds the agent's own dataset by it.
 // The nine OPD of the trial use tables of the DDA (titles and column heads only).
 export const DATAKU_SEEDS: Record<
   DatakuSector,
   Omit<
     DatakuState,
-    "daftarDataFilled" | "standarData" | "metadataVariabel" | "qualityCheck" | "packageSubmitted"
+    "daftarDataFilled" | "standarData" | "metadataVariabel" | "qualityCheck"
   >
 > = {
   kesehatan: {
@@ -377,7 +376,6 @@ export const DEFAULT_DATAKU: DatakuState = {
   standarData: EMPTY_STANDAR_DATA,
   metadataVariabel: EMPTY_METADATA_VARIABEL,
   qualityCheck: EMPTY_QUALITY_CHECK,
-  packageSubmitted: false,
 };
 
 function isDatakuSector(value: unknown): value is DatakuSector {
@@ -482,7 +480,6 @@ export function parseDataku(raw: string | null): DatakuState {
         kerahasiaanChecked: rawQuality.kerahasiaanChecked === true,
         formatTerbukaChecked: rawQuality.formatTerbukaChecked === true,
       },
-      packageSubmitted: obj.packageSubmitted === true,
     };
   } catch {
     return DEFAULT_DATAKU;

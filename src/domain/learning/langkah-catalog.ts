@@ -125,35 +125,19 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     },
   },
   "4.1": {
-    skill: "Menjelaskan siapa yang memeriksa datamu sebelum terbit",
+    skill: "Mengirim data lewat Walidata dan membereskan yang dikembalikan",
     takeaway: {
-      title: "Penyelenggara Satu Data Indonesia",
-      rule: "Produsen Data menghasilkan data dan metadata, Walidata memeriksa dan menyebarluaskan di Portal SDI, Pembina Data menetapkan standar dan membina.",
-      learned: "peran Produsen Data, Walidata, dan Pembina Data di daerah.",
+      title: "Produsen Data dan Walidata",
+      rule: "Kantormu menghasilkan data dan memperbaikinya dari catatan sendiri. Diskominfo memeriksa, mengembalikan yang belum sesuai, lalu menerbitkannya.",
+      learned: "peran Produsen Data, Walidata, dan Pembina Data.",
     },
   },
   "4.2": {
-    skill: "Mengurutkan empat tahapan kerja data dalam setahun",
-    takeaway: {
-      title: "Empat Tahapan Satu Data Indonesia",
-      rule: "Perencanaan (Okt sampai Jan), Pengumpulan (Feb sampai Jun), Pemeriksaan (Jun sampai Jul), dan Penyebarluasan (Jun sampai Okt).",
-      learned: "kalender tahunan penyelenggaraan Satu Data Indonesia.",
-    },
-  },
-  "4.3": {
-    skill: "Memilih satu data yang dihasilkan OPD-mu",
+    skill: "Memilih data kantormu dan mendaftarkannya dengan jadwal yang cocok",
     takeaway: {
       title: "Daftar Data",
-      rule: "Daftar Data memuat data yang dihasilkan unit kerja sesuai tugas dan fungsinya untuk dikumpulkan pada tahun berikutnya.",
-      learned: "cara memilih data resmi untuk Daftar Data daerah.",
-    },
-  },
-  "4.4": {
-    skill: "Mengisi satu baris Daftar Data dengan lengkap",
-    takeaway: {
-      title: "Format Daftar Data",
-      rule: "Di Daftar Data, isi lebih dulu nama data, Produsen Data, dan jadwal pemutakhiran. Jadwalnya mengikuti cara angka itu dibuat.",
-      learned: "tiga kolom Daftar Data yang diisi lebih dulu.",
+      rule: "Daftarkan data yang dihasilkan kantormu sesuai tugasnya. Jadwal pemutakhirannya mengikuti kapan angka barunya ada, dan daftarnya disusun lagi tiap tahun.",
+      learned: "Daftar Data: data yang akan dikumpulkan tahun depan, dengan produsen dan jadwalnya.",
     },
   },
   "5.1": {
@@ -221,14 +205,6 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     },
   },
   "8.1": {
-    skill: "Mengirim Dataku lengkap dan memperbaiki yang dikembalikan",
-    takeaway: {
-      title: "Pemeriksaan Walidata",
-      rule: "Data yang dikirim Produsen Data wajib disertai Standar Data dan metadata; Walidata memeriksa kesesuaian prinsip SDI dan mengembalikannya bila perlu diperbaiki.",
-      learned: "alur serah terima paket Dataku dan perbaikan hasil pemeriksaan Walidata.",
-    },
-  },
-  "8.2": {
     skill: "Meminta rekomendasi BPS sebelum OPD membuat survei",
     takeaway: {
       title: "Rekomendasi Kegiatan Statistik dan ROMANTIK",
@@ -236,7 +212,7 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
       learned: "kapan dan bagaimana mengajukan rekomendasi kegiatan statistik melalui ROMANTIK.",
     },
   },
-  "8.3": {
+  "8.2": {
     skill: "Menjadwalkan reviu data setiap tahun",
     takeaway: {
       title: "Kualitas Berkelanjutan dalam EPSS",
@@ -244,7 +220,7 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
       learned: "lima tingkat kematangan statistik sektoral dalam EPSS.",
     },
   },
-  "8.4": {
+  "8.3": {
     skill: "Menempatkan pekerjaanmu di delapan fase proses statistik",
     takeaway: {
       title: "Peta Besar Proses Bisnis Statistik (GSBPM)",

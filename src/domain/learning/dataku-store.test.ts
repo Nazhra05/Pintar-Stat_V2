@@ -65,14 +65,13 @@ describe("dataku-store", () => {
         kerahasiaanChecked: false,
         formatTerbukaChecked: true,
       },
-      packageSubmitted: true,
     };
 
     const raw = serializeDataku(custom);
     expect(parseDataku(raw)).toEqual(custom);
   });
 
-  it("defaults missing metadataVariabel, qualityCheck, and packageSubmitted safely for legacy stored JSON", () => {
+  it("defaults missing metadataVariabel and qualityCheck safely for legacy stored JSON", () => {
     const parsed = parseDataku(
       JSON.stringify({
         sector: "kesehatan",
@@ -83,7 +82,6 @@ describe("dataku-store", () => {
 
     expect(parsed.metadataVariabel).toEqual(EMPTY_METADATA_VARIABEL);
     expect(parsed.qualityCheck).toEqual(EMPTY_QUALITY_CHECK);
-    expect(parsed.packageSubmitted).toBe(false);
   });
 
   it("returns complete Metadata Variabel presets for every sector", () => {

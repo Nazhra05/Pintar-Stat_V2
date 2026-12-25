@@ -1,32 +1,34 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState, type CSSProperties, type DragEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
+import { IlaChoiceList } from "./ila/ila-answer";
+import { resolveMotionTransition } from "@/domain/learning/ila-motion";
+import {
+  CASE_QUESTIONS,
+  CASE_TABLE,
+  GSBPM_BANDS,
+  GSBPM_TOTAL_PHASES,
+  S2_TASKS,
+  S3_QUESTION,
+  SUMMARY_CARD,
+  TOTAL_STEPS,
+  allBandsExplored,
+  allTasksPlaced,
+  evaluateExplicitQuestion,
+  evaluateTaskPlacement,
+  getBandById,
+  getPhaseCountForBands,
+  type ExplicitQuestion,
+  type GsbpmBandId,
+} from "@/domain/learning/kelas-8-3";
 import {
   IlaShell,
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
-} from "@/components/langkah/ila/ila-shell";
-import { resolveMotionTransition } from "@/domain/learning/ila-motion";
-import {
-  MATURITY_RUNGS,
-  S1_HABIT_CARDS,
-  S2_OPTIONS,
-  S3_EVIDENCE_ITEMS,
-  S4_OPTIONS,
-  SOP_HISTORY,
-  SUMMARY_CONTENT,
-  TOTAL_STEPS,
-  computeReachedRung,
-  evaluateExplicitChoice,
-  evaluateS1HabitTap,
-  evaluateS3Match,
-  type ChoiceOption,
-  type MaturityRungId,
-  type S1HabitId,
-} from "@/domain/learning/kelas-8-3";
+} from "./ila/ila-shell";
 import "./langkah-8-3.css";
 
 interface Langkah83Props {
@@ -35,738 +37,841 @@ interface Langkah83Props {
   readonly nextLabel: string;
 }
 
-interface ExplicitQuestionState {
-  selectedId: string | null;
-  lockedWrong: boolean;
-  resolvedRight: boolean;
-  attempts: number;
+type ExplicitStatus = "idle" | "wrong" | "right";
+
+interface ExplicitState {
+  selectedOptionId: string | null;
+  status: ExplicitStatus;
+  wrongAttempts: number;
   feedback: IlaDockFeedback | null;
 }
 
-const INITIAL_EXPLICIT_STATE: ExplicitQuestionState = {
-  selectedId: null,
-  lockedWrong: false,
-  resolvedRight: false,
-  attempts: 0,
+// Screens 3 to 7: the evaluation question, then the four questions of the last case
+const QUESTIONS: readonly ExplicitQuestion[] = [S3_QUESTION, ...CASE_QUESTIONS];
+const FIRST_QUESTION_STEP = 2;
+
+const INITIAL_EXPLICIT_STATE: ExplicitState = {
+  selectedOptionId: null,
+  status: "idle",
+  wrongAttempts: 0,
   feedback: null,
 };
 
-function AnnualLoopCrown({
-  active,
-  prefersReduced,
-}: {
-  readonly active: boolean;
-  readonly prefersReduced: boolean;
-}) {
-  const strokeColor = active ? "#F59E0B" : "#94A3B8";
-  const accentFill = active ? "#FFFBEB" : "#F7FAFC";
-  const labelColor = active ? "#B45309" : "#4A5B70";
+const COMPASS_NODES: readonly {
+  readonly num: number;
+  readonly cx: number;
+  readonly cy: number;
+  readonly fill: string;
+  readonly stroke: string;
+}[] = [
+  { num: 1, cx: 150.9, cy: 39.8, fill: "#EFF6FF", stroke: "#2563EB" },
+  { num: 2, cx: 209.1, cy: 39.8, fill: "#EFF6FF", stroke: "#2563EB" },
+  { num: 3, cx: 250.2, cy: 80.9, fill: "#EFF6FF", stroke: "#2563EB" },
+  { num: 4, cx: 250.2, cy: 139.1, fill: "#EBF8FE", stroke: "#009FE3" },
+  { num: 5, cx: 209.1, cy: 180.2, fill: "#ECFAF7", stroke: "#36B9A0" },
+  { num: 6, cx: 150.9, cy: 180.2, fill: "#ECFAF7", stroke: "#36B9A0" },
+  { num: 7, cx: 109.8, cy: 139.1, fill: "#EEF0FD", stroke: "#5869E8" },
+  { num: 8, cx: 109.8, cy: 80.9, fill: "#EEF0FD", stroke: "#5869E8" },
+] as const;
 
-  return (
-    <motion.svg
-      className="l83-loop-svg"
-      viewBox="0 0 210 68"
-      fill="none"
-      aria-hidden="true"
-      initial={false}
-      animate={{ opacity: active ? 1 : 0.72, scale: active ? 1 : 0.97 }}
-      transition={resolveMotionTransition("springSnappy", prefersReduced)}
-    >
-      <path
-        d="M36 58C36 28 70 14 108 14C146 14 176 28 176 54"
-        stroke={strokeColor}
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeDasharray={active ? undefined : "6 5"}
-      />
-      <path
-        d="M168 46L176 56L184 46"
-        stroke={strokeColor}
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M44 50L36 60L28 50"
-        stroke={strokeColor}
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <rect
-        x="68"
-        y="24"
-        width="76"
-        height="26"
-        rx="13"
-        fill={accentFill}
-        stroke={active ? "#0E1A2B" : "#DCE5EE"}
-        strokeWidth="1.6"
-      />
-      <text
-        x="106"
-        y="41"
-        textAnchor="middle"
-        fill={labelColor}
-        fontSize="11.5"
-        fontWeight="700"
-        style={{ fontVariantNumeric: "tabular-nums" }}
-      >
-        1x / tahun
-      </text>
-    </motion.svg>
-  );
-}
-
-const SUMMARY_BLOCKS = [
-  { height: 28, front: "#EEF3F8", top: "#FFFFFF", side: "#DCE5EE" },
-  { height: 42, front: "#EEF3F8", top: "#FFFFFF", side: "#DCE5EE" },
-  { height: 58, front: "#60A5FA", top: "#BFDBFE", side: "#1D4ED8" },
-  { height: 74, front: "#009FE3", top: "#7DD3FC", side: "#0073A8" },
-  { height: 94, front: "#36B9A0", top: "#99F6E4", side: "#0F766E" },
-];
-
-function MaturitySummaryArtwork() {
+function GsbpmCompassSvg() {
   return (
     <svg
       className="l83-summary-svg"
-      viewBox="0 0 460 184"
+      viewBox="0 0 360 220"
       fill="none"
-      role="img"
-      aria-label="Tangga lima tingkat kematangan, dengan reviu setiap tahun di tingkat 4 dan 5"
+      aria-hidden="true"
     >
-      {/* Subtle geometric ground baseline */}
+      {/* Subtle outer orbital constellation guide */}
+      <circle
+        cx="180"
+        cy="110"
+        r="96"
+        stroke="#DCE5EE"
+        strokeWidth="1.5"
+        strokeDasharray="4 6"
+      />
+
+      {/* Celebratory editorial sparks */}
+      <path
+        d="M52 52L55 60L63 63L55 66L52 74L49 66L41 63L49 60Z"
+        fill="#F59E0B"
+        stroke="#0E1A2B"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M310 144L312.5 151L319.5 153.5L312.5 156L310 163L307.5 156L300.5 153.5L307.5 151Z"
+        fill="#F59E0B"
+        stroke="#0E1A2B"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <circle
+        cx="306"
+        cy="56"
+        r="4.5"
+        fill="#009FE3"
+        stroke="#0E1A2B"
+        strokeWidth="1.6"
+      />
+      <circle
+        cx="54"
+        cy="158"
+        r="4.5"
+        fill="#36B9A0"
+        stroke="#0E1A2B"
+        strokeWidth="1.6"
+      />
+      <circle cx="72" cy="36" r="2.5" fill="#5869E8" />
+      <circle cx="290" cy="184" r="2.5" fill="#2563EB" />
+
+      {/* 4 color-coded quadrant arcs grouping the 8 phases */}
+      <path
+        d="M142 44.2A76 76 0 0 1 253.4 90.3"
+        stroke="#2563EB"
+        strokeWidth="10"
+        strokeLinecap="round"
+      />
+      <path
+        d="M254.3 125.8A76 76 0 0 1 243.7 151.4"
+        stroke="#009FE3"
+        strokeWidth="10"
+        strokeLinecap="round"
+      />
+      <path
+        d="M218 175.8A76 76 0 0 1 142 175.8"
+        stroke="#36B9A0"
+        strokeWidth="10"
+        strokeLinecap="round"
+      />
+      <path
+        d="M114.2 148A76 76 0 0 1 114.2 72"
+        stroke="#5869E8"
+        strokeWidth="10"
+        strokeLinecap="round"
+      />
+
+      {/* Cycle return indicator from Fase 8 to Fase 1 */}
+      <path
+        d="M122.4 58.6A76 76 0 0 1 134 49.4"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M128.5 47.6L135.4 48.6L132.4 55"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Crisp inner ink ring */}
+      <circle
+        cx="180"
+        cy="110"
+        r="44"
+        fill="#FFFFFF"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+      />
+      <circle cx="180" cy="110" r="36" fill="#EBF8FE" />
+
+      {/* Cardinal ticks inside compass ring */}
       <line
-        x1="28"
-        y1="164"
-        x2="432"
-        y2="164"
+        x1="180"
+        y1="68"
+        x2="180"
+        y2="75"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <line
+        x1="180"
+        y1="145"
+        x2="180"
+        y2="152"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <line
+        x1="138"
+        y1="110"
+        x2="145"
+        y2="110"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <line
+        x1="215"
+        y1="110"
+        x2="222"
+        y2="110"
         stroke="#0E1A2B"
         strokeWidth="1.8"
         strokeLinecap="round"
       />
 
-      {/* Orbital accent dots */}
-      <circle cx="96" cy="52" r="4" fill="#009FE3" />
-      <circle cx="416" cy="34" r="3.5" fill="#F59E0B" />
-      <circle cx="244" cy="22" r="3" fill="#36B9A0" />
-
-      {/* Continuous circular annual-review loop crowning levels 4 and 5 */}
+      {/* Center 4-point navigator compass star */}
       <path
-        d="M288 72A46 46 0 1 1 376 54"
-        stroke="#F59E0B"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <path
-        d="M368 45L377 54L384 43"
+        d="M180 80L188.5 101.5L180 110Z"
+        fill="#2563EB"
         stroke="#0E1A2B"
-        strokeWidth="1.9"
-        strokeLinecap="round"
+        strokeWidth="1.8"
         strokeLinejoin="round"
       />
-      <rect
-        x="296"
-        y="37"
-        width="72"
-        height="24"
-        rx="12"
-        fill="#FFFBEB"
+      <path
+        d="M180 80L171.5 101.5L180 110Z"
+        fill="#009FE3"
         stroke="#0E1A2B"
-        strokeWidth="1.6"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
       />
-      <text
-        x="332"
-        y="53"
-        textAnchor="middle"
-        fill="#B45309"
-        fontSize="11"
-        fontWeight="700"
-        style={{ fontVariantNumeric: "tabular-nums" }}
-      >
-        1x / tahun
-      </text>
+      <path
+        d="M210 110L188.5 101.5L180 110Z"
+        fill="#F59E0B"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M210 110L188.5 118.5L180 110Z"
+        fill="#36B9A0"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M180 140L188.5 118.5L180 110Z"
+        fill="#5869E8"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M180 140L171.5 118.5L180 110Z"
+        fill="#36B9A0"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M150 110L171.5 118.5L180 110Z"
+        fill="#5869E8"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M150 110L171.5 101.5L180 110Z"
+        fill="#F59E0B"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <circle
+        cx="180"
+        cy="110"
+        r="4.5"
+        fill="#FFFFFF"
+        stroke="#0E1A2B"
+        strokeWidth="1.8"
+      />
 
-      {SUMMARY_BLOCKS.map(({ height, front, top, side }, index) => {
-        const x = 34 + index * 80;
-        const y = 164 - height;
-        return (
-          <g key={x} stroke="#0E1A2B" strokeWidth="1.8" strokeLinejoin="round">
-            <polygon points={`${x + 68},${y} ${x + 78},${y - 6} ${x + 78},158 ${x + 68},164`} fill={side} />
-            <polygon points={`${x},${y} ${x + 10},${y - 6} ${x + 78},${y - 6} ${x + 68},${y}`} fill={top} />
-            <rect x={x} y={y} width="68" height={height} rx="4" fill={front} />
-            <text x={x + 34} y={y + height / 2 + 7} textAnchor="middle" fill="#0E1A2B" stroke="none" fontSize="20" fontWeight="700">
-              {index + 1}
-            </text>
-          </g>
-        );
-      })}
+      {/* 8 numbered GSBPM phase nodes */}
+      {COMPASS_NODES.map((node) => (
+        <g key={node.num}>
+          <circle
+            cx={node.cx}
+            cy={node.cy}
+            r="14"
+            fill={node.fill}
+            stroke="#0E1A2B"
+            strokeWidth="1.8"
+          />
+          <circle
+            cx={node.cx}
+            cy={node.cy}
+            r="10.8"
+            fill="none"
+            stroke={node.stroke}
+            strokeWidth="1.8"
+          />
+          <text
+            x={node.cx}
+            y={node.cy + 4.3}
+            textAnchor="middle"
+            fill="#0E1A2B"
+            fontSize="11.5"
+            fontWeight="700"
+            fontFamily="var(--font-poppins), system-ui, sans-serif"
+          >
+            {node.num}
+          </text>
+        </g>
+      ))}
     </svg>
   );
 }
 
 export function Langkah83({ title, nextHref, nextLabel }: Langkah83Props) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [currentStep, setPersistedStep, clearPersistedStep] = useLessonStepPersistence(
+  const [step, setStep, clearStep] = useLessonStepPersistence(
     "kelas-8-3",
     TOTAL_STEPS
   );
   const [isCompleteView, setIsCompleteView] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveState, setSaveState] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
   const [whyOpen, setWhyOpen] = useState(false);
 
-  // Screen 1 state (direct_instant staircase)
-  const [s1PlacedIds, setS1PlacedIds] = useState<readonly S1HabitId[]>([]);
-  const [s1MissCount, setS1MissCount] = useState(0);
+  // S1 state: 4 SDI bands illumination
+  const [exploredBandIds, setExploredBandIds] = useState<GsbpmBandId[]>([]);
+  const [activeBandId, setActiveBandId] = useState<GsbpmBandId | null>(null);
   const [s1Feedback, setS1Feedback] = useState<IlaDockFeedback | null>(null);
-  const [s1MissedActive, setS1MissedActive] = useState(false);
 
-  // Screen 2 & Screen 4 state (explicit_commit)
-  const [s2State, setS2State] = useState<ExplicitQuestionState>(INITIAL_EXPLICIT_STATE);
-  const [s4State, setS4State] = useState<ExplicitQuestionState>(INITIAL_EXPLICIT_STATE);
+  // S2 state: direct_instant task placement
+  const [placedByTaskId, setPlacedByTaskId] = useState<
+    Record<string, GsbpmBandId>
+  >({});
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
+  const [dragOverBandId, setDragOverBandId] = useState<GsbpmBandId | null>(null);
+  const [returnedTaskId, setReturnedTaskId] = useState<string | null>(null);
+  const [s2WrongCounts, setS2WrongCounts] = useState<Record<string, number>>({});
+  const [s2Feedback, setS2Feedback] = useState<IlaDockFeedback | null>(null);
 
-  // Screen 3 state (direct_instant tap-to-match / drag-to-match)
-  const [s3Matches, setS3Matches] = useState<Record<string, string>>({});
-  const [s3MissCounts, setS3MissCounts] = useState<Record<string, number>>({});
-  const [s3SelectedEvidenceId, setS3SelectedEvidenceId] = useState<string | null>(null);
-  const [s3SelectedRungId, setS3SelectedRungId] = useState<MaturityRungId | null>(null);
-  const [s3DragEvidenceId, setS3DragEvidenceId] = useState<string | null>(null);
-  const [s3DragOverRungId, setS3DragOverRungId] = useState<MaturityRungId | null>(null);
-  const [s3Feedback, setS3Feedback] = useState<IlaDockFeedback | null>(null);
-  const [s3MissedEvidenceId, setS3MissedEvidenceId] = useState<string | null>(null);
-  const [s3MissPulse, setS3MissPulse] = useState(0);
+  // explicit_commit checks, one state per question
+  const [answers, setAnswers] = useState<readonly ExplicitState[]>(
+    QUESTIONS.map(() => INITIAL_EXPLICIT_STATE)
+  );
+  const questionIndex = step - FIRST_QUESTION_STEP;
+  const question = QUESTIONS[questionIndex];
+  const answer = answers[questionIndex];
+  const setAnswer = (next: ExplicitState) =>
+    setAnswers((prev) => prev.map((state, index) => (index === questionIndex ? next : state)));
 
-  const s1TimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const s3TimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const s1Complete = allBandsExplored(exploredBandIds);
+  const litPhaseCount = getPhaseCountForBands(exploredBandIds);
+  const activeBand = activeBandId ? getBandById(activeBandId) : undefined;
 
-  useEffect(() => {
-    return () => {
-      if (s1TimerRef.current) clearTimeout(s1TimerRef.current);
-      if (s3TimerRef.current) clearTimeout(s3TimerRef.current);
-    };
-  }, []);
+  const s2Complete = allTasksPlaced(placedByTaskId);
+  const unplacedTasks = S2_TASKS.filter((task) => !placedByTaskId[task.id]);
 
-  const persistCompletion = useCallback(async () => {
+  const saveCompletion = async () => {
     setSaveState("saving");
     try {
       await completeLangkah(8, 3);
-      clearPersistedStep();
       setSaveState("saved");
     } catch {
       setSaveState("error");
     }
-  }, [clearPersistedStep]);
+  };
 
-  const s1ReachedRung = computeReachedRung(s1PlacedIds);
-  const s1Complete = s1ReachedRung === 5;
-  const s3Complete = Object.keys(s3Matches).length === S3_EVIDENCE_ITEMS.length;
+  const handleSelectBand = (bandId: GsbpmBandId) => {
+    const nextExplored = exploredBandIds.includes(bandId)
+      ? exploredBandIds
+      : [...exploredBandIds, bandId];
 
-  // ---------- Handlers: Screen 1 ----------
-  const handleS1HabitTap = (habitId: S1HabitId) => {
-    if (s1PlacedIds.includes(habitId)) return;
-    const result = evaluateS1HabitTap(s1PlacedIds, habitId, s1MissCount);
+    setExploredBandIds(nextExplored);
+    setActiveBandId(bandId);
     setWhyOpen(false);
-    setS1MissCount(result.nextMissCount);
-    setS1Feedback({
-      kind: result.feedbackKind,
-      label: result.feedbackLabel,
-      showWhy: result.showWhy,
-      whyText: result.whyText,
-    });
 
-    if (result.ok) {
-      setS1PlacedIds(result.nextPlacedIds);
-      setS1MissedActive(false);
+    const band = getBandById(bandId);
+    if (!band) return;
+
+    if (allBandsExplored(nextExplored)) {
+      setS1Feedback({
+        kind: "right",
+        label: "Seluruh 8 fase menyala!",
+        showWhy: true,
+        whyText:
+          "Empat tahapan Satu Data Indonesia selaras dengan seluruh delapan fase GSBPM, mulai dari perencanaan hingga evaluasi berulang.",
+      });
     } else {
-      setS1MissedActive(true);
-      if (s1TimerRef.current) clearTimeout(s1TimerRef.current);
-      s1TimerRef.current = setTimeout(() => {
-        setS1MissedActive(false);
-      }, 650);
+      setS1Feedback({
+        kind: "info",
+        label: `${band.sdiLabel} (${band.phaseRange}) menyala.`,
+        showWhy: false,
+      });
     }
   };
 
-  // ---------- Handlers: Screen 2 & Screen 4 ----------
-  const makeSelectHandler = (
-    state: ExplicitQuestionState,
-    setState: React.Dispatch<React.SetStateAction<ExplicitQuestionState>>
-  ) => (optionId: string) => {
-    if (state.lockedWrong || state.resolvedRight) return;
+  const handleAttemptPlace = (taskId: string, bandId: GsbpmBandId) => {
+    if (placedByTaskId[taskId]) return;
+    const isBandTaken = Object.values(placedByTaskId).includes(bandId);
+    if (isBandTaken) return;
+
+    const prevMisses = s2WrongCounts[taskId] ?? 0;
+    const evaluation = evaluateTaskPlacement(taskId, bandId, prevMisses);
     setWhyOpen(false);
-    setState((prev) => ({
-      ...prev,
-      selectedId: optionId,
-      feedback: null,
-    }));
-  };
 
-  const makePrimaryExplicitHandler = (
-    options: readonly ChoiceOption[],
-    state: ExplicitQuestionState,
-    setState: React.Dispatch<React.SetStateAction<ExplicitQuestionState>>,
-    onAdvance: () => void
-  ) => () => {
-    if (state.resolvedRight) {
-      onAdvance();
-      return;
-    }
-    if (state.lockedWrong) {
-      setWhyOpen(false);
-      setState((prev) => ({
+    if (evaluation.isCorrect) {
+      setPlacedByTaskId((prev) => ({ ...prev, [taskId]: bandId }));
+      setSelectedTaskId(null);
+      setReturnedTaskId(null);
+      setS2Feedback({
+        kind: "right",
+        label: evaluation.label,
+        showWhy: evaluation.showWhy,
+        whyText: evaluation.whyText,
+      });
+    } else {
+      setS2WrongCounts((prev) => ({
         ...prev,
-        selectedId: null,
-        lockedWrong: false,
-        feedback: null,
+        [taskId]: evaluation.nextWrongAttempts,
       }));
+      setReturnedTaskId(taskId);
+      setSelectedTaskId(taskId);
+      setS2Feedback({
+        kind: "wrong",
+        label: evaluation.label,
+        showWhy: evaluation.showWhy,
+        whyText: evaluation.whyText,
+      });
+    }
+  };
+
+  const handleSlotClick = (bandId: GsbpmBandId) => {
+    const isBandTaken = Object.values(placedByTaskId).includes(bandId);
+    if (isBandTaken) return;
+
+    if (!selectedTaskId) {
+      setWhyOpen(false);
+      setS2Feedback({
+        kind: "info",
+        label: "Pilih satu tugas dulu, lalu ketuk tahap tujuannya.",
+        showWhy: false,
+      });
       return;
     }
-    if (!state.selectedId) return;
-    const result = evaluateExplicitChoice(options, state.selectedId, state.attempts);
-    setWhyOpen(false);
-    setState((prev) => ({
-      ...prev,
-      attempts: result.nextAttemptCount,
-      lockedWrong: !result.ok,
-      resolvedRight: result.ok,
+
+    handleAttemptPlace(selectedTaskId, bandId);
+  };
+
+  const handleDragStart = (event: DragEvent<HTMLButtonElement>, taskId: string) => {
+    event.dataTransfer.setData("text/plain", taskId);
+    event.dataTransfer.effectAllowed = "move";
+    setDraggedTaskId(taskId);
+    setSelectedTaskId(taskId);
+    setReturnedTaskId(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedTaskId(null);
+    setDragOverBandId(null);
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLButtonElement>, bandId: GsbpmBandId) => {
+    if (Object.values(placedByTaskId).includes(bandId)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    if (dragOverBandId !== bandId) {
+      setDragOverBandId(bandId);
+    }
+  };
+
+  const handleDrop = (event: DragEvent<HTMLButtonElement>, bandId: GsbpmBandId) => {
+    event.preventDefault();
+    const droppedId = event.dataTransfer.getData("text/plain") || draggedTaskId;
+    setDraggedTaskId(null);
+    setDragOverBandId(null);
+    if (!droppedId) return;
+    handleAttemptPlace(droppedId, bandId);
+  };
+
+  const handleCheck = () => {
+    if (!answer.selectedOptionId) return;
+    const evaluation = evaluateExplicitQuestion(question, answer.selectedOptionId, answer.wrongAttempts);
+    setAnswer({
+      selectedOptionId: answer.selectedOptionId,
+      status: evaluation.isCorrect ? "right" : "wrong",
+      wrongAttempts: evaluation.nextWrongAttempts,
       feedback: {
-        kind: result.feedbackKind,
-        label: result.feedbackLabel,
-        showWhy: result.showWhy,
-        whyText: result.whyText,
+        kind: evaluation.isCorrect ? "right" : "wrong",
+        label: evaluation.label,
+        showWhy: evaluation.showWhy,
+        whyText: evaluation.whyText,
       },
-    }));
-  };
-
-  // ---------- Handlers: Screen 3 ----------
-  const attemptS3Pair = (evidenceId: string, rungId: MaturityRungId) => {
-    const result = evaluateS3Match(s3Matches, evidenceId, rungId, s3MissCounts);
-    setWhyOpen(false);
-    setS3SelectedEvidenceId(null);
-    setS3SelectedRungId(null);
-    setS3DragEvidenceId(null);
-    setS3DragOverRungId(null);
-    setS3MissCounts(result.nextMissCounts);
-    setS3Feedback({
-      kind: result.feedbackKind,
-      label: result.feedbackLabel,
-      showWhy: result.showWhy,
-      whyText: result.whyText,
     });
-
-    if (result.ok) {
-      setS3Matches(result.nextMatches);
-      setS3MissedEvidenceId(null);
-    } else {
-      setS3MissedEvidenceId(evidenceId);
-      setS3MissPulse((n) => n + 1);
-      if (s3TimerRef.current) clearTimeout(s3TimerRef.current);
-      s3TimerRef.current = setTimeout(() => {
-        setS3MissedEvidenceId(null);
-      }, 650);
-    }
-  };
-
-  const handleS3EvidenceTap = (evidenceId: string) => {
-    if (s3Matches[evidenceId]) return;
-    if (s3SelectedRungId) {
-      attemptS3Pair(evidenceId, s3SelectedRungId);
-      return;
-    }
-    setS3SelectedEvidenceId((prev) => (prev === evidenceId ? null : evidenceId));
-  };
-
-  const handleS3RungTap = (rungId: MaturityRungId) => {
-    const filled = Object.values(s3Matches).includes(rungId);
-    if (filled) return;
-    if (s3SelectedEvidenceId) {
-      attemptS3Pair(s3SelectedEvidenceId, rungId);
-      return;
-    }
-    setS3SelectedRungId((prev) => (prev === rungId ? null : rungId));
-  };
-
-  // ---------- Navigation ----------
-  const goToStep = (next: number) => {
-    setWhyOpen(false);
-    setPersistedStep(next);
   };
 
   const handleBack = () => {
-    if (currentStep <= 0) return;
-    goToStep(currentStep - 1);
+    if (step <= 0) return;
+    setWhyOpen(false);
+    setStep(step - 1);
   };
 
-  const handleFinish = () => {
+  const handlePrimary = () => {
     setWhyOpen(false);
+
+    if (step === 0) {
+      if (!s1Complete) return;
+      setStep(1);
+      return;
+    }
+
+    if (step === 1) {
+      if (!s2Complete) return;
+      setStep(2);
+      return;
+    }
+
+    if (answer.status === "idle") {
+      handleCheck();
+      return;
+    }
+    if (answer.status === "wrong") {
+      setAnswer({ ...INITIAL_EXPLICIT_STATE, wrongAttempts: answer.wrongAttempts });
+      return;
+    }
+    if (step < TOTAL_STEPS - 1) {
+      setStep(step + 1);
+      return;
+    }
+    clearStep();
     setIsCompleteView(true);
-    void persistCompletion();
+    void saveCompletion();
   };
 
   const handleReplay = () => {
-    setWhyOpen(false);
+    clearStep();
     setIsCompleteView(false);
     setSaveState("idle");
-    setS1PlacedIds([]);
-    setS1MissCount(0);
+    setWhyOpen(false);
+    setExploredBandIds([]);
+    setActiveBandId(null);
     setS1Feedback(null);
-    setS1MissedActive(false);
-    setS2State(INITIAL_EXPLICIT_STATE);
-    setS3Matches({});
-    setS3MissCounts({});
-    setS3SelectedEvidenceId(null);
-    setS3SelectedRungId(null);
-    setS3DragEvidenceId(null);
-    setS3DragOverRungId(null);
-    setS3Feedback(null);
-    setS3MissedEvidenceId(null);
-    setS4State(INITIAL_EXPLICIT_STATE);
-    clearPersistedStep();
+    setPlacedByTaskId({});
+    setSelectedTaskId(null);
+    setDraggedTaskId(null);
+    setDragOverBandId(null);
+    setReturnedTaskId(null);
+    setS2WrongCounts({});
+    setS2Feedback(null);
+    setAnswers(QUESTIONS.map(() => INITIAL_EXPLICIT_STATE));
   };
 
-  // ---------- Per-screen shell configuration ----------
-  const handleS2Primary = makePrimaryExplicitHandler(S2_OPTIONS, s2State, setS2State, () =>
-    goToStep(2)
-  );
-  const handleS4Primary = makePrimaryExplicitHandler(S4_OPTIONS, s4State, setS4State, handleFinish);
+  const getShellProps = () => {
+    if (isCompleteView) {
+      return {
+        prompt: undefined,
+        subprompt: undefined,
+        wide: false,
+        feedback: null,
+        primaryLabel: nextLabel,
+        primaryDisabled: false,
+      };
+    }
 
-  let prompt = "";
-  let subprompt = "";
-  let wide = false;
-  let feedback: IlaDockFeedback | null = null;
-  let primaryLabel = "Lanjut";
-  let primaryDisabled = false;
-  let onPrimary: () => void = () => {};
+    if (step === 0) {
+      return {
+        prompt:
+          "Ketuk keempat tahap SDI untuk menyalakan seluruh 8 fase GSBPM.",
+        subprompt:
+          "Setiap tahap menunjukkan pekerjaan yang sudah kamu pelajari.",
+        wide: true,
+        feedback: s1Feedback,
+        primaryLabel: "Lanjut",
+        primaryDisabled: !s1Complete,
+      };
+    }
 
-  if (currentStep === 0) {
-    prompt = "Pilih dua kebiasaan tahunan agar OPD ini naik ke tingkat 4 dan 5.";
-    subprompt =
-      "Semua unitnya sudah memakai satu SOP, tetapi belum pernah mengevaluasinya.";
-    wide = true;
-    feedback = s1Feedback;
-    primaryLabel = "Lanjut";
-    primaryDisabled = !s1Complete;
-    onPrimary = () => goToStep(1);
-  } else if (currentStep === 1) {
-    prompt =
-"Ini riwayat SOP dan formulir sebuah OPD. Mengapa kematangannya berhenti di tingkat 3?";
-    subprompt = "Pilih satu alasan utama.";
-    feedback = s2State.feedback;
-    primaryLabel = s2State.resolvedRight
-      ? "Lanjut"
-      : s2State.lockedWrong
-        ? "Coba lagi"
-        : "Periksa";
-    primaryDisabled = !s2State.resolvedRight && !s2State.lockedWrong && !s2State.selectedId;
-    onPrimary = handleS2Primary;
-  } else if (currentStep === 2) {
-    prompt = "Cocokkan setiap keadaan OPD dengan tingkat kematangannya.";
-    subprompt = "Ketuk satu keadaan lalu ketuk tingkatnya, atau geser langsung ke tingkat tujuan.";
-    wide = true;
-    feedback = s3Feedback;
-    primaryLabel = "Lanjut";
-    primaryDisabled = !s3Complete;
-    onPrimary = () => goToStep(3);
-  } else {
-    prompt =
-      "Apa nama resmi penilaian sistematis BPS untuk mengukur tingkat kematangan statistik sektoral suatu instansi yang menghasilkan Indeks Pembangunan Statistik (IPS)?";
-    subprompt = "Pilih satu nama resmi.";
-    feedback = s4State.feedback;
-    primaryLabel = s4State.resolvedRight
-      ? "Lanjut"
-      : s4State.lockedWrong
-        ? "Coba lagi"
-        : "Periksa";
-    primaryDisabled = !s4State.resolvedRight && !s4State.lockedWrong && !s4State.selectedId;
-    onPrimary = handleS4Primary;
-  }
+    if (step === 1) {
+      return {
+        prompt: "Tempatkan setiap tugas OPD ke tahap GSBPM yang sesuai.",
+        subprompt: "Pilih atau geser satu tugas ke tahap tujuannya.",
+        wide: true,
+        feedback: s2Feedback,
+        primaryLabel: "Lanjut",
+        primaryDisabled: !s2Complete,
+      };
+    }
 
-  const renderExplicitChoices = (
-    groupLabel: string,
-    options: readonly ChoiceOption[],
-    state: ExplicitQuestionState,
-    onSelect: (id: string) => void
-  ) => (
-    <div className="ila-choice-list" role="radiogroup" aria-label={groupLabel}>
-      {options.map((opt) => {
-        const isSelected = state.selectedId === opt.id;
-        const statusClass =
-          isSelected && state.resolvedRight
-            ? "ila-choice-card--right"
-            : isSelected && state.lockedWrong
-              ? "ila-choice-card--wrong"
-              : isSelected
-                ? "ila-choice-card--selected"
-                : "";
-        return (
-          <button
-            key={opt.id}
-            type="button"
-            role="radio"
-            aria-checked={isSelected}
-            disabled={state.lockedWrong || state.resolvedRight}
-            onClick={() => onSelect(opt.id)}
-            className={`ila-choice-card ${statusClass}`}
-          >
-            {opt.label}
-          </button>
-        );
-      })}
-    </div>
-  );
+    return {
+      prompt: question.prompt,
+      subprompt: question.subprompt,
+      wide: false,
+      feedback: answer.feedback,
+      primaryLabel:
+        answer.status === "wrong"
+          ? "Coba lagi"
+          : answer.status === "idle"
+            ? "Periksa"
+            : step === TOTAL_STEPS - 1
+              ? "Lihat ringkasan"
+              : "Lanjut",
+      primaryDisabled: answer.status === "idle" && !answer.selectedOptionId,
+    };
+  };
+
+  const shellProps = getShellProps();
 
   // The hint of a mistake is read at once, without Kenapa?
-  const isMistake = feedback?.kind === "wrong";
+  const isMistake = shellProps.feedback?.kind === "wrong";
 
   return (
     <IlaShell
       title={title}
       stepId="8.3"
-      currentStep={currentStep}
+      currentStep={step}
       totalSteps={TOTAL_STEPS}
       isCompleteView={isCompleteView}
-      prompt={prompt}
-      subprompt={subprompt}
-      wide={wide}
-      canGoBack={!isCompleteView && currentStep > 0}
+      prompt={shellProps.prompt}
+      subprompt={shellProps.subprompt}
+      wide={shellProps.wide}
+      canGoBack={!isCompleteView && step > 0}
       onBack={handleBack}
-      feedback={feedback}
+      feedback={shellProps.feedback}
       whyOpen={isMistake ? undefined : whyOpen}
       onToggleWhy={isMistake ? undefined : () => setWhyOpen((open) => !open)}
-      primaryLabel={primaryLabel}
-      primaryDisabled={primaryDisabled}
-      onPrimary={onPrimary}
+      primaryLabel={shellProps.primaryLabel}
+      primaryDisabled={shellProps.primaryDisabled}
+      onPrimary={handlePrimary}
     >
       {isCompleteView ? (
         <IlaSummaryCard
-          conceptTitle={SUMMARY_CONTENT.conceptTitle}
-          visual={<MaturitySummaryArtwork />}
-          ruleText={SUMMARY_CONTENT.ruleText}
-          conceptNote={SUMMARY_CONTENT.conceptNote}
+          conceptTitle={SUMMARY_CARD.conceptTitle}
+          visual={<GsbpmCompassSvg />}
+          ruleText={SUMMARY_CARD.ruleText}
+          conceptNote={SUMMARY_CARD.conceptNote}
           saveState={saveState}
           onRetrySave={() => {
-            void persistCompletion();
+            void saveCompletion();
           }}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}
         />
-      ) : currentStep === 0 ? (
-        <div className="l83-s1-grid">
-          <div className="l83-stair-stage" aria-label="Lima tingkat kematangan statistik sektoral">
-            <div className="l83-loop-crown">
-              <AnnualLoopCrown active={s1Complete} prefersReduced={prefersReduced} />
-            </div>
+      ) : step === 0 ? (
+        <div className="l83-map-wrap">
+          <div className="l83-band-grid">
+            {GSBPM_BANDS.map((band) => {
+              const isLit = exploredBandIds.includes(band.id);
+              const isActive = activeBandId === band.id;
+              const style = {
+                "--band-accent": band.accent,
+                "--band-soft": band.soft,
+                "--band-border": band.border,
+              } as CSSProperties;
 
-            <div className="l83-staircase">
-              {MATURITY_RUNGS.map((rung) => {
-                const isPlacedHabit = S1_HABIT_CARDS.some(
-                  (card) => card.targetRungId === rung.id && s1PlacedIds.includes(card.id)
-                );
-                const isMarkerHere = rung.stepNumber === s1ReachedRung;
-
-                const blockTone = isPlacedHabit
-                  ? "l83-rung-block--filled"
-                  : rung.stepNumber === 3
-                    ? "l83-rung-block--active-base"
-                    : rung.stepNumber < 3
-                      ? "l83-rung-block--base"
-                      : "l83-rung-block--empty";
-
-                return (
-                  <div key={rung.id} className="l83-rung-col">
-                    <div className="l83-marker-slot">
-                      {isMarkerHere ? (
-                        <motion.span
-                          layoutId="l83-opd-marker"
-                          className="l83-opd-marker"
-                          transition={resolveMotionTransition("springLayout", prefersReduced)}
-                        >
-                          OPD
-                        </motion.span>
-                      ) : null}
-                    </div>
-                    <motion.div
-                      className={`l83-rung-block l83-rung-block--${rung.stepNumber} ${blockTone}`}
-                      layout={false}
-                      initial={false}
-                      animate={{
-                        scale: isPlacedHabit && !prefersReduced ? [0.97, 1] : 1,
-                      }}
-                      transition={resolveMotionTransition("springSnappy", prefersReduced)}
-                    >
-                      <span className="l83-rung-num">{rung.stepNumber}</span>
-                      <span className="l83-rung-label">{rung.label}</span>
-                      <p className="l83-rung-detail">{rung.meaning}</p>
-                    </motion.div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="l83-stair-baseline" aria-hidden="true" />
-          </div>
-
-          <div className="l83-habit-pool" aria-label="Pilihan kebiasaan kerja OPD">
-            {S1_HABIT_CARDS.filter((card) => !s1PlacedIds.includes(card.id)).map((card) => {
-              const isMissCard = card.id === "diam" && s1MissedActive;
               return (
                 <motion.button
-                  key={card.id}
+                  key={band.id}
                   type="button"
-                  disabled={s1Complete}
-                  onClick={() => handleS1HabitTap(card.id)}
-                  className={`l83-habit-card ${isMissCard ? "l83-habit-card--miss" : ""}`}
+                  style={style}
+                  className={`l83-band-btn${isLit ? " l83-band-btn--lit" : ""}${
+                    isActive ? " l83-band-btn--active" : ""
+                  }`}
+                  aria-pressed={isLit}
+                  onClick={() => handleSelectBand(band.id)}
                   animate={
-                    isMissCard
-                      ? prefersReduced
-                        ? { opacity: [0.7, 1] }
-                        : { x: [0, 12, 0] }
-                      : { x: 0, opacity: s1Complete ? 0.55 : 1 }
+                    prefersReduced
+                      ? { scale: 1 }
+                      : { scale: isActive ? 1.015 : 1 }
                   }
-                  transition={
-                    isMissCard
-                      ? { duration: 0.32, ease: [0.22, 1, 0.36, 1] }
-                      : resolveMotionTransition("springSnappy", prefersReduced)
-                  }
+                  transition={resolveMotionTransition(
+                    "springSnappy",
+                    prefersReduced
+                  )}
                 >
-                  {card.label}
+                  <div className="l83-band-head">
+                    <span className="l83-band-title">{band.sdiLabel}</span>
+                    <span className="l83-band-range">{band.phaseRange}</span>
+                  </div>
+                  <div className="l83-phase-nodes">
+                    {band.phases.map((phase) => (
+                      <div key={phase.number} className="l83-phase-chip">
+                        <span className="l83-phase-dot">{phase.number}</span>
+                        <span>{phase.name}</span>
+                      </div>
+                    ))}
+                  </div>
                 </motion.button>
               );
             })}
           </div>
-        </div>
-      ) : currentStep === 1 ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <div className="l83-timeline" aria-label="Riwayat SOP Standar Data OPD">
-            {SOP_HISTORY.map((entry) => (
-              <div key={entry.year} className="l83-timeline-cell">
-                <span className="l83-timeline-year">{entry.year}</span>
-                <p className="l83-timeline-text">{entry.form}</p>
-                <p className="l83-timeline-text">{entry.sop}</p>
-              </div>
-            ))}
+
+          <div
+            className="l83-detail-zone"
+            style={
+              activeBand
+                ? ({ "--band-accent": activeBand.accent } as CSSProperties)
+                : undefined
+            }
+          >
+            {activeBand ? (
+              <>
+                <p className="l83-detail-title">
+                  {activeBand.sdiLabel} ({activeBand.phaseRange}):{" "}
+                  {activeBand.phases
+                    .map((phase) => `${phase.number}. ${phase.name}`)
+                    .join(", ")}
+                </p>
+                <p className="l83-detail-copy">{activeBand.skillTieIn}</p>
+              </>
+            ) : (
+              <p className="l83-detail-placeholder">
+                Ketuk salah satu tahap di atas untuk melihat fase GSBPM dan
+                keterampilan OPD yang masuk di dalamnya.
+              </p>
+            )}
           </div>
 
-          {renderExplicitChoices(
-            "Penyebab kematangan OPD berhenti di tingkat 3",
-            S2_OPTIONS,
-            s2State,
-            makeSelectHandler(s2State, setS2State)
-          )}
-        </div>
-      ) : currentStep === 2 ? (
-        <div className="l83-s3-grid">
-          <div className="l83-evidence-pool" aria-label="Keadaan OPD">
-            {S3_EVIDENCE_ITEMS.filter((item) => !s3Matches[item.id]).map((item) => {
-              const isSelected = s3SelectedEvidenceId === item.id;
-              const isMissed = s3MissedEvidenceId === item.id;
-              return (
-                <motion.div
-                  key={item.id}
-                  animate={
-                    isMissed
-                      ? prefersReduced
-                        ? { opacity: [0.7, 1] }
-                        : { x: [0, -10, 0] }
-                      : { x: 0, opacity: 1 }
-                  }
-                  transition={
-                    isMissed
-                      ? { duration: 0.32, ease: [0.22, 1, 0.36, 1] }
-                      : resolveMotionTransition("springSnappy", prefersReduced)
-                  }
-                  data-miss-pulse={isMissed ? s3MissPulse : 0}
-                >
-                  <button
-                    type="button"
-                    draggable
-                    onDragStart={() => {
-                      setS3DragEvidenceId(item.id);
-                      setS3SelectedEvidenceId(item.id);
-                    }}
-                    onDragEnd={() => {
-                      setS3DragEvidenceId(null);
-                      setS3DragOverRungId(null);
-                    }}
-                    onClick={() => handleS3EvidenceTap(item.id)}
-                    aria-pressed={isSelected}
-                    className={`l83-evidence-tile ${
-                      isMissed
-                        ? "l83-evidence-tile--miss"
-                        : isSelected
-                          ? "l83-evidence-tile--selected"
-                          : ""
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                </motion.div>
-              );
-            })}
+          <div className="l83-cycle-bar">
+            <div className="l83-cycle-line" aria-hidden="true">
+              <motion.div
+                className="l83-cycle-fill"
+                initial={false}
+                animate={{ scaleX: litPhaseCount / GSBPM_TOTAL_PHASES }}
+                transition={resolveMotionTransition(
+                  "springLayout",
+                  prefersReduced
+                )}
+              />
+            </div>
           </div>
-
-          <div className="l83-target-list" aria-label="Lima tingkat kematangan">
-            {MATURITY_RUNGS.map((rung) => {
-              const matchedItem = S3_EVIDENCE_ITEMS.find(
-                (item) => s3Matches[item.id] === rung.id
+        </div>
+      ) : step === 1 ? (
+        <div className="l83-sort-wrap">
+          <div className="l83-slot-grid">
+            {GSBPM_BANDS.map((band) => {
+              const placedTask = S2_TASKS.find(
+                (task) => placedByTaskId[task.id] === band.id
               );
-              const isMatched = Boolean(matchedItem);
-              const isSelected = s3SelectedRungId === rung.id;
-              const isDragOver = s3DragOverRungId === rung.id && !isMatched;
-              const isReady = Boolean(s3SelectedEvidenceId) && !isMatched;
+              const isDragOver = dragOverBandId === band.id && !placedTask;
+              const isReady = Boolean(selectedTaskId) && !placedTask;
 
               return (
                 <button
-                  key={rung.id}
+                  key={band.id}
                   type="button"
-                  disabled={isMatched}
-                  onClick={() => handleS3RungTap(rung.id)}
-                  onDragOver={(event) => {
-                    if (isMatched) return;
-                    event.preventDefault();
-                    setS3DragOverRungId(rung.id);
-                  }}
+                  disabled={Boolean(placedTask)}
+                  style={{ "--band-accent": band.accent } as CSSProperties}
+                  className={`l83-slot${placedTask ? " l83-slot--filled" : ""}${
+                    isReady ? " l83-slot--ready" : ""
+                  }${isDragOver ? " l83-slot--drag-over" : ""}`}
+                  aria-label={
+                    placedTask
+                      ? `${band.slotLabel} (${band.phaseRange}): ${placedTask.label}`
+                      : `Tempatkan tugas ke ${band.slotLabel} (${band.phaseRange})`
+                  }
+                  onClick={() => handleSlotClick(band.id)}
+                  onDragOver={(event) => handleDragOver(event, band.id)}
                   onDragLeave={() => {
-                    setS3DragOverRungId((prev) => (prev === rung.id ? null : prev));
+                    if (dragOverBandId === band.id) setDragOverBandId(null);
                   }}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    if (isMatched || !s3DragEvidenceId) return;
-                    attemptS3Pair(s3DragEvidenceId, rung.id);
-                  }}
-                  aria-pressed={isSelected}
-                  className={`l83-target-slot ${
-                    isMatched
-                      ? "l83-target-slot--matched"
-                      : isSelected || isDragOver
-                        ? "l83-target-slot--selected"
-                        : isReady
-                          ? "l83-target-slot--ready"
-                          : ""
-                  }`}
+                  onDrop={(event) => handleDrop(event, band.id)}
                 >
-                  <span className="l83-target-head">
-                    <span className="l83-target-step">{rung.stepNumber}</span>
-                    <span className="l83-target-title">{rung.label}</span>
-                  </span>
-                  {matchedItem ? (
-                    <span className="l83-target-matched-copy">{matchedItem.label}</span>
+                  <div className="l83-slot-head">
+                    <span className="l83-slot-title">{band.slotLabel}</span>
+                    <span className="l83-slot-range">{band.phaseRange}</span>
+                  </div>
+                  {placedTask ? (
+                    <span className="l83-slot-placed">{placedTask.label}</span>
                   ) : (
-                    <span className="l83-target-placeholder">
-                      {rung.meaning}
+                    <span className="l83-slot-empty">
+                      {isReady ? "Ketuk untuk menaruh" : "Taruh tugas di sini"}
                     </span>
                   )}
                 </button>
               );
             })}
           </div>
+
+          {unplacedTasks.length > 0 ? (
+            <div className="l83-task-section">
+              <div className="l83-task-grid">
+                {unplacedTasks.map((task) => {
+                  const isSelected = selectedTaskId === task.id;
+                  const isReturned = returnedTaskId === task.id;
+                  const missCount = s2WrongCounts[task.id] ?? 0;
+
+                  return (
+                    <motion.div
+                      key={`${task.id}-${missCount}`}
+                      layout
+                      initial={
+                        !prefersReduced && isReturned
+                          ? { y: -12, opacity: 0.92 }
+                          : false
+                      }
+                      animate={{ y: 0, opacity: 1 }}
+                      transition={resolveMotionTransition(
+                        "springLayout",
+                        prefersReduced
+                      )}
+                    >
+                      <button
+                        type="button"
+                        draggable
+                        aria-pressed={isSelected}
+                        style={{ width: "100%" }}
+                        className={`l83-task-tile${
+                          isSelected ? " l83-task-tile--selected" : ""
+                        }${isReturned ? " l83-task-tile--returned" : ""}`}
+                        onClick={() => {
+                          setWhyOpen(false);
+                          setReturnedTaskId(null);
+                          setSelectedTaskId(isSelected ? null : task.id);
+                        }}
+                        onDragStart={(event) => handleDragStart(event, task.id)}
+                        onDragEnd={handleDragEnd}
+                      >
+                        {task.label}
+                      </button>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
         </div>
       ) : (
-        renderExplicitChoices(
-          "Nama resmi penilaian kematangan statistik sektoral BPS",
-          S4_OPTIONS,
-          s4State,
-          makeSelectHandler(s4State, setS4State)
-        )
+        <>
+          {CASE_QUESTIONS[questionIndex - 1]?.showTable ? (
+            <div className="l83-case">
+              <p className="l83-case-caption">{CASE_TABLE.caption}</p>
+              <div className="ila-table-wrap">
+                <table className="ila-table">
+                  <thead>
+                    <tr>
+                      {CASE_TABLE.head.map((cell, index) => (
+                        <th key={cell} className={index > 0 ? "ila-num-col" : undefined}>
+                          {cell}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {CASE_TABLE.rows.map((row) => (
+                      <tr key={row[0]}>
+                        {row.map((cell, index) => (
+                          <td key={index} className={index > 0 ? "ila-num-col" : undefined}>
+                            {cell}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : null}
+          <IlaChoiceList
+            label={question.prompt}
+            options={question.options}
+            selectedId={answer.selectedOptionId}
+            status={answer.status}
+            onSelect={(selectedOptionId) => setAnswer({ ...answer, selectedOptionId })}
+          />
+        </>
       )}
     </IlaShell>
   );

@@ -1,303 +1,389 @@
-export const TOTAL_STEPS = 5;
+export const TOTAL_STEPS = 4;
 
-export interface RouteCard {
-  readonly id: string;
+export type MaturityRungId = "rintisan" | "terkelola" | "terdefinisi" | "terpadu" | "optimum";
+
+export interface MaturityRung {
+  readonly stepNumber: 1 | 2 | 3 | 4 | 5;
+  readonly id: MaturityRungId;
   readonly label: string;
-  readonly correctRoute: string;
-  readonly rightWhy: string;
-  readonly wrongWhyHint: string;
+  readonly meaning: string;
 }
 
-export interface RouteEvaluation {
-  readonly isCorrect: boolean;
-  readonly feedbackText: string;
+// The five levels of Peraturan BPS 3/2022, article 5; meanings after the BPS slides on EPSS (2023).
+export const MATURITY_RUNGS: readonly MaturityRung[] = [
+  { stepNumber: 1, id: "rintisan", label: "Rintisan", meaning: "Belum semua unit melakukan" },
+  { stepNumber: 2, id: "terkelola", label: "Terkelola", meaning: "Semua unit, aturan sendiri-sendiri" },
+  { stepNumber: 3, id: "terdefinisi", label: "Terdefinisi", meaning: "Satu aturan untuk semua unit" },
+  { stepNumber: 4, id: "terpadu", label: "Terpadu dan Terukur", meaning: "Diukur lewat reviu" },
+  { stepNumber: 5, id: "optimum", label: "Optimum", meaning: "Terus diperbaiki dari hasil reviu" },
+];
+
+export type S1HabitId = "perbarui" | "diam" | "reviu";
+
+export interface S1HabitCard {
+  readonly id: S1HabitId;
+  readonly label: string;
+  readonly targetRungId: MaturityRungId | null;
+  readonly whyText: string;
+}
+
+// Interleaved order so the distractor sits between the two annual habits.
+export const S1_HABIT_CARDS: readonly S1HabitCard[] = [
+  {
+    id: "perbarui",
+    label: "Pemutakhiran SOP atau template dari hasil reviu",
+    targetRungId: "optimum",
+    whyText:
+      "Hasil evaluasi baru berdampak nyata saat dipakai untuk memperbarui SOP atau template kerja.",
+  },
+  {
+    id: "diam",
+    label: "Biarkan SOP lama dipakai terus tanpa evaluasi",
+    targetRungId: null,
+    whyText:
+      "Memakai SOP lama tanpa pengecekan membuat kendala lapangan terus berulang sehingga kematangan berhenti di tingkat 3.",
+  },
+  {
+    id: "reviu",
+    label: "Reviu dan evaluasi berkala minimal setahun sekali",
+    targetRungId: "terpadu",
+    whyText:
+      "Pemeriksaan rutin minimal setahun sekali membantu OPD menemukan celah sebelum berubah menjadi kesalahan berulang.",
+  },
+];
+
+export interface S1EvaluationResult {
+  readonly ok: boolean;
+  readonly nextPlacedIds: readonly S1HabitId[];
+  readonly reachedRung: 3 | 4 | 5;
+  readonly isComplete: boolean;
+  readonly nextMissCount: number;
+  readonly feedbackKind: "right" | "wrong";
+  readonly feedbackLabel: "Tepat!" | "Belum tepat." | "Belum bisa.";
+  readonly showWhy: boolean;
+  readonly whyText: string;
+}
+
+export function computeReachedRung(placedIds: readonly S1HabitId[]): 3 | 4 | 5 {
+  const hasReviu = placedIds.includes("reviu");
+  const hasPerbarui = placedIds.includes("perbarui");
+  if (hasReviu && hasPerbarui) return 5;
+  if (hasReviu) return 4;
+  return 3;
+}
+
+export function evaluateS1HabitTap(
+  currentPlacedIds: readonly S1HabitId[],
+  habitId: S1HabitId,
+  missCount: number
+): S1EvaluationResult {
+  const card = S1_HABIT_CARDS.find((c) => c.id === habitId);
+  if (!card) {
+    return {
+      ok: false,
+      nextPlacedIds: currentPlacedIds,
+      reachedRung: computeReachedRung(currentPlacedIds),
+      isComplete: false,
+      nextMissCount: missCount,
+      feedbackKind: "wrong",
+      feedbackLabel: "Belum tepat.",
+      showWhy: false,
+      whyText: "",
+    };
+  }
+
+  if (card.targetRungId === null) {
+    const nextMissCount = missCount + 1;
+    return {
+      ok: false,
+      nextPlacedIds: currentPlacedIds,
+      reachedRung: computeReachedRung(currentPlacedIds),
+      isComplete: false,
+      nextMissCount,
+      feedbackKind: "wrong",
+      feedbackLabel: "Belum tepat.",
+      showWhy: true,
+      whyText: card.whyText,
+    };
+  }
+
+  // An update repairs what a review has found, so it cannot come first
+  if (habitId === "perbarui" && !currentPlacedIds.includes("reviu")) {
+    return {
+      ok: false,
+      nextPlacedIds: currentPlacedIds,
+      reachedRung: computeReachedRung(currentPlacedIds),
+      isComplete: false,
+      nextMissCount: missCount,
+      feedbackKind: "wrong",
+      feedbackLabel: "Belum bisa.",
+      showWhy: true,
+      whyText: "Apa yang mau diperbarui? Hasil reviunya belum ada. Pasang dulu kebiasaan yang menemukannya.",
+    };
+  }
+
+  const nextPlacedIds = currentPlacedIds.includes(habitId)
+    ? currentPlacedIds
+    : [...currentPlacedIds, habitId];
+  const reachedRung = computeReachedRung(nextPlacedIds);
+
+  return {
+    ok: true,
+    nextPlacedIds,
+    reachedRung,
+    isComplete: reachedRung === 5,
+    nextMissCount: missCount,
+    feedbackKind: "right",
+    feedbackLabel: "Tepat!",
+    showWhy: true,
+    whyText: card.whyText,
+  };
 }
 
 export interface ChoiceOption {
   readonly id: string;
   readonly label: string;
   readonly isCorrect: boolean;
-  readonly explanation: string;
+  readonly whyText: string;
 }
 
-export interface ChoiceEvaluation {
-  readonly isCorrect: boolean;
-  readonly explanation: string;
+/** An SOP and the form it describes, year by year: the learner reads the cause from it. */
+export const SOP_HISTORY = [
+  { year: "2023", sop: "SOP versi 1 ditetapkan", form: "Formulir versi 1" },
+  { year: "2024", sop: "SOP versi 1", form: "Formulir versi 2, kolom umur ditambah" },
+  { year: "2025", sop: "SOP versi 1", form: "Formulir versi 3, kolom alamat dihapus" },
+] as const;
+
+export const S2_OPTIONS: readonly ChoiceOption[] = [
+  {
+    id: "s2-too-many-forms",
+    label: "Formulirnya terlalu sering diganti",
+    isCorrect: false,
+    whyText: "Formulir boleh berubah mengikuti kebutuhan. Lihat apa yang tidak ikut berubah bersamanya.",
+  },
+  {
+    id: "s2-staff-count",
+    label: "Petugas datanya kurang banyak",
+    isCorrect: false,
+    whyText: "Riwayat ini tidak bercerita tentang petugas. Bandingkan baris SOP dan baris formulirnya.",
+  },
+  {
+    id: "s2-no-review",
+    label: "SOP-nya tidak pernah dibaca ulang",
+    isCorrect: true,
+    whyText:
+      "Formulirnya sudah versi 3, SOP-nya masih menjelaskan versi 1. Reviu setahun sekali akan menemukan ini, dan pembaruan SOP membawanya ke tingkat berikutnya.",
+  },
+  {
+    id: "s2-printed-book",
+    label: "SOP-nya belum dicetak dan dibagikan",
+    isCorrect: false,
+    whyText: "SOP versi 1 yang dicetak tetap menjelaskan formulir yang sudah tidak dipakai.",
+  },
+];
+
+// Correct answer intentionally placed at index 1 (not index 0).
+export const S4_OPTIONS: readonly ChoiceOption[] = [
+  {
+    id: "s4-sdsn",
+    label: "Standar Data Statistik Nasional (SDSN)",
+    isCorrect: false,
+    whyText:
+      "SDSN adalah rujukan konsep, definisi, klasifikasi, satuan, dan ukuran data, bukan nama penilaian kematangan instansi.",
+  },
+  {
+    id: "s4-epss",
+    label: "Evaluasi Penyelenggaraan Statistik Sektoral (EPSS)",
+    isCorrect: true,
+    whyText:
+      "EPSS adalah penilaian sistematis BPS melalui verifikasi dan validasi untuk mengukur kematangan statistik sektoral dengan output Indeks Pembangunan Statistik (IPS).",
+  },
+  {
+    id: "s4-gsbpm",
+    label: "Generic Statistical Business Process Model (GSBPM)",
+    isCorrect: false,
+    whyText:
+      "GSBPM adalah kerangka tahapan proses bisnis statistik, bukan nama evaluasi resmi yang menghasilkan IPS.",
+  },
+  {
+    id: "s4-pss",
+    label: "Pembinaan Statistik Sektoral (PSS)",
+    isCorrect: false,
+    whyText:
+      "PSS adalah rangkaian pembinaan untuk memberi pemahaman penyelenggaraan statistik kepada instansi, bukan proses penilaian yang menghasilkan IPS.",
+  },
+];
+
+export interface ExplicitChoiceEvaluation {
+  readonly ok: boolean;
+  readonly nextAttemptCount: number;
+  readonly feedbackKind: "right" | "wrong";
+  readonly feedbackLabel: "Tepat!" | "Belum tepat.";
+  readonly showWhy: boolean;
+  readonly whyText: string;
 }
 
-export interface RomantikStage {
+export function evaluateExplicitChoice(
+  options: readonly ChoiceOption[],
+  selectedId: string,
+  attemptCount: number
+): ExplicitChoiceEvaluation {
+  const chosen = options.find((opt) => opt.id === selectedId);
+  if (!chosen) {
+    return {
+      ok: false,
+      nextAttemptCount: attemptCount,
+      feedbackKind: "wrong",
+      feedbackLabel: "Belum tepat.",
+      showWhy: false,
+      whyText: "",
+    };
+  }
+
+  if (chosen.isCorrect) {
+    return {
+      ok: true,
+      nextAttemptCount: attemptCount,
+      feedbackKind: "right",
+      feedbackLabel: "Tepat!",
+      showWhy: true,
+      whyText: chosen.whyText,
+    };
+  }
+
+  const nextAttemptCount = attemptCount + 1;
+  return {
+    ok: false,
+    nextAttemptCount,
+    feedbackKind: "wrong",
+    feedbackLabel: "Belum tepat.",
+    showWhy: true,
+    whyText: chosen.whyText,
+  };
+}
+
+export interface S3EvidenceItem {
   readonly id: string;
-  readonly order: 1 | 2 | 3 | 4;
   readonly label: string;
-  readonly rightWhy: string;
-  readonly wrongWhy: string;
+  readonly targetRungId: MaturityRungId;
+  readonly rightWhyText: string;
+  readonly wrongWhyText: string;
 }
 
-export interface SequencePickEvaluation {
-  readonly isCorrect: boolean;
-  readonly nextPlacedCount: number;
-  readonly expectedOrder: number;
-  readonly feedbackText: string;
+// Interleaved order so learners match by meaning instead of top-to-bottom sequence.
+export const S3_EVIDENCE_ITEMS: readonly S3EvidenceItem[] = [
+  {
+    id: "ev-terpadu",
+    label: "Setiap tahun, hasil pencatatan semua bidang dinilai bersama",
+    targetRungId: "terpadu",
+    rightWhyText:
+      "Penilaian rutin menunjukkan seberapa baik aturan bersama berjalan, sehingga hasilnya bisa diukur.",
+    wrongWhyText:
+      "Di sini hasil kerja semua bidang sudah dinilai rutin, tetapi belum disebut ada yang diubah sesudahnya.",
+  },
+  {
+    id: "ev-rintisan",
+    label: "Baru dua dari enam bidang yang mencatat datanya",
+    targetRungId: "rintisan",
+    rightWhyText:
+      "Selama masih ada bidang yang belum mencatat, data OPD belum lengkap dan kegiatannya baru dirintis.",
+    wrongWhyText: "Hitung dulu bidang yang sudah mencatat. Empat bidang lain belum melakukannya.",
+  },
+  {
+    id: "ev-optimum",
+    label: "Format tabel diganti karena penilaian tahun lalu menemukan kendala",
+    targetRungId: "optimum",
+    rightWhyText:
+      "Hasil penilaian dipakai untuk memperbaiki cara kerja, sehingga mutunya terus naik.",
+    wrongWhyText:
+      "Perhatikan alasan formatnya diganti: ada temuan yang ditindaklanjuti, bukan sekadar dinilai.",
+  },
+  {
+    id: "ev-terkelola",
+    label: "Keenam bidang mencatat, masing-masing dengan format buatannya",
+    targetRungId: "terkelola",
+    rightWhyText:
+      "Semua bidang sudah mencatat, tetapi formatnya berbeda sehingga tabelnya sulit digabung.",
+    wrongWhyText:
+      "Semua bidang sudah mencatat. Sekarang lihat formatnya: apakah sudah sama antarbidang?",
+  },
+  {
+    id: "ev-terdefinisi",
+    label: "Keenam bidang memakai SOP dan format tabel yang sama",
+    targetRungId: "terdefinisi",
+    rightWhyText:
+      "SOP dan format yang sama membuat data semua bidang bisa langsung digabung dan dibandingkan.",
+    wrongWhyText:
+      "SOP dan formatnya sudah sama, tetapi belum disebut ada penilaian atas hasilnya.",
+  },
+];
+
+export interface S3MatchResult {
+  readonly ok: boolean;
+  readonly nextMatches: Record<string, string>;
+  readonly isComplete: boolean;
+  readonly nextMissCounts: Record<string, number>;
+  readonly feedbackKind: "right" | "wrong";
+  readonly feedbackLabel: "Tepat!" | "Belum tepat.";
+  readonly showWhy: boolean;
+  readonly whyText: string;
 }
 
-export interface TerritoryBriefRow {
-  readonly label: string;
-  readonly value: string;
+export function evaluateS3Match(
+  currentMatches: Readonly<Record<string, string>>,
+  evidenceId: string,
+  rungId: MaturityRungId,
+  missCounts: Readonly<Record<string, number>>
+): S3MatchResult {
+  const item = S3_EVIDENCE_ITEMS.find((entry) => entry.id === evidenceId);
+  const rungAlreadyFilled = Object.values(currentMatches).includes(rungId);
+
+  if (!item || currentMatches[evidenceId] || rungAlreadyFilled) {
+    return {
+      ok: false,
+      nextMatches: { ...currentMatches },
+      isComplete: Object.keys(currentMatches).length === S3_EVIDENCE_ITEMS.length,
+      nextMissCounts: { ...missCounts },
+      feedbackKind: "wrong",
+      feedbackLabel: "Belum tepat.",
+      showWhy: false,
+      whyText: "",
+    };
+  }
+
+  if (item.targetRungId === rungId) {
+    const nextMatches = { ...currentMatches, [evidenceId]: rungId };
+    return {
+      ok: true,
+      nextMatches,
+      isComplete: Object.keys(nextMatches).length === S3_EVIDENCE_ITEMS.length,
+      nextMissCounts: { ...missCounts },
+      feedbackKind: "right",
+      feedbackLabel: "Tepat!",
+      showWhy: true,
+      whyText: item.rightWhyText,
+    };
+  }
+
+  const nextMissForItem = (missCounts[evidenceId] ?? 0) + 1;
+  const nextMissCounts = { ...missCounts, [evidenceId]: nextMissForItem };
+
+  return {
+    ok: false,
+    nextMatches: { ...currentMatches },
+    isComplete: false,
+    nextMissCounts,
+    feedbackKind: "wrong",
+    feedbackLabel: "Belum tepat.",
+    showWhy: true,
+    whyText: item.wrongWhyText,
+  };
 }
-
-export const ACTIVITY_CARDS: readonly RouteCard[] = [
-  {
-    id: "survei-puskesmas",
-    label: "Survei Kepuasan Layanan Puskesmas ke 300 warga",
-    correctRoute: "bps",
-    rightWhy:
-      "Survei ke 300 warga merupakan kegiatan statistik sektoral baru, sehingga rancangannya diberitahukan ke BPS lewat ROMANTIK sebelum pengumpulan data dimulai.",
-    wrongWhyHint:
-      "Bayangkan jika dinas lain juga sedang menyurvei warga yang sama. Apakah kegiatan ini sekadar catatan rutin kantor atau menghasilkan data statistik sektoral?",
-  },
-  {
-    id: "daftar-hadir",
-    label: "Daftar hadir rapat internal bulanan dinas",
-    correctRoute: "internal",
-    rightWhy:
-      "Daftar hadir rapat hanya catatan administrasi internal kantor, bukan kegiatan statistik sektoral yang memerlukan rekomendasi BPS.",
-    wrongWhyHint:
-      "Perhatikan tujuan pencatatannya. Apakah kegiatan ini dirancang sebagai pengumpulan data statistik untuk perencanaan pembangunan atau hanya arsip rapat kantor?",
-  },
-  {
-    id: "survei-kopi",
-    label: "Survei Ekonomi Petani Kopi di 7 Kecamatan",
-    correctRoute: "bps",
-    rightWhy:
-      "Survei ekonomi lintas 7 kecamatan ini termasuk statistik sektoral baru, sehingga rancangannya perlu diperiksa BPS agar tidak duplikasi dan hasilnya dapat dipertanggungjawabkan.",
-    wrongWhyHint:
-      "Kegiatan ini mengumpulkan data primer dari lapangan di banyak kecamatan. Pikirkan risiko duplikasi jika kegiatan seperti ini berjalan tanpa pemeriksaan rancangan.",
-  },
-  {
-    id: "inventaris-kursi",
-    label: "Catatan inventaris kursi ruang rapat",
-    correctRoute: "internal",
-    rightWhy:
-      "Mencatat jumlah kursi ruang rapat adalah urusan pengelolaan sarana kantor sehari-hari, bukan rancangan kegiatan statistik sektoral.",
-    wrongWhyHint:
-      "Lihat objek yang dicatat: hanya kursi di ruang rapat dinas. Apakah kegiatan ini membutuhkan pemeriksaan metode statistik dan pencegahan duplikasi survei?",
-  },
-];
-
-/** Last screen: ROMANTIK controls the plan beforehand, metadata reports the activity (BPS, 2026-12-24). */
-export const DOCUMENT_CARDS: readonly RouteCard[] = [
-  {
-    id: "jadwal-nyata",
-    label: "Mencatat jadwal sebenarnya setelah petugas selesai di lapangan",
-    correctRoute: "metadata",
-    rightWhy:
-      "Metadata melaporkan kegiatan apa adanya, dari awal sampai akhir, supaya pemakai tahu bagaimana datanya dihasilkan.",
-    wrongWhyHint: "Petugas sudah selesai di lapangan. Masih adakah rancangan yang bisa dicegah kesalahannya?",
-  },
-  {
-    id: "periksa-metode",
-    label: "Meminta BPS memeriksa metode sebelum petugas turun",
-    correctRoute: "romantik",
-    rightWhy:
-      "ROMANTIK adalah kontrol di awal: BPS memastikan rancangan sesuai prosedur sebelum kegiatan berjalan.",
-    wrongWhyHint: "Lihat waktunya: petugas belum turun, jadi belum ada kegiatan yang bisa dilaporkan.",
-  },
-  {
-    id: "cek-serupa",
-    label: "Memastikan belum ada OPD lain yang membuat survei serupa",
-    correctRoute: "romantik",
-    rightWhy: "Survei ganda hanya bisa dicegah sebelum dimulai, lewat pemeriksaan rancangan.",
-    wrongWhyHint: "Kalau baru diketahui setelah survei selesai, biayanya sudah terpakai. Kapan ini harus dipastikan?",
-  },
-  {
-    id: "arti-kolom",
-    label: "Menjelaskan arti setiap kolom kepada pemakai data",
-    correctRoute: "metadata",
-    rightWhy: "Pemakai data membaca metadata untuk memahami isi tabel tanpa harus bertanya ke OPD.",
-    wrongWhyHint: "Lihat siapa yang memerlukannya: pemeriksa rancangan, atau orang yang memakai hasilnya?",
-  },
-];
-
-export const TIMING_OPTIONS: readonly ChoiceOption[] = [
-  {
-    id: "after-publish",
-    label: "Setelah hasil survei selesai dipublikasikan, agar BPS bisa menambahkan nomor arsip.",
-    isCorrect: false,
-    explanation:
-      "Bila baru diberitahukan setelah terbit, rancangan survei tidak sempat diperiksa dan duplikasi dengan kegiatan lain sudah terlanjur terjadi.",
-  },
-  {
-    id: "during-interview",
-    label: "Saat wawancara di lapangan sedang berjalan, supaya tim bisa mengubah kuota responden.",
-    isCorrect: false,
-    explanation:
-      "Ketika pengumpulan data sudah berjalan, metode dan populasi sudah dipakai sehingga pemeriksaan awal tidak bisa mencegah tumpang tindih.",
-  },
-  {
-    id: "before-collection",
-    label:
-      "Sebelum pengumpulan data dimulai, agar rancangan diperiksa dan menghindari duplikasi kegiatan statistik.",
-    isCorrect: true,
-    explanation:
-      "Pemberitahuan sebelum pengumpulan data memberi ruang bagi walidata dan BPS untuk memeriksa kelayakan rancangan serta menghindari duplikasi kegiatan statistik.",
-  },
-  {
-    id: "end-of-year",
-    label: "Di akhir tahun anggaran bersama laporan keuangan, bila masih ada sisa dana kegiatan.",
-    isCorrect: false,
-    explanation:
-      "Laporan keuangan akhir tahun hanya mencatat belanja anggaran, bukan memastikan rancangan survei layak secara teknis dan bebas duplikasi sejak awal.",
-  },
-];
-
-export const ROMANTIK_STAGES: readonly RomantikStage[] = [
-  {
-    id: "cek-duplikasi",
-    order: 1,
-    label: "Cek duplikasi dan isi formulir di ROMANTIK",
-    rightWhy:
-      "Produsen data memulai dengan mengecek duplikasi secara mandiri lalu mengisi formulir rancangan kegiatan statistik di aplikasi ROMANTIK melalui PST BPS.",
-    wrongWhy:
-      "Posisi ini belum sesuai dengan tahap tersebut. Pertimbangkan siapa yang harus mengawali pengajuan sebelum pihak lain dapat memeriksanya.",
-  },
-  {
-    id: "walidata-periksa",
-    order: 2,
-    label: "Walidata memeriksa duplikasi kegiatan",
-    rightWhy:
-      "Formulir yang dikirim diteruskan ke walidata untuk memeriksa ada tidaknya duplikasi pada tujuan, data, wilayah, metode, populasi, dan jadwal.",
-    wrongWhy:
-      "Posisi ini belum cocok untuk tahap tersebut. Pikirkan pemeriksaan awal apa yang memastikan tidak ada kegiatan serupa sebelum diteruskan ke BPS.",
-  },
-  {
-    id: "bps-rekomendasi",
-    order: 3,
-    label: "BPS memeriksa rancangan dan menerbitkan rekomendasi",
-    rightWhy:
-      "Setelah disetujui walidata, unit kerja BPS meneliti kelayakan teknis rancangan dan menerbitkan surat rekomendasi kegiatan statistik.",
-    wrongWhy:
-      "Posisi ini belum tepat untuk tahap tersebut. Pastikan kapan penilaian kelayakan rancangan dilakukan terhadap pemeriksaan awal dan pelaksanaan lapangan.",
-  },
-  {
-    id: "jalankan-serahkan",
-    order: 4,
-    label: "Jalankan survei lalu serahkan hasil dan metadata",
-    rightWhy:
-      "Survei dilaksanakan sesuai rekomendasi BPS, kemudian hasil kegiatan beserta metadata statistik diserahkan kembali kepada BPS.",
-    wrongWhy:
-      "Posisi ini belum tepat untuk tahap tersebut. Pikirkan apakah pengumpulan data dan penyerahan hasil dapat dilakukan sebelum proses pemeriksaan selesai.",
-  },
-];
-
-const ROMANTIK_SCRAMBLED_IDS: readonly string[] = [
-  "bps-rekomendasi",
-  "jalankan-serahkan",
-  "walidata-periksa",
-  "cek-duplikasi",
-];
-
-export const TERRITORY_BRIEF: readonly TerritoryBriefRow[] = [
-  { label: "Penyelenggara", value: "Dinas Pertanian Solok Selatan dan Dharmasraya" },
-  { label: "Cakupan wilayah", value: "Dua kabupaten di Sumatera Barat" },
-  { label: "Kegiatan", value: "Survei petani (statistik sektoral)" },
-];
-
-export const TERRITORY_OPTIONS: readonly ChoiceOption[] = [
-  {
-    id: "bps-kabupaten",
-    label: "BPS Kabupaten Solok Selatan",
-    isCorrect: false,
-    explanation: "Kantor ini menerima survei yang wilayahnya satu kabupaten saja.",
-  },
-  {
-    id: "bps-pusat",
-    label: "BPS Pusat di Jakarta",
-    isCorrect: false,
-    explanation: "Kantor ini menerima survei yang wilayahnya lebih dari satu provinsi.",
-  },
-  {
-    id: "bps-provinsi",
-    label: "BPS Provinsi Sumatera Barat",
-    isCorrect: true,
-    explanation:
-      "Wilayahnya beberapa kabupaten dalam satu provinsi. Kalau hanya Solok Selatan, cukup ke BPS Kabupaten Solok Selatan.",
-  },
-  {
-    id: "dua-kabupaten",
-    label: "BPS di kedua kabupaten, masing-masing satu kali",
-    isCorrect: false,
-    explanation: "Rancangan yang sama akan diperiksa dua kali, dan hasilnya bisa berbeda. Satu survei cukup satu pemberitahuan.",
-  },
-];
 
 export const SUMMARY_CONTENT = {
-  conceptTitle: "Rekomendasi Kegiatan Statistik dan ROMANTIK",
+  conceptTitle: "Kualitas Berkelanjutan dalam EPSS",
   ruleText:
-    "Beritahukan rancangan survei ke BPS lewat ROMANTIK sebelum pengumpulan data. Metadata berbeda: isinya melaporkan kegiatan dari awal sampai akhir.",
+    "Satu aturan untuk semua unit baru tingkat 3 dari 5. Reviu berkala membawa ke tingkat 4, dan perbaikan dari hasil reviu ke tingkat 5.",
   conceptNote:
-    "Kamu sudah memilah survei sektoral dari catatan internal, menyusun alur pemeriksaan walidata hingga rekomendasi BPS di ROMANTIK, menentukan unit BPS sesuai cakupan wilayah, serta membedakan ROMANTIK dari metadata.",
+    "Tadi kamu menaikkan OPD dari tingkat 3 ke tingkat 5 dengan dua kebiasaan: reviu minimal setahun sekali, lalu memperbarui SOP dari hasilnya.",
 } as const;
-
-export function evaluateRoute(
-  cards: readonly RouteCard[],
-  cardId: string,
-  chosenRoute: string
-): RouteEvaluation {
-  const card = cards.find((item) => item.id === cardId);
-  if (!card) {
-    return {
-      isCorrect: false,
-      feedbackText: "Kegiatan ini belum ditemukan. Pilih kegiatan yang tersedia.",
-    };
-  }
-  const isCorrect = card.correctRoute === chosenRoute;
-  return {
-    isCorrect,
-    feedbackText: isCorrect ? card.rightWhy : card.wrongWhyHint,
-  };
-}
-
-export function evaluateTimingChoice(optionId: string): ChoiceEvaluation {
-  const option = TIMING_OPTIONS.find((item) => item.id === optionId);
-  if (!option) {
-    return { isCorrect: false, explanation: "Pilih salah satu jawaban terlebih dahulu." };
-  }
-  return { isCorrect: option.isCorrect, explanation: option.explanation };
-}
-
-export function getScrambledRomantikStages(): readonly RomantikStage[] {
-  return ROMANTIK_SCRAMBLED_IDS.map((id) =>
-    ROMANTIK_STAGES.find((stage) => stage.id === id)
-  ).filter((stage): stage is RomantikStage => Boolean(stage));
-}
-
-export function evaluateSequencePick(
-  placedCount: number,
-  pickedStageId: string
-): SequencePickEvaluation {
-  const expectedOrder = placedCount + 1;
-  const stage = ROMANTIK_STAGES.find((item) => item.id === pickedStageId);
-  if (!stage) {
-    return {
-      isCorrect: false,
-      nextPlacedCount: placedCount,
-      expectedOrder,
-      feedbackText: "Tahap ini tidak dikenali. Pilih salah satu tahap yang tersisa.",
-    };
-  }
-  const isCorrect = stage.order === expectedOrder;
-  return {
-    isCorrect,
-    nextPlacedCount: isCorrect ? placedCount + 1 : placedCount,
-    expectedOrder,
-    feedbackText: isCorrect ? stage.rightWhy : stage.wrongWhy,
-  };
-}
-
-export function evaluateTerritoryChoice(optionId: string): ChoiceEvaluation {
-  const option = TERRITORY_OPTIONS.find((item) => item.id === optionId);
-  if (!option) {
-    return { isCorrect: false, explanation: "Pilih salah satu unit terlebih dahulu." };
-  }
-  return { isCorrect: option.isCorrect, explanation: option.explanation };
-}

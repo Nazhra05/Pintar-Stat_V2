@@ -1,389 +1,351 @@
-export const TOTAL_STEPS = 4;
+export type GsbpmBandId =
+  | "perencanaan"
+  | "pengumpulan"
+  | "pemeriksaan"
+  | "penyebarluasan";
 
-export type MaturityRungId = "rintisan" | "terkelola" | "terdefinisi" | "terpadu" | "optimum";
-
-export interface MaturityRung {
-  readonly stepNumber: 1 | 2 | 3 | 4 | 5;
-  readonly id: MaturityRungId;
-  readonly label: string;
-  readonly meaning: string;
+export interface GsbpmPhase {
+  readonly number: number;
+  readonly name: string;
 }
 
-// The five levels of Peraturan BPS 3/2022, article 5; meanings after the BPS slides on EPSS (2023).
-export const MATURITY_RUNGS: readonly MaturityRung[] = [
-  { stepNumber: 1, id: "rintisan", label: "Rintisan", meaning: "Belum semua unit melakukan" },
-  { stepNumber: 2, id: "terkelola", label: "Terkelola", meaning: "Semua unit, aturan sendiri-sendiri" },
-  { stepNumber: 3, id: "terdefinisi", label: "Terdefinisi", meaning: "Satu aturan untuk semua unit" },
-  { stepNumber: 4, id: "terpadu", label: "Terpadu dan Terukur", meaning: "Diukur lewat reviu" },
-  { stepNumber: 5, id: "optimum", label: "Optimum", meaning: "Terus diperbaiki dari hasil reviu" },
-];
-
-export type S1HabitId = "perbarui" | "diam" | "reviu";
-
-export interface S1HabitCard {
-  readonly id: S1HabitId;
-  readonly label: string;
-  readonly targetRungId: MaturityRungId | null;
-  readonly whyText: string;
+export interface GsbpmBand {
+  readonly id: GsbpmBandId;
+  readonly sdiLabel: string;
+  readonly slotLabel: string;
+  readonly phaseRange: string;
+  readonly accent: string;
+  readonly soft: string;
+  readonly border: string;
+  readonly phases: readonly GsbpmPhase[];
+  readonly skillTieIn: string;
 }
 
-// Interleaved order so the distractor sits between the two annual habits.
-export const S1_HABIT_CARDS: readonly S1HabitCard[] = [
-  {
-    id: "perbarui",
-    label: "Pemutakhiran SOP atau template dari hasil reviu",
-    targetRungId: "optimum",
-    whyText:
-      "Hasil evaluasi baru berdampak nyata saat dipakai untuk memperbarui SOP atau template kerja.",
-  },
-  {
-    id: "diam",
-    label: "Biarkan SOP lama dipakai terus tanpa evaluasi",
-    targetRungId: null,
-    whyText:
-      "Memakai SOP lama tanpa pengecekan membuat kendala lapangan terus berulang sehingga kematangan berhenti di tingkat 3.",
-  },
-  {
-    id: "reviu",
-    label: "Reviu dan evaluasi berkala minimal setahun sekali",
-    targetRungId: "terpadu",
-    whyText:
-      "Pemeriksaan rutin minimal setahun sekali membantu OPD menemukan celah sebelum berubah menjadi kesalahan berulang.",
-  },
-];
-
-export interface S1EvaluationResult {
-  readonly ok: boolean;
-  readonly nextPlacedIds: readonly S1HabitId[];
-  readonly reachedRung: 3 | 4 | 5;
-  readonly isComplete: boolean;
-  readonly nextMissCount: number;
-  readonly feedbackKind: "right" | "wrong";
-  readonly feedbackLabel: "Tepat!" | "Belum tepat." | "Belum bisa.";
-  readonly showWhy: boolean;
-  readonly whyText: string;
-}
-
-export function computeReachedRung(placedIds: readonly S1HabitId[]): 3 | 4 | 5 {
-  const hasReviu = placedIds.includes("reviu");
-  const hasPerbarui = placedIds.includes("perbarui");
-  if (hasReviu && hasPerbarui) return 5;
-  if (hasReviu) return 4;
-  return 3;
-}
-
-export function evaluateS1HabitTap(
-  currentPlacedIds: readonly S1HabitId[],
-  habitId: S1HabitId,
-  missCount: number
-): S1EvaluationResult {
-  const card = S1_HABIT_CARDS.find((c) => c.id === habitId);
-  if (!card) {
-    return {
-      ok: false,
-      nextPlacedIds: currentPlacedIds,
-      reachedRung: computeReachedRung(currentPlacedIds),
-      isComplete: false,
-      nextMissCount: missCount,
-      feedbackKind: "wrong",
-      feedbackLabel: "Belum tepat.",
-      showWhy: false,
-      whyText: "",
-    };
-  }
-
-  if (card.targetRungId === null) {
-    const nextMissCount = missCount + 1;
-    return {
-      ok: false,
-      nextPlacedIds: currentPlacedIds,
-      reachedRung: computeReachedRung(currentPlacedIds),
-      isComplete: false,
-      nextMissCount,
-      feedbackKind: "wrong",
-      feedbackLabel: "Belum tepat.",
-      showWhy: true,
-      whyText: card.whyText,
-    };
-  }
-
-  // An update repairs what a review has found, so it cannot come first
-  if (habitId === "perbarui" && !currentPlacedIds.includes("reviu")) {
-    return {
-      ok: false,
-      nextPlacedIds: currentPlacedIds,
-      reachedRung: computeReachedRung(currentPlacedIds),
-      isComplete: false,
-      nextMissCount: missCount,
-      feedbackKind: "wrong",
-      feedbackLabel: "Belum bisa.",
-      showWhy: true,
-      whyText: "Apa yang mau diperbarui? Hasil reviunya belum ada. Pasang dulu kebiasaan yang menemukannya.",
-    };
-  }
-
-  const nextPlacedIds = currentPlacedIds.includes(habitId)
-    ? currentPlacedIds
-    : [...currentPlacedIds, habitId];
-  const reachedRung = computeReachedRung(nextPlacedIds);
-
-  return {
-    ok: true,
-    nextPlacedIds,
-    reachedRung,
-    isComplete: reachedRung === 5,
-    nextMissCount: missCount,
-    feedbackKind: "right",
-    feedbackLabel: "Tepat!",
-    showWhy: true,
-    whyText: card.whyText,
-  };
-}
-
-export interface ChoiceOption {
+export interface PlacementTask {
   readonly id: string;
   readonly label: string;
-  readonly isCorrect: boolean;
+  readonly correctBandId: GsbpmBandId;
+  readonly rightWhy: string;
+  readonly wrongHint: string;
+}
+
+export interface ExplicitOption {
+  readonly id: string;
+  readonly label: string;
   readonly whyText: string;
 }
 
-/** An SOP and the form it describes, year by year: the learner reads the cause from it. */
-export const SOP_HISTORY = [
-  { year: "2023", sop: "SOP versi 1 ditetapkan", form: "Formulir versi 1" },
-  { year: "2024", sop: "SOP versi 1", form: "Formulir versi 2, kolom umur ditambah" },
-  { year: "2025", sop: "SOP versi 1", form: "Formulir versi 3, kolom alamat dihapus" },
+export interface ExplicitQuestion {
+  readonly prompt: string;
+  readonly subprompt: string;
+  readonly options: readonly ExplicitOption[];
+  readonly correctOptionId: string;
+  readonly rightWhy: string;
+}
+
+export interface EvaluationResult {
+  readonly isCorrect: boolean;
+  readonly label: "Tepat!" | "Belum tepat.";
+  readonly showWhy: boolean;
+  readonly whyText: string;
+  readonly nextWrongAttempts: number;
+}
+
+export const TOTAL_STEPS = 7;
+
+export const GSBPM_BANDS: readonly GsbpmBand[] = [
+  {
+    id: "perencanaan",
+    sdiLabel: "Perencanaan",
+    slotLabel: "Perencanaan",
+    phaseRange: "Fase 1–3",
+    accent: "#2563EB",
+    soft: "#EFF6FF",
+    border: "#BFDBFE",
+    phases: [
+      { number: 1, name: "Identifikasi Kebutuhan" },
+      { number: 2, name: "Perancangan" },
+      { number: 3, name: "Pembangunan" },
+    ],
+    skillTieIn:
+      "Menyusun Daftar Data dan Standar Data. Pembangunan di sini berarti menyiapkan formulir dan aplikasinya, bukan mendirikan bangunan.",
+  },
+  {
+    id: "pengumpulan",
+    sdiLabel: "Pengumpulan",
+    slotLabel: "Pengumpulan",
+    phaseRange: "Fase 4",
+    accent: "#009FE3",
+    soft: "#EBF8FE",
+    border: "#BAE6FD",
+    phases: [{ number: 4, name: "Pengumpulan" }],
+    skillTieIn:
+      "Menjalankan pencatatan rutin (Kompromin) serta survei di lapangan atau unit layanan sesuai rancangan.",
+  },
+  {
+    id: "pemeriksaan",
+    sdiLabel: "Pemeriksaan",
+    slotLabel: "Pemeriksaan",
+    phaseRange: "Fase 5–6",
+    accent: "#36B9A0",
+    soft: "#ECFAF7",
+    border: "#A7E6D8",
+    phases: [
+      { number: 5, name: "Proses" },
+      { number: 6, name: "Analisis" },
+    ],
+    skillTieIn:
+      "Merapikan tabel, mengecek akurasi dan lonjakan angka, serta menjaga kerahasiaan data sebelum dirilis.",
+  },
+  {
+    id: "penyebarluasan",
+    sdiLabel: "Penyebarluasan",
+    slotLabel: "Penyebarluasan & Evaluasi",
+    phaseRange: "Fase 7–8",
+    accent: "#5869E8",
+    soft: "#EEF0FD",
+    border: "#C7CEFA",
+    phases: [
+      { number: 7, name: "Diseminasi" },
+      { number: 8, name: "Evaluasi" },
+    ],
+    skillTieIn:
+      "Menerbitkan data terbuka di portal SDI, membantu pengguna memahami data, dan melakukan reviu tahunan.",
+  },
 ] as const;
 
-export const S2_OPTIONS: readonly ChoiceOption[] = [
+export const GSBPM_TOTAL_PHASES = GSBPM_BANDS.reduce(
+  (sum, band) => sum + band.phases.length,
+  0
+);
+
+export const S2_TASKS: readonly PlacementTask[] = [
   {
-    id: "s2-too-many-forms",
-    label: "Formulirnya terlalu sering diganti",
-    isCorrect: false,
-    whyText: "Formulir boleh berubah mengikuti kebutuhan. Lihat apa yang tidak ikut berubah bersamanya.",
+    id: "telepon-puskesmas",
+    label: "Menelepon Puskesmas karena kunjungannya naik tiga kali lipat",
+    correctBandId: "pemeriksaan",
+    rightWhy: "Angka yang janggal ditanyakan dulu ke sumbernya sebelum datanya dibuka.",
+    wrongHint: "Angkanya sudah masuk, tetapi belum boleh dibaca orang luar.",
   },
   {
-    id: "s2-staff-count",
-    label: "Petugas datanya kurang banyak",
-    isCorrect: false,
-    whyText: "Riwayat ini tidak bercerita tentang petugas. Bandingkan baris SOP dan baris formulirnya.",
+    id: "jawab-kecamatan",
+    label: "Menjawab pertanyaan camat tentang tabel yang sudah terbit",
+    correctBandId: "penyebarluasan",
+    rightWhy: "Membantu orang memahami data adalah bagian dari menyebarkannya.",
+    wrongHint: "Tabelnya sudah dibaca orang lain. Tahap apa yang sedang berjalan?",
   },
   {
-    id: "s2-no-review",
-    label: "SOP-nya tidak pernah dibaca ulang",
-    isCorrect: true,
-    whyText:
-      "Formulirnya sudah versi 3, SOP-nya masih menjelaskan versi 1. Reviu setahun sekali akan menemukan ini, dan pembaruan SOP membawanya ke tingkat berikutnya.",
+    id: "sepakat-lansia",
+    label: "Menyepakati mulai umur berapa seseorang dihitung lansia",
+    correctBandId: "perencanaan",
+    rightWhy: "Definisi harus disepakati lebih dulu, supaya semua petugas menghitung orang yang sama.",
+    wrongHint: "Kalau baru disepakati setelah petugas turun, catatan mereka sudah telanjur berbeda.",
   },
   {
-    id: "s2-printed-book",
-    label: "SOP-nya belum dicetak dan dibagikan",
-    isCorrect: false,
-    whyText: "SOP versi 1 yang dicetak tetap menjelaskan formulir yang sudah tidak dipakai.",
+    id: "minta-rekap",
+    label: "Meminta rekap bulan ini dari semua Puskesmas",
+    correctBandId: "pengumpulan",
+    rightWhy: "Rekap itu catatan rutin yang sudah ada. Mengambilnya termasuk mengumpulkan data (Kompromin).",
+    wrongHint: "Angkanya belum ada di mejamu. Apa yang sedang kamu lakukan?",
+  },
+] as const;
+
+export const S3_QUESTION: ExplicitQuestion = {
+  prompt:
+    "Data sudah terbit. Kamu mencatat apa yang membingungkan pembaca, supaya tahun depan formulirnya lebih baik. Fase mana yang sedang kamu jalankan?",
+  subprompt: "Pilih satu fase.",
+  correctOptionId: "evaluasi",
+  rightWhy:
+    "Evaluasi melihat kembali seluruh pekerjaan tahun ini. Hasilnya menjadi bahan untuk merencanakan tahun berikutnya.",
+  options: [
+    { id: "analisis", label: "Analisis", whyText: "Analisis membaca angkanya sebelum terbit. Yang kamu catat sekarang adalah pengalaman pembacanya." },
+    { id: "diseminasi", label: "Diseminasi", whyText: "Diseminasi membuat datanya sampai ke pembaca. Itu sudah selesai." },
+    { id: "evaluasi", label: "Evaluasi", whyText: "" },
+    { id: "perancangan", label: "Perancangan", whyText: "Formulir baru memang akan dirancang, tetapi catatanmu ini baru bahannya." },
+  ],
+};
+
+export interface CaseTable {
+  readonly head: readonly string[];
+  readonly rows: readonly (readonly string[])[];
+  readonly caption: string;
+}
+
+/** The last case: one request, from choosing the data to the decision before sending. Invented figures. */
+export const CASE_TABLE: CaseTable = {
+  caption: "Penerima Bantuan Pangan menurut Kecamatan, 2025. Sumber: Dinas Sosial.",
+  head: ["Kecamatan", "2024", "2025"],
+  rows: [
+    ["Sangir", "402", "415"],
+    ["Sungai Pagu", "377", "368"],
+    ["Pauh Duo", "131", "1.290"],
+    ["Koto Parik Gadang Diateh", "254", "261"],
+  ],
+};
+
+export interface CaseQuestion extends ExplicitQuestion {
+  readonly showTable: boolean;
+}
+
+export const CASE_QUESTIONS: readonly CaseQuestion[] = [
+  {
+    prompt:
+      "Bupati bertanya: “Di kecamatan mana penerima bantuan pangan paling banyak tahun 2025?” Berkas mana yang kamu buka?",
+    subprompt: "Keempatnya ada di komputer Dinas Sosial.",
+    showTable: false,
+    correctOptionId: "rekap",
+    rightWhy: "Rekap ini menjawab persis yang ditanyakan: bantuan pangan, per kecamatan, tahun 2025.",
+    options: [
+      { id: "daftar-nama", label: "Daftar nama dan NIK penerima bantuan pangan 2025", whyText: "Isinya data pribadi, dan kamu masih harus menghitungnya satu per satu." },
+      { id: "miskin", label: "Jumlah penduduk miskin per kecamatan 2025", whyText: "Penduduk miskin belum tentu semuanya menerima bantuan pangan." },
+      { id: "rekap", label: "Rekap penerima bantuan pangan per kecamatan 2025", whyText: "" },
+      { id: "kabupaten", label: "Total penerima bantuan pangan se-kabupaten 2021 sampai 2025", whyText: "Tahunnya ada, tetapi kecamatannya tidak bisa dibandingkan." },
+    ],
+  },
+  {
+    prompt: "Ini rekapnya. Baris mana yang harus kamu tanyakan dulu sebelum menjawab?",
+    subprompt: "Bandingkan dengan tahun sebelumnya.",
+    showTable: true,
+    correctOptionId: "pauh-duo",
+    rightWhy:
+      "Dari 131 menjadi 1.290 hampir sepuluh kali lipat, sedangkan kecamatan lain hampir tetap. Bisa jadi salah ketik, bisa jadi benar. Kamu baru tahu setelah bertanya.",
+    options: [
+      { id: "sangir", label: "Sangir", whyText: "Naik 13 dari 402. Perubahan sekecil ini juga ada di kecamatan lain." },
+      { id: "sungai-pagu", label: "Sungai Pagu", whyText: "Turun 9 dari 377. Turun sedikit bukan tanda ada yang keliru." },
+      { id: "pauh-duo", label: "Pauh Duo", whyText: "" },
+      { id: "kpgd", label: "Koto Parik Gadang Diateh", whyText: "Naik 7 dari 254. Coba cari perubahan yang jauh lebih besar." },
+    ],
+  },
+  {
+    prompt: "Seorang staf Bupati membaca tabel ini sendirian. Keterangan apa yang masih harus kamu tambahkan?",
+    subprompt: "Baca judul, kepala kolom, dan sumbernya.",
+    showTable: true,
+    correctOptionId: "satuan",
+    rightWhy:
+      "Bantuan pangan bisa dihitung per orang atau per keluarga. Tanpa Satuan, 415 bisa dibaca dengan dua arti.",
+    options: [
+      { id: "tahun", label: "Tahun datanya", whyText: "Tahunnya sudah ada di judul dan di kepala kolom." },
+      { id: "satuan", label: "Yang dihitung itu orang atau keluarga", whyText: "" },
+      { id: "instansi", label: "Dinas yang membuat tabelnya", whyText: "Sumbernya sudah tertulis di bawah judul." },
+      { id: "wilayah", label: "Wilayah yang dibandingkan", whyText: "Judulnya sudah menyebut kecamatan." },
+    ],
+  },
+  {
+    prompt: "Jawaban ditunggu sore ini, dan Pauh Duo belum bisa dihubungi. Apa yang kamu kirim?",
+    subprompt: "Pilih yang paling bisa kamu pertanggungjawabkan.",
+    showTable: true,
+    correctOptionId: "catatan",
+    rightWhy:
+      "Pembaca mendapat jawaban tepat waktu dan tahu angka mana yang belum pasti. Setelah Pauh Duo menjawab, kamu kirim perbaikannya.",
+    options: [
+      { id: "ganti", label: "Tabelnya, dengan Pauh Duo diubah menjadi 129 supaya wajar", whyText: "Angka itu tebakanmu sendiri. Kalau 1.290 ternyata benar, bantuan mereka hilang dari catatan." },
+      { id: "catatan", label: "Tabelnya, dengan catatan bahwa angka Pauh Duo masih diperiksa", whyText: "" },
+      { id: "hapus", label: "Tabelnya tanpa baris Pauh Duo", whyText: "Pembaca akan mengira Pauh Duo tidak menerima bantuan sama sekali." },
+      { id: "apa-adanya", label: "Tabelnya apa adanya, karena sumbernya sudah resmi", whyText: "Bupati akan menyebut Pauh Duo yang terbanyak, padahal kamu sendiri belum yakin." },
+    ],
   },
 ];
 
-// Correct answer intentionally placed at index 1 (not index 0).
-export const S4_OPTIONS: readonly ChoiceOption[] = [
-  {
-    id: "s4-sdsn",
-    label: "Standar Data Statistik Nasional (SDSN)",
-    isCorrect: false,
-    whyText:
-      "SDSN adalah rujukan konsep, definisi, klasifikasi, satuan, dan ukuran data, bukan nama penilaian kematangan instansi.",
-  },
-  {
-    id: "s4-epss",
-    label: "Evaluasi Penyelenggaraan Statistik Sektoral (EPSS)",
-    isCorrect: true,
-    whyText:
-      "EPSS adalah penilaian sistematis BPS melalui verifikasi dan validasi untuk mengukur kematangan statistik sektoral dengan output Indeks Pembangunan Statistik (IPS).",
-  },
-  {
-    id: "s4-gsbpm",
-    label: "Generic Statistical Business Process Model (GSBPM)",
-    isCorrect: false,
-    whyText:
-      "GSBPM adalah kerangka tahapan proses bisnis statistik, bukan nama evaluasi resmi yang menghasilkan IPS.",
-  },
-  {
-    id: "s4-pss",
-    label: "Pembinaan Statistik Sektoral (PSS)",
-    isCorrect: false,
-    whyText:
-      "PSS adalah rangkaian pembinaan untuk memberi pemahaman penyelenggaraan statistik kepada instansi, bukan proses penilaian yang menghasilkan IPS.",
-  },
-];
-
-export interface ExplicitChoiceEvaluation {
-  readonly ok: boolean;
-  readonly nextAttemptCount: number;
-  readonly feedbackKind: "right" | "wrong";
-  readonly feedbackLabel: "Tepat!" | "Belum tepat.";
-  readonly showWhy: boolean;
-  readonly whyText: string;
-}
-
-export function evaluateExplicitChoice(
-  options: readonly ChoiceOption[],
-  selectedId: string,
-  attemptCount: number
-): ExplicitChoiceEvaluation {
-  const chosen = options.find((opt) => opt.id === selectedId);
-  if (!chosen) {
-    return {
-      ok: false,
-      nextAttemptCount: attemptCount,
-      feedbackKind: "wrong",
-      feedbackLabel: "Belum tepat.",
-      showWhy: false,
-      whyText: "",
-    };
-  }
-
-  if (chosen.isCorrect) {
-    return {
-      ok: true,
-      nextAttemptCount: attemptCount,
-      feedbackKind: "right",
-      feedbackLabel: "Tepat!",
-      showWhy: true,
-      whyText: chosen.whyText,
-    };
-  }
-
-  const nextAttemptCount = attemptCount + 1;
-  return {
-    ok: false,
-    nextAttemptCount,
-    feedbackKind: "wrong",
-    feedbackLabel: "Belum tepat.",
-    showWhy: true,
-    whyText: chosen.whyText,
-  };
-}
-
-export interface S3EvidenceItem {
-  readonly id: string;
-  readonly label: string;
-  readonly targetRungId: MaturityRungId;
-  readonly rightWhyText: string;
-  readonly wrongWhyText: string;
-}
-
-// Interleaved order so learners match by meaning instead of top-to-bottom sequence.
-export const S3_EVIDENCE_ITEMS: readonly S3EvidenceItem[] = [
-  {
-    id: "ev-terpadu",
-    label: "Setiap tahun, hasil pencatatan semua bidang dinilai bersama",
-    targetRungId: "terpadu",
-    rightWhyText:
-      "Penilaian rutin menunjukkan seberapa baik aturan bersama berjalan, sehingga hasilnya bisa diukur.",
-    wrongWhyText:
-      "Di sini hasil kerja semua bidang sudah dinilai rutin, tetapi belum disebut ada yang diubah sesudahnya.",
-  },
-  {
-    id: "ev-rintisan",
-    label: "Baru dua dari enam bidang yang mencatat datanya",
-    targetRungId: "rintisan",
-    rightWhyText:
-      "Selama masih ada bidang yang belum mencatat, data OPD belum lengkap dan kegiatannya baru dirintis.",
-    wrongWhyText: "Hitung dulu bidang yang sudah mencatat. Empat bidang lain belum melakukannya.",
-  },
-  {
-    id: "ev-optimum",
-    label: "Format tabel diganti karena penilaian tahun lalu menemukan kendala",
-    targetRungId: "optimum",
-    rightWhyText:
-      "Hasil penilaian dipakai untuk memperbaiki cara kerja, sehingga mutunya terus naik.",
-    wrongWhyText:
-      "Perhatikan alasan formatnya diganti: ada temuan yang ditindaklanjuti, bukan sekadar dinilai.",
-  },
-  {
-    id: "ev-terkelola",
-    label: "Keenam bidang mencatat, masing-masing dengan format buatannya",
-    targetRungId: "terkelola",
-    rightWhyText:
-      "Semua bidang sudah mencatat, tetapi formatnya berbeda sehingga tabelnya sulit digabung.",
-    wrongWhyText:
-      "Semua bidang sudah mencatat. Sekarang lihat formatnya: apakah sudah sama antarbidang?",
-  },
-  {
-    id: "ev-terdefinisi",
-    label: "Keenam bidang memakai SOP dan format tabel yang sama",
-    targetRungId: "terdefinisi",
-    rightWhyText:
-      "SOP dan format yang sama membuat data semua bidang bisa langsung digabung dan dibandingkan.",
-    wrongWhyText:
-      "SOP dan formatnya sudah sama, tetapi belum disebut ada penilaian atas hasilnya.",
-  },
-];
-
-export interface S3MatchResult {
-  readonly ok: boolean;
-  readonly nextMatches: Record<string, string>;
-  readonly isComplete: boolean;
-  readonly nextMissCounts: Record<string, number>;
-  readonly feedbackKind: "right" | "wrong";
-  readonly feedbackLabel: "Tepat!" | "Belum tepat.";
-  readonly showWhy: boolean;
-  readonly whyText: string;
-}
-
-export function evaluateS3Match(
-  currentMatches: Readonly<Record<string, string>>,
-  evidenceId: string,
-  rungId: MaturityRungId,
-  missCounts: Readonly<Record<string, number>>
-): S3MatchResult {
-  const item = S3_EVIDENCE_ITEMS.find((entry) => entry.id === evidenceId);
-  const rungAlreadyFilled = Object.values(currentMatches).includes(rungId);
-
-  if (!item || currentMatches[evidenceId] || rungAlreadyFilled) {
-    return {
-      ok: false,
-      nextMatches: { ...currentMatches },
-      isComplete: Object.keys(currentMatches).length === S3_EVIDENCE_ITEMS.length,
-      nextMissCounts: { ...missCounts },
-      feedbackKind: "wrong",
-      feedbackLabel: "Belum tepat.",
-      showWhy: false,
-      whyText: "",
-    };
-  }
-
-  if (item.targetRungId === rungId) {
-    const nextMatches = { ...currentMatches, [evidenceId]: rungId };
-    return {
-      ok: true,
-      nextMatches,
-      isComplete: Object.keys(nextMatches).length === S3_EVIDENCE_ITEMS.length,
-      nextMissCounts: { ...missCounts },
-      feedbackKind: "right",
-      feedbackLabel: "Tepat!",
-      showWhy: true,
-      whyText: item.rightWhyText,
-    };
-  }
-
-  const nextMissForItem = (missCounts[evidenceId] ?? 0) + 1;
-  const nextMissCounts = { ...missCounts, [evidenceId]: nextMissForItem };
-
-  return {
-    ok: false,
-    nextMatches: { ...currentMatches },
-    isComplete: false,
-    nextMissCounts,
-    feedbackKind: "wrong",
-    feedbackLabel: "Belum tepat.",
-    showWhy: true,
-    whyText: item.wrongWhyText,
-  };
-}
-
-export const SUMMARY_CONTENT = {
-  conceptTitle: "Kualitas Berkelanjutan dalam EPSS",
+export const SUMMARY_CARD = {
+  conceptTitle: "Peta Besar Proses Bisnis Statistik (GSBPM)",
   ruleText:
-    "Satu aturan untuk semua unit baru tingkat 3 dari 5. Reviu berkala membawa ke tingkat 4, dan perbaikan dari hasil reviu ke tingkat 5.",
+    "Delapan fase GSBPM memetakan perjalanan data dari identifikasi kebutuhan hingga evaluasi dan selaras dengan empat tahapan Satu Data Indonesia.",
   conceptNote:
-    "Tadi kamu menaikkan OPD dari tingkat 3 ke tingkat 5 dengan dua kebiasaan: reviu minimal setahun sekali, lalu memperbarui SOP dari hasilnya.",
+    "Tadi kamu memilih data, menemukan angka yang janggal, melengkapi keterangannya, dan memutuskan apa yang dikirim. Peta ini menunjukkan tempat setiap pekerjaan itu.",
 } as const;
+
+export function getBandById(id: GsbpmBandId): GsbpmBand | undefined {
+  return GSBPM_BANDS.find((band) => band.id === id);
+}
+
+export function allBandsExplored(exploredIds: readonly GsbpmBandId[]): boolean {
+  const unique = new Set(exploredIds);
+  return GSBPM_BANDS.every((band) => unique.has(band.id));
+}
+
+export function getPhaseCountForBands(
+  exploredIds: readonly GsbpmBandId[]
+): number {
+  const unique = new Set(exploredIds);
+  return GSBPM_BANDS.reduce(
+    (sum, band) => (unique.has(band.id) ? sum + band.phases.length : sum),
+    0
+  );
+}
+
+export function isValidS2TaskOrder(tasks: readonly PlacementTask[]): boolean {
+  const canonicalOrder = GSBPM_BANDS.map((band) => band.id);
+  const actualOrder = tasks.map((task) => task.correctBandId);
+  if (actualOrder.length !== canonicalOrder.length) return false;
+  return actualOrder.some((bandId, idx) => bandId !== canonicalOrder[idx]);
+}
+
+export function allTasksPlaced(
+  placedByTaskId: Readonly<Record<string, GsbpmBandId>>
+): boolean {
+  return S2_TASKS.every((task) => placedByTaskId[task.id] === task.correctBandId);
+}
+
+export function evaluateTaskPlacement(
+  taskId: string,
+  targetBandId: GsbpmBandId,
+  previousWrongAttempts: number
+): EvaluationResult {
+  const task = S2_TASKS.find((item) => item.id === taskId);
+  if (!task) {
+    return {
+      isCorrect: false,
+      label: "Belum tepat.",
+      showWhy: false,
+      whyText: "",
+      nextWrongAttempts: previousWrongAttempts + 1,
+    };
+  }
+
+  if (task.correctBandId === targetBandId) {
+    return {
+      isCorrect: true,
+      label: "Tepat!",
+      showWhy: true,
+      whyText: task.rightWhy,
+      nextWrongAttempts: previousWrongAttempts,
+    };
+  }
+
+  const nextWrongAttempts = previousWrongAttempts + 1;
+  return {
+    isCorrect: false,
+    label: "Belum tepat.",
+    showWhy: true,
+    whyText: task.wrongHint,
+    nextWrongAttempts,
+  };
+}
+
+export function evaluateExplicitQuestion(
+  question: ExplicitQuestion,
+  selectedOptionId: string,
+  previousWrongAttempts: number
+): EvaluationResult {
+  if (selectedOptionId === question.correctOptionId) {
+    return {
+      isCorrect: true,
+      label: "Tepat!",
+      showWhy: true,
+      whyText: question.rightWhy,
+      nextWrongAttempts: previousWrongAttempts,
+    };
+  }
+
+  const chosenOption = question.options.find(
+    (option) => option.id === selectedOptionId
+  );
+  const nextWrongAttempts = previousWrongAttempts + 1;
+  return {
+    isCorrect: false,
+    label: "Belum tepat.",
+    showWhy: true,
+    whyText: chosenOption?.whyText ?? "",
+    nextWrongAttempts,
+  };
+}

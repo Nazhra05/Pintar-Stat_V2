@@ -389,6 +389,11 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Decision:** 31 Langkah instead of 32. The old 6.2 and 6.3 move up to 6.1 and 6.2; 8.1 links to the new 6.2 for the metadata of Dataku.
 - **Consequence:** checked as D-49 asks: the only account that had reached Kelas 6 had finished all of it, so no progress shifts.
 
+### D-51 The old 4.2, 4.4 and 8.1 are removed before the first account on the server (Decided, 2026-12-25; carries out two merges and one move of D-46)
+- **Reason:** the rebuilt 4.1 (Produsen Data dan Walidata) contains the returned package of 8.1, the rebuilt 4.2 (Daftar Data) contains the old 4.3 and 4.4. The calendar is something to look up. Steps are matched by position (D-49), so a removal after the demo would shift the progress of the participants. The owner agreed together with the cards of Kelas 4.
+- **Decision:** 28 Langkah instead of 31. The old 8.2 to 8.4 move up to 8.1 to 8.3. The calendar is a fixed part of Pustaka. The check of the own package is dropped without a replacement: the tab Dataku in Pustaka shows what is filled in and which checks are open, but not which fields are missing. `packageSubmitted` leaves Dataku.
+- **Consequence:** checked as D-49 asks: in the dev database one account had reached Kelas 4 and 8, and it had finished all of it. The choice of a Dataku and its schedule is in `src/domain/learning/dataku-choice.ts`, because 0.4 uses it too.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

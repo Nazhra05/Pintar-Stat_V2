@@ -1,4 +1,4 @@
-// Metadata in practice: the interpretation in 6.1, the path to INDAH in 6.2, ROMANTIK beside metadata in 8.2.
+// Metadata in practice: the interpretation in 6.1, the path to INDAH in 6.2, ROMANTIK beside metadata in 8.1.
 // Plays each Langkah to its summary. Run from `up --state course-done`.
 export default async function meta({ page, expect, step, shot }) {
   const btn = (n) => page.getByRole("button", { name: n, exact: true });
@@ -43,18 +43,18 @@ export default async function meta({ page, expect, step, shot }) {
   await task("Memasukkan").click(); await actor(1).click(); await task("Memeriksa").click(); await actor(2).click(); await task("Memperbaiki").click(); await actor(0).click();
   await page.waitForTimeout(300); await shot("62-s4-done", { fullPage: false });
   await btn("Lanjut").click(); await expect(page.getByText("Metadata Variabel Dataku")).toBeVisible();
-  // 8.2
-  step("8.2 from the start"); await page.goto("/belajar/kelas-8/langkah-2"); await page.waitForLoadState("networkidle");
-  const route = async (t, r) => page.locator(".k82-activity-card", { hasText: t }).getByRole("button", { name: r }).click();
+  // 8.1
+  step("8.1 from the start"); await page.goto("/belajar/kelas-8/langkah-1"); await page.waitForLoadState("networkidle");
+  const route = async (t, r) => page.locator(".k81-activity-card", { hasText: t }).getByRole("button", { name: r }).click();
   await route("Puskesmas", /Internal/); await expect(page.getByText("Belum tepat.")).toBeVisible();
   await route("Puskesmas", /BPS/); await route("Kopi", /BPS/); await route("Daftar hadir", /Internal/); await route("inventaris", /Internal/); await btn("Lanjut").click();
   await page.getByRole("radio", { name: /^Sebelum pengumpulan/ }).click(); await btn("Periksa").click(); await btn("Lanjut").click();
-  for (const t of ["Cek duplikasi", "Walidata memeriksa", "BPS memeriksa", "Jalankan survei"]) await page.locator(".k82-stage-tile", { hasText: t }).click();
+  for (const t of ["Cek duplikasi", "Walidata memeriksa", "BPS memeriksa", "Jalankan survei"]) await page.locator(".k81-stage-tile", { hasText: t }).click();
   await btn("Lanjut").click();
   await page.getByRole("radio", { name: "BPS Provinsi Sumatera Barat" }).click(); await btn("Periksa").click(); await btn("Lanjut").click();
-  await page.waitForTimeout(600); await wide("8.2 s5"); await shot("82-s5", { fullPage: false });
+  await page.waitForTimeout(600); await wide("8.1 s5"); await shot("81-s5", { fullPage: false });
   await route("jadwal sebenarnya", "ROMANTIK"); await expect(page.getByRole("region", { name: "Penjelasan" })).toBeVisible();
   await route("jadwal sebenarnya", "Metadata"); await route("memeriksa metode", "ROMANTIK"); await route("survei serupa", "ROMANTIK"); await expect(btn("Lihat ringkasan")).toBeDisabled(); await route("arti setiap kolom", "Metadata");
-  await page.waitForTimeout(400); await shot("82-s5-done", { fullPage: false });
-  await btn("Lihat ringkasan").click(); await expect(page.getByText("Rekomendasi Kegiatan Statistik dan ROMANTIK")).toBeVisible(); await page.waitForTimeout(400); await shot("82-summary", { fullPage: false });
+  await page.waitForTimeout(400); await shot("81-s5-done", { fullPage: false });
+  await btn("Lihat ringkasan").click(); await expect(page.getByText("Rekomendasi Kegiatan Statistik dan ROMANTIK")).toBeVisible(); await page.waitForTimeout(400); await shot("81-summary", { fullPage: false });
 }

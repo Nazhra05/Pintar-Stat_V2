@@ -14,7 +14,7 @@ describe("Langkah catalog", () => {
     expect(langkahHref(0, 2)).toBe("/belajar/kelas-0/langkah-2");
   });
 
-  it("knows the built Langkah 0.1 to 8.4 and their takeaway cards", () => {
+  it("knows the built Langkah 0.1 to 8.3 and their takeaway cards", () => {
     expect(builtLangkah(0, 1)?.takeaway.title).toBe("Data dan Statistik");
     expect(builtLangkah(0, 2)?.takeaway.title).toBe("Mengolah Data");
     expect(builtLangkah(0, 3)?.takeaway.title).toBe("Sensus, Survei, Kompromin");
@@ -34,11 +34,9 @@ describe("Langkah catalog", () => {
     expect(builtLangkah(3, 2)?.takeaway.title).toBe("Sumbu Grafik");
     expect(builtLangkah(3, 3)?.takeaway.title).toBe("Keterangan Tabel");
     expect(builtLangkah(3, 4)).toBeNull();
-    expect(builtLangkah(4, 1)?.takeaway.title).toBe("Penyelenggara Satu Data Indonesia");
-    expect(builtLangkah(4, 2)?.takeaway.title).toBe("Empat Tahapan Satu Data Indonesia");
-    expect(builtLangkah(4, 3)?.takeaway.title).toBe("Daftar Data");
-    expect(builtLangkah(4, 4)?.takeaway.title).toBe("Format Daftar Data");
-    expect(builtLangkah(4, 5)).toBeNull();
+    expect(builtLangkah(4, 1)?.takeaway.title).toBe("Produsen Data dan Walidata");
+    expect(builtLangkah(4, 2)?.takeaway.title).toBe("Daftar Data");
+    expect(builtLangkah(4, 3)).toBeNull();
     expect(builtLangkah(5, 1)?.takeaway.title).toBe("Definisi dalam Standar Data");
     expect(builtLangkah(5, 2)?.takeaway.title).toBe("Klasifikasi dalam Standar Data");
     expect(builtLangkah(5, 3)?.takeaway.title).toBe("Standar Data Statistik");
@@ -50,10 +48,9 @@ describe("Langkah catalog", () => {
     expect(builtLangkah(7, 2)?.takeaway.title).toBe("Kerahasiaan Data Statistik");
     expect(builtLangkah(7, 3)?.takeaway.title).toBe("Format Terbuka dan Interoperabilitas");
     expect(builtLangkah(7, 4)).toBeNull();
-    expect(builtLangkah(8, 1)?.takeaway.title).toBe("Pemeriksaan Walidata");
-    expect(builtLangkah(8, 2)?.takeaway.title).toBe("Rekomendasi Kegiatan Statistik dan ROMANTIK");
-    expect(builtLangkah(8, 3)?.takeaway.title).toBe("Kualitas Berkelanjutan dalam EPSS");
-    expect(builtLangkah(8, 4)?.takeaway.title).toBe("Peta Besar Proses Bisnis Statistik (GSBPM)");
-    expect(builtLangkah(8, 5)).toBeNull();
+    expect(builtLangkah(8, 1)?.takeaway.title).toBe("Rekomendasi Kegiatan Statistik dan ROMANTIK");
+    expect(builtLangkah(8, 2)?.takeaway.title).toBe("Kualitas Berkelanjutan dalam EPSS");
+    expect(builtLangkah(8, 3)?.takeaway.title).toBe("Peta Besar Proses Bisnis Statistik (GSBPM)");
+    expect(builtLangkah(8, 4)).toBeNull();
   });
 });

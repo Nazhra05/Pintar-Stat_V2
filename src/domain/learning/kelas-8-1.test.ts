@@ -1,87 +1,107 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_DATAKU, type DatakuState } from "./dataku-store";
 import {
-  DEFECT_COUNT,
-  PRIORITY_DATA_QUESTION,
-  RETURNED_PACKAGE,
-  RETURN_FLOW_QUESTION,
-  SUMMARY_RULE_TEXT,
-  judgePackage,
-  reviewOwnPackage,
+  ACTIVITY_CARDS,
+  DOCUMENT_CARDS,
+  ROMANTIK_STAGES,
+  SUMMARY_CONTENT,
+  TERRITORY_OPTIONS,
+  TIMING_OPTIONS,
+  TOTAL_STEPS,
+  evaluateRoute,
+  evaluateSequencePick,
+  evaluateTerritoryChoice,
+  evaluateTimingChoice,
+  getScrambledRomantikStages,
 } from "./kelas-8-1";
 
-const COMPLETE: DatakuState = {
-  ...DEFAULT_DATAKU,
-  schedule: "Bulanan",
-  daftarDataFilled: true,
-  standarData: { konsep: "a", definisi: "b", klasifikasi: "c", ukuran: "d", satuan: "e" },
-  metadataVariabel: {
-    namaVariabel: "jumlah_balita",
-    referensiWaktu: "Bulan pelaporan",
-    tipeData: "Numerik (bilangan bulat)",
-    aturanValidasi: "Nilai >= 0",
-    aksesUmum: "Ya",
-  },
-  qualityCheck: {
-    akurasiChecked: true,
-    kelengkapanChecked: true,
-    kerahasiaanChecked: true,
-    formatTerbukaChecked: true,
-  },
-};
-
-describe("8.1 the returned package", () => {
-  it("hides three defects among parts that are fine", () => {
-    expect(DEFECT_COUNT).toBe(3);
-    expect(RETURNED_PACKAGE.length).toBeGreaterThan(DEFECT_COUNT);
-    expect(RETURNED_PACKAGE[0].repair).toBeUndefined();
+describe("kelas-8-1 domain logic", () => {
+  it("defines 5 interactive steps and official summary copy", () => {
+    expect(TOTAL_STEPS).toBe(5);
+    expect(SUMMARY_CONTENT.conceptTitle).toBe("Rekomendasi Kegiatan Statistik dan ROMANTIK");
+    expect(SUMMARY_CONTENT.ruleText).toContain("ROMANTIK");
+    expect(SUMMARY_CONTENT.ruleText).toContain("sebelum pengumpulan data");
+    expect(SUMMARY_CONTENT.conceptNote).not.toContain("·");
   });
 
-  it("offers four options whose right one is neither first nor the longest", () => {
-    for (const question of [RETURN_FLOW_QUESTION, PRIORITY_DATA_QUESTION]) {
-      const index = question.options.findIndex((option) => option.id === question.correctOptionId);
-      expect(index, question.id).toBeGreaterThan(0);
-      const longest = Math.max(...question.options.map((option) => option.label.length));
-      expect(question.options[index].label.length, question.id).toBeLessThan(longest);
+  it("classifies the 4 OPD activity cards accurately on S1", () => {
+    expect(ACTIVITY_CARDS).toHaveLength(4);
+    const bpsCount = ACTIVITY_CARDS.filter((card) => card.correctRoute === "bps").length;
+    const internalCount = ACTIVITY_CARDS.filter((card) => card.correctRoute === "internal").length;
+    expect(bpsCount).toBe(2);
+    expect(internalCount).toBe(2);
+
+    // Ensure cards are not grouped into all-bps then all-internal
+    expect(ACTIVITY_CARDS[0].correctRoute).not.toBe(ACTIVITY_CARDS[1].correctRoute);
+
+    // Correct routes
+    expect(evaluateRoute(ACTIVITY_CARDS, "survei-puskesmas", "bps").isCorrect).toBe(true);
+    expect(evaluateRoute(ACTIVITY_CARDS, "survei-kopi", "bps").isCorrect).toBe(true);
+    expect(evaluateRoute(ACTIVITY_CARDS, "daftar-hadir", "internal").isCorrect).toBe(true);
+    expect(evaluateRoute(ACTIVITY_CARDS, "inventaris-kursi", "internal").isCorrect).toBe(true);
+
+    // Wrong routes return calm hint without throwing
+    const wrongResult = evaluateRoute(ACTIVITY_CARDS, "survei-puskesmas", "internal");
+    expect(wrongResult.isCorrect).toBe(false);
+    expect(wrongResult.feedbackText.length).toBeGreaterThan(10);
+  });
+
+  it("keeps S2 correct answer deterministic and not at index 0", () => {
+    expect(TIMING_OPTIONS).toHaveLength(4);
+    const correctIndex = TIMING_OPTIONS.findIndex((option) => option.isCorrect);
+    expect(correctIndex).toBeGreaterThan(0);
+
+    const correctOption = TIMING_OPTIONS[correctIndex];
+    expect(evaluateTimingChoice(correctOption.id).isCorrect).toBe(true);
+    expect(correctOption.label.toLowerCase()).toContain("sebelum pengumpulan data");
+
+    const wrongOption = TIMING_OPTIONS[0];
+    expect(evaluateTimingChoice(wrongOption.id).isCorrect).toBe(false);
+    expect(evaluateTimingChoice(wrongOption.id).explanation.length).toBeGreaterThan(10);
+  });
+
+  it("scrambles S3 ROMANTIK stages and validates sequential order strictly", () => {
+    expect(ROMANTIK_STAGES).toHaveLength(4);
+    expect(ROMANTIK_STAGES.map((stage) => stage.order)).toEqual([1, 2, 3, 4]);
+
+    const scrambled = getScrambledRomantikStages();
+    expect(scrambled).toHaveLength(4);
+    // Must not already be in 1,2,3,4 order
+    expect(scrambled.map((stage) => stage.order)).not.toEqual([1, 2, 3, 4]);
+    // First visible option must not already be step 1
+    expect(scrambled[0].order).not.toBe(1);
+
+    // Wrong first tap
+    const wrongFirst = evaluateSequencePick(0, ROMANTIK_STAGES[1].id);
+    expect(wrongFirst.isCorrect).toBe(false);
+    expect(wrongFirst.nextPlacedCount).toBe(0);
+    expect(wrongFirst.expectedOrder).toBe(1);
+
+    // Valid sequential walk 0 -> 1 -> 2 -> 3 -> 4
+    let placed = 0;
+    for (const stage of ROMANTIK_STAGES) {
+      const result = evaluateSequencePick(placed, stage.id);
+      expect(result.isCorrect).toBe(true);
+      placed = result.nextPlacedCount;
     }
+    expect(placed).toBe(4);
   });
 
-  it("keeps the official wording of the rule", () => {
-    expect(SUMMARY_RULE_TEXT).toContain("Walidata memeriksa kesesuaian prinsip SDI");
+  it("sends a survey of two kabupaten to the province, and tells where one kabupaten goes (K8-13)", () => {
+    expect(TERRITORY_OPTIONS.filter((option) => option.isCorrect).map((option) => option.id)).toEqual(["bps-provinsi"]);
+    expect(TERRITORY_OPTIONS[0].isCorrect).toBe(false);
+    expect(evaluateTerritoryChoice("bps-provinsi").explanation).toContain("BPS Kabupaten Solok Selatan");
+    expect(evaluateTerritoryChoice("bps-kabupaten").isCorrect).toBe(false);
   });
 });
 
-describe("8.1 the learner's own package (K8-1)", () => {
-  it("is ready only when every part is stored", () => {
-    const items = reviewOwnPackage(COMPLETE);
-    expect(items.every((item) => item.complete)).toBe(true);
-    expect(judgePackage(items, "siap").isCorrect).toBe(true);
-    expect(judgePackage(items, "belum").isCorrect).toBe(false);
-  });
-
-  it("is not ready with an empty Dataku, and names where to go back to", () => {
-    const items = reviewOwnPackage(DEFAULT_DATAKU);
-    expect(items.some((item) => item.complete)).toBe(false);
-    expect(judgePackage(items, "siap").isCorrect).toBe(false);
-    const verdict = judgePackage(items, "belum");
-    expect(verdict.isCorrect).toBe(true);
-    for (const langkah of ["4.4", "5.3", "6.2", "7.1"]) expect(verdict.whyText).toContain(langkah);
-  });
-
-  it("points to the first check that is still open", () => {
-    const items = reviewOwnPackage({
-      ...COMPLETE,
-      qualityCheck: { ...COMPLETE.qualityCheck, kerahasiaanChecked: false },
-    });
-    const check = items.find((item) => item.id === "pemeriksaan")!;
-    expect(check.complete).toBe(false);
-    expect(check.detail).toContain("kerahasiaan");
-    expect(check.langkah).toBe("7.2");
-    expect(judgePackage(items, "siap").isCorrect).toBe(false);
-  });
-
-  it("does not count a blank as filled", () => {
-    const items = reviewOwnPackage({ ...COMPLETE, standarData: { ...COMPLETE.standarData, satuan: "  " } });
-    expect(items.find((item) => item.id === "standar-data")!.complete).toBe(false);
+describe("ROMANTIK beside metadata (S5)", () => {
+  it("puts what happens before the survey in ROMANTIK and what reports it in metadata", () => {
+    const route = (id: string, to: string) => evaluateRoute(DOCUMENT_CARDS, id, to).isCorrect;
+    expect(route("periksa-metode", "romantik")).toBe(true);
+    expect(route("cek-serupa", "romantik")).toBe(true);
+    expect(route("jadwal-nyata", "metadata")).toBe(true);
+    expect(route("arti-kolom", "metadata")).toBe(true);
+    expect(route("jadwal-nyata", "romantik")).toBe(false);
+    expect(route("periksa-metode", "metadata")).toBe(false);
   });
 });

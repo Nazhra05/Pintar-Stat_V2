@@ -1,6 +1,6 @@
 # Kartu rancangan: Daftar Data (materi 17)
 
-Status: menunggu persetujuan owner. Dasar: `modul-01` 4.1 dan 5.1. Cerita dan angka rekaan.
+Status: disetujui owner 2026-12-25, sudah dibangun, belum dicoba owner. Dasar: `modul-01` 4.1 dan 5.1. Cerita dan angka rekaan.
 
 **Setelah ini agen bisa:** memilih data kantornya sendiri dan mendaftarkannya dengan jadwal yang cocok.
 

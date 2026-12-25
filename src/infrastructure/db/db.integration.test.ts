@@ -134,7 +134,7 @@ describe("account and learning data foundation", () => {
     const first = await seedCoreData(db);
     const second = await seedCoreData(db);
     expect(second).toEqual(first);
-    expect(first).toMatchObject({ opds: 10, courses: 9, steps: 31 });
+    expect(first).toMatchObject({ opds: 10, courses: 9, steps: 28 });
     const [opd] = await db.select().from(opds).where(eq(opds.slug, "diskominfo-solsel"));
     const [rahmi] = await db.select().from(users).where(eq(users.email, DEV_USER.email));
     expect(rahmi.fullName).toBe("Rahmi");
@@ -248,10 +248,8 @@ describe("account and learning data foundation", () => {
       .where(eq(courseSteps.courseId, kelas4.id))
       .orderBy(asc(courseSteps.position));
     expect(k4Steps).toEqual([
-      { position: 1, name: "Dari mejamu ke portal" },
-      { position: 2, name: "Kalender setahun" },
-      { position: 3, name: "Pilih Dataku" },
-      { position: 4, name: "Isi satu baris Daftar Data" },
+      { position: 1, name: "Produsen Data dan Walidata" },
+      { position: 2, name: "Daftar Data" },
     ]);
 
     const [kelas5] = await db.select().from(courses).where(eq(courses.position, 5));
@@ -306,10 +304,9 @@ describe("account and learning data foundation", () => {
       .where(eq(courseSteps.courseId, kelas8.id))
       .orderBy(asc(courseSteps.position));
     expect(k8Steps).toEqual([
-      { position: 1, name: "Kirim paket Dataku" },
-      { position: 2, name: "Kalau OPD membuat survei" },
-      { position: 3, name: "Catat, bakukan, reviu, perbarui" },
-      { position: 4, name: "Peta besar" },
+      { position: 1, name: "Kalau OPD membuat survei" },
+      { position: 2, name: "Catat, bakukan, reviu, perbarui" },
+      { position: 3, name: "Peta besar" },
     ]);
   });
 

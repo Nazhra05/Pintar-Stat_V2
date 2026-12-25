@@ -167,7 +167,7 @@ export const SELF_CHECK: SelfCheck = {
   ],
 };
 
-/** Asked here because the package of 8.1 needs it; how to find a missing row is taught in 1.4. */
+/** The tab Dataku in Pustaka shows this answer; how to find a missing row is taught in 1.4. */
 export const COMPLETENESS_CHECK: SelfCheck = {
   flag: "kelengkapanChecked",
   prompt: "Kecamatan mana yang belum masuk di Dataku?",

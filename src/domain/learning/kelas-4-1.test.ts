@@ -1,173 +1,286 @@
 import { describe, expect, it } from "vitest";
-import { shuffled } from "./practice-queue";
 import {
-  HANDOVER_STOPS,
-  MATCHER_DUTIES,
-  MATCHER_ROLES,
-  RETURN_LOOP_QUESTION,
-  TOTAL_STEPS,
-  TRANSFER_QUESTION,
-  createInitialMatcherState,
-  createInitialQuizState,
-  evaluateDutyMatch,
-  evaluateQuizAnswer,
-  isHandoverComplete,
-  isMatcherComplete,
-  markStopVisited,
-  retryQuizQuestion,
-  selectQuizOption,
+  COUNTED,
+  DECISIONS,
+  DESTINATIONS,
+  EMPTY_ANSWER,
+  EMPTY_REPAIR,
+  FIXERS,
+  PLACES,
+  RECEIVERS,
+  canSendRepair,
+  complaintResult,
+  complaintsMissed,
+  complaintsOf,
+  deskOf,
+  deskOutcome,
+  deskResult,
+  gluedFigure,
+  isDecided,
+  receiverWords,
+  repairOutcome,
+  returnedCaseOf,
+  shareCaseOf,
+  shareOutcome,
+  spotWords,
+  truckLoad,
+  type Decision,
+  type DeskAnswer,
+  type DeskTable,
+  type Fixer,
+  type Receiver,
+  type Repair,
 } from "./kelas-4-1";
 
-describe("kelas-4-1 domain model", () => {
-  it("defines 4 interactive steps and Perpres 39/2019 flow without placing Pembina between Walidata and Portal", () => {
-    expect(TOTAL_STEPS).toBe(4);
-    expect(HANDOVER_STOPS.map((stop) => stop.id)).toEqual([
-      "produsen",
-      "walidata",
-      "portal",
-      "pembina",
-    ]);
-    const produsen = HANDOVER_STOPS.find((stop) => stop.id === "produsen")!;
-    const walidata = HANDOVER_STOPS.find((stop) => stop.id === "walidata")!;
-    const pembina = HANDOVER_STOPS.find((stop) => stop.id === "pembina")!;
-    expect(produsen.detail.toLowerCase()).toContain("masukan");
-    expect(walidata.detail.toLowerCase()).toContain("mengembalikan");
-    expect(pembina.detail.toLowerCase()).toContain("daerah");
-    expect(pembina.detail.toLowerCase()).toContain("pusat");
-    for (const stop of HANDOVER_STOPS) {
-      expect(stop.title.length).toBeGreaterThan(0);
-      expect(stop.actor.length).toBeGreaterThan(0);
-      expect(stop.action.length).toBeGreaterThan(0);
+const ROUNDS = Array.from({ length: 48 }, (_, round) => round);
+/** Every way to hand out at least one copy. */
+const SHARINGS: readonly (readonly Receiver[])[] = Array.from({ length: 15 }, (_, i) =>
+  RECEIVERS.filter((_, bit) => ((i + 1) >> bit) & 1)
+);
+const decide = (decision: Decision): DeskAnswer => ({ ...EMPTY_ANSWER, decision });
+const fix = (figure: number | string, unit: DeskAnswer["unit"] = null): DeskAnswer => ({
+  decision: "fix",
+  figure: String(figure),
+  unit,
+});
+const tableOf = <K extends DeskTable["kind"]>(round: number, kind: K) =>
+  deskOf(round).find((table) => table.kind === kind) as Extract<DeskTable, { kind: K }>;
+
+describe("three people ask for your table", () => {
+  it("starts with the case of the card", () => {
+    const card = shareCaseOf(0);
+    expect(card).toEqual({ figures: [12, 8, 5], late: 2, real: 9 });
+    expect(shareOutcome(card, ["bappeda", "camat", "yayasan"])?.label).toBe("4 orang di Pauh Duo pulang tanpa kursi roda.");
+  });
+
+  it("keeps everybody in step only through Diskominfo and nobody else", () => {
+    for (const round of ROUNDS) {
+      const passed = SHARINGS.filter((to) => shareOutcome(shareCaseOf(round), to) === null);
+      expect(passed).toEqual([["diskominfo"]]);
     }
   });
 
-  it("tracks handover stops until all 4 are explored", () => {
-    let visited: readonly string[] = [];
-    expect(isHandoverComplete(visited)).toBe(false);
-
-    visited = markStopVisited(visited, "produsen");
-    visited = markStopVisited(visited, "produsen");
-    expect(visited).toHaveLength(1);
-    expect(isHandoverComplete(visited)).toBe(false);
-
-    visited = markStopVisited(visited, "walidata");
-    visited = markStopVisited(visited, "pembina");
-    expect(isHandoverComplete(visited)).toBe(false);
-
-    visited = markStopVisited(visited, "portal");
-    expect(isHandoverComplete(visited)).toBe(true);
-  });
-
-  it("defines 3 roles and 6 duties grounded in SDI rules", () => {
-    expect(MATCHER_ROLES.map((role) => role.id)).toEqual([
-      "produsen",
-      "walidata",
-      "pembina",
-    ]);
-    expect(MATCHER_DUTIES).toHaveLength(6);
-
-    const byRole = MATCHER_ROLES.map(
-      (role) => MATCHER_DUTIES.filter((duty) => duty.roleId === role.id).length
-    );
-    expect(byRole).toEqual([2, 2, 2]);
-  });
-
-  it("matches duties immediately and explains the right answer only from the 2nd miss", () => {
-    let state = createInitialMatcherState();
-    const duty = MATCHER_DUTIES.find((item) => item.roleId === "pembina");
-    expect(duty).toBeDefined();
-    if (!duty) return;
-
-    const firstMiss = evaluateDutyMatch(state, duty.id, "walidata");
-    expect(firstMiss.outcome).toBe("missed");
-    expect(firstMiss.showWhy).toBe(false);
-    expect(firstMiss.state.missCounts[duty.id]).toBe(1);
-    expect(firstMiss.state.lastFeedbackLabel).toContain("Walidata");
-    expect(firstMiss.state.matched[duty.id]).toBeUndefined();
-    expect(firstMiss.state.selectedDutyId).toBeNull();
-
-    const secondMiss = evaluateDutyMatch(firstMiss.state, duty.id, "produsen");
-    expect(secondMiss.outcome).toBe("missed");
-    expect(secondMiss.showWhy).toBe(true);
-    expect(secondMiss.state.missCounts[duty.id]).toBe(2);
-    expect(secondMiss.state.lastFeedbackLabel).toContain("Produsen Data");
-    expect(secondMiss.state.matched[duty.id]).toBeUndefined();
-
-    const hit = evaluateDutyMatch(secondMiss.state, duty.id, duty.roleId);
-    expect(hit.outcome).toBe("matched");
-    expect(hit.state.matched[duty.id]).toBe(duty.roleId);
-    expect(isMatcherComplete(hit.state.matched)).toBe(false);
-
-    state = hit.state;
-    for (const item of MATCHER_DUTIES) {
-      if (state.matched[item.id]) continue;
-      state = evaluateDutyMatch(state, item.id, item.roleId).state;
+  it("tells for every way what happened to each asker, and to nobody else", () => {
+    const current = shareCaseOf(0);
+    for (const to of SHARINGS) {
+      const outcome = shareOutcome(current, to);
+      if (!outcome) continue;
+      const portal = to.includes("diskominfo");
+      for (const [asker, passedOn] of [["yayasan", "sopir truk"], ["bappeda", "belanja"], ["camat", "membacakan"]] as const) {
+        const holds = to.includes(asker);
+        expect(outcome.why.includes(passedOn), `${to}: ${asker}`).toBe(holds);
+        const words = receiverWords(current, to, asker, "done");
+        expect(words.includes(holds ? "5" : portal ? "9" : "menunggu"), `${to}: ${words}`).toBe(true);
+      }
+      expect(outcome.why.includes("masih menunggu")).toBe(!portal && to.length < 3);
+      expect(truckLoad(current, to)).toBe(to.includes("yayasan") ? 5 : portal ? 9 : null);
     }
-    expect(isMatcherComplete(state.matched)).toBe(true);
   });
 
-  it("locks on wrong answer in explicit commit quiz, unlocks on retry, and explains the right answer from attempt #2", () => {
-    let state = createInitialQuizState();
-    expect(RETURN_LOOP_QUESTION.correctOptionId).toBe("kembalikan-opd");
-    expect(RETURN_LOOP_QUESTION.options).toHaveLength(3);
+  it("brings another place with a visible gap on every retry", () => {
+    for (const round of ROUNDS) {
+      const { figures, late, real } = shareCaseOf(round);
+      expect(real - figures[late]).toBeGreaterThanOrEqual(4);
+      expect(shareCaseOf(round + 1).late).not.toBe(late);
+    }
+  });
+});
 
-    state = selectQuizOption(state, "terbit-sementara");
-    expect(state.selectedOptionId).toBe("terbit-sementara");
-
-    const firstCheck = evaluateQuizAnswer(state, RETURN_LOOP_QUESTION);
-    expect(firstCheck.status).toBe("wrong");
-    expect(firstCheck.attempts).toBe(1);
-    expect(firstCheck.showWhy).toBe(false);
-    expect(firstCheck.feedbackLabel).toContain("tayang");
-
-    const retried = retryQuizQuestion(firstCheck);
-    expect(retried.status).toBe("idle");
-    expect(retried.selectedOptionId).toBeNull();
-    expect(retried.attempts).toBe(1);
-
-    const secondSelect = selectQuizOption(retried, "walidata-tebak");
-    const secondCheck = evaluateQuizAnswer(secondSelect, RETURN_LOOP_QUESTION);
-    expect(secondCheck.status).toBe("wrong");
-    expect(secondCheck.attempts).toBe(2);
-    expect(secondCheck.showWhy).toBe(true);
-
-    const finalTry = selectQuizOption(retryQuizQuestion(secondCheck), "kembalikan-opd");
-    const solved = evaluateQuizAnswer(finalTry, RETURN_LOOP_QUESTION);
-    expect(solved.status).toBe("right");
-    expect(solved.attempts).toBe(3);
-    expect(solved.showWhy).toBe(true);
+describe("three tables on the desk of Diskominfo", () => {
+  it("starts with the case of the card", () => {
+    const [chairs, fish, bus] = deskOf(0);
+    expect(deskResult(chairs, fix(12)).label).toBe("Yang sampai di Pauh Duo 12 kursi roda, dan masih ada orang yang menunggu.");
+    expect(deskResult(chairs, decide("publish")).label).toBe("127 kursi roda datang ke Pauh Duo dan menumpuk.");
+    expect(deskResult(fish, decide("publish")).label).toBe("Kolam besar diisi 40 ekor benih ikan.");
+    expect(deskResult(bus, decide("return")).label).toBe("Jadwal bus telat, anak-anak menunggu di halte.");
   });
 
-  it("ignores option changes while locked on wrong or right verdict", () => {
-    const initial = selectQuizOption(createInitialQuizState(), "ganti-diam");
-    const wrong = evaluateQuizAnswer(initial, TRANSFER_QUESTION);
-    expect(wrong.status).toBe("wrong");
-
-    const ignored = selectQuizOption(wrong, "masukan-pembina");
-    expect(ignored.selectedOptionId).toBe("ganti-diam");
-
-    const solved = evaluateQuizAnswer(
-      selectQuizOption(retryQuizQuestion(wrong), TRANSFER_QUESTION.correctOptionId),
-      TRANSFER_QUESTION
-    );
-    expect(solved.status).toBe("right");
-    expect(solved.selectedOptionId).toBe("masukan-pembina");
-
-    const ignoredAfterRight = selectQuizOption(solved, "tunggu-portal");
-    expect(ignoredAfterRight.selectedOptionId).toBe("masukan-pembina");
+  it("holds one table of each kind, and shows what its kind says", () => {
+    for (const round of ROUNDS) {
+      const desk = deskOf(round);
+      expect(desk.map(({ kind }) => kind).sort()).toEqual(["explained", "glued", "unitless"]);
+      const glued = tableOf(round, "glued");
+      expect(glued.figures[glued.at]).toBe(gluedFigure(glued.sheets));
+      expect(tableOf(round, "unitless")).not.toHaveProperty("unit");
+      const explained = tableOf(round, "explained");
+      expect(explained.note.startsWith(`${PLACES[explained.at]}:`)).toBe(true);
+    }
   });
 
-  it("validates transfer question correct answer and supports option shuffling without dropping options", () => {
-    expect(TRANSFER_QUESTION.correctOptionId).toBe("masukan-pembina");
-    const rightOption = TRANSFER_QUESTION.options.find(
-      (opt) => opt.id === TRANSFER_QUESTION.correctOptionId
-    );
-    expect(rightOption?.label).toContain("Pembina Data");
+  it("passes with exactly one combination of the three buttons, and never with the one before", () => {
+    const passing = (round: number) =>
+      DECISIONS.flatMap((a) => DECISIONS.flatMap((b) => DECISIONS.map((c) => [a, b, c]))).filter((decisions) => {
+        const results = deskOf(round).map((table, i) =>
+          deskResult(table, decisions[i] === "fix" ? fix(table.figures[table.at] + 1, "small") : decide(decisions[i]))
+        );
+        return deskOutcome(results) === null;
+      });
+    for (const round of ROUNDS) {
+      const right = deskOf(round).map(({ kind }) => (kind === "explained" ? "publish" : "return"));
+      expect(passing(round)).toEqual([right]);
+      expect(passing(round + 1)).not.toEqual(passing(round));
+    }
+  });
 
-    const reordered = shuffled(TRANSFER_QUESTION.options, () => 0.1);
-    expect(reordered.map((o) => o.id).sort()).toEqual(
-      TRANSFER_QUESTION.options.map((o) => o.id).sort()
-    );
-    expect(reordered.map((o) => o.id)).not.toEqual(TRANSFER_QUESTION.options.map((o) => o.id));
+  it("has a truth that is none of the obvious guesses", () => {
+    for (const round of ROUNDS) {
+      const { sheets, figures, at } = tableOf(round, "glued");
+      const shown = String(figures[at]);
+      const guesses = [0, 1, 2].map((i) => Number(shown.slice(0, i) + shown.slice(i + 1)));
+      expect([...guesses, ...sheets, Math.round(figures[at] / 10)]).not.toContain(sheets[0] + sheets[1]);
+    }
+  });
+
+  it("does not pass whatever is typed over a doubtful figure, also when it is true by luck", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      const glued = tableOf(round, "glued");
+      const unitless = tableOf(round, "unitless");
+      const needed = glued.sheets[0] + glued.sheets[1];
+      const meant = unitless.figures[unitless.at];
+      for (let figure = 0; figure <= 200; figure++) {
+        const result = deskResult(glued, fix(figure));
+        expect(result.right).toBe(false);
+        expect(result.picture).toBe(figure === needed ? "two-figures" : figure < needed ? "short" : "pile");
+        // The next screen asks for this figure
+        if (figure !== needed && figure !== Math.abs(needed - figure)) {
+          expect(`${result.label} ${result.why}`).not.toMatch(new RegExp(`\\b(${needed}|${Math.abs(needed - figure)})\\b`));
+        }
+        for (const unit of ["small", "large"] as const) expect(deskResult(unitless, fix(figure, unit)).right).toBe(false);
+      }
+      expect(deskResult(glued, fix(needed)).label).toBe(
+        `Di portal ${needed}, di tabel ${glued.office} masih ${gluedFigure(glued.sheets)}.`
+      );
+      for (const lucky of [fix(meant, "large"), fix(meant * 1000, "small")]) {
+        expect(deskResult(unitless, lucky).why).toContain("kebetulan cocok");
+      }
+      expect(deskResult(unitless, fix(meant + 1, "large")).picture).toBe("pile");
+    }
+  });
+
+  it("treats typing the same figure as publishing it", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      for (const table of deskOf(round)) {
+        expect(deskResult(table, fix(table.figures[table.at], "small"))).toEqual(deskResult(table, decide("publish")));
+      }
+      const explained = tableOf(round, "explained");
+      expect(deskResult(explained, fix(explained.figures[explained.at] + 3)).right).toBe(false);
+    }
+  });
+
+  it("waits for a figure, and for a unit where there is none", () => {
+    const [chairs, fish] = deskOf(0);
+    expect(isDecided(chairs, EMPTY_ANSWER)).toBe(false);
+    expect(isDecided(chairs, decide("return"))).toBe(true);
+    expect(isDecided(chairs, fix(""))).toBe(false);
+    expect(isDecided(chairs, fix(12))).toBe(true);
+    expect(isDecided(fish, fix(40))).toBe(false);
+    expect(isDecided(fish, fix(40, "large"))).toBe(true);
+  });
+});
+
+describe("your own table is back", () => {
+  const right: Repair = { figure: "19", counted: "without", to: "diskominfo" };
+
+  it("passes with both sheets, who was counted, and Diskominfo", () => {
+    expect(repairOutcome(returnedCaseOf(0), right)).toBeNull();
+    for (const round of ROUNDS) {
+      const current = returnedCaseOf(round);
+      expect(current.figures[current.at]).toBe(gluedFigure(current.sheets));
+      const passed = COUNTED.flatMap((counted) => DESTINATIONS.map((to) => ({ counted, to }))).filter(
+        (rest) => repairOutcome(current, { ...rest, figure: String(current.sheets[0] + current.sheets[1]) }) === null
+      );
+      expect(passed).toEqual([{ counted: "without", to: "diskominfo" }]);
+    }
+  });
+
+  it("fails for one sheet only and for the old figure, without telling the sum", () => {
+    for (const round of ROUNDS.slice(0, 3)) {
+      const current = returnedCaseOf(round);
+      const needed = current.sheets[0] + current.sheets[1];
+      for (const figure of [...current.sheets, current.figures[current.at], needed + 1]) {
+        const outcome = repairOutcome(current, { ...right, figure: String(figure) });
+        expect(outcome?.part).toBe("figure");
+        expect(`${outcome?.label} ${outcome?.why}`).not.toMatch(new RegExp(`\\b(${needed}|${Math.abs(needed - figure)})\\b`));
+      }
+    }
+  });
+
+  it("leaves the old figure on the portal when Diskominfo is passed by, whatever was repaired", () => {
+    for (const to of ["bps", "yayasan"] as const) {
+      for (const figure of ["12", "19", "127"]) {
+        const outcome = repairOutcome(returnedCaseOf(0), { ...right, figure, to });
+        expect(outcome?.part).toBe("to");
+        expect(outcome?.label).toContain("127");
+      }
+    }
+  });
+
+  it("waits until everything is filled in", () => {
+    expect(canSendRepair(EMPTY_REPAIR)).toBe(false);
+    expect(canSendRepair({ ...right, figure: "" })).toBe(false);
+    expect(canSendRepair({ ...right, counted: null })).toBe(false);
+    expect(canSendRepair({ ...right, to: null })).toBe(false);
+    expect(canSendRepair(right)).toBe(true);
+  });
+});
+
+describe("three complaints", () => {
+  const send = (round: number, fixers: readonly Fixer[]) =>
+    complaintsMissed(complaintsOf(round).map((complaint, i) => complaintResult(complaint, fixers[i])));
+  const rightOf = (round: number) => complaintsOf(round).map(({ fixer }) => fixer);
+
+  it("starts with the case of the card", () => {
+    expect(complaintsOf(0).map(({ register, sent, portal }) => [register, sent, portal])).toEqual([
+      [16, 6, 6],
+      [14, 14, 41],
+      [30, 30, 30],
+    ]);
+    expect(rightOf(0)).toEqual(["office", "diskominfo", "bps"]);
+    expect(send(0, ["diskominfo", "diskominfo", "diskominfo"])).toBe("Dua keluhan belum beres.");
+    expect(complaintResult(complaintsOf(0)[0], "diskominfo").label).toContain("Di tabelmu memang tertulis 6.");
+  });
+
+  it("can be worked out from the four places alone", () => {
+    for (const round of ROUNDS) {
+      const found = complaintsOf(round).map((complaint): Fixer => {
+        const [register, sent, portal, template] = (["register", "sent", "portal", "template"] as const).map((spot) =>
+          spotWords(complaint, spot)
+        );
+        if (register.figure !== sent.figure) return "office";
+        if (sent.figure !== portal.figure) return "diskominfo";
+        expect(template.words).not.toContain(complaint.topic.ways[1]);
+        return "bps";
+      });
+      expect(send(round, found)).toBeNull();
+    }
+  });
+
+  it("never passes with the same answer three times, nor with the answers of the round before", () => {
+    for (const round of ROUNDS) {
+      for (const fixer of FIXERS) expect(send(round, [fixer, fixer, fixer])).not.toBeNull();
+      expect(send(round + 1, rightOf(round))).not.toBeNull();
+    }
+  });
+
+  it("draws every mix, also two of one kind", () => {
+    const mixes = new Set(ROUNDS.slice(0, 24).map((round) => rightOf(round).join()));
+    expect(mixes.size).toBe(24);
+  });
+
+  it("shows the right one beside theirs only after a miss, with a reply that fits the figures", () => {
+    for (const round of ROUNDS) {
+      for (const complaint of complaintsOf(round)) {
+        for (const chosen of FIXERS) {
+          const result = complaintResult(complaint, chosen);
+          expect(result.right).toBe(chosen === complaint.fixer);
+          expect(result.real === undefined).toBe(result.right);
+          if (result.right) continue;
+          // These replies would be false otherwise
+          if (chosen === "office") expect(complaint.sent).toBe(complaint.register);
+          if (chosen === "diskominfo") expect(complaint.portal).toBe(complaint.sent);
+          if (chosen === "bps") expect(spotWords(complaint, "template").words).toContain(complaint.topic.ways[1]);
+        }
+      }
+    }
   });
 });

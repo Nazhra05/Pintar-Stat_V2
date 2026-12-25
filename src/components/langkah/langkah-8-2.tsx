@@ -1,35 +1,33 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
-import { resolveMotionTransition } from "@/domain/learning/ila-motion";
-import {
-  ACTIVITY_CARDS,
-  DOCUMENT_CARDS,
-  ROMANTIK_STAGES,
-  SUMMARY_CONTENT,
-  TERRITORY_BRIEF,
-  TERRITORY_OPTIONS,
-  TIMING_OPTIONS,
-  TOTAL_STEPS,
-  evaluateRoute,
-  evaluateSequencePick,
-  evaluateTerritoryChoice,
-  evaluateTimingChoice,
-  getScrambledRomantikStages,
-  type ChoiceOption,
-  type RouteCard,
-} from "@/domain/learning/kelas-8-2";
 import {
   IlaShell,
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
 } from "@/components/langkah/ila/ila-shell";
+import { resolveMotionTransition } from "@/domain/learning/ila-motion";
+import {
+  MATURITY_RUNGS,
+  S1_HABIT_CARDS,
+  S2_OPTIONS,
+  S3_EVIDENCE_ITEMS,
+  S4_OPTIONS,
+  SOP_HISTORY,
+  SUMMARY_CONTENT,
+  TOTAL_STEPS,
+  computeReachedRung,
+  evaluateExplicitChoice,
+  evaluateS1HabitTap,
+  evaluateS3Match,
+  type ChoiceOption,
+  type MaturityRungId,
+  type S1HabitId,
+} from "@/domain/learning/kelas-8-2";
 import "./langkah-8-2.css";
-
-const SCRAMBLED_STAGES = getScrambledRomantikStages();
 
 interface Langkah82Props {
   readonly title: string;
@@ -37,600 +35,487 @@ interface Langkah82Props {
   readonly nextLabel: string;
 }
 
-interface CommitState {
+interface ExplicitQuestionState {
   selectedId: string | null;
-  status: "idle" | "wrong" | "right";
+  lockedWrong: boolean;
+  resolvedRight: boolean;
+  attempts: number;
+  feedback: IlaDockFeedback | null;
 }
 
-const INITIAL_COMMIT_STATE: CommitState = {
+const INITIAL_EXPLICIT_STATE: ExplicitQuestionState = {
   selectedId: null,
-  status: "idle",
+  lockedWrong: false,
+  resolvedRight: false,
+  attempts: 0,
+  feedback: null,
 };
 
-interface TriageState {
-  readonly routed: Readonly<Record<string, string>>;
-  readonly wrong: { readonly cardId: string; readonly route: string; readonly seq: number } | null;
-  readonly feedback: IlaDockFeedback | null;
-}
-
-const INITIAL_TRIAGE_STATE: TriageState = { routed: {}, wrong: null, feedback: null };
-
-function routeCard(
-  state: TriageState,
-  cards: readonly RouteCard[],
-  cardId: string,
-  route: string
-): TriageState {
-  const result = evaluateRoute(cards, cardId, route);
-  if (result.isCorrect) {
-    return {
-      ...state,
-      routed: { ...state.routed, [cardId]: route },
-      wrong: null,
-      feedback: { kind: "right", label: "Tepat!", showWhy: true, whyText: result.feedbackText },
-    };
-  }
-  return {
-    ...state,
-    wrong: { cardId, route, seq: (state.wrong?.seq ?? 0) + 1 },
-    feedback: {
-      kind: "wrong",
-      label: "Belum tepat.",
-      showWhy: true,
-      whyText: result.feedbackText,
-    },
-  };
-}
-
-/** Cards that go to one of two trays: the first screen (BPS or internal) and the last (ROMANTIK or metadata). */
-function TriageBoard({
-  cards,
-  routes,
-  state,
-  queueLabel,
-  doneText,
+function AnnualLoopCrown({
+  active,
   prefersReduced,
-  onRoute,
 }: {
-  readonly cards: readonly RouteCard[];
-  readonly routes: readonly { readonly id: string; readonly label: string }[];
-  readonly state: TriageState;
-  readonly queueLabel: string;
-  readonly doneText: string;
+  readonly active: boolean;
   readonly prefersReduced: boolean;
-  readonly onRoute: (cardId: string, route: string) => void;
 }) {
-  const open = cards.filter((card) => !state.routed[card.id]);
-  return (
-    <div className="k82-triage-grid">
-      <div className="k82-queue-list" aria-label={queueLabel}>
-        {open.length > 0 ? (
-          open.map((card) => {
-            const wrong = state.wrong?.cardId === card.id ? state.wrong : null;
-            return (
-              <motion.div
-                key={wrong ? `${card.id}-${wrong.seq}` : card.id}
-                layout={!prefersReduced}
-                className={`k82-activity-card ${wrong ? "k82-activity-card--amber" : ""}`}
-                initial={false}
-                animate={
-                  wrong
-                    ? prefersReduced
-                      ? { opacity: [0.75, 1] }
-                      : { x: [0, -5, 5, 0] }
-                    : { x: 0, opacity: 1 }
-                }
-                transition={resolveMotionTransition("fastEase", prefersReduced)}
-              >
-                <p className="k82-activity-title">{card.label}</p>
-                <div className="k82-route-actions">
-                  {routes.map((route) => (
-                    <button
-                      key={route.id}
-                      type="button"
-                      onClick={() => onRoute(card.id, route.id)}
-                      className={`k82-route-btn ${wrong?.route === route.id ? "k82-route-btn--wrong" : ""}`}
-                    >
-                      {route.label}
-                    </button>
-                  ))}
-                </div>
-              </motion.div>
-            );
-          })
-        ) : (
-          <div className="k82-queue-done">{doneText}</div>
-        )}
-      </div>
+  const strokeColor = active ? "#F59E0B" : "#94A3B8";
+  const accentFill = active ? "#FFFBEB" : "#F7FAFC";
+  const labelColor = active ? "#B45309" : "#4A5B70";
 
-      <div className="k82-trays-col">
-        {routes.map((route) => {
-          const inTray = cards.filter((card) => state.routed[card.id] === route.id);
-          return (
-            <section
-              key={route.id}
-              className={`k82-tray ${inTray.length > 0 ? "k82-tray--filled" : ""}`}
-              aria-label={route.label}
-            >
-              <div className="k82-tray-header">
-                <h2 className="k82-tray-title">{route.label}</h2>
-                {inTray.length > 0 ? <span className="k82-tray-count">{inTray.length}</span> : null}
-              </div>
-              {inTray.length > 0 ? (
-                <div className="k82-snapped-list">
-                  {inTray.map((card) => (
-                    <motion.div
-                      key={card.id}
-                      className="k82-snapped-item"
-                      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      transition={resolveMotionTransition("springSnappy", prefersReduced)}
-                    >
-                      {card.label}
-                    </motion.div>
-                  ))}
-                </div>
-              ) : (
-                <p className="k82-tray-empty">Belum ada yang ditempatkan di sini.</p>
-              )}
-            </section>
-          );
-        })}
-      </div>
-    </div>
+  return (
+    <motion.svg
+      className="l82-loop-svg"
+      viewBox="0 0 210 68"
+      fill="none"
+      aria-hidden="true"
+      initial={false}
+      animate={{ opacity: active ? 1 : 0.72, scale: active ? 1 : 0.97 }}
+      transition={resolveMotionTransition("springSnappy", prefersReduced)}
+    >
+      <path
+        d="M36 58C36 28 70 14 108 14C146 14 176 28 176 54"
+        stroke={strokeColor}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeDasharray={active ? undefined : "6 5"}
+      />
+      <path
+        d="M168 46L176 56L184 46"
+        stroke={strokeColor}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M44 50L36 60L28 50"
+        stroke={strokeColor}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <rect
+        x="68"
+        y="24"
+        width="76"
+        height="26"
+        rx="13"
+        fill={accentFill}
+        stroke={active ? "#0E1A2B" : "#DCE5EE"}
+        strokeWidth="1.6"
+      />
+      <text
+        x="106"
+        y="41"
+        textAnchor="middle"
+        fill={labelColor}
+        fontSize="11.5"
+        fontWeight="700"
+        style={{ fontVariantNumeric: "tabular-nums" }}
+      >
+        1x / tahun
+      </text>
+    </motion.svg>
   );
 }
 
-function RomantikSignalGateArtwork() {
+const SUMMARY_BLOCKS = [
+  { height: 28, front: "#EEF3F8", top: "#FFFFFF", side: "#DCE5EE" },
+  { height: 42, front: "#EEF3F8", top: "#FFFFFF", side: "#DCE5EE" },
+  { height: 58, front: "#60A5FA", top: "#BFDBFE", side: "#1D4ED8" },
+  { height: 74, front: "#009FE3", top: "#7DD3FC", side: "#0073A8" },
+  { height: 94, front: "#36B9A0", top: "#99F6E4", side: "#0F766E" },
+];
+
+function MaturitySummaryArtwork() {
   return (
     <svg
-      className="k82-summary-svg"
-      viewBox="0 0 360 158"
+      className="l82-summary-svg"
+      viewBox="0 0 460 184"
       fill="none"
       role="img"
-      aria-label="Ilustrasi gerbang alur rekomendasi kegiatan statistik melalui walidata dan BPS"
+      aria-label="Tangga lima tingkat kematangan, dengan reviu setiap tahun di tingkat 4 dan 5"
     >
-      {/* Subtle geometric editorial accents */}
-      <circle cx="52" cy="28" r="5" fill="#F59E0B" />
-      <rect
-        x="176"
-        y="16"
-        width="10"
-        height="10"
-        rx="2.5"
-        transform="rotate(45 181 21)"
-        fill="#2563EB"
-      />
-      <circle cx="322" cy="108" r="4" fill="#009FE3" />
-
-      {/* Lower dashed detour rail for ordinary internal note */}
-      <path
-        d="M92 114 C132 114 148 128 192 128 L250 128"
+      {/* Subtle geometric ground baseline */}
+      <line
+        x1="28"
+        y1="164"
+        x2="432"
+        y2="164"
         stroke="#0E1A2B"
         strokeWidth="1.8"
-        strokeDasharray="5 5"
         strokeLinecap="round"
-        opacity="0.45"
       />
 
-      {/* Primary ascending curved gate path (Blueprint -> Walidata -> BPS Seal) */}
+      {/* Orbital accent dots */}
+      <circle cx="96" cy="52" r="4" fill="#009FE3" />
+      <circle cx="416" cy="34" r="3.5" fill="#F59E0B" />
+      <circle cx="244" cy="22" r="3" fill="#36B9A0" />
+
+      {/* Continuous circular annual-review loop crowning levels 4 and 5 */}
       <path
-        d="M84 96 C116 96 120 66 154 66 L220 66 C242 66 248 54 268 54"
+        d="M288 72A46 46 0 1 1 376 54"
+        stroke="#F59E0B"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <path
+        d="M368 45L377 54L384 43"
         stroke="#0E1A2B"
-        strokeWidth="6"
+        strokeWidth="1.9"
         strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <path
-        d="M84 96 C116 96 120 66 154 66 L220 66 C242 66 248 54 268 54"
-        stroke="#009FE3"
-        strokeWidth="2.4"
-        strokeLinecap="round"
+      <rect
+        x="296"
+        y="37"
+        width="72"
+        height="24"
+        rx="12"
+        fill="#FFFBEB"
+        stroke="#0E1A2B"
+        strokeWidth="1.6"
       />
+      <text
+        x="332"
+        y="53"
+        textAnchor="middle"
+        fill="#B45309"
+        fontSize="11"
+        fontWeight="700"
+        style={{ fontVariantNumeric: "tabular-nums" }}
+      >
+        1x / tahun
+      </text>
 
-      {/* Left-lower anchor: Survey blueprint sheet with solid depth offset */}
-      <g transform="rotate(-6 58 96)">
-        <rect x="26" y="60" width="66" height="76" rx="10" fill="#0E1A2B" />
-        <rect
-          x="22"
-          y="55"
-          width="66"
-          height="76"
-          rx="10"
-          fill="#FFFFFF"
-          stroke="#0E1A2B"
-          strokeWidth="1.8"
-        />
-        <path
-          d="M70 55 L88 73 H75 C72.2 73 70 70.8 70 68 V55 Z"
-          fill="#009FE3"
-          stroke="#0E1A2B"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-        {/* Blueprint grid lines in Cobalt */}
-        <line x1="33" y1="78" x2="62" y2="78" stroke="#2563EB" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="33" y1="90" x2="74" y2="90" stroke="#0E1A2B" strokeWidth="1.8" strokeLinecap="round" opacity="0.35" />
-        <rect x="33" y="101" width="11" height="16" rx="2" fill="#009FE3" stroke="#0E1A2B" strokeWidth="1.6" />
-        <rect x="49" y="96" width="11" height="21" rx="2" fill="#2563EB" stroke="#0E1A2B" strokeWidth="1.6" />
-        <rect x="65" y="106" width="11" height="11" rx="2" fill="#36B9A0" stroke="#0E1A2B" strokeWidth="1.6" />
-      </g>
-
-      {/* Signal Gate pivot ring */}
-      <circle cx="118" cy="108" r="7" fill="#F59E0B" stroke="#0E1A2B" strokeWidth="1.8" />
-
-      {/* Center focal gate: Walidata Shield Check Badge (Teal) */}
-      <g>
-        <path
-          d="M180 34 L208 45 V69 C208 86 196 98 180 105 C164 98 152 86 152 69 V45 L180 34 Z"
-          fill="#0E1A2B"
-        />
-        <path
-          d="M177 30 L205 41 V65 C205 82 193 94 177 101 C161 94 149 82 149 65 V41 L177 30 Z"
-          fill="#36B9A0"
-          stroke="#0E1A2B"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M166 65 L174 73 L189 56"
-          stroke="#FFFFFF"
-          strokeWidth="3.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </g>
-
-      {/* Secondary deflected slip: Internal note (lower right) */}
-      <g transform="rotate(4 282 128)">
-        <rect
-          x="252"
-          y="112"
-          width="58"
-          height="32"
-          rx="7"
-          fill="#EEF3F8"
-          stroke="#0E1A2B"
-          strokeWidth="1.8"
-        />
-        <line x1="262" y1="124" x2="296" y2="124" stroke="#0E1A2B" strokeWidth="1.8" strokeLinecap="round" opacity="0.45" />
-        <line x1="262" y1="133" x2="284" y2="133" stroke="#0E1A2B" strokeWidth="1.8" strokeLinecap="round" opacity="0.3" />
-      </g>
-
-      {/* Upper-right focal hero: BPS Recommendation Rosette Seal */}
-      <g>
-        {/* Warm Amber ribbon tails */}
-        <path
-          d="M276 74 L268 106 L282 98 L291 107 L296 76"
-          fill="#F59E0B"
-          stroke="#0E1A2B"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M300 72 L310 103 L320 96 L331 104 L318 70"
-          fill="#F59E0B"
-          stroke="#0E1A2B"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-        {/* Solid depth offset */}
-        <circle cx="299" cy="56" r="32" fill="#0E1A2B" />
-        {/* Main Sky Azure scalloped seal */}
-        <circle
-          cx="296"
-          cy="52"
-          r="32"
-          fill="#009FE3"
-          stroke="#0E1A2B"
-          strokeWidth="1.8"
-        />
-        <circle
-          cx="296"
-          cy="52"
-          r="23"
-          fill="#FFFFFF"
-          stroke="#0E1A2B"
-          strokeWidth="1.8"
-        />
-        {/* Star-shield geometric emblem inside seal */}
-        <polygon
-          points="296,38 300.5,47.2 310.6,48.6 303.3,55.7 305,65.8 296,61 287,65.8 288.7,55.7 281.4,48.6 291.5,47.2"
-          fill="#2563EB"
-          stroke="#0E1A2B"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
-      </g>
+      {SUMMARY_BLOCKS.map(({ height, front, top, side }, index) => {
+        const x = 34 + index * 80;
+        const y = 164 - height;
+        return (
+          <g key={x} stroke="#0E1A2B" strokeWidth="1.8" strokeLinejoin="round">
+            <polygon points={`${x + 68},${y} ${x + 78},${y - 6} ${x + 78},158 ${x + 68},164`} fill={side} />
+            <polygon points={`${x},${y} ${x + 10},${y - 6} ${x + 78},${y - 6} ${x + 68},${y}`} fill={top} />
+            <rect x={x} y={y} width="68" height={height} rx="4" fill={front} />
+            <text x={x + 34} y={y + height / 2 + 7} textAnchor="middle" fill="#0E1A2B" stroke="none" fontSize="20" fontWeight="700">
+              {index + 1}
+            </text>
+          </g>
+        );
+      })}
     </svg>
   );
 }
 
 export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [currentStep, updateStep, clearStep] = useLessonStepPersistence("kelas-8-2", TOTAL_STEPS);
+  const [currentStep, setPersistedStep, clearPersistedStep] = useLessonStepPersistence(
+    "kelas-8-2",
+    TOTAL_STEPS
+  );
   const [isCompleteView, setIsCompleteView] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const savingRef = useRef(false);
-
   const [whyOpen, setWhyOpen] = useState(false);
 
-  // S1 and S5 state (direct_instant triage)
-  const [s1State, setS1State] = useState<TriageState>(INITIAL_TRIAGE_STATE);
-  const [s5State, setS5State] = useState<TriageState>(INITIAL_TRIAGE_STATE);
+  // Screen 1 state (direct_instant staircase)
+  const [s1PlacedIds, setS1PlacedIds] = useState<readonly S1HabitId[]>([]);
+  const [s1MissCount, setS1MissCount] = useState(0);
+  const [s1Feedback, setS1Feedback] = useState<IlaDockFeedback | null>(null);
+  const [s1MissedActive, setS1MissedActive] = useState(false);
 
-  // S2 state (explicit_commit timing & purpose)
-  const [s2State, setS2State] = useState<CommitState>(INITIAL_COMMIT_STATE);
+  // Screen 2 & Screen 4 state (explicit_commit)
+  const [s2State, setS2State] = useState<ExplicitQuestionState>(INITIAL_EXPLICIT_STATE);
+  const [s4State, setS4State] = useState<ExplicitQuestionState>(INITIAL_EXPLICIT_STATE);
 
-  // S3 state (direct_instant 4-step ROMANTIK sequence builder)
-  const [placedIds, setPlacedIds] = useState<string[]>([]);
-  const [s3WrongFlash, setS3WrongFlash] = useState<{
-    stageId: string;
-    seq: number;
-  } | null>(null);
+  // Screen 3 state (direct_instant tap-to-match / drag-to-match)
+  const [s3Matches, setS3Matches] = useState<Record<string, string>>({});
+  const [s3MissCounts, setS3MissCounts] = useState<Record<string, number>>({});
+  const [s3SelectedEvidenceId, setS3SelectedEvidenceId] = useState<string | null>(null);
+  const [s3SelectedRungId, setS3SelectedRungId] = useState<MaturityRungId | null>(null);
+  const [s3DragEvidenceId, setS3DragEvidenceId] = useState<string | null>(null);
+  const [s3DragOverRungId, setS3DragOverRungId] = useState<MaturityRungId | null>(null);
   const [s3Feedback, setS3Feedback] = useState<IlaDockFeedback | null>(null);
+  const [s3MissedEvidenceId, setS3MissedEvidenceId] = useState<string | null>(null);
+  const [s3MissPulse, setS3MissPulse] = useState(0);
 
-  // S4 state (explicit_commit territorial routing transfer)
-  const [s4State, setS4State] = useState<CommitState>(INITIAL_COMMIT_STATE);
+  const s1TimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const s3TimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const saveProgress = useCallback(async () => {
-    if (savingRef.current) return;
-    savingRef.current = true;
+  useEffect(() => {
+    return () => {
+      if (s1TimerRef.current) clearTimeout(s1TimerRef.current);
+      if (s3TimerRef.current) clearTimeout(s3TimerRef.current);
+    };
+  }, []);
+
+  const persistCompletion = useCallback(async () => {
     setSaveState("saving");
     try {
       await completeLangkah(8, 2);
+      clearPersistedStep();
       setSaveState("saved");
     } catch {
       setSaveState("error");
-    } finally {
-      savingRef.current = false;
     }
-  }, []);
+  }, [clearPersistedStep]);
 
-  const handleToggleWhy = useCallback(() => {
-    setWhyOpen((prev) => !prev);
-  }, []);
+  const s1ReachedRung = computeReachedRung(s1PlacedIds);
+  const s1Complete = s1ReachedRung === 5;
+  const s3Complete = Object.keys(s3Matches).length === S3_EVIDENCE_ITEMS.length;
 
-  // ---------- S3 Handlers ----------
-  const handleS3Pick = (stageId: string) => {
-    if (placedIds.includes(stageId)) return;
-    const currentSlot = placedIds.length;
-    const result = evaluateSequencePick(currentSlot, stageId);
+  // ---------- Handlers: Screen 1 ----------
+  const handleS1HabitTap = (habitId: S1HabitId) => {
+    if (s1PlacedIds.includes(habitId)) return;
+    const result = evaluateS1HabitTap(s1PlacedIds, habitId, s1MissCount);
     setWhyOpen(false);
+    setS1MissCount(result.nextMissCount);
+    setS1Feedback({
+      kind: result.feedbackKind,
+      label: result.feedbackLabel,
+      showWhy: result.showWhy,
+      whyText: result.whyText,
+    });
 
-    if (result.isCorrect) {
-      setPlacedIds((prev) => [...prev, stageId]);
-      setS3WrongFlash(null);
-      setS3Feedback({
-        kind: "right",
-        label: "Tepat!",
-        showWhy: true,
-        whyText: result.feedbackText,
-      });
+    if (result.ok) {
+      setS1PlacedIds(result.nextPlacedIds);
+      setS1MissedActive(false);
+    } else {
+      setS1MissedActive(true);
+      if (s1TimerRef.current) clearTimeout(s1TimerRef.current);
+      s1TimerRef.current = setTimeout(() => {
+        setS1MissedActive(false);
+      }, 650);
+    }
+  };
+
+  // ---------- Handlers: Screen 2 & Screen 4 ----------
+  const makeSelectHandler = (
+    state: ExplicitQuestionState,
+    setState: React.Dispatch<React.SetStateAction<ExplicitQuestionState>>
+  ) => (optionId: string) => {
+    if (state.lockedWrong || state.resolvedRight) return;
+    setWhyOpen(false);
+    setState((prev) => ({
+      ...prev,
+      selectedId: optionId,
+      feedback: null,
+    }));
+  };
+
+  const makePrimaryExplicitHandler = (
+    options: readonly ChoiceOption[],
+    state: ExplicitQuestionState,
+    setState: React.Dispatch<React.SetStateAction<ExplicitQuestionState>>,
+    onAdvance: () => void
+  ) => () => {
+    if (state.resolvedRight) {
+      onAdvance();
       return;
     }
-
-    setS3WrongFlash((prev) => ({
-      stageId,
-      seq: (prev?.seq ?? 0) + 1,
+    if (state.lockedWrong) {
+      setWhyOpen(false);
+      setState((prev) => ({
+        ...prev,
+        selectedId: null,
+        lockedWrong: false,
+        feedback: null,
+      }));
+      return;
+    }
+    if (!state.selectedId) return;
+    const result = evaluateExplicitChoice(options, state.selectedId, state.attempts);
+    setWhyOpen(false);
+    setState((prev) => ({
+      ...prev,
+      attempts: result.nextAttemptCount,
+      lockedWrong: !result.ok,
+      resolvedRight: result.ok,
+      feedback: {
+        kind: result.feedbackKind,
+        label: result.feedbackLabel,
+        showWhy: result.showWhy,
+        whyText: result.whyText,
+      },
     }));
+  };
+
+  // ---------- Handlers: Screen 3 ----------
+  const attemptS3Pair = (evidenceId: string, rungId: MaturityRungId) => {
+    const result = evaluateS3Match(s3Matches, evidenceId, rungId, s3MissCounts);
+    setWhyOpen(false);
+    setS3SelectedEvidenceId(null);
+    setS3SelectedRungId(null);
+    setS3DragEvidenceId(null);
+    setS3DragOverRungId(null);
+    setS3MissCounts(result.nextMissCounts);
     setS3Feedback({
-      kind: "wrong",
-      label: "Belum tepat.",
-      showWhy: true,
-      whyText: result.feedbackText,
+      kind: result.feedbackKind,
+      label: result.feedbackLabel,
+      showWhy: result.showWhy,
+      whyText: result.whyText,
     });
-  };
 
-  // ---------- Derived per-step dock config ----------
-  const s1Complete = ACTIVITY_CARDS.every((card) => s1State.routed[card.id]);
-  const s5Complete = DOCUMENT_CARDS.every((card) => s5State.routed[card.id]);
-
-  const s3Complete = placedIds.length === ROMANTIK_STAGES.length;
-  const remainingStages = SCRAMBLED_STAGES.filter((stage) => !placedIds.includes(stage.id));
-
-  const getCommitFeedback = (
-    commitState: CommitState,
-    evaluateFn: (id: string) => { isCorrect: boolean; explanation: string }
-  ): IlaDockFeedback | null => {
-    if (!commitState.selectedId || commitState.status === "idle") return null;
-    const result = evaluateFn(commitState.selectedId);
-    if (commitState.status === "right") {
-      return {
-        kind: "right",
-        label: "Tepat!",
-        showWhy: true,
-        whyText: result.explanation,
-      };
-    }
-    return {
-      kind: "wrong",
-      label: "Belum tepat.",
-      showWhy: true,
-      whyText: result.explanation,
-    };
-  };
-
-  let prompt = "";
-  let subprompt: string | undefined;
-  let wide = false;
-  let feedback: IlaDockFeedback | null = null;
-  let primaryLabel = "Lanjut";
-  let primaryDisabled = false;
-
-  if (!isCompleteView) {
-    if (currentStep === 0) {
-      wide = true;
-      prompt = "Kegiatan mana yang perlu diajukan ke BPS sebelum dimulai?";
-      subprompt = "Pilih jalur yang tepat untuk setiap rencana kegiatan OPD.";
-      feedback = s1State.feedback;
-      primaryLabel = "Lanjut";
-      primaryDisabled = !s1Complete;
-    } else if (currentStep === 1) {
-      prompt =
-        "Kapan OPD harus memberitahukan rencana survei ke BPS melalui ROMANTIK, dan untuk apa?";
-      subprompt = "Pilih satu jawaban yang paling tepat.";
-      feedback = getCommitFeedback(s2State, evaluateTimingChoice);
-      if (s2State.status === "right") {
-        primaryLabel = "Lanjut";
-        primaryDisabled = false;
-      } else if (s2State.status === "wrong") {
-        primaryLabel = "Coba lagi";
-        primaryDisabled = false;
-      } else {
-        primaryLabel = "Periksa";
-        primaryDisabled = !s2State.selectedId;
-      }
-    } else if (currentStep === 2) {
-      wide = true;
-      prompt =
-        "Susun 4 tahapan pengajuan rekomendasi kegiatan statistik di ROMANTIK dari awal hingga akhir.";
-      subprompt = "Ketuk tahapan secara berurutan untuk memasukkannya ke jalur alur.";
-      feedback = s3Feedback;
-      primaryLabel = "Lanjut";
-      primaryDisabled = !s3Complete;
-    } else if (currentStep === 4) {
-      wide = true;
-      prompt = "Survei petani jadi dilaksanakan. Mana urusan ROMANTIK, dan mana urusan metadata?";
-      subprompt = "Beberapa isiannya mirip, tetapi waktu dan tujuannya berbeda.";
-      feedback = s5State.feedback;
-      primaryLabel = "Lihat ringkasan";
-      primaryDisabled = !s5Complete;
+    if (result.ok) {
+      setS3Matches(result.nextMatches);
+      setS3MissedEvidenceId(null);
     } else {
-      prompt =
-        "Dua kabupaten membuat satu survei petani bersama. Ke kantor BPS mana pemberitahuannya?";
-      subprompt = "Pilih unit BPS sesuai cakupan wilayah survei.";
-      feedback = getCommitFeedback(s4State, evaluateTerritoryChoice);
-      if (s4State.status === "right") {
-        primaryLabel = "Lanjut";
-        primaryDisabled = false;
-      } else if (s4State.status === "wrong") {
-        primaryLabel = "Coba lagi";
-        primaryDisabled = false;
-      } else {
-        primaryLabel = "Periksa";
-        primaryDisabled = !s4State.selectedId;
-      }
+      setS3MissedEvidenceId(evidenceId);
+      setS3MissPulse((n) => n + 1);
+      if (s3TimerRef.current) clearTimeout(s3TimerRef.current);
+      s3TimerRef.current = setTimeout(() => {
+        setS3MissedEvidenceId(null);
+      }, 650);
     }
-  }
+  };
+
+  const handleS3EvidenceTap = (evidenceId: string) => {
+    if (s3Matches[evidenceId]) return;
+    if (s3SelectedRungId) {
+      attemptS3Pair(evidenceId, s3SelectedRungId);
+      return;
+    }
+    setS3SelectedEvidenceId((prev) => (prev === evidenceId ? null : evidenceId));
+  };
+
+  const handleS3RungTap = (rungId: MaturityRungId) => {
+    const filled = Object.values(s3Matches).includes(rungId);
+    if (filled) return;
+    if (s3SelectedEvidenceId) {
+      attemptS3Pair(s3SelectedEvidenceId, rungId);
+      return;
+    }
+    setS3SelectedRungId((prev) => (prev === rungId ? null : rungId));
+  };
+
+  // ---------- Navigation ----------
+  const goToStep = (next: number) => {
+    setWhyOpen(false);
+    setPersistedStep(next);
+  };
 
   const handleBack = () => {
     if (currentStep <= 0) return;
-    setWhyOpen(false);
-    updateStep(currentStep - 1);
+    goToStep(currentStep - 1);
   };
 
-  const handlePrimary = () => {
+  const handleFinish = () => {
     setWhyOpen(false);
-
-    if (currentStep === 0) {
-      if (!s1Complete) return;
-      updateStep(1);
-      return;
-    }
-
-    if (currentStep === 1) {
-      if (s2State.status === "right") {
-        updateStep(2);
-        return;
-      }
-      if (s2State.status === "wrong") {
-        setS2State((prev) => ({ ...prev, selectedId: null, status: "idle" }));
-        return;
-      }
-      if (!s2State.selectedId) return;
-      const result = evaluateTimingChoice(s2State.selectedId);
-      setS2State((prev) => ({
-        ...prev,
-        status: result.isCorrect ? "right" : "wrong",
-      }));
-      return;
-    }
-
-    if (currentStep === 2) {
-      if (!s3Complete) return;
-      updateStep(3);
-      return;
-    }
-
-    if (currentStep === 3) {
-      if (s4State.status === "right") {
-        updateStep(4);
-        return;
-      }
-      if (s4State.status === "wrong") {
-        setS4State((prev) => ({ ...prev, selectedId: null, status: "idle" }));
-        return;
-      }
-      if (!s4State.selectedId) return;
-      const result = evaluateTerritoryChoice(s4State.selectedId);
-      setS4State((prev) => ({
-        ...prev,
-        status: result.isCorrect ? "right" : "wrong",
-      }));
-      return;
-    }
-
-    if (!s5Complete) return;
-    clearStep();
     setIsCompleteView(true);
-    void saveProgress();
+    void persistCompletion();
   };
 
   const handleReplay = () => {
     setWhyOpen(false);
-    setS1State(INITIAL_TRIAGE_STATE);
-    setS5State(INITIAL_TRIAGE_STATE);
-    setS2State(INITIAL_COMMIT_STATE);
-    setPlacedIds([]);
-    setS3WrongFlash(null);
-    setS3Feedback(null);
-    setS4State(INITIAL_COMMIT_STATE);
-    setSaveState("idle");
     setIsCompleteView(false);
-    clearStep();
+    setSaveState("idle");
+    setS1PlacedIds([]);
+    setS1MissCount(0);
+    setS1Feedback(null);
+    setS1MissedActive(false);
+    setS2State(INITIAL_EXPLICIT_STATE);
+    setS3Matches({});
+    setS3MissCounts({});
+    setS3SelectedEvidenceId(null);
+    setS3SelectedRungId(null);
+    setS3DragEvidenceId(null);
+    setS3DragOverRungId(null);
+    setS3Feedback(null);
+    setS3MissedEvidenceId(null);
+    setS4State(INITIAL_EXPLICIT_STATE);
+    clearPersistedStep();
   };
 
-  const renderChoiceList = (
+  // ---------- Per-screen shell configuration ----------
+  const handleS2Primary = makePrimaryExplicitHandler(S2_OPTIONS, s2State, setS2State, () =>
+    goToStep(2)
+  );
+  const handleS4Primary = makePrimaryExplicitHandler(S4_OPTIONS, s4State, setS4State, handleFinish);
+
+  let prompt = "";
+  let subprompt = "";
+  let wide = false;
+  let feedback: IlaDockFeedback | null = null;
+  let primaryLabel = "Lanjut";
+  let primaryDisabled = false;
+  let onPrimary: () => void = () => {};
+
+  if (currentStep === 0) {
+    prompt = "Pilih dua kebiasaan tahunan agar OPD ini naik ke tingkat 4 dan 5.";
+    subprompt =
+      "Semua unitnya sudah memakai satu SOP, tetapi belum pernah mengevaluasinya.";
+    wide = true;
+    feedback = s1Feedback;
+    primaryLabel = "Lanjut";
+    primaryDisabled = !s1Complete;
+    onPrimary = () => goToStep(1);
+  } else if (currentStep === 1) {
+    prompt =
+"Ini riwayat SOP dan formulir sebuah OPD. Mengapa kematangannya berhenti di tingkat 3?";
+    subprompt = "Pilih satu alasan utama.";
+    feedback = s2State.feedback;
+    primaryLabel = s2State.resolvedRight
+      ? "Lanjut"
+      : s2State.lockedWrong
+        ? "Coba lagi"
+        : "Periksa";
+    primaryDisabled = !s2State.resolvedRight && !s2State.lockedWrong && !s2State.selectedId;
+    onPrimary = handleS2Primary;
+  } else if (currentStep === 2) {
+    prompt = "Cocokkan setiap keadaan OPD dengan tingkat kematangannya.";
+    subprompt = "Ketuk satu keadaan lalu ketuk tingkatnya, atau geser langsung ke tingkat tujuan.";
+    wide = true;
+    feedback = s3Feedback;
+    primaryLabel = "Lanjut";
+    primaryDisabled = !s3Complete;
+    onPrimary = () => goToStep(3);
+  } else {
+    prompt =
+      "Apa nama resmi penilaian sistematis BPS untuk mengukur tingkat kematangan statistik sektoral suatu instansi yang menghasilkan Indeks Pembangunan Statistik (IPS)?";
+    subprompt = "Pilih satu nama resmi.";
+    feedback = s4State.feedback;
+    primaryLabel = s4State.resolvedRight
+      ? "Lanjut"
+      : s4State.lockedWrong
+        ? "Coba lagi"
+        : "Periksa";
+    primaryDisabled = !s4State.resolvedRight && !s4State.lockedWrong && !s4State.selectedId;
+    onPrimary = handleS4Primary;
+  }
+
+  const renderExplicitChoices = (
+    groupLabel: string,
     options: readonly ChoiceOption[],
-    commitState: CommitState,
-    onSelect: (id: string) => void,
-    groupLabel: string
-  ) => {
-    const locked = commitState.status !== "idle";
-    return (
-      <div className="ila-choice-list" role="radiogroup" aria-label={groupLabel}>
-        {options.map((option) => {
-          const isSelected = commitState.selectedId === option.id;
-          let stateClass = "";
-          if (isSelected && commitState.status === "right") {
-            stateClass = "ila-choice-card--right";
-          } else if (isSelected && commitState.status === "wrong") {
-            stateClass = "ila-choice-card--wrong";
-          } else if (isSelected) {
-            stateClass = "ila-choice-card--selected";
-          }
+    state: ExplicitQuestionState,
+    onSelect: (id: string) => void
+  ) => (
+    <div className="ila-choice-list" role="radiogroup" aria-label={groupLabel}>
+      {options.map((opt) => {
+        const isSelected = state.selectedId === opt.id;
+        const statusClass =
+          isSelected && state.resolvedRight
+            ? "ila-choice-card--right"
+            : isSelected && state.lockedWrong
+              ? "ila-choice-card--wrong"
+              : isSelected
+                ? "ila-choice-card--selected"
+                : "";
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            role="radio"
+            aria-checked={isSelected}
+            disabled={state.lockedWrong || state.resolvedRight}
+            onClick={() => onSelect(opt.id)}
+            className={`ila-choice-card ${statusClass}`}
+          >
+            {opt.label}
+          </button>
+        );
+      })}
+    </div>
+  );
 
-          return (
-            <button
-              key={option.id}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              disabled={locked}
-              onClick={() => {
-                if (locked) return;
-                setWhyOpen(false);
-                onSelect(option.id);
-              }}
-              className={`ila-choice-card ${stateClass}`}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
-    );
-  };
+  // The hint of a mistake is read at once, without Kenapa?
+  const isMistake = feedback?.kind === "wrong";
 
   return (
     <IlaShell
@@ -642,172 +527,247 @@ export function Langkah82({ title, nextHref, nextLabel }: Langkah82Props) {
       prompt={prompt}
       subprompt={subprompt}
       wide={wide}
-      canGoBack={currentStep > 0 && !isCompleteView}
+      canGoBack={!isCompleteView && currentStep > 0}
       onBack={handleBack}
       feedback={feedback}
-      whyOpen={feedback?.kind === "wrong" ? undefined : whyOpen}
-      onToggleWhy={feedback?.kind === "right" ? handleToggleWhy : undefined}
+      whyOpen={isMistake ? undefined : whyOpen}
+      onToggleWhy={isMistake ? undefined : () => setWhyOpen((open) => !open)}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
-      onPrimary={handlePrimary}
+      onPrimary={onPrimary}
     >
       {isCompleteView ? (
         <IlaSummaryCard
           conceptTitle={SUMMARY_CONTENT.conceptTitle}
-          visual={<RomantikSignalGateArtwork />}
+          visual={<MaturitySummaryArtwork />}
           ruleText={SUMMARY_CONTENT.ruleText}
           conceptNote={SUMMARY_CONTENT.conceptNote}
           saveState={saveState}
-          onRetrySave={() => void saveProgress()}
+          onRetrySave={() => {
+            void persistCompletion();
+          }}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}
         />
-      ) : null}
+      ) : currentStep === 0 ? (
+        <div className="l82-s1-grid">
+          <div className="l82-stair-stage" aria-label="Lima tingkat kematangan statistik sektoral">
+            <div className="l82-loop-crown">
+              <AnnualLoopCrown active={s1Complete} prefersReduced={prefersReduced} />
+            </div>
 
-      {!isCompleteView && currentStep === 0 ? (
-        <TriageBoard
-          cards={ACTIVITY_CARDS}
-          routes={[
-            { id: "bps", label: "Ajukan Rekomendasi BPS" },
-            { id: "internal", label: "Catatan Internal Saja" },
-          ]}
-          state={s1State}
-          queueLabel="Daftar rencana kegiatan OPD"
-          doneText="Semua 4 kegiatan sudah ditempatkan dengan tepat. Lanjut ke langkah berikutnya."
-          prefersReduced={prefersReduced}
-          onRoute={(cardId, route) => {
-            setWhyOpen(false);
-            setS1State((prev) => routeCard(prev, ACTIVITY_CARDS, cardId, route));
-          }}
-        />
-      ) : null}
+            <div className="l82-staircase">
+              {MATURITY_RUNGS.map((rung) => {
+                const isPlacedHabit = S1_HABIT_CARDS.some(
+                  (card) => card.targetRungId === rung.id && s1PlacedIds.includes(card.id)
+                );
+                const isMarkerHere = rung.stepNumber === s1ReachedRung;
 
-      {!isCompleteView && currentStep === 1 ? (
-        <div className="ila-card">
-          {renderChoiceList(
-            TIMING_OPTIONS,
-            s2State,
-            (selectedId) => setS2State((prev) => ({ ...prev, selectedId })),
-            "Waktu dan tujuan pemberitahuan ROMANTIK"
-          )}
-        </div>
-      ) : null}
+                const blockTone = isPlacedHabit
+                  ? "l82-rung-block--filled"
+                  : rung.stepNumber === 3
+                    ? "l82-rung-block--active-base"
+                    : rung.stepNumber < 3
+                      ? "l82-rung-block--base"
+                      : "l82-rung-block--empty";
 
-      {!isCompleteView && currentStep === 2 ? (
-        <div className="k82-timeline-wrap">
-          <div className="k82-rail-track" aria-hidden="true">
-            <motion.div
-              className={`k82-rail-fill ${s3Complete ? "k82-rail-fill--complete" : ""}`}
-              initial={false}
-              animate={{ scaleX: placedIds.length / ROMANTIK_STAGES.length }}
-              transition={resolveMotionTransition("springLayout", prefersReduced)}
-            />
-          </div>
-
-          <div className="k82-nodes-grid" aria-label="Jalur tahapan ROMANTIK">
-            {ROMANTIK_STAGES.map((slot, index) => {
-              const placedId = placedIds[index];
-              const placedStage = placedId
-                ? ROMANTIK_STAGES.find((stage) => stage.id === placedId)
-                : null;
-              const isNext = index === placedIds.length;
-              const slotClass = placedStage
-                ? "k82-node-slot--filled"
-                : isNext
-                  ? "k82-node-slot--next"
-                  : "";
-
-              return (
-                <div key={slot.id} className={`k82-node-slot ${slotClass}`}>
-                  <span className="k82-node-badge">
-                    {placedStage ? `${index + 1}/4` : String(index + 1)}
-                  </span>
-                  {placedStage ? (
-                    <motion.p
-                      className="k82-node-text"
-                      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
+                return (
+                  <div key={rung.id} className="l82-rung-col">
+                    <div className="l82-marker-slot">
+                      {isMarkerHere ? (
+                        <motion.span
+                          layoutId="l82-opd-marker"
+                          className="l82-opd-marker"
+                          transition={resolveMotionTransition("springLayout", prefersReduced)}
+                        >
+                          OPD
+                        </motion.span>
+                      ) : null}
+                    </div>
+                    <motion.div
+                      className={`l82-rung-block l82-rung-block--${rung.stepNumber} ${blockTone}`}
+                      layout={false}
+                      initial={false}
+                      animate={{
+                        scale: isPlacedHabit && !prefersReduced ? [0.97, 1] : 1,
+                      }}
                       transition={resolveMotionTransition("springSnappy", prefersReduced)}
                     >
-                      {placedStage.label}
-                    </motion.p>
-                  ) : (
-                    <p className="k82-node-placeholder">
-                      {isNext ? "Ketuk tahap berikutnya" : "Menunggu urutan"}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {remainingStages.length > 0 ? (
-            <div className="k82-stage-pool" aria-label="Pilihan tahapan ROMANTIK">
-              {remainingStages.map((stage) => {
-                const isWrongFlash = s3WrongFlash?.stageId === stage.id;
-                return (
-                  <motion.button
-                    key={isWrongFlash ? `${stage.id}-${s3WrongFlash.seq}` : stage.id}
-                    type="button"
-                    onClick={() => handleS3Pick(stage.id)}
-                    className={`k82-stage-tile ${isWrongFlash ? "k82-stage-tile--wrong" : ""}`}
-                    initial={false}
-                    animate={
-                      isWrongFlash
-                        ? prefersReduced
-                          ? { opacity: [0.75, 1] }
-                          : { x: [0, -5, 5, 0] }
-                        : { x: 0, opacity: 1 }
-                    }
-                    transition={resolveMotionTransition("fastEase", prefersReduced)}
-                  >
-                    {stage.label}
-                  </motion.button>
+                      <span className="l82-rung-num">{rung.stepNumber}</span>
+                      <span className="l82-rung-label">{rung.label}</span>
+                      <p className="l82-rung-detail">{rung.meaning}</p>
+                    </motion.div>
+                  </div>
                 );
               })}
             </div>
-          ) : null}
-        </div>
-      ) : null}
+            <div className="l82-stair-baseline" aria-hidden="true" />
+          </div>
 
-      {!isCompleteView && currentStep === 3 ? (
-        <div className="ila-card" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <div className="k82-brief-list" aria-label="Ringkasan rencana survei">
-            {TERRITORY_BRIEF.map((row) => (
-              <div key={row.label} className="k82-brief-item">
-                <span className="k82-brief-label">{row.label}</span>
-                <span className="k82-brief-value">{row.value}</span>
+          <div className="l82-habit-pool" aria-label="Pilihan kebiasaan kerja OPD">
+            {S1_HABIT_CARDS.filter((card) => !s1PlacedIds.includes(card.id)).map((card) => {
+              const isMissCard = card.id === "diam" && s1MissedActive;
+              return (
+                <motion.button
+                  key={card.id}
+                  type="button"
+                  disabled={s1Complete}
+                  onClick={() => handleS1HabitTap(card.id)}
+                  className={`l82-habit-card ${isMissCard ? "l82-habit-card--miss" : ""}`}
+                  animate={
+                    isMissCard
+                      ? prefersReduced
+                        ? { opacity: [0.7, 1] }
+                        : { x: [0, 12, 0] }
+                      : { x: 0, opacity: s1Complete ? 0.55 : 1 }
+                  }
+                  transition={
+                    isMissCard
+                      ? { duration: 0.32, ease: [0.22, 1, 0.36, 1] }
+                      : resolveMotionTransition("springSnappy", prefersReduced)
+                  }
+                >
+                  {card.label}
+                </motion.button>
+              );
+            })}
+          </div>
+        </div>
+      ) : currentStep === 1 ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <div className="l82-timeline" aria-label="Riwayat SOP Standar Data OPD">
+            {SOP_HISTORY.map((entry) => (
+              <div key={entry.year} className="l82-timeline-cell">
+                <span className="l82-timeline-year">{entry.year}</span>
+                <p className="l82-timeline-text">{entry.form}</p>
+                <p className="l82-timeline-text">{entry.sop}</p>
               </div>
             ))}
           </div>
 
-          {renderChoiceList(
-            TERRITORY_OPTIONS,
-            s4State,
-            (selectedId) => setS4State((prev) => ({ ...prev, selectedId })),
-            "Unit BPS penerima pemberitahuan ROMANTIK"
+          {renderExplicitChoices(
+            "Penyebab kematangan OPD berhenti di tingkat 3",
+            S2_OPTIONS,
+            s2State,
+            makeSelectHandler(s2State, setS2State)
           )}
         </div>
-      ) : null}
+      ) : currentStep === 2 ? (
+        <div className="l82-s3-grid">
+          <div className="l82-evidence-pool" aria-label="Keadaan OPD">
+            {S3_EVIDENCE_ITEMS.filter((item) => !s3Matches[item.id]).map((item) => {
+              const isSelected = s3SelectedEvidenceId === item.id;
+              const isMissed = s3MissedEvidenceId === item.id;
+              return (
+                <motion.div
+                  key={item.id}
+                  animate={
+                    isMissed
+                      ? prefersReduced
+                        ? { opacity: [0.7, 1] }
+                        : { x: [0, -10, 0] }
+                      : { x: 0, opacity: 1 }
+                  }
+                  transition={
+                    isMissed
+                      ? { duration: 0.32, ease: [0.22, 1, 0.36, 1] }
+                      : resolveMotionTransition("springSnappy", prefersReduced)
+                  }
+                  data-miss-pulse={isMissed ? s3MissPulse : 0}
+                >
+                  <button
+                    type="button"
+                    draggable
+                    onDragStart={() => {
+                      setS3DragEvidenceId(item.id);
+                      setS3SelectedEvidenceId(item.id);
+                    }}
+                    onDragEnd={() => {
+                      setS3DragEvidenceId(null);
+                      setS3DragOverRungId(null);
+                    }}
+                    onClick={() => handleS3EvidenceTap(item.id)}
+                    aria-pressed={isSelected}
+                    className={`l82-evidence-tile ${
+                      isMissed
+                        ? "l82-evidence-tile--miss"
+                        : isSelected
+                          ? "l82-evidence-tile--selected"
+                          : ""
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                </motion.div>
+              );
+            })}
+          </div>
 
-      {!isCompleteView && currentStep === 4 ? (
-        <TriageBoard
-          cards={DOCUMENT_CARDS}
-          routes={[
-            { id: "romantik", label: "ROMANTIK" },
-            { id: "metadata", label: "Metadata" },
-          ]}
-          state={s5State}
-          queueLabel="Daftar urusan survei"
-          doneText="ROMANTIK mengontrol rancangan sebelum mulai. Metadata melaporkan kegiatannya kepada pemakai data."
-          prefersReduced={prefersReduced}
-          onRoute={(cardId, route) => {
-            setWhyOpen(false);
-            setS5State((prev) => routeCard(prev, DOCUMENT_CARDS, cardId, route));
-          }}
-        />
-      ) : null}
+          <div className="l82-target-list" aria-label="Lima tingkat kematangan">
+            {MATURITY_RUNGS.map((rung) => {
+              const matchedItem = S3_EVIDENCE_ITEMS.find(
+                (item) => s3Matches[item.id] === rung.id
+              );
+              const isMatched = Boolean(matchedItem);
+              const isSelected = s3SelectedRungId === rung.id;
+              const isDragOver = s3DragOverRungId === rung.id && !isMatched;
+              const isReady = Boolean(s3SelectedEvidenceId) && !isMatched;
+
+              return (
+                <button
+                  key={rung.id}
+                  type="button"
+                  disabled={isMatched}
+                  onClick={() => handleS3RungTap(rung.id)}
+                  onDragOver={(event) => {
+                    if (isMatched) return;
+                    event.preventDefault();
+                    setS3DragOverRungId(rung.id);
+                  }}
+                  onDragLeave={() => {
+                    setS3DragOverRungId((prev) => (prev === rung.id ? null : prev));
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    if (isMatched || !s3DragEvidenceId) return;
+                    attemptS3Pair(s3DragEvidenceId, rung.id);
+                  }}
+                  aria-pressed={isSelected}
+                  className={`l82-target-slot ${
+                    isMatched
+                      ? "l82-target-slot--matched"
+                      : isSelected || isDragOver
+                        ? "l82-target-slot--selected"
+                        : isReady
+                          ? "l82-target-slot--ready"
+                          : ""
+                  }`}
+                >
+                  <span className="l82-target-head">
+                    <span className="l82-target-step">{rung.stepNumber}</span>
+                    <span className="l82-target-title">{rung.label}</span>
+                  </span>
+                  {matchedItem ? (
+                    <span className="l82-target-matched-copy">{matchedItem.label}</span>
+                  ) : (
+                    <span className="l82-target-placeholder">
+                      {rung.meaning}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        renderExplicitChoices(
+          "Nama resmi penilaian kematangan statistik sektoral BPS",
+          S4_OPTIONS,
+          s4State,
+          makeSelectHandler(s4State, setS4State)
+        )
+      )}
     </IlaShell>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState, type CSSProperties } from "react";
 import { EditorialIllustration } from "@/components/icons/class-illustration";
@@ -32,6 +33,14 @@ export interface PustakaViewProps {
 }
 
 type PustakaTab = "kartu" | "dataku";
+
+/** The four stages of Satu Data in a year: `modul-01` section 5.1.3. */
+const SDI_CALENDAR = [
+  { months: "Oktober sampai Januari", work: "Menyusun Daftar Data. Kantormu menyerahkannya ke Diskominfo paling lambat minggu pertama Januari." },
+  { months: "Februari sampai Juni", work: "Mengumpulkan data dan menyerahkannya ke Diskominfo bersama metadatanya." },
+  { months: "Juni sampai Juli", work: "Diskominfo memeriksa datanya. Yang belum sesuai kembali ke kantormu." },
+  { months: "Juni sampai Oktober", work: "Diskominfo menerbitkan data yang sudah sesuai." },
+] as const;
 
 function themeVars(position: number): CSSProperties {
   const t = getKelasTheme(position);
@@ -104,8 +113,7 @@ export function PustakaView({ cards, totalSteps, nextStep }: PustakaViewProps) {
     dataku.daftarDataFilled ||
     Object.values(dataku.standarData).some((value) => value.trim().length > 0) ||
     hasMetadata ||
-    hasQualityCheck ||
-    dataku.packageSubmitted;
+    hasQualityCheck;
 
   const showFilters = cards.length > 8;
 
@@ -179,110 +187,130 @@ export function PustakaView({ cards, totalSteps, nextStep }: PustakaViewProps) {
       </header>
 
       {tab === "kartu" ? (
-        cards.length === 0 ? (
-          <section className="bd-empty-open">
-            <StepIcon stepKey={nextStep?.stepKey ?? "0.1"} size={120} />
-            <h2 className="bd-section-title">Belum ada ringkasan aturan</h2>
-            <Link
-              className="bd-btn"
-              href={nextStep ? langkahHref(nextStep.kelas, nextStep.langkah) : "/belajar"}
-            >
-              {nextStep ? `Mulai: ${nextStep.name}` : "Buka Belajar"}
-            </Link>
-          </section>
-        ) : (
-          <div className="bd-stack-lg">
-            {showFilters ? (
-              <div className="bd-filter-bar">
-                <label className="bd-search-wrap">
-                  <span className="bd-sr">Cari aturan Pustaka</span>
-                  <input
-                    type="search"
-                    className="bd-search-input"
-                    placeholder="Cari judul atau aturan..."
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                  />
-                </label>
+        <>
+          {cards.length === 0 ? (
+            <section className="bd-empty-open">
+              <StepIcon stepKey={nextStep?.stepKey ?? "0.1"} size={120} />
+              <h2 className="bd-section-title">Belum ada ringkasan aturan</h2>
+              <Link
+                className="bd-btn"
+                href={nextStep ? langkahHref(nextStep.kelas, nextStep.langkah) : "/belajar"}
+              >
+                {nextStep ? `Mulai: ${nextStep.name}` : "Buka Belajar"}
+              </Link>
+            </section>
+          ) : (
+            <div className="bd-stack-lg">
+              {showFilters ? (
+                <div className="bd-filter-bar">
+                  <label className="bd-search-wrap">
+                    <span className="bd-sr">Cari aturan Pustaka</span>
+                    <input
+                      type="search"
+                      className="bd-search-input"
+                      placeholder="Cari judul atau aturan..."
+                      value={query}
+                      onChange={(event) => setQuery(event.target.value)}
+                    />
+                  </label>
 
-                <div className="bd-filter-pills" role="group" aria-label="Filter Kelas">
+                  <div className="bd-filter-pills" role="group" aria-label="Filter Kelas">
+                    <button
+                      type="button"
+                      className={`bd-filter-pill ${selectedKelas === "all" ? "bd-filter-pill--active" : ""}`}
+                      aria-pressed={selectedKelas === "all"}
+                      onClick={() => setSelectedKelas("all")}
+                    >
+                      Semua
+                    </button>
+                    {kelasFilters.map(([kelasPos, kelasName]) => {
+                      const active = selectedKelas === kelasPos;
+                      return (
+                        <button
+                          key={kelasPos}
+                          type="button"
+                          style={themeVars(kelasPos)}
+                          className={`bd-filter-pill bd-filter-pill--themed ${active ? "bd-filter-pill--themed-active" : ""}`}
+                          aria-pressed={active}
+                          onClick={() => setSelectedKelas(kelasPos)}
+                        >
+                          <span className="bd-filter-dot" aria-hidden="true" />
+                          {kelasName}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+
+              {filteredCards.length === 0 ? (
+                <section className="bd-empty-inline">
+                  <p className="bd-muted-sm">Tidak ada aturan yang cocok.</p>
                   <button
                     type="button"
-                    className={`bd-filter-pill ${selectedKelas === "all" ? "bd-filter-pill--active" : ""}`}
-                    aria-pressed={selectedKelas === "all"}
-                    onClick={() => setSelectedKelas("all")}
+                    className="bd-quiet-link bd-quiet-btn"
+                    onClick={() => {
+                      setQuery("");
+                      setSelectedKelas("all");
+                    }}
                   >
-                    Semua
+                    Reset filter
                   </button>
-                  {kelasFilters.map(([kelasPos, kelasName]) => {
-                    const active = selectedKelas === kelasPos;
-                    return (
-                      <button
-                        key={kelasPos}
-                        type="button"
-                        style={themeVars(kelasPos)}
-                        className={`bd-filter-pill bd-filter-pill--themed ${active ? "bd-filter-pill--themed-active" : ""}`}
-                        aria-pressed={active}
-                        onClick={() => setSelectedKelas(kelasPos)}
-                      >
-                        <span className="bd-filter-dot" aria-hidden="true" />
-                        {kelasName}
-                      </button>
-                    );
-                  })}
+                </section>
+              ) : isGroupedMode ? (
+                <div className="bd-stack-xl">
+                  {groupedByKelas.map(([kelasPos, group]) => (
+                    <section key={kelasPos} className="bd-section" style={themeVars(kelasPos)}>
+                      <div className="bd-lib-group-head">
+                        <span className="bd-lib-group-dot" aria-hidden="true" />
+                        <h2 className="bd-section-title">{group.kelasName}</h2>
+                        <span className="bd-plain-count">{group.items.length} aturan</span>
+                      </div>
+
+                      <div className="bd-lib-grid">
+                        {group.items.map((card) => (
+                          <RuleCard
+                            key={`${card.kelas}.${card.langkah}`}
+                            card={card}
+                            onSelect={setActiveCard}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  ))}
                 </div>
-              </div>
-            ) : null}
-
-            {filteredCards.length === 0 ? (
-              <section className="bd-empty-inline">
-                <p className="bd-muted-sm">Tidak ada aturan yang cocok.</p>
-                <button
-                  type="button"
-                  className="bd-quiet-link bd-quiet-btn"
-                  onClick={() => {
-                    setQuery("");
-                    setSelectedKelas("all");
-                  }}
-                >
-                  Reset filter
-                </button>
-              </section>
-            ) : isGroupedMode ? (
-              <div className="bd-stack-xl">
-                {groupedByKelas.map(([kelasPos, group]) => (
-                  <section key={kelasPos} className="bd-section" style={themeVars(kelasPos)}>
-                    <div className="bd-lib-group-head">
-                      <span className="bd-lib-group-dot" aria-hidden="true" />
-                      <h2 className="bd-section-title">{group.kelasName}</h2>
-                      <span className="bd-plain-count">{group.items.length} aturan</span>
-                    </div>
-
-                    <div className="bd-lib-grid">
-                      {group.items.map((card) => (
-                        <RuleCard
-                          key={`${card.kelas}.${card.langkah}`}
-                          card={card}
-                          onSelect={setActiveCard}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
-            ) : (
-              <div className="bd-lib-grid">
-                {filteredCards.map((card) => (
-                  <RuleCard
-                    key={`${card.kelas}.${card.langkah}`}
-                    card={card}
-                    onSelect={setActiveCard}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        )
+              ) : (
+                <div className="bd-lib-grid">
+                  {filteredCards.map((card) => (
+                    <RuleCard
+                      key={`${card.kelas}.${card.langkah}`}
+                      card={card}
+                      onSelect={setActiveCard}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          <section className="bd-section" style={themeVars(4)} aria-labelledby="kalender-title">
+            <div className="bd-lib-group-head">
+              <Image src="/illustrations/pustaka/kalender.svg" alt="" width={48} height={48} />
+              <h2 id="kalender-title" className="bd-section-title">Kalender setahun Satu Data</h2>
+            </div>
+            <dl className="bd-spec-grid">
+              {SDI_CALENDAR.map((stage) => (
+                <div key={stage.months} className="bd-spec-card">
+                  <dt>{stage.months}</dt>
+                  <dd>{stage.work}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="bd-muted-sm">
+              Ini pedoman nasional. Templat Daerah Dalam Angka punya waktunya sendiri: datang sekitar
+              pergantian tahun dan selesai akhir Februari.
+            </p>
+          </section>
+        </>
       ) : (
         <section className="bd-dataku-section" aria-label="Dataku OPD">
           {hasDataku ? (
@@ -351,13 +379,6 @@ export function PustakaView({ cards, totalSteps, nextStep }: PustakaViewProps) {
                       : "Tidak ada yang masih terbuka."}
                   </dd>
                 </div>
-                {dataku.packageSubmitted ? (
-                  <div className="bd-spec-card">
-                    <span className="bd-spec-num">07</span>
-                    <dt>Paket Pengiriman</dt>
-                    <dd>Latihan mengirim paket selesai. Paket aslimu tetap perlu diperiksa Walidata.</dd>
-                  </div>
-                ) : null}
               </dl>
 
               <div className="ds-inline-links">
@@ -372,9 +393,6 @@ export function PustakaView({ cards, totalSteps, nextStep }: PustakaViewProps) {
                 </Link>
                 <Link className="bd-btn bd-btn--secondary" href={kelasHref(7)}>
                   Cek Kualitas →
-                </Link>
-                <Link className="bd-btn" href={kelasHref(8)}>
-                  Kirim Paket →
                 </Link>
               </div>
             </>

@@ -25,7 +25,7 @@ export default async function kelas7({ page, expect, step, shot }) {
   await verdict("Kebakaran", "Wajar"); await snap("71-s3");
   await verdict("Kebakaran", "Tanyakan dulu"); await verdict("Kunjungan", "Wajar"); await verdict("Longsor", "Ada buktinya"); await btn("Lanjut").click();
   await radio(/^Sudah, dan setiap/); await snap("71-s4"); await btn("Lanjut").click();
-  await selfCheck("71-s5", /^Masih ada kecamatan/); // 8.1 asks for this answer
+  await selfCheck("71-s5", /^Masih ada kecamatan/);
 
   await open(2);
   await btn("Kecamatan").click(); await expect(page.getByText("Belum tepat.")).toBeVisible(); await snap("72-s1");

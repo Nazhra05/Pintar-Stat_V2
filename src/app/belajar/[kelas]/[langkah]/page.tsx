@@ -17,8 +17,6 @@ import { Langkah32 } from "@/components/langkah/langkah-3-2";
 import { Langkah33 } from "@/components/langkah/langkah-3-3";
 import { Langkah41 } from "@/components/langkah/langkah-4-1";
 import { Langkah42 } from "@/components/langkah/langkah-4-2";
-import { Langkah43 } from "@/components/langkah/langkah-4-3";
-import { Langkah44 } from "@/components/langkah/langkah-4-4";
 import { Langkah51 } from "@/components/langkah/langkah-5-1";
 import { Langkah52 } from "@/components/langkah/langkah-5-2";
 import { Langkah53 } from "@/components/langkah/langkah-5-3";
@@ -30,7 +28,6 @@ import { Langkah73 } from "@/components/langkah/langkah-7-3";
 import { Langkah81 } from "@/components/langkah/langkah-8-1";
 import { Langkah82 } from "@/components/langkah/langkah-8-2";
 import { Langkah83 } from "@/components/langkah/langkah-8-3";
-import { Langkah84 } from "@/components/langkah/langkah-8-4";
 import { builtLangkah, langkahHref, parseLangkahSlug } from "@/domain/learning/langkah-catalog";
 import { requireAgent } from "@/infrastructure/auth/session";
 import { db } from "@/infrastructure/db/client";
@@ -54,8 +51,6 @@ const PLAYERS = {
   "3.3": Langkah33,
   "4.1": Langkah41,
   "4.2": Langkah42,
-  "4.3": Langkah43,
-  "4.4": Langkah44,
   "5.1": Langkah51,
   "5.2": Langkah52,
   "5.3": Langkah53,
@@ -67,7 +62,6 @@ const PLAYERS = {
   "8.1": Langkah81,
   "8.2": Langkah82,
   "8.3": Langkah83,
-  "8.4": Langkah84,
 } as const;
 
 export default async function LangkahPage({
