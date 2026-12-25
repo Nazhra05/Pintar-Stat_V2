@@ -722,12 +722,6 @@
   font-weight: 700;
 }
 
-.l52-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (hover: hover) {
   .l52-steppers button:hover,
   .l52-button:hover:not([aria-pressed="true"]),

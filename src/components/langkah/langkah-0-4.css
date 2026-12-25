@@ -463,12 +463,6 @@
   font-size: 14.5px;
 }
 
-.l04-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (max-width: 720px) {
   .l04-stage {
     gap: 12px;

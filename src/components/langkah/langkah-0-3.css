@@ -471,12 +471,6 @@
   background: var(--color-accent-soft);
 }
 
-.ila03-summary-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (max-width: 720px) {
   .l03-nagari {
     --l03-row: clamp(56px, 8.4dvh, 72px);

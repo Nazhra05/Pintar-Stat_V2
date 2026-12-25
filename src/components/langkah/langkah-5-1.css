@@ -588,12 +588,6 @@ button.l51-line:enabled {
   font-variant-numeric: tabular-nums;
 }
 
-.l51-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (hover: hover) {
   .l51-button:hover:enabled:not([aria-pressed="true"]),
   .l51-tag:hover:not([aria-pressed="true"]),

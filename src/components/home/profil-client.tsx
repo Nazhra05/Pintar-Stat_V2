@@ -6,7 +6,6 @@ import { ClassIllustration } from "@/components/icons/class-illustration";
 import { getKelasMeta, kelasHref, kelasVars } from "@/domain/learning/kelas-meta";
 import type { CourseOverview, PathStepStatus } from "@/domain/learning/learner-path";
 import { DetailSheet } from "./detail-sheet";
-import { Icon } from "./icon";
 import "./beranda.css";
 
 function StepStateIcon({ status }: { readonly status: PathStepStatus }) {
@@ -25,59 +24,7 @@ function StepStateIcon({ status }: { readonly status: PathStepStatus }) {
   return <span className="ds-step-mark ds-step-mark--upcoming" aria-hidden="true" />;
 }
 
-export function ProfilSettings({ lastActiveLabel }: { readonly lastActiveLabel: string }) {
-  const [open, setOpen] = useState(false);
-  const [clearedMsg, setClearedMsg] = useState<string | null>(null);
-
-  function handleClearLessonCache() {
-    try {
-      const keysToRemove: string[] = [];
-      for (let i = 0; i < window.localStorage.length; i += 1) {
-        const key = window.localStorage.key(i);
-        if (key && key.startsWith("ila-progress:")) {
-          keysToRemove.push(key);
-        }
-      }
-      for (const key of keysToRemove) {
-        window.localStorage.removeItem(key);
-      }
-      setClearedMsg(
-        keysToRemove.length > 0
-          ? `${keysToRemove.length} posisi layar dihapus. Langkah yang selesai tetap tersimpan.`
-          : "Tidak ada posisi layar yang tersimpan.",
-      );
-    } catch {
-      setClearedMsg("Penyimpanan peramban tidak dapat diakses saat ini.");
-    }
-  }
-
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)}>
-        <span>Pengaturan</span>
-        <Icon name="next" />
-      </button>
-
-      <DetailSheet open={open} onClose={() => setOpen(false)} title="Pengaturan">
-        <p className="ds-copy">Terakhir belajar: {lastActiveLabel}</p>
-        <p className="ds-copy">
-          Perangkat ini mengingat layar terakhirmu di tiap Langkah. Kalau dihapus, Langkah dimulai lagi dari layar pertama.
-          Langkah yang selesai tidak hilang.
-        </p>
-        <button type="button" className="bd-btn bd-btn--secondary" onClick={handleClearLessonCache}>
-          Hapus posisi layar
-        </button>
-        {clearedMsg ? (
-          <p className="ds-rule-box" role="status" aria-live="polite">
-            {clearedMsg}
-          </p>
-        ) : null}
-      </DetailSheet>
-    </>
-  );
-}
-
-/** One Gelar per Kelas: in color once it is earned, with a bar while its Kelas is under way. */
+/** One Gelar per Kelas: grey until it is earned, with a bar while its Kelas is under way. */
 export function ProfilGelar({ overview }: { readonly overview: CourseOverview }) {
   const [selected, setSelected] = useState<number | null>(null);
   const gelar = overview.map(({ position, name, title, steps }) => {
@@ -101,7 +48,6 @@ export function ProfilGelar({ overview }: { readonly overview: CourseOverview })
               <ClassIllustration position={position} size={88} muted={!isEarned} />
               <span>
                 {title}
-                {isEarned ? <Icon name="check" /> : null}
                 <span className="bd-sr">{isEarned ? ", diraih" : isUnderWay ? ", sedang ditempuh" : ", terkunci"}</span>
               </span>
               {isUnderWay ? (

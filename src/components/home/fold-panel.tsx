@@ -6,12 +6,15 @@ import { Icon } from "./icon";
 /** A white panel that opens below its title, as the Jalur panels on Belajar do. */
 export function FoldPanel({
   title,
+  about,
   art,
   style,
   startsOpen = false,
   children,
 }: {
   readonly title: string;
+  /** One line on what is inside. */
+  readonly about?: string;
   readonly art: ReactNode;
   readonly style: CSSProperties;
   readonly startsOpen?: boolean;
@@ -24,7 +27,10 @@ export function FoldPanel({
       <h2>
         <button type="button" className="bd-fold-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
           {art}
-          <span>{title}</span>
+          <span>
+            {title}
+            {about ? <span className="bd-fold-about">{about}</span> : null}
+          </span>
           <Icon name="chevron" className="bd-fold-chevron" />
         </button>
       </h2>

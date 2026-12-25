@@ -55,24 +55,15 @@ import {
   type StandardPart,
   type Way,
 } from "@/domain/learning/kelas-5-3";
+import { CARD, Cob, INK } from "./cards/card-5-3";
 import "./langkah-5-3.css";
 
-const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 const CATALOGUE_URL = "https://ms-sds.apps.bps.go.id/sds";
 
 /* ---------- Drawings: the maize fields ---------- */
 
 /** One hectare is a diamond of 52 by 26; the hectares of a field lie behind each other. */
 const HALF = 26;
-
-function Cob({ x, y, color }: { readonly x: number; readonly y: number; readonly color: string }) {
-  return (
-    <>
-      <path d={`M${x - 9} ${y + 1}l5-3v5Z`} fill="#D9A05B" strokeWidth="1" />
-      <ellipse cx={x} cy={y} rx="5.8" ry="2.8" fill={color} strokeWidth="1.1" />
-    </>
-  );
-}
 
 const STANDS = [[-13, 0], [0, -6], [13, 0], [0, 6]] as const;
 
@@ -846,45 +837,6 @@ function OwnFields({
 
 /* ---------- Summary ---------- */
 
-/** A sheet from the catalogue with the five parts, and a glass that looks for it. */
-function SummaryArt() {
-  return (
-    <svg
-      className="l53-summary-art"
-      viewBox="0 0 440 190"
-      role="img"
-      aria-label="Lembar standar luas panen dari katalog BPS dengan lima isian: konsep, definisi, klasifikasi, ukuran, dan satuan."
-    >
-      <g {...INK} strokeWidth="1.8">
-        <path d="M40 24 52 12h270v154l-12 12Z" fill="#0073A8" />
-        <path d="M40 24h270v154H40Z" fill="#FFFFFF" />
-        <path d="M40 24h270v30H40Z" fill="#BAE6FD" />
-      </g>
-      <text x="54" y="45" fontSize="17" fontWeight="700" fill="#0E1A2B">
-        luas panen
-      </text>
-      {PARTS.map(({ id, label }, i) => (
-        <g key={id}>
-          <text x="54" y={74 + i * 23} fontSize="14.5" fontWeight="600" fill="#0E1A2B">
-            {label}
-          </text>
-          <rect x="156" y={65 + i * 23} width={id === "definisi" ? 138 : 76} height="9" rx="4.5" fill={i % 2 ? "#99DCF8" : "#DCE5EE"} />
-        </g>
-      ))}
-      <g {...INK} strokeWidth="2">
-        <path d="M372 118l34 40" stroke="#0E1A2B" strokeWidth="15" />
-        <path d="M372 118l34 40" stroke="#F59E0B" strokeWidth="10" />
-        <circle cx="350" cy="92" r="36" fill="#EBF8FE" strokeWidth="6" />
-      </g>
-      <g {...INK} transform="translate(350 104) scale(1.35)">
-        <Cob x={-7} y={4} color="#FFC857" />
-        <Cob x={8} y={4} color="#FFC857" />
-        <Cob x={1} y={-3} color="#FFC857" />
-      </g>
-    </svg>
-  );
-}
-
 /* ---------- The Langkah ---------- */
 
 /** One screen: which case, what was filled in, and whether it was sent. */
@@ -1181,15 +1133,7 @@ export function Langkah53({
     >
       {isCompleteView ? (
         <IlaSummaryCard
-          conceptTitle="Standar Data"
-          visual={<SummaryArt />}
-          ruleText="Cari dulu di katalog BPS, juga dengan kata lain, lalu baca artinya. Kalau standarnya belum ada, tanya Diskominfo."
-          conceptNote={
-            <>
-              Kalau satuan di templat lain dari standarnya, ikuti templatnya. Kalau sebuah standar tidak cocok dengan
-              keadaan di lapangan, sampaikan masukanmu lewat <strong>Diskominfo</strong>.
-            </>
-          }
+          card={CARD}
           saveState={saveState}
           onRetrySave={() => {
             setSaveState("saving");

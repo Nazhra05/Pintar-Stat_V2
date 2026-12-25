@@ -407,12 +407,6 @@
   font-weight: 700;
 }
 
-.l21-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (hover: hover) {
   .l21-input:hover:enabled,
   .l21-bundle:hover:not([aria-disabled="true"]),

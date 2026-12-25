@@ -413,12 +413,6 @@
   background: var(--color-accent-soft);
 }
 
-.l23-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (hover: hover) {
   .l23-visitor:hover:enabled,
   .l23-tab:hover {

@@ -451,12 +451,6 @@
   font-weight: 700;
 }
 
-.l74-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (hover: hover) {
   .l74-button:hover:not([aria-pressed="true"]),
   .l74-sheet:hover:not([aria-pressed="true"]),

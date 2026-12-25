@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStor
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { StepIcon } from "@/components/icons/step-icons";
 import { CalculatorContext, CalculatorIcon, DeskCalculator } from "@/components/langkah/ila/desk-calculator";
+import type { LangkahCard } from "@/components/langkah/cards/langkah-card";
 import { CALCULATOR_OFF, pressKey } from "@/domain/learning/calculator";
 import { stepKeyByTitle, type StepKey } from "@/domain/learning/kelas-meta";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
@@ -618,20 +619,14 @@ export function splitSentences(text: string): readonly string[] {
 }
 
 export function IlaSummaryCard({
-  conceptTitle,
-  visual,
-  ruleText,
-  conceptNote,
+  card: { title, art, rule, note },
   saveState,
   onRetrySave,
   nextHref,
   nextLabel,
   onReplay,
 }: {
-  readonly conceptTitle: string;
-  readonly visual: ReactNode;
-  readonly ruleText: string;
-  readonly conceptNote: ReactNode;
+  readonly card: LangkahCard;
   readonly saveState: "idle" | "saving" | "saved" | "error";
   readonly onRetrySave: () => void;
   readonly nextHref: string;
@@ -639,20 +634,20 @@ export function IlaSummaryCard({
   readonly onReplay: () => void;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
-  const [told] = useState(() => !toldRules.has(conceptTitle));
-  const sentences = splitSentences(ruleText);
+  const [told] = useState(() => !toldRules.has(title));
+  const sentences = splitSentences(rule);
 
   return (
     <motion.section
       className={`ila-card ila-summary ${told ? "ila-summary--told" : ""}`}
-      aria-label={`Ringkasan ${conceptTitle}`}
+      aria-label={`Ringkasan ${title}`}
       initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={resolveMotionTransition("springCelebration", prefersReduced)}
     >
-      <div className="ila-summary-art">{visual}</div>
+      <div className="ila-summary-art">{art}</div>
 
-      <h1 className="ila-summary-title">{conceptTitle}</h1>
+      <h1 className="ila-summary-title">{title}</h1>
 
       {saveState === "error" ? (
         <div className="ila-summary-error" role="status" aria-live="polite">
@@ -674,7 +669,7 @@ export function IlaSummaryCard({
       </div>
 
       <p className="ila-summary-note" style={at(NOTE_FROM)}>
-        {conceptNote}
+        {note}
       </p>
 
       <div className="ila-summary-actions" style={at(BUTTONS_FROM)}>
@@ -684,7 +679,7 @@ export function IlaSummaryCard({
         <button
           type="button"
           onClick={() => {
-            toldRules.add(conceptTitle);
+            toldRules.add(title);
             onReplay();
           }}
           className="ila-cta ila-cta--secondary"

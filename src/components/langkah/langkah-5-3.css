@@ -524,12 +524,6 @@
   height: 44px;
 }
 
-.l53-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @keyframes l53-drop {
   from {
     opacity: 0;

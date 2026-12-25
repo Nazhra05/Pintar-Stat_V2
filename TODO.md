@@ -42,6 +42,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-25 · UI-05 · Remarks on the three pages: cards of a Kelas side by side at `/pustaka/kelas-<K>`, six guides, Gelar without a check, no settings in Profil. · see git log
 - 2026-12-25 · UI-04 · Peringkat, Pustaka and Profil rebuilt in the style of Belajar; equal scores go to the OPD that was first (D-55); journey `pustaka-peringkat-profil.mjs`. · see git log
 - 2026-12-25 · K8-2 · 8.1 follows the BPS answers: a survey for the own evaluation needs ROMANTIK, Kompromin does not; the calendar in Pustaka is named a national guideline. · see git log
 - 2026-12-25 · F-06 · 25 hints of Kelas 7 and 8; the owner reads them afterwards. · see git log

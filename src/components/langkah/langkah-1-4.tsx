@@ -48,9 +48,8 @@ import {
   type PumpOutcome,
   type ShelterRecap,
 } from "@/domain/learning/kelas-1-4";
+import { CARD, INK } from "./cards/card-1-4";
 import "./langkah-1-4.css";
-
-const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
 /* ---------- Fields ---------- */
 
@@ -697,38 +696,6 @@ function HandoverResultScreen({ handover, report }: { readonly handover: Handove
 
 /* ---------- Summary ---------- */
 
-/** Two cells side by side: one says that somebody looked, the other that nobody knows yet. */
-function SummaryArt() {
-  return (
-    <svg
-      className="l14-summary-art"
-      viewBox="0 0 440 164"
-      role="img"
-      aria-label="Dua sel. Yang berisi 0 berarti sudah dicek dan tidak ada. Yang kosong berarti belum tahu."
-    >
-      {[
-        { x: 30, fill: "#BAE6FD", words: "sudah dicek, tidak ada" },
-        { x: 240, fill: "#FFFFFF", words: "belum tahu" },
-      ].map(({ x, fill, words }, i) => (
-        <g key={words} {...INK} strokeWidth="1.8">
-          <path d={`M${x} 104l10 10h160V28l-10-10v86Z`} fill="#DCE5EE" />
-          <rect x={x} y="18" width="160" height="86" fill={fill} strokeDasharray={i === 0 ? undefined : "7 6"} />
-          <g stroke="none" fill="#0E1A2B" textAnchor="middle" fontWeight="700">
-            {i === 0 ? (
-              <text x={x + 80} y="79" fontSize="52">
-                0
-              </text>
-            ) : null}
-            <text x={x + 83} y="144" fontSize="15.5">
-              {words}
-            </text>
-          </g>
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 const HOW_TO_COUNT = "Hitung di sini, lalu ketuk kotak yang mau diisi.";
 const EMPTY_BOARD: readonly Cell[] = [null, null, null, null, null];
 const NO_AVERAGES: readonly string[] = ["", "", ""];
@@ -779,7 +746,6 @@ export function Langkah14({
     saveTriggeredRef.current = true;
     save();
   }, [isCompleteView]);
-
 
   const goTo = (next: number) => {
     setStep(next);
@@ -833,7 +799,6 @@ export function Langkah14({
     setIsCompleteView(false);
     clearStep();
   };
-
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
@@ -1091,15 +1056,7 @@ export function Langkah14({
     >
       {isCompleteView ? (
         <IlaSummaryCard
-          conceptTitle="Data Kosong dan Nol"
-          visual={<SummaryArt />}
-          ruleText="Angka 0 hanya untuk yang melapor nol. Yang belum melapor dibiarkan kosong dengan catatan, dan total selalu menyebut berapa yang sudah melapor."
-          conceptNote={
-            <>
-              Rata-rata dihitung dari yang sudah melapor, dan <strong>hasilnya masih sementara</strong>. Jangan
-              diam-diam mengisi yang kosong dengan angka tahun lalu.
-            </>
-          }
+          card={CARD}
           saveState={saveState}
           onRetrySave={() => {
             setSaveState("saving");

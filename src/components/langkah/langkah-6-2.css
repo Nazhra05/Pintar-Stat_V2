@@ -362,12 +362,6 @@
   line-height: 1.45;
 }
 
-.l62-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @keyframes l62-arrive {
   from {
     opacity: 0;

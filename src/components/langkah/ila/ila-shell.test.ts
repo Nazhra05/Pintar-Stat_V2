@@ -295,10 +295,7 @@ describe("the summary", () => {
         onPrimary: () => {},
       } as ComponentProps<typeof IlaShell>,
       createElement(IlaSummaryCard, {
-        conceptTitle: "Tes",
-        visual: createElement("div", null, "Ilustrasi"),
-        ruleText: "Aturan ringkasan.",
-        conceptNote: "Catatan konsep.",
+        card: { title: "Tes", art: createElement("div", null, "Ilustrasi"), rule: "Aturan ringkasan.", note: "Catatan konsep." },
         saveState: "saved",
         onRetrySave: () => {},
         nextHref: "/belajar",

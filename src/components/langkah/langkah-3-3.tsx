@@ -48,11 +48,11 @@ import {
   type Question,
   type TreeCase,
 } from "@/domain/learning/kelas-3-3";
+import { CARD, INK } from "./cards/card-3-3";
 import "./langkah-3-3.css";
 
 /* ---------- Drawings: parts that come back, all in a field of 120 by 90 ---------- */
 
-const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 const place = (x: number, y: number, size: number) => `translate(${x} ${y}) scale(${size})`;
 
 function Art({ children }: { readonly children: ReactNode }) {
@@ -1123,71 +1123,6 @@ function LaterScene({ round, asked }: { readonly round: number; readonly asked: 
 
 /* ---------- Summary ---------- */
 
-/** One table with its five kinds of information, each named beside it. */
-function SummaryArt() {
-  const names = [
-    { name: "judul", y: 36, color: "#0073A8" },
-    { name: "satuan", y: 60, color: "#0F766E" },
-    { name: "waktu", y: 84, color: "#4C3EC4" },
-    { name: "arti kolom", y: 148, color: "#B45309" },
-    { name: "sumber", y: 172, color: "#C23B32" },
-  ];
-  return (
-    <svg
-      className="l33-summary-art"
-      viewBox="0 0 440 200"
-      role="img"
-      aria-label="Tabel pohon peneduh dengan judul, satuan batang, waktu 5 Mei 2026, arti kolom H yaitu hilang, dan sumber Dinas Lingkungan Hidup."
-    >
-      <path d="M22 18h280v178H22Z" fill="#DCE5EE" />
-      <path d="M14 10h280v178H14Z" fill="#FFFFFF" {...INK} />
-      <path d="M28 94h252M28 118h252" fill="none" stroke="#B8C6D6" strokeWidth="1.4" />
-      <g fontSize="16" fontWeight="700">
-        <text x="28" y="41" fill="#0073A8">
-          Pohon peneduh
-        </text>
-        <text x="28" y="65" fill="#0F766E">
-          (batang)
-        </text>
-        <text x="116" y="65" fill="#4C3EC4">
-          5 Mei 2026
-        </text>
-        <g fill="#0E1A2B" fontSize="15">
-          <text x="28" y="111">
-            Jalan Pasar
-          </text>
-          <text x="196" y="111" textAnchor="end">
-            10
-          </text>
-          <text x="262" y="111" textAnchor="end">
-            8
-          </text>
-          <text x="196" y="88" textAnchor="end">
-            Ditanam
-          </text>
-          <text x="262" y="88" textAnchor="end">
-            H
-          </text>
-        </g>
-        <text x="28" y="153" fill="#B45309">
-          H = hilang
-        </text>
-        <text x="28" y="177" fill="#C23B32" fontSize="15">
-          Dinas Lingkungan Hidup
-        </text>
-        {names.map(({ name, y, color }) => (
-          <text key={name} x="322" y={y + 5} fill={color} fontSize="17">
-            {name}
-          </text>
-        ))}
-      </g>
-      {names.map(({ name, y, color }) => (
-        <path key={name} d={`M300 ${y}h14`} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" />
-      ))}
-    </svg>
-  );
-}
-
 /* ---------- The Langkah ---------- */
 
 /** One screen: which case, what was done on it, and how far it is. */
@@ -1472,15 +1407,7 @@ export function Langkah33({
     >
       {isCompleteView ? (
         <IlaSummaryCard
-          conceptTitle="Keterangan Tabel"
-          visual={<SummaryArt />}
-          ruleText="Tulis judul, satuan, waktu, sumber, dan arti tiap kolom di tabelnya sendiri, lalu cocokkan dengan isinya."
-          conceptNote={
-            <>
-              Data yang mudah dipahami pembacanya punya <strong>interpretabilitas</strong>. Lapisan berikutnya{" "}
-              <strong>metadata</strong>: keterangan lebih lengkap yang menyertai data.
-            </>
-          }
+          card={CARD}
           saveState={saveState}
           onRetrySave={() => {
             setSaveState("saving");

@@ -491,12 +491,6 @@
   font-weight: 700;
 }
 
-.l61-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (hover: hover) {
   .l61-button:hover:enabled:not([aria-pressed="true"]),
   .l61-folder:hover,

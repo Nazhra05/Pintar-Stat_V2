@@ -545,12 +545,6 @@
   padding: 0 14px;
 }
 
-.l42-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (hover: hover) {
   .l42-file:hover,
   .l42-pile:hover,

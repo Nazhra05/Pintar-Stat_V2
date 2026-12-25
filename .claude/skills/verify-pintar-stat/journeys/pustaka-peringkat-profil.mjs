@@ -8,9 +8,9 @@ export default async function pages({ page, expect, step, shot, db, signIn, view
   const go = async (path) => { await page.goto(path); await page.waitForLoadState("networkidle"); };
   // The page without its bars and folds in motion; nothing may stick out
   const view = async (name) => {
-    await page.waitForTimeout(1100);
+    await page.waitForTimeout(2100);
     expect(await page.evaluate(() => [...document.querySelectorAll("main *")]
-      .filter((one) => !one.ownerSVGElement && !one.classList.contains("bd-sr") && one.getBoundingClientRect().right > innerWidth + 1)
+      .filter((one) => !one.ownerSVGElement && !one.closest(".bd-home-track") && !one.classList.contains("bd-sr") && one.getBoundingClientRect().right > innerWidth + 1)
       .map((one) => one.className))).toEqual([]);
     await shot(name, { fullPage: true });
   };
@@ -31,16 +31,26 @@ export default async function pages({ page, expect, step, shot, db, signIn, view
   await expect(dialog).toContainText("OPD yang lebih dulu mencapainya berada di atas");
   await page.keyboard.press("Escape"); await expect(dialog).toHaveCount(0);
 
-  step("Pustaka: the last Kelas is open, a rule opens its Langkah");
+  step("Pustaka: the last Kelas is open, a small card opens the large ones of its Kelas");
   await go("/pustaka");
   const folds = page.locator(".bd-fold-toggle");
   await expect(folds).toHaveCount(9);
   await expect(folds.last()).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("link", { name: /^Persentase/ })).toHaveCount(0); // folded, so not for a keyboard either
+  await expect(page.getByRole("link", { name: "Persentase" })).toHaveCount(0); // folded, so not for a keyboard either
   await view("aturan");
   await page.getByRole("button", { name: "Angka Ringkasan" }).click();
-  await page.getByRole("link", { name: /^Persentase .*buka lagi Langkah ini$/ }).click();
-  await expect(page).toHaveURL(/kelas-2\/langkah-2/);
+  await page.getByRole("link", { name: "Persentase", exact: true }).click();
+  await expect(page).toHaveURL("/pustaka/kelas-2?kartu=2");
+  const cards = page.getByRole("group").filter({ has: page.locator(".ila-summary") });
+  const middle = page.locator(".bd-home-slide.is-active");
+  await expect(cards).toHaveCount(4);
+  await expect(middle.getByRole("heading", { name: "Persentase" })).toBeVisible(); await view("kartu");
+  await button(viewport === "mobile" ? "Lihat Rata-rata dan Median" : "Kartu berikutnya").click(); // a phone has no arrows
+  await expect(middle.getByRole("heading")).toHaveText("Rata-rata dan Median");
+  await button("Lihat Konsistensi Total").click(); await expect(middle.getByRole("heading")).toHaveText("Konsistensi Total");
+  await page.getByRole("region", { name: "Daftar kartu" }).press("ArrowRight"); await expect(middle.getByRole("heading")).toHaveText("Persentase");
+  await middle.getByRole("link", { name: "Ulangi Langkah ini" }).click();
+  await expect(page).toHaveURL("/belajar/kelas-2/langkah-2");
 
   step("Pustaka: search in the rule and in the official terms");
   await go("/pustaka");
@@ -54,23 +64,21 @@ export default async function pages({ page, expect, step, shot, db, signIn, view
 
   step("Pustaka: the guides and an empty Dataku");
   await button("Panduan").click();
-  await expect(page.locator(".bd-guide-note").first()).toContainText("bukan jadwal wajib di kabupaten");
+  await page.getByRole("button", { name: /^Kalender nasional/ }).click();
+  await expect(page.getByText("bukan jadwal wajib di kabupaten")).toBeVisible();
   await expect(page.locator(".bd-year-now")).toHaveCount(1);
   await view("panduan");
-  await page.getByRole("button", { name: /GSBPM/ }).click(); await page.getByRole("button", { name: /EPSS/ }).click(); await view("panduan-lain");
+  for (const guide of ["Siapa mengerjakan apa", "GSBPM", "Enam ukuran", "EPSS", "Singkatan"]) await page.getByRole("button", { name: new RegExp(guide) }).click();
+  await expect(page.getByText("Generic Statistical Business Process Model").first()).toBeVisible(); await view("panduan-lain");
   await button("Dataku").click(); await expect(page.getByText("Belum ada Dataku tersimpan")).toBeVisible(); await view("dataku-kosong");
 
-  step("Profil: the last Gelar, all nine, and the settings");
+  step("Profil: the last Gelar and all nine");
   await go("/profil");
   await expect(page.locator(".bd-id")).toContainText("30 dari 30 Langkah selesai");
   await expect(page.getByRole("button", { name: /, diraih$/ })).toHaveCount(9);
   await view("profil");
   await page.getByRole("button", { name: /^Melek Data/ }).click();
   await expect(dialog).toContainText("Datamu Sudah Statistik"); await shot("gelar", { fullPage: false });
-  await page.keyboard.press("Escape");
-  await page.evaluate(() => localStorage.setItem("ila-progress:kelas-0-1", "2"));
-  await button("Pengaturan").click(); await button("Hapus posisi layar").click();
-  await expect(dialog).toContainText("1 posisi layar dihapus."); await shot("pengaturan", { fullPage: false });
 
   step("before the approval: learning works, the ranking waits");
   const email = `menunggu-${viewport}@pintar-stat.local`;
@@ -83,7 +91,8 @@ export default async function pages({ page, expect, step, shot, db, signIn, view
     await expect(page).toHaveURL("/daftar/terkirim");
   }
   await go("/peringkat"); await expect(page.getByText("setelah akunmu disetujui")).toBeVisible(); await view("peringkat-menunggu");
-  await go("/pustaka"); await expect(page.getByText("Belum ada aturan di sini")).toBeVisible(); await view("aturan-kosong");
+  await go("/pustaka"); await expect(page.getByText("Belum ada kartu di sini")).toBeVisible(); await view("aturan-kosong");
+  await go("/pustaka/kelas-0"); await expect(page).toHaveURL("/belajar/kelas-0"); // no card yet, so to the Kelas
   await go("/profil"); await expect(page.getByText("terbuka setelah admin menyetujui")).toBeVisible();
   await expect(page.locator(".bd-id")).toContainText("Gelar pertamamu: Melek Data"); await view("profil-menunggu");
 }

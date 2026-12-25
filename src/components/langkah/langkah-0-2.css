@@ -589,12 +589,6 @@
   background: var(--color-accent-soft);
 }
 
-.l02-summary-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (max-width: 720px) {
   .l02-stage {
     gap: 14px;

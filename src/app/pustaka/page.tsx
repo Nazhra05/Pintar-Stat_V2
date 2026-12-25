@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { AppScreen } from "@/components/home/beranda";
-import { PustakaView, type PustakaCardItem } from "@/components/home/pustaka-view";
+import { PustakaView } from "@/components/home/pustaka-view";
+import { LANGKAH_CARDS } from "@/components/langkah/cards";
 import { periodOf } from "@/domain/beranda/period";
 import { makeStepKey } from "@/domain/learning/kelas-meta";
 import { builtLangkah } from "@/domain/learning/langkah-catalog";
@@ -13,26 +14,14 @@ export default async function PustakaPage() {
   const account = await requireAgent("/pustaka");
 
   const overview = await getCourseOverview(db, account.id);
-
-  const cards: PustakaCardItem[] = overview.flatMap((kelas) =>
-    kelas.steps.flatMap((step) => {
-      if (step.status !== "done") return [];
-      const built = builtLangkah(kelas.position, step.position);
-      if (!built) return [];
-      return [
-        {
-          kelas: kelas.position,
-          langkah: step.position,
-          stepKey: makeStepKey(kelas.position, step.position),
-          ...built.takeaway,
-        },
-      ];
+  const cards = overview.flatMap(({ position: kelas, steps }) =>
+    steps.flatMap(({ position: langkah, name, status }) => {
+      const stepKey = makeStepKey(kelas, langkah);
+      const built = builtLangkah(kelas, langkah);
+      if (!stepKey || !built) return [];
+      return [{ kelas, langkah, stepKey, name, status, rule: LANGKAH_CARDS[stepKey].rule, learned: built.learned }];
     }),
   );
-
-  const current = overview
-    .flatMap((k) => k.steps.map((s) => ({ kelas: k.position, ...s })))
-    .find((s) => s.status === "current" && builtLangkah(s.kelas, s.position));
 
   return (
     <AppScreen isAdmin={account.isAdmin}>
@@ -40,16 +29,7 @@ export default async function PustakaPage() {
         cards={cards}
         kelasNames={Object.fromEntries(overview.map(({ position, name }) => [position, name]))}
         monthName={periodOf(new Date()).monthName}
-        nextStep={
-          current
-            ? {
-                kelas: current.kelas,
-                langkah: current.position,
-                name: current.name,
-                stepKey: makeStepKey(current.kelas, current.position),
-              }
-            : null
-        }
+        partiesArt={LANGKAH_CARDS["4.1"].art}
       />
     </AppScreen>
   );

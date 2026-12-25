@@ -645,12 +645,6 @@
   background: var(--color-yellow);
 }
 
-.l01-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (max-width: 720px) {
   .l01-stage {
     gap: 10px;

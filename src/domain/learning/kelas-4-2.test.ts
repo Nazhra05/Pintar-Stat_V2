@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DATA_SOURCE_OPTIONS, SCHEDULE_CHIPS } from "./dataku-choice";
+import { MONTHS } from "../beranda/period";
 import {
-  MONTHS,
   SCHEDULES,
   deskOf,
   figureOn,

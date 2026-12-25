@@ -475,12 +475,6 @@
   line-height: 1.45;
 }
 
-.l73-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (hover: hover) {
   .l73-button:hover:enabled:not([aria-pressed="true"]),
   .l73-tile:hover,

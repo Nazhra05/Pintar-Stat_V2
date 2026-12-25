@@ -1,4 +1,4 @@
-import { MONTHS } from "./kelas-4-2";
+import { MONTHS } from "../beranda/period";
 
 /**
  * Jenis Metadata. The learner acts on a figure without its explanation: a trophy and a new teacher,

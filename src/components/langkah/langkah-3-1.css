@@ -407,12 +407,6 @@
   display: block;
 }
 
-.l31-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (hover: hover) {
   .l31-sheet button:hover:enabled:not([aria-pressed="true"]),
   .l31-shapes button:hover,

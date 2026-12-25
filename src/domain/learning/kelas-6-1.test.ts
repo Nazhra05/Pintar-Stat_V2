@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MONTHS } from "./kelas-4-2";
+import { MONTHS } from "../beranda/period";
 import {
   EMPTY_READING,
   FOLDER_IDS,

@@ -528,12 +528,6 @@
   font-weight: 700;
 }
 
-.l22-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (hover: hover) {
   .l22-more:hover:enabled,
   .l22-choice:hover,

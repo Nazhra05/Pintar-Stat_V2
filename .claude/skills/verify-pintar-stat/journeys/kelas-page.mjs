@@ -316,8 +316,7 @@ export default async function kelasPage({ page, expect, step, shot, snap, db, vi
   }
 
   step("the sheets of Profil and Peringkat take the focus and give it back");
-  const sheets = [["/profil", page.getByRole("button", { name: "Pengaturan" })]];
-  sheets.push(["/profil", page.getByRole("button", { name: /^Melek Data/ })]);
+  const sheets = [["/profil", page.getByRole("button", { name: /^Melek Data/ })]];
   sheets.push(["/peringkat", page.getByRole("button", { name: "Cara hitung peringkat" })]);
   for (const [route, trigger] of sheets) {
     await page.goto(route);

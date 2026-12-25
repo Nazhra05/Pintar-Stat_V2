@@ -46,43 +46,10 @@ import {
   type WeekCase,
 } from "@/domain/learning/kelas-0-4";
 import { seededRandom } from "@/domain/learning/practice-queue";
+import { CARD, Block, INK, PALE, BLUE } from "./cards/card-0-4";
 import "./langkah-0-4.css";
 
 /* ---------- Drawings ---------- */
-
-/** An isometric block. `x`, `y` is its front corner on the ground; `w` runs to the left, `d` to the right. */
-function Block({
-  x,
-  y,
-  w,
-  d,
-  h,
-  fill,
-}: {
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly d: number;
-  readonly h: number;
-  readonly fill: readonly [top: string, left: string, right: string];
-}) {
-  const top = y - h;
-  return (
-    <>
-      <path d={`M${x} ${y}L${x - w} ${y - w / 2}V${top - w / 2}L${x} ${top}Z`} fill={fill[1]} />
-      <path d={`M${x} ${y}L${x + d} ${y - d / 2}V${top - d / 2}L${x} ${top}Z`} fill={fill[2]} />
-      <path
-        d={`M${x} ${top}L${x - w} ${top - w / 2}L${x - w + d} ${top - (w + d) / 2}L${x + d} ${top - d / 2}Z`}
-        fill={fill[0]}
-      />
-    </>
-  );
-}
-
-const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round" } as const;
-const BLUE = ["#BAE6FD", "#009FE3", "#0073A8"] as const;
-const PALE = ["#FFFFFF", "#EEF3F8", "#DCE5EE"] as const;
-const AMBER = ["#FFFFFF", "#FFC857", "#F59E0B"] as const;
 
 function HouseShape({ x, y }: { readonly x: number; readonly y: number }) {
   return (
@@ -572,37 +539,6 @@ function ProfileScreen({
 
 /* ---------- Summary ---------- */
 
-function SummaryArt() {
-  const makers = [
-    { x: 76, name: "Dasar", who: "BPS", fill: BLUE, h: 46 },
-    { x: 220, name: "Sektoral", who: "Kantormu", fill: AMBER, h: 32 },
-    { x: 364, name: "Khusus", who: "Kampus, organisasi", fill: PALE, h: 32 },
-  ];
-  return (
-    <svg
-      className="l04-summary-art"
-      viewBox="0 0 440 150"
-      role="img"
-      aria-label="Statistik dasar dari BPS, sektoral dari kantormu, khusus dari kampus atau organisasi"
-    >
-      {makers.map(({ x, name, who, fill, h }) => (
-        <g key={name} textAnchor="middle" fill="#0E1A2B">
-          <g {...INK}>
-            <Block x={x} y={104} w={36} d={36} h={h} fill={fill} />
-            <path d={`M${x + 12} 98V82L${x + 22} 77V93Z`} fill="#FFFFFF" />
-          </g>
-          <text x={x} y="126" fontSize="15" fontWeight="700">
-            {name}
-          </text>
-          <text x={x} y="144" fontSize="13">
-            {who}
-          </text>
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 const AMOUNT_WORDS: Readonly<Record<number, string>> = { 4: "empat", 5: "lima", 6: "enam" };
 
 export function Langkah04({
@@ -841,14 +777,7 @@ export function Langkah04({
     >
       {isCompleteView ? (
         <IlaSummaryCard
-          conceptTitle="Statistik Dasar, Sektoral, Khusus"
-          visual={<SummaryArt />}
-          ruleText="Statistik dasar dibuat BPS untuk keperluan luas. Statistik sektoral dibuat instansi pemerintah untuk tugasnya. Statistik khusus dibuat lembaga atau masyarakat untuk kebutuhannya sendiri."
-          conceptNote={
-            <>
-              Rekap yang kamu susun di OPD adalah <strong>statistik sektoral</strong>.
-            </>
-          }
+          card={CARD}
           saveState={saveState}
           onRetrySave={() => {
             setSaveState("saving");

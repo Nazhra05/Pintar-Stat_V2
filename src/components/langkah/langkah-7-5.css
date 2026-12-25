@@ -363,12 +363,6 @@
   font-weight: 700;
 }
 
-.l75-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (hover: hover) {
   .l75-button:hover:not([aria-pressed="true"]),
   .l75-mini:hover:enabled {

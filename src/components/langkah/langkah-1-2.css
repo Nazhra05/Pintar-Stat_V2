@@ -435,12 +435,6 @@
   background: var(--color-accent-soft);
 }
 
-.l12-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (hover: hover) {
   .l12-note:hover {
     background: var(--color-brand-soft);

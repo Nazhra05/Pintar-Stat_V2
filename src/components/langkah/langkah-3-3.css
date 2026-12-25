@@ -411,12 +411,6 @@
   cursor: default;
 }
 
-.l33-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 /* ---------- Motion ---------- */
 .l33-come {
   animation: l33-come 620ms cubic-bezier(0.22, 1, 0.36, 1) backwards;

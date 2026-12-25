@@ -538,12 +538,6 @@
   font-weight: 700;
 }
 
-.l41-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (hover: hover) {
   .l41-choices button:hover:enabled:not([aria-pressed="true"]),
   .l41-button:hover,

@@ -335,12 +335,6 @@
   font-weight: 700;
 }
 
-.l71-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (hover: hover) {
   .l71-button:hover:enabled:not([aria-pressed="true"]) {
     background: var(--color-brand-soft);

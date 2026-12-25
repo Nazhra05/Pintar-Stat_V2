@@ -5,18 +5,9 @@ import { shortOpdName } from "@/components/shell/nav-items";
 import { kelasVars } from "@/domain/learning/kelas-meta";
 import type { CourseOverview, LearnerPath } from "@/domain/learning/learner-path";
 import { Icon } from "./icon";
-import { ProfilGelar, ProfilSettings } from "./profil-client";
+import { ProfilGelar } from "./profil-client";
 import "@/components/auth/auth.css";
 import "./beranda.css";
-
-function formatLastActive(date: Date | null): string {
-  if (!date) return "Belum ada aktivitas";
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(date);
-}
 
 export function ProfilView({
   fullName,
@@ -75,9 +66,6 @@ export function ProfilView({
           ) : (
             <p>Peringkat OPD terbuka setelah admin menyetujui akunmu.</p>
           )}
-        </li>
-        <li>
-          <ProfilSettings lastActiveLabel={formatLastActive(path.lastCompletedAt)} />
         </li>
         <li>
           <p>Masuk sebagai {email}</p>

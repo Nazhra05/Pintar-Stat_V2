@@ -1,3 +1,4 @@
+import { MONTHS } from "../beranda/period";
 import { SCHEDULE_CHIPS, describeScheduleMismatch, type ScheduleChip } from "./dataku-choice";
 
 /**
@@ -9,10 +10,6 @@ import { SCHEDULE_CHIPS, describeScheduleMismatch, type ScheduleChip } from "./d
 
 export const LESSON_42_TOTAL_STEPS = 4;
 
-export const MONTHS = [
-  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
-] as const;
 /** The drought: the month in which the list matters most. */
 const AUGUST = 7;
 const DECEMBER = 11;

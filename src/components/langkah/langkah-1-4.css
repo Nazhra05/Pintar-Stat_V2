@@ -504,12 +504,6 @@
   background: var(--color-accent-soft);
 }
 
-.l14-summary-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 @media (hover: hover) {
   .l14-book-cover:hover {
     background: var(--color-brand-soft);
