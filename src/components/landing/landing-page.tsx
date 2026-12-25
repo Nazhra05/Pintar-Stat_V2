@@ -72,7 +72,7 @@ const FAQ_ITEMS = [
     id: "tersedia",
     question: "Apakah semua Kelas sudah tersedia?",
     answer:
-      "Saat ini Kelas pertama dan kedua sudah tersedia penuh, dan kelas berikutnya akan menyusul.",
+      "Ya. Mulai dari Kenal Data, lalu pilih sendiri mau lanjut ke Olah dan Sajikan Data atau Kerjaku sebagai Agen.",
   },
 ] as const;
 
