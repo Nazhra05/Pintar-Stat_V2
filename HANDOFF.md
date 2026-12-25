@@ -16,7 +16,7 @@ Updated: 2026-12-25. **All work happens directly on `main` in the primary checko
 - 1.3: the numbers are in sight from the start, too easy? 1.4: is a flood night fitting, or too close to real events?
 - 2.1: screen 3 (money boxes) catches nearly everyone, fair? 2.2: is screen 1 too much like the fence of 1.2? 2.4: is the last screen (three posts, then chairs and certificate) too long?
 - 3.1: is blocking the table by its headers clear on a phone? In screen 3 a chart with all five bars, Jumlah too, fails; fair? 3.2: is the fever screen gentle enough? 3.3: is screen 1 (B, S, R) funny or annoying?
-- 4.1: is it clear that you change chairs (Dinas Sosial, Diskominfo, back)? Screen 3 shows the second sheet without a warning, fair? 4.2: are the events of the year read, or only the result card? Is last year's list (screen 3) too long on a phone?
+- 4.1: is it clear that you change chairs (Dinas Sosial, Diskominfo, back)? Screen 3 shows the second sheet without a warning, fair? 4.2: are the events of the year read, or only the result card? Is last year's list (screen 3) too long on a phone? The main session doubts 4.2 most: its consequences are mostly sentences per month, where 0.3 shows them. If the owner finds it too much text, draw more of the consequences. The owner had not tried 4.1 and 4.2 yet on 2026-12-25 and will do so later.
 - Everywhere with sums: do people find the calculator icon (D-48)? Does the number keyboard come up on a real phone when the calculator is closed?
 
 ## Stories already used
