@@ -2,184 +2,275 @@ import { describe, expect, it } from "vitest";
 import {
   AKSES_UMUM_OPTIONS,
   ATURAN_VALIDASI_OPTIONS,
-  DISCOVERY_OPTIONS,
-  MISSING_METADATA_SLOTS,
+  EMPTY_ENTRY,
   REFERENSI_WAKTU_OPTIONS,
-  SUMMARY_COPY,
+  STORED_AS,
   TIPE_DATA_OPTIONS,
-  TOTAL_STEPS,
-  TRANSFER_OPTIONS,
-  TRANSFER_SAMPLE_ROWS,
-  countFilledMetadataFields,
-  evaluateChoice,
+  arrivalsOf,
+  boatOf,
+  boatsOf,
+  canGiveCard,
+  columnOf,
+  columnsOf,
+  countReady,
   evaluateMetadataForm,
-  isMetadataFormFilled,
+  fillExample,
+  fillFromCard,
+  gateOf,
+  gateOutcome,
+  lookalikes,
+  metadataToStore,
   needsPersonalDataAnswer,
-  resolveExplicitCommitFeedback,
+  optionOrder,
+  readLimits,
+  rightEntry,
+  rulesOf,
+  storeColumn,
+  storeOutcome,
+  tariOutcome,
+  timeLabel,
   validateNamaVariabel,
-  evaluateMetadataTask,
-  METADATA_ACTORS,
-  METADATA_TASKS,
+  type BoatId,
+  type CardEntry,
+  type PersonalDataAnswer,
+  type StoredAs,
 } from "./kelas-6-2";
 import {
   DATAKU_SEEDS,
+  EMPTY_METADATA_VARIABEL,
+  EMPTY_STANDAR_DATA,
   getSectorMetadataPresets,
+  getSectorStandarPresets,
   type DatakuSector,
   type MetadataVariabelFields,
 } from "./dataku-store";
 
+const ROUNDS = Array.from({ length: 60 }, (_, round) => round);
+const SECTORS = Object.keys(DATAKU_SEEDS) as DatakuSector[];
+
+/** Every way to take one of `options` in each of `places` places. */
+function combinations<T>(options: readonly T[], places: number): readonly (readonly T[])[] {
+  return places === 0 ? [[]] : combinations(options, places - 1).flatMap((head) => options.map((one) => [...head, one]));
+}
+
+describe("the gatekeeper", () => {
+  const outcome = (round: number, min: number | null, max: number | null) => gateOutcome(gateOf(round), { min, max });
+
+  it("starts with the case of the card", () => {
+    expect(arrivalsOf(gateOf(0), { min: 0, max: 120 }).map(({ value }) => value).sort((a, b) => a - b)).toEqual([-3, 0, 87, 250]);
+    expect(outcome(0, 1, 60)?.label).toBe("Bayi 0 tahun dan nenek 87 tahun menangis di luar.");
+    expect(outcome(0, 0, 999)?.label).toBe("Kuenya dipesan dengan 250 lilin.");
+    expect(outcome(0, 0, 120)).toBeNull();
+  });
+
+  it("takes a range for the highest age and exactly 0 for the smallest", () => {
+    for (const max of [100, 110, 130]) expect(outcome(0, 0, max), String(max)).toBeNull();
+    expect(outcome(0, 0, 99)?.label).toBe("Kakek 100 tahun menangis di luar.");
+    expect(outcome(0, 0, 90)?.label).toBe("Kakek 99 tahun menangis di luar.");
+    expect(outcome(0, 0, 130.5)?.label).toBe("Kuenya dipesan dengan 130,5 lilin.");
+    expect(outcome(0, 0, 140)?.why).toBe("Ini terjadi besoknya. Tidak ada orang yang berumur 140 tahun.");
+    expect(outcome(0, 0.5, 120)?.label).toBe("Bayi 0 tahun menangis di luar.");
+    expect(outcome(0, 1, 120)).not.toBeNull();
+  });
+
+  it("follows the limits that were typed, also mixed, turned around and empty", () => {
+    expect(outcome(0, 120, 0)).toEqual({
+      label: "Semua tertahan di luar.",
+      why: "Tidak ada angka yang paling kecil 120 dan juga paling besar 0.",
+    });
+    const mixed = outcome(0, 1, 999)!;
+    expect(mixed.label).toBe("Bayi 0 tahun menangis di luar.");
+    expect(mixed.why).toContain("250 lilin");
+    expect(outcome(0, null, 120)?.label).toBe("Kuenya dipesan dengan -3 lilin.");
+    expect(outcome(0, null, null)).toMatchObject({ label: "Kuenya dipesan dengan 250 lilin.", why: expect.stringContaining("-3 juga masuk.") });
+    expect(readLimits(" ", "1.000")).toEqual({ min: null, max: 1000 });
+    expect(readLimits("0", "12,")).toBeNull();
+  });
+
+  it("says exactly what the limits let in, for every pair, and accepts few of them", () => {
+    const numbers = Array.from({ length: 151 }, (_, n) => n);
+    const accepted = ROUNDS.slice(0, 5).map((round) => {
+      const gate = gateOf(round);
+      let right = 0;
+      for (const min of numbers) {
+        for (const max of numbers) {
+          const fits = min === gate.lowest && max >= gate.highest[0] && max <= gate.highest[1];
+          const told = gateOutcome(gate, { min, max });
+          if ((told === null) !== fits) throw new Error(`${gate.name} ${min} ${max}`);
+          if (fits) right += 1;
+          for (const { value, inside } of arrivalsOf(gate, { min, max })) {
+            if (inside !== (value >= min && value <= max)) throw new Error(`${gate.name} ${value}`);
+          }
+        }
+      }
+      return right;
+    });
+    // Out of 22.801 pairs
+    expect(accepted).toEqual([31, 1, 1, 1, 1]);
+  });
+
+  it("has another column on every retry, in which the limits of the one before do not hold", () => {
+    for (const round of ROUNDS) {
+      const { lowest, highest } = gateOf(round);
+      expect(outcome(round, lowest, highest[0])).toBeNull();
+      expect(outcome(round + 1, lowest, highest[0]), String(round)).not.toBeNull();
+      expect(outcome(round, null, null)).not.toBeNull();
+      expect(outcome(round, 1, 60)).not.toBeNull();
+      expect(outcome(round, 0, 999)).not.toBeNull();
+    }
+  });
+});
+
+describe("number, text or date", () => {
+  const kinds = STORED_AS.map(({ id }) => id);
+  const right = (round: number): readonly StoredAs[] => columnsOf(round).map((id) => columnOf(id).fits);
+
+  it("starts with the case of the card", () => {
+    expect(columnsOf(0)).toEqual(["telepon", "anak", "kecamatan", "lahir"]);
+    expect(right(0)).toEqual(["teks", "angka", "teks", "tanggal"]);
+    expect(storeColumn("telepon", "angka")).toMatchObject({ cells: ["812", "837"], trouble: "0812 menjadi 812. Teleponnya tidak tersambung." });
+    expect(storeColumn("anak", "teks").total).toBeNull();
+    expect(storeColumn("anak", "angka")).toEqual({ cells: ["3", "2"], total: "5", trouble: null, told: "Jumlah semuanya 5." });
+  });
+
+  it("passes for 1 of 81 in every case, and never for one answer to all", () => {
+    for (const round of ROUNDS.slice(0, 12)) {
+      const columns = columnsOf(round);
+      const passing = combinations(kinds, 4).filter((stored) => storeOutcome(columns, stored) === null);
+      expect(passing).toEqual([right(round)]);
+      for (const kind of kinds) expect(storeOutcome(columns, columns.map(() => kind)), kind).not.toBeNull();
+      // Whatever consists of digits as a number
+      expect(storeOutcome(columns, columns.map((id) => (columnOf(id).rows[0].includes("/") ? "tanggal" : "angka")))).not.toBeNull();
+    }
+  });
+
+  it("tells for every choice what is in the table, as a spreadsheet stores it", () => {
+    expect(storeColumn("telepon", "tanggal").cells[0]).toBe("22/03/1902");
+    expect(storeColumn("anak", "tanggal").cells).toEqual(["03/01/1900", "02/01/1900"]);
+    expect(storeColumn("lahir", "angka").cells[0]).toBe("32223");
+    expect(storeColumn("kecamatan", "angka").trouble).toContain("kecamatan 411");
+    for (const id of new Set(ROUNDS.flatMap(columnsOf))) {
+      const { rows, fits } = columnOf(id);
+      for (const kind of kinds) {
+        const { cells, total, trouble } = storeColumn(id, kind);
+        expect(trouble === null, `${id} ${kind}`).toBe(kind === fits);
+        expect(total === null, `${id} ${kind}`).toBe(kind !== "angka");
+        if (kind === fits || kind === "teks") expect(cells).toEqual(rows);
+        else expect([cells[0], total].some((shown) => shown && trouble!.includes(shown)), `${id} ${kind}`).toBe(true);
+      }
+      // As text the later date comes first, and the text names both starts in that order
+      if (fits === "tanggal") {
+        const day = (text: string) => text.split("/").reverse().join("");
+        expect(rows[1] < rows[0] && day(rows[1]) > day(rows[0]), id).toBe(true);
+        expect(storeColumn(id, "teks").trouble).toContain(`${rows[1].slice(0, 2)} dulu, lalu ${rows[0].slice(0, 2)}`);
+      }
+    }
+  });
+
+  it("brings other columns on a retry, always with a text that looks like a number", () => {
+    for (const round of ROUNDS) {
+      const columns = columnsOf(round);
+      expect(columns.filter((id) => columnsOf(round + 1).includes(id))).toEqual([]);
+      expect(columnsOf(round + 3)).not.toEqual(columns);
+      expect(storeOutcome(columnsOf(round + 1), right(round)), String(round)).not.toBeNull();
+      expect(columns.some((id) => columnOf(id).fits === "teks" && /^\d+$/.test(columnOf(id).rows[0]))).toBe(true);
+    }
+    expect(lookalikes(columnsOf(0))).toBe("Nomor telepon dan kode kecamatan");
+  });
+});
+
+describe("Tari takes over", () => {
+  const entries: readonly CardEntry[] = [null, ...optionOrder(0, 0).times].flatMap((time) => [null, 0, 1, 2].map((rule) => ({ time, rule })));
+  const outcome = (boats: readonly BoatId[], card: readonly CardEntry[]) => tariOutcome(boats.flatMap((id, i) => fillFromCard(id, card[i])));
+
+  it("starts with the case of the card: empty entries are guessed", () => {
+    const [rusak, penyewa] = boatsOf(0).map((id) => fillFromCard(id, { ...rightEntry(id), rule: null }));
+    expect(rusak[0]).toMatchObject({ tari: "lima", yours: "5" });
+    expect(penyewa[1]).toMatchObject({ when: "Oktober, dermaga tutup", tari: "0" });
+    const lastYear = fillFromCard("penyewa", { ...rightEntry("penyewa"), time: null })[0];
+    expect(lastYear).toMatchObject({ tari: "95", yours: "150" });
+    expect(lastYear.trouble?.why).toContain("angka tahun lalu");
+  });
+
+  it("writes what the learner wrote for 1 of 16 entries per column, so 1 of 729 filled cards", () => {
+    for (const id of new Set(ROUNDS.flatMap(boatsOf))) {
+      const passing = entries.filter((entry) => fillFromCard(id, entry).every(({ trouble }) => trouble === null));
+      expect(passing, id).toEqual([rightEntry(id)]);
+      for (const { time, rule } of entries) {
+        for (const { tari, yours, trouble } of fillFromCard(id, { time, rule })) {
+          expect(trouble === null, `${id} ${time} ${rule}`).toBe(tari === yours);
+        }
+      }
+    }
+    const filled = entries.filter(({ time, rule }) => time !== null && rule !== null);
+    for (const round of ROUNDS.slice(0, 3)) {
+      expect(combinations(filled, 3).filter((card) => outcome(boatsOf(round), card) === null)).toHaveLength(1);
+      expect(combinations(filled, 3)).toHaveLength(729);
+    }
+  });
+
+  it("gives as reason what stands on the card, or that nothing does", () => {
+    for (const id of new Set(ROUNDS.flatMap(boatsOf))) {
+      for (const { time, rule } of entries) {
+        for (const { trouble } of fillFromCard(id, { time, rule })) {
+          if (!trouble) continue;
+          const written = [time && timeLabel(time), rule !== null && rulesOf(id)[rule]];
+          const quoted = /“([^”]+)”, dan Tari/.exec(trouble.why)?.[1];
+          if (quoted) expect(written, `${id} ${time} ${rule}`).toContain(quoted);
+          else expect(time === null || rule === null, `${id} ${time} ${rule}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("does not finish with the same place everywhere, nor with an empty card", () => {
+    for (const round of ROUNDS) {
+      const boats = boatsOf(round);
+      expect(outcome(boats, boats.map(() => EMPTY_ENTRY))).not.toBeNull();
+      for (const place of [0, 1, 2]) {
+        const card = boats.map((_, i) => {
+          const { times, rules } = optionOrder(round, i);
+          return { time: times[place], rule: rules[place] };
+        });
+        expect(outcome(boats, card), `${round} ${place}`).not.toBeNull();
+      }
+      expect(outcome(boats, boats.map(rightEntry))).toBeNull();
+      expect(boats.filter((id) => boatsOf(round + 1).includes(id))).toEqual([]);
+    }
+  });
+
+  it("does not give the rule away by its length", () => {
+    for (const id of new Set(ROUNDS.flatMap(boatsOf))) {
+      const lengths = rulesOf(id).map((label) => label.length);
+      expect(Math.max(...lengths) - Math.min(...lengths), id).toBeLessThanOrEqual(8);
+    }
+    const longest = [...new Set(ROUNDS.flatMap(boatsOf))].filter((id) => {
+      const lengths = rulesOf(id).map((label) => label.length);
+      return lengths[rightEntry(id).rule!] === Math.max(...lengths);
+    });
+    expect(longest.length).toBeLessThanOrEqual(3);
+    expect(boatOf("bensin").special?.rules[rightEntry("bensin").rule!].writes).toBe("0");
+  });
+});
+
+describe("the texts of the first three screens", () => {
+  it("never say salah, and have no long dash or middle dot", () => {
+    const texts = [
+      ...ROUNDS.slice(0, 5).flatMap((round) => [gateOutcome(gateOf(round), { min: 2, max: 3 }), gateOutcome(gateOf(round), { min: null, max: null })]),
+      ...ROUNDS.slice(0, 3).flatMap((round) => STORED_AS.map(({ id }) => storeOutcome(columnsOf(round), columnsOf(round).map(() => id)))),
+      ...ROUNDS.slice(0, 3).flatMap((round) =>
+        boatsOf(round).flatMap((id) => [0, 1, 2].flatMap((rule) => fillFromCard(id, { time: null, rule }).map(({ trouble }) => trouble)))
+      ),
+    ].flatMap((one) => (one ? [one.label, one.why] : []));
+    for (const text of texts) expect(text).not.toMatch(/\bsalah|—|·/i);
+  });
+});
+
+const NON_NEGATIVE = "Nilai >= 0, sel kosong wajib diberi catatan";
 const BALITA = DATAKU_SEEDS.kesehatan;
 const RENAMED = { ...DATAKU_SEEDS.sosial, name: "Daftar Nama dan NIK Penerima Bantuan" };
-const NON_NEGATIVE = "Nilai >= 0, sel kosong wajib diberi catatan";
 
-describe("Langkah 6.2 domain (Metadata variabel Dataku)", () => {
-  it("defines 3 interactive screens and the 4 missing slots on Screen 1", () => {
-    expect(TOTAL_STEPS).toBe(4);
-    expect(MISSING_METADATA_SLOTS).toEqual([
-      "Referensi Waktu",
-      "Tipe Data",
-      "Aturan Validasi",
-      "Akses Umum",
-    ]);
-  });
-
-  it("places the correct answer outside index 0 for S1 and S3", () => {
-    const s1RightIndex = DISCOVERY_OPTIONS.findIndex((opt) => opt.isCorrect);
-    const s3RightIndex = TRANSFER_OPTIONS.findIndex((opt) => opt.isCorrect);
-
-    expect(s1RightIndex).toBeGreaterThan(0);
-    expect(s3RightIndex).toBeGreaterThan(0);
-    expect(DISCOVERY_OPTIONS.filter((opt) => opt.isCorrect)).toHaveLength(1);
-    expect(TRANSFER_OPTIONS.filter((opt) => opt.isCorrect)).toHaveLength(1);
-    expect(TRANSFER_OPTIONS[s3RightIndex].label.startsWith("Tidak")).toBe(true);
-  });
-
-  it("keeps S1 and S3 feedback free of check/cross symbols and middot separators", () => {
-    for (const option of [...DISCOVERY_OPTIONS, ...TRANSFER_OPTIONS]) {
-      expect(option.label).not.toMatch(/[✓✕·]/);
-      expect(option.whyText).not.toMatch(/[✓✕·]/);
-    }
-    expect(SUMMARY_COPY.conceptTitle).toBe("Metadata Variabel Dataku");
-    expect(SUMMARY_COPY.ruleText).not.toMatch(/[✓✕·]/);
-  });
-
-  it("keeps transfer sample rows anonymized with masked NIK values", () => {
-    expect(TRANSFER_SAMPLE_ROWS.length).toBeGreaterThanOrEqual(3);
-    for (const row of TRANSFER_SAMPLE_ROWS) {
-      expect(row.nikMasked).toContain("*");
-    }
-  });
-
-  it("provides the exact curriculum chip options for S2", () => {
-    expect(REFERENSI_WAKTU_OPTIONS).toEqual([
-      "Bulan pelaporan",
-      "Triwulan berjalan",
-      "Akhir semester",
-      "Tahun berjalan",
-    ]);
-    expect(TIPE_DATA_OPTIONS).toEqual([
-      "Numerik (bilangan bulat)",
-      "Numerik (desimal)",
-      "Teks / Kategori",
-    ]);
-    expect(ATURAN_VALIDASI_OPTIONS).toEqual([
-      "Nilai >= 0, sel kosong wajib diberi catatan",
-      "Rentang 0 sampai 100 persen",
-      "Mengikuti kode wilayah resmi",
-      "Jumlah digit tetap, sel kosong wajib diberi catatan",
-    ]);
-    expect(AKSES_UMUM_OPTIONS.map((opt) => opt.value)).toEqual(["Ya", "Tidak"]);
-  });
-
-  it("evaluates choice questions cleanly", () => {
-    expect(evaluateChoice(DISCOVERY_OPTIONS, null).status).toBe("idle");
-    expect(evaluateChoice(DISCOVERY_OPTIONS, "missing-id").status).toBe("idle");
-
-    const wrongOpt = DISCOVERY_OPTIONS.find((opt) => !opt.isCorrect)!;
-    const rightOpt = DISCOVERY_OPTIONS.find((opt) => opt.isCorrect)!;
-
-    expect(evaluateChoice(DISCOVERY_OPTIONS, wrongOpt.id)).toEqual({
-      status: "wrong",
-      whyText: wrongOpt.whyText,
-    });
-    expect(evaluateChoice(DISCOVERY_OPTIONS, rightOpt.id)).toEqual({
-      status: "right",
-      whyText: rightOpt.whyText,
-    });
-  });
-
-  it("validates namaVariabel against short strings, repeated characters, and gibberish", () => {
-    expect(validateNamaVariabel("").valid).toBe(false);
-    expect(validateNamaVariabel("  ab  ").valid).toBe(false);
-    expect(validateNamaVariabel("1234").valid).toBe(false);
-    expect(validateNamaVariabel("aaaa").valid).toBe(false);
-    expect(validateNamaVariabel("test").valid).toBe(false);
-    expect(validateNamaVariabel("asdf").valid).toBe(false);
-    expect(validateNamaVariabel("a1b2").valid).toBe(false);
-
-    expect(validateNamaVariabel("jumlah_balita_bb_kurang")).toEqual({
-      valid: true,
-      trimmed: "jumlah_balita_bb_kurang",
-      reason: null,
-    });
-    expect(validateNamaVariabel("  luas_panen  ")).toEqual({
-      valid: true,
-      trimmed: "luas_panen",
-      reason: null,
-    });
-  });
-
-  it("counts and evaluates Metadata Variabel form state accurately", () => {
-    const empty: MetadataVariabelFields = {
-      namaVariabel: "",
-      referensiWaktu: "",
-      tipeData: "",
-      aturanValidasi: "",
-      aksesUmum: "",
-    };
-    expect(countFilledMetadataFields(empty)).toBe(0);
-    expect(isMetadataFormFilled(empty)).toBe(false);
-
-    const partial: MetadataVariabelFields = {
-      ...empty,
-      namaVariabel: "jumlah_siswa_sd",
-      referensiWaktu: "Akhir semester",
-    };
-    expect(countFilledMetadataFields(partial)).toBe(2);
-    expect(isMetadataFormFilled(partial)).toBe(false);
-
-    const invalidName: MetadataVariabelFields = {
-      namaVariabel: "test",
-      referensiWaktu: "Bulan pelaporan",
-      tipeData: "Numerik (bilangan bulat)",
-      aturanValidasi: "Nilai >= 0, sel kosong wajib diberi catatan",
-      aksesUmum: "Ya",
-    };
-    expect(isMetadataFormFilled(invalidName)).toBe(true);
-    const badNameEval = evaluateMetadataForm(invalidName, BALITA, null);
-    expect(badNameEval.status).toBe("wrong");
-    expect(badNameEval.invalidField).toBe("namaVariabel");
-
-    const closedAggregate: MetadataVariabelFields = {
-      ...invalidName,
-      namaVariabel: "jumlah_balita_bb_kurang",
-      aksesUmum: "Tidak",
-    };
-    const closedEval = evaluateMetadataForm(closedAggregate, BALITA, null);
-    expect(closedEval.status).toBe("wrong");
-    expect(closedEval.invalidField).toBe("aksesUmum");
-
-    const validForm: MetadataVariabelFields = {
-      ...closedAggregate,
-      namaVariabel: "  jumlah_balita_bb_kurang  ",
-      aksesUmum: "Ya",
-    };
-    const validEval = evaluateMetadataForm(validForm, BALITA, null);
-    expect(validEval.status).toBe("right");
-    expect(validEval.invalidField).toBeNull();
-    expect(validEval.normalized?.namaVariabel).toBe("jumlah_balita_bb_kurang");
-  });
-
+describe("the metadata of the own data", () => {
   const balitaForm: MetadataVariabelFields = {
     namaVariabel: "jumlah_balita_bb_kurang",
     referensiWaktu: "Bulan pelaporan",
@@ -188,113 +279,149 @@ describe("Langkah 6.2 domain (Metadata variabel Dataku)", () => {
     aksesUmum: "Ya",
   };
 
+  it("stores the same values as before", () => {
+    const values = (options: readonly { readonly value: string }[]) => options.map(({ value }) => value);
+    expect(values(REFERENSI_WAKTU_OPTIONS)).toEqual(["Bulan pelaporan", "Triwulan berjalan", "Akhir semester", "Tahun berjalan"]);
+    expect(values(TIPE_DATA_OPTIONS)).toEqual(["Numerik (bilangan bulat)", "Numerik (desimal)", "Teks / Kategori"]);
+    expect(values(ATURAN_VALIDASI_OPTIONS)).toEqual([
+      NON_NEGATIVE,
+      "Rentang 0 sampai 100 persen",
+      "Mengikuti kode wilayah resmi",
+      "Jumlah digit tetap, sel kosong wajib diberi catatan",
+    ]);
+    expect(values(AKSES_UMUM_OPTIONS)).toEqual(["Ya", "Tidak"]);
+  });
+
+  it("validates namaVariabel against short strings, repeated characters, and gibberish", () => {
+    for (const bad of ["", "  ab  ", "1234", "aaaa", "test", "asdf", "a1b2"]) expect(validateNamaVariabel(bad).valid, bad).toBe(false);
+    expect(validateNamaVariabel("jumlah_balita_bb_kurang")).toEqual({ valid: true, trimmed: "jumlah_balita_bb_kurang", reason: null });
+    expect(validateNamaVariabel("  luas_panen  ")).toEqual({ valid: true, trimmed: "luas_panen", reason: null });
+  });
+
+  it("gives the card away only when every entry is there", () => {
+    expect(canGiveCard(balitaForm, BALITA, null)).toBe(true);
+    for (const key of Object.keys(balitaForm)) expect(canGiveCard({ ...balitaForm, [key]: "" }, BALITA, null), key).toBe(false);
+    expect(canGiveCard({ ...balitaForm, namaVariabel: "test" }, BALITA, null)).toBe(false);
+    expect(canGiveCard(balitaForm, RENAMED, null)).toBe(false);
+    expect(canGiveCard(balitaForm, RENAMED, "ada")).toBe(true);
+    expect(canGiveCard({ ...balitaForm, aksesUmum: "Tidak" }, RENAMED, null)).toBe(true);
+  });
+
+  it("names the field that has to be repaired, and trims what is stored", () => {
+    expect(evaluateMetadataForm({ ...balitaForm, namaVariabel: "test" }, BALITA, null).invalidField).toBe("namaVariabel");
+    expect(evaluateMetadataForm({ ...balitaForm, aksesUmum: "Tidak" }, BALITA, null).invalidField).toBe("aksesUmum");
+    const right = evaluateMetadataForm({ ...balitaForm, namaVariabel: "  jumlah_balita_bb_kurang  " }, BALITA, null);
+    expect(right).toMatchObject({ status: "right", invalidField: null, label: null });
+    expect(right.normalized?.namaVariabel).toBe("jumlah_balita_bb_kurang");
+  });
+
   it("refuses a Tipe Data or Aturan Validasi that does not fit a known dataset (R-11)", () => {
-    for (const tipeData of ["Teks / Kategori", "Numerik (desimal)"]) {
+    for (const { value: tipeData } of TIPE_DATA_OPTIONS.slice(1)) {
       const result = evaluateMetadataForm({ ...balitaForm, tipeData }, BALITA, null);
-      expect(result.status, tipeData).toBe("wrong");
-      expect(result.invalidField).toBe("tipeData");
+      expect(result, tipeData).toMatchObject({ status: "wrong", invalidField: "tipeData", normalized: null });
       expect(result.whyText).toContain("anak");
     }
-    for (const aturanValidasi of ATURAN_VALIDASI_OPTIONS.filter((o) => o !== NON_NEGATIVE)) {
+    for (const { value: aturanValidasi } of ATURAN_VALIDASI_OPTIONS.slice(1)) {
       const result = evaluateMetadataForm({ ...balitaForm, aturanValidasi }, BALITA, null);
-      expect(result.status, aturanValidasi).toBe("wrong");
-      expect(result.invalidField).toBe("aturanValidasi");
+      expect(result, aturanValidasi).toMatchObject({ status: "wrong", invalidField: "aturanValidasi", normalized: null });
     }
   });
 
   it("lets every known dataset be finished with its own Tipe Data", () => {
-    for (const sector of Object.keys(DATAKU_SEEDS) as DatakuSector[]) {
+    for (const sector of SECTORS) {
       const preset = getSectorMetadataPresets(sector);
-      expect(TIPE_DATA_OPTIONS, sector).toContain(preset.tipeData);
-      expect(ATURAN_VALIDASI_OPTIONS, sector).toContain(preset.aturanValidasi);
+      expect(TIPE_DATA_OPTIONS.map(({ value }) => value), sector).toContain(preset.tipeData);
       expect(evaluateMetadataForm(preset, DATAKU_SEEDS[sector], null).status, sector).toBe("right");
     }
-    const jalan = { ...balitaForm, namaVariabel: "panjang_jalan" };
-    expect(evaluateMetadataForm(jalan, DATAKU_SEEDS.pupr, null).invalidField).toBe("tipeData");
+    expect(evaluateMetadataForm({ ...balitaForm, namaVariabel: "panjang_jalan" }, DATAKU_SEEDS.pupr, null).invalidField).toBe("tipeData");
   });
 
   it("explains a mistake with the rows of the dataset, not always with kecamatan", () => {
     const closed = (sector: DatakuSector) =>
-      evaluateMetadataForm(
-        { ...getSectorMetadataPresets(sector), aksesUmum: "Tidak" },
-        DATAKU_SEEDS[sector],
-        null
-      ).whyText;
+      evaluateMetadataForm({ ...getSectorMetadataPresets(sector), aksesUmum: "Tidak" }, DATAKU_SEEDS[sector], null).whyText;
     expect(closed("perizinan")).toContain("per jenis izin");
     expect(closed("ketenagakerjaan")).toContain("per tingkat pendidikan");
     expect(closed("keuangan")).toContain("per jenis pendapatan");
     expect(closed("kominfo")).toContain("per kecamatan");
   });
 
-  it("never calls a renamed dataset right and never pushes personal data to public access (R-11)", () => {
-    const nik: MetadataVariabelFields = {
-      ...balitaForm,
-      namaVariabel: "nik_penerima",
-      tipeData: "Teks / Kategori",
-      aturanValidasi: "Jumlah digit tetap, sel kosong wajib diberi catatan",
-      aksesUmum: "Tidak",
-    };
-    const closed = evaluateMetadataForm(nik, RENAMED, null);
-    expect(closed.status).toBe("unjudged");
-    expect(closed.normalized?.aksesUmum).toBe("Tidak");
+  /** Every form that can be filled in, for a renamed dataset. */
+  const everyForm = TIPE_DATA_OPTIONS.flatMap(({ value: tipeData }) =>
+    ATURAN_VALIDASI_OPTIONS.flatMap(({ value: aturanValidasi }) =>
+      AKSES_UMUM_OPTIONS.map(({ value: aksesUmum }): MetadataVariabelFields => ({ ...balitaForm, tipeData, aturanValidasi, aksesUmum }))
+    )
+  );
 
-    const open = { ...nik, aksesUmum: "Ya" as const };
-    expect(needsPersonalDataAnswer(open, RENAMED)).toBe(true);
-    expect(needsPersonalDataAnswer(nik, RENAMED)).toBe(false);
-    expect(needsPersonalDataAnswer(balitaForm, BALITA)).toBe(false);
-    for (const answer of ["ada", null] as const) {
-      const result = evaluateMetadataForm(open, RENAMED, answer);
-      expect(result.status).toBe("wrong");
-      expect(result.invalidField).toBe("aksesUmum");
+  it("never calls a renamed dataset right", () => {
+    for (const form of everyForm) {
+      for (const answer of ["ada", "tidak-ada", null] as const) {
+        expect(evaluateMetadataForm(form, RENAMED, answer).status).not.toBe("right");
+      }
     }
-    expect(evaluateMetadataForm(open, RENAMED, "tidak-ada").status).toBe("unjudged");
+  });
+
+  it("never lets personal data be stored as open to the public (R-11)", () => {
+    for (const form of everyForm) {
+      expect(needsPersonalDataAnswer(form, RENAMED)).toBe(form.aksesUmum === "Ya");
+      expect(needsPersonalDataAnswer(form, BALITA)).toBe(false);
+      const stored = (answer: PersonalDataAnswer | null) => evaluateMetadataForm(form, RENAMED, answer).normalized;
+      expect(stored("ada")?.aksesUmum).not.toBe("Ya");
+      expect(stored(null)?.aksesUmum).not.toBe("Ya");
+      expect(stored("ada") === null || form.aksesUmum === "Tidak").toBe(true);
+    }
+    const nik = { ...balitaForm, namaVariabel: "nik_penerima", tipeData: "Teks / Kategori", aturanValidasi: "Jumlah digit tetap, sel kosong wajib diberi catatan" };
+    expect(evaluateMetadataForm(nik, RENAMED, "ada")).toMatchObject({ status: "wrong", invalidField: "aksesUmum" });
+    expect(evaluateMetadataForm(nik, RENAMED, "tidak-ada").status).toBe("unjudged");
+    expect(evaluateMetadataForm({ ...nik, aksesUmum: "Tidak" }, RENAMED, null)).toMatchObject({ status: "unjudged", normalized: { aksesUmum: "Tidak" } });
+  });
+
+  it("keeps the stored card while the new one has to be repaired, but not open with personal data", () => {
+    const open = { ...RENAMED, metadataVariabel: balitaForm };
+    const closed = { ...balitaForm, aksesUmum: "Tidak" as const };
+    for (const form of everyForm) {
+      expect(metadataToStore(open, form, "ada").aksesUmum).not.toBe("Ya");
+      expect(metadataToStore({ ...open, metadataVariabel: closed }, form, "ada").aksesUmum).toBe("Tidak");
+    }
+    const example = { ...BALITA, metadataVariabel: balitaForm };
+    expect(metadataToStore(example, { ...balitaForm, tipeData: "Teks / Kategori" }, null)).toEqual(balitaForm);
+    expect(metadataToStore(example, { ...balitaForm, namaVariabel: " balita_kurang " }, null).namaVariabel).toBe("balita_kurang");
   });
 
   it("refuses combinations that cannot be true, also for a renamed dataset", () => {
-    const base = { ...balitaForm, namaVariabel: "kolom_sendiri", aksesUmum: "Tidak" as const };
     const impossible = [
       ["Teks / Kategori", NON_NEGATIVE],
       ["Teks / Kategori", "Rentang 0 sampai 100 persen"],
       ["Numerik (desimal)", "Mengikuti kode wilayah resmi"],
     ];
     for (const [tipeData, aturanValidasi] of impossible) {
-      const result = evaluateMetadataForm({ ...base, tipeData, aturanValidasi }, RENAMED, null);
+      const result = evaluateMetadataForm({ ...balitaForm, tipeData, aturanValidasi, aksesUmum: "Tidak" }, RENAMED, null);
       expect(result.invalidField, `${tipeData} + ${aturanValidasi}`).toBe("aturanValidasi");
     }
   });
 
-  it("shows where a wrong choice leads at once, and the reason only when right", () => {
-    expect(resolveExplicitCommitFeedback("idle", "")).toBeNull();
-    expect(resolveExplicitCommitFeedback("wrong", "Akibatnya.")).toEqual({
-      kind: "wrong",
-      label: "Belum tepat. Akibatnya.",
-      showWhy: false,
-      whyText: "",
-    });
-    expect(resolveExplicitCommitFeedback("right", "Benar.")).toEqual({
-      kind: "right",
-      label: "Tepat!",
-      showWhy: true,
-      whyText: "Benar.",
-    });
-  });
-});
-
-describe("evaluateMetadataTask (S4 path to INDAH)", () => {
-  it("leaves writing and repairing with the OPD, entry with the walidata, checking with BPS", () => {
-    expect(evaluateMetadataTask("tulis", "opd").isCorrect).toBe(true);
-    expect(evaluateMetadataTask("perbaiki", "opd").isCorrect).toBe(true);
-    expect(evaluateMetadataTask("masukkan", "walidata").isCorrect).toBe(true);
-    expect(evaluateMetadataTask("periksa", "bps").isCorrect).toBe(true);
-    expect(evaluateMetadataTask("tulis", "walidata").isCorrect).toBe(false);
-    expect(evaluateMetadataTask("masukkan", "opd").isCorrect).toBe(false);
+  it("counts what is written: 10 of 13 only with a full Standar Data", () => {
+    expect(countReady(getSectorStandarPresets("kominfo"), balitaForm)).toBe(10);
+    expect(countReady(EMPTY_STANDAR_DATA, balitaForm)).toBe(5);
+    expect(countReady({ ...EMPTY_STANDAR_DATA, konsep: "Menara", satuan: "  " }, EMPTY_METADATA_VARIABEL)).toBe(1);
   });
 
-  it("has a consequence for each of the two wrong actors of every task", () => {
-    for (const task of METADATA_TASKS) {
-      for (const actor of METADATA_ACTORS.filter((a) => a.id !== task.actor)) {
-        expect(evaluateMetadataTask(task.id, actor.id).whyText.length).toBeGreaterThan(20);
-      }
+  it("lets Tari fill two rows as the card says", () => {
+    const fill = (change: Partial<MetadataVariabelFields>) => fillExample({ ...balitaForm, ...change }, { ...BALITA, sampleUnit: "anak" });
+    expect(fill({})).toEqual({
+      rows: [
+        { name: "Sudah melapor", written: "120 anak", note: null },
+        { name: "Belum melapor", written: "kosong", note: "catatan: belum melapor" },
+      ],
+      total: "120 anak",
+    });
+    expect(fill({ tipeData: "Teks / Kategori" }).total).toBe("tidak keluar");
+    expect(fillExample({ ...balitaForm, tipeData: "Teks / Kategori" }, { ...RENAMED, sampleUnit: "anak" })).toMatchObject({
+      rows: [{ written: "contoh isian" }, { written: "kosong" }],
+      total: "tidak dijumlahkan",
+    });
+    expect(fill({ tipeData: "Numerik (desimal)" }).rows[0].written).toBe("120,5 anak");
+    for (const aturanValidasi of ["Rentang 0 sampai 100 persen", "Mengikuti kode wilayah resmi"]) {
+      expect(fill({ aturanValidasi })).toMatchObject({ rows: [{ written: "tertahan" }, { written: "kosong" }], total: "belum ada" });
     }
   });
 });

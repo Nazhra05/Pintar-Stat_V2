@@ -1,166 +1,331 @@
 import { describe, expect, it } from "vitest";
+import { MONTHS } from "./kelas-4-2";
 import {
-  ANATOMY_LAYERS,
-  INTERPRETATION_PARTS,
-  LESSON_SUMMARY,
-  METADATA_KINDS,
-  S3_CASE,
-  SORT_QUESTIONS,
-  TOTAL_STEPS,
-  countPlacedInSlot,
-  evaluateCommitChoice,
-  evaluateSortAttempt,
-  findMisleadingParts,
-  getNextUnplacedQuestionId,
-  hasInspectedAllLayers,
-  isSortComplete,
-  type MetadataKind,
+  EMPTY_READING,
+  FOLDER_IDS,
+  GIFTS,
+  NO_GIFTS,
+  READING_PARTS,
+  cakeCaseOf,
+  cakeFolders,
+  cakeOutcome,
+  foundIn,
+  giveTo,
+  guestCaseOf,
+  guestResults,
+  guestsMissed,
+  isOldest,
+  readingCaseOf,
+  readingOutcome,
+  schoolCaseOf,
+  schoolOutcome,
+  tripCaseOf,
+  tripOutcome,
+  type FolderId,
+  type Folders,
+  type Reading,
 } from "./kelas-6-1";
 
-describe("kelas-6-1 domain data", () => {
-  it("defines 4 interactive steps and the 3 official metadata types", () => {
-    expect(TOTAL_STEPS).toBe(4);
-    expect(METADATA_KINDS.map((k) => k.id)).toEqual(["kegiatan", "variabel", "indikator"]);
-    expect(ANATOMY_LAYERS).toHaveLength(3);
-    expect(ANATOMY_LAYERS.map((l) => l.kind)).toEqual(["kegiatan", "variabel", "indikator"]);
+/** More than one time around every list and every combination of them. */
+const ROUNDS = Array.from({ length: 61 }, (_, round) => round);
+const upTo = (n: number) => Array.from({ length: n }, (_, i) => i);
+const textOf = (folders: Folders, id: FolderId) => folders[id].flat().join(" ");
+/** The other two folders, which must not tell what only one of them can. */
+const others = (folders: Folders, id: FolderId) =>
+  FOLDER_IDS.filter((one) => one !== id).map((one) => textOf(folders, one)).join(" ");
+
+describe("a trophy and something to send", () => {
+  /** All 12 ways: two different rows. */
+  const WAYS = upTo(4).flatMap((trophy) => upTo(4).filter((help) => help !== trophy).map((help) => [trophy, help] as const));
+  const passing = (round: number) => WAYS.filter(([trophy, help]) => schoolOutcome(schoolCaseOf(round), trophy, help) === null);
+  const rowOf = (round: number, pick: "max" | "min") => {
+    const figures = schoolCaseOf(round).places.map(({ figure }) => figure);
+    return figures.indexOf(Math[pick](...figures));
+  };
+
+  it("starts with the case of the card", () => {
+    const { measure, places } = schoolCaseOf(0);
+    expect(measure).toBe("Murid per guru");
+    expect(places.map(({ figure }) => figure).sort((a, b) => a - b)).toEqual([12, 18, 24, 36]);
+    const careless = schoolOutcome(schoolCaseOf(0), rowOf(0, "max"), rowOf(0, "min"));
+    expect(careless?.label).toBe("Anak-anak di Sungai Pagu memegang piala di jendela.");
+    expect(careless?.why).toContain("satu guru mengajar 36 murid");
+    expect(schoolOutcome(schoolCaseOf(0), rowOf(0, "min"), rowOf(0, "max"))).toBeNull();
   });
 
-  it("provides 6 balanced OPD sort questions (2 per slot) in interleaved order", () => {
-    expect(SORT_QUESTIONS).toHaveLength(6);
-
-    const counts: Record<MetadataKind, number> = {
-      kegiatan: 0,
-      variabel: 0,
-      indikator: 0,
-    };
-    for (const q of SORT_QUESTIONS) {
-      counts[q.correctKind] += 1;
-    }
-    expect(counts).toEqual({ kegiatan: 2, variabel: 2, indikator: 2 });
-
-    // No two consecutive items target the same slot
-    for (let i = 1; i < SORT_QUESTIONS.length; i += 1) {
-      expect(SORT_QUESTIONS[i].correctKind).not.toBe(SORT_QUESTIONS[i - 1].correctKind);
-    }
-
-    // Wrong explanations must not spoil the answer label
-  });
-
-  it("keeps the S3 correct option deterministic and non-index-0", () => {
-    const s3Index = S3_CASE.options.findIndex((o) => o.id === S3_CASE.correctKind);
-    expect(S3_CASE.correctKind).toBe("indikator");
-    expect(s3Index).toBeGreaterThan(0);
-
-    // Every wrong option has a non-spoiling explanation
-    const targetLabel = METADATA_KINDS.find((k) => k.id === S3_CASE.correctKind)!.label.toLowerCase();
-    for (const option of S3_CASE.options) {
-      if (option.id === S3_CASE.correctKind) continue;
-      const why = S3_CASE.whyWrongByOption[option.id];
-      expect(why).toBeTruthy();
-      expect(why!.toLowerCase()).not.toContain(targetLabel);
+  it("passes in 1 of 12 ways, the one that the folder on counting tells", () => {
+    for (const round of ROUNDS) {
+      const { folders } = schoolCaseOf(round);
+      const low = textOf(folders, "counting").includes("Makin kecil, makin baik.");
+      expect(textOf(folders, "counting").includes("Makin besar, makin baik.")).toBe(!low);
+      expect(others(folders, "counting")).not.toMatch(/makin|baik/i);
+      expect(passing(round)).toEqual([[rowOf(round, low ? "min" : "max"), rowOf(round, low ? "max" : "min")]]);
     }
   });
 
-  it("exposes exact summary card copy without forbidden middle dots or badges", () => {
-    expect(LESSON_SUMMARY.conceptTitle).toBe("Tiga Jenis Metadata Statistik");
-    expect(LESSON_SUMMARY.ruleText).toBe(
-      "Metadata kegiatan menjelaskan penyelenggaraan, metadata variabel menjelaskan kolom data, dan metadata indikator menjelaskan cara membaca serta rumus angka ringkasan."
-    );
-    expect(LESSON_SUMMARY.conceptNote).not.toContain("·");
-    expect(LESSON_SUMMARY.ruleText).not.toContain("·");
-  });
-});
-
-describe("kelas-6-1 pure evaluators", () => {
-  it("unlocks layer inspection only after all 3 unique layers are opened", () => {
-    expect(hasInspectedAllLayers([])).toBe(false);
-    expect(hasInspectedAllLayers(["kegiatan", "kegiatan"])).toBe(false);
-    expect(hasInspectedAllLayers(["kegiatan", "variabel"])).toBe(false);
-    expect(hasInspectedAllLayers(["kegiatan", "variabel", "indikator"])).toBe(true);
+  it("turns the good end around every round, and never keeps the rows", () => {
+    for (const round of ROUNDS) {
+      expect(schoolCaseOf(round).good).not.toBe(schoolCaseOf(round + 1).good);
+      expect(passing(round)).not.toEqual(passing(round + 1));
+      expect(new Set(schoolCaseOf(round).places.map(({ place }) => place)).size).toBe(4);
+    }
   });
 
-  it("shows where the chosen kind leads on a wrong sort, without naming the right one", () => {
-    for (const q of SORT_QUESTIONS) {
-      for (const kind of METADATA_KINDS.filter((k) => k.id !== q.correctKind)) {
-        const miss = evaluateSortAttempt(q.id, kind.id, 0);
-        expect(miss).toMatchObject({ isCorrect: false, misses: 1, showWhy: false });
-        expect(miss.label.length).toBeGreaterThan("Belum tepat. ".length);
-        expect(miss.label.toLowerCase()).not.toContain(q.correctKind);
+  it("tells the trophy and the help apart, and both together", () => {
+    for (const round of ROUNDS) {
+      const current = schoolCaseOf(round);
+      for (const [trophy, help] of WAYS) {
+        const outcome = schoolOutcome(current, trophy, help);
+        if (!outcome) continue;
+        const words = `${outcome.label} ${outcome.why}`;
+        const [trophyFits, helpFits] = [current.places[trophy].rank === 0, current.places[help].rank === 3];
+        expect(words.includes(current.protest)).toBe(!trophyFits);
+        expect(words.includes(current.missed)).toBe(!helpFits);
+        expect(words.includes("Pialanya sudah pas.")).toBe(trophyFits);
+        expect(words.includes("dan itu pas.")).toBe(helpFits);
+        expect(outcome.label === current.absurd(current.places[trophy].place)).toBe(current.places[trophy].rank === 3);
+        expect(words).toContain(current.fact(current.places[trophyFits ? help : trophy].figure));
       }
-      expect(evaluateSortAttempt(q.id, q.correctKind, 1)).toMatchObject({
-        label: "Tepat!",
-        showWhy: true,
-        whyText: q.whyRight,
-      });
     }
   });
 
-  it("asks the questions without the words that name a kind, with one confusable pair", () => {
-    const entryNames = /rumus|interpretasi|tipe data|validasi|kalimat pertanyaan|tujuan pelaksanaan|metadata|indikator|variabel/i;
-    for (const q of SORT_QUESTIONS) expect(q.text).not.toMatch(entryNames);
-    expect(S3_CASE.prompt).not.toMatch(entryNames);
-    expect(SORT_QUESTIONS.find((q) => q.id === "q-jumlah")!.correctKind).toBe("variabel");
-    expect(SORT_QUESTIONS.find((q) => q.id === "q-bagi")!.correctKind).toBe("indikator");
-  });
-
-  it("tracks slot counts, completion, and next unplaced question deterministically", () => {
-    const partial: Partial<Record<string, MetadataKind>> = {
-      [SORT_QUESTIONS[0].id]: SORT_QUESTIONS[0].correctKind,
-      [SORT_QUESTIONS[1].id]: SORT_QUESTIONS[1].correctKind,
-    };
-    expect(countPlacedInSlot(partial, SORT_QUESTIONS[0].correctKind)).toBe(1);
-    expect(isSortComplete(partial)).toBe(false);
-    expect(getNextUnplacedQuestionId(partial)).toBe(SORT_QUESTIONS[2].id);
-
-    const allPlaced: Record<string, MetadataKind> = {};
-    for (const q of SORT_QUESTIONS) {
-      allPlaced[q.id] = q.correctKind;
-    }
-    expect(countPlacedInSlot(allPlaced, "kegiatan")).toBe(2);
-    expect(countPlacedInSlot(allPlaced, "variabel")).toBe(2);
-    expect(countPlacedInSlot(allPlaced, "indikator")).toBe(2);
-    expect(isSortComplete(allPlaced)).toBe(true);
-    expect(getNextUnplacedQuestionId(allPlaced)).toBeNull();
-  });
-
-  it("shows the consequence of a wrong choice at once, and the reason only when right", () => {
-    for (const selected of ["variabel", "kegiatan"] as const) {
-      expect(evaluateCommitChoice(S3_CASE, selected, 0)).toMatchObject({
-        isCorrect: false,
-        attempts: 1,
-        label: `Belum tepat. ${S3_CASE.whyWrongByOption[selected]}`,
-        showWhy: false,
-        primaryAction: "retry",
-      });
-    }
-    expect(evaluateCommitChoice(S3_CASE, "indikator", 1)).toMatchObject({
-      isCorrect: true,
-      attempts: 2,
-      showWhy: true,
-      whyText: S3_CASE.whyRight,
-      primaryAction: "continue",
-    });
-  });
-
-  it("rejects unknown question ids gracefully", () => {
-    expect(() => evaluateSortAttempt("unknown-id", "kegiatan", 0)).toThrow(
-      /Unknown sort question/
-    );
+  it("gives back what lies in a row already, and takes back everything", () => {
+    const both = giveTo(giveTo(NO_GIFTS, "trophy", 1), "help", 2);
+    expect(both).toEqual({ trophy: 1, help: 2 });
+    expect(giveTo(both, "trophy", 2)).toEqual({ trophy: 2, help: null });
+    expect(GIFTS.reduce((gifts, gift) => giveTo(gifts, gift, null), both)).toEqual(NO_GIFTS);
   });
 });
 
-describe("findMisleadingParts (S4 interpretation)", () => {
-  const right = { arti: "per-anak", perubahan: "bagian", batasan: "wilayah" };
+describe("a cake for the oldest", () => {
+  const passing = (round: number) => upTo(8).filter((row) => cakeOutcome(cakeCaseOf(round), row) === null);
+  const byShown = (round: number) =>
+    upTo(8).sort((a, b) => cakeCaseOf(round).residents[b].shown - cakeCaseOf(round).residents[a].shown);
 
-  it("accepts only the sentence that reads the number correctly in every part", () => {
-    expect(findMisleadingParts(right)).toEqual([]);
-    for (const part of INTERPRETATION_PARTS) {
-      expect(part.options.filter((option) => option.whyWrong === undefined)).toHaveLength(1);
+  it("starts with the case of the card", () => {
+    const { residents, code } = cakeCaseOf(0);
+    expect(code).toBe(99);
+    expect(byShown(0).slice(0, 3).map((row) => residents[row].shown)).toEqual([99, 84, 71]);
+    expect(cakeOutcome(cakeCaseOf(0), byShown(0)[0])).toEqual({
+      label: "Yang membuka pintu seorang pemuda.",
+      why: "Yusri baru berumur 23 tahun. Di kuenya ada 99 lilin.",
+    });
+    expect(cakeOutcome(cakeCaseOf(0), byShown(0)[1])).toBeNull();
+  });
+
+  it("passes for 1 of 8, whom the folder on the columns tells", () => {
+    for (const round of ROUNDS) {
+      const { residents, code } = cakeCaseOf(round);
+      const told = Number(textOf(cakeFolders(cakeCaseOf(round)), "columns").match(/(\d+) berarti umurnya tidak diketahui/)?.[1]);
+      const known = residents.map(({ shown }) => (shown === told ? -1 : shown));
+      expect(passing(round)).toEqual([known.indexOf(Math.max(...known))]);
+      expect(others(cakeFolders(cakeCaseOf(round)), "columns")).not.toMatch(new RegExp(`\\b${code}\\b|diketahui`));
+      expect(new Set(residents.map(({ name }) => name)).size).toBe(8);
+      // Who has no code stands in the table with the real age, and nobody else is as old
+      for (const { shown, age } of residents) expect(shown === age).toBe(shown !== code);
+      expect(residents.filter((_, row) => isOldest(cakeCaseOf(round), row))).toHaveLength(1);
     }
   });
 
-  it("names every misleading part, so the right ones can stay", () => {
-    const wrong = findMisleadingParts({ ...right, arti: "per-penduduk", batasan: "merata" });
-    expect(wrong.map((part) => part.id)).toEqual(["arti", "batasan"]);
+  it("lets neither the highest, the second highest nor the third highest figure win every time", () => {
+    const wins = (rank: number) => upTo(5).filter((round) => passing(round)[0] === byShown(round)[rank]);
+    expect(wins(0)).toEqual([2, 3]);
+    for (const rank of upTo(8)) expect(wins(rank).length).toBeLessThan(3);
+    for (const round of ROUNDS) expect(passing(round)).not.toEqual(passing(round + 1));
+  });
+
+  it("has a truthful text for each of the others", () => {
+    for (const round of ROUNDS.slice(0, 5)) {
+      const current = cakeCaseOf(round);
+      const oldest = Math.max(...current.residents.map(({ age }) => age));
+      current.residents.forEach(({ shown, age, name }, row) => {
+        const outcome = cakeOutcome(current, row);
+        if (!outcome) return;
+        if (shown === current.code) {
+          expect(outcome.why).toContain(`${name} baru berumur ${age} tahun.`);
+          expect(age).toBeGreaterThanOrEqual(17);
+          expect(age).toBeLessThan(35);
+        } else {
+          expect(outcome.label).toBe(`${name} meniup ${shown} lilin.`);
+          expect(age).toBeLessThan(oldest);
+        }
+      });
+    }
+  });
+});
+
+describe("one trip in one month", () => {
+  const passing = (round: number) => upTo(12).filter((month) => tripOutcome(tripCaseOf(round), month) === null);
+
+  it("starts with the case of the card", () => {
+    const card = tripCaseOf(0);
+    expect([card.name, card.count, MONTHS[card.now]]).toEqual(["Penjual durian", 65, "Juni"]);
+    expect(tripOutcome(card, card.now)?.label).toBe("Truknya datang di bulan Juni. Penjualnya cuma 3.");
+    expect(tripOutcome(card, card.now)?.why).toContain("kucing");
+    expect(passing(0)).toEqual([MONTHS.indexOf("Desember")]);
+  });
+
+  it("passes in 1 of 12 months, which the folder on collecting tells, and never now", () => {
+    for (const round of ROUNDS) {
+      const { folders, now, name, plan } = tripCaseOf(round);
+      const told = MONTHS.filter((month) => textOf(folders, "collecting").includes(month));
+      expect(passing(round).map((month) => MONTHS[month])).toEqual(told);
+      expect(passing(round)).not.toContain(now);
+      expect(passing(round)).not.toEqual(passing(round + 1));
+      for (const month of MONTHS) expect(`${name} ${plan} ${others(folders, "collecting")}`).not.toContain(month);
+    }
+  });
+
+  it("counts as many as it says, also beside the right month", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      const current = tripCaseOf(round);
+      const { collected, count, near, far } = current;
+      expect(upTo(12).filter((month) => foundIn(current, month) === near)).toHaveLength(2);
+      expect([far < near, near < count]).toEqual([true, true]);
+      expect(tripOutcome(current, (collected + 11) % 12)?.label).toContain(`baru ${near}.`);
+      expect(tripOutcome(current, (collected + 1) % 12)?.label).toContain(`tinggal ${near}.`);
+      expect(tripOutcome(current, (collected + 2) % 12)?.label).toContain(`cuma ${far}.`);
+      const parts = textOf(current.folders, "counting").match(/\d+/g)?.map(Number) ?? [];
+      expect(parts.reduce((sum, part) => sum + part, 0)).toBe(count);
+    }
+  });
+});
+
+describe("how to read a percentage", () => {
+  const WAYS: readonly Reading[] = upTo(27).map((i) => ({ meaning: Math.floor(i / 9), direction: Math.floor(i / 3) % 3, limit: i % 3 }));
+  const passing = (round: number) => WAYS.filter((reading) => readingOutcome(readingCaseOf(round), reading) === null);
+
+  it("starts with the case of the card", () => {
+    const { name, percent, options } = readingCaseOf(0);
+    expect([name, percent]).toEqual(["Telur pecah", 10]);
+    const right = READING_PARTS.map((part) => options[part].find((option) => option.right)?.text);
+    expect(right).toEqual(["Dari 100 telur, 10 pecah.", "Makin kecil, makin baik.", "Ini angka empat truk digabung."]);
+    const bonus = options.direction.find(({ text }) => text === "Makin besar, makin baik.");
+    expect(bonus?.act).toBe("Bonusnya untuk sopir yang telurnya paling banyak pecah.");
+  });
+
+  it("passes in 1 of 27 ways, never with the same place in all three parts or that of the round before", () => {
+    for (const round of ROUNDS) {
+      expect(passing(round)).toHaveLength(1);
+      const [{ meaning, direction, limit }] = passing(round);
+      expect(new Set([meaning, direction, limit]).size).toBeGreaterThan(1);
+      expect(passing(round)).not.toEqual(passing(round + 1));
+      expect(readingCaseOf(round).name).not.toBe(readingCaseOf(round + 1).name);
+      const good = (at: number) => readingCaseOf(at).options.direction.find((option) => option.right)?.text;
+      expect(good(round)).not.toBe(good(round + 1));
+    }
+  });
+
+  it("prepares for 500 what each reading says, and only the right one is enough", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      const { percent, options } = readingCaseOf(round);
+      const prepared = (right: boolean) =>
+        options.meaning.filter((option) => option.right === right).map(({ act }) => Number(act.match(/\d+/)?.[0]));
+      expect(prepared(true)).toEqual([(500 * percent) / 100]);
+      expect(prepared(false)).toEqual([percent, 2 * percent]);
+      for (const { act, right } of options.meaning) {
+        expect(act.includes("Jumlahnya pas.")).toBe(right);
+        expect(act).toContain(String(5 * percent));
+      }
+    }
+  });
+
+  it("does not give the right sentence away by its length", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      const { options } = readingCaseOf(round);
+      const longest = READING_PARTS.filter((part) => {
+        const most = Math.max(...options[part].map(({ text }) => text.length));
+        return options[part].some(({ right, text }) => right && text.length === most && options[part].filter((o) => o.text.length === most).length === 1);
+      });
+      expect(longest).toEqual([]);
+    }
+  });
+
+  it("finds the limit in the folder on counting, where the reading is still empty", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      const { folders, options } = readingCaseOf(round);
+      const group = options.limit.find(({ right }) => right)?.text.match(/angka (empat \S+) digabung/)?.[1] ?? "?";
+      expect(textOf(folders, "counting")).toContain(group);
+      expect(textOf(folders, "counting")).toContain("Belum diisi.");
+      expect(others(folders, "counting")).not.toMatch(/empat|dibagi/);
+    }
+  });
+
+  it("counts how many were misled", () => {
+    const { options } = readingCaseOf(0);
+    for (const reading of WAYS) {
+      const misled = READING_PARTS.filter((part) => !options[part][reading[part] ?? 0].right).length;
+      expect(readingOutcome(readingCaseOf(0), reading)?.label.split(" ")[0]).toBe([undefined, "Satu", "Dua", "Tiga"][misled]);
+    }
+    expect(Object.values(EMPTY_READING)).toEqual([null, null, null]);
+  });
+});
+
+describe("four guests, one folder each", () => {
+  const WAYS = upTo(81).map((i) => [27, 9, 3, 1].map((size) => FOLDER_IDS[Math.floor(i / size) % 3]));
+  const passing = (round: number) => WAYS.filter((way) => guestsMissed(guestResults(guestCaseOf(round), way)) === null);
+
+  it("passes in 1 of 81 ways, never with one folder for all or the answer of the round before", () => {
+    for (const round of ROUNDS) {
+      expect(passing(round)).toEqual([guestCaseOf(round).guests.map(({ folder }) => folder)]);
+      expect(new Set(passing(round)[0]).size).toBeGreaterThan(1);
+      expect(passing(round)).not.toEqual(passing(round + 1));
+    }
+  });
+
+  it("spreads the questions over the folders in other numbers every round", () => {
+    const spread = (round: number) =>
+      FOLDER_IDS.map((id) => guestCaseOf(round).guests.filter(({ folder }) => folder === id).length).join(" ");
+    expect(new Set(upTo(4).map(spread)).size).toBe(4);
+  });
+
+  it("asks without the words on the folders", () => {
+    for (const round of upTo(4)) {
+      for (const { question } of guestCaseOf(round).guests) {
+        expect(question).not.toMatch(/kumpul|\barti|berarti|kolom|hitung|\bcara\b|metadata/i);
+      }
+    }
+  });
+
+  it("shows for every guest what they read and did, with the right folder beside theirs", () => {
+    for (const round of upTo(4)) {
+      const { guests, found } = guestCaseOf(round);
+      for (const way of WAYS) {
+        const results = guestResults(guestCaseOf(round), way);
+        results.forEach(({ right, act, yours, real, found: read }, i) => {
+          expect([yours, real, read]).toEqual([way[i], guests[i].folder, found[way[i]]]);
+          expect(act).toBe(right ? guests[i].helped : guests[i].lost);
+        });
+        const missed = results.filter(({ right }) => !right).length;
+        expect(guestsMissed(results)?.split(" ")[0]).toBe([undefined, "Satu", "Dua", "Tiga", "Empat"][missed]);
+      }
+    }
+  });
+});
+
+describe("the whole Langkah", () => {
+  it("cannot be finished by pressing the same places everywhere, however often", () => {
+    // The first gift in one row and the second in the next, one row, one month, one place, one folder
+    for (const at of upTo(3)) {
+      for (const round of ROUNDS) {
+        expect(readingOutcome(readingCaseOf(round), { meaning: at, direction: at, limit: at })).not.toBeNull();
+        expect(guestsMissed(guestResults(guestCaseOf(round), Array(4).fill(FOLDER_IDS[at])))).not.toBeNull();
+      }
+    }
+  });
+
+  it("fails on every screen for the careless way of the card in the first case", () => {
+    const school = schoolCaseOf(0);
+    const ranked = (rank: number) => school.places.findIndex((place) => place.rank === rank);
+    expect(schoolOutcome(school, ranked(3), ranked(0))).not.toBeNull();
+    const cake = cakeCaseOf(0);
+    expect(cakeOutcome(cake, cake.residents.findIndex(({ shown }) => shown === 99))).not.toBeNull();
+    expect(tripOutcome(tripCaseOf(0), tripCaseOf(0).now)).not.toBeNull();
+    const { options } = readingCaseOf(0);
+    const at = (part: "meaning" | "direction" | "limit", words: string) => options[part].findIndex(({ text }) => text.includes(words));
+    const right = { meaning: at("meaning", "Dari 100"), direction: at("direction", "kecil"), limit: at("limit", "digabung") };
+    expect(readingOutcome(readingCaseOf(0), right)).toBeNull();
+    expect(readingOutcome(readingCaseOf(0), { ...right, direction: at("direction", "besar") })?.label).toMatch(/^Satu/);
+    expect(readingOutcome(readingCaseOf(0), { ...right, limit: at("limit", "setiap") })?.label).toMatch(/^Satu/);
   });
 });
