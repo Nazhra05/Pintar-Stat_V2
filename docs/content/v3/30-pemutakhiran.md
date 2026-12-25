@@ -1,6 +1,6 @@
 # Kartu rancangan: Pemutakhiran (materi 30)
 
-Status: disetujui owner pada 2026-12-25. Materi baru. Dasar: `modul-02` 4.2 (revisi disertai waktu dan alasan) dan 4.5.1 (perubahan definisi diberitahukan ke pengguna), `modul-01` 6.1 dan 6.4 (bersama walidata, kode disepakati bersama). Cerita dan angka rekaan.
+Status: disetujui owner pada 2026-12-25, sudah dibangun, belum dicoba owner. Materi baru. Dasar: `modul-02` 4.2 (revisi disertai waktu dan alasan) dan 4.5.1 (perubahan definisi diberitahukan ke pengguna), `modul-01` 6.1 dan 6.4 (bersama walidata, kode disepakati bersama). Cerita dan angka rekaan.
 
 **Setelah ini agen bisa:** memperbaiki yang tidak cocok lagi bersama walidata, dan mencatat apa yang berubah dan kenapa.
 

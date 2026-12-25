@@ -190,13 +190,12 @@ One material is one Langkah. "From" is the Langkah of v2 that is in the app toda
 | No | Material | What the agent can do | From | Basis |
 |---|---|---|---|---|
 | 28 | ROMANTIK | Knows when BPS has to be notified | 8.1 | `modul-05` section 3.1 |
-| 29 | Reviu Data | Compares data and rules with today's situation and notes what no longer fits | 8.2, new content | `modul-01` Bab 6, `modul-02` Bab 4 |
-| 30 | Pemutakhiran | Repairs what no longer fits together with the walidata, and records what changed and why | new | same |
+| 29 | Reviu Data | Compares data and rules with today's situation and notes what no longer fits | 8.2 | `modul-01` Bab 6, `modul-02` Bab 4 |
+| 30 | Pemutakhiran | Repairs what no longer fits together with the walidata, and records what changed and why | 8.3 | same |
 
 ### Moved to Pustaka (look up, not a Langkah)
 - the national calendar of the four SDI stages (done, D-51)
-- the names of the five EPSS levels (part of 8.2)
-- GSBPM (8.3)
+- the names of the five EPSS levels and GSBPM (done, D-54)
 - legal bases, the principles of kelembagaan except materials 25 and 26, aksesibilitas, and SSN as a system
 
 ### How the materials relate to the EPSS levels

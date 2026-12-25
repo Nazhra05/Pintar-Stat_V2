@@ -42,6 +42,23 @@ const SDI_CALENDAR = [
   { months: "Juni sampai Oktober", work: "Diskominfo menerbitkan data yang sudah sesuai." },
 ] as const;
 
+/** The eight phases of GSBPM beside the four stages of Satu Data: `modul-03` Bab 2. */
+const GSBPM_PHASES = [
+  { stage: "Perencanaan", phases: "Identifikasi Kebutuhan, Perancangan, Implementasi Rancangan", work: "Menyusun Daftar Data dan Standar Data, lalu menyiapkan formulirnya." },
+  { stage: "Pengumpulan", phases: "Pengumpulan", work: "Mencatat, atau turun ke lapangan menurut rancangannya." },
+  { stage: "Pemeriksaan", phases: "Proses, Analisis", work: "Merapikan tabel, menanyakan angka yang janggal, dan menjaga kerahasiaan." },
+  { stage: "Penyebarluasan", phases: "Diseminasi, Evaluasi", work: "Menerbitkan data bersama metadatanya, lalu mereviunya." },
+] as const;
+
+/** Peraturan BPS 3/2022, article 5; meanings after the BPS slides on EPSS (2023). */
+const EPSS_LEVELS = [
+  { name: "1. Rintisan", meaning: "Belum semua bidang melakukannya." },
+  { name: "2. Terkelola", meaning: "Semua melakukannya, dengan aturan masing-masing." },
+  { name: "3. Terdefinisi", meaning: "Satu aturan untuk semua." },
+  { name: "4. Terpadu dan Terukur", meaning: "Penerapannya direviu secara berkala." },
+  { name: "5. Optimum", meaning: "Hasil reviunya dipakai untuk pemutakhiran." },
+] as const;
+
 function themeVars(position: number): CSSProperties {
   const t = getKelasTheme(position);
   return {
@@ -308,6 +325,43 @@ export function PustakaView({ cards, totalSteps, nextStep }: PustakaViewProps) {
             <p className="bd-muted-sm">
               Ini pedoman nasional. Templat Daerah Dalam Angka punya waktunya sendiri: datang sekitar
               pergantian tahun dan selesai akhir Februari.
+            </p>
+          </section>
+          <section className="bd-section" style={themeVars(8)} aria-labelledby="gsbpm-title">
+            <div className="bd-lib-group-head">
+              <Image src="/illustrations/pustaka/peta-gsbpm.svg" alt="" width={48} height={48} />
+              <h2 id="gsbpm-title" className="bd-section-title">Delapan fase proses statistik (GSBPM)</h2>
+            </div>
+            <dl className="bd-spec-grid">
+              {GSBPM_PHASES.map(({ stage, phases, work }) => (
+                <div key={stage} className="bd-spec-card">
+                  <dt>{stage}</dt>
+                  <dd>{phases}</dd>
+                  <dd className="bd-muted-sm">{work}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="bd-muted-sm">
+              GSBPM adalah peta kerja statistik yang dipakai banyak negara. Judul tiap kotak adalah tahap
+              Satu Data Indonesia, isinya fase GSBPM di tahap itu.
+            </p>
+          </section>
+          <section className="bd-section" style={themeVars(8)} aria-labelledby="epss-title">
+            <div className="bd-lib-group-head">
+              <Image src="/illustrations/pustaka/tingkat-epss.svg" alt="" width={48} height={48} />
+              <h2 id="epss-title" className="bd-section-title">Lima tingkat kematangan (EPSS)</h2>
+            </div>
+            <dl className="bd-spec-grid">
+              {EPSS_LEVELS.map(({ name, meaning }) => (
+                <div key={name} className="bd-spec-card">
+                  <dt>{name}</dt>
+                  <dd>{meaning}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="bd-muted-sm">
+              EPSS (Evaluasi Penyelenggaraan Statistik Sektoral) dilakukan BPS dan menilai kantornya, bukan
+              orangnya.
             </p>
           </section>
         </>

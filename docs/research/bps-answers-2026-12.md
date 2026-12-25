@@ -37,8 +37,8 @@ ROMANTIK comes before the activity and controls that it follows the BPS procedur
 | 6.1 | the interpretation of an indicator, the entry most often empty |
 | 6.2 | the 13 entries in INDAH; who writes, enters and checks metadata (one sentence in the summary) |
 | 8.1 | ROMANTIK beside metadata |
-| 8.2 | the five EPSS levels (Peraturan BPS 3/2022, article 5; not from these answers) |
+| Pustaka, "Lima tingkat kematangan (EPSS)" | the five EPSS levels (Peraturan BPS 3/2022, article 5; not from these answers) |
 
 ## Asked, no answer yet (2026-12-24)
-- **K8-2:** the rule for Kompromin and the recommendation (8.1).
+- **K8-2:** the rule for Kompromin and the recommendation. `modul-03` 3.2.1.1 says that it is not required, `modul-05` 3.1 asks for the plan of every sectoral activity. 8.1 leaves it out.
 - **Calendar:** whether an official work calendar exists. Pustaka calls its months "pedoman nasional".

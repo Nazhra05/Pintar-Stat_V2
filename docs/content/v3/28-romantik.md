@@ -1,6 +1,6 @@
 # Kartu rancangan: ROMANTIK (materi 28)
 
-Status: disetujui owner pada 2026-12-25. Dasar: `modul-05` 3.1 (tiga kewajiban, cek duplikasi, alur), `modul-03` 3.2.1.1 (nomor rekomendasi di kuesioner, survei wajib). Cerita dan angka rekaan.
+Status: disetujui owner pada 2026-12-25, sudah dibangun, belum dicoba owner. Dasar: `modul-05` 3.1 (tiga kewajiban, cek duplikasi, alur), `modul-03` 3.2.1.1 (nomor rekomendasi di kuesioner, survei wajib). Cerita dan angka rekaan.
 
 **Setelah ini agen bisa:** tahu kapan BPS diberi tahu, dan melakukannya sebelum petugas turun.
 

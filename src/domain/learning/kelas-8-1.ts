@@ -1,303 +1,685 @@
-export const TOTAL_STEPS = 5;
+/**
+ * ROMANTIK. The learner compares three plans of their office with five plans of other offices, puts six jobs
+ * in order and runs them week by week, and decides for six plans whether BPS has to hear of them. Basis:
+ * `docs/kurikulum/modul-05-sistem-statistik-nasional.md` 3.1 (three duties, what a duplicate is, the way of a
+ * form) and `modul-03-proses-bisnis-statistik.md` 3.2.1.1 (the number that has to stand on the questionnaire).
+ * To join another office is our own reading: the modules only ask to avoid duplicates.
+ * Card: `docs/content/v3/28-romantik.md`.
+ */
 
-export interface RouteCard {
-  readonly id: string;
+export const LESSON_81_TOTAL_STEPS = 3;
+
+/** What happened, for the result card. */
+export interface Outcome {
   readonly label: string;
-  readonly correctRoute: string;
-  readonly rightWhy: string;
-  readonly wrongWhyHint: string;
+  readonly why: string;
 }
 
-export interface RouteEvaluation {
-  readonly isCorrect: boolean;
-  readonly feedbackText: string;
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+/* ---------- Screen 1: three plans of this office, five of other offices ---------- */
+
+export interface Plan {
+  readonly title: string;
+  readonly who: string;
+  readonly where: string;
+  readonly when: string;
+  readonly about: string;
 }
 
-export interface ChoiceOption {
-  readonly id: string;
-  readonly label: string;
-  readonly isCorrect: boolean;
-  readonly explanation: string;
+export interface OtherPlan extends Plan {
+  readonly office: string;
 }
 
-export interface ChoiceEvaluation {
-  readonly isCorrect: boolean;
-  readonly explanation: string;
+export type TopicArt =
+  | "speaker" | "snacks" | "pedicab" | "books" | "sluice" | "lamp"
+  | "goal" | "bus" | "sprayer" | "stall" | "truck" | "feed";
+export type Guest = "hen" | "cat" | "goat" | "duck";
+export type Chase = "hens" | "geese" | "hose";
+
+/** A door at which two teams with the same question knock. */
+export interface Door {
+  readonly name: string;
+  /** Who opens the door, for the drawing. */
+  readonly woman: boolean;
+  /** What the first team got, and the second one if another office comes here with another question. */
+  readonly gifts: readonly [string, string?];
+  readonly chase: Chase;
+  readonly met: string;
+  /** What the office did with an answer that nobody wanted to give any more. */
+  readonly bored: string;
 }
 
-export interface RomantikStage {
-  readonly id: string;
-  readonly order: 1 | 2 | 3 | 4;
-  readonly label: string;
-  readonly rightWhy: string;
-  readonly wrongWhy: string;
+export interface OwnPlan extends Plan {
+  /** The position of the same survey in the list of the other offices. */
+  readonly twin: number | null;
+  readonly door?: Door;
+  /** What came of it when the answers of another survey were used, whichever that was. */
+  readonly lost: Outcome & { readonly art: TopicArt; readonly guest: Guest };
 }
 
-export interface SequencePickEvaluation {
-  readonly isCorrect: boolean;
-  readonly nextPlacedCount: number;
-  readonly expectedOrder: number;
-  readonly feedbackText: string;
+export interface PlanCase {
+  readonly own: readonly OwnPlan[];
+  readonly others: readonly OtherPlan[];
+  readonly done: string;
 }
 
-export interface TerritoryBriefRow {
-  readonly label: string;
-  readonly value: string;
-}
-
-export const ACTIVITY_CARDS: readonly RouteCard[] = [
+const PLAN_CASES: readonly PlanCase[] = [
   {
-    id: "survei-puskesmas",
-    label: "Survei Kepuasan Layanan Puskesmas ke 300 warga",
-    correctRoute: "bps",
-    rightWhy:
-      "Survei ke 300 warga merupakan kegiatan statistik sektoral baru, sehingga rancangannya diberitahukan ke BPS lewat ROMANTIK sebelum pengumpulan data dimulai.",
-    wrongWhyHint:
-      "Bayangkan jika dinas lain juga sedang menyurvei warga yang sama. Apakah kegiatan ini sekadar catatan rutin kantor atau menghasilkan data statistik sektoral?",
+    own: [
+      {
+        title: "Survei jam senam lansia", who: "Lansia", where: "Sangir", when: "Maret 2027", about: "Jam senam",
+        twin: 2,
+        door: {
+          name: "Mak Ijah",
+          woman: true,
+          gifts: ["pisang goreng", "teh manis"],
+          chase: "hens",
+          met: "disambut ayam",
+          bored: "Senamnya dijadwalkan menurut jawaban itu, dan lapangannya kosong.",
+        },
+        lost: {
+          art: "speaker", guest: "hen",
+          label: "Senamnya dimulai, dan yang datang cuma ayam.",
+          why: "Jam itu lansia di Sangir masih di kebun.",
+        },
+      },
+      {
+        title: "Survei jajanan sekolah", who: "Anak SD", where: "Sungai Pagu", when: "April 2027", about: "Jajanan yang disukai",
+        twin: null,
+        lost: {
+          art: "snacks", guest: "cat",
+          label: "Jajanan barunya digelar, dan yang antre cuma kucing.",
+          why: "Anak SD di Sungai Pagu tidak ada yang mau ikan pindang.",
+        },
+      },
+      {
+        title: "Survei jalan kaki ke pasar", who: "Pembeli di pasar", where: "Pauh Duo", when: "Mei 2027", about: "Cara datang ke pasar",
+        twin: null,
+        lost: {
+          art: "pedicab", guest: "goat",
+          label: "Becak gratisnya menunggu, dan yang naik cuma kambing.",
+          why: "Pembeli di pasar Pauh Duo datang dengan motor.",
+        },
+      },
+    ],
+    others: [
+      { office: "Kantor Camat Pauh Duo", title: "Survei jam senam lansia", who: "Lansia", where: "Pauh Duo", when: "Maret 2027", about: "Jam senam" },
+      { office: "Dinas Pangan", title: "Survei jajanan anak sekolah", who: "Anak SMP", where: "Sungai Pagu", when: "April 2027", about: "Jajanan yang disukai" },
+      { office: "Dinas Kesehatan", title: "Pendataan olahraga warga senior", who: "Lansia", where: "Sangir", when: "Maret 2027", about: "Mau senam pukul berapa" },
+      { office: "Dinas Perhubungan", title: "Survei jalan kaki ke pasar", who: "Pembeli di pasar", where: "Pauh Duo", when: "Mei 2028", about: "Cara datang ke pasar" },
+      { office: "Rumah Sakit Daerah", title: "Survei gigi lansia", who: "Lansia", where: "Sangir", when: "Maret 2027", about: "Sakit gigi" },
+    ],
+    done: "Mak Ijah cukup ditanyai sekali, dan pisang gorengnya untuk semua.",
   },
   {
-    id: "daftar-hadir",
-    label: "Daftar hadir rapat internal bulanan dinas",
-    correctRoute: "internal",
-    rightWhy:
-      "Daftar hadir rapat hanya catatan administrasi internal kantor, bukan kegiatan statistik sektoral yang memerlukan rekomendasi BPS.",
-    wrongWhyHint:
-      "Perhatikan tujuan pencatatannya. Apakah kegiatan ini dirancang sebagai pengumpulan data statistik untuk perencanaan pembangunan atau hanya arsip rapat kantor?",
+    own: [
+      {
+        title: "Survei buku bacaan anak", who: "Anak SD", where: "Sangir", when: "Juni 2027", about: "Buku yang disukai",
+        twin: null,
+        lost: {
+          art: "books", guest: "cat",
+          label: "Perpustakaannya dibuka, dan yang masuk cuma kucing.",
+          why: "Raknya penuh buku resep. Anak SD di Sangir pulang lagi.",
+        },
+      },
+      {
+        title: "Survei pengairan sawah", who: "Petani padi", where: "Sungai Pagu", when: "Juli 2027", about: "Hari mengairi sawah",
+        twin: 3,
+        door: {
+          name: "Pak Buyung",
+          woman: false,
+          gifts: ["singkong rebus"],
+          chase: "geese",
+          met: "dikejar angsa",
+          bored: "Airnya dialirkan menurut jawaban itu, dan yang basah cuma jalan desa.",
+        },
+        lost: {
+          art: "sluice", guest: "duck",
+          label: "Pintu airnya dibuka, dan yang senang cuma bebek.",
+          why: "Hari itu petani di Sungai Pagu sedang menjemur padi.",
+        },
+      },
+      {
+        title: "Survei lampu jalan", who: "Pedagang malam", where: "Pauh Duo", when: "Agustus 2027", about: "Jalan yang gelap",
+        twin: 0,
+        door: {
+          name: "penjual martabak",
+          woman: false,
+          gifts: ["martabak"],
+          chase: "hose",
+          met: "disiram air cucian",
+          bored: "Lampunya dipasang menurut jawaban itu, dan sekarang menerangi kolam ikan.",
+        },
+        lost: {
+          art: "lamp", guest: "goat",
+          label: "Lampu barunya menyala, dan yang lewat cuma kambing.",
+          why: "Pedagang malam di Pauh Duo pulang lewat jalan lain.",
+        },
+      },
+    ],
+    others: [
+      { office: "Satpol PP", title: "Pendataan rasa aman malam hari", who: "Pedagang malam", where: "Pauh Duo", when: "Agustus 2027", about: "Jalan mana yang kurang terang" },
+      { office: "Kantor Camat Sangir Jujuan", title: "Survei pengairan sawah", who: "Petani padi", where: "Sangir Jujuan", when: "Juli 2027", about: "Hari mengairi sawah" },
+      { office: "Dinas Perpustakaan", title: "Survei buku bacaan anak", who: "Anak SD", where: "Sangir", when: "Juni 2028", about: "Buku yang disukai" },
+      { office: "Dinas Pekerjaan Umum", title: "Kebiasaan petani di musim kering", who: "Petani padi", where: "Sungai Pagu", when: "Juli 2027", about: "Kapan sawahnya diberi air" },
+      { office: "Dinas Perhubungan", title: "Survei lampu jalan", who: "Sopir truk", where: "Pauh Duo", when: "Agustus 2027", about: "Jalan yang gelap" },
+    ],
+    done: "Pak Buyung cukup ditanyai sekali, dan singkongnya untuk semua.",
   },
   {
-    id: "survei-kopi",
-    label: "Survei Ekonomi Petani Kopi di 7 Kecamatan",
-    correctRoute: "bps",
-    rightWhy:
-      "Survei ekonomi lintas 7 kecamatan ini termasuk statistik sektoral baru, sehingga rancangannya perlu diperiksa BPS agar tidak duplikasi dan hasilnya dapat dipertanggungjawabkan.",
-    wrongWhyHint:
-      "Kegiatan ini mengumpulkan data primer dari lapangan di banyak kecamatan. Pikirkan risiko duplikasi jika kegiatan seperti ini berjalan tanpa pemeriksaan rancangan.",
+    own: [
+      {
+        title: "Survei lapangan olahraga", who: "Pemain bola", where: "Sangir Jujuan", when: "September 2027", about: "Jam latihan",
+        twin: null,
+        lost: {
+          art: "goal", guest: "goat",
+          label: "Lapangannya dibuka, dan yang bermain cuma kambing.",
+          why: "Jam itu pemain bola di Sangir Jujuan masih bekerja.",
+        },
+      },
+      {
+        title: "Survei angkutan sekolah", who: "Anak SMP", where: "Sangir", when: "Oktober 2027", about: "Jam pulang sekolah",
+        twin: 4,
+        door: {
+          name: "rumah Dara, murid SMP",
+          woman: true,
+          gifts: ["kerupuk", "es teh"],
+          chase: "hose",
+          met: "disiram air cucian",
+          bored: "Busnya berangkat menurut jawaban itu, tanpa satu murid pun.",
+        },
+        lost: {
+          art: "bus", guest: "hen",
+          label: "Bus sekolahnya datang, dan yang naik cuma ayam.",
+          why: "Jam itu anak SMP di Sangir sudah lama pulang.",
+        },
+      },
+      {
+        title: "Survei kebun kopi", who: "Petani kopi", where: "Pauh Duo", when: "November 2027", about: "Hama di kebun",
+        twin: null,
+        lost: {
+          art: "sprayer", guest: "cat",
+          label: "Obat hamanya dibagikan, dan yang datang cuma kucing.",
+          why: "Kebun kopi di Pauh Duo diganggu monyet, bukan ulat.",
+        },
+      },
+    ],
+    others: [
+      { office: "Dinas Pendidikan", title: "Survei angkutan sekolah", who: "Anak SMP", where: "Sangir", when: "Oktober 2028", about: "Jam pulang sekolah" },
+      { office: "Dinas Pemuda dan Olahraga", title: "Survei lapangan olahraga", who: "Pemain voli", where: "Sangir Jujuan", when: "September 2027", about: "Jam latihan" },
+      { office: "Dinas Perhubungan", title: "Survei bus sekolah", who: "Anak SMP", where: "Sangir", when: "Oktober 2027", about: "Warna bus yang disukai" },
+      { office: "Kantor Camat Sangir", title: "Survei kebun kopi", who: "Petani kopi", where: "Sangir", when: "November 2027", about: "Hama di kebun" },
+      { office: "Dinas Perlindungan Anak", title: "Kegiatan remaja sesudah belajar", who: "Anak SMP", where: "Sangir", when: "Oktober 2027", about: "Pulang pukul berapa" },
+    ],
+    done: "Dara cukup ditanyai sekali, dan kerupuknya untuk semua.",
   },
   {
-    id: "inventaris-kursi",
-    label: "Catatan inventaris kursi ruang rapat",
-    correctRoute: "internal",
-    rightWhy:
-      "Mencatat jumlah kursi ruang rapat adalah urusan pengelolaan sarana kantor sehari-hari, bukan rancangan kegiatan statistik sektoral.",
-    wrongWhyHint:
-      "Lihat objek yang dicatat: hanya kursi di ruang rapat dinas. Apakah kegiatan ini membutuhkan pemeriksaan metode statistik dan pencegahan duplikasi survei?",
+    own: [
+      {
+        title: "Survei pasar pagi", who: "Pedagang pasar", where: "Sungai Pagu", when: "Februari 2027", about: "Jam buka lapak",
+        twin: 3,
+        door: {
+          name: "penjual lontong",
+          woman: true,
+          gifts: ["lontong sayur"],
+          chase: "hens",
+          met: "disambut ayam",
+          bored: "Pasarnya dibuka menurut jawaban itu, dan pedagangnya masih tidur.",
+        },
+        lost: {
+          art: "stall", guest: "hen",
+          label: "Pasar paginya dibuka, dan yang menjaga lapak cuma ayam.",
+          why: "Jam itu pedagang di Sungai Pagu masih memasak.",
+        },
+      },
+      {
+        title: "Survei sampah rumah", who: "Kepala keluarga", where: "Sangir Balai Janggo", when: "April 2027", about: "Hari buang sampah",
+        twin: null,
+        lost: {
+          art: "truck", guest: "cat",
+          label: "Truk sampahnya datang, dan yang menunggu cuma kucing.",
+          why: "Hari itu di Sangir Balai Janggo belum ada yang membuang sampah.",
+        },
+      },
+      {
+        title: "Survei kolam ikan", who: "Peternak ikan", where: "Pauh Duo", when: "Juni 2027", about: "Pakan ikan",
+        twin: 1,
+        door: {
+          name: "Pak Malin",
+          woman: false,
+          gifts: ["ikan bakar", "kopi"],
+          chase: "geese",
+          met: "dikejar angsa",
+          bored: "Pakannya dibeli menurut jawaban itu, dan ikannya mogok makan.",
+        },
+        lost: {
+          art: "feed", guest: "duck",
+          label: "Pakan ikannya dibagikan, dan yang makan cuma bebek.",
+          why: "Ikan di kolam Pauh Duo tidak mau menyentuhnya.",
+        },
+      },
+    ],
+    others: [
+      { office: "Dinas Perdagangan", title: "Survei pasar pagi", who: "Pembeli di pasar", where: "Sungai Pagu", when: "Februari 2027", about: "Jam buka lapak" },
+      { office: "Dinas Perikanan", title: "Pendataan usaha air tawar", who: "Peternak ikan", where: "Pauh Duo", when: "Juni 2027", about: "Apa yang dimakan ikannya" },
+      { office: "Dinas Pangan", title: "Survei kolam ikan", who: "Peternak ikan", where: "Pauh Duo", when: "Juni 2027", about: "Harga jual ikan" },
+      { office: "Dinas Koperasi", title: "Kebiasaan berjualan warga", who: "Pedagang pasar", where: "Sungai Pagu", when: "Februari 2027", about: "Mulai jualan pukul berapa" },
+      { office: "Dinas Lingkungan Hidup", title: "Survei sampah rumah", who: "Kepala keluarga", where: "Sangir Batang Hari", when: "April 2027", about: "Hari buang sampah" },
+    ],
+    done: "Penjual lontong cukup ditanyai sekali, dan lontongnya untuk semua.",
   },
 ];
 
-/** Last screen: ROMANTIK controls the plan beforehand, metadata reports the activity (BPS, 2026-12-24). */
-export const DOCUMENT_CARDS: readonly RouteCard[] = [
-  {
-    id: "jadwal-nyata",
-    label: "Mencatat jadwal sebenarnya setelah petugas selesai di lapangan",
-    correctRoute: "metadata",
-    rightWhy:
-      "Metadata melaporkan kegiatan apa adanya, dari awal sampai akhir, supaya pemakai tahu bagaimana datanya dihasilkan.",
-    wrongWhyHint: "Petugas sudah selesai di lapangan. Masih adakah rancangan yang bisa dicegah kesalahannya?",
-  },
-  {
-    id: "periksa-metode",
-    label: "Meminta BPS memeriksa metode sebelum petugas turun",
-    correctRoute: "romantik",
-    rightWhy:
-      "ROMANTIK adalah kontrol di awal: BPS memastikan rancangan sesuai prosedur sebelum kegiatan berjalan.",
-    wrongWhyHint: "Lihat waktunya: petugas belum turun, jadi belum ada kegiatan yang bisa dilaporkan.",
-  },
-  {
-    id: "cek-serupa",
-    label: "Memastikan belum ada OPD lain yang membuat survei serupa",
-    correctRoute: "romantik",
-    rightWhy: "Survei ganda hanya bisa dicegah sebelum dimulai, lewat pemeriksaan rancangan.",
-    wrongWhyHint: "Kalau baru diketahui setelah survei selesai, biayanya sudah terpakai. Kapan ini harus dipastikan?",
-  },
-  {
-    id: "arti-kolom",
-    label: "Menjelaskan arti setiap kolom kepada pemakai data",
-    correctRoute: "metadata",
-    rightWhy: "Pemakai data membaca metadata untuk memahami isi tabel tanpa harus bertanya ke OPD.",
-    wrongWhyHint: "Lihat siapa yang memerlukannya: pemeriksa rancangan, atau orang yang memakai hasilnya?",
-  },
-];
+export function planCaseOf(round: number): PlanCase {
+  return PLAN_CASES[round % PLAN_CASES.length];
+}
 
-export const TIMING_OPTIONS: readonly ChoiceOption[] = [
-  {
-    id: "after-publish",
-    label: "Setelah hasil survei selesai dipublikasikan, agar BPS bisa menambahkan nomor arsip.",
-    isCorrect: false,
-    explanation:
-      "Bila baru diberitahukan setelah terbit, rancangan survei tidak sempat diperiksa dan duplikasi dengan kegiatan lain sudah terlanjur terjadi.",
-  },
-  {
-    id: "during-interview",
-    label: "Saat wawancara di lapangan sedang berjalan, supaya tim bisa mengubah kuota responden.",
-    isCorrect: false,
-    explanation:
-      "Ketika pengumpulan data sudah berjalan, metode dan populasi sudah dipakai sehingga pemeriksaan awal tidak bisa mencegah tumpang tindih.",
-  },
-  {
-    id: "before-collection",
-    label:
-      "Sebelum pengumpulan data dimulai, agar rancangan diperiksa dan menghindari duplikasi kegiatan statistik.",
-    isCorrect: true,
-    explanation:
-      "Pemberitahuan sebelum pengumpulan data memberi ruang bagi walidata dan BPS untuk memeriksa kelayakan rancangan serta menghindari duplikasi kegiatan statistik.",
-  },
-  {
-    id: "end-of-year",
-    label: "Di akhir tahun anggaran bersama laporan keuangan, bila masih ada sisa dana kegiatan.",
-    isCorrect: false,
-    explanation:
-      "Laporan keuangan akhir tahun hanya mencatat belanja anggaran, bukan memastikan rancangan survei layak secara teknis dan bebas duplikasi sejak awal.",
-  },
-];
+/** The position of the office to join, or "alone" for "Jalan terus". */
+export type Choice = number | "alone";
+export type Choices = readonly (Choice | null)[];
+export const NO_CHOICES: Choices = [null, null, null];
 
-export const ROMANTIK_STAGES: readonly RomantikStage[] = [
-  {
-    id: "cek-duplikasi",
-    order: 1,
-    label: "Cek duplikasi dan isi formulir di ROMANTIK",
-    rightWhy:
-      "Produsen data memulai dengan mengecek duplikasi secara mandiri lalu mengisi formulir rancangan kegiatan statistik di aplikasi ROMANTIK melalui PST BPS.",
-    wrongWhy:
-      "Posisi ini belum sesuai dengan tahap tersebut. Pertimbangkan siapa yang harus mengawali pengajuan sebelum pihak lain dapat memeriksanya.",
-  },
-  {
-    id: "walidata-periksa",
-    order: 2,
-    label: "Walidata memeriksa duplikasi kegiatan",
-    rightWhy:
-      "Formulir yang dikirim diteruskan ke walidata untuk memeriksa ada tidaknya duplikasi pada tujuan, data, wilayah, metode, populasi, dan jadwal.",
-    wrongWhy:
-      "Posisi ini belum cocok untuk tahap tersebut. Pikirkan pemeriksaan awal apa yang memastikan tidak ada kegiatan serupa sebelum diteruskan ke BPS.",
-  },
-  {
-    id: "bps-rekomendasi",
-    order: 3,
-    label: "BPS memeriksa rancangan dan menerbitkan rekomendasi",
-    rightWhy:
-      "Setelah disetujui walidata, unit kerja BPS meneliti kelayakan teknis rancangan dan menerbitkan surat rekomendasi kegiatan statistik.",
-    wrongWhy:
-      "Posisi ini belum tepat untuk tahap tersebut. Pastikan kapan penilaian kelayakan rancangan dilakukan terhadap pemeriksaan awal dan pelaksanaan lapangan.",
-  },
-  {
-    id: "jalankan-serahkan",
-    order: 4,
-    label: "Jalankan survei lalu serahkan hasil dan metadata",
-    rightWhy:
-      "Survei dilaksanakan sesuai rekomendasi BPS, kemudian hasil kegiatan beserta metadata statistik diserahkan kembali kepada BPS.",
-    wrongWhy:
-      "Posisi ini belum tepat untuk tahap tersebut. Pikirkan apakah pengumpulan data dan penyerahan hasil dapat dilakukan sebelum proses pemeriksaan selesai.",
-  },
-];
+/** Everything that the stage shows after sending: one door or one event, never all three plans. */
+export interface VisitResult extends Outcome {
+  readonly kind: "together" | "twice" | "stray";
+  readonly plan: OwnPlan;
+  readonly joined: OtherPlan | null;
+}
 
-const ROMANTIK_SCRAMBLED_IDS: readonly string[] = [
-  "bps-rekomendasi",
-  "jalankan-serahkan",
-  "walidata-periksa",
-  "cek-duplikasi",
-];
+/** Why the answers of the other survey do not serve; the first difference that counts. */
+function difference(own: Plan, other: Plan): string {
+  if (other.about !== own.about) return `Survei itu soal ${lowerFirst(other.about)}, bukan ${lowerFirst(own.about)}.`;
+  if (other.who !== own.who) return `Yang ditanyai ${lowerFirst(other.who)}, bukan ${lowerFirst(own.who)}.`;
+  if (other.where !== own.where) return `Yang ditanyai orang ${other.where}, bukan orang ${own.where}.`;
+  return `Survei itu baru jalan ${other.when}. Kantormu butuh jawabannya ${own.when}.`;
+}
 
-export const TERRITORY_BRIEF: readonly TerritoryBriefRow[] = [
-  { label: "Penyelenggara", value: "Dinas Pertanian Solok Selatan dan Dharmasraya" },
-  { label: "Cakupan wilayah", value: "Dua kabupaten di Sumatera Barat" },
-  { label: "Kegiatan", value: "Survei petani (statistik sektoral)" },
-];
-
-export const TERRITORY_OPTIONS: readonly ChoiceOption[] = [
-  {
-    id: "bps-kabupaten",
-    label: "BPS Kabupaten Solok Selatan",
-    isCorrect: false,
-    explanation: "Kantor ini menerima survei yang wilayahnya satu kabupaten saja.",
-  },
-  {
-    id: "bps-pusat",
-    label: "BPS Pusat di Jakarta",
-    isCorrect: false,
-    explanation: "Kantor ini menerima survei yang wilayahnya lebih dari satu provinsi.",
-  },
-  {
-    id: "bps-provinsi",
-    label: "BPS Provinsi Sumatera Barat",
-    isCorrect: true,
-    explanation:
-      "Wilayahnya beberapa kabupaten dalam satu provinsi. Kalau hanya Solok Selatan, cukup ke BPS Kabupaten Solok Selatan.",
-  },
-  {
-    id: "dua-kabupaten",
-    label: "BPS di kedua kabupaten, masing-masing satu kali",
-    isCorrect: false,
-    explanation: "Rancangan yang sama akan diperiksa dua kali, dan hasilnya bisa berbeda. Satu survei cukup satu pemberitahuan.",
-  },
-];
-
-export const SUMMARY_CONTENT = {
-  conceptTitle: "Rekomendasi Kegiatan Statistik dan ROMANTIK",
-  ruleText:
-    "Beritahukan rancangan survei ke BPS lewat ROMANTIK sebelum pengumpulan data. Metadata berbeda: isinya melaporkan kegiatan dari awal sampai akhir.",
-  conceptNote:
-    "Kamu sudah memilah survei sektoral dari catatan internal, menyusun alur pemeriksaan walidata hingga rekomendasi BPS di ROMANTIK, menentukan unit BPS sesuai cakupan wilayah, serta membedakan ROMANTIK dari metadata.",
-} as const;
-
-export function evaluateRoute(
-  cards: readonly RouteCard[],
-  cardId: string,
-  chosenRoute: string
-): RouteEvaluation {
-  const card = cards.find((item) => item.id === cardId);
-  if (!card) {
+export function visitResult({ own, others, done }: PlanCase, choices: readonly Choice[]): VisitResult {
+  const at = own.findIndex(({ twin }, i) => choices[i] !== (twin ?? "alone"));
+  if (at < 0) {
+    const plan = own.find(({ twin }) => twin !== null)!;
     return {
-      isCorrect: false,
-      feedbackText: "Kegiatan ini belum ditemukan. Pilih kegiatan yang tersedia.",
+      kind: "together", plan, joined: others[plan.twin!], label: done,
+      why: "Judulnya beda, tetapi yang dicari sama. Kedua kantor berangkat bersama, dengan satu kuesioner.",
     };
   }
-  const isCorrect = card.correctRoute === chosenRoute;
-  return {
-    isCorrect,
-    feedbackText: isCorrect ? card.rightWhy : card.wrongWhyHint,
-  };
-}
-
-export function evaluateTimingChoice(optionId: string): ChoiceEvaluation {
-  const option = TIMING_OPTIONS.find((item) => item.id === optionId);
-  if (!option) {
-    return { isCorrect: false, explanation: "Pilih salah satu jawaban terlebih dahulu." };
-  }
-  return { isCorrect: option.isCorrect, explanation: option.explanation };
-}
-
-export function getScrambledRomantikStages(): readonly RomantikStage[] {
-  return ROMANTIK_SCRAMBLED_IDS.map((id) =>
-    ROMANTIK_STAGES.find((stage) => stage.id === id)
-  ).filter((stage): stage is RomantikStage => Boolean(stage));
-}
-
-export function evaluateSequencePick(
-  placedCount: number,
-  pickedStageId: string
-): SequencePickEvaluation {
-  const expectedOrder = placedCount + 1;
-  const stage = ROMANTIK_STAGES.find((item) => item.id === pickedStageId);
-  if (!stage) {
+  const plan = own[at];
+  const choice = choices[at];
+  if (choice === "alone") {
+    // Only a plan with a twin goes wrong alone, and every one of those has a door
+    const { name, gifts: [first, second], met, bored } = plan.door!;
     return {
-      isCorrect: false,
-      nextPlacedCount: placedCount,
-      expectedOrder,
-      feedbackText: "Tahap ini tidak dikenali. Pilih salah satu tahap yang tersisa.",
+      kind: "twice", plan, joined: null,
+      label: `Di pintu ${name}, timmu ${met}.`,
+      why: `Tim pertama dapat ${first}${second ? `, tim kedua ${second}` : ""}. Timmu menanyakan hal yang sama dengan tim pertama, dan dijawab “terserah”. ${bored}`,
     };
   }
-  const isCorrect = stage.order === expectedOrder;
-  return {
-    isCorrect,
-    nextPlacedCount: isCorrect ? placedCount + 1 : placedCount,
-    expectedOrder,
-    feedbackText: isCorrect ? stage.rightWhy : stage.wrongWhy,
-  };
+  const joined = others[choice];
+  const { label, why } = plan.lost;
+  return { kind: "stray", plan, joined, label, why: `${difference(plan, joined)} ${why}` };
 }
 
-export function evaluateTerritoryChoice(optionId: string): ChoiceEvaluation {
-  const option = TERRITORY_OPTIONS.find((item) => item.id === optionId);
-  if (!option) {
-    return { isCorrect: false, explanation: "Pilih salah satu unit terlebih dahulu." };
+/* ---------- Screen 2: six jobs, six weeks ---------- */
+
+export type Job = "send" | "fix" | "print" | "train" | "ask" | "hand";
+
+export const JOB_NAMES: Readonly<Record<Job, string>> = {
+  send: "Kirim rancangan ke BPS lewat ROMANTIK",
+  fix: "Perbaiki menurut catatan BPS",
+  print: "Cetak 300 kuesioner",
+  train: "Latih petugas",
+  ask: "Tanyai warga",
+  hand: "Serahkan hasilnya ke BPS",
+};
+
+/** What BPS changes, and the number that has to stand on the questionnaire. */
+export interface Note {
+  readonly number: string;
+  readonly old: string;
+  readonly fresh: string;
+  /** What people say to the old question. */
+  readonly reply: string;
+}
+
+export interface JobCase {
+  /** How the cards lie on the desk. */
+  readonly desk: readonly Job[];
+  readonly note: Note;
+}
+
+const JOB_CASES: readonly JobCase[] = [
+  {
+    desk: ["print", "ask", "send", "train", "hand", "fix"],
+    note: {
+      number: "27-014", old: "Apakah Ibu sering senam?", fresh: "Berapa kali Ibu senam minggu lalu?",
+      reply: "Sering itu seberapa?",
+    },
+  },
+  {
+    desk: ["train", "fix", "hand", "print", "send", "ask"],
+    note: {
+      number: "27-031", old: "Ibu sudah tua?", fresh: "Tahun berapa Ibu lahir?",
+      reply: "Siapa yang tua?",
+    },
+  },
+  {
+    desk: ["ask", "hand", "print", "fix", "train", "send"],
+    note: {
+      number: "27-058", old: "Ibu suka senam dan jalan kaki?", fresh: "Ibu suka senam? Ibu suka jalan kaki?",
+      reply: "Senam suka, jalan kaki tidak. Jadi jawab apa?",
+    },
+  },
+  {
+    desk: ["hand", "train", "ask", "send", "fix", "print"],
+    note: {
+      number: "27-076", old: "Rumah Ibu jauh?", fresh: "Berapa menit jalan kaki dari rumah Ibu ke lapangan?",
+      reply: "Jauh dari mana?",
+    },
+  },
+];
+
+export function jobCaseOf(round: number): JobCase {
+  return JOB_CASES[round % JOB_CASES.length];
+}
+
+/** One job for every week; null is a week without one. */
+export type Weeks = readonly (Job | null)[];
+export const NO_WEEKS: Weeks = [null, null, null, null, null, null];
+
+/** Puts a job in a week. What lay there goes to where the job came from, or back to the desk. */
+export function placeJob(weeks: Weeks, job: Job, week: number): Weeks {
+  const from = weeks.indexOf(job);
+  return weeks.map((one, i) => (i === week ? job : i === from ? weeks[week] : one));
+}
+
+export function takeJob(weeks: Weeks, job: Job): Weeks {
+  return weeks.map((one) => (one === job ? null : one));
+}
+
+export type Trouble = "noNote" | "peanuts" | "oldScript" | "late" | "unread" | "emptyHands" | "untrained" | "emptyFolder";
+
+/** How far the weeks go: up to the first trouble, or through all six. */
+export interface Run {
+  /** The week in which it stopped, or the last one. */
+  readonly last: number;
+  readonly trouble: Trouble | null;
+}
+
+function troubleIn(job: Job, did: ReadonlySet<Job>): Trouble | null {
+  switch (job) {
+    case "send":
+      return did.has("ask") ? "late" : null;
+    case "fix":
+      if (!did.has("send")) return "noNote";
+      if (did.has("print")) return "peanuts";
+      return did.has("train") ? "oldScript" : null;
+    case "ask":
+      if (!did.has("print")) return "emptyHands";
+      if (!did.has("train")) return "untrained";
+      // Without a letter to BPS nobody knows yet that a question is odd; that comes out when it is sent
+      return did.has("send") && !did.has("fix") ? "unread" : null;
+    case "hand":
+      return did.has("ask") ? null : "emptyFolder";
+    default:
+      return null;
   }
-  return { isCorrect: option.isCorrect, explanation: option.explanation };
+}
+
+export function runWeeks(jobs: readonly Job[]): Run {
+  const did = new Set<Job>();
+  for (const [week, job] of jobs.entries()) {
+    const trouble = troubleIn(job, did);
+    if (trouble) return { last: week, trouble };
+    did.add(job);
+  }
+  return { last: jobs.length - 1, trouble: null };
+}
+
+export function runOutcome({ trouble }: Run, { old, fresh, reply }: Note): Outcome | null {
+  switch (trouble) {
+    case null:
+      return null;
+    case "noNote":
+      return { label: "Kotak suratnya kosong, cuma ada laba-laba.", why: "BPS belum menerima rancanganmu, jadi belum ada catatan yang bisa diikuti." };
+    case "peanuts":
+      return { label: "300 kuesioner jadi bungkus kacang.", why: "BPS mengganti satu pertanyaan, dan nomor rekomendasinya belum ada di kertas yang sudah dicetak. Penjual kacangnya senang sekali." };
+    case "oldScript":
+      return { label: "Petugasmu hafal pertanyaan yang sudah diganti.", why: `Mereka berlatih “${old}” Sekarang bunyinya “${fresh}” Burung beo kantor juga ikut hafal.` };
+    case "late":
+      return { label: "Catatan BPS datang waktu warga sudah selesai ditanyai.", why: `“${old}” ternyata membingungkan, dan 300 kertasnya sudah terisi semua.` };
+    case "unread":
+      return { label: `“${reply}” kata warga.`, why: `Petugasmu menanyakan “${old}” Catatan BPS soal pertanyaan itu masih di bawah gelas kopimu.` };
+    case "emptyHands":
+      return { label: "Petugasmu datang dengan tangan kosong.", why: "Kuesionernya belum dicetak. Mereka cuma minta segelas air, lalu pulang." };
+    case "untrained":
+      return { label: "Petugasmu membaca kuesionernya terbalik.", why: "Mereka belum dilatih. Sebelum pertanyaan kedua, warganya sudah tertidur." };
+    case "emptyFolder":
+      return { label: "Map yang sampai di BPS isinya cuma satu klip.", why: "Warga belum ditanyai, jadi belum ada hasil yang bisa diserahkan." };
+  }
+}
+
+/* ---------- Screen 3: six plans on the desk ---------- */
+
+export type Route = "romantik" | "direct" | "existing";
+export const ROUTES: readonly Route[] = ["romantik", "direct", "existing"];
+export const ROUTE_NAMES: Readonly<Record<Route, string>> = {
+  romantik: "Lewat ROMANTIK",
+  direct: "Langsung kerjakan",
+  existing: "Pakai data yang ada",
+};
+
+export type ItemArt =
+  | "phone" | "coffee" | "cow" | "stage" | "menu" | "crowd"
+  | "park" | "wheel" | "corn" | "tent" | "map" | "school"
+  | "breakfast" | "tap" | "fish" | "cake" | "shirt" | "mountain";
+
+export interface Item {
+  readonly art: ItemArt;
+  readonly name: string;
+  readonly text: string;
+  readonly fits: Route;
+  /** What came of each of the three ways. */
+  readonly acts: Readonly<Record<Route, string>>;
+}
+
+const ITEM_CASES: readonly (readonly Item[])[] = [
+  [
+    {
+      art: "phone", name: "Angket online", text: "Tanya 300 warga soal rute bus. Hasilnya terbit di situs kabupaten.", fits: "romantik",
+      acts: {
+        romantik: "Satu pertanyaan jadi lebih jelas berkat catatan BPS, dan 300 warga menjawabnya.",
+        direct: "Minggu itu kantor lain mengirim angket yang sama. Warga membalas dengan stiker ayam.",
+        existing: "Datanya belum ada. Rutenya ditebak, dan busnya berhenti di kandang kambing.",
+      },
+    },
+    {
+      art: "stage", name: "Survei lokasi panggung", text: "Cari lapangan yang cukup untuk panggung 17 Agustus.", fits: "direct",
+      acts: {
+        romantik: "BPS menerima formulir tentang lapangan rumput. Sampai 17 Agustus panggungnya belum berdiri.",
+        direct: "Timmu mengukur tiga lapangan, dan sorenya panggung sudah berdiri.",
+        existing: "Datanya tidak ada. Panggungnya berdiri di tengah sawah.",
+      },
+    },
+    {
+      art: "coffee", name: "Keliling warung", text: "Tanya 80 dari 400 warung soal harga kopi. Hasilnya masuk buku tahunan.", fits: "romantik",
+      acts: {
+        romantik: "BPS memberi saran cara memilih 80 warungnya. Harga di buku itu dipercaya orang.",
+        direct: "Yang ditanyai cuma warung langganan timmu. Bukunya terbit, dan 320 pemilik warung protes.",
+        existing: "Datanya belum ada. Harga di bukunya ditebak dari satu gelas kopi.",
+      },
+    },
+    {
+      art: "crowd", name: "Pendataan penduduk", text: "Kamu butuh jumlah penduduk tiap kecamatan untuk pidato besok.", fits: "existing",
+      acts: {
+        romantik: "Kamu mengajukan rencana untuk angka yang sudah terbit. Pidatonya keburu lewat.",
+        direct: "Semalaman kamu mengetuk pintu. Paginya baru sampai di rumah ketujuh.",
+        existing: "Angkanya sudah terbit. Pidatonya selesai sebelum makan siang.",
+      },
+    },
+    {
+      art: "menu", name: "Angket menu rapat", text: "Tanya 8 rekan mau rendang atau ayam bakar.", fits: "direct",
+      acts: {
+        romantik: "Rancangannya setebal buku. Rapatnya selesai sebelum ada yang makan.",
+        direct: "Rendang menang, 5 lawan 3.",
+        existing: "Yang ada cuma menu tahun lalu. Dua rekan sekarang tidak makan daging.",
+      },
+    },
+    {
+      art: "cow", name: "Kunjungan kandang", text: "Tanya 150 dari 900 peternak soal pakan sapi. Hasilnya tampil di koran daerah.", fits: "romantik",
+      acts: {
+        romantik: "Kuesionernya bernomor rekomendasi, dan peternak membuka pintu kandangnya.",
+        direct: "Peternak bertanya mana nomor rekomendasinya. Timmu tidak punya, dan pulang dikejar ayam.",
+        existing: "Datanya belum ada. Korannya terbit dengan kolom kosong.",
+      },
+    },
+  ],
+  [
+    {
+      art: "tent", name: "Survei harga tenda", text: "Telepon 3 tukang tenda, cari sewa termurah untuk acara kantor.", fits: "direct",
+      acts: {
+        romantik: "BPS menerima rancangan untuk menelepon tiga orang. Acaranya berjalan tanpa tenda.",
+        direct: "Tiga telepon, satu tenda, beres sebelum sore.",
+        existing: "Yang ada cuma harga lima tahun lalu. Tukang tendanya tertawa di telepon.",
+      },
+    },
+    {
+      art: "wheel", name: "Obrolan di terminal", text: "Tanya 60 dari 350 sopir angkot soal jam ramai. Hasilnya masuk buku tahunan.", fits: "romantik",
+      acts: {
+        romantik: "Dua pertanyaan dihapus menurut catatan BPS. Satu sopir cukup lima menit.",
+        direct: "Sopir bertanya mana nomor rekomendasinya. Timmu tidak punya, dan angkotnya berangkat.",
+        existing: "Datanya belum ada. Di bukunya tertulis: ramainya kira-kira siang.",
+      },
+    },
+    {
+      art: "map", name: "Pengukuran kecamatan", text: "Kamu butuh luas tiap kecamatan untuk peta dinding.", fits: "existing",
+      acts: {
+        romantik: "Kamu mengajukan rencana untuk angka yang sudah terbit. Dindingnya masih kosong.",
+        direct: "Timmu berjalan dengan meteran. Sesudah seminggu, baru dapat satu kebun.",
+        existing: "Angkanya sudah terbit. Petanya terpasang hari itu juga.",
+      },
+    },
+    {
+      art: "corn", name: "Survei kebun jagung", text: "Tanya 120 dari 800 petani jagung soal hama. Hasilnya tampil di koran daerah.", fits: "romantik",
+      acts: {
+        romantik: "BPS menyarankan petani dari semua kecamatan. Hama terbesarnya ternyata monyet.",
+        direct: "Yang ditanyai cuma petani di pinggir jalan. Petani lain membaca korannya sambil geleng kepala.",
+        existing: "Datanya belum ada. Korannya menebak ulat, padahal monyet.",
+      },
+    },
+    {
+      art: "park", name: "Jajak pendapat taman", text: "Tanya 200 dari 5.000 pengunjung pasar mau taman apa. Hasilnya terbit di situs kabupaten.", fits: "romantik",
+      acts: {
+        romantik: "BPS menyarankan bertanya pagi dan sore. Yang menang taman bermain.",
+        direct: "Kantor lain baru saja menanyakan itu. Pengunjung pasar pura-pura tidak melihat timmu.",
+        existing: "Datanya belum ada. Tamannya ditebak, dan jadinya taman kaktus.",
+      },
+    },
+    {
+      art: "school", name: "Pendataan SMA", text: "Kamu butuh jumlah SMA di tiap kecamatan untuk undangan lomba.", fits: "existing",
+      acts: {
+        romantik: "Kamu mengajukan rencana untuk angka yang sudah terbit. Lombanya keburu dimulai.",
+        direct: "Timmu berkeliling mencari papan nama sekolah. Undangannya sampai sesudah lomba.",
+        existing: "Jumlahnya sudah terbit. Undangannya pas, tidak ada yang tersisa.",
+      },
+    },
+  ],
+  [
+    {
+      art: "mountain", name: "Pengukuran gunung", text: "Kamu butuh tinggi Gunung Kerinci untuk spanduk lomba lari.", fits: "existing",
+      acts: {
+        romantik: "Kamu mengajukan rencana untuk angka yang sudah terbit. Pelarinya lewat di bawah spanduk polos.",
+        direct: "Timmu mendaki dengan meteran. Waktu turun, pelarinya sudah pulang.",
+        existing: "Angkanya sudah terbit. Spanduknya terpasang sore itu.",
+      },
+    },
+    {
+      art: "breakfast", name: "Kuis sarapan", text: "Kirim 10 pertanyaan ke 500 dari 7.000 orang tua soal sarapan anak. Hasilnya terbit di situs kabupaten.", fits: "romantik",
+      acts: {
+        romantik: "Satu pertanyaan diganti menurut catatan BPS. Hasilnya dibaca semua kantin sekolah.",
+        direct: "Hari itu kantor lain mengirim kuis yang sama. Orang tua cuma membalas dengan jempol.",
+        existing: "Datanya belum ada. Di situsnya tertulis: sarapannya enak.",
+      },
+    },
+    {
+      art: "shirt", name: "Angket kaus voli", text: "Tanya ukuran kaus 12 rekan untuk lomba voli.", fits: "direct",
+      acts: {
+        romantik: "Formulirnya lebih panjang dari kausnya. Timmu bertanding dengan baju batik.",
+        direct: "Dua belas kaus, dan semuanya pas.",
+        existing: "Yang ada cuma ukuran lima tahun lalu. Waktu melompat, dua kaus robek.",
+      },
+    },
+    {
+      art: "tap", name: "Keliling kampung", text: "Tanya 90 dari 600 rumah soal air minum. Hasilnya masuk buku tahunan.", fits: "romantik",
+      acts: {
+        romantik: "Kuesionernya bernomor rekomendasi, dan warga tahu siapa yang bertanya.",
+        direct: "Kuesionernya tidak bernomor. Warga mengira timmu berjualan galon.",
+        existing: "Datanya belum ada. Bukunya terbit dengan satu halaman kosong.",
+      },
+    },
+    {
+      art: "cake", name: "Survei toko kue", text: "Cicipi kue di 4 toko untuk ulang tahun kantor.", fits: "direct",
+      acts: {
+        romantik: "Rancangannya masih diperiksa BPS. Lilinnya ditiup di atas kerupuk.",
+        direct: "Empat potong kue, satu pemenang. Semua rekan mau ikut lagi.",
+        existing: "Datanya tidak ada. Kuenya dipilih dari foto, dan rasanya seperti kardus.",
+      },
+    },
+    {
+      art: "fish", name: "Ngobrol dengan pemancing", text: "Tanya 70 dari 450 pemancing soal ikan di sungai. Hasilnya tampil di koran daerah.", fits: "romantik",
+      acts: {
+        romantik: "BPS menyarankan bertanya soal tangkapan minggu lalu. Jawabannya jadi masuk akal.",
+        direct: "Timmu cuma bertanya sebesar apa ikannya. Di koran, ikannya sepanjang perahu.",
+        existing: "Datanya belum ada. Korannya memasang foto ikan dari pasar.",
+      },
+    },
+  ],
+];
+
+export function itemCaseOf(round: number): readonly Item[] {
+  return ITEM_CASES[round % ITEM_CASES.length];
+}
+
+export type Decisions = readonly (Route | null)[];
+export const NO_DECISIONS: Decisions = [null, null, null, null, null, null];
+
+/** What went wrong, for the drawing. Null when it was right. */
+export type Mishap = "unannounced" | "guessed" | "paperwork" | "outdated" | "counting";
+
+export interface ItemResult {
+  readonly item: Item;
+  readonly yours: Route;
+  readonly mishap: Mishap | null;
+}
+
+function mishapOf(fits: Route, yours: Route): Mishap | null {
+  if (yours === fits) return null;
+  if (yours === "romantik") return "paperwork";
+  if (yours === "direct") return fits === "romantik" ? "unannounced" : "counting";
+  return fits === "romantik" ? "guessed" : "outdated";
+}
+
+export function itemResults(items: readonly Item[], decisions: readonly Route[]): readonly ItemResult[] {
+  return items.map((item, i) => ({ item, yours: decisions[i], mishap: mishapOf(item.fits, decisions[i]) }));
+}
+
+const COUNT_WORDS = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam"];
+/** A name in the middle of a sentence. */
+const inside = ({ item: { name } }: ItemResult) => lowerFirst(name);
+
+/** What the result card says. Null when all six went the right way. */
+export function itemsOutcome(results: readonly ItemResult[]): Outcome | null {
+  const wrong = results.filter(({ mishap }) => mishap !== null);
+  if (wrong.length === 0) return null;
+  const needless = results.find(({ mishap }) => mishap === "paperwork");
+  const unheard = results.find(({ mishap }) => mishap === "unannounced" || mishap === "guessed");
+  const why = `${COUNT_WORDS[wrong.length]} dari enam rencana berakhir lain dari yang kamu mau.`;
+  if (results.every(({ yours }) => yours === "romantik")) {
+    const top = results.find(({ item }) => item.fits === "direct")!;
+    return { label: `Rancangan yang penting tertimbun di bawah ${inside(top)}.`, why };
+  }
+  if (needless && unheard) return { label: `BPS menerima formulir ${inside(needless)}, tetapi tidak tahu soal ${inside(unheard)}.`, why };
+  if (unheard) return { label: `BPS tidak tahu apa-apa soal ${inside(unheard)}.`, why };
+  if (needless) return { label: `Petugas BPS membaca formulir ${inside(needless)} sampai dua kali.`, why };
+  return { label: "BPS dapat yang perlu, tetapi di kantormu ada yang kacau.", why };
 }

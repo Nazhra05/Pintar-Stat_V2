@@ -1988,6 +1988,12 @@ html:active-view-transition-type(kelas-next-swap, kelas-prev-swap, kelas-next-st
   color: var(--color-ink-primary);
 }
 
+.bd-spec-card dd.bd-muted-sm {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-ink-secondary);
+}
+
 .bd-empty-open {
   display: flex;
   flex-direction: column;

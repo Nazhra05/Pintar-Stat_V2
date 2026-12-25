@@ -1,6 +1,6 @@
 # Kartu rancangan: Reviu Data (materi 29)
 
-Status: disetujui owner pada 2026-12-25. Dasar: `modul-02` Bab 4 (reviu paling sedikit setahun sekali), `modul-01` Bab 6 (standar, metadata, dan kode ikut direviu). Caranya di meja kerja adalah tafsiran kita. Cerita dan angka rekaan.
+Status: disetujui owner pada 2026-12-25, sudah dibangun, belum dicoba owner. Dasar: `modul-02` Bab 4 (reviu paling sedikit setahun sekali), `modul-01` Bab 6 (standar, metadata, dan kode ikut direviu). Caranya di meja kerja adalah tafsiran kita. Cerita dan angka rekaan.
 
 **Setelah ini agen bisa:** membandingkan data dan aturannya dengan keadaan hari ini, lalu mencatat yang tidak cocok lagi.
 

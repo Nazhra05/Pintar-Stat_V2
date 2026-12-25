@@ -404,6 +404,11 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Decision:** `ADMIN_EMAIL` holds one or more Google emails, separated by commas. All admins have the same rights. Still no role column.
 - **Consequence:** the first decision on a registration counts, as before. The app does not record which admin decided.
 
+### D-54 Kelas 8 holds the materials 28 to 30; GSBPM and the EPSS levels go to Pustaka (Decided, 2026-12-25; carries out the last part of D-46)
+- **Reason:** the old 8.2 and 8.3 taught names to remember. An agent needs to review and update; GSBPM and the levels are something to look up.
+- **Decision:** 8.1 ROMANTIK, 8.2 Reviu Data, 8.3 Pemutakhiran. The number of Langkah stays 30. Pustaka shows the eight phases and the five levels below the calendar.
+- **Consequence:** finished steps are matched by position (D-49), so an account that had finished the old 8.2 or 8.3 counts the new material as finished. The owner accepted this, because the new version goes online before participants reach Kelas 8.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.
