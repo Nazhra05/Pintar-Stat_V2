@@ -107,9 +107,9 @@ const COURSES = [
     name: "Rutin Tiap Tahun",
     title: "Nakhoda Data",
     steps: [
-      "Kalau OPD membuat survei",
-      "Catat, bakukan, reviu, perbarui",
-      "Peta besar",
+      "ROMANTIK",
+      "Reviu Data",
+      "Pemutakhiran",
     ],
   },
 ] as const;

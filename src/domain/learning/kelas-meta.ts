@@ -288,7 +288,7 @@ const KELAS_META: Record<number, KelasMeta> = {
   8: {
     position: 8,
     jalur: JALUR.agen,
-    goal: "Tahu kapan mengajukan rekomendasi survei ke BPS, menjaga reviu tahunan, dan melihat peta besar GSBPM.",
+    goal: "Memberi tahu BPS sebelum survei dimulai, memeriksa data setiap tahun, dan memperbarui yang tidak cocok lagi.",
     stepKeys: ["8.1", "8.2", "8.3"],
     theme: KELAS_THEMES[8],
     pathSide: "left",
@@ -323,9 +323,9 @@ const STEP_TITLE_TO_KEY: Record<string, StepKey> = {
   "Format Terbuka": "7.3",
   "Relevansi dan Aktualitas": "7.4",
   "Objektivitas": "7.5",
-  "Kalau OPD membuat survei": "8.1",
-  "Catat, bakukan, reviu, perbarui": "8.2",
-  "Peta besar": "8.3",
+  "ROMANTIK": "8.1",
+  "Reviu Data": "8.2",
+  "Pemutakhiran": "8.3",
 };
 
 export function getKelasMeta(position: number): KelasMeta | null {

@@ -221,27 +221,27 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
     },
   },
   "8.1": {
-    skill: "Meminta rekomendasi BPS sebelum OPD membuat survei",
+    skill: "Memberi tahu BPS sebelum survei kantormu dimulai",
     takeaway: {
-      title: "Rekomendasi Kegiatan Statistik dan ROMANTIK",
-      rule: "Beritahukan rancangan survei ke BPS lewat ROMANTIK sebelum pengumpulan data. Metadata berbeda: isinya melaporkan kegiatan dari awal sampai akhir.",
-      learned: "kapan dan bagaimana mengajukan rekomendasi kegiatan statistik melalui ROMANTIK.",
+      title: "ROMANTIK",
+      rule: "Cek dulu apakah kantor lain sudah merencanakan survei yang sama. Lalu kirim rancangannya lewat ROMANTIK sebelum kuesioner dicetak, ikuti catatan BPS, dan serahkan hasilnya.",
+      learned: "ROMANTIK (Rekomendasi Kegiatan Statistik): BPS memeriksa rancangan survei sebelum dijalankan.",
     },
   },
   "8.2": {
-    skill: "Menjadwalkan reviu data setiap tahun",
+    skill: "Membandingkan data dan aturannya dengan keadaan hari ini",
     takeaway: {
-      title: "Kualitas Berkelanjutan dalam EPSS",
-      rule: "Satu aturan untuk semua unit baru tingkat 3 dari 5. Reviu berkala membawa ke tingkat 4, dan perbaikan dari hasil reviu ke tingkat 5.",
-      learned: "lima tingkat kematangan statistik sektoral dalam EPSS.",
+      title: "Reviu Data",
+      rule: "Paling sedikit setahun sekali, bandingkan data dan aturannya dengan keadaan hari ini. Catat baris yang tidak cocok lagi, dengan buktinya. Yang tua belum tentu usang.",
+      learned: "reviu: memeriksa apakah data dan aturannya masih cocok dengan keadaan hari ini.",
     },
   },
   "8.3": {
-    skill: "Menempatkan pekerjaanmu di delapan fase proses statistik",
+    skill: "Memperbarui yang tidak cocok lagi, dan mencatat apa yang berubah dan kenapa",
     takeaway: {
-      title: "Peta Besar Proses Bisnis Statistik (GSBPM)",
-      rule: "Delapan fase GSBPM memetakan perjalanan data dari identifikasi kebutuhan hingga evaluasi dan selaras dengan empat tahapan Satu Data Indonesia.",
-      learned: "mengenali posisi pekerjaan harian agen di peta besar delapan fase GSBPM.",
+      title: "Pemutakhiran",
+      rule: "Perbaiki datamu sendiri, dan bicarakan dulu lewat Diskominfo kalau aturannya dipakai bersama. Tulis apa yang berubah, mulai kapan, dan kenapa.",
+      learned: "pemutakhiran: memperbaiki data dan aturannya dari hasil reviu, dengan catatan perubahannya.",
     },
   },
 };

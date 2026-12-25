@@ -91,9 +91,9 @@ describe("kelas-meta helpers", () => {
       ["Format Terbuka", "7.3"],
       ["Relevansi dan Aktualitas", "7.4"],
       ["Objektivitas", "7.5"],
-      ["Kalau OPD membuat survei", "8.1"],
-      ["Catat, bakukan, reviu, perbarui", "8.2"],
-      ["Peta besar", "8.3"],
+      ["ROMANTIK", "8.1"],
+      ["Reviu Data", "8.2"],
+      ["Pemutakhiran", "8.3"],
     ];
 
     for (const [title, expected] of cases) {
