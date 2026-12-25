@@ -25,7 +25,7 @@ node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/
 node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/langkah-7-3.mjs
 ```
 
-Proof of saving is the card in Pustaka, tab `Dataku OPD`.
+Proof of saving is the sheet in Pustaka, button `Dataku`.
 
 ## Gotchas
 

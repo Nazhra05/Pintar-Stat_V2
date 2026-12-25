@@ -6,7 +6,6 @@ export interface DetailSheetProps {
   readonly open: boolean;
   readonly onClose: () => void;
   readonly title: string;
-  readonly eyebrow?: string;
   readonly icon?: ReactNode;
   readonly children: ReactNode;
   readonly footer?: ReactNode;
@@ -16,7 +15,6 @@ export function DetailSheet({
   open,
   onClose,
   title,
-  eyebrow,
   icon,
   children,
   footer,
@@ -78,7 +76,6 @@ export function DetailSheet({
 
         <div className="ds-header">
           <div className="ds-header-text">
-            {eyebrow ? <span className="ds-eyebrow">{eyebrow}</span> : null}
             <h2 className="ds-title" id={headingId}>
               {title}
             </h2>

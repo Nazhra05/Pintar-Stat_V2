@@ -356,7 +356,7 @@ describe("account and learning data foundation", () => {
     ]);
   });
 
-  it("ranks Diskominfo 7 of 10 at state new, ignores last month, breaks ties by name", async () => {
+  it("ranks Diskominfo 7 of 10 at state new, and gives an OPD without a Langkah this month no number", async () => {
     await seedCoreData(db);
     await seedDevProgress(db, "new");
     const [dev] = await db.select().from(opds).where(eq(opds.slug, "diskominfo-solsel"));
@@ -380,8 +380,8 @@ describe("account and learning data foundation", () => {
         .insert(stepCompletions)
         .values({ userId: user.id, stepId: step.id, completedAt: new Date(Date.now() - 40 * 86_400_000) });
 
-      expect(await getOpdRankThisMonth(db, tie1.id, new Date())).toEqual({ rank: 11, total: 12 });
-      expect(await getOpdRankThisMonth(db, tie2.id, new Date())).toEqual({ rank: 12, total: 12 });
+      expect(await getOpdRankThisMonth(db, tie1.id, new Date())).toEqual({ rank: null, total: 12 });
+      expect(await getOpdRankThisMonth(db, tie2.id, new Date())).toEqual({ rank: null, total: 12 });
     } finally {
       await db.delete(users).where(eq(users.email, "tie@pintar-stat.local"));
       await db.delete(opds).where(inArray(opds.slug, slugs));
@@ -435,7 +435,8 @@ describe("account and learning data foundation", () => {
 
       const rankIn = await getOpdRankThisMonth(db, inOpd.id, now);
       const rankOut = await getOpdRankThisMonth(db, outOpd.id, now);
-      expect(rankIn.rank).toBeLessThan(rankOut.rank);
+      expect(rankIn.rank).not.toBeNull();
+      expect(rankOut.rank).toBeNull();
     } finally {
       await db.delete(users).where(inArray(users.email, emails));
       await db.delete(opds).where(inArray(opds.slug, slugs));
@@ -471,7 +472,7 @@ describe("account and learning data foundation", () => {
 
       const rankMany = await getOpdRankThisMonth(db, many.id, new Date());
       const rankOne = await getOpdRankThisMonth(db, one.id, new Date());
-      expect(rankOne.rank).toBeLessThan(rankMany.rank);
+      expect(rankOne.rank).toBeLessThan(rankMany.rank!);
     } finally {
       await db.delete(users).where(inArray(users.email, emails));
       await db.delete(opds).where(inArray(opds.slug, slugs));

@@ -2,7 +2,6 @@ import { kelasIllustrationSrc, type JalurId } from "@/domain/learning/kelas-meta
 
 export type EditorialArtName =
   | "beranda-complete"
-  | "peringkat-podium"
   | "pustaka-dataku";
 
 /** The illustration of a Kelas, or of a Jalur. */

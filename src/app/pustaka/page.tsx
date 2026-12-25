@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { AppScreen } from "@/components/home/beranda";
 import { PustakaView, type PustakaCardItem } from "@/components/home/pustaka-view";
+import { periodOf } from "@/domain/beranda/period";
 import { makeStepKey } from "@/domain/learning/kelas-meta";
 import { builtLangkah } from "@/domain/learning/langkah-catalog";
 import { requireAgent } from "@/infrastructure/auth/session";
@@ -12,7 +13,6 @@ export default async function PustakaPage() {
   const account = await requireAgent("/pustaka");
 
   const overview = await getCourseOverview(db, account.id);
-  const totalSteps = overview.reduce((sum, c) => sum + c.steps.length, 0);
 
   const cards: PustakaCardItem[] = overview.flatMap((kelas) =>
     kelas.steps.flatMap((step) => {
@@ -22,7 +22,6 @@ export default async function PustakaPage() {
       return [
         {
           kelas: kelas.position,
-          kelasName: kelas.name,
           langkah: step.position,
           stepKey: makeStepKey(kelas.position, step.position),
           ...built.takeaway,
@@ -39,7 +38,8 @@ export default async function PustakaPage() {
     <AppScreen isAdmin={account.isAdmin}>
       <PustakaView
         cards={cards}
-        totalSteps={totalSteps}
+        kelasNames={Object.fromEntries(overview.map(({ position, name }) => [position, name]))}
+        monthName={periodOf(new Date()).monthName}
         nextStep={
           current
             ? {

@@ -14,7 +14,7 @@ export default async function PeringkatPage() {
   if (account.status === "pending") {
     return (
       <AppScreen isAdmin={account.isAdmin}>
-        <div className="bd-stack-lg">
+        <div className="bd-column">
           <h1 className="bd-h1">Peringkat OPD</h1>
           <PendingNotice>
             Progres belajarmu tetap tersimpan, dan akan masuk Peringkat setelah akunmu disetujui.

@@ -8,35 +8,18 @@ export function PeringkatInfoBtn() {
 
   return (
     <>
-      <button
-        type="button"
-        className="bd-ghost-btn"
-        onClick={() => setOpen(true)}
-        aria-label="Cara hitung peringkat"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.1" />
-          <path d="M12 11v5M12 8h.01" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-        </svg>
-        <span>Cara hitung</span>
+      <button type="button" className="bd-text-btn" onClick={() => setOpen(true)} aria-label="Cara hitung peringkat">
+        Cara hitung
       </button>
 
-      <DetailSheet
-        open={open}
-        onClose={() => setOpen(false)}
-        eyebrow="Metodologi Sementara"
-        title="Cara hitung peringkat"
-        footer={
-          <button type="button" className="bd-btn ds-footer-cta" onClick={() => setOpen(false)}>
-            Mengerti
-          </button>
-        }
-      >
+      <DetailSheet open={open} onClose={() => setOpen(false)} title="Cara hitung peringkat">
         <p className="ds-copy">
-          Skor OPD dihitung dari total Langkah yang diselesaikan agen pada bulan berjalan dibagi jumlah agen terdaftar di OPD tersebut.
+          Skor OPD adalah jumlah Langkah yang diselesaikan semua agennya bulan ini, dibagi jumlah agennya. Kalau skornya
+          sama, OPD yang lebih dulu mencapainya berada di atas.
         </p>
-        <p className="ds-note">
-          Peringkat direset setiap awal bulan sebagai pemicu belajar bersama, bukan penilaian kinerja individu.
+        <p className="ds-copy">
+          Setiap awal bulan semua OPD mulai lagi dari nol. Peringkat ini untuk belajar bersama, bukan penilaian kinerja
+          orang.
         </p>
       </DetailSheet>
     </>

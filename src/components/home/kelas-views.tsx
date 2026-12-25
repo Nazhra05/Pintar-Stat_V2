@@ -5,24 +5,10 @@ import { useState, type CSSProperties } from "react";
 import { ClassIllustration } from "@/components/icons/class-illustration";
 import { JALUR, getKelasMeta, kelasHref, type Jalur, type JalurId } from "@/domain/learning/kelas-meta";
 import type { CourseOverview } from "@/domain/learning/learner-path";
+import { Icon } from "./icon";
 import "./beranda.css";
 
 type Course = CourseOverview[number];
-
-const ICON_PATHS = {
-  lock: "M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2Zm1.5 0V8a3.5 3.5 0 0 1 7 0v3",
-  check: "m5 12.5 4.5 4.5L19 7.5",
-  next: "M5 12h14m-6-6 6 6-6 6",
-  chevron: "m6 9 6 6 6-6",
-};
-
-function Icon({ name, className }: { readonly name: keyof typeof ICON_PATHS; readonly className?: string }) {
-  return (
-    <svg className={className} width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d={ICON_PATHS[name]} stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 function KelasRow({ course }: { readonly course: Course }) {
   const done = course.steps.filter((s) => s.status === "done").length;

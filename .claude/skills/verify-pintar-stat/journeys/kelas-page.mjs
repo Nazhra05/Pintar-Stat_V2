@@ -315,8 +315,9 @@ export default async function kelasPage({ page, expect, step, shot, snap, db, vi
     await page.setViewportSize(size);
   }
 
-  step("the sheets of Profil and Pustaka take the focus and give it back");
+  step("the sheets of Profil and Peringkat take the focus and give it back");
   const sheets = [["/profil", page.getByRole("button", { name: "Pengaturan" })]];
+  sheets.push(["/profil", page.getByRole("button", { name: /^Melek Data/ })]);
   sheets.push(["/peringkat", page.getByRole("button", { name: "Cara hitung peringkat" })]);
   for (const [route, trigger] of sheets) {
     await page.goto(route);
@@ -328,17 +329,6 @@ export default async function kelasPage({ page, expect, step, shot, snap, db, vi
     expect(await dialog.evaluate((d) => d.contains(document.activeElement))).toBe(true);
     await page.keyboard.press("Escape");
     await expect(trigger).toBeFocused();
-  }
-  if (n === 30) {
-    await page.goto("/pustaka");
-    await page.waitForLoadState("networkidle");
-    const card = page.locator(".bd-lib-card").first();
-    await card.focus();
-    await page.keyboard.press("Enter");
-    await expect(dialog.getByRole("button", { name: "Tutup" })).toBeFocused();
-    await shot("pustaka-sheet", { fullPage: false });
-    await page.keyboard.press("Escape");
-    await expect(card).toBeFocused();
   }
 
   step("same first screen when the Kelas is reached from Belajar");

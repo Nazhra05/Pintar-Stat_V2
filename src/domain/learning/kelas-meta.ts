@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 export type JalurId = "kenal-data" | "olah-sajikan" | "agen";
 
 export type KelasThemeKey =
@@ -178,6 +180,12 @@ export function kelasButtonVars({ accent, deep, onAccent }: KelasTheme) {
     // Hover moves away from the text color, so the contrast only grows.
     "--kelas-btn-hover": `color-mix(in srgb, ${accent} 86%, ${onAccent === INK ? WHITE : INK})`,
   };
+}
+
+/** The colors of a Kelas for the styles in beranda.css. */
+export function kelasVars(position: number) {
+  const { accent, deep, soft, border } = getKelasTheme(position);
+  return { "--kelas-accent": accent, "--kelas-deep": deep, "--kelas-soft": soft, "--kelas-border": border } as CSSProperties;
 }
 
 export interface Jalur {

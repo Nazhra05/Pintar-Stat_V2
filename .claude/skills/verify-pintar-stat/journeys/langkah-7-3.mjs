@@ -268,9 +268,9 @@ export default async function formatTerbuka({ page, expect, step, shot, db }) {
 
   step("Pustaka names what passed and what is open");
   await page.goto("/pustaka");
-  await page.getByRole("tab", { name: /Dataku/ }).click();
+  await button("Dataku").click();
   await expect(page.getByText("sudah lolos: perbandingan dengan tahun lalu, kolom nama dan NIK.")).toBeVisible();
   await expect(page.getByText("Masih terbuka: kecamatan yang belum masuk, format berkas.")).toBeVisible();
-  await page.getByText("Cek Kualitas Pra-Kirim").scrollIntoViewIfNeeded();
+  await page.getByText("Pemeriksaan mutu").scrollIntoViewIfNeeded();
   await shot("pustaka", { fullPage: false });
 }

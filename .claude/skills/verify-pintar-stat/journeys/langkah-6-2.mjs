@@ -302,7 +302,7 @@ export default async function metadataVariabel({ page, expect, step, shot, db })
 
   step("the metadata is kept in Pustaka");
   await page.goto("/pustaka");
-  await page.getByText("Dataku OPD").first().click();
+  await button("Dataku").click();
   await expect(page.getByText(/nik_penerima/).first()).toBeVisible();
   await view("pustaka");
 }

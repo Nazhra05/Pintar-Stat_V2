@@ -409,6 +409,11 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Decision:** 8.1 ROMANTIK, 8.2 Reviu Data, 8.3 Pemutakhiran. The number of Langkah stays 30. Pustaka shows the eight phases and the five levels below the calendar.
 - **Consequence:** finished steps are matched by position (D-49), so an account that had finished the old 8.2 or 8.3 counts the new material as finished. The owner accepted this, because the new version goes online before participants reach Kelas 8.
 
+### D-55 Equal scores in the ranking go to the OPD that was first (Decided, 2026-12-25)
+- **Reason:** equal scores were ordered by name, which nobody can explain to an OPD.
+- **Decision:** with the same score, the OPD that reached it first stands above. An OPD without a Langkah in the month has no number and reads "Belum mulai". Peringkat says how many Langkah bring the own OPD past the next one.
+- **Consequence:** the score itself stays the placeholder of FR-04 until BPS gives the weights. Rules in `src/domain/beranda/standings.ts`.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

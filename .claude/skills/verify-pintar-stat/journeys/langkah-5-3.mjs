@@ -269,7 +269,7 @@ export default async function standarData({ page, expect, step, shot, db }) {
 
   step("the standard is kept in Pustaka");
   await page.goto("/pustaka");
-  await page.getByText("Dataku OPD").first().click();
+  await button("Dataku").click();
   await expect(page.getByText("Menara komunikasi", { exact: true }).first()).toBeVisible();
   await view("pustaka");
 }

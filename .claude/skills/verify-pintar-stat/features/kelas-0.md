@@ -23,7 +23,7 @@ An agent opens Beranda, follows "Lanjutkan" into the current Langkah, works thro
 - K0-8 Calculator (0.1, 1.2, 1.4, 2.1 to 2.4): closed until `Buka kalkulator` in the top bar, then below the stage on phones and beside it from 1280 px; `Tutup kalkulator`, `Cara menghitung`, gone while a result card shows and back afterwards. A tap on a field takes over the result only while it is open. Covered by `journeys/langkah-0-1.mjs`.
 - K0-9 Hint: from the third wrong result on one screen the result card has `Beri petunjuk`; pressed, the card shows how to think about it, and `Lihat petunjuk` shows it below the task during the next try. The next screen counts from the start. In every Kelas. Journeys: `journeys/hints.mjs` (0.1), and `LANGKAH=<k>-<l>` with `journeys/hints-random.mjs` for every screen of another Langkah; start from `up --state course-done`.
 - K0-5 Saving: the finish button sits in the dock (`.lk-dock`) and writes one `step_completions` row; "Tersimpan di Pustaka." then a dock link to the next Langkah. Covered per Langkah by its journey.
-- K0-6 Pustaka: one card per completed Langkah (heading = takeaway title, link to open the Langkah again). Covered at the end of each Langkah journey.
+- K0-6 Pustaka: one rule per completed Langkah, folded by Kelas: `app-pages.md`.
 
 ## How to get to it (user POV)
 
