@@ -4,7 +4,7 @@ Updated: 2026-12-25. **All work happens directly on `main` in the primary checko
 
 ## When the owner says "mulai"
 1. **Ask in one sentence whether there are remarks on 0.4 to 3.3.** Twelve Langkah were rebuilt on 2026-12-24 and 25. The owner has checked some of the results and trusts them; own tweaks are few and mostly add engagement. Remarks come first; without any, go on at once.
-2. **Then Kelas 4 (materials 16 Produsen Data dan Walidata, 17 Daftar Data; `docs/curriculum-blueprint.md` section 6).** Write the ticket after the model of `tickets/C-08.md` (its brief for a builder worked well) and the cards in the main session, and **stop for the owner's yes before any code**. These two carry the Dataku of the learner (4.3, 4.4, 5.3, 6.2, 8.1): look first at what later Langkah read from it. 16 merges 4.1 with 8.1, 17 merges 4.3 with 4.4; 4.2 (the calendar) moves to Pustaka (D-46).
+2. **Kelas 4 (`tickets/C-09.md`):** the cards `docs/content/v3/16-*.md` and `17-*.md` were written on 2026-12-25 and wait for the owner, with three decisions at the top of the ticket (remove 8.1, calendar to Pustaka, removals before the first account on the server). **No code before the yes.** After it: the order in the ticket.
 3. Offer the review of R-14 (code and UI review of the learning review were not done). Only on the owner's word.
 4. **Hosting, O-02:** Ubuntu, `pintar-stat.bps1310.cloud` (no DNS record yet). The main domain already runs another site behind nginx, probably on the same VPS: it must not be disturbed. Do not start without a word from the owner. O-07 (message and form) can run beside it.
 5. The owner may send display tweaks for the App Shell pages; V-03 waits for them.
