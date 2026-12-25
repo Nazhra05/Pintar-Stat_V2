@@ -1,0 +1,504 @@
+/* Langkah 7.5, Objektivitas: ten forms from a counter, the news about a place, four protests at a fishing contest. */
+
+.l75-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.l75-stage p {
+  margin: 0;
+}
+
+.l75-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.l75-scene {
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+/* The place the result card is about */
+.l75-here {
+  border-radius: 14px;
+  background: var(--color-accent-soft);
+  box-shadow: 0 0 0 2.5px var(--color-accent-solid);
+}
+
+@keyframes l75-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+.l75-arrives {
+  animation: l75-arrive 380ms 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes l75-rise {
+  from {
+    transform: translateY(46px);
+  }
+}
+
+.l75-rises {
+  animation: l75-rise 1100ms 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.l75-strip {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.l75-strip p {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.l75-strip > .l75-art {
+  flex-shrink: 0;
+  width: auto;
+  height: 72px;
+}
+
+.l75-button {
+  min-height: 48px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l75-button[aria-pressed="true"] {
+  border-color: var(--color-brand-action);
+  background: var(--color-brand-action);
+  box-shadow: none;
+  color: var(--color-surface);
+  transform: translateY(3px);
+}
+
+/* ---------- Screen 1 ---------- */
+.l75-stage .l75-rule {
+  align-self: center;
+  padding: 12px 22px;
+  border: 5px solid #d9a05b;
+  background: var(--color-surface);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* As high as a form with two lines and a note, so that the piles stay where they are */
+.l75-desk {
+  display: grid;
+  place-items: center;
+  min-height: 168px;
+  outline-offset: 4px;
+}
+
+.l75-stage .l75-desk-empty {
+  max-width: 340px;
+  color: var(--color-ink-secondary);
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.l75-paper {
+  position: relative;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  width: min(440px, 100%);
+  padding: 18px 20px 34px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 6px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 0 var(--color-ink-primary);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.l75-paper:active {
+  cursor: grabbing;
+}
+
+.l75-stage .l75-note {
+  position: absolute;
+  right: 14px;
+  bottom: -14px;
+  padding: 7px 14px;
+  background: #ffe58f;
+  box-shadow: 0 2px 5px rgba(14, 26, 43, 0.22);
+  font-size: 15px;
+  font-weight: 500;
+  transform: rotate(-2deg);
+}
+
+.l75-piles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.l75-pile {
+  position: relative;
+  min-height: 150px;
+  padding: 12px;
+  border: 2px dashed var(--color-brand-core);
+  border-radius: 14px;
+  background: #ebf8fe;
+}
+
+.l75-pile--over {
+  border-style: solid;
+  background: #bae6fd;
+}
+
+.l75-pile > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.l75-put {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 0 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* The whole pile can be tapped; the forms in it lie above */
+.l75-put::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.l75-put:disabled {
+  color: inherit;
+  cursor: default;
+}
+
+.l75-mini {
+  position: relative;
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 6px;
+  background: var(--color-surface);
+  box-shadow: 0 2px 0 var(--color-ink-primary);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l75-mini:disabled {
+  box-shadow: none;
+  cursor: default;
+}
+
+/* ---------- Screen 2 ---------- */
+.l75-data strong {
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+}
+
+.l75-strip--says p {
+  padding: 9px 16px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 16px 16px 16px 3px;
+  background: var(--color-surface);
+}
+
+.l75-strip--says > .l75-art {
+  height: 58px;
+}
+
+.l75-parts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.l75-parts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.l75-parts .l75-button {
+  min-height: 62px;
+  text-align: left;
+}
+
+.l75-stage .l75-news {
+  padding: 16px 20px;
+  border-top: 5px double var(--color-ink-primary);
+  border-bottom: 1px solid var(--color-ink-primary);
+  background: var(--color-surface);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* ---------- Screen 3 ---------- */
+.l75-people,
+.l75-outcomes {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.l75-people li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 330px;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.l75-people p {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.l75-people strong {
+  display: block;
+  font-weight: 700;
+}
+
+.l75-people [role="group"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.l75-people .l75-button {
+  padding: 4px;
+}
+
+.l75-outcomes {
+  gap: 12px;
+}
+
+.l75-outcomes li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-left: 5px solid;
+  border-radius: 0 12px 12px 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.l75-outcomes .l75-art {
+  flex-shrink: 0;
+  width: 100px;
+}
+
+.l75-outcomes :is(h2, p) {
+  margin: 0;
+}
+
+.l75-outcomes h2 {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.l75-outcomes .l75-outcome--right {
+  border-color: var(--color-brand-core);
+  background: var(--color-brand-soft);
+}
+
+.l75-outcomes .l75-outcome--wrong {
+  border-color: var(--color-accent-solid);
+  background: var(--color-accent-soft);
+}
+
+.l75-outcomes dl {
+  display: grid;
+  grid-template-columns: fit-content(65%) minmax(0, 1fr);
+  gap: 0 12px;
+  margin: 2px 0 0;
+}
+
+.l75-outcomes dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.l75-summary-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (hover: hover) {
+  .l75-button:hover:not([aria-pressed="true"]),
+  .l75-mini:hover:enabled {
+    background: var(--color-brand-soft);
+  }
+
+  .l75-pile:has(.l75-put:hover:enabled) {
+    background: #d6f0fd;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .l75-arrives,
+  .l75-rises {
+    animation: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .l75-stage {
+    gap: 16px;
+  }
+
+  .l75-strip {
+    gap: 12px;
+  }
+
+  .l75-strip p {
+    font-size: 15px;
+  }
+
+  .l75-strip > .l75-art {
+    height: 54px;
+  }
+
+  .l75-stage .l75-rule {
+    padding: 9px 14px;
+    border-width: 4px;
+    font-size: 16px;
+  }
+
+  .l75-desk {
+    min-height: 160px;
+  }
+
+  .l75-paper {
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px 14px 30px;
+    font-size: 16px;
+  }
+
+  .l75-stage .l75-note {
+    right: 10px;
+    font-size: 14px;
+  }
+
+  .l75-piles {
+    gap: 10px;
+  }
+
+  .l75-pile {
+    padding: 8px 6px;
+  }
+
+  .l75-pile > div {
+    gap: 6px;
+  }
+
+  .l75-mini {
+    width: 46px;
+    height: 46px;
+  }
+
+  .l75-data strong {
+    font-size: 19px;
+  }
+
+  .l75-strip--says > .l75-art {
+    height: 46px;
+  }
+
+  .l75-parts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .l75-parts > div {
+    gap: 9px;
+  }
+
+  .l75-parts .l75-button {
+    min-height: 46px;
+  }
+
+  .l75-stage .l75-news {
+    padding: 12px 14px;
+    font-size: 16px;
+  }
+
+  .l75-people li {
+    grid-template-columns: 36px minmax(0, 1fr);
+    padding: 12px 0;
+  }
+
+  .l75-people p {
+    font-size: 14.5px;
+  }
+
+  .l75-people [role="group"] {
+    grid-column: 1 / -1;
+    gap: 8px;
+  }
+
+  .l75-people .l75-button {
+    font-size: 14px;
+  }
+
+  .l75-outcomes li {
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+
+  .l75-outcomes .l75-art {
+    width: 74px;
+  }
+
+  .l75-outcomes h2 {
+    font-size: 15px;
+  }
+}

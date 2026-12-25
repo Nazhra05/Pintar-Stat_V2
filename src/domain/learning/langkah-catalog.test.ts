@@ -47,7 +47,9 @@ describe("Langkah catalog", () => {
     expect(builtLangkah(7, 1)?.takeaway.title).toBe("Akurasi");
     expect(builtLangkah(7, 2)?.takeaway.title).toBe("Kerahasiaan");
     expect(builtLangkah(7, 3)?.takeaway.title).toBe("Format Terbuka");
-    expect(builtLangkah(7, 4)).toBeNull();
+    expect(builtLangkah(7, 4)?.takeaway.title).toBe("Relevansi dan Aktualitas");
+    expect(builtLangkah(7, 5)?.takeaway.title).toBe("Objektivitas");
+    expect(builtLangkah(7, 6)).toBeNull();
     expect(builtLangkah(8, 1)?.takeaway.title).toBe("Rekomendasi Kegiatan Statistik dan ROMANTIK");
     expect(builtLangkah(8, 2)?.takeaway.title).toBe("Kualitas Berkelanjutan dalam EPSS");
     expect(builtLangkah(8, 3)?.takeaway.title).toBe("Peta Besar Proses Bisnis Statistik (GSBPM)");

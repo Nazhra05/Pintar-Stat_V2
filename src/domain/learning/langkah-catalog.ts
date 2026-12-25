@@ -204,6 +204,22 @@ const BUILT: Record<string, { skill: string; takeaway: Takeaway }> = {
       learned: "format terbuka: berkas yang baris dan kolomnya bisa dibaca mesin.",
     },
   },
+  "7.4": {
+    skill: "Memilih data yang menjawab permintaan dan masih berlaku",
+    takeaway: {
+      title: "Relevansi dan Aktualitas",
+      rule: "Pilih data yang menjawab pertanyaannya, bukan yang judulnya mirip. Makin cepat sesuatu berubah, makin baru datanya harus. Kalau belum lengkap, beri catatan. Kalau tidak ada, jawab belum ada.",
+      learned: "relevansi dan aktualitas: datanya menjawab kebutuhan, dan datang selagi masih berguna.",
+    },
+  },
+  "7.5": {
+    skill: "Memakai aturan yang sama untuk semua, dan mengubah angka hanya kalau ada buktinya",
+    takeaway: {
+      title: "Objektivitas",
+      rule: "Aturannya sama untuk yang memuji dan yang mengeluh. Angka berubah karena ada bukti, bukan karena ada yang meminta. Dalam kabar, tulis angkanya, arahnya, dan sebab yang ada datanya.",
+      learned: "objektivitas: data menunjukkan keadaan yang sebenarnya, bukan pendapat pribadi.",
+    },
+  },
   "8.1": {
     skill: "Meminta rekomendasi BPS sebelum OPD membuat survei",
     takeaway: {

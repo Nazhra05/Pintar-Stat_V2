@@ -1,0 +1,640 @@
+/* Langkah 7.4, Relevansi dan Aktualitas: a rack with five tables, three requests, a week of reports, four requests at once. */
+
+.l74-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.l74-stage :is(h2, p, figure) {
+  margin: 0;
+}
+
+.l74-stage :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.l74-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The place the result card is about */
+.l74-here {
+  border-radius: 14px;
+  background: var(--color-accent-soft);
+  box-shadow: 0 0 0 2.5px var(--color-accent-solid);
+}
+
+@keyframes l74-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+.l74-arrives,
+.l74-comes {
+  animation: l74-arrive 380ms 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.l74-comes {
+  display: block;
+  animation-delay: 0ms;
+}
+
+@keyframes l74-leave {
+  from {
+    transform: translateX(-12px);
+  }
+}
+
+.l74-leaves,
+.l74-flees {
+  animation: l74-leave 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes l74-swing {
+  from {
+    transform: skewX(5deg);
+  }
+}
+
+.l74-swings {
+  animation: l74-swing 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.l74-strip {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.l74-strip p,
+.l74-ask {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.l74-strip > .l74-art {
+  flex-shrink: 0;
+  width: auto;
+  height: 76px;
+}
+
+.l74-button {
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l74-button[aria-pressed="true"] {
+  border-color: var(--color-brand-action);
+  background: var(--color-brand-action);
+  box-shadow: none;
+  color: var(--color-surface);
+  transform: translateY(3px);
+}
+
+/* ---------- Sheets on a rack, screens 1 and 4 ---------- */
+.l74-rack {
+  display: grid;
+  gap: 16px 12px;
+}
+
+.l74-rack--five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.l74-rack--six {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.l74-rack--six > .l74-button {
+  grid-column: 1 / -1;
+  justify-self: center;
+  min-width: 220px;
+}
+
+.l74-sheet {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 92px;
+  padding: 16px 8px 8px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 6px 6px 3px 3px;
+  background: linear-gradient(var(--color-brand-border) 0 9px, var(--color-surface) 9px);
+  /* The board of the rack under every sheet */
+  box-shadow: 0 5px 0 var(--color-ink-primary);
+  color: inherit;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l74-sheet strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.l74-sheet[aria-pressed="true"] {
+  border-color: var(--color-brand-action);
+  background: var(--color-brand-action);
+  box-shadow: 0 2px 0 var(--color-ink-primary);
+  color: var(--color-surface);
+  transform: translateY(3px);
+}
+
+/* ---------- Screen 1 ---------- */
+.l74-open {
+  max-width: 460px;
+  width: 100%;
+  margin: 0 auto;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-border-subtle);
+}
+
+.l74-open h2 {
+  padding: 10px 14px;
+  background: var(--color-brand-border);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.l74-open button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 14px;
+  border: 0;
+  border-top: 1px solid var(--color-border-subtle);
+  background: none;
+  color: inherit;
+  font-size: 15.5px;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l74-open button span:last-child {
+  text-align: right;
+}
+
+.l74-open strong {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.l74-open button[aria-pressed="true"] {
+  background: var(--color-brand-action);
+  color: var(--color-surface);
+}
+
+.l74-open button:disabled {
+  cursor: default;
+}
+
+.l74-visit {
+  padding: 6px 10px 10px;
+}
+
+.l74-visit .l74-art {
+  max-width: 470px;
+  margin: 0 auto;
+}
+
+.l74-visit figcaption {
+  font-size: 15.5px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.l74-visit figcaption strong {
+  display: block;
+  font-weight: 700;
+}
+
+/* ---------- Screen 2 ---------- */
+.l74-things {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.l74-things li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.l74-things p {
+  font-size: 15.5px;
+  line-height: 1.4;
+}
+
+.l74-things strong {
+  display: block;
+  font-size: 16.5px;
+  font-weight: 700;
+}
+
+.l74-things [role="group"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-column: 1 / -1;
+  gap: 10px;
+}
+
+/* ---------- Screen 3 ---------- */
+.l74-stage .l74-week {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.l74-week li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 66px;
+  padding: 6px 2px;
+  border-radius: 8px;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-border-subtle);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.l74-week .l74-art {
+  width: 30px;
+}
+
+.l74-week .l74-past {
+  background: var(--color-surface-muted);
+  color: var(--color-ink-secondary);
+}
+
+.l74-week .l74-now {
+  background: var(--color-brand-soft);
+  box-shadow: 0 0 0 2.5px var(--color-brand-action);
+}
+
+.l74-reports {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 14px;
+}
+
+.l74-reports .l74-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+
+.l74-reports .l74-button > :last-child {
+  flex-shrink: 0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.l74-reports .l74-button > strong:last-child {
+  font-weight: 700;
+}
+
+.l74-hint {
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.l74-letter {
+  padding: 14px 18px;
+  border-left: 5px solid var(--color-brand-core);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-border-subtle);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.l74-letter strong {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.l74-wait {
+  align-self: center;
+  min-width: 220px;
+}
+
+/* ---------- Screen 4 ---------- */
+.l74-askers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.l74-askers button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 4px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.l74-askers .l74-art {
+  max-width: 104px;
+}
+
+.l74-askers button[aria-pressed="true"] {
+  border-color: var(--color-brand-action);
+  background: var(--color-brand-soft);
+}
+
+/* Room for two lines, so that the rack stays where it is */
+.l74-ask {
+  min-height: 2.9em;
+}
+
+/* ---------- Results, screens 2 and 4 ---------- */
+.l74-outcomes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.l74-outcomes li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-left: 5px solid;
+  border-radius: 0 12px 12px 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.l74-outcomes .l74-art {
+  flex-shrink: 0;
+  width: 138px;
+}
+
+.l74-outcomes :is(h2, p) {
+  margin: 0;
+}
+
+.l74-outcomes h2 {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.l74-outcomes .l74-outcome--right {
+  border-color: var(--color-brand-core);
+  background: var(--color-brand-soft);
+}
+
+.l74-outcomes .l74-outcome--wrong {
+  border-color: var(--color-accent-solid);
+  background: var(--color-accent-soft);
+}
+
+.l74-outcomes dl {
+  display: grid;
+  grid-template-columns: fit-content(65%) minmax(0, 1fr);
+  gap: 0 12px;
+  margin: 2px 0 0;
+}
+
+.l74-outcomes dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.l74-summary-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (hover: hover) {
+  .l74-button:hover:not([aria-pressed="true"]),
+  .l74-sheet:hover:not([aria-pressed="true"]),
+  .l74-open button:hover:enabled:not([aria-pressed="true"]) {
+    background: var(--color-brand-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .l74-arrives,
+  .l74-comes,
+  .l74-leaves,
+  .l74-flees,
+  .l74-swings {
+    animation: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .l74-stage {
+    gap: 15px;
+  }
+
+  .l74-strip {
+    gap: 12px;
+  }
+
+  .l74-strip p,
+  .l74-ask {
+    font-size: 15px;
+  }
+
+  .l74-strip > .l74-art {
+    height: 58px;
+  }
+
+  .l74-button {
+    padding: 5px 8px;
+    font-size: 14px;
+  }
+
+  .l74-rack {
+    gap: 13px 8px;
+  }
+
+  /* Three sheets, then two */
+  .l74-rack--five {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .l74-rack--five > * {
+    grid-column: span 2;
+  }
+
+  .l74-rack--five > :nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+
+  .l74-rack--six {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .l74-sheet {
+    min-height: 74px;
+    padding: 13px 5px 5px;
+    font-size: 13px;
+  }
+
+  .l74-sheet strong {
+    font-size: 13.5px;
+  }
+
+  .l74-open button {
+    min-height: 46px;
+    padding: 3px 12px;
+    font-size: 14.5px;
+  }
+
+  .l74-open strong {
+    font-size: 16.5px;
+  }
+
+  .l74-visit {
+    padding: 2px 4px 8px;
+  }
+
+  .l74-visit .l74-art {
+    max-width: 330px;
+  }
+
+  .l74-visit figcaption {
+    font-size: 14.5px;
+  }
+
+  .l74-things {
+    gap: 16px;
+  }
+
+  .l74-things li {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+
+  .l74-things p {
+    font-size: 14.5px;
+  }
+
+  .l74-things strong {
+    font-size: 15px;
+  }
+
+  .l74-things [role="group"] {
+    gap: 8px;
+  }
+
+  .l74-stage .l74-week {
+    gap: 4px;
+  }
+
+  .l74-week li {
+    min-height: 58px;
+    font-size: 13px;
+  }
+
+  .l74-week .l74-art {
+    width: 26px;
+  }
+
+  .l74-reports {
+    gap: 9px 8px;
+  }
+
+  .l74-reports .l74-button {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    font-size: 14px;
+  }
+
+  .l74-hint {
+    font-size: 14px;
+  }
+
+  .l74-letter {
+    padding: 10px 14px;
+    font-size: 14.5px;
+  }
+
+  .l74-letter strong {
+    font-size: 16px;
+  }
+
+  .l74-askers {
+    gap: 4px;
+  }
+
+  .l74-askers button {
+    padding: 5px 2px;
+    font-size: 12.5px;
+  }
+
+  .l74-ask {
+    min-height: 4.35em;
+  }
+
+  .l74-outcomes li {
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+
+  .l74-outcomes .l74-art {
+    width: 92px;
+  }
+
+  .l74-outcomes h2 {
+    font-size: 14.5px;
+  }
+}

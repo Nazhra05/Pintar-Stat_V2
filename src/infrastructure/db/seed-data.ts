@@ -98,6 +98,8 @@ const COURSES = [
       "Akurasi",
       "Kerahasiaan",
       "Format Terbuka",
+      "Relevansi dan Aktualitas",
+      "Objektivitas",
     ],
   },
   {

@@ -26,7 +26,7 @@ describe("kelas-meta helpers", () => {
     expect(kelasHref(4)).toBe("/belajar/kelas-4");
   });
 
-  it("returns metadata for Kelas 0 through 8 with all 28 steps covered", () => {
+  it("returns metadata for Kelas 0 through 8 with all 30 steps covered", () => {
     const collected: string[] = [];
     for (let i = 0; i <= 8; i += 1) {
       const meta = getKelasMeta(i);
@@ -39,12 +39,12 @@ describe("kelas-meta helpers", () => {
       collected.push(...meta!.stepKeys);
     }
     expect(collected).toEqual(ALL_STEP_KEYS);
-    expect(ALL_STEP_KEYS.length).toBe(28);
+    expect(ALL_STEP_KEYS.length).toBe(30);
     expect(getKelasMeta(9)).toBeNull();
     expect(getKelasMeta(-1)).toBeNull();
   });
 
-  it("creates valid StepKeys only for the 28 built steps", () => {
+  it("creates valid StepKeys only for the 30 built steps", () => {
     expect(makeStepKey(0, 1)).toBe("0.1");
     expect(makeStepKey(3, 3)).toBe("3.3");
     expect(makeStepKey(5, 3)).toBe("5.3");
@@ -53,7 +53,8 @@ describe("kelas-meta helpers", () => {
     expect(makeStepKey(6, 4)).toBeNull();
     expect(makeStepKey(7, 1)).toBe("7.1");
     expect(makeStepKey(7, 3)).toBe("7.3");
-    expect(makeStepKey(7, 5)).toBeNull();
+    expect(makeStepKey(7, 5)).toBe("7.5");
+    expect(makeStepKey(7, 6)).toBeNull();
     expect(makeStepKey(8, 1)).toBe("8.1");
     expect(makeStepKey(8, 3)).toBe("8.3");
     expect(makeStepKey(8, 4)).toBeNull();
@@ -61,7 +62,7 @@ describe("kelas-meta helpers", () => {
     expect(makeStepKey(9, 1)).toBeNull();
   });
 
-  it("maps all 28 seeded step titles back to their StepKey", () => {
+  it("maps all 30 seeded step titles back to their StepKey", () => {
     const cases: [string, string][] = [
       ["Data dan Statistik", "0.1"],
       ["Mengolah Data", "0.2"],
@@ -88,6 +89,8 @@ describe("kelas-meta helpers", () => {
       ["Akurasi", "7.1"],
       ["Kerahasiaan", "7.2"],
       ["Format Terbuka", "7.3"],
+      ["Relevansi dan Aktualitas", "7.4"],
+      ["Objektivitas", "7.5"],
       ["Kalau OPD membuat survei", "8.1"],
       ["Catat, bakukan, reviu, perbarui", "8.2"],
       ["Peta besar", "8.3"],

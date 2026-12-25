@@ -394,6 +394,11 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Decision:** 28 Langkah instead of 31. The old 8.2 to 8.4 move up to 8.1 to 8.3. The calendar is a fixed part of Pustaka. The check of the own package is dropped without a replacement: the tab Dataku in Pustaka shows what is filled in and which checks are open, but not which fields are missing. `packageSubmitted` leaves Dataku.
 - **Consequence:** checked as D-49 asks: in the dev database one account had reached Kelas 4 and 8, and it had finished all of it. The choice of a Dataku and its schedule is in `src/domain/learning/dataku-choice.ts`, because 0.4 uses it too.
 
+### D-52 Relevansi dan Aktualitas and Objektivitas become 7.4 and 7.5 (Decided, 2026-12-25; carries out two additions of D-46)
+- **Reason:** both are materials of Kelas 7 in curriculum v3 and had no Langkah yet. Finished steps are matched by position (D-49), so a new Langkah between two old ones would give finished steps another material.
+- **Decision:** 30 Langkah instead of 28. The two new ones stand at the end of Kelas 7, although their materials 24 and 26 come earlier in the curriculum. The owner agreed together with the cards of Kelas 7.
+- **Consequence:** every finished step keeps its material. An account that had finished Kelas 7 sees two open Langkah there again. The number 30 equals the number of materials only by chance: 8.3 still has to go to Pustaka, and material 30 has no Langkah yet.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

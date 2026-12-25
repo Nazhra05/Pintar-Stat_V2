@@ -175,14 +175,14 @@ One material is one Langkah. "From" is the Langkah of v2 that is in the app toda
 | 21 | Jenis Metadata | Tells metadata kegiatan, variabel and indikator apart | 6.1 | `modul-01` section 2.2.2 |
 | 22 | Metadata Variabel | Fills in the metadata of their own data | 6.2 | same |
 
-**Kelas 7: Kualitas**
+**Kelas 7: Kualitas** (in the app 24 and 26 come last, as 7.4 and 7.5: D-52)
 
 | No | Material | What the agent can do | From | Basis |
 |---|---|---|---|---|
 | 23 | Akurasi | Checks an odd figure with its source | 7.1, plus the typo of 0.4 | `modul-02` section 4.2 and lines 613-641 |
-| 24 | Relevansi dan Aktualitas | Chooses data that answers the request and is still current | new | `modul-02` sections 4.1 and 4.3 |
+| 24 | Relevansi dan Aktualitas | Chooses data that answers the request and is still current | 7.4 | `modul-02` sections 4.1 and 4.3 |
 | 25 | Kerahasiaan | Keeps people from being recognised | 7.2 | `modul-04` section 2.4 |
-| 26 | Objektivitas | Does not change a figure because someone asks | new | `modul-04` section 2.2; the desk situation is our own reading of it |
+| 26 | Objektivitas | Does not change a figure because someone asks | 7.5 | `modul-04` section 2.2; the desk situation is our own reading of it |
 | 27 | Format Terbuka | Sends a file that can be processed right away | 7.3 | `modul-01` section 2.2.3 |
 
 **Kelas 8: Proses**
@@ -235,7 +235,7 @@ Solok Selatan is at level 3 of 5 (IPS 2.93, `docs/research/epss-foundation.md` s
 - **From v2 to v3 (D-46), not started:**
   - titles: every Langkah takes the name of its material
   - merges: 1.3 with 5.4 and 1.4 with 7.2 (done, D-49), 3.3 with 6.1 (done, D-50), the old 4.1 with 8.1 and 4.3 with 4.4 (done, D-51)
-  - new: 24, 26 and 30; new content for 4 and 29
+  - new: 24 and 26 (done, D-52), 30; new content for 4 and 29
   - out of the path, into Pustaka: the old 4.2 (done, D-51) and 8.3
   - saved progress of registered agents must follow the merges, so that nobody loses finished Langkah
 - **Documents (done with D-32):**

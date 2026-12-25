@@ -50,6 +50,8 @@ export type StepKey =
   | "7.1"
   | "7.2"
   | "7.3"
+  | "7.4"
+  | "7.5"
   | "8.1"
   | "8.2"
   | "8.3";
@@ -80,6 +82,8 @@ export const ALL_STEP_KEYS: readonly StepKey[] = [
   "7.1",
   "7.2",
   "7.3",
+  "7.4",
+  "7.5",
   "8.1",
   "8.2",
   "8.3",
@@ -276,8 +280,8 @@ const KELAS_META: Record<number, KelasMeta> = {
   7: {
     position: 7,
     jalur: JALUR.agen,
-    goal: "Menanyakan angka yang janggal, menjaga supaya orang tidak bisa dikenali, dan mengirim berkas yang langsung bisa diolah.",
-    stepKeys: ["7.1", "7.2", "7.3"],
+    goal: "Memeriksa mutu data sebelum dikirim: angkanya, orang di dalamnya, berkasnya, kegunaannya, dan kejujurannya.",
+    stepKeys: ["7.1", "7.2", "7.3", "7.4", "7.5"],
     theme: KELAS_THEMES[7],
     pathSide: "right",
   },
@@ -317,6 +321,8 @@ const STEP_TITLE_TO_KEY: Record<string, StepKey> = {
   "Akurasi": "7.1",
   "Kerahasiaan": "7.2",
   "Format Terbuka": "7.3",
+  "Relevansi dan Aktualitas": "7.4",
+  "Objektivitas": "7.5",
   "Kalau OPD membuat survei": "8.1",
   "Catat, bakukan, reviu, perbarui": "8.2",
   "Peta besar": "8.3",

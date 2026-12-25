@@ -134,7 +134,7 @@ describe("account and learning data foundation", () => {
     const first = await seedCoreData(db);
     const second = await seedCoreData(db);
     expect(second).toEqual(first);
-    expect(first).toMatchObject({ opds: 10, courses: 9, steps: 28 });
+    expect(first).toMatchObject({ opds: 10, courses: 9, steps: 30 });
     const [opd] = await db.select().from(opds).where(eq(opds.slug, "diskominfo-solsel"));
     const [rahmi] = await db.select().from(users).where(eq(users.email, DEV_USER.email));
     expect(rahmi.fullName).toBe("Rahmi");
@@ -291,6 +291,8 @@ describe("account and learning data foundation", () => {
       { position: 1, name: "Akurasi" },
       { position: 2, name: "Kerahasiaan" },
       { position: 3, name: "Format Terbuka" },
+      { position: 4, name: "Relevansi dan Aktualitas" },
+      { position: 5, name: "Objektivitas" },
     ]);
   });
 
