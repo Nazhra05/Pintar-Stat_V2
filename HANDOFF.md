@@ -4,7 +4,7 @@ Updated: 2026-12-25. **All work happens directly on `main` in the primary checko
 
 ## When the owner says "mulai"
 1. **Ask in one sentence whether there are remarks on 0.4 to 4.2.** Fourteen Langkah were rebuilt on 2026-12-24 and 25. The owner has checked some of the results and trusts them; own tweaks are few and mostly add engagement. Remarks come first; without any, go on at once.
-2. **Then Kelas 5 (materials 18 Definisi, 19 Klasifikasi, 20 Standar Data; `docs/curriculum-blueprint.md` section 6).** Ticket after the model of `tickets/C-09.md` and the cards in the main session, and **stop for the owner's yes before any code**. 5.3 fills the Standar Data of Dataku, which 6.2 and Pustaka read. While there: take out the reference to Perpres 39/2019 (`docs/INBOX.md`).
+2. **Then Kelas 5, `tickets/C-10.md`:** the ticket and the three cards (`docs/content/v3/18-definisi.md`, `19-klasifikasi.md`, `20-standar-data.md`) are drafted since 2026-12-25 and **wait for the owner's yes. No code before that.** With the yes, go on at step 2 of the ticket.
 3. Offer the review of R-14 (code and UI review of the learning review were not done). Only on the owner's word.
 4. **Hosting, O-02:** Ubuntu, `pintar-stat.bps1310.cloud` (no DNS record yet). The main domain already runs another site behind nginx, probably on the same VPS: it must not be disturbed. Do not start without a word from the owner. O-07 (message and form) can run beside it.
 5. The owner may send display tweaks for the App Shell pages; V-03 waits for them.
