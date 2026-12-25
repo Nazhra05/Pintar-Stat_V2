@@ -4,7 +4,7 @@ Updated: 2026-12-25. **All work happens directly on `main` in the primary checko
 
 ## When the owner says "mulai"
 1. **Ask in one sentence whether there are remarks on 0.4 to 6.2.** Nineteen Langkah were rebuilt on 2026-12-24 and 25. The owner has checked some of the results and trusts them; own tweaks are few and mostly add engagement. Remarks come first; without any, go on at once.
-2. **Then Kelas 7 (materials 23 to 27, `docs/curriculum-blueprint.md` section 6):** no ticket and no cards yet. Write them first, as for Kelas 6 (`tickets/C-11.md`), show the owner, and write **no code before the yes**. 24 and 26 are new Langkah, so the number and positions change: check saved progress. The memory asks for one session per group of three Langkah.
+2. **Then Kelas 7, `tickets/C-12.md`:** the ticket and the five cards (`docs/content/v3/23-*.md` to `27-*.md`) are drafted since 2026-12-25 and **wait for the owner's yes. No code before that.** Ask the questions of the ticket together with the yes, then go on at its step 2: first 7.1 to 7.3, then 7.4 and 7.5 in a session of their own.
 3. Offer the review of R-14 (code and UI review of the learning review were not done). Only on the owner's word.
 4. **Hosting, O-02:** Ubuntu, `pintar-stat.bps1310.cloud` (no DNS record yet). The main domain already runs another site behind nginx, probably on the same VPS: it must not be disturbed. Do not start without a word from the owner. O-07 (message and form) can run beside it.
 5. The owner may send display tweaks for the App Shell pages; V-03 waits for them.
