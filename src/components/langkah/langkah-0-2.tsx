@@ -9,6 +9,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
@@ -854,6 +855,7 @@ export function Langkah02({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
   let onPrimary = () => setStep(step + 1);
@@ -870,6 +872,10 @@ export function Langkah02({
       primaryDisabled = !isCountInputReady(counts);
       onPrimary = () => setCountsSent(true);
     } else if (problem) {
+      hint = {
+        explain: "Satu kertas adalah satu laporan. Hitung satu kecamatan sampai habis, baru pindah ke kecamatan berikutnya. Ketuk kertas yang sudah dihitung supaya tidak ada yang terlewat.",
+        ask: "Kalau ketiga angkamu dijumlahkan, apakah sama dengan banyaknya kertas?",
+      };
       feedback = { kind: "wrong", label: problem.label, whyText: problem.why };
       primaryLabel = "Hitung lagi";
       onPrimary = () => setCountsSent(false);
@@ -913,6 +919,10 @@ export function Langkah02({
         primaryLabel = "Lanjut";
         onPrimary = () => setStep(2);
       } else {
+        hint = {
+          explain: "Satu alat hanya cocok untuk satu jenis kerusakan. Tumpukan per kecamatan menunjukkan dari mana laporannya, bukan apa yang rusak.",
+          ask: "Ditumpuk per apa, supaya kelihatan alat mana yang paling dibutuhkan?",
+        };
         feedback = {
           kind: "wrong",
           label: `${tool} hanya menyelesaikan ${repaired} dari ${reports.length} laporan.`,
@@ -956,6 +966,10 @@ export function Langkah02({
       const left = deliveries.reduce((total, delivery) => total + delivery.left, 0);
       if (left > 0) {
         const worst = deliveries.reduce((most, delivery) => (delivery.left > most.left ? delivery : most));
+        hint = {
+          explain: "Satu kertas bisa berisi dua karung, bisa juga belasan. Jadi kertas yang banyak belum tentu berarti karung yang banyak.",
+          ask: "Berapa karung yang diminta tiap kecamatan, kalau semua kertasnya dijumlahkan?",
+        };
         feedback = {
           kind: "wrong",
           label: `${left} karung tertinggal di gudang.`,
@@ -1035,6 +1049,10 @@ export function Langkah02({
     } else {
       const missed = missedRequests(requests, sentRecipes);
       if (missed.length > 0) {
+        hint = {
+          explain: "Cari kata “tiap” di permintaannya. Kata sesudahnya menunjukkan rekapnya dikelompokkan per apa. Setelah itu, pikirkan apa yang harus dihitung.",
+          ask: "Yang mereka butuhkan ada satu untuk setiap orang, atau satu untuk setiap pertemuan?",
+        };
         feedback = { kind: "wrong", label: "Ada yang belum mendapat angka yang dibutuhkan." };
         primaryLabel = "Terima permintaan baru";
         onPrimary = () => {
@@ -1071,6 +1089,7 @@ export function Langkah02({
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

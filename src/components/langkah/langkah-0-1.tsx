@@ -8,6 +8,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import { useDeskCalculator } from "@/components/langkah/ila/desk-calculator";
@@ -729,6 +730,7 @@ export function Langkah01({
 
   let instruction: { task: string; how: string };
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
   let onPrimary = () => setStep(step + 1);
@@ -749,6 +751,10 @@ export function Langkah01({
         setPapersSent(true);
       };
     } else if (unhelped.length > 0) {
+      hint = {
+        explain: "Daftar punya satu baris untuk setiap penerima, lengkap dengan alamatnya. Rekap hanya punya jumlah untuk setiap kecamatan.",
+        ask: "Tamu yang ini butuh orangnya, atau jumlahnya?",
+      };
       feedback = {
         kind: "wrong",
         label: unhelped.length === 2 ? "Kedua tamu belum terbantu." : `${unhelped[0].who} belum terbantu.`,
@@ -798,11 +804,19 @@ export function Langkah01({
     onPrimary = () => setBoardSent(true);
     const problem = boardSent ? boardProblem(current, boardInput) : null;
     if (consequence) {
+      hint = {
+        explain: "Total dan rata-rata di papan dihitung dari empat catatan di buku. Dua angka yang sama belum tentu berarti hal yang sama.",
+        ask: "Telepon tadi tentang panen satu orang, atau panen semuanya?",
+      };
       feedback = { kind: "wrong", label: consequence.label, whyText: consequence.why };
       primaryLabel = "Terima telepon lain";
       primaryDisabled = false;
       onPrimary = nextHarvest;
     } else if (problem) {
+      hint = {
+        explain: "Satu catatan sudah berubah, jadi total dan rata-ratanya ikut berubah. Jumlahkan keempat catatan yang sekarang, lalu bagi dengan banyaknya orang.",
+        ask: "Apakah angka yang baru sudah ikut kamu jumlahkan?",
+      };
       feedback = { kind: "wrong", label: problem.label, whyText: problem.why };
       primaryLabel = "Hitung lagi";
       onPrimary = () => setBoardSent(false);
@@ -839,6 +853,10 @@ export function Langkah01({
       primaryDisabled = carried.length < HANDS_FULL;
       onPrimary = () => setFoldersSent(true);
     } else if (loss) {
+      hint = {
+        explain: "Data mentah itu catatan satu per satu. Dari catatan, rekap bisa dihitung lagi. Dari rekap, catatannya tidak bisa kembali.",
+        ask: "Mana yang tidak bisa dibuat ulang?",
+      };
       feedback = { kind: "wrong", label: `${loss.folder.title} hilang.`, whyText: loss.why };
       primaryLabel = "Coba di lemari lain";
       onPrimary = nextCabinet;
@@ -880,6 +898,7 @@ export function Langkah01({
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

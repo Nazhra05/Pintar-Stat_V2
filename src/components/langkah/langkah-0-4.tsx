@@ -9,6 +9,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import {
   COUNTER_NAMES,
@@ -679,6 +680,7 @@ export function Langkah04({
 
   let instruction: { task: string; how: string };
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
   let onPrimary = () => setStep(step + 1);
@@ -697,6 +699,10 @@ export function Langkah04({
       primaryDisabled = placement.includes(null);
       onPrimary = () => setPlayed(true);
     } else if (missed) {
+      hint = {
+        explain: "Tidak semua angka harus kamu cari sendiri. Buka buku BPS dan lihat angka mana yang sudah ada di sana. Pencari kerja yang datang ke loket tutup tidak tercatat.",
+        ask: "Angka mana yang hanya bisa didapat oleh petugasmu?",
+      };
       feedback = { kind: "wrong", label: missed.label, whyText: missed.text };
       primaryLabel = "Coba minggu lain";
       onPrimary = () => startWeek(weekRound + 1);
@@ -705,6 +711,10 @@ export function Langkah04({
       primaryDisabled = report.rate === "" || report.registered === "";
       onPrimary = () => setReportSent(true);
     } else if (misreported) {
+      hint = {
+        explain: "Satu angka sudah ada di buku BPS, jadi tinggal disalin. Satu lagi adalah jumlah orang yang tercatat di ketiga loketmu.",
+        ask: "Sudahkah kamu membuka bukunya dan menjumlahkan ketiga loket?",
+      };
       feedback = { kind: "wrong", label: misreported.label, whyText: misreported.text };
       primaryLabel = "Perbaiki";
       onPrimary = () => setReportSent(false);
@@ -744,6 +754,10 @@ export function Langkah04({
       primaryDisabled = chairs.a === 0 || chairs.b === 0;
       onPrimary = () => setChairsSent(true);
     } else if (problem) {
+      hint = {
+        explain: "Setiap catatan hanya bercerita tentang orangnya sendiri. Lembar kampus menghitung dari setiap 10 lulusan, jadi sesuaikan dengan banyaknya yang diundang.",
+        ask: "Siapa yang diundang ke tiap ruang, dan catatan mana yang bercerita tentang mereka?",
+      };
       feedback = { kind: "wrong", label: problem.label, whyText: problem.text };
       primaryLabel = "Siapkan acara lain";
       onPrimary = () => startRooms(roomsRound + 1);
@@ -774,6 +788,10 @@ export function Langkah04({
         window.scrollTo({ top: 0, behavior: "instant" });
       };
     } else if (missed.length > 0) {
+      hint = {
+        explain: "Jangan lihat topiknya, lihat siapa yang mengerjakannya. Kantormu mencatat pekerjaannya sendiri. BPS membuat angka untuk semua pihak, sedangkan kampus dan organisasi membuatnya untuk keperluan sendiri.",
+        ask: "Angka ini datang dari pekerjaan siapa?",
+      };
       feedback = { kind: "wrong", label: `${missed.length} dari ${figures.length} baris belum beres.` };
       primaryLabel = "Kerjakan angka lain";
       onPrimary = () => {
@@ -816,6 +834,7 @@ export function Langkah04({
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

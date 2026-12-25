@@ -8,6 +8,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
@@ -776,6 +777,7 @@ export function Langkah03({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
   let onPrimary = () => setStep(step + 1);
@@ -792,6 +794,10 @@ export function Langkah03({
       onPrimary = () => setVerdict(judgeEstimate(village, asked, estimate));
     } else if (verdict === "ignores-sample") {
       const dryAsked = asked.filter((house) => village.dry[house]).length;
+      hint = {
+        explain: "Kamu menanya 10 rumah, padahal di nagari ini ada 40. Jadi setiap rumah yang kamu tanya mewakili empat rumah.",
+        ask: "Berapa dari 10 rumah itu yang belum punya air, dan berapa jadinya kalau dikali empat?",
+      };
       feedback = {
         kind: "wrong",
         label: "Belum cocok dengan jawaban warga.",
@@ -803,6 +809,10 @@ export function Langkah03({
       const truth = countDry(village);
       const miss = Math.abs(truth - estimate);
       if (verdict === "uneven-sample") {
+        hint = {
+          explain: "Rumah yang berdekatan sering keadaannya sama. Kalau yang kamu tanya berkumpul di satu jalan, kamu hanya tahu keadaan jalan itu.",
+          ask: "Apakah setiap jalan sudah kamu tanyai sama banyak?",
+        };
         feedback = {
           kind: "wrong",
           label: `Meleset jauh, sebenarnya ${truth} rumah.`,
@@ -840,6 +850,10 @@ export function Langkah03({
     primaryDisabled = visits.visited.length === 0;
     onPrimary = () => setCensusSent(true);
     if (censusSent && result.housesLeft > 0) {
+      hint = {
+        explain: "Semua penduduk berarti semua rumah, juga rumah yang kosong waktu kamu datang. Rumah seperti itu perlu didatangi sekali lagi.",
+        ask: "Rumah mana yang belum terdata?",
+      };
       feedback = {
         kind: "wrong",
         label: `${result.peopleLeft} orang tidak ikut terhitung.`,
@@ -881,6 +895,10 @@ export function Langkah03({
     onPrimary = () => setRecordsSent(true);
     const problem = recordsSent ? recordsProblem(picked) : null;
     if (destination === "houses") {
+      hint = {
+        explain: "Kartu keluarga tidak dibuat di rumah warga. Setiap kali terbit, ada petugas yang menulisnya.",
+        ask: "Di mana catatan petugas itu disimpan?",
+      };
       feedback = {
         kind: "wrong",
         label: "Sudah sore, dan jawabannya belum ada.",
@@ -890,6 +908,10 @@ export function Langkah03({
       primaryDisabled = false;
       onPrimary = () => setDestination(null);
     } else if (problem) {
+      hint = {
+        explain: "Catatan yang kamu cari harus cocok dengan dua hal, yaitu jenisnya dan bulannya. Kalau hanya cocok satu, jangan ikut dihitung.",
+        ask: "Di setiap baris, apakah jenis dan bulannya sama-sama cocok?",
+      };
       feedback = { kind: "wrong", label: "Jumlahnya belum cocok.", whyText: problem };
       primaryLabel = "Perbaiki";
       onPrimary = () => setRecordsSent(false);
@@ -922,6 +944,10 @@ export function Langkah03({
     onPrimary = () => setMarkedSent(true);
     const problem = markedSent ? unrecordedProblem(marked) : null;
     if (problem) {
+      hint = {
+        explain: "Ambil satu rumah beratap kuning, lihat nomornya, lalu cari nomor itu di buku. Kalau tidak ada di buku, rumah itulah yang terlewat.",
+        ask: "Apakah semua rumah beratap kuning sudah kamu cocokkan dengan buku?",
+      };
       feedback = { kind: "wrong", label: "Belum tepat.", whyText: problem.text };
       primaryLabel = "Perbaiki";
       onPrimary = () => setMarkedSent(false);
@@ -955,6 +981,10 @@ export function Langkah03({
       primaryDisabled = picks[current.id] === undefined;
       onPrimary = () => setRequestIndex(requestIndex + 1);
     } else if (missed.length > 0) {
+      hint = {
+        explain: "Cari dulu tanda bahwa jawabannya sudah lengkap tercatat di kantor. Kalau belum, lihat apakah tidak boleh ada yang terlewat, atau perkiraan saja sudah cukup.",
+        ask: "Sudah tercatat, harus lengkap, atau cukup kira-kira?",
+      };
       feedback = { kind: "wrong", label: "Ada yang belum terjawab dengan baik." };
       primaryLabel = "Terima permintaan baru";
       onPrimary = () => {
@@ -1000,6 +1030,7 @@ export function Langkah03({
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
