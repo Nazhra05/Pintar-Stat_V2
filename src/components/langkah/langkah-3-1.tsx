@@ -7,6 +7,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import {
   BIN,
@@ -960,6 +961,26 @@ const INSTRUCTIONS = [
   },
 ];
 
+/** For whoever was wrong three times on a screen, in the order of the screens. */
+const HINTS: readonly IlaHint[] = [
+  {
+    explain: "Semua yang kamu blok ikut tergambar, juga yang tidak ditanya. Kalau kamu hanya mengetuk nama bulan, semua pasar di bulan itu ikut. Pilih bentuk yang langsung memperlihatkan bedanya.",
+    ask: "Bu Kepala mau membandingkan apa, dan di bulan yang mana?",
+  },
+  {
+    explain: "Bulan depan belum ada di tabel. Yang paling banyak sekarang belum tentu yang terus bertambah. Arahnya baru terlihat kalau beberapa bulan dibaca berurutan.",
+    ask: "Bentuk mana yang memperlihatkan perubahan tiap pasar dari bulan ke bulan?",
+  },
+  {
+    explain: "Bagian sayur berarti sayur dibanding semua sampah. Kalau “Jumlah” ikut bersama semua jenis, sampahnya terhitung dua kali. Ketuk “Jumlah” untuk melepasnya.",
+    ask: "Bentuk mana yang memperlihatkan satu bagian di dalam keseluruhannya?",
+  },
+  {
+    explain: "Pertanyaannya bisa mencari yang terbanyak, perubahan, atau bagian dari semua. Untuk tiap jenis, kamu sudah kenal bentuk yang cocok. Periksa juga apakah “Jumlah” ikut terblok, karena itu bukan pasar.",
+    ask: "Orang ini butuh satu bulan, atau beberapa bulan berurutan?",
+  },
+];
+
 /** The result card for a chart that did its work. */
 function rightCard(step: number, table: Table): IlaDockFeedback {
   if (step === 0) {
@@ -1165,6 +1186,7 @@ export function Langkah31({
       canGoBack={step > 0}
       onBack={() => (!work.sent && view > 0 ? showView(view - 1) : goTo(step - 1))}
       feedback={feedback}
+      hint={HINTS[step]}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

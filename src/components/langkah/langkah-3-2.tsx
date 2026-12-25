@@ -7,6 +7,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { writeNumber } from "@/domain/learning/calculator";
 import {
@@ -836,6 +837,7 @@ export function Langkah32({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = send;
@@ -864,6 +866,10 @@ export function Langkah32({
     instruction = {
       task: "Siapkan papan harga cabai.",
       how: "Geser angka awal grafiknya sampai menurutmu pas, lalu pasang di halte Sangir. Pembeli melihatnya sambil lewat.",
+    };
+    hint = {
+      explain: "Pembeli yang lewat membandingkan tinggi batang, bukan angkanya. Bagian di bawah angka awal tidak ikut tergambar. Akibatnya, beda harga yang kecil terlihat lebih besar.",
+      ask: "Di angka awal yang kamu pilih, apakah masih ada bagian bawah batang yang terpotong?",
     };
     judge("Pasang di halte", outcome, {
       kind: "right",
@@ -894,6 +900,10 @@ export function Langkah32({
       task: "Bagi mobil untuk menjemput suporter.",
       how: "Panitia piala bupati mengirim grafik jumlah suporternya. Geser untuk membagi mobil, lalu berangkatkan.",
     };
+    hint = {
+      explain: "Baca jumlah orangnya dari angka di sisi kiri, bukan dari tinggi batang. Dari puncak batang, ikuti garis tipis ke angkanya. Satu mobil muat 10 orang.",
+      ask: "Berapa orang dari Sangir, dan berapa mobil yang mereka butuhkan?",
+    };
     judge("Berangkatkan mobilnya", work.sent ? carOutcome(current, cars) : null, {
       kind: "right",
       label: "Semua suporter berangkat, tidak ada mobil kosong.",
@@ -920,6 +930,10 @@ export function Langkah32({
     instruction = {
       task: "Siapkan grafik suhu Naufal.",
       how: "Naufal dirawat di Puskesmas. Geser angka awal grafiknya, lalu tempel untuk petugas jaga malam.",
+    };
+    hint = {
+      explain: "Garis tidak punya tinggi yang bisa terpotong seperti batang. Yang dibaca petugas hanya naik turunnya. Semakin banyak ruang kosong di bawah garis, semakin datar garisnya terlihat.",
+      ask: "Berapa suhu terendah Naufal, dan seberapa jauh angka awal grafikmu dari situ?",
     };
     judge("Tempel di dinding", outcome, {
       kind: "right",
@@ -985,6 +999,10 @@ export function Langkah32({
     }));
     const missed = results.filter(({ result }) => !result.right).length;
     if (missed > 0) {
+      hint = {
+        explain: "“Mulai dari” dan “Sampai” bisa diubah di tiap grafik. Batang harus utuh, sedangkan garis harus terlihat naik turunnya. Kalau dua grafik berdampingan, batang yang sama tinggi harus berarti angka yang sama.",
+        ask: "Grafik mana yang kesannya berbeda dari angkanya?",
+      };
       feedback = { kind: "wrong", label: `${COUNT_WORDS[missed]} grafik menipu mata peserta rapat.` };
       primaryLabel = "Terima tiga grafik baru";
       onPrimary = nextRound;
@@ -1036,6 +1054,7 @@ export function Langkah32({
       canGoBack={step > 0}
       onBack={() => (instruction && step === 3 && view > 0 ? showView(view - 1) : setStep(step - 1))}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

@@ -9,6 +9,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import {
   BRIDGE_PLACES,
@@ -1267,6 +1268,7 @@ export function Langkah33({
 
   let instruction: { task: string; how: string };
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "Kirim tabelnya";
   let primaryDisabled = false;
   let onPrimary = send;
@@ -1300,6 +1302,10 @@ export function Langkah33({
     primaryLabel = "Kirim tukang";
     primaryDisabled = work.place === null;
     if (outcome) {
+      hint = {
+        explain: "Arti huruf ditentukan oleh pembuat tabel, jadi di tabel lain bisa berbeda. Ketuk “Catatan petugas” di bawah tabel untuk mencari artinya.",
+        ask: "Huruf mana yang berarti paling parah, dan di kecamatan mana angkanya paling besar?",
+      };
       judge(found ? null : outcome, { label: "Coba tabel lain", go: nextRound }, { label: outcome.label, whyText: outcome.why });
     }
     screen = (
@@ -1335,6 +1341,10 @@ export function Langkah33({
       how: "Tiga orang memintanya. Tabelnya bisa ditulisi: ketuk atau seret kata dari catatanmu.",
     };
     if (sent) {
+      hint = {
+        explain: "Di bawah nama orang yang menebak terlihat apa yang belum ia ketahui. Cari kata yang menjawabnya di “Catatanmu”, lalu ketuk supaya tertulis di tabel.",
+        ask: "Kalau kamu hanya menerima tabelnya, apa yang masih harus kamu tanyakan?",
+      };
       judge(
         guessing > 0
           ? { label: `${COUNT_WORDS[guessing]} orang menebak sendiri.`, why: "Mereka hanya melihat tabelnya, bukan catatanmu." }
@@ -1368,6 +1378,10 @@ export function Langkah33({
       how: "Berkas lama dipakai lagi dan angkanya sudah diganti. Keterangannya juga bisa diganti: ketuk saja.",
     };
     if (sent) {
+      hint = {
+        explain: "Keterangan lama yang lengkap belum tentu cocok dengan angka yang baru. Baca “Catatan hitungan”, lalu periksa judul, satuan, tahun, dan sumbernya satu per satu. Yang sudah cocok biarkan saja.",
+        ask: "Bagian mana saja yang tidak cocok dengan catatannya?",
+      };
       judge(
         copyOutcome(current, work.replaced),
         { label: "Coba tabel lain", go: nextRound },
@@ -1406,6 +1420,10 @@ export function Langkah33({
         </>
       );
     } else {
+      hint = {
+        explain: "Nanti orang hanya punya tabelnya, dan Pak Hendra tidak bisa ditanya lagi. Yang sudah tertulis di atas atau di bawah angkanya tidak perlu ditanyakan.",
+        ask: "Jawaban dari pertanyaan ini menjelaskan angka di tabel, atau hal lain?",
+      };
       judge(
         askingOutcome(current, work.asked),
         { label: "Terima tabel lain", go: nextRound },
@@ -1447,6 +1465,7 @@ export function Langkah33({
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

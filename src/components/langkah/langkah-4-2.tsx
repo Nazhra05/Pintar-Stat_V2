@@ -9,6 +9,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import {
   DATAKU_SECTOR_ORDER,
@@ -835,6 +836,7 @@ export function Langkah42({
 
   let instruction: { task: string; how: string };
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "Jalankan tahunnya";
   let primaryDisabled = false;
   let onPrimary = run;
@@ -867,6 +869,10 @@ export function Langkah42({
       how: "Sekarang Oktober, dan kamu bekerja di Dinas PU. Taruh berkas di daftar, lalu lihat apa yang terjadi setahun kemudian.",
     };
     primaryDisabled = list.length === 0;
+    hint = {
+      explain: "Tulisan kecil di bawah nama berkas menunjukkan siapa yang membuatnya. Kantor lain juga mendaftarkan datanya sendiri. Daftarmu dibaca orang yang mencari angka.",
+      ask: "Siapa yang mencatat berkas ini, dan apakah ada yang akan mencari angkanya di daftarmu?",
+    };
     judge(
       {
         kind: "right",
@@ -893,6 +899,10 @@ export function Langkah42({
       how: "Pilih jadwal untuk ketiga data, lalu jalankan tahunnya. Formulir tahun lalu masih ada di mejamu.",
     };
     primaryDisabled = list.some(({ schedule }) => schedule === null);
+    hint = {
+      explain: "Ketuk “Lihat formulir”. Tiap formulir berarti ada angka baru di bulan itu. “Triwulanan” artinya tiap tiga bulan, “Semesteran” tiap enam bulan.",
+      ask: "Dalam setahun, berapa kali angka barunya ada?",
+    };
     judge(
       {
         kind: "right",
@@ -927,6 +937,10 @@ export function Langkah42({
     };
     primaryLabel = "Kirim daftarnya";
     primaryDisabled = list.length === 0 || list.some(({ schedule }) => schedule === null);
+    hint = {
+      explain: "Cocokkan tiap catatan di meja dengan daftarnya. Yang tidak disebut di catatan berarti tetap. Ketuk berkas untuk memasukkan atau mengeluarkannya, dan ganti jadwalnya kalau perlu.",
+      ask: "Apakah petugasmu masih mencatat data ini, dan seberapa sering?",
+    };
     judge(
       {
         kind: "right",
@@ -958,6 +972,10 @@ export function Langkah42({
     } else {
       primaryDisabled = madeEvery === null || ownSchedule === null;
     }
+    hint = {
+      explain: "Jawab pertanyaan pertama menurut kebiasaan di kantormu, bukan yang terdengar paling bagus. Jadwal di daftar mengikuti kebiasaan itu.",
+      ask: "Kapan kantormu punya angka baru untuk data ini?",
+    };
     judge(
       {
         kind: "right",
@@ -1010,6 +1028,7 @@ export function Langkah42({
       canGoBack={step > 0}
       onBack={goBack}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

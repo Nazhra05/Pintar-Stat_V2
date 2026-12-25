@@ -35,7 +35,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 | C-12 | Rebuild Kelas 7 and add two Langkah: Akurasi, Kerahasiaan, Format Terbuka, Relevansi dan Aktualitas, Objektivitas (`tickets/C-12.md`) | Claude | In progress | - | Cards approved (2026-12-25), built, journeys pass at both viewports, tried by the owner |
 | C-13 | Rebuild Kelas 8: 28 ROMANTIK, 29 Reviu Data, 30 Pemutakhiran; GSBPM and the EPSS levels go to Pustaka (`tickets/C-13.md`) | Claude | In progress | Owner tries them | Cards approved (2026-12-25), built, journeys pass at both viewports, tried by the owner |
 | F-01 | Registration for OPD (full list), BPS and the public (`tickets/F-01.md`) | Claude and Owner | Waiting decision | the official list of OPD, the owner's word | Somebody outside an OPD can register without choosing one; only OPD count in the ranking |
-| F-04 to F-06 | Hints of Kelas 3 to 8, two Kelas per ticket (`tickets/F-02.md`, "The tickets") | Claude, 2 subagents each | Ready (F-04) | One after another | Texts read by the owner; journeys of the changed Langkah pass at both viewports |
+| F-05 and F-06 | Hints of Kelas 5 to 8, two Kelas per ticket (`tickets/F-02.md`, "The tickets") | Claude, 2 subagents each | Ready (F-05) | One after another | Texts read by the owner; journeys of the changed Langkah pass at both viewports |
 | S-03 | Illustrations for the panels of `/masuk` and `/daftar`, to the owner's direction. **Ask the owner before any work on it** (`tickets/S-03.md`) | Claude | Waiting decision | Owner's direction | Owner approves the art in the browser at both viewports |
 | V-03 | Refresh the `verify-pintar-stat` feature map and journeys with `maintain-verification-skill`: rewrite `features/kelas-0.md`, and add Beranda, Pustaka, Peringkat and Profil. Depth, full play-through or first screen only, is the owner's choice | Claude | Blocked | owner tweaks to the App Shell pages | Every journey in `journeys/` passes at both viewports with `control.mjs drive`; `features/README.md` lists every user-facing area |
 | H-02 | Adopt the `@cloudflare/oxlint-config` preset with the `migrate-oxlint-config` skill: install it with its type-aware backend, commit a passing baseline with the failing rules off, then enable one rule per commit where it fits. Keep ESLint (React hooks, Next.js and accessibility rules) | Claude | Ready | - | `npm run lint`, `npm run lint:oxlint`, `npm run type-check` and `npm test` exit 0; every rule left off has its reason in the Oxlint config |
@@ -43,6 +43,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-25 · F-04 · 21 hints of Kelas 3 and 4, read by the owner. · see git log
 - 2026-12-25 · F-03 · 34 hints of Kelas 1 and 2, read by the owner; `journeys/hints-random.mjs`. · see git log
 - 2026-12-25 · F-02 · Hint after three wrong tries, instruction told in steps, 19 hints of Kelas 0 read by the owner; `journeys/hints.mjs`. · see git log
 - 2026-12-24 · R-09, R-14 · Learning review closed: the remaining findings of all 9 Kelas fixed, shared answer blocks, the reason shows by itself, one journey per Kelas group. Left out with reasons in `tickets/R-14.md`. · see git log

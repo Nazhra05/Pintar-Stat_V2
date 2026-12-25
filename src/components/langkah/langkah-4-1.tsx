@@ -10,6 +10,7 @@ import {
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
+  type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { writeNumber } from "@/domain/learning/calculator";
 import {
@@ -1108,6 +1109,7 @@ export function Langkah41({
 
   let instruction: { task: string; how: string } | undefined;
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = "";
   let primaryDisabled = false;
   let onPrimary = () => changeAndLook({ sent: true });
@@ -1140,6 +1142,10 @@ export function Langkah41({
       primaryLabel = "Kirim perbaikannya";
       onPrimary = () => changeAndLook({ corrected: true });
     } else {
+      hint = {
+        explain: "Salinan yang sudah di tangan orang tidak ikut berubah saat tabelmu diperbaiki. Baca lagi tulisan di atas tabelmu: mereka punya cara lain untuk melihat angkanya.",
+        ask: "Kalau besok angkanya berubah, siapa yang masih memegang angka lama?",
+      };
       judge(shareOutcome(current, work.to), "Coba dengan angka baru", nextRound, {
         kind: "right",
         label: `Semua memakai angka ${current.real}.`,
@@ -1166,6 +1172,10 @@ export function Langkah41({
       how: "Sekarang kamu duduk di Diskominfo. Pilih satu tindakan untuk tiap tabel, lalu kirim ketiganya sekaligus.",
     };
     if (results) {
+      hint = {
+        explain: "Di meja ini kamu hanya punya tabelnya, bukan catatan kantor pengirimnya. Cek satuannya, dan baca tulisan di bawah tabelnya kalau ada.",
+        ask: "Yang aneh di tabel ini sudah dijelaskan di situ, atau hanya pengirimnya yang tahu?",
+      };
       judge(deskOutcome(results), "Terima tabel baru", nextRound, {
         kind: "right",
         label: "Dua tabel kembali, satu tayang.",
@@ -1195,6 +1205,15 @@ export function Langkah41({
       how: "Kamu kembali di Dinas Sosial. Jawab kedua catatan di tabelmu, lalu pilih ke mana kamu mengirimnya.",
     };
     if (sent) {
+      hint = outcome?.part === "to"
+        ? {
+          explain: "Tabel yang baru harus menggantikan yang lama. Kalau dikirim ke tempat lain, angka di portal tetap seperti semula.",
+          ask: "Siapa yang menayangkan tabelmu di portal?",
+        }
+        : {
+          explain: "Ketuk “Buka laci”, lalu ketuk juga lembar yang di belakang. Tulisan “Yang dicatat” di tiap lembar menjelaskan siapa yang masuk hitungan.",
+          ask: "Kalau semua lembar dihitung, berapa orang yang tercatat?",
+        };
       judge(outcome, "Perbaiki lagi", () => changeAndLook({ sent: false }), {
         kind: "right",
         label: `${first + second} orang pulang dengan kursi roda.`,
@@ -1254,6 +1273,10 @@ export function Langkah41({
       });
       const missed = complaintsMissed(results);
       if (missed) {
+        hint = {
+          explain: "Ketuk keempat tempatnya, lalu ikuti angkanya dari “Catatanmu” sampai “Portal”. Kalau angkanya sama semua, lihat apakah “Templat BPS” menjelaskan siapa yang dihitung.",
+          ask: "Di mana angkanya mulai berubah, atau penjelasannya kurang jelas?",
+        };
         feedback = { kind: "wrong", label: missed };
         primaryLabel = "Terima keluhan baru";
         onPrimary = nextRound;
@@ -1291,6 +1314,7 @@ export function Langkah41({
       canGoBack={step > 0}
       onBack={() => (instruction && step === 3 && view > 0 ? showView(view - 1) : setStep(step - 1))}
       feedback={feedback}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}
