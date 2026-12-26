@@ -1,4 +1,4 @@
-import { sceneSrc } from "@/components/langkah/ila/pictures";
+import { Scene } from "@/components/langkah/ila/pictures";
 import type { LangkahCard } from "./langkah-card";
 
 export const INK = "#0E1A2B";
@@ -6,9 +6,8 @@ export const INK = "#0E1A2B";
 /** Records become a result; the way back does not exist. */
 function SummaryArt() {
   return (
-    /* eslint-disable-next-line @next/next/no-img-element */
-    <img
-      src={sceneSrc("notebook-to-board")}
+    <Scene
+      name="notebook-to-board"
       alt="Buku catatan diolah menjadi total dan rata-rata"
       width={880}
       height={328}

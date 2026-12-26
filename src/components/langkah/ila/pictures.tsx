@@ -7,12 +7,27 @@ export type PersonName =
   | "resident"
   | "driver"
   | "announcer"
-  | "storekeeper";
+  | "storekeeper"
+  | "cook"
+  | "cleaner"
+  | "analyst";
 
 export type Mood = "usual" | "thinking" | "glad" | "worried";
 
 export const personSrc = (name: PersonName, mood: Mood) => `/illustrations/people/${name}-${mood}.webp`;
 export const sceneSrc = (name: string) => `/illustrations/scenes/${name}.webp`;
+
+/** A building, a vehicle or a thing; without `alt` it is only decoration. The size is that of the file. */
+export function Scene({ name, width, height, alt = "", className }: {
+  readonly name: string;
+  readonly width: number;
+  readonly height: number;
+  readonly alt?: string;
+  readonly className?: string;
+}) {
+  /* eslint-disable-next-line @next/next/no-img-element */
+  return <img className={className} src={sceneSrc(name)} alt={alt} width={width} height={height} draggable={false} />;
+}
 
 /** A person from the chest up; the mood follows what the learner did. */
 export function Person({ name, mood = "usual", className }: {

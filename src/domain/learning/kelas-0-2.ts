@@ -283,6 +283,7 @@ export function recapRows(trainings: readonly Training[], per: Per): readonly Re
 export interface RecapRequest {
   readonly id: string;
   readonly from: string;
+  readonly look: "cook" | "analyst" | "clerk" | "resident" | "announcer" | "storekeeper" | "courier" | "head" | "driver" | "cleaner";
   /** Never names the grouping or the measure: finding those is the task. */
   readonly text: string;
   readonly needs: { readonly per: Exclude<Per, "digabung">; readonly counted: Counted };
@@ -296,6 +297,7 @@ export const REQUESTS: readonly RecapRequest[] = [
   {
     id: "dapur",
     from: "Dapur",
+    look: "cook",
     text: "Semua yang ikut mendapat nasi kotak. Berapa kotak yang kami antar ke tiap daerah?",
     needs: { per: "kecamatan", counted: "peserta" },
     each: "daerah",
@@ -304,6 +306,7 @@ export const REQUESTS: readonly RecapRequest[] = [
   {
     id: "percetakan",
     from: "Percetakan",
+    look: "analyst",
     text: "Semua yang ikut mendapat buku sesuai yang dipelajarinya. Berapa buku yang kami cetak untuk tiap judul?",
     needs: { per: "materi", counted: "peserta" },
     each: "judul",
@@ -312,6 +315,7 @@ export const REQUESTS: readonly RecapRequest[] = [
   {
     id: "pelatih",
     from: "Pengatur pelatih",
+    look: "clerk",
     text: "Satu pelatih mengajar satu keahlian dan dibayar setiap kali datang. Berapa kali tiap pelatih datang?",
     needs: { per: "materi", counted: "pertemuan" },
     each: "pelatih",
@@ -319,6 +323,7 @@ export const REQUESTS: readonly RecapRequest[] = [
   {
     id: "kaus",
     from: "Toko kaus",
+    look: "resident",
     text: "Semua yang ikut mendapat kaus. Berapa kaus yang kami kirim ke tiap daerah?",
     needs: { per: "kecamatan", counted: "peserta" },
     each: "daerah",
@@ -327,6 +332,7 @@ export const REQUESTS: readonly RecapRequest[] = [
   {
     id: "uang-jalan",
     from: "Bagian keuangan",
+    look: "announcer",
     text: "Semua yang ikut mendapat uang jalan dalam amplop. Berapa amplop untuk tiap daerah?",
     needs: { per: "kecamatan", counted: "peserta" },
     each: "daerah",
@@ -335,6 +341,7 @@ export const REQUESTS: readonly RecapRequest[] = [
   {
     id: "perkakas",
     from: "Toko perkakas",
+    look: "storekeeper",
     text: "Semua yang ikut membawa pulang perkakas sesuai yang dipelajarinya. Berapa set untuk tiap jenis?",
     needs: { per: "materi", counted: "peserta" },
     each: "jenis",
@@ -343,6 +350,7 @@ export const REQUESTS: readonly RecapRequest[] = [
   {
     id: "sertifikat",
     from: "Pembuat sertifikat",
+    look: "analyst",
     text: "Semua yang ikut mendapat sertifikat keahliannya. Berapa lembar untuk tiap keahlian?",
     needs: { per: "materi", counted: "peserta" },
     each: "keahlian",
@@ -351,6 +359,7 @@ export const REQUESTS: readonly RecapRequest[] = [
   {
     id: "alat",
     from: "Penyewaan alat",
+    look: "courier",
     text: "Tiap keahlian butuh alat sendiri, disewa setiap kali pelatihan. Berapa kali tiap jenis alat disewa?",
     needs: { per: "materi", counted: "pertemuan" },
     each: "jenis alat",
@@ -358,6 +367,7 @@ export const REQUESTS: readonly RecapRequest[] = [
   {
     id: "video",
     from: "Tim video",
+    look: "clerk",
     text: "Setiap pelatihan kami rekam menjadi satu video. Berapa video untuk tiap keahlian?",
     needs: { per: "materi", counted: "pertemuan" },
     each: "keahlian",
@@ -365,6 +375,7 @@ export const REQUESTS: readonly RecapRequest[] = [
   {
     id: "gedung",
     from: "Penjaga gedung",
+    look: "head",
     text: "Gedung kami buka setiap kali ada pelatihan. Berapa kali di tiap daerah?",
     needs: { per: "kecamatan", counted: "pertemuan" },
     each: "daerah",
@@ -372,6 +383,7 @@ export const REQUESTS: readonly RecapRequest[] = [
   {
     id: "sopir",
     from: "Sopir",
+    look: "driver",
     text: "Pelatih kami antar setiap kali ada pelatihan. Berapa kali ke tiap daerah?",
     needs: { per: "kecamatan", counted: "pertemuan" },
     each: "daerah",
@@ -379,6 +391,7 @@ export const REQUESTS: readonly RecapRequest[] = [
   {
     id: "kebersihan",
     from: "Petugas kebersihan",
+    look: "cleaner",
     text: "Ruangan kami bersihkan sesudah setiap pelatihan. Berapa kali di tiap daerah?",
     needs: { per: "kecamatan", counted: "pertemuan" },
     each: "daerah",

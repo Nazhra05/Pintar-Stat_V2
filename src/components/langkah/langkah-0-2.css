@@ -203,8 +203,8 @@
 }
 
 .l02-tool-art {
-  width: 70px;
-  height: 60px;
+  width: 104px;
+  height: 78px;
   margin-bottom: 6px;
 }
 
@@ -360,7 +360,8 @@
 }
 
 .l02-truck-art {
-  width: min(92%, 124px);
+  width: min(104%, 168px);
+  max-width: none;
   height: auto;
 }
 
@@ -431,9 +432,10 @@
   gap: 14px;
 }
 
-.l02-request svg {
+.l02-person {
   flex-shrink: 0;
-  width: 46px;
+  width: 80px;
+  height: 96px;
 }
 
 .l02-request p {
@@ -523,6 +525,13 @@
 
 .l02-outcomes p {
   margin: 0;
+}
+
+/* Who asked, and how they feel about the recap */
+.l02-outcome-from {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 /* What was sent beside what was needed: the difference is the lesson */
@@ -662,8 +671,8 @@
   }
 
   .l02-tool-art {
-    width: 54px;
-    height: 46px;
+    width: 80px;
+    height: 60px;
     margin-bottom: 2px;
   }
 
@@ -736,8 +745,9 @@
     gap: 10px;
   }
 
-  .l02-request svg {
-    width: 36px;
+  .l02-person {
+    width: 62px;
+    height: 74px;
   }
 
   .l02-request p {

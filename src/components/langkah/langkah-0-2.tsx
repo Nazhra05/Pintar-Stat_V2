@@ -12,6 +12,8 @@ import {
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
+import { Person, Scene, personSrc, sceneSrc } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   COUNTED_NAMES,
@@ -55,47 +57,13 @@ import {
   type Training,
   type Truck,
 } from "@/domain/learning/kelas-0-2";
-import { CARD, iso, Box } from "./cards/card-0-2";
+import { CARD } from "./cards/card-0-2";
 import "./langkah-0-2.css";
 
-/* ---------- Isometric drawing: x runs to the lower right, y to the lower left, z up ---------- */
+/* ---------- Pictures ---------- */
 
-const SACK_FILL = ["#FFF1CC", "#FFC857", "#F59E0B"] as const;
-const BED_LENGTH: Readonly<Record<Truck, number>> = { 10: 20, 20: 34, 40: 56 };
-
-/** The length shows how much fits; `fill` (0 to 1) is how full it leaves. */
-function TruckArt({ truck, fill }: { readonly truck: Truck; readonly fill: number }) {
-  const bed = BED_LENGTH[truck];
-  const start = (56 - bed) / 2;
-  const wheels = [start + 6, start + bed + 8];
-  return (
-    <svg className="l02-truck-art" viewBox="-24 -28 90 80" aria-hidden="true">
-      <g stroke="#0E1A2B" strokeWidth="1.3" strokeLinejoin="round">
-        <Box at={[start, 0, 4]} size={[bed, 24, 7]} fill={["#DCE5EE", "#009FE3", "#0073A8"]} />
-        {fill > 0 ? <Box at={[start + 2, 2, 11]} size={[bed - 4, 20, 3 + 15 * fill]} fill={SACK_FILL} /> : null}
-        <Box at={[start + bed + 1, 0, 4]} size={[13, 24, 20]} fill={["#BAE6FD", "#009FE3", "#0073A8"]} />
-        <polygon
-          fill="#FFFFFF"
-          points={[
-            iso(start + bed + 14, 3, 21),
-            iso(start + bed + 14, 21, 21),
-            iso(start + bed + 14, 21, 13),
-            iso(start + bed + 14, 3, 13),
-          ].join(" ")}
-        />
-        {wheels.map((x) => {
-          const [cx, cy] = iso(x, 24, 3).split(",");
-          return (
-            <g key={x}>
-              <ellipse cx={cx} cy={cy} rx="4.6" ry="5.4" fill="#0E1A2B" />
-              <ellipse cx={cx} cy={cy} rx="1.7" ry="2" fill="#FFFFFF" />
-            </g>
-          );
-        })}
-      </g>
-    </svg>
-  );
-}
+/** How full a truck leaves, in four layers of sacks; one sack already shows. */
+const flatbed = (truck: Truck, loaded: number) => `flatbed-${truck}-${Math.ceil((loaded / truck) * 4)}`;
 
 const SACKS_PER_ROW = 6;
 
@@ -117,13 +85,8 @@ function Sacks({ count }: { readonly count: number }) {
             key={i}
             className="l02-sack"
             style={{ "--l02-delay": `${i * 18}ms` } as CSSProperties}
-            stroke="#0E1A2B"
-            strokeWidth="1"
-            strokeLinejoin="round"
           >
-            <path d={`M${x} ${y + 7}l7-3.5 7 3.5-7 3.5Z`} fill="#FFF1CC" />
-            <path d={`M${x} ${y + 7}l7 3.5v6l-7-3.5Z`} fill="#FFC857" />
-            <path d={`M${x + 14} ${y + 7}l-7 3.5v6l7-3.5Z`} fill="#F59E0B" />
+            <image href={sceneSrc("sack")} x={x - 1} y={y} width="17" height="13" />
           </g>
         );
       })}
@@ -131,46 +94,11 @@ function Sacks({ count }: { readonly count: number }) {
   );
 }
 
-function ToolArt({ tool }: { readonly tool: Tool }) {
-  return (
-    <svg className="l02-tool-art" viewBox="0 0 56 48" aria-hidden="true">
-      <g stroke="#0E1A2B" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round">
-        {tool === "Sekop" ? (
-          <>
-            <path d="M43 5 25 25.5l3 2.6L46 7.7Z" fill="#FFC857" />
-            <path d="M39.5 3.6 48 11" strokeWidth="4.4" />
-            <path d="M39.5 3.6 48 11" stroke="#FFC857" strokeWidth="2" />
-            <path d="m19 22 13 11.4-7.6 8.4C19 46 11.5 45 9 43c-2.4-2.2-3-9 1.4-13Z" fill="#BAE6FD" />
-            <path d="M25.5 27.7 9 43c2.5 2 10 3 15.4-1.2L32 33.4Z" fill="#009FE3" />
-          </>
-        ) : null}
-        {tool === "Semen" ? (
-          <>
-            <path d="M10 17 28 26v19L10 36Z" fill="#FFFFFF" />
-            <path d="M46 17 28 26v19l18-9Z" fill="#DCE5EE" />
-            <path d="M10 17 28 8l18 9-18 9Z" fill="#EEF3F8" />
-            <path d="m10 24 18 9 18-9v6l-18 9-18-9Z" fill="#009FE3" />
-            <path d="M28 33v6l18-9v-6Z" fill="#0073A8" />
-            <path d="m19 12.5 18 9" />
-          </>
-        ) : null}
-        {tool === "Kunci pintu air" ? (
-          <>
-            <path d="m10 34 18 9 18-9-18-9Z" fill="#DCE5EE" />
-            <path d="M10 34v3l18 9v-3Z" fill="#FFFFFF" />
-            <path d="M46 34v3l-18 9v-3Z" fill="#B8C6D6" />
-            <path d="M25.5 15h5v20c-1.4 1-3.6 1-5 0Z" fill="#0073A8" />
-            <ellipse cx="28" cy="13" rx="17" ry="8.5" fill="#FFC857" />
-            <ellipse cx="28" cy="13" rx="11.5" ry="5.2" fill="#FFFFFF" />
-            <path d="M17 11.5 39 14.5M34 8.5 22 17.5" stroke="#0E1A2B" strokeWidth="4" />
-            <path d="M17 11.5 39 14.5M34 8.5 22 17.5" stroke="#FFC857" strokeWidth="1.8" />
-            <ellipse cx="28" cy="13" rx="3.4" ry="2" fill="#F59E0B" />
-          </>
-        ) : null}
-      </g>
-    </svg>
-  );
-}
+const TOOL_PICTURES: Readonly<Record<Tool, string>> = {
+  Sekop: "shovel",
+  Semen: "cement",
+  "Kunci pintu air": "sluice-wheel",
+};
 
 /* ---------- Screens 1 and 2: the reports, loose on the table or in piles ---------- */
 
@@ -379,7 +307,7 @@ function ToolScreen({
             className={`ila-choice-card l02-tool ${tool === name ? "ila-choice-card--selected" : ""}`}
             onClick={() => onTool(name)}
           >
-            <ToolArt tool={name} />
+            <Scene className="l02-tool-art" name={TOOL_PICTURES[name]} width={320} height={240} />
             <span>{name}</span>
             <span className="l02-tool-use">untuk {use}</span>
           </button>
@@ -504,7 +432,12 @@ function TruckScreen({
             onClick={() => !dragged.current && onTruck(truck)}
           >
             <span className={`l02-truck-body ${held === truck ? "l02-truck-body--held" : ""}`}>
-              <TruckArt truck={truck} fill={sent && delivery ? delivery.loaded / truck : 0} />
+              <Scene
+                className="l02-truck-art"
+                name={flatbed(truck, sent && delivery ? delivery.loaded : 0)}
+                width={360}
+                height={240}
+              />
               <span className="l02-truck-size">muat {truck} karung</span>
             </span>
           </motion.button>
@@ -533,11 +466,9 @@ function TruckScreen({
 
 const PER_OPTIONS = (Object.keys(PER_NAMES) as Per[]).map((id) => ({ id, name: PER_NAMES[id] }));
 const COUNTED_OPTIONS = (Object.keys(COUNTED_NAMES) as Counted[]).map((id) => ({ id, name: COUNTED_NAMES[id] }));
-const SHIRTS = ["#6758E8", "#FFC857", "#009FE3"];
 
 function RequestScreen({
   request,
-  shirt,
   trainings,
   per,
   counted,
@@ -545,7 +476,6 @@ function RequestScreen({
   onCounted,
 }: {
   readonly request: RecapRequest;
-  readonly shirt: string;
   readonly trainings: readonly Training[];
   readonly per: Per | null;
   readonly counted: Counted | null;
@@ -562,12 +492,7 @@ function RequestScreen({
         animate={{ opacity: 1, x: 0 }}
         transition={resolveMotionTransition("springLayout", prefersReduced)}
       >
-        <svg viewBox="0 0 40 44" aria-hidden="true">
-          <g stroke="#0E1A2B" strokeWidth="1.6">
-            <circle cx="20" cy="12" r="9" fill="#FFFFFF" />
-            <path d="M4 42c0-12 7-18 16-18s16 6 16 18Z" fill={shirt} />
-          </g>
-        </svg>
+        <Person className="l02-person" name={request.look} />
         <p>
           <strong>{request.from}:</strong> {request.text}
         </p>
@@ -667,9 +592,12 @@ function Outcomes({
           const right = answers(request, sent[i]);
           return (
             <li key={request.id} className={right ? "l02-outcome--right" : "l02-outcome--wrong"}>
-              <p>
-                <strong>{request.from}:</strong> {request.text}
-              </p>
+              <div className="l02-outcome-from">
+                <Person className="l02-person" name={request.look} mood={right ? "glad" : "worried"} />
+                <p>
+                  <strong>{request.from}:</strong> {request.text}
+                </p>
+              </div>
               <div className="l02-recap-papers">
                 <RecapPaper title="Rekapmu" recipe={sent[i]} trainings={trainings} needed={right} />
                 {right ? null : (
@@ -722,6 +650,15 @@ export function Langkah02({
   const [per, setPer] = useState<Per | null>(null);
   const [counted, setCounted] = useState<Counted | null>(null);
   const [sentRecipes, setSentRecipes] = useState<readonly Recipe[]>([]);
+
+  usePicturesReady([
+    sceneSrc("sack"),
+    ...deliver(fertilizerOf(truckRound), destinations).flatMap(({ kecamatan, loaded }) => {
+      const truck = destinations[kecamatan];
+      return truck ? [sceneSrc(flatbed(truck, loaded))] : [];
+    }),
+    ...requests.flatMap(({ look }) => [personSrc(look, "glad"), personSrc(look, "worried")]),
+  ]);
 
   const save = () => {
     completeLangkah(0, 2)
@@ -957,7 +894,6 @@ export function Langkah02({
       screen = (
         <RequestScreen
           request={current}
-          shirt={SHIRTS[sentRecipes.length]}
           trainings={trainings}
           per={per}
           counted={counted}

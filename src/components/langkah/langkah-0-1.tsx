@@ -12,7 +12,7 @@ import {
 } from "@/components/langkah/ila/ila-shell";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import { useDeskCalculator } from "@/components/langkah/ila/desk-calculator";
-import { Person, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
+import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
@@ -41,14 +41,14 @@ import {
   type HarvestCase,
   type NumberTap,
   type Paper,
-  type Scene,
+  type Scene as SceneName,
 } from "@/domain/learning/kelas-0-1";
 import { CARD, INK } from "./cards/card-0-1";
 import "./langkah-0-1.css";
 
 /* ---------- Drawings ---------- */
 
-const SCENES: Readonly<Record<Scene, string>> = {
+const SCENES: Readonly<Record<SceneName, string>> = {
   delivered: sceneSrc("house-parcel"),
   returned: sceneSrc("parcels-back"),
   sent: sceneSrc("truck"),
@@ -57,10 +57,8 @@ const SCENES: Readonly<Record<Scene, string>> = {
   lost: sceneSrc("house-unknown"),
 };
 
-const PHONE = sceneSrc("phone-ringing");
-
 /** What happened, sliding in beside the person. */
-function SceneArt({ scene }: { readonly scene: Scene }) {
+function SceneArt({ scene }: { readonly scene: SceneName }) {
   const prefersReduced = Boolean(useReducedMotion());
   return (
     <motion.img
@@ -320,8 +318,7 @@ function HarvestScreen({
   const board = boardOf(solved ? correctedRecords(current) : current.records);
   const caller = current.farmers[current.caller];
 
-  /* eslint-disable-next-line @next/next/no-img-element */
-  let art = <img className="l01-scene l01-phone" src={PHONE} alt="" width={320} height={240} />;
+  let art = <Scene className="l01-scene l01-phone" name="phone-ringing" width={320} height={240} />;
   let who = caller;
   let mood: Mood = "usual";
   let note = `${caller} menelepon: “Panen ${current.crop} saya ${current.correct} kg, bukan ${current.records[current.caller]}.”`;
@@ -564,7 +561,7 @@ export function Langkah01({
   const [reading, setReading] = useState(true);
 
   usePicturesReady([
-    PHONE,
+    sceneSrc("phone-ringing"),
     ...Object.values(SCENES),
     ...guestCase(guestRound).guests.flatMap(({ look }) => [personSrc(look, "glad"), personSrc(look, "worried")]),
   ]);
