@@ -10,6 +10,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { writeNumber } from "@/domain/learning/calculator";
 import {
   DIRECTIONS,
@@ -57,223 +59,132 @@ import {
   type SpotLook,
   type Stall,
 } from "@/domain/learning/kelas-5-1";
-import { CARD, SpotShape, Guitar, Sack, Cardboard, Person, ROOFS, ShopShape, INK } from "./cards/card-5-1";
+import { CARD } from "./cards/card-5-1";
 import "./langkah-5-1.css";
 
-/* ---------- People and animals ---------- */
+/* ---------- The market: a place, the seller in it, and what stands in front ---------- */
 
-/** On 40 by 34. */
-const ANIMALS: Readonly<Record<Animal, ReactNode>> = {
-  dog: (
-    <>
-      <path d="M6 16C2 14 2 9 4 7" fill="none" strokeWidth="3" />
-      <path d="M8 24v7M12 25v6M20 25v6M24 24v7" fill="none" strokeWidth="3.4" />
-      <path d="M5 19c0-4 3-5 6-5h12c3 0 4 2 4 5s-2 7-5 7H10c-3 0-5-3-5-7Z" fill="#D9A05B" />
-      <circle cx="27" cy="12" r="7" fill="#D9A05B" />
-      <ellipse cx="33.5" cy="14.5" rx="4.4" ry="3.2" fill="#FFF8E6" />
-      <circle cx="37" cy="13.4" r="1.2" fill="#0E1A2B" />
-      <circle cx="29" cy="10.4" r=".9" fill="#0E1A2B" />
-      <path d="M23 6c-4 0-5 6-3 11 3 0 5-5 5-10Z" fill="#8A5A2B" />
-    </>
-  ),
-  cat: (
-    <>
-      <path d="M8 24C1 23 1 14 5 10c2-2 1-4-1-5" fill="none" strokeWidth="2.8" />
-      <path d="M10 25v6M14 26v5M21 26v5M25 25v6" fill="none" strokeWidth="2.6" />
-      <path d="M7 21c0-4 3-5 6-5h9c3 0 4 2 4 5s-2 6-5 6h-9c-3 0-5-2-5-6Z" fill="#B8C6D6" />
-      <path d="M22 10V2l5 4h4l5-4v8Z" fill="#B8C6D6" />
-      <circle cx="29" cy="12" r="7" fill="#B8C6D6" />
-      <path d="M13 16v5M17 16v5" fill="none" stroke="#4A5B70" strokeWidth="2" />
-      <circle cx="26.4" cy="11" r=".9" fill="#0E1A2B" />
-      <circle cx="31.6" cy="11" r=".9" fill="#0E1A2B" />
-      <path d="M28 14h2l-1 1.2ZM24 14l-6-1M24 15.6l-6 1M34 14l5-1M34 15.6l5 1" fill="none" strokeWidth=".9" />
-    </>
-  ),
+/** One person each, so that whoever has two places is recognised. */
+const SELLERS: Readonly<Record<string, PersonName>> = {
+  "Bu Wati": "resident",
+  "Pak Jon": "driver",
+  "Bu Erna": "clerk",
+  "Pak Rizal": "storekeeper",
+  "Mas Budi": "analyst",
+  "Uni Lis": "cleaner",
+  "Nek Ijah": "grandmother",
+  "Bu Yet": "announcer",
+  "Pak Nasir": "farmer",
+  "Pak Amir": "courier",
+  "Uni Rat": "treasurer",
+  "Bu Mai": "resident",
+  "Nek Siti": "grandmother",
+  "Pak Den": "driver",
+  "Pak Tam": "cook",
+  "Bu Des": "clerk",
+  "Pak Yus": "analyst",
+  "Bu Ros": "resident",
+  "Uni Eva": "cleaner",
+  "Pak Leman": "farmer",
+  "Bu Neli": "announcer",
+  "Bu Nur": "cleaner",
+  "Pak Yan": "storekeeper",
+  "Uni Tek": "treasurer",
+  "Mas Pur": "courier",
+  "Pak Zul": "driver",
+  "Bu Ida": "clerk",
+  "Pak Gun": "farmer",
 };
 
-/* ---------- The market, all on 62 by 58 ---------- */
+/** The layers of a place all have this size, so that they fit over each other. */
+const PLACE = { width: 248, height: 232 };
+const ROOFS = 4;
+const GOODS = 3;
 
-const PLAIN_ROOF = ["#FFC857", "#FFF8E6", "#F59E0B"] as const;
+function Place({
+  back,
+  seller,
+  look = "kiosk",
+  mood,
+  front,
+}: {
+  readonly back?: string;
+  readonly seller?: string | null;
+  /** Where the seller stands. */
+  readonly look?: SpotLook;
+  readonly mood?: Mood;
+  readonly front?: string;
+}) {
+  return (
+    <span className="l51-art l51-place">
+      {back ? <Scene name={back} {...PLACE} /> : null}
+      {seller ? <Person className={`l51-seller l51-seller--${look}`} name={SELLERS[seller]} mood={mood} /> : null}
+      {front ? <Scene name={front} {...PLACE} /> : null}
+    </span>
+  );
+}
+
+/** One spot of the old market, as it is seen from outside. */
+function SpotArt({ spot: { look, seller }, seed }: { readonly spot: Spot; readonly seed: number }) {
+  const roof = seed % ROOFS;
+  const goods = seed % GOODS;
+  switch (look) {
+    case "kiosk":
+      return <Place back={`kiosk-${roof}`} seller={seller} front={`kiosk-counter-${goods}`} />;
+    case "closed":
+      return <Place back={`kiosk-closed-${roof}`} />;
+    case "storage":
+      return <Place back={`kiosk-storage-${roof}`} />;
+    case "porter":
+    case "singer":
+      return <Place back={`market-${look}`} />;
+    default:
+      return <Place seller={seller} look={look} front={`market-${look}-${goods}`} />;
+  }
+}
+
+/** What becomes of a new stall where nobody sells. */
+const IDLE: Partial<Record<SpotLook, { readonly art: string; readonly word: string }>> = {
+  storage: { art: "stall-boxes", word: "kardus" },
+  porter: { art: "stall-sleeper", word: "tidur" },
+  singer: { art: "stall-concert", word: "konser" },
+};
+
 /** What stands in a stall of the temporary market. */
-function StallShape({ spot, use }: { readonly spot: Spot; readonly use: Stall["use"] }) {
-  if (use === "empty") {
-    return (
-      <ShopShape roof={PLAIN_ROOF}>
-        <path d="M8 52l9-7M39 52l9-7M10 30l6 5M15 30l-5 5" fill="none" stroke="#7B8CA0" />
-      </ShopShape>
-    );
-  }
+function StallArt({ spot: { look, seller }, seed, use }: { readonly spot: Spot; readonly seed: number; readonly use: Stall["use"] }) {
   if (use === "seller") {
-    return (
-      <ShopShape roof={PLAIN_ROOF} goods={spot.info.length}>
-        <Person who={spot.seller ?? ""} x={21} y={55} size={1.1} />
-      </ShopShape>
-    );
+    return <Place back="kiosk-new" seller={seller} mood="glad" front={`kiosk-counter-${seed % GOODS}`} />;
   }
-  return (
-    <ShopShape roof={PLAIN_ROOF}>
-      {spot.look === "storage" ? (
-        <>
-          <Cardboard x={9} y={45} />
-          <Cardboard x={27} y={45} />
-          <Cardboard x={17} y={34} />
-        </>
-      ) : null}
-      {spot.look === "porter" ? (
-        <>
-          <Sack x={34} y={54} />
-          <g transform="translate(35 49) rotate(-72)">
-            <Person who={spot.info} x={0} y={0} />
-          </g>
-          <path d="M9 29h4l-4 4h4M15 26h3l-3 3h3" fill="none" />
-        </>
-      ) : null}
-      {spot.look === "singer" ? (
-        <>
-          <Person who={spot.info} x={23} y={55} size={1.15} />
-          <Guitar x={22} y={46} />
-          <path d="M37 38v-8l5-1v8M10 36v-7" fill="none" />
-          <circle cx="35.6" cy="38" r="1.6" fill="#0E1A2B" />
-          <circle cx="40.6" cy="37" r="1.6" fill="#0E1A2B" />
-          <circle cx="8.6" cy="36" r="1.6" fill="#0E1A2B" />
-        </>
-      ) : null}
-    </ShopShape>
-  );
+  return <Place back="kiosk-new" front={use === "empty" ? "kiosk-counter-empty" : IDLE[look]?.art} />;
 }
 
-const IDLE_WORDS: Partial<Record<SpotLook, string>> = { storage: "kardus", porter: "tidur", singer: "konser" };
+/** Small, for the sketches of the markets. */
+const SKETCH_ART: Readonly<Record<SketchRow["kind"], string>> = {
+  open: "seller-kiosk",
+  mat: "seller-mat",
+  cart: "seller-cart",
+  closed: "kiosk-shut",
+  helper: "seller-helper",
+  supplier: "market-supplier",
+};
 
-function MarketArt({ children }: { readonly children: ReactNode }) {
-  return (
-    <svg className="l51-art" viewBox="0 0 62 58" aria-hidden="true">
-      <g {...INK}>{children}</g>
-    </svg>
-  );
-}
+/* ---------- Other pictures ---------- */
 
-/* ---------- Pictures of 104 by 94 ---------- */
-
-const OLD_MARKET = (
-  <>
-    <path d="M2 66 52 42l50 24-50 26Z" fill="#DCE5EE" />
-    <g transform="translate(6 14)">
-      <ShopShape roof={ROOFS[0]} goods={1}>
-        <Person who="Uni Lis" x={21} y={55} size={1.1} />
-      </ShopShape>
-    </g>
-    <path d="M70 80 78 30M94 84 88 32M73 64h19M75 48h15" fill="none" stroke="#F59E0B" strokeWidth="3.4" />
-  </>
-);
-
-const TOILET = (
-  <>
-    <path d="M4 74 52 54l48 20-48 18Z" fill="#BFE9DE" />
-    <path d="M24 32h44v48H24Z" fill="#FFFFFF" />
-    <path d="M68 32l16-12v48L68 80Z" fill="#B8C6D6" />
-    <path d="M18 32 34 16h56L74 32Z" fill="#009FE3" />
-    <path d="M30 42h14v38H30ZM49 42h14v38H49Z" fill="#BAE6FD" />
-    <path d="M41 62h.1M60 62h.1" strokeWidth="3" />
-    <circle cx="37" cy="49" r="2" fill="#0E1A2B" />
-    <circle cx="56" cy="49" r="2" fill="#0E1A2B" />
-    <path d="M37 52v6M56 51l-3 6h6Z" fill="#0E1A2B" />
-  </>
-);
-
-function Beast({ kind, x, y }: { readonly kind: Animal; readonly x: number; readonly y: number }) {
-  return <g transform={`translate(${x} ${y}) scale(.8)`}>{ANIMALS[kind]}</g>;
-}
-
-const COAT = "#FFFFFF";
+const TOILET = <Scene className="l51-art" name="public-toilet" width={208} height={188} />;
 
 /** What the head of the office did with the report. */
-const RABIES_SCENES: Readonly<Record<Direction | "right", { readonly art: ReactNode; readonly words: string }>> = {
-  up: {
-    words: "Satu petugas, dan antreannya sampai ke jalan.",
-    art: (
-      <>
-        <path d="M2 64 52 38l50 26-50 27Z" fill="#DCE5EE" />
-        <Person who="Pak Ari" x={14} y={62} size={1.4} shirt={COAT} />
-        <Beast kind="dog" x={24} y={24} />
-        <Beast kind="cat" x={60} y={26} />
-        <Beast kind="dog" x={34} y={42} />
-        <Beast kind="dog" x={68} y={46} />
-        <Beast kind="dog" x={42} y={62} />
-      </>
-    ),
-  },
-  down: {
-    words: "Petugasnya berderet mengerumuni seekor anjing.",
-    art: (
-      <>
-        <path d="M2 64 52 38l50 26-50 27Z" fill="#DCE5EE" />
-        {["Pak Ari", "Bu Mia", "Pak Tono", "Bu Nia", "Pak Jo"].map((who, i) => (
-          <Person key={who} who={who} x={14 + i * 19} y={48 + (i % 2) * 8} size={1.3} shirt={COAT} />
-        ))}
-        <Beast kind="dog" x={36} y={58} />
-      </>
-    ),
-  },
-  same: {
-    words: "Petugas dan jadwalnya masih yang tahun lalu.",
-    art: (
-      <>
-        <path d="M2 64 52 38l50 26-50 27Z" fill="#DCE5EE" />
-        <path d="M8 14h40v32H8Z" fill="#FFFFFF" />
-        <path d="M8 14h40v9H8Z" fill="#E5484D" />
-        <path d="M14 30h28M14 37h28" stroke="#7B8CA0" strokeDasharray="3 4" strokeWidth="3" />
-        <Person who="Bu Mia" x={72} y={66} size={1.5} shirt={COAT} />
-        <Beast kind="dog" x={28} y={54} />
-      </>
-    ),
-  },
-  right: {
-    words: "Petugasnya pas, dan antreannya lancar.",
-    art: (
-      <>
-        <path d="M2 64 52 38l50 26-50 27Z" fill="#BFE9DE" />
-        <Person who="Pak Ari" x={24} y={54} size={1.4} shirt={COAT} />
-        <Person who="Bu Mia" x={76} y={54} size={1.4} shirt={COAT} />
-        <Beast kind="dog" x={12} y={54} />
-        <Beast kind="dog" x={62} y={54} />
-        <path d="M50 28c-5-4-8-7-8-11 0-5 6-6 8-2 2-4 8-3 8 2 0 4-3 7-8 11Z" fill="#FF7970" />
-      </>
-    ),
-  },
+const RABIES_SCENES: Readonly<Record<Direction | "right", { readonly art: string; readonly words: string }>> = {
+  up: { art: "vaccination-queue", words: "Satu petugas, dan antreannya sampai ke jalan." },
+  down: { art: "vaccination-crowd", words: "Petugasnya berderet mengerumuni seekor anjing." },
+  same: { art: "vaccination-old-plan", words: "Petugas dan jadwalnya masih yang tahun lalu." },
+  right: { art: "vaccination-right", words: "Petugasnya pas, dan antreannya lancar." },
 };
-
-const LETTER = (
-  <>
-    <path d="M14 16l6-3 76 38-6 3Z" fill="#FFC857" />
-    <path d="M90 54l6-3v32l-6 3Z" fill="#F59E0B" />
-    <path d="M14 16 90 54v32L14 48Z" fill="#FFF8E6" />
-    <path d="M14 48 42 46M90 86 62 56" fill="none" />
-    <path d="M14 16 52 57l38-3Z" fill="#FFFFFF" />
-  </>
-);
-
-const NOTEBOOK = (
-  <>
-    <path d="M10 50v10l40 22V72Z" fill="#0073A8" />
-    <path d="M50 72v10l44-24V48Z" fill="#FFFFFF" />
-    <path d="M10 50 54 26l40 22-44 24Z" fill="#009FE3" />
-    <path d="M36 47l18-10 16 9-18 10Z" fill="#FFF8E6" />
-  </>
-);
-
-function Art({ children }: { readonly children: ReactNode }) {
-  return (
-    <svg className="l51-art" viewBox="0 0 104 94" aria-hidden="true">
-      <g {...INK}>{children}</g>
-    </svg>
-  );
-}
 
 /** What is going on, with its picture; after sending, what happened. */
 function Strip({ art, wrong = false, children }: { readonly art: ReactNode; readonly wrong?: boolean; readonly children: ReactNode }) {
   return (
     <div className={`l51-strip ${wrong ? "l51-here" : ""}`}>
-      <Art>{art}</Art>
+      {art}
       <p aria-live="polite">{children}</p>
     </div>
   );
@@ -293,9 +204,10 @@ function OldMarket({
   const [asked, setAsked] = useState<number | null>(null);
   return (
     <>
-      <Strip art={OLD_MARKET}>Pasar ini diperbaiki. Di pasar sementara harus ada satu tempat untuk tiap orang yang berjualan.</Strip>
+      <Strip art={<Scene className="l51-art" name="market-repair" width={208} height={188} />}>Pasar ini diperbaiki. Di pasar sementara harus ada satu tempat untuk tiap orang yang berjualan.</Strip>
       <ul className="l51-market">
-        {market.map(({ look, info, seller }, i) => {
+        {market.map((spot, i) => {
+          const { look, info } = spot;
           const place = `tempat ${i + 1}, ${SPOT_LOOK_NAMES[look]}`;
           const number = tagged.indexOf(i) + 1;
           return (
@@ -307,9 +219,7 @@ function OldMarket({
                 aria-expanded={asked === i}
                 onClick={() => setAsked(asked === i ? null : i)}
               >
-                <MarketArt>
-                  <SpotShape look={look} who={seller ?? info} seed={i} />
-                </MarketArt>
+                <SpotArt spot={spot} seed={i} />
                 {number > 0 ? <span className="l51-number">{number}</span> : null}
               </button>
               <div className="l51-info" aria-live="polite">
@@ -339,10 +249,8 @@ function NewMarket({ market, tagged }: { readonly market: readonly Spot[]; reado
       <ul className="l51-stalls" aria-label="Pasar sementara">
         {stalls.map(({ spot, use }) => (
           <li key={spot} className={use === "seller" ? "" : "l51-here"}>
-            <MarketArt>
-              <StallShape spot={market[spot]} use={use} />
-            </MarketArt>
-            {use === "seller" ? market[spot].seller : use === "empty" ? "kosong" : IDLE_WORDS[market[spot].look]}
+            <StallArt spot={market[spot]} seed={spot} use={use} />
+            {use === "seller" ? market[spot].seller : use === "empty" ? "kosong" : IDLE[market[spot].look]?.word}
           </li>
         ))}
       </ul>
@@ -352,21 +260,20 @@ function NewMarket({ market, tagged }: { readonly market: readonly Spot[]; reado
             const who = market[spot].seller ?? "";
             return (
               <li key={spot}>
-                <svg className="l51-art" viewBox="0 0 50 58" aria-hidden="true">
-                  <g {...INK}>
-                    <ellipse cx="25" cy="54" rx="20" ry="3.4" fill="#BAE6FD" stroke="#009FE3" />
-                    <Person who={who} x={25} y={54} size={1.45} />
-                    <path d="M3 18C10 5 38 3 48 14c-12 3-30 7-45 4Z" fill="#10B981" />
-                    <path d="M3 18c14-2 30-4 45-4M36 15v24" fill="none" />
-                    <path
-                      className="l51-rain"
-                      style={{ animationDelay: `${i * -170}ms` }}
-                      d="M6 26v5M12 36v5M43 24v5M46 38v5M9 2v4M24 0v4M41 3v4M4 44v5"
-                      stroke="#009FE3"
-                      strokeWidth="1.8"
-                    />
-                  </g>
-                </svg>
+                <span className="l51-art l51-wet">
+                  <Person name={SELLERS[who]} mood="worried" />
+                  <Scene name="rain-umbrella" width={168} height={160} />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    className="l51-rain"
+                    style={{ animationDelay: `${i * -170}ms` }}
+                    src={sceneSrc("rain-drops")}
+                    alt=""
+                    width={168}
+                    height={160}
+                    draggable={false}
+                  />
+                </span>
                 {who}
               </li>
             );
@@ -381,6 +288,7 @@ function NewMarket({ market, tagged }: { readonly market: readonly Spot[]; reado
 
 const OFFICERS: readonly Officer[] = ["rudi", "sari"];
 const OFFICER_NAMES: Readonly<Record<Officer, string>> = { rudi: "Rudi", sari: "Sari" };
+const OFFICER_FACES: Readonly<Record<Officer, PersonName>> = { rudi: "analyst", sari: "clerk" };
 
 /** One market as it was drawn; after sending, whom its officer counted. */
 function Sketch({
@@ -389,6 +297,7 @@ function Sketch({
   rows,
   total,
   toilet,
+  mood,
 }: {
   readonly officer: Officer;
   readonly place: string;
@@ -396,21 +305,25 @@ function Sketch({
   /** Null until the memo has been sent. */
   readonly total: number | null;
   readonly toilet: boolean;
+  readonly mood: Mood;
 }) {
   const name = OFFICER_NAMES[officer];
   return (
     <section className="l51-sketch" aria-label={`Pasar ${place}`}>
-      {total === null ? null : <div className="l51-toilet">{toilet ? <Art>{TOILET}</Art> : null}</div>}
-      <h2>{place}</h2>
-      <p>
-        {total === null ? (
-          `Dihitung ${name}`
-        ) : (
-          <>
-            {name} menghitung <strong>{total}</strong>
-          </>
-        )}
-      </p>
+      {total === null ? null : <div className="l51-toilet">{toilet ? TOILET : null}</div>}
+      <div className="l51-officer">
+        <Person name={OFFICER_FACES[officer]} mood={mood} />
+        <h2>{place}</h2>
+        <p>
+          {total === null ? (
+            `Dihitung ${name}`
+          ) : (
+            <>
+              {name} menghitung <strong>{total}</strong>
+            </>
+          )}
+        </p>
+      </div>
       <ul>
         {rows.map(({ kind, caption, size, counted }) => {
           const left = total !== null && !counted;
@@ -419,9 +332,7 @@ function Sketch({
             <li key={kind} className={left ? "l51-left-out" : ""}>
               <span>
                 {Array.from({ length: size }, (_, i) => (
-                  <MarketArt key={i}>
-                    <SpotShape look={kind === "open" ? "kiosk" : kind} who={`${(i + size) % 2 ? "Bu" : "Pak"} ${kind}${i}`} seed={i + size} />
-                  </MarketArt>
+                  <Scene key={i} className="l51-art" name={SKETCH_ART[kind]} width={93} height={87} />
                 ))}
               </span>
               {left ? <s>{words}</s> : words}
@@ -438,14 +349,18 @@ function MemoScene({
   offered,
   memo,
   sent,
+  right,
   onChange,
 }: {
   readonly current: MemoCase;
   readonly offered: readonly SentenceId[];
   readonly memo: readonly SentenceId[];
   readonly sent: boolean;
+  /** Whether both officers count the same people. */
+  readonly right: boolean;
   readonly onChange: (memo: readonly SentenceId[]) => void;
 }) {
+  const mood = right ? "glad" : "worried";
   return (
     <>
       {sent ? null : <Strip art={TOILET}>Toilet baru dibangun di pasar yang pedagangnya terbanyak. Rudi dan Sari menghitung menurut memomu.</Strip>}
@@ -458,6 +373,7 @@ function MemoScene({
             rows={sketchRows(current, memo, officer)}
             total={sent ? officerCount(current, memo, officer) : null}
             toilet={sent && toiletAt(current, memo) === officer}
+            mood={sent ? mood : "usual"}
           />
         ))}
       </div>
@@ -498,7 +414,7 @@ function Book({ name, head, animals }: Notebook) {
   return (
     <div className="l51-book">
       <button type="button" className="l51-cover" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? null : <Art>{NOTEBOOK}</Art>}
+        {open ? null : <Scene className="l51-art" name="bps-book" width={320} height={240} />}
         <strong>{name}</strong>
         {animals.length} ekor
       </button>
@@ -508,9 +424,7 @@ function Book({ name, head, animals }: Notebook) {
           <ul>
             {animals.map((animal, i) => (
               <li key={i}>
-                <svg className="l51-art" viewBox="0 0 40 34" role="img" aria-label={ANIMAL_NAMES[animal]}>
-                  <g {...INK}>{ANIMALS[animal]}</g>
-                </svg>
+                <Scene className="l51-art" name={`${animal}-small`} alt={ANIMAL_NAMES[animal]} width={108} height={108} />
               </li>
             ))}
           </ul>
@@ -537,11 +451,11 @@ function RabiesScene({
   return (
     <>
       {sent ? (
-        <Strip key="sent" art={scene.art} wrong={outcome !== null}>
+        <Strip key="sent" art={<Scene className="l51-art" name={scene.art} width={272} height={204} />} wrong={outcome !== null}>
           {scene.words}
         </Strip>
       ) : (
-        <Strip key="asked" art={LETTER}>
+        <Strip key="asked" art={<Person className="l51-asker" name="head" mood="thinking" />}>
           Pak Kepala bertanya: “Dihitung dengan cara yang sama, vaksinasi rabies naik atau turun berapa dari tahun lalu?”
         </Strip>
       )}
@@ -627,32 +541,21 @@ function DonorScene({
   );
 }
 
-/** On 26 by 30: what was made or needed because of the figure. */
-const PIECES: Readonly<Record<DonorColumn, ReactNode>> = {
-  bags: (
-    <>
-      <path d="M10 5V1h6v4" fill="#FFFFFF" />
-      <path d="M4 8c0-2 1-3 3-3h12c2 0 3 1 3 3v12c0 4-4 5-9 5s-9-1-9-5Z" fill="#E5484D" />
-      <path d="M8 10h10v6H8Z" fill="#FFFFFF" />
-      <path d="M13 25v4" fill="none" />
-    </>
-  ),
-  donors: (
-    <>
-      <path d="M3 12h20v15H3Z" fill="#8F83F2" />
-      <path d="M2 8h22v5H2Z" fill="#C7C0FA" />
-      <path d="M13 8v19M13 8C6 8 6 1 10 2c2 1 3 4 3 6 0-2 1-5 3-6 4-1 4 6-3 6Z" fill="#FFC857" />
-    </>
-  ),
-  fresh: (
-    <>
-      <path d="M1 7h24v17H1Z" fill="#FFFFFF" />
-      <path d="M1 7h24v4H1Z" fill="#009FE3" />
-      <path d="M8 21c-3-2-4-4-4-5 0-2 3-3 4-1 1-2 4-1 4 1 0 1-1 3-4 5Z" fill="#E5484D" />
-      <path d="M15 15h7M15 19h5" stroke="#7B8CA0" />
-    </>
-  ),
+/** What was made or needed because of the figure, and who lives with it. */
+const PIECES: Readonly<Record<DonorColumn, { readonly art: string; readonly who: PersonName }>> = {
+  bags: { art: "blood-bag", who: "driver" },
+  donors: { art: "gift-box", who: "resident" },
+  fresh: { art: "donor-card", who: "analyst" },
 };
+
+/** Pictures that only show after an answer. */
+const LATER_PICTURES = [
+  ...["kiosk-new", "kiosk-counter-empty", "rain-umbrella", "rain-drops", "public-toilet", "dog-small", "cat-small"].map(sceneSrc),
+  ...Object.values(IDLE).map(({ art }) => sceneSrc(art)),
+  ...Object.values(RABIES_SCENES).map(({ art }) => sceneSrc(art)),
+  ...Object.values(PIECES).map(({ art }) => sceneSrc(art)),
+  ...new Set(Object.values(SELLERS).flatMap((name) => [personSrc(name, "glad"), personSrc(name, "worried")])),
+];
 /** Nobody counts more than these on the stage. */
 const MOST_PIECES = 12;
 
@@ -662,12 +565,11 @@ function DonorResults({ results }: { readonly results: readonly DonorResult[] })
       <ul className="l51-outcomes">
         {results.map(({ column, right, label, yours, real, why }) => (
           <li key={column} className={right ? "l51-outcome--right" : "l51-outcome--wrong"}>
+            <Person name={PIECES[column].who} mood={right ? "glad" : "worried"} />
             <h2>{DONOR_COLUMN_WORDS[column].name}</h2>
             <div className="l51-pieces" aria-hidden="true">
               {Array.from({ length: Math.min(MOST_PIECES, Math.max(yours, real)) }, (_, i) => (
-                <svg key={i} className={i < Math.min(yours, real) ? "" : "l51-odd"} viewBox="0 0 26 30">
-                  <g {...INK}>{PIECES[column]}</g>
-                </svg>
+                <Scene key={i} className={i < Math.min(yours, real) ? "" : "l51-odd"} name={PIECES[column].art} width={56} height={60} />
               ))}
             </div>
             <p>{label}</p>
@@ -726,6 +628,8 @@ export function Langkah51({
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveTriggeredRef = useRef(false);
   const [works, setWorks] = useState(FIRST_WORK);
+
+  usePicturesReady(LATER_PICTURES);
 
   const save = () => {
     completeLangkah(5, 1)
@@ -810,6 +714,7 @@ export function Langkah51({
     );
   } else if (step === 1) {
     const current = memoCaseOf(round);
+    const outcome = memoOutcome(current, work.memo);
     instruction = {
       task: "Tulis memo untuk Rudi dan Sari.",
       how: "Mereka menghitung pedagang di dua pasar. Tambahkan paling banyak tiga kalimat, lalu kirim memonya.",
@@ -820,7 +725,7 @@ export function Langkah51({
         explain: "Rudi dan Sari hanya punya memomu untuk memutuskan siapa yang dihitung. Baca tulisan di bawah gambar kedua pasar, lalu cari kalimat tentang orang-orang itu.",
         ask: "Siapa di gambar itu yang bisa dihitung Rudi, tetapi tidak oleh Sari?",
       };
-      judge(memoOutcome(current, work.memo), "Coba di dua pasar lain", {
+      judge(outcome, "Coba di dua pasar lain", {
         kind: "right",
         label: `Toiletnya dibangun di ${current.markets.sari.place}, ${sari} lawan ${rudi}.`,
         whyText: "Rudi dan Sari memakai batas yang sama, jadi angka mereka bisa dibandingkan.",
@@ -834,7 +739,14 @@ export function Langkah51({
     }
     screen = (
       <section className="ila-card l51-stage" aria-label="Dua pasar dan memomu">
-        <MemoScene current={current} offered={sentencesOf(round)} memo={work.memo} sent={sent} onChange={(memo) => change({ memo })} />
+        <MemoScene
+          current={current}
+          offered={sentencesOf(round)}
+          memo={work.memo}
+          sent={sent}
+          right={outcome === null}
+          onChange={(memo) => change({ memo })}
+        />
       </section>
     );
   } else if (step === 2) {

@@ -9,6 +9,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Person, Scene, personSrc, sceneSrc, type Mood } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { writeNumber } from "@/domain/learning/calculator";
 import {
   BUYERS,
@@ -41,7 +43,7 @@ import {
   type Outcome,
   type Topic,
 } from "@/domain/learning/kelas-3-2";
-import { CARD, Chart, INK } from "./cards/card-3-2";
+import { CARD, Chart } from "./cards/card-3-2";
 import "./langkah-3-2.css";
 
 /* ---------- The chart ---------- */
@@ -82,111 +84,47 @@ function StartSlider({
 
 /* ---------- Screen 1: the bus stop in Sangir ---------- */
 
-const SHIRTS = ["#6758E8", "#36B9A0", "#FF7970", "#009FE3", "#F59E0B"];
-const SKINS = ["#F3D3B5", "#D9A679", "#E9BE95"];
-
-/** The head of somebody in the crowd: a headscarf, a peci, hair or a cap. */
-function Head({ look, x, y }: { readonly look: number; readonly x: number; readonly y: number }) {
-  const cloth = SHIRTS[(look + 2) % SHIRTS.length];
-  const kind = look % 4;
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      {kind === 0 ? <path d="M-6.4 8c-1-10 2-15 6.4-15S7.4-2 6.4 8c-4 2.6-8.8 2.6-12.8 0Z" fill={cloth} /> : null}
-      <circle r={kind === 0 ? 3.7 : 4.6} fill={SKINS[look % 3]} />
-      {kind === 1 ? <path d="M-4.6-1.4v-4.2c3-1.6 6.2-1.6 9.2 0v4.2c-3-1.2-6.2-1.2-9.2 0Z" fill="#0E1A2B" /> : null}
-      {kind === 2 ? <path d="M-4.8 0c-.6-9 10.2-9 9.6 0C3.2-1.2 2.2-2.6 1.8-3.6.2-2-2.2-1-4.8 0Z" fill="#4A3426" /> : null}
-      {kind === 3 ? <path d="M-4.8-1.6C-4.4-7.4 4-7.4 4.6-1.6h4" fill={cloth} /> : null}
-    </g>
-  );
-}
-
-function Buyer({ look, bag }: { readonly look: number; readonly bag: boolean }) {
-  return (
-    <svg className="l32-person" viewBox="0 0 26 36" aria-hidden="true">
-      <g {...INK}>
-        <path d="M5 33V22a6 6 0 0 1 12 0v11Z" fill={SHIRTS[look % SHIRTS.length]} />
-        <Head look={look} x={11} y={12} />
-        {bag ? (
-          <>
-            <path d="M17 24c1-3 5-3 6 0" fill="none" />
-            <path d="M15.5 24h9l-1 9h-7Z" fill="#E5484D" />
-          </>
-        ) : null}
-      </g>
-    </svg>
-  );
-}
-
-/** A motorbike taxi with a buyer on the back seat. */
-function Ojek({ look }: { readonly look: number }) {
-  return (
-    <svg className="l32-ojek" viewBox="0 0 46 42" style={{ animationDelay: `${look * 110}ms` }} aria-hidden="true">
-      <g {...INK}>
-        <path d="M9 24v-7a5 5 0 0 1 10 0v7Z" fill={SHIRTS[(look + 1) % SHIRTS.length]} />
-        <Head look={look} x={14} y={9} />
-        <path d="M21 25l1-9a4.5 4.5 0 0 1 8 0l1 4h5v3h-7l-1 3Z" fill="#36B9A0" />
-        <circle cx="26" cy="9" r="4.6" fill="#D9A679" />
-        <path d="M20.8 9c-.4-8 11-8 10.8-.6l-4.6-.4Z" fill="#36B9A0" />
-        <path d="M4 30c0-5 4-6 9-6h13l5 5 3-12 4 1-2 14H20l-3 3H9Z" fill="#E5484D" />
-        <circle cx="10" cy="35" r="5.4" fill="#0E1A2B" />
-        <circle cx="37" cy="35" r="5.4" fill="#0E1A2B" />
-        <circle cx="10" cy="35" r="1.6" fill="#FFFFFF" stroke="none" />
-        <circle cx="37" cy="35" r="1.6" fill="#FFFFFF" stroke="none" />
-      </g>
-    </svg>
-  );
-}
-
-/** The chili stall in Sangir; `sold` leaves the crates empty. */
-function Stall({ sold }: { readonly sold: boolean }) {
-  return (
-    <svg className="l32-stall" viewBox="0 -18 96 100" aria-hidden="true">
-      <g {...INK}>
-        <path d="M4 60 48 40l44 20-44 21Z" fill="#DCE5EE" />
-        <path d="M14 60V8M82 60V8" strokeWidth="2.6" />
-        <path d="M39 56V43a8 8 0 0 1 16 0v13Z" fill="#6758E8" />
-        <circle cx="47" cy="34" r="5.6" fill="#D9A679" />
-        <path d="M44.4 36c1.4 1.8 3.8 1.8 5.2 0" fill="none" />
-        <path d="M16 54 48 69v9L16 63Z" fill="#F0C48A" />
-        <path d="M48 69l32-15v9L48 78Z" fill="#D9A05B" />
-        <path d="M16 54l32-9 32 9-32 15Z" fill="#FFF8E6" />
-        <path d="M22 55l13-5 12 6-13 6Z" fill="#B97A3C" />
-        <path d="M49 56l13-6 12 5-13 6Z" fill="#B97A3C" />
-        {sold ? null : (
-          <>
-            <path d="M23 55c2-11 20-12 23 1l-12 5.5Z" fill="#E5484D" />
-            <path d="M50 56c2-12 20-12 23-1l-12 5.5Z" fill="#E5484D" />
-            <path d="M29 53l5-3M34 57l5-3M56 53l5-3M62 57l5-3" fill="none" stroke="#FFB4A8" />
-          </>
-        )}
-        <path d="M6 2v6l42 20v-6Z" fill="#C23B32" />
-        <path d="M90 2v6L48 28v-6Z" fill="#E5484D" />
-        <path d="M6 2 48-16 90 2 48 22Z" fill="#E5484D" />
-        <path d="M14.4-1.6l8.4-3.6L64.8 14l-8.4 4ZM31.2-8.8l8.4-3.6L81.6 6l-8.4 4Z" fill="#FFFFFF" />
-      </g>
-    </svg>
-  );
-}
+/** The five looks of the people in the crowd. */
+const LOOKS = [0, 1, 2, 3, 4];
 
 function BusStopScene({ riders }: { readonly riders: number | null }) {
   const gone = riders ?? 0;
   let words = `${BUYERS} orang di halte Sangir mau beli cabai sekilo.`;
   if (riders === 0) words = "Semuanya belanja di Sangir. Ojeknya istirahat.";
   else if (riders !== null) words = `${riders} orang pergi naik ojek, ${BUYERS - riders} orang belanja di Sangir.`;
+  let mood: Mood = "usual";
+  if (riders !== null) mood = riders === 0 ? "glad" : "worried";
   return (
     <div className="l32-scene">
       <div className="l32-market">
-        <Stall sold={riders === 0} />
+        <Scene className="l32-stall" name={riders === 0 ? "chili-stall-sold-out" : "chili-stall"} width={130} height={130} />
+        <Person className="l32-seller" name="farmer" mood={mood} />
         <div className="l32-crowd">
           {Array.from({ length: BUYERS - gone }, (_, i) => (
-            <Buyer key={i} look={gone + i} bag={riders !== null} />
+            <Scene
+              key={i}
+              className="l32-person"
+              name={`visitor-${(gone + i) % LOOKS.length}${riders === null ? "" : "-chili"}`}
+              width={36}
+              height={54}
+            />
           ))}
         </div>
       </div>
       <div className="l32-road">
         <div className="l32-riders">
           {Array.from({ length: gone }, (_, i) => (
-            <Ojek key={i} look={i} />
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              key={i}
+              className="l32-ojek"
+              src={sceneSrc(`motorbike-taxi-${i % LOOKS.length}`)}
+              alt=""
+              width={66}
+              height={66}
+              style={{ animationDelay: `${i * 110}ms` }}
+              draggable={false}
+            />
           ))}
         </div>
         <span>ke Pauh Duo</span>
@@ -198,63 +136,8 @@ function BusStopScene({ riders }: { readonly riders: number | null }) {
 
 /* ---------- Screen 2: the supporters ---------- */
 
-const FAN_COLORS = [
-  { light: "#009FE3", dark: "#0073A8" },
-  { light: "#FF7970", dark: "#C23B32" },
-];
-
-/** Parked, leaving with ten singing supporters, or leaving with only the driver. */
-function Minibus({ side, load, order }: { readonly side: number; readonly load: "parked" | "full" | "empty"; readonly order: number }) {
-  const { light, dark } = load === "empty" ? { light: "#EEF3F8", dark: "#B8C6D6" } : FAN_COLORS[side];
-  return (
-    <svg
-      className={`l32-bus ${load === "parked" ? "" : "l32-bus--off"}`}
-      viewBox="0 0 44 38"
-      style={{ animationDelay: `${order * 45}ms` }}
-      aria-hidden="true"
-    >
-      <g {...INK}>
-        {load === "full" ? (
-          <>
-            <path d="M8 14V2" />
-            <path d="M8 2h11l-3 3 3 3H8Z" fill={light} />
-          </>
-        ) : null}
-        <path d="M3 14h29l8 9v9H3Z" fill={light} />
-        <path d="M3 27h37v5H3Z" fill={dark} />
-        <path d="M6 17h7v7H6ZM15 17h7v7h-7Z" fill="#FFFFFF" />
-        <path d="M24 17h7l6 7H24Z" fill="#EBF8FE" />
-        {load === "full" ? (
-          <g strokeWidth="1">
-            {[8, 11.4, 17, 20.4].map((x, i) => (
-              <circle key={x} cx={x} cy="21.6" r="2.3" fill={SKINS[i % 3]} />
-            ))}
-          </g>
-        ) : null}
-        {load === "parked" ? null : <circle cx="28" cy="21.4" r="2.4" fill="#D9A679" strokeWidth="1" />}
-        <circle cx="11" cy="32" r="3.8" fill="#0E1A2B" />
-        <circle cx="32" cy="32" r="3.8" fill="#0E1A2B" />
-      </g>
-    </svg>
-  );
-}
-
-/** Ten supporters who found no seat, with their flag down. */
-function LeftBehind({ side, look }: { readonly side: number; readonly look: number }) {
-  return (
-    <svg className="l32-left" viewBox="0 0 44 38" aria-hidden="true">
-      <g {...INK}>
-        <path d="M4 35V25a5.5 5.5 0 0 1 11 0v10ZM28 35V25a5.5 5.5 0 0 1 11 0v10Z" fill={FAN_COLORS[side].dark} />
-        <path d="M15 36V25a6.5 6.5 0 0 1 13 0v11Z" fill={FAN_COLORS[side].light} />
-        <Head look={look} x={9.5} y={15} />
-        <Head look={look + 1} x={33.5} y={15} />
-        <Head look={look + 2} x={21.5} y={13} />
-        <path d="M40 34V16" />
-        <path d="M40 17c4 2 3 7 1 11Z" fill={FAN_COLORS[side].light} />
-      </g>
-    </svg>
-  );
-}
+/** What the supporters of Sangir and of Pauh Duo wear, also on their cars. */
+const FAN_COLORS = ["blue", "red"] as const;
 
 function ConvoyScene({ current, cars, sent }: { readonly current: FanCase; readonly cars: number; readonly sent: boolean }) {
   const all = carsOf(current);
@@ -267,6 +150,8 @@ function ConvoyScene({ current, cars, sent }: { readonly current: FanCase; reado
       {PLACES.map((place, i) => {
         const given = i === 0 ? cars : all - cars;
         const { full, empty, left: people } = sides[i];
+        let mood: Mood = "usual";
+        if (sent) mood = people > 0 ? "worried" : "glad";
         return (
           <div key={place} className={`l32-convoy ${sent && people > 0 ? "l32-here" : ""}`}>
             <p>
@@ -279,14 +164,37 @@ function ConvoyScene({ current, cars, sent }: { readonly current: FanCase; reado
                 sent ? `${place}: ${full} mobil penuh, ${empty} mobil kosong, ${people} orang tertinggal` : `${place}: ${given} mobil`
               }
             >
-              {Array.from({ length: given }, (_, car) => (
-                <Minibus key={car} side={i} order={car} load={!sent ? "parked" : car < full ? "full" : "empty"} />
-              ))}
-              {sent
-                ? Array.from({ length: people / SEATS }, (_, group) => (
-                    <LeftBehind key={`left-${group}`} side={i} look={group * 3 + i} />
-                  ))
-                : null}
+              <Person className="l32-fan" name={`supporter-${FAN_COLORS[i]}`} mood={mood} />
+              <div className="l32-cars">
+                {Array.from({ length: given }, (_, car) => {
+                  let look = `fan-bus-${FAN_COLORS[i]}`;
+                  if (sent) look = car < full ? `${look}-full` : "fan-bus-empty";
+                  return (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      key={car}
+                      className={`l32-bus ${sent ? "l32-bus--off" : ""}`}
+                      src={sceneSrc(look)}
+                      alt=""
+                      width={60}
+                      height={52}
+                      style={{ animationDelay: `${car * 45}ms` }}
+                      draggable={false}
+                    />
+                  );
+                })}
+                {sent
+                  ? Array.from({ length: people / SEATS }, (_, group) => (
+                      <Scene
+                        key={`left-${group}`}
+                        className="l32-left"
+                        name={`fans-left-${FAN_COLORS[i]}`}
+                        width={60}
+                        height={52}
+                      />
+                    ))
+                  : null}
+              </div>
             </div>
           </div>
         );
@@ -357,73 +265,38 @@ const NIGHT_WORDS: Readonly<Record<Night, string>> = {
   helped: "Petugasnya langsung masuk dan menolong Naufal malam itu juga.",
 };
 
-function Officer() {
-  return (
-    <g {...INK}>
-      <path d="M-9 58V26a9 9 0 0 1 18 0v32Z" fill="#FFFFFF" />
-      <path d="M-9 44H9" stroke="#36B9A0" strokeWidth="3" />
-      <path d="M-8.6 21C-10 6-5-3 0-3S10 6 8.6 21c-5 4-12 4-17.2 0Z" fill="#36B9A0" />
-      <circle cy="8" r="5.4" fill="#E9BE95" />
-      <path d="M-14 28h11v14h-11Z" fill="#FFC857" />
-      <path d="M-11.5 32h6M-11.5 36h6" fill="none" />
-    </g>
-  );
+function Officer({ className }: { readonly className: string }) {
+  /* eslint-disable-next-line @next/next/no-img-element */
+  return <img className={className} src="/illustrations/people/nurse-walking.webp" alt="" width={75} height={110} draggable={false} />;
 }
 
 function RoomScene({ night, fever, axis }: { readonly night: Night; readonly fever: readonly number[]; readonly axis: Axis }) {
-  const [low, high] = [fever[0], fever[fever.length - 1]].map((value) => 52 - drawnHeight(value, axis) * 30);
+  const [low, high] = [fever[0], fever[fever.length - 1]].map((value) => 50 - drawnHeight(value, axis) * 28);
   return (
     <div className="l32-scene">
-      <svg key={night} className="l32-room" viewBox="0 0 320 124" role="img" aria-label={NIGHT_WORDS[night]}>
-        <rect width="320" height="100" rx="12" fill="#E3EAF4" />
-        <path d="M0 92h320v20a12 12 0 0 1-12 12H12a12 12 0 0 1-12-12Z" fill="#C9D6E4" />
-        <g {...INK}>
-          <path d="M20 14h52v44H20Z" fill="#24385A" />
-          <path d="M56 22a9 9 0 1 0 8 13 7.6 7.6 0 0 1-8-13Z" fill="#FFC857" />
-          <path d="M30 26v.1M38 44v.1M28 48v.1" stroke="#FFFFFF" strokeWidth="2.4" />
-          {night === "passed" ? (
-            <g className="l32-morning">
-              <path d="M20 14h52v44H20Z" fill="#BAE6FD" />
-              <path d="M32 58a14 14 0 0 1 28 0Z" fill="#FFC857" />
-              <path d="M46 38v-6M30 45l-4-4M62 45l4-4" stroke="#F59E0B" strokeWidth="2.4" />
-            </g>
-          ) : null}
-          <path d="M46 14v44M20 36h52" strokeWidth="2" />
-          {/* His chart on the wall, drawn the way the learner made it */}
-          <path d="M188 16h44v42h-44Z" fill="#FFFFFF" />
-          <path d="M194 22v30h32" fill="none" stroke="#7B8CA0" />
-          <path d={`M197 ${low}L224 ${high}`} fill="none" stroke="#0073A8" strokeWidth="2.8" />
-          <path d="M258 20h46v80h-46Z" fill="#4A5B70" />
-          <path d="M304 20l10 8v78l-10-6Z" fill="#D9A05B" />
-          {night === "helped" ? <circle cx="116" cy="62" r="28" fill="#FFF8E6" stroke="none" /> : null}
-          <path d="M84 52h7v56h-7Z" fill="#D9A05B" />
-          <path d="M176 78h7v30h-7Z" fill="#D9A05B" />
-          <path d="M91 84h85v14H91Z" fill="#FFFFFF" />
-          <path d="M93 74h30v11H93Z" fill="#EBF8FE" />
-          <circle cx="108" cy="69" r="8.6" fill="#E9BE95" />
-          <path d="M99 68c-1-13 19-13 18 0-4-1-7-3-8-5-2 3-6 4-10 5Z" fill="#4A3426" />
-          <path
-            d={night === "waiting" ? "M105 74h6" : "M104.6 72.6c2 2.4 5 2.4 7 0"}
-            fill="none"
-          />
-          <path d="M118 80c16-9 40-8 60 0v18h-60Z" fill="#8F83F2" />
-          <path d="M118 80c16-9 40-8 60 0v5c-20-7-44-7-60 0Z" fill="#C7C0FA" />
-        </g>
-        {night === "helped" ? null : (
-          <g transform="translate(281 46)">
-            <g className={night === "passed" ? "l32-leaving" : ""}>
-              <Officer />
-            </g>
-          </g>
-        )}
+      <div key={night} className="l32-room" role="img" aria-label={NIGHT_WORDS[night]}>
+        <Scene name="sickroom-night" width={480} height={225} />
         {night === "waiting" ? null : (
-          <g transform="translate(200 54)">
-            <g className={night === "passed" ? "l32-morning" : "l32-enter"}>
-              <Officer />
-            </g>
-          </g>
+          <Scene
+            className="l32-morning"
+            name={night === "passed" ? "sickroom-morning" : "sickroom-helped"}
+            width={480}
+            height={225}
+          />
         )}
-      </svg>
+        {/* His chart on the wall, drawn the way the learner made it */}
+        <svg viewBox="0 0 320 150" aria-hidden="true">
+          <g stroke="#0E1A2B" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round">
+            <path d="M138 13h46v44h-46Z" fill="#FFFFFF" />
+            <path d="M145 20v31h33" fill="none" stroke="#7B8CA0" />
+            <path d={`M148 ${low}L176 ${high}`} fill="none" stroke="#0073A8" strokeWidth="2.8" />
+          </g>
+        </svg>
+        {night === "helped" ? null : <Officer className={night === "passed" ? "l32-door l32-leaving" : "l32-door"} />}
+        {night === "waiting" ? null : (
+          <Officer className={night === "passed" ? "l32-bedside l32-morning" : "l32-bedside l32-enter"} />
+        )}
+      </div>
       <p>{NIGHT_WORDS[night]}</p>
     </div>
   );
@@ -444,67 +317,33 @@ function decisionOf(chart: MeetingChart): string {
   return `Rapat membagi ${newLamps(chart)} lampu baru untuk Sangir dan Pauh Duo.`;
 }
 
-const TOPIC_ART: Readonly<Record<Topic, { readonly right: ReactNode; readonly wrong: ReactNode }>> = {
-  road: {
-    right: (
-      <>
-        <path d="M4 40 40 20l36 20-36 20Z" fill="#4A5B70" />
-        <path d="M22 30l36 20" stroke="#FFFFFF" strokeWidth="3" strokeDasharray="7 6" />
-        <path d="M4 40v5l36 20v-5ZM76 40v5L40 65v-5Z" fill="#7B8CA0" />
-      </>
-    ),
-    // A pothole so old that a duck has moved in
-    wrong: (
-      <>
-        <path d="M4 40 40 20l36 20-36 20Z" fill="#4A5B70" />
-        <path d="M4 40v5l36 20v-5ZM76 40v5L40 65v-5Z" fill="#7B8CA0" />
-        <path d="M20 41c4-9 34-11 40-1-4 10-34 11-40 1Z" fill="#62D3E8" />
-        <path d="M29 38c0-4 5-5 9-3-1-8 9-11 12-4l5 1-4 3c1 7-4 9-10 9-7 0-12-2-12-6Z" fill="#FFC857" />
-        <path d="M46 31v.1" strokeWidth="2.4" />
-      </>
-    ),
-  },
-  fridge: {
-    right: (
-      <>
-        <path d="M18 16 42 28v38L18 54Z" fill="#FFFFFF" />
-        <path d="M42 28l20-10v38L42 66Z" fill="#DCE5EE" />
-        <path d="M18 16 38 6l24 12-20 10Z" fill="#EBF8FE" />
-        <path d="M30 32v14M24 36l12 7M36 34.5 24 43.5" fill="none" stroke="#009FE3" strokeWidth="2.6" />
-      </>
-    ),
-    wrong: (
-      <>
-        <path d="M6 60c6-9 60-10 68 0-6 9-60 9-68 0Z" fill="#62D3E8" />
-        <path d="M18 16 42 28v38L18 54Z" fill="#FFFBEB" />
-        <path d="M42 28l20-10v38L42 66Z" fill="#F0C48A" />
-        <path d="M18 16 38 6l24 12-20 10Z" fill="#FFFFFF" />
-        <path d="M25 34v.1M34 38.5v.1" strokeWidth="3.4" />
-        <path d="M25 46c2-4 7-1 9 3" fill="none" strokeWidth="2.2" />
-        <path d="M66 30c4 5 4 9 0 9s-4-4 0-9Z" fill="#62D3E8" />
-      </>
-    ),
-  },
-  lamps: {
-    right: (
-      <>
-        <circle cx="52" cy="20" r="17" fill="#FFF8E6" stroke="none" />
-        <path d="M8 58l30-14 30 14-30 12Z" fill="#DCE5EE" />
-        <path d="M30 58V12c0-7 14-7 20-1" fill="none" strokeWidth="4" />
-        <path d="M44 14l14-5 3 8-14 5Z" fill="#FFC857" />
-      </>
-    ),
-    wrong: (
-      <>
-        <path d="M4 58l36-16 36 16-36 14Z" fill="#B8C6D6" />
-        <path d="M20 58V12c0-7 12-7 18-1" fill="none" strokeWidth="4" />
-        <path d="M32 14l14-5 3 8-14 5Z" fill="#4A5B70" />
-        <path d="M40 48l14 6v12l-14-6ZM54 54l14-6v12l-14 6ZM40 48l14-6 14 6-14 6Z" fill="#F0C48A" />
-        <path d="M45 35l10 4v10l-10-4ZM55 39l10-4v10l-10 4ZM45 35l10-4 10 4-10 4Z" fill="#FFC857" />
-      </>
-    ),
-  },
+/** What came of the chart: a decision that fits, or one that does not. */
+const TOPIC_ART: Readonly<Record<Topic, { readonly right: string; readonly wrong: string }>> = {
+  road: { right: "road", wrong: "road-with-duck" },
+  fridge: { right: "vaccine-fridge", wrong: "vaccine-fridge-warm" },
+  lamps: { right: "street-lamp", wrong: "street-lamp-off" },
 };
+
+/** The pictures that only show after an answer, screen by screen. */
+const AFTER_SENDING: readonly (readonly string[])[] = [
+  [
+    personSrc("farmer", "glad"),
+    personSrc("farmer", "worried"),
+    sceneSrc("chili-stall-sold-out"),
+    ...LOOKS.flatMap((look) => [sceneSrc(`visitor-${look}-chili`), sceneSrc(`motorbike-taxi-${look}`)]),
+  ],
+  [
+    sceneSrc("fan-bus-empty"),
+    ...FAN_COLORS.flatMap((color) => [
+      personSrc(`supporter-${color}`, "glad"),
+      personSrc(`supporter-${color}`, "worried"),
+      sceneSrc(`fan-bus-${color}-full`),
+      sceneSrc(`fans-left-${color}`),
+    ]),
+  ],
+  [sceneSrc("sickroom-morning"), sceneSrc("sickroom-helped")],
+  Object.values(TOPIC_ART).flatMap(({ right, wrong }) => [sceneSrc(right), sceneSrc(wrong)]),
+];
 
 function Stepper({
   label,
@@ -665,6 +504,7 @@ export function Langkah32({
   const saveTriggeredRef = useRef(false);
   const [works, setWorks] = useState(FIRST_WORK);
   const [view, setView] = useState(0);
+  usePicturesReady(AFTER_SENDING[step]);
 
   const save = () => {
     completeLangkah(3, 2)
@@ -898,9 +738,12 @@ export function Langkah32({
         <ul className="l32-outcomes">
           {results.map(({ chart, axes, result }) => (
             <li key={chart.topic} className={result.right ? "l32-outcome--right" : "l32-outcome--wrong"}>
-              <svg className="l32-topic-art" viewBox="0 0 80 74" aria-hidden="true">
-                <g {...INK}>{TOPIC_ART[chart.topic][result.right ? "right" : "wrong"]}</g>
-              </svg>
+              <Scene
+                className="l32-topic-art"
+                name={TOPIC_ART[chart.topic][result.right ? "right" : "wrong"]}
+                width={114}
+                height={86}
+              />
               <div>
                 <p>
                   <strong>{result.label}</strong>

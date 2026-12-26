@@ -12,6 +12,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Person, Scene, personSrc, sceneSrc, type PersonName } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import {
   ASK_FOR_NOTES,
   EMPTY_REPLY,
@@ -55,15 +57,23 @@ import {
   type Ropes,
   type Topic,
 } from "@/domain/learning/kelas-5-2";
-import { CARD, INK } from "./cards/card-5-2";
+import { CARD } from "./cards/card-5-2";
 import "./langkah-5-2.css";
 
-/* ---------- People, on 40 by 56 ---------- */
-
-const SKINS = ["#F3D3B5", "#D9A679", "#E9BE95", "#C98F62"];
-const SHIRTS = ["#6758E8", "#36B9A0", "#FF7970", "#009FE3", "#F59E0B"];
+/* ---------- Guests and children ---------- */
 
 type Holding = "float" | "ticket" | "coin" | "helmet";
+
+/** Lies over the picture of a guest, which has the same size. */
+const HOLDINGS: Readonly<Record<Exclude<Holding, "float">, string>> = {
+  ticket: "held-ticket",
+  coin: "held-coin",
+  helmet: "worn-helmet",
+};
+
+/** So many different people of every age. */
+const LOOKS = 4;
+const GUEST = { width: 100, height: 140 };
 
 function sizeOf(age: number): number {
   if (age < 2) return 0.58;
@@ -72,325 +82,92 @@ function sizeOf(age: number): number {
   return age < 15 ? 0.88 : 1;
 }
 
-function DuckFloat() {
-  return (
-    <>
-      <circle cx="32" cy="38" r="5" fill="#FFC857" />
-      <path d="M36.4 36.6l3.6 1.8-4 1.6Z" fill="#F97316" />
-      <circle cx="33" cy="37" r=".7" fill="#0E1A2B" />
-    </>
-  );
+function generationOf(age: number): "child" | "adult" | "elder" {
+  if (age < 15) return "child";
+  return age < 55 ? "adult" : "elder";
 }
 
-const HOLDINGS: Readonly<Record<Exclude<Holding, "float">, ReactNode>> = {
-  ticket: (
-    <>
-      <path d="M25 37l13-3 2 8-13 3Z" fill="#FFC857" />
-      <path d="M29.5 36.4l1.8 7.6" strokeDasharray="1.6 1.8" />
-    </>
-  ),
-  coin: <circle cx="33" cy="41" r="4.6" fill="#F59E0B" />,
-  helmet: (
-    <>
-      <path d="M8.6 17.6a11.4 11.4 0 0 1 22.8 0Z" fill="#009FE3" />
-      <path d="M15 8v9M20 6.4v10.8M25 8v9" stroke="#0073A8" strokeWidth="2" />
-    </>
-  ),
-};
-
-/** Drawn within an svg of its own or within a larger picture. */
-function PersonShape({
-  age,
-  look,
-  holding,
-  sad = false,
-}: {
-  readonly age: number;
-  readonly look: number;
-  readonly holding?: Holding;
-  readonly sad?: boolean;
-}) {
-  const shirt = SHIRTS[look % SHIRTS.length];
-  const hair = age >= 55 ? "#DCE5EE" : look % 3 === 0 ? "#4A3426" : "#0E1A2B";
-  // Small children wear no headscarf and no cap
-  const style = age < 5 ? ["bob", "short"][look % 2] : ["scarf", "short", "cap", "bob"][look % 4];
+function Guest({ age, look, holding, sad = false }: { readonly age: number; readonly look: number; readonly holding?: Holding; readonly sad?: boolean }) {
+  const state = holding === "float" ? "float" : sad ? "sad" : "glad";
   return (
-    <g transform={`translate(20 55) scale(${sizeOf(age)}) translate(-20 -55)`}>
-      {style === "bob" ? <path d="M8.6 29V17a11.4 11.4 0 0 1 22.8 0v12Z" fill={hair} /> : null}
-      <path d="M9 54V38a11 11 0 0 1 22 0v16Z" fill={shirt} />
-      {style === "scarf" ? (
-        <path d="M9 35C6.6 14 11 7 20 7s13.4 7 11 28c-6 4-16 4-22 0Z" fill={SHIRTS[(look + 2) % SHIRTS.length]} />
-      ) : null}
-      <circle cx="20" cy="19.5" r={style === "scarf" ? 7.4 : 9.4} fill={SKINS[look % SKINS.length]} />
-      {style === "short" ? <path d="M10.4 19C8.6 4.6 31.4 4.6 29.6 19c-3-1.6-5-4-6-6.4-3 3-8 5-13.2 6.4Z" fill={hair} /> : null}
-      {style === "bob" ? <path d="M10.6 18c4 0 8.4-2 9.4-4.6 1 2.6 5.4 4.6 9.4 4.6-.6-11-18.2-11-18.8 0Z" fill={hair} /> : null}
-      {style === "cap" ? <path d="M11 14.6V8c6-2.6 12-2.6 18 0v6.6c-6-2-12-2-18 0Z" fill="#0E1A2B" /> : null}
-      <g strokeWidth="1.2">
-        <circle cx="17" cy="20" r=".8" fill="#0E1A2B" />
-        <circle cx="23" cy="20" r=".8" fill="#0E1A2B" />
-        <path d={sad ? "M17.4 25q2.6-2.4 5.2 0" : "M17.4 23.4q2.6 2.4 5.2 0"} fill="none" />
-      </g>
-      {holding === "float" ? (
-        <>
-          <ellipse cx="20" cy="45" rx="15.5" ry="6.6" fill="#FFC857" />
-          <path d="M10.4 43.6c2-3 17.2-3 19.2 0-3 2.6-16.2 2.6-19.2 0Z" fill={shirt} />
-          <DuckFloat />
-        </>
-      ) : null}
-      {holding && holding !== "float" ? HOLDINGS[holding] : null}
-    </g>
-  );
-}
-
-function Person(props: { readonly age: number; readonly look: number; readonly holding?: Holding; readonly sad?: boolean }) {
-  return (
-    <svg className="l52-person" viewBox="0 0 40 56" aria-hidden="true">
-      <g {...INK}>
-        <PersonShape {...props} />
-      </g>
-    </svg>
+    <span className="l52-person" style={{ "--l52-size": sizeOf(age) } as CSSProperties}>
+      <Scene name={`guest-${generationOf(age)}-${look % LOOKS}-${state}`} {...GUEST} />
+      {holding && holding !== "float" ? <Scene name={HOLDINGS[holding]} {...GUEST} /> : null}
+    </span>
   );
 }
 
 function FloatAlone() {
-  return (
-    <svg className="l52-float" viewBox="2 30 40 24" aria-hidden="true">
-      <g {...INK}>
-        <ellipse cx="20" cy="45" rx="15.5" ry="6.6" fill="#FFC857" />
-        <ellipse cx="20" cy="43.6" rx="9" ry="2.8" fill="#FFF8E6" />
-        <DuckFloat />
-      </g>
-    </svg>
-  );
+  return <Scene className="l52-float" name="duck-float" width={104} height={84} />;
 }
-
-/* ---------- The donated things, on 40 by 40 ---------- */
-
-const SHIRT = "M13 6 4 12l4 8 4-2.4V35h16V17.6l4 2.4 4-8-9-6c-2 4-12 4-14 0Z";
-const BOOK = "M7 7h22l4 3v25H11l-4-3Z";
-
-const ITEM_ART: Readonly<Record<ItemId, ReactNode>> = {
-  "child-shirt": (
-    <g transform="translate(6.6 11) scale(.67)">
-      <path d={SHIRT} fill="#FF7970" strokeWidth="2.1" />
-      <circle cx="20" cy="23" r="4" fill="#FFC857" strokeWidth="2" />
-    </g>
-  ),
-  "adult-shirt": (
-    <>
-      <path d={SHIRT} fill="#009FE3" />
-      <path d="M20 10v25M20 16h.1M20 22h.1M20 28h.1" fill="none" />
-    </>
-  ),
-  rice: (
-    <>
-      <path d="M11 13c-5 7-6 17-2 22h22c4-5 3-15-2-22Z" fill="#FFF8E6" />
-      <path d="M11 13l3-7h12l3 7Z" fill="#F0C48A" />
-      <path d="M15 24l2-2M20 28l2-2M24 22l2-2M16 31l2-2" stroke="#D9A05B" strokeWidth="2" />
-    </>
-  ),
-  noodles: (
-    <>
-      <path d="M6 9h28v23H6Z" fill="#E5484D" />
-      <path d="M10 18c3-4 5 4 8 0s5 4 8 0 3 0 4 0M10 25c3-4 5 4 8 0s5 4 8 0 3 0 4 0" fill="none" stroke="#FFC857" strokeWidth="2.4" />
-    </>
-  ),
-  porridge: (
-    <>
-      <path d="M28 16 35 5" strokeWidth="3" />
-      <path d="M5 20h30c0 9-6 14-15 14S5 29 5 20Z" fill="#62D3E8" />
-      <ellipse cx="20" cy="20" rx="15" ry="4.6" fill="#FFF8E6" />
-      <circle cx="16" cy="28" r=".8" fill="#0E1A2B" />
-      <circle cx="24" cy="28" r=".8" fill="#0E1A2B" />
-      <path d="M18 30q2 1.6 4 0" fill="none" />
-    </>
-  ),
-  "story-book": (
-    <>
-      <path d={BOOK} fill="#6758E8" />
-      <path d="M20 13l2 4.4 4.6.4-3.5 3 1.1 4.6-4.2-2.4-4.2 2.4 1.1-4.6-3.5-3 4.6-.4Z" fill="#FFC857" />
-    </>
-  ),
-  "cook-book": (
-    <>
-      <path d={BOOK} fill="#36B9A0" />
-      <path d="M14 18h12v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4ZM26 20h3M17 14v-2M21 14v-2" fill="#FFFFFF" />
-    </>
-  ),
-  pan: (
-    <>
-      <path d="M27 20h11" strokeWidth="3.6" />
-      <path d="M5 16h23v12a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5Z" fill="#B8C6D6" />
-      <path d="M4 16c2-6 23-6 25 0Z" fill="#7B8CA0" />
-      <circle cx="16.5" cy="9.6" r="1.8" fill="#0E1A2B" />
-    </>
-  ),
-  ball: (
-    <>
-      <circle cx="20" cy="21" r="14" fill="#FFFFFF" />
-      <path d="M20 7c-7 8-7 20 0 28 7-8 7-20 0-28Z" fill="#FF7970" />
-      <path d="M6 21c4-3 9-4 14-4s10 1 14 4" fill="none" />
-    </>
-  ),
-  doll: (
-    <>
-      <circle cx="12" cy="8" r="4" fill="#B9803F" />
-      <circle cx="28" cy="8" r="4" fill="#B9803F" />
-      <ellipse cx="20" cy="29" rx="10" ry="8.6" fill="#D9A05B" />
-      <circle cx="20" cy="14" r="9.6" fill="#D9A05B" />
-      <ellipse cx="20" cy="17" rx="4" ry="3" fill="#FFF8E6" />
-      <path d="M16.6 12h.1M23.4 12h.1M20 16h.1" strokeWidth="2.4" />
-    </>
-  ),
-  pencil: (
-    <>
-      <path d="M8 26 26 8l6 6-18 18-8 2Z" fill="#FFC857" />
-      <path d="M26 8l3-3 6 6-3 3Z" fill="#FF7970" />
-      <path d="M6 34l1-4 3 3Z" fill="#0E1A2B" />
-    </>
-  ),
-  "school-bag": (
-    <>
-      <path d="M14 9c0-6 12-6 12 0" fill="none" strokeWidth="2.6" />
-      <path d="M8 16a8 8 0 0 1 8-8h8a8 8 0 0 1 8 8v19H8Z" fill="#E5484D" />
-      <path d="M12 22h16v10H12Z" fill="#FFC857" />
-      <path d="M20 22v4" />
-    </>
-  ),
-  "school-shoes": (
-    <>
-      <path d="M5 14h10l5 7c5 2 13 1 15 7v2H5Z" fill="#0E1A2B" />
-      <path d="M4 30h32v4H4Z" fill="#FFFFFF" />
-      <path d="M15 20l4-2M18 23l4-2" stroke="#FFFFFF" />
-    </>
-  ),
-  "rain-boots": (
-    <>
-      <path d="M10 5h12v18c3 2 12 1 12 9H10Z" fill="#FFC857" />
-      <path d="M10 5h12v5H10Z" fill="#F59E0B" />
-      <path d="M9 32h26v3H9Z" fill="#0E1A2B" />
-    </>
-  ),
-  blanket: (
-    <>
-      <path d="M5 26h30v8H5Z" fill="#6758E8" />
-      <path d="M5 18h30v8H5Z" fill="#C7C0FA" />
-      <path d="M5 18l5-7h30l-5 7Z" fill="#8F83F2" transform="translate(-2)" />
-      <path d="M5 30h30M5 22h30" stroke="#4C3EC4" strokeDasharray="3 3" />
-    </>
-  ),
-  pillow: (
-    <>
-      <path d="M5 12c10 3 20 3 30 0-3 6-3 11 0 18-10-3-20-3-30 0 3-7 3-12 0-18Z" fill="#EBF8FE" />
-      <path d="M14 19c4 2 8 2 12 0" fill="none" stroke="#009FE3" />
-    </>
-  ),
-  towel: (
-    <>
-      <path d="M10 5h20v28H10Z" fill="#36B9A0" />
-      <path d="M10 10h20M10 14h20M10 26h20" stroke="#FFFFFF" strokeWidth="2.4" />
-      <path d="M12 33v4M17 33v4M23 33v4M28 33v4" />
-    </>
-  ),
-  soap: (
-    <>
-      <path d="M6 24a6 6 0 0 1 6-6h16a6 6 0 0 1 0 14H12a6 6 0 0 1-6-8Z" fill="#FFC4BF" />
-      <circle cx="13" cy="11" r="4" fill="#EBF8FE" />
-      <circle cx="22" cy="8" r="2.8" fill="#EBF8FE" />
-      <circle cx="28" cy="13" r="2" fill="#EBF8FE" />
-    </>
-  ),
-  plate: (
-    <>
-      <ellipse cx="20" cy="22" rx="16.5" ry="11" fill="#FFFFFF" />
-      <ellipse cx="20" cy="21" rx="9.6" ry="6" fill="#BAE6FD" />
-    </>
-  ),
-};
 
 function Item({ id }: { readonly id: ItemId }) {
-  return (
-    <svg className="l52-item" viewBox="0 0 40 40" aria-hidden="true">
-      <g {...INK}>{ITEM_ART[id]}</g>
-    </svg>
-  );
+  return <Scene className="l52-item" name={`donated-${id}`} width={96} height={96} />;
 }
 
-/* ---------- Schools and the pictures of screen 4 ---------- */
+/* ---------- The pictures of screen 4 ---------- */
 
-type SchoolState = "damaged" | "repaired" | "bare" | "flag";
-
-/** On 40 by 56, like a person. */
-function SchoolShape({ state }: { readonly state: SchoolState }) {
-  return (
-    <>
-      <path d="M3 32 20 40v14L3 46Z" fill="#FFFFFF" />
-      <path d="M37 32 20 40v14l17-8Z" fill="#EEF3F8" />
-      <path d="M26 42l5-2.4v7.6L26 49.6Z" fill="#7B8CA0" />
-      <path d="M7 37l4 2v5l-4-2ZM13 40l4 2v5l-4-2Z" fill="#BAE6FD" />
-      <path d="M1 31 20 21l19 10-19 10Z" fill={state === "damaged" ? "#B8C6D6" : "#FF7970"} />
-      {state === "damaged" ? <path d="M14 30l6-4 3 3 5-1-4 5-5 1-1-3Z" fill="#0E1A2B" /> : null}
-      {state === "repaired" ? <path d="M30 54 24 28M35 52 29 26M28.6 46l5-2M27 39l5-2M25.6 32l5-2" stroke="#D9A05B" strokeWidth="2" /> : null}
-      {state === "flag" ? (
-        <>
-          <path d="M20 30V4" strokeWidth="1.8" />
-          <path d="M20 4h14v5H20Z" fill="#E5484D" />
-          <path d="M20 9h14v5H20Z" fill="#FFFFFF" />
-        </>
-      ) : null}
-    </>
-  );
+interface TopicArt {
+  /** Who tells how it went. */
+  readonly who: PersonName;
+  readonly served: string;
+  readonly waiting: string;
+  /** What is left over: helmets, flags, or ladders without work. */
+  readonly spare: string;
 }
 
-function ThingShape({ topic, served, i }: { readonly topic: Topic; readonly served: boolean; readonly i: number }) {
-  if (topic === "helmets") return <PersonShape age={[8, 11, 6, 3, 7][i]} look={i + 1} holding={served ? "helmet" : undefined} sad={!served} />;
-  if (topic === "flags") return <SchoolShape state={served ? "flag" : "bare"} />;
-  return <SchoolShape state={served ? "repaired" : "damaged"} />;
-}
-
-/** What is left over: helmets, flags, or ladders without work. */
-const LEFTOVERS: Readonly<Record<Topic, ReactNode>> = {
-  helmets: <path d="M0 12a10 10 0 0 1 20 0Z" fill="#009FE3" />,
-  flags: (
-    <>
-      <path d="M0 0h16v5H0Z" fill="#E5484D" />
-      <path d="M0 5h16v5H0Z" fill="#FFFFFF" />
-    </>
-  ),
-  repairs: <path d="M0 12 14 0M5 14 19 2M4 9l5 3M9 4.6l5 3" fill="none" stroke="#D9A05B" strokeWidth="2.4" />,
+const TOPIC_ART: Readonly<Record<Topic, TopicArt>> = {
+  helmets: { who: "pupil", served: "worn-helmet", waiting: "worn-helmet", spare: "spare-helmet" },
+  flags: { who: "head", served: "school-new-flag", waiting: "school-plain", spare: "spare-flag" },
+  repairs: { who: "courier", served: "school-repaired", waiting: "school-damaged", spare: "spare-ladder" },
 };
 
-const CLOCK = (
-  <>
-    <circle cx="16" cy="16" r="13" fill="#FFFFFF" />
-    <path d="M16 8v8l6 4" fill="none" strokeWidth="2.2" />
-  </>
-);
+/** A child or a school, with or without what was promised. */
+function Thing({ topic, served, i }: { readonly topic: Topic; readonly served: boolean; readonly i: number }) {
+  if (topic === "helmets") return <Guest age={[8, 11, 6, 3, 7][i]} look={i + 1} holding={served ? "helmet" : undefined} sad={!served} />;
+  return <Scene className="l52-school" name={TOPIC_ART[topic][served ? "served" : "waiting"]} width={120} height={132} />;
+}
 
-/** Three of them, with or without what they were promised. */
-function RequestArt({ topic, picture }: { readonly topic: Topic; readonly picture: RequestPicture }) {
+/** Three of them, with or without what they were promised, and who tells it. */
+function RequestArt({ topic, picture, right }: { readonly topic: Topic; readonly picture: RequestPicture; readonly right: boolean }) {
   const served = { enough: 3, short: 2, over: 3, late: 0, queue: 0 }[picture];
   const things = picture === "queue" ? 5 : 3;
   return (
-    <svg className="l52-request-art" viewBox="0 0 200 58" aria-hidden="true">
-      <g {...INK}>
+    <div className="l52-request-art" aria-hidden="true">
+      <Person name={TOPIC_ART[topic].who} mood={right ? "glad" : "worried"} />
+      <div>
         {Array.from({ length: things }, (_, i) => (
-          <g key={i} transform={`translate(${i * 39} 0)`}>
-            <ThingShape topic={topic} served={i < served} i={i} />
-          </g>
+          <Thing key={i} topic={topic} served={i < served} i={i} />
         ))}
-        {picture === "over"
-          ? [[128, 40], [152, 40], [176, 40], [140, 25], [164, 25]].map(([x, y]) => (
-              <g key={`${x} ${y}`} transform={`translate(${x} ${y})`}>
-                {LEFTOVERS[topic]}
-              </g>
-            ))
-          : null}
-        {picture === "late" ? <g transform="translate(136 16)">{CLOCK}</g> : null}
-      </g>
-    </svg>
+        {picture === "over" ? (
+          <span className="l52-spares">
+            {Array.from({ length: 5 }, (_, i) => (
+              <Scene key={i} name={TOPIC_ART[topic].spare} width={56} height={56} />
+            ))}
+          </span>
+        ) : null}
+        {picture === "late" ? <Scene className="l52-clock" name="waiting-clock" width={112} height={112} /> : null}
+      </div>
+    </div>
   );
 }
+
+/** Pictures that only show after an answer. */
+const LATER_PICTURES = [
+  ...["child", "adult", "elder"].flatMap((generation) =>
+    Array.from({ length: LOOKS }, (_, i) => ["glad", "sad", "float"].map((state) => `guest-${generation}-${i}-${state}`)).flat()
+  ),
+  ...Object.values(HOLDINGS),
+  "hot-spring",
+  "duck-float",
+  "waiting-clock",
+  ...Object.values(TOPIC_ART).flatMap(({ served, waiting, spare }) => [served, waiting, spare]),
+].map(sceneSrc);
+const LATER_FACES = ["announcer", "storekeeper", "pupil", "head", "courier"] as const;
+const LATER = [
+  ...new Set(LATER_PICTURES),
+  ...LATER_FACES.flatMap((name) => [personSrc(name, "glad"), personSrc(name, "worried")]),
+];
 
 /* ---------- Screen 1: ropes across the hot spring ---------- */
 
@@ -495,7 +272,7 @@ function SpringPool({
               key={i}
               style={{ left: `${ageToPlace(age + 0.5) * 100}%`, "--l52-lane": lanes[i], zIndex: 9 - lanes[i] } as CSSProperties}
             >
-              <Person age={age} look={i} />
+              <Guest age={age} look={i} />
               <span>{age}</span>
             </li>
           ))}
@@ -550,21 +327,24 @@ const ticketRule = (from: number) => `Gratis mulai umur ${from}`;
 
 /** One of the two at the gate, with everybody who got something or should have got it. */
 function Gate({
+  officer,
   title,
   wrong,
   guests,
 }: {
+  readonly officer: PersonName;
   readonly title: string;
   readonly wrong: boolean;
   readonly guests: readonly { readonly age: number; readonly look: number; readonly holding?: Holding; readonly odd: boolean }[];
 }) {
   return (
     <div className={`l52-gate ${wrong ? "l52-here" : ""}`}>
+      <Person name={officer} mood={wrong ? "worried" : "glad"} />
       <h2>{title}</h2>
       <ul>
         {guests.map(({ age, look, holding, odd }, i) => (
           <li key={look} className={odd ? "l52-odd" : ""} style={{ animationDelay: `${i * 60}ms` }}>
-            <Person age={age} look={look} holding={holding} sad={odd && holding !== "float" && holding !== "ticket"} />
+            <Guest age={age} look={look} holding={holding} sad={odd && holding !== "float" && holding !== "ticket"} />
             <span>{age}</span>
           </li>
         ))}
@@ -594,6 +374,7 @@ function SpringScene({
     return (
       <>
         <Gate
+          officer="announcer"
           title={floatRule(floatBelow)}
           wrong={floats !== floatsNeeded}
           guests={guests.slice(0, Math.max(floats, floatsNeeded)).map((guest) => {
@@ -602,6 +383,7 @@ function SpringScene({
           })}
         />
         <Gate
+          officer="storekeeper"
           title={ticketRule(freeFrom)}
           wrong={tickets !== ticketsNeeded}
           guests={guests.slice(ages.length - Math.max(tickets, ticketsNeeded)).map((guest) => {
@@ -616,7 +398,7 @@ function SpringScene({
   return (
     <>
       {phase === "saved" ? (
-        <Strip art={EMPTY_SPRING} title="Orangnya pulang, bukunya tinggal">
+        <Strip art="hot-spring" title="Orangnya pulang, bukunya tinggal">
           Besok mereka datang lagi. Dua petugas menyiapkan pelampung dan karcis dari buku ini.
         </Strip>
       ) : null}
@@ -626,9 +408,7 @@ function SpringScene({
           {floatRule(floatBelow)}
         </li>
         <li>
-          <svg className="l52-float" viewBox="22 31 21 16" aria-hidden="true">
-            <g {...INK}>{HOLDINGS.ticket}</g>
-          </svg>
+          <Scene className="l52-float" name="free-ticket" width={104} height={72} />
           {ticketRule(freeFrom)}
         </li>
       </ul>
@@ -640,21 +420,10 @@ function SpringScene({
 
 /* ---------- Shared: a picture with what is going on ---------- */
 
-const EMPTY_SPRING = (
-  <>
-    <path d="M2 58 52 32l50 26-50 27Z" fill="#B8C6D6" />
-    <path d="M13 58 52 38l39 20-39 21Z" fill="#62D3E8" />
-    <path d="M36 60l10-5M52 67l12-6M58 52l8-4" stroke="#FFFFFF" strokeWidth="2.4" />
-    <path d="M36 34c-6-6 6-10 0-18M52 28c-6-6 6-10 0-18M68 34c-6-6 6-10 0-18" fill="none" stroke="#7B8CA0" strokeWidth="2.6" />
-  </>
-);
-
-function Strip({ art, title, children }: { readonly art: ReactNode; readonly title: string; readonly children: ReactNode }) {
+function Strip({ art, title, children }: { readonly art: string; readonly title: string; readonly children: ReactNode }) {
   return (
     <div className="l52-strip">
-      <svg viewBox="0 0 104 94" aria-hidden="true">
-        <g {...INK}>{art}</g>
-      </svg>
+      <Scene name={art} width={208} height={188} />
       <div aria-live="polite">
         <h2>{title}</h2>
         <p>{children}</p>
@@ -665,19 +434,6 @@ function Strip({ art, title, children }: { readonly art: ReactNode; readonly tit
 
 /* ---------- Screen 2: three pools, one order ---------- */
 
-const THREE_FLOATS = (
-  <>
-    {[[4, -6], [44, 14], [2, 32]].map(([x, y]) => (
-      <g key={`${x} ${y}`} transform={`translate(${x} ${y}) scale(1.3)`}>
-        <g transform="translate(-2 -14)">
-          <ellipse cx="20" cy="45" rx="15.5" ry="6.6" fill="#FFC857" />
-          <ellipse cx="20" cy="43.6" rx="9" ry="2.8" fill="#FFF8E6" />
-          <DuckFloat />
-        </g>
-      </g>
-    ))}
-  </>
-);
 /** More than this is told, not drawn. */
 const MOST_FLOATS = 14;
 
@@ -706,13 +462,13 @@ function OrderScene({
         <div className="l52-arrival" aria-live="polite">
           <div className="l52-water">
             {children.slice(0, ordered).map((age, i) => (
-              <Person key={i} age={age} look={i} holding="float" />
+              <Guest key={i} age={age} look={i} holding="float" />
             ))}
           </div>
           {left < 0 ? (
             <div className="l52-edge">
               {children.slice(ordered).map((age, i) => (
-                <Person key={i} age={age} look={ordered + i} sad />
+                <Guest key={i} age={age} look={ordered + i} sad />
               ))}
             </div>
           ) : null}
@@ -725,7 +481,7 @@ function OrderScene({
           ) : null}
         </div>
       ) : (
-        <Strip art={THREE_FLOATS} title={`${floatRule(floatBelow)} tahun`}>
+        <Strip art="duck-floats" title={`${floatRule(floatBelow)} tahun`}>
           Tiga kolam memesan bersama. Tiap kolam punya buku tamu sendiri.
         </Strip>
       )}
@@ -873,6 +629,7 @@ function BeltScene({
             <Item key={i} id={id} />
           ))}
         </div>
+        <Scene className="l52-conveyor" name="conveyor-belt" width={1440} height={64} />
       </div>
       <p className="l52-cargo">{current.kinds.map(({ name, count }) => `${count} ${name}`).join(", ")}</p>
       <div className="l52-boxes">
@@ -894,7 +651,10 @@ function BeltScene({
               onClick={() => label && takeBack(label)}
             >
               <span className="l52-inside">{things(inside)}</span>
-              <span className={`l52-front ${label ? "l52-front--named" : ""}`}>{label?.name ?? "Taruh label"}</span>
+              <span className={`l52-front ${label ? "l52-front--named" : ""}`}>
+                <Scene name="donation-box" width={420} height={204} />
+                <span>{label?.name ?? "Taruh label"}</span>
+              </span>
               {done ? <strong>{inside.length}</strong> : null}
             </button>
           );
@@ -967,11 +727,7 @@ function RequestsScene({
     return (
       <div key={topic} className="l52-request" role="group" aria-label={capital(what)}>
         <div className="l52-ask">
-          <svg viewBox="0 0 40 56" aria-hidden="true">
-            <g {...INK}>
-              <ThingShape topic={topic} served i={0} />
-            </g>
-          </svg>
+          <Thing topic={topic} served i={0} />
           <div>
             <h2>Berapa {what}?</h2>
             <p>{TOPIC_WISHES[topic]}</p>
@@ -1010,7 +766,7 @@ function Results({ requests, results }: { readonly requests: readonly Request[];
       <ul className="l52-outcomes">
         {results.map(({ right, picture, label, yours, real, why }, i) => (
           <li key={requests[i].topic} className={right ? "l52-outcome--right" : "l52-outcome--wrong"}>
-            <RequestArt topic={requests[i].topic} picture={picture} />
+            <RequestArt topic={requests[i].topic} picture={picture} right={right} />
             <h2>{label}</h2>
             {yours ? (
               <dl>
@@ -1070,6 +826,8 @@ export function Langkah52({
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveTriggeredRef = useRef(false);
   const [works, setWorks] = useState(FIRST_WORK);
+
+  usePicturesReady(LATER);
 
   const save = () => {
     completeLangkah(5, 2)

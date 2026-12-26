@@ -12,6 +12,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { writeNumber } from "@/domain/learning/calculator";
 import {
   COUNTED,
@@ -63,293 +65,106 @@ import {
   type SharePhase,
   type Spot,
 } from "@/domain/learning/kelas-4-1";
-import { CARD, INK, MonitorShape, BuildingShape } from "./cards/card-4-1";
+import { CARD } from "./cards/card-4-1";
 import "./langkah-4-1.css";
 
-/* ---------- Drawings, all on 104 by 94 ---------- */
+/* ---------- Pictures ---------- */
 
-const SKINS = ["#F3D3B5", "#D9A679", "#E9BE95"];
-const SHIRTS = ["#6758E8", "#36B9A0", "#FF7970", "#009FE3", "#F59E0B"];
+interface Picture {
+  readonly scene: string;
+  /** Somebody it is about, in front of it. */
+  readonly person?: PersonName;
+  readonly mood?: Mood;
+}
 
-function WheelchairShape() {
+function Art({ scene, person, mood }: Picture) {
+  if (!person) return <Scene className="l41-art" name={scene} width={120} height={90} />;
   return (
-    <>
-      <path d="M4 1v11h10l3 8h4" fill="none" strokeWidth="2.6" />
-      <circle cx="9" cy="16" r="6.5" fill="#EBF8FE" />
-      <circle cx="9" cy="16" r="1.2" fill="#0E1A2B" />
-    </>
+    <div className="l41-art l41-art--person">
+      <Scene name={scene} width={120} height={90} />
+      <Person name={person} mood={mood} />
+    </div>
   );
 }
-
-function TruckShape({ loaded = false }: { readonly loaded?: boolean }) {
-  return (
-    <>
-      <ellipse cx="22" cy="66" rx="6.5" ry="8" fill="#0E1A2B" />
-      <ellipse cx="53" cy="81" rx="6.5" ry="8" fill="#0E1A2B" />
-      <path d="M8 42 42 25l36 18-34 17Z" fill="#D9A05B" />
-      {loaded ? (
-        <>
-          <g transform="translate(32 18)">
-            <WheelchairShape />
-          </g>
-          <g transform="translate(16 26)">
-            <WheelchairShape />
-          </g>
-        </>
-      ) : null}
-      <path d="M8 42 44 60v13L8 55Z" fill="#FFC857" />
-      <path d="M44 42 62 51v31L44 73Z" fill="#009FE3" />
-      <path d="M62 51 96 34v29L62 82Z" fill="#0073A8" />
-      <path d="M44 42 78 25l18 9-34 17Z" fill="#BAE6FD" />
-      <path d="M67 54.5 91 42.5v10L67 64.5Z" fill="#EBF8FE" />
-      <path d="M48 49l10 5v9l-10-5Z" fill="#EBF8FE" />
-      <path d="M66 74l5-2.5M87 63.5l5-2.5" stroke="#FFC857" strokeWidth="3.4" />
-    </>
-  );
-}
-
-function PaperShape() {
-  return (
-    <>
-      <path d="M22 52 50 38l28 16-28 15Z" fill="#FFFFFF" />
-      <path d="M34 52l12-6M39 55.5l18-9M45 59l12-6" fill="none" stroke="#7B8CA0" strokeWidth="2.2" />
-    </>
-  );
-}
-
-function DeskShape() {
-  return (
-    <>
-      <path d="M12 62v20M92 62v20M52 80v12" strokeWidth="4" />
-      <path d="M4 58v6l48 24v-6Z" fill="#D9A05B" />
-      <path d="M100 58v6L52 88v-6Z" fill="#B9803F" />
-      <path d="M4 58 52 34l48 24-48 24Z" fill="#F0C48A" />
-    </>
-  );
-}
-
-function Someone({ x, y, look }: { readonly x: number; readonly y: number; readonly look: number }) {
-  const cloth = SHIRTS[(look + 2) % SHIRTS.length];
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M0 28V15a6 6 0 0 1 12 0v13Z" fill={SHIRTS[look % SHIRTS.length]} />
-      {look % 2 === 0 ? <path d="M-.6 14C-1.6 4 1.6-1 6-1s7.6 5 6.6 15c-4 2.6-9.2 2.6-13.2 0Z" fill={cloth} /> : null}
-      <circle cx="6" cy="6.5" r={look % 2 === 0 ? 3.7 : 4.6} fill={SKINS[look % SKINS.length]} />
-      {look % 2 === 1 ? <path d="M1.4 5V1.4c3-1.6 6.2-1.6 9.2 0V5c-3-1.2-6.2-1.2-9.2 0Z" fill="#0E1A2B" /> : null}
-    </g>
-  );
-}
-
-function Boxes() {
-  const places = [[10, 50], [38, 50], [66, 50], [24, 34], [52, 34], [38, 18]];
-  return places.map(([x, y], i) => (
-    <g key={`${x} ${y}`} transform={`translate(${x} ${y})`}>
-      <path d="M0 8v14l14 7V15Z" fill={["#F0C48A", "#BAE6FD"][i % 2]} />
-      <path d="M28 8v14l-14 7V15Z" fill={["#D9A05B", "#009FE3"][i % 2]} />
-      <path d="M0 8 14 1l14 7-14 7Z" fill="#FFF8E6" />
-    </g>
-  ));
-}
-
-const FISH = 40;
 
 /** Far too little of something. */
-const TINY_ART: Readonly<Record<Goods, ReactNode>> = {
-  fish: (
-    <>
-      <path d="M2 54 52 28l50 26-50 27Z" fill="#BFE9DE" />
-      <ellipse cx="52" cy="54" rx="40" ry="19" fill="#62D3E8" />
-      {Array.from({ length: FISH }, (_, i) => {
-        // Spread evenly, each one turned a little further than the last
-        const away = Math.sqrt((i + 0.5) / FISH);
-        const x = (52 + 35 * away * Math.cos(i * 2.4)).toFixed(1);
-        const y = (54 + 15 * away * Math.sin(i * 2.4)).toFixed(1);
-        return <path key={i} d={`M${x} ${y}l2.6-1.3 1.8 1.3-1.8 1.3Zl-1.3-1v2Z`} fill="#F59E0B" stroke="none" />;
-      })}
-    </>
-  ),
-  asphalt: (
-    <>
-      <path d="M2 68 82 20l20 11-80 50Z" fill="#B8C6D6" />
-      <path d="M16 71l10-6M34 60l10-6M66 41l10-6M84 30l6-3.6" stroke="#FFFFFF" strokeWidth="2.6" />
-      <ellipse cx="55" cy="49" rx="6" ry="3.4" fill="#0E1A2B" />
-      <Someone x={40} y={14} look={1} />
-    </>
-  ),
-  rice: (
-    <>
-      <path d="M2 62 52 36l50 26-50 26Z" fill="#DCE5EE" />
-      {[[10, 34], [26, 26], [66, 26], [82, 34]].map(([x, y], i) => (
-        <Someone key={x} x={x} y={y} look={i} />
-      ))}
-      <path d="M47 60c-3 4-3 9 0 11h10c3-2 3-7 0-11Z" fill="#FFF8E6" />
-      <path d="M48 60l4-4 4 4Z" fill="#F0C48A" />
-    </>
-  ),
-  water: (
-    <>
-      <path d="M2 62 52 36l50 26-50 26Z" fill="#DCE5EE" />
-      {[[14, 18], [30, 26], [46, 34], [62, 42]].map(([x, y], i) => (
-        <Someone key={x} x={x} y={y} look={i} />
-      ))}
-      <path d="M80 64l2 12h10l2-12Z" fill="#009FE3" />
-      <ellipse cx="87" cy="64" rx="7" ry="2.6" fill="#BAE6FD" />
-    </>
-  ),
+const TINY_ART: Readonly<Record<Goods, string>> = {
+  fish: "pond-few-fish",
+  asphalt: "road-one-patch",
+  rice: "queue-little-rice",
+  water: "queue-little-water",
 };
 
-const DESK_ART: Readonly<Record<Exclude<DeskPicture, "tiny">, ReactNode>> = {
-  returned: (
-    <>
-      <path d="M4 62 50 39l46 23-46 23Z" fill="#DCE5EE" />
-      <PaperShape />
-      <path d="M86 34C82 14 58 10 46 26" fill="none" stroke="#009FE3" strokeWidth="4" />
-      <path d="M44 14v14h14" fill="none" stroke="#009FE3" strokeWidth="4" />
-    </>
-  ),
-  published: <MonitorShape />,
-  "two-figures": (
-    <>
-      <g transform="translate(-20 -18)">
-        <PaperShape />
-      </g>
-      <g transform="translate(24 16)">
-        <PaperShape />
-      </g>
-      <path d="M62 24h26M62 34h26M82 14 68 44" fill="none" stroke="#F59E0B" strokeWidth="4.4" />
-    </>
-  ),
-  short: (
-    <>
-      <path d="M2 62 52 36l50 26-50 26Z" fill="#DCE5EE" />
-      {[[20, 30], [46, 40], [72, 30]].map(([x, y], i) => (
-        <Someone key={x} x={x} y={y} look={i + 1} />
-      ))}
-    </>
-  ),
-  pile: <Boxes />,
-  waiting: (
-    <>
-      <path d="M2 64 52 38l50 26-50 26Z" fill="#BFE9DE" />
-      <path d="M24 66V28" strokeWidth="4" />
-      <circle cx="24" cy="18" r="13" fill="#FFFFFF" />
-      <path d="M24 10v8l6 4" fill="none" strokeWidth="2.4" />
-      <Someone x={44} y={40} look={2} />
-      <Someone x={64} y={36} look={3} />
-    </>
-  ),
+const DESK_ART: Readonly<Record<Exclude<DeskPicture, "tiny">, string>> = {
+  returned: "report-returned",
+  published: "portal-screen",
+  "two-figures": "two-figures",
+  short: "people-still-waiting",
+  pile: "parcels-back",
+  waiting: "people-and-clock",
 };
+/** From the offices that sent the three tables. */
+const SENDERS: readonly PersonName[] = ["clerk", "storekeeper", "treasurer"];
 
 type RepairPicture = RepairOutcome["picture"] | "arrived";
 
-const REPAIR_ART: Readonly<Record<RepairPicture, ReactNode>> = {
-  returned: DESK_ART.returned,
-  short: DESK_ART.short,
-  pile: DESK_ART.pile,
-  parked: (
-    <>
-      <path d="M2 62 52 36l50 26-50 28Z" fill="#DCE5EE" />
-      <TruckShape />
-    </>
-  ),
-  arrived: <TruckShape loaded />,
+const REPAIR_ART: Readonly<Record<RepairPicture, string>> = {
+  returned: "report-returned",
+  short: "people-still-waiting",
+  pile: "wheelchairs-in-rows",
+  parked: "wheelchair-truck-garage",
+  arrived: "wheelchair-truck",
 };
 
-const RECEIVER_ART: Readonly<Record<Receiver, ReactNode>> = {
-  bappeda: <BuildingShape light="#8F83F2" dark="#4C3EC4" />,
-  camat: (
-    <>
-      <BuildingShape light="#36B9A0" dark="#0F766E" />
-      <path d="M52 38V4" strokeWidth="2" />
-      <path d="M52 4h20v7H52Z" fill="#E5484D" />
-      <path d="M52 11h20v7H52Z" fill="#FFFFFF" />
-    </>
-  ),
-  yayasan: <TruckShape />,
-  diskominfo: <MonitorShape />,
+const RECEIVER_ART: Readonly<Record<Receiver, Required<Omit<Picture, "mood">>>> = {
+  bappeda: { scene: "office-purple", person: "office-head" },
+  camat: { scene: "office-green-flag", person: "head" },
+  yayasan: { scene: "wheelchair-truck-empty", person: "driver" },
+  diskominfo: { scene: "portal-screen", person: "analyst" },
 };
 
-const SPOT_ART: Readonly<Record<Spot, ReactNode>> = {
-  register: (
-    <>
-      <path d="M10 50v10l40 22V72Z" fill="#0073A8" />
-      <path d="M50 72v10l44-24V48Z" fill="#FFFFFF" />
-      <path d="M10 50 54 26l40 22-44 24Z" fill="#009FE3" />
-      <path d="M36 47l18-10 16 9-18 10Z" fill="#FFF8E6" />
-    </>
-  ),
-  sent: (
-    <>
-      <path d="M4 62 50 39l46 23-46 23Z" fill="#DCE5EE" />
-      <PaperShape />
-    </>
-  ),
-  portal: <MonitorShape />,
-  template: <BuildingShape light="#FFC857" dark="#F59E0B" />,
+const SPOT_ART: Readonly<Record<Spot, string>> = {
+  register: "bps-book",
+  sent: "table-copies",
+  portal: "portal-screen",
+  template: "office-yellow",
 };
 
-const DESK_OF_THE_OFFICE = (
-  <>
-    <DeskShape />
-    <g transform="translate(-6 -2)">
-      <PaperShape />
-    </g>
-    <g transform="translate(62 24) scale(1.2)">
-      <WheelchairShape />
-    </g>
-  </>
-);
-const DESK_OF_DISKOMINFO = (
-  <>
-    <DeskShape />
-    <g transform="translate(12 -5) scale(.8)">
-      <MonitorShape />
-    </g>
-  </>
-);
-const PHONE = (
-  <>
-    <path d="M14 58v7l28 14v-7Z" fill="#0073A8" />
-    <path d="M90 48v7L42 79v-7Z" fill="#005A85" />
-    <path d="M14 58 62 34l28 14-48 24Z" fill="#009FE3" />
-    <path d="M24 57 61 38.5 80 48 43 67Z" fill="#EBF8FE" />
-    <path d="M66 24c7 0 12 5 12 11M67 13c13 0 22 9 22 21" fill="none" stroke="#F59E0B" strokeWidth="4" />
-  </>
-);
-const LETTER = (
-  <>
-    <path d="M14 16l6-3 76 38-6 3Z" fill="#FFC857" />
-    <path d="M90 54l6-3v32l-6 3Z" fill="#F59E0B" />
-    <path d="M14 16 90 54v32L14 48Z" fill="#FFF8E6" />
-    <path d="M14 48 42 46M90 86 62 56" fill="none" />
-    <path d="M14 16 52 57l38-3Z" fill="#FFFFFF" />
-  </>
-);
+/** Who wrote the three complaints. */
+const WRITERS: readonly PersonName[] = ["resident", "farmer", "grandmother"];
 
-function Art({ children }: { readonly children: ReactNode }) {
-  return (
-    <svg className="l41-art" viewBox="0 0 104 94" aria-hidden="true">
-      <g {...INK}>{children}</g>
-    </svg>
-  );
-}
+/** How many different people there are in the crowd. */
+const LOOKS = 5;
+
+const bothMoods = (person: PersonName) => [personSrc(person, "glad"), personSrc(person, "worried")];
+
+/** The pictures that only show after an answer, screen by screen. */
+const AFTER_SENDING: readonly (readonly string[])[] = [
+  [
+    ...Object.values(RECEIVER_ART).flatMap(({ person }) => bothMoods(person)),
+    ...bothMoods("grandmother"),
+    personSrc("resident", "worried"),
+    ...["phone-ringing", "wheelchair-truck", "wheelchair-truck-garage"].map(sceneSrc),
+    ...Array.from({ length: LOOKS }, (_, look) => [sceneSrc(`wheelchair-user-${look}`), sceneSrc(`stool-user-${look}`)]).flat(),
+  ],
+  [...SENDERS.flatMap(bothMoods), ...[...Object.values(DESK_ART), ...Object.values(TINY_ART)].map(sceneSrc)],
+  [...bothMoods("grandmother"), ...Object.values(REPAIR_ART).map(sceneSrc)],
+  WRITERS.flatMap(bothMoods),
+];
 
 /** Someone who waits for a wheelchair: in it, or still on a stool. */
 function Waiting({ look, served }: { readonly look: number; readonly served: boolean }) {
-  const covered = look % 2 === 0;
-  const shirt = served ? SHIRTS[look % SHIRTS.length] : "#B8C6D6";
-  const cloth = served ? SHIRTS[(look + 2) % SHIRTS.length] : "#7B8CA0";
   return (
-    <svg className="l41-person" viewBox="0 0 28 38" style={{ animationDelay: `${look * 40}ms` }} aria-hidden="true">
-      <g {...INK}>
-        {served ? <path d="M4.5 15v13h14l2.5 7h4" fill="none" strokeWidth="2.2" /> : <path d="M4 27h15v3H4ZM6 30v7M17 30v7" fill="#D9A05B" />}
-        <path d="M6 27v-9a6 6 0 0 1 12 0v4h4v5Z" fill={shirt} />
-        {covered ? <path d="M5.6 17c-1-10 2-15 6.4-15s7.4 5 6.4 15c-4 2.6-8.8 2.6-12.8 0Z" fill={cloth} /> : null}
-        <circle cx="12" cy="9" r={covered ? 3.7 : 4.6} fill={SKINS[look % SKINS.length]} />
-        {covered ? null : <path d="M7.2 9c-.6-9 10.2-9 9.6 0-1.6-1.2-2.6-2.6-3-3.6-1.6 1.6-4 2.6-6.6 3.6Z" fill={look % 4 === 1 ? "#4A3426" : "#DCE5EE"} />}
-        {served ? <circle cx="11" cy="29" r="6.5" fill="#EBF8FE" /> : null}
-      </g>
-    </svg>
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      className="l41-person"
+      src={sceneSrc(`${served ? "wheelchair" : "stool"}-user-${look % LOOKS}`)}
+      alt=""
+      width={60}
+      height={72}
+      style={{ animationDelay: `${look * 40}ms` }}
+      draggable={false}
+    />
   );
 }
 
@@ -362,14 +177,14 @@ function Strip({
   wrong = false,
   children,
 }: {
-  readonly art: ReactNode;
+  readonly art: Picture;
   readonly title?: string;
   readonly wrong?: boolean;
   readonly children: ReactNode;
 }) {
   return (
     <div className={`l41-strip ${wrong ? "l41-strip--wrong" : ""}`}>
-      <Art>{art}</Art>
+      <Art {...art} />
       <div aria-live="polite">
         {title ? <h2>{title}</h2> : null}
         <p>{children}</p>
@@ -490,9 +305,7 @@ function CopyPile({
         onTap();
       }}
     >
-      <Art>
-        <PaperShape />
-      </Art>
+      <Art scene="table-copies" />
       <span>Salinan tabel</span>
     </motion.button>
   );
@@ -524,22 +337,30 @@ function ShareScene({
   /** Askers with a copy of their own, or with nothing at all, did not get the correction in time. */
   const behind = (receiver: Receiver) =>
     phase === "done" && receiver !== "diskominfo" && (to.includes(receiver) || !to.includes("diskominfo"));
+  const moodOf = (receiver: Receiver): Mood => {
+    if (behind(receiver)) return "worried";
+    return phase === "done" && to.includes("diskominfo") ? "glad" : "usual";
+  };
 
   return (
     <>
       {asking ? (
-        <Strip key="asking" art={DESK_OF_THE_OFFICE} title="Kamu di Dinas Sosial">
+        <Strip key="asking" art={{ scene: "desk-with-wheelchair" }} title="Kamu di Dinas Sosial">
           Bappeda, camat, dan yayasan meminta tabelmu. Mereka juga bisa membuka portal Diskominfo.
         </Strip>
       ) : null}
       {phase === "late" ? (
-        <Strip key="late" art={PHONE} title={`Besoknya, telepon dari ${place}`}>
+        <Strip key="late" art={{ scene: "phone-ringing", person: "resident", mood: "worried" }} title={`Besoknya, telepon dari ${place}`}>
           Ternyata yang butuh kursi roda {real} orang, bukan {figures[late]}. Tabelmu sudah kamu perbaiki.
         </Strip>
       ) : null}
       {phase === "done" ? (
         <div className="l41-arrival" aria-live="polite">
-          <Art>{load === null ? REPAIR_ART.parked : <TruckShape loaded />}</Art>
+          <Art
+            scene={REPAIR_ART[load === null ? "parked" : "arrived"]}
+            person="grandmother"
+            mood={load === real ? "glad" : "worried"}
+          />
           <div className="l41-crowd">
             {Array.from({ length: real }, (_, i) => (
               <Waiting key={i} look={i} served={i < (load ?? 0)} />
@@ -598,12 +419,10 @@ function ShareScene({
               onClick={() => (has && !held ? onChange(to.filter((one) => one !== receiver)) : give(receiver))}
             >
               <span className="l41-receiver-art">
-                <Art>{RECEIVER_ART[receiver]}</Art>
+                <Art {...RECEIVER_ART[receiver]} mood={moodOf(receiver)} />
                 {has ? (
                   <span className="l41-copy">
-                    <Art>
-                      <PaperShape />
-                    </Art>
+                    <Art scene="table-copies" />
                   </span>
                 ) : null}
               </span>
@@ -689,9 +508,10 @@ function DeskScene({
   if (results) {
     return results.map(({ right, picture, label }, i) => {
       const table = tables[i];
-      const art = picture === "tiny" ? table.kind === "unitless" && TINY_ART[table.goods] : DESK_ART[picture];
+      // Too little is only sent of what has no unit
+      const scene = picture !== "tiny" ? DESK_ART[picture] : table.kind === "unitless" ? TINY_ART[table.goods] : "";
       return (
-        <Strip key={table.office} art={art} wrong={!right}>
+        <Strip key={table.office} art={{ scene, person: SENDERS[i], mood: right ? "glad" : "worried" }} wrong={!right}>
           {label}
         </Strip>
       );
@@ -699,7 +519,7 @@ function DeskScene({
   }
   return (
     <>
-      <Strip art={DESK_OF_DISKOMINFO} title="Sekarang kamu duduk di Diskominfo">
+      <Strip art={{ scene: "desk-with-screen" }} title="Sekarang kamu duduk di Diskominfo">
         Tiga kantor mengirim tabel baru. Yang kamu terbitkan langsung dipakai orang.
       </Strip>
       {tables.map((table, i) => (
@@ -790,11 +610,11 @@ function RepairScene({
   return (
     <>
       {sent ? (
-        <Strip key={picture} art={REPAIR_ART[picture]} wrong={outcome !== null}>
+        <Strip key={picture} art={{ scene: REPAIR_ART[picture], person: "grandmother", mood: outcome ? "worried" : "glad" }} wrong={outcome !== null}>
           {REPAIR_WORDS[picture]}
         </Strip>
       ) : (
-        <Strip key="returned" art={DESK_OF_THE_OFFICE} title="Kamu kembali di Dinas Sosial">
+        <Strip key="returned" art={{ scene: "desk-with-wheelchair" }} title="Kamu kembali di Dinas Sosial">
           Tabelmu dikembalikan dengan dua catatan. Buku catatanmu ada di laci.
         </Strip>
       )}
@@ -884,7 +704,7 @@ function ComplaintScene({
           );
         })}
       </div>
-      <Strip art={LETTER}>“{complaint.topic.letter(String(complaint.portal))}”</Strip>
+      <Strip art={{ scene: "letter", person: WRITERS[view], mood: "thinking" }}>“{complaint.topic.letter(String(complaint.portal))}”</Strip>
       <div className="l41-spots">
         {SPOTS.map((spot) => {
           const key = `${view} ${spot}`;
@@ -905,7 +725,7 @@ function ComplaintScene({
                   <span>{words}</span>
                 </>
               ) : (
-                <Art>{SPOT_ART[spot]}</Art>
+                <Art scene={SPOT_ART[spot]} />
               )}
             </button>
           );
@@ -938,6 +758,7 @@ function Results({
       <ul className="l41-outcomes">
         {results.map(({ right, label, why, yours, real }, i) => (
           <li key={complaints[i].topic.name} className={right ? "l41-outcome--right" : "l41-outcome--wrong"}>
+            <Person name={WRITERS[i]} mood={right ? "glad" : "worried"} />
             <h2>{complaints[i].topic.name}</h2>
             <p>{label}</p>
             {yours ? (
@@ -999,6 +820,7 @@ export function Langkah41({
   const [works, setWorks] = useState(FIRST_WORK);
   /** Which complaint of screen 4 is open. */
   const [view, setView] = useState(0);
+  usePicturesReady(AFTER_SENDING[step]);
 
   const save = () => {
     completeLangkah(4, 1)

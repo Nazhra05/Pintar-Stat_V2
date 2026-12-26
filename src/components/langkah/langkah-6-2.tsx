@@ -11,6 +11,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { writeNumber } from "@/domain/learning/calculator";
 import {
   EMPTY_METADATA_VARIABEL,
@@ -64,114 +66,27 @@ import {
   type StoredAs,
   type TreatLook,
 } from "@/domain/learning/kelas-6-2";
-import { CARD, Gatekeeper, Face, INK } from "./cards/card-6-2";
+import { CARD } from "./cards/card-6-2";
 import "./langkah-6-2.css";
 
-/* ---------- Drawings: who stands at the door, each 40 wide with the feet at 50 ---------- */
+/* ---------- Who stands at the door, each in a place of 52 by 62 ---------- */
 
-const GUESTS: Readonly<Record<Exclude<GuestLook, "house">, { readonly art: ReactNode; readonly face: number }>> = {
-  baby: {
-    face: 32,
-    art: (
-      <>
-        <path d="M9 50c-2-9 4-13 11-13s13 4 11 13Z" fill="#FFC857" />
-        <circle cx="20" cy="32" r="8" fill="#D9A679" />
-        <path d="M20 24c-1-4 4-5 4-2" fill="none" />
-      </>
-    ),
-  },
-  granny: {
-    face: 20,
-    art: (
-      <>
-        <circle cx="20" cy="10" r="4" fill="#DCE5EE" />
-        <path d="M10 50V36a10 9 0 0 1 20 0v14Z" fill="#6758E8" />
-        <circle cx="20" cy="20" r="7.4" fill="#F0C48A" />
-        <path d="M12.4 20c0-11 15.2-11 15.2 0-4-4-11-4-15.2 0Z" fill="#DCE5EE" />
-        <path d="M34 50V34q-1-4-5-2" fill="none" stroke="#9A6000" strokeWidth="2.4" />
-      </>
-    ),
-  },
-  grandpa: {
-    face: 19,
-    art: (
-      <>
-        <path d="M10 50V36a10 9 0 0 1 20 0v14Z" fill="#36B9A0" />
-        <circle cx="20" cy="20" r="7.4" fill="#B97F54" />
-        <path d="M14 25.5q6 9 12 0-6 3-12 0Z" fill="#FFFFFF" />
-        <path d="M13 15.5V9.5q7-2 14 0v6q-7-2-14 0Z" fill="#0E1A2B" />
-        <path d="M34 50V34q-1-4-5-2" fill="none" stroke="#9A6000" strokeWidth="2.4" />
-      </>
-    ),
-  },
-  worker: {
-    face: 20,
-    art: (
-      <>
-        <path d="M11 50V35a9 9 0 0 1 18 0v15Z" fill="#009FE3" />
-        <path d="M17 28l3 5 3-5" fill="#FFFFFF" />
-        <circle cx="20" cy="20" r="7.4" fill="#D9A679" />
-        <path d="M12.4 19c0-10 15.2-10 15.2 0-3-4-12-4-15.2 0Z" fill="#4A5B70" />
-      </>
-    ),
-  },
-  plaster: {
-    face: 20,
-    art: (
-      <>
-        <path d="M22 40h7v10h-9Z" fill="#FFFFFF" />
-        <path d="M11 50V35a9 9 0 0 1 18 0v5h-8v10Z" fill="#FF7970" />
-        <path d="M11 30c-2-20 20-20 18 0l-3-2c1-12-13-12-12 0Z" fill="#0F766E" />
-        <circle cx="20" cy="20" r="6.8" fill="#F3D3B5" />
-        <path d="M35 50 32 31M29 32h7" fill="none" stroke="#9A6000" strokeWidth="2.4" />
-      </>
-    ),
-  },
-  pupil: {
-    face: 24,
-    art: (
-      <>
-        <path d="M26 34h8v11h-8Z" fill="#F59E0B" />
-        <path d="M12 50V38a8 8 0 0 1 16 0v12Z" fill="#FFFFFF" />
-        <path d="M12 44h16v6H12Z" fill="#E5484D" />
-        <circle cx="20" cy="24" r="7" fill="#F0C48A" />
-        <path d="M12.6 23V17q7-5 14.8 0v6q-7-4-14.8 0Z" fill="#E5484D" />
-      </>
-    ),
-  },
-  schoolgirl: {
-    face: 24,
-    art: (
-      <>
-        <path d="M12 50V38a8 8 0 0 1 16 0v12Z" fill="#E5484D" />
-        <path d="M9 38c-1-28 23-28 22 0q-11 7-22 0Z" fill="#FFFFFF" />
-        <circle cx="20" cy="24" r="6.6" fill="#B97F54" />
-      </>
-    ),
-  },
+const GUESTS: Readonly<Record<Exclude<GuestLook, "baby" | "house">, PersonName>> = {
+  granny: "grandmother",
+  grandpa: "grandfather",
+  worker: "analyst",
+  plaster: "resident",
+  pupil: "pupil",
+  schoolgirl: "girl-white-scarf",
 };
 
-function House({ lit, happy }: { readonly lit: boolean; readonly happy: boolean }) {
+function GuestPicture({ look, value, inside }: { readonly look: GuestLook; readonly value: number; readonly inside: boolean }) {
+  if (look === "house") return <image href={sceneSrc(value > 0 ? "house-lit" : "house-unlit")} y="10" width="52" height="52" />;
+  const mood = inside ? "glad" : "worried";
   return (
     <>
-      <path d="M6 26h28v24H6Z" fill={lit ? "#FFC857" : "#4A5B70"} />
-      <path d="M2 27C8 22 14 18 20 9c6 9 12 13 18 18Z" fill={lit ? "#E5484D" : "#0E1A2B"} />
-      <Face y={34} happy={happy} dark={!lit} />
-    </>
-  );
-}
-
-/** Somebody typed this by mistake: the form walks to the door by itself. */
-function WalkingForm() {
-  return (
-    <>
-      <path d="M15 43v7h-4M26 43v7h4" fill="none" strokeWidth="2" />
-      <path d="M8 12h20l5 5v27H8Z" fill="#FFFFFF" />
-      <path d="M28 12v5h5" fill="#BAE6FD" />
-      <path d="M13 34h15M13 39h10" stroke="#7B8CA0" />
-      <path d="M15 22l4 2M26 22l-4 2" />
-      <path d="M17.4 25.4h.1M23.6 25.4h.1" strokeWidth="2" />
-      <path d="M16 29q4 2.6 8-1" fill="none" />
+      <image href={look === "baby" ? sceneSrc(`baby-${mood}`) : personSrc(GUESTS[look], mood)} width="52" height="62.4" />
+      {look === "plaster" ? <image href={sceneSrc("crutch")} x="38" y="20" width="16" height="42.7" /> : null}
     </>
   );
 }
@@ -181,20 +96,23 @@ function Visitor({ arrival: { value, guest, inside } }: { readonly arrival: Arri
   const width = Math.max(26, 10 + text.length * 8);
   return (
     <>
-      <g {...INK}>
-        {guest === null ? (
-          <WalkingForm />
-        ) : guest.look === "house" ? (
-          <House lit={value > 0} happy={inside} />
-        ) : (
-          <>
-            {GUESTS[guest.look].art}
-            <Face y={GUESTS[guest.look].face} happy={inside} />
-          </>
-        )}
-        <rect x={20 - width / 2} y="-13" width={width} height="18" rx="9" fill={guest ? "#FFFFFF" : "#FDE29B"} strokeWidth="1.2" />
-      </g>
-      <text x="20" y="0.6" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0E1A2B">
+      {guest === null ? (
+        // Somebody typed this by mistake: the form walks to the door by itself
+        <image href={sceneSrc("walking-form")} x="1" y="4" width="50" height="58.3" />
+      ) : (
+        <GuestPicture look={guest.look} value={value} inside={inside} />
+      )}
+      <rect
+        x={26 - width / 2}
+        y="-15"
+        width={width}
+        height="18"
+        rx="9"
+        fill={guest ? "#FFFFFF" : "#FDE29B"}
+        stroke="#0E1A2B"
+        strokeWidth="1.2"
+      />
+      <text x="26" y="-1.4" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0E1A2B">
         {text}
       </text>
     </>
@@ -205,21 +123,17 @@ function Visitor({ arrival: { value, guest, inside } }: { readonly arrival: Arri
 function Treat({ look, amount }: { readonly look: TreatLook; readonly amount: number }) {
   const shown = Math.min(250, Math.max(0, Math.floor(amount)));
   if (look === "cake") {
-    // Every candle is drawn, up to 250
+    // Every candle is there, up to 250: a picture of fifty for each row, cut off after the last one
     const rows = Math.ceil(shown / 50);
     return (
       <>
-        <path d="M4-24h100v24H4Z" fill="#FFC4BF" />
-        <path d="M4-24h100v6q-5 7-10 0-5 7-10 0-5 7-10 0-5 7-10 0-5 7-10 0-5 7-10 0-5 7-10 0-5 7-10 0-5 7-10 0-5 7-10 0Z" fill="#FFFFFF" />
+        <image href={sceneSrc("sheet-cake")} y="-30" width="108" height="32" />
         {Array.from({ length: rows }, (_, row) => {
-          const inRow = Math.min(50, shown - row * 50);
-          const y = -25 - (rows - 1 - row) * 7;
-          const at = Array.from({ length: inRow }, (_, i) => 7 + (i * 94) / 49 + (row % 2));
+          const width = (Math.min(50, shown - row * 50) * 94) / 49 + 0.5;
           return (
-            <g key={row}>
-              <path d={at.map((x) => `M${x} ${y}v-7`).join("")} stroke="#0073A8" strokeWidth="1" />
-              <path className="l62-flame" d={at.map((x) => `M${x} ${y - 9}v-1.5`).join("")} stroke="#F59E0B" strokeWidth="1.7" />
-            </g>
+            <svg key={row} x={6 + (row % 2)} y={-30 - (rows - 1 - row) * 1.6} width={width} height="10" viewBox={`0 0 ${width} 10`}>
+              <image href={sceneSrc("candle-row")} width="96" height="10" />
+            </svg>
           );
         })}
       </>
@@ -228,41 +142,31 @@ function Treat({ look, amount }: { readonly look: TreatLook; readonly amount: nu
   if (look === "porridge") {
     const bowls = Math.min(shown, 60);
     return Array.from({ length: bowls }, (_, i) => (
-      <path
+      <image
         key={i}
-        d={`M${3 + (i % 10) * 10.4} ${-7 - Math.floor(i / 10) * 9}h9q0 6-4.5 6t-4.5-6Z`}
-        fill={i % 2 ? "#BAE6FD" : "#FFC857"}
-        strokeWidth="1"
+        href={sceneSrc("porridge-bowl")}
+        x={2 + (i % 10) * 10.4}
+        y={-9 - Math.floor(i / 10) * 8.4}
+        width="10.4"
+        height="9.1"
       />
     ));
   }
   if (look === "television") {
     return (
       <>
-        <path d="M34-64 50-52 68-66" fill="none" />
-        <path d="M14-52h80v46H14ZM26-6l-4 6M82-6l4 6" fill="#4A5B70" />
-        <path d="M20-46h68v34H20Z" fill="#BAE6FD" />
-        <text x="54" y="-22" textAnchor="middle" fontSize="20" fontWeight="700" fill="#0E1A2B" stroke="none">
+        <image href={sceneSrc("television")} x="16" y="-66" width="76" height="66.5" />
+        <text x="54" y="-23" textAnchor="middle" fontSize="20" fontWeight="700" fill="#0E1A2B">
           {writeNumber(amount)}
         </text>
       </>
     );
   }
-  if (look === "bill") {
-    return (
-      <>
-        <path d="M6-62h50v44q0 8 8 8h40V0H48Q26 0 26-20v-28H6Z" fill="#FFFFFF" />
-        <path d="M32-54h18M32-47h12M32-40h18M32-33h12M32-26h18M36-16h12M52-5h12M70-5h8M84-5h12" stroke="#7B8CA0" />
-        <path d="M14-58l-5 7h5l-3 7" fill="none" stroke="#F59E0B" strokeWidth="2" />
-      </>
-    );
-  }
+  if (look === "bill") return <image href={sceneSrc("long-bill")} x="26" y="-65" width="56" height="65.3" />;
   return (
     <>
-      <path d="M16-56h76V0H16Z" fill="#FFFFFF" />
-      <path d="M16-56h76v14H16Z" fill="#E5484D" />
-      <path d="M30-61v9M54-61v9M78-61v9" strokeWidth="2.4" />
-      <text x="54" y="-13" textAnchor="middle" fontSize="24" fontWeight="700" fill="#0E1A2B" stroke="none">
+      <image href={sceneSrc("calendar-page")} x="20" y="-64" width="68" height="64.4" />
+      <text x="54" y="-17" textAnchor="middle" fontSize="23" fontWeight="700" fill="#0E1A2B">
         {writeNumber(amount)}
       </text>
     </>
@@ -271,8 +175,8 @@ function Treat({ look, amount }: { readonly look: TreatLook; readonly amount: nu
 
 /* ---------- Screen 1: the gatekeeper ---------- */
 
-const OUTSIDE = [4, 47, 90];
-const INSIDE = [219, 266, 313];
+const OUTSIDE = [4, 50, 96];
+const INSIDE = [212, 258, 304];
 
 function namesOf(arrivals: readonly Arrival[]): string {
   return arrivals.map(({ guest, value }) => guest?.name ?? writeNumber(value)).join(", ") || "tidak ada";
@@ -283,12 +187,15 @@ function GateScene({
   min,
   max,
   limits,
+  mood,
 }: {
   readonly round: number;
   readonly min: string;
   readonly max: string;
   /** Null while the door is closed. */
   readonly limits: Limits | null;
+  /** Of the gatekeeper. */
+  readonly mood: Mood;
 }) {
   const gate = gateOf(round);
   const arrivals = limits ? arrivalsOf(gate, limits) : [];
@@ -302,43 +209,30 @@ function GateScene({
   return (
     <svg
       className="l62-gate"
-      viewBox="0 0 360 236"
+      viewBox="0 0 360 270"
       role="img"
       aria-label={limits ? `Masuk: ${namesOf(inside)}. Tertahan di luar: ${namesOf(outside)}.` : "Penjaga berdiri di depan pintu yang tertutup."}
     >
-      <g {...INK}>
-        <path d="M4 104h176v122H4Z" fill="#C9EFB4" />
-        <path d="M180 104h176v122H180Z" fill="#EBF8FE" />
-        <path d="M4 226h176v8H4Z" fill="#7FBF6A" />
-        <path d="M180 226h176v8H180Z" fill="#99DCF8" />
-        {/* The gate, with a roof of Solok Selatan */}
-        <path d="M112 12q18 22 68 22t68-22q-6 34-22 38h-92q-16-4-22-38Z" fill="#E5484D" />
-        <path d="M150 74h60v84h-60Z" fill={limits ? "#4A5B70" : "#0073A8"} />
-        {limits ? <path d="M150 74l-20 10v84l20-10Z" fill="#0073A8" /> : <path d="M180 74v84M175 118h.1M185 118h.1" strokeWidth="2" />}
-        <path d="M142 72h8v88h-8ZM210 72h8v88h-8Z" fill="#F0C48A" />
-        <path d="M118 48h124v26H118Z" fill="#FFFFFF" />
-        <g transform="translate(160 164)">
-          <Gatekeeper />
-        </g>
-      </g>
+      <image href={sceneSrc(limits ? "gate-open" : "gate-closed")} width="360" height="270" />
       <text x="180" y="66" textAnchor="middle" fontSize={Math.min(14.5, 200 / sign.length)} fontWeight="700" fill="#0E1A2B">
         {sign}
       </text>
       {slipped ? (
-        <g {...INK} className="l62-arrive" transform="translate(246 78)">
-          <path d="M-2 0h112v6H-2Z" fill="#D9A05B" />
+        <g className="l62-arrive" transform="translate(250 90)">
+          <image href={sceneSrc("wall-shelf")} x="-2" y="-3" width="112" height="12" />
           <Treat look={gate.treat} amount={slipped.value} />
         </g>
       ) : null}
       {groups.map(({ at, who }) =>
         who.map((arrival, i) => (
-          <g key={arrival.value} transform={`translate(${at[i % 3]} ${i < 3 ? 98 : 170})`}>
+          <g key={arrival.value} transform={`translate(${at[i % 3]} ${i < 3 ? 124 : 204})`}>
             <g className="l62-arrive" style={{ animationDelay: `${arrivals.indexOf(arrival) * 160}ms` }}>
               <Visitor arrival={arrival} />
             </g>
           </g>
         ))
       )}
+      <image href={personSrc("gatekeeper", mood)} x="148" y="188" width="64" height="76.8" />
     </svg>
   );
 }
@@ -379,85 +273,19 @@ function LimitForm({
 
 /* ---------- Screen 2: number, text or date ---------- */
 
-const CALENDAR = (
-  <>
-    <path d="M6 10h32v28H6Z" fill="#FFFFFF" />
-    <path d="M6 10h32v8H6Z" fill="#E5484D" />
-    <path d="M14 6v7M30 6v7" strokeWidth="2.2" />
-    <path d="M13 24h.1M22 24h.1M31 24h.1M13 31h.1M22 31h.1" stroke="#7B8CA0" strokeWidth="3" />
-  </>
-);
-
-const COLUMN_ART: Readonly<Record<ColumnId, ReactNode>> = {
-  lahir: CALENDAR,
-  datang: CALENDAR,
-  ambil: CALENDAR,
-  telepon: (
-    <>
-      <path d="M13 4h18v36H13Z" fill="#0073A8" />
-      <path d="M16 9h12v23H16Z" fill="#BAE6FD" />
-      <path d="M22 36h.1" stroke="#FFFFFF" strokeWidth="2.6" />
-    </>
-  ),
-  anak: (
-    <>
-      <path d="M12 16 17 6h10l5 10v24H12Z" fill="#FFFFFF" />
-      <path d="M12 16h20l-5-10M12 22h20v10H12Z" fill="#99DCF8" />
-      <path d="M27 6v-3h5" fill="none" stroke="#E5484D" strokeWidth="2" />
-    </>
-  ),
-  kecamatan: (
-    <>
-      <path d="M4 14l12-5 12 5 12-5v24l-12 5-12-5-12 5Z" fill="#C9EFB4" />
-      <path d="M16 9v24M28 14v24" />
-      <path d="M22 28c-7-9-6-16 0-16s7 7 0 16Z" fill="#E5484D" />
-    </>
-  ),
-  kamar: (
-    <>
-      <circle cx="14" cy="16" r="9" fill="#FFC857" />
-      <circle cx="14" cy="16" r="3" fill="#FFFFFF" />
-      <path d="M20 22 36 38M31 33l4-4M27 29l3-3" fill="none" strokeWidth="3" />
-    </>
-  ),
-  malam: (
-    <>
-      <path d="M4 14v24M40 26v12M4 32h36" strokeWidth="2.6" />
-      <path d="M4 24h36v8H4Z" fill="#6758E8" />
-      <path d="M7 18h11v6H7Z" fill="#FFFFFF" />
-      <path d="M33 4c-6 2-5 11 2 11-9 4-14-9-2-11Z" fill="#FFC857" />
-    </>
-  ),
-  tamu: (
-    <>
-      <path d="M8 40V28a8 8 0 0 1 16 0v12Z" fill="#36B9A0" />
-      <circle cx="16" cy="14" r="6.4" fill="#D9A679" />
-      <path d="M26 22h13v18H26Z" fill="#F59E0B" />
-      <path d="M29 22v-4h7v4" fill="none" strokeWidth="2" />
-    </>
-  ),
-  beras: (
-    <>
-      <path d="M9 12c-4 9-4 19-1 28h28c3-9 3-19-1-28Z" fill="#F0D9B5" />
-      <path d="M9 12q4-6 13-6t13 6q-13 5-26 0Z" fill="#FFFFFF" />
-      <path d="M16 24h12M16 30h12" stroke="#0073A8" strokeWidth="2" />
-    </>
-  ),
-  kupon: (
-    <>
-      <path d="M4 12h36v7a4 4 0 0 0 0 8v7H4v-7a4 4 0 0 0 0-8Z" fill="#FFC857" />
-      <path d="M28 14v18" strokeDasharray="2 3" />
-      <path d="M11 20h11M11 26h8" strokeWidth="2" />
-    </>
-  ),
-  hadiah: (
-    <>
-      <path d="M7 18h30v22H7Z" fill="#FF7970" />
-      <path d="M4 12h36v7H4Z" fill="#FFC4BF" />
-      <path d="M22 12v28" strokeWidth="4" stroke="#6758E8" />
-      <path d="M22 12c-10 0-10-9-4-8 3 0 4 5 4 8 0-3 1-8 4-8 6-1 6 8-4 8Z" fill="#6758E8" />
-    </>
-  ),
+const COLUMN_PICTURES: Readonly<Record<ColumnId, string>> = {
+  lahir: "calendar-days",
+  datang: "calendar-days",
+  ambil: "calendar-days",
+  telepon: "mobile-phone",
+  anak: "milk-box",
+  kecamatan: "map-with-pin",
+  kamar: "room-key",
+  malam: "bed",
+  tamu: "suitcase",
+  beras: "rice-sack",
+  kupon: "coupon",
+  hadiah: "wrapped-gift",
 };
 
 function TypedTable({ columns, stored }: { readonly columns: readonly ColumnId[]; readonly stored: readonly StoredAs[] | null }) {
@@ -533,17 +361,10 @@ function StoredList({ columns, stored }: { readonly columns: readonly ColumnId[]
     <ul className="l62-stored">
       {sorted.map(({ id, as, trouble, told }) => (
         <li key={id} className={trouble ? "l62-trouble" : ""}>
-          <svg viewBox="0 0 52 44" aria-hidden="true">
-            <g {...INK}>
-              {COLUMN_ART[id]}
-              {trouble ? <circle cx="43" cy="9" r="8" fill="#F59E0B" /> : null}
-            </g>
-            {trouble ? (
-              <text x="43" y="13.6" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0E1A2B">
-                ?
-              </text>
-            ) : null}
-          </svg>
+          <span>
+            <Scene name={COLUMN_PICTURES[id]} width={132} height={112} />
+            {trouble ? <Scene name="question-mark" width={96} height={120} /> : null}
+          </span>
           <p>
             <strong>
               {columnOf(id).name} sebagai {as}
@@ -560,29 +381,16 @@ function StoredList({ columns, stored }: { readonly columns: readonly ColumnId[]
 
 function TariScene({ calm }: { readonly calm: boolean }) {
   return (
-    <svg className="l62-tari" viewBox="0 0 320 118" aria-hidden="true">
-      <g {...INK}>
-        {/* Tari behind her desk, with the card */}
-        <path d="M126 80V62q0-18 20-18t20 18v18Z" fill="#6758E8" />
-        <path d="M129 50c-4-36 38-36 34 0q-17 9-34 0Z" fill="#36B9A0" />
-        <circle cx="146" cy="30" r="10" fill="#F0C48A" />
-        <path d="M142 29h.1M150 29h.1" strokeWidth="2.4" />
-        <path d={calm ? "M141.5 33.5q4.5 4 9 0" : "M142 36q4-3 8 0"} fill="none" strokeWidth="1.5" />
-        <path d="M30 84 66 70h224l-36 14Z" fill="#F0C48A" />
-        <path d="M30 84h224v9H30ZM254 84l36-14v9l-36 14Z" fill="#D9A05B" />
-        <path d="M44 93v20M242 93v20M280 82v20" strokeWidth="3.4" />
-        <path d="M96 48l26-5 5 28-26 5Z" fill="#FFFFFF" />
-        <path d="M102 54l15-3M103 60l15-3M104 66l9-2" stroke="#7B8CA0" />
-        {/* The computer */}
-        <path d="M196 34h56v38h-56Z" fill="#4A5B70" />
-        <path d="M201 39h46v28h-46Z" fill="#EBF8FE" />
-        <path d="M201 48h46M201 57h46M216 39v28M231 39v28" stroke="#009FE3" strokeWidth="1.1" />
-        <path d="M218 72h12l4 6h-20Z" fill="#7B8CA0" />
-      </g>
+    <svg className="l62-tari" viewBox="0 0 320 150" aria-hidden="true">
+      {/* Tari behind her desk, with the card */}
+      <image href={personSrc("clerk", calm ? "glad" : "worried")} x="106" y="0" width="108" height="129.6" />
+      <image href={sceneSrc("long-desk")} y="86" width="320" height="64" />
+      <image href={sceneSrc("note-card")} x="44" y="46" width="48" height="54" />
+      <image href={sceneSrc("desktop-computer")} x="216" y="28" width="88" height="73.3" />
       {calm ? null : (
-        <g className="l62-doubt" fontWeight="700" fill="#B45309">
-          <text x="172" y="24" fontSize="26">?</text>
-          <text x="104" y="30" fontSize="20">?</text>
+        <g className="l62-doubt">
+          <image href={sceneSrc("question-mark")} x="194" y="2" width="28" height="35" />
+          <image href={sceneSrc("question-mark")} x="92" y="10" width="20" height="25" />
         </g>
       )}
     </svg>
@@ -860,6 +668,14 @@ function ExampleTable({ dataku, form }: { readonly dataku: DatakuState; readonly
 
 /* ---------- The Langkah ---------- */
 
+/** What only shows once something is sent. */
+const LATER_PICTURES = [
+  ...["gate-open", "baby-glad", "baby-worried", "walking-form", "crutch", "house-lit", "house-unlit"].map(sceneSrc),
+  ...["wall-shelf", "sheet-cake", "candle-row", "porridge-bowl", "television", "long-bill", "calendar-page"].map(sceneSrc),
+  ...[...Object.values(COLUMN_PICTURES), "question-mark", "long-desk", "note-card", "desktop-computer"].map(sceneSrc),
+  ...[...Object.values(GUESTS), "gatekeeper" as const, "clerk" as const].flatMap((who) => [personSrc(who, "glad"), personSrc(who, "worried")]),
+];
+
 /** One screen: which case, what was filled in, and whether it was sent. */
 interface Work {
   readonly round: number;
@@ -902,6 +718,8 @@ export function Langkah62({
   const [personalData, setPersonalData] = useState<PersonalDataAnswer | null>(null);
   const [repair, setRepair] = useState<keyof MetadataVariabelFields | null>(null);
   const own = draft ?? dataku.metadataVariabel;
+
+  usePicturesReady(LATER_PICTURES);
 
   const save = () => {
     completeLangkah(6, 2)
@@ -994,7 +812,13 @@ export function Langkah62({
     });
     screen = (
       <>
-        <GateScene round={round} min={min} max={max} limits={sent ? limits : null} />
+        <GateScene
+          round={round}
+          min={min}
+          max={max}
+          limits={sent ? limits : null}
+          mood={!sent ? "usual" : outcome === null ? "glad" : "worried"}
+        />
         <LimitForm round={round} min={min} max={max} sent={sent} framed={outcome !== null} onChange={change} />
       </>
     );

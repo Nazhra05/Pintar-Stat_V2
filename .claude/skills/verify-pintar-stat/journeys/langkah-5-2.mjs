@@ -34,7 +34,7 @@ export default async function klasifikasi({ page, expect, step, shot, db }) {
       for (let el = document.querySelector("main .ila-card, .ila-summary"); el; el = el.parentElement) {
         if (getComputedStyle(el).opacity !== "1") return false;
       }
-      const places = [...document.querySelectorAll(".ila-result, main section, main svg")]
+      const places = [...document.querySelectorAll(".ila-result, main section, main svg, main img")]
         .map((one) => one.getBoundingClientRect()).map(({ x, y }) => `${Math.round(x)} ${Math.round(y)}`).join();
       const still = places === window.lastPlaces && document.getAnimations().every((one) => one.playState !== "running");
       window.lastPlaces = places;
@@ -246,7 +246,8 @@ export default async function klasifikasi({ page, expect, step, shot, db }) {
   fits = await fitting();
   await tag(fits[0]).click(); await page.getByRole("button", { name: new RegExp(`^Kotak 1, ${fits[0]}\\.`) }).click();
   await expect(tag(fits[0])).toHaveAttribute("aria-pressed", "false"); // everything can be taken back
-  await tag(fits[1]).scrollIntoViewIfNeeded();
+  // To the middle: on a small phone the open calculator lies over the lower half
+  await tag(fits[1]).evaluate((one) => one.scrollIntoView({ block: "center" }));
   const from = await tag(fits[1]).boundingBox();
   const to = await page.locator("[data-box='2']").boundingBox();
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);

@@ -16,7 +16,11 @@ export type PersonName =
   | "treasurer"
   | "office-head"
   | "grandmother"
+  | "grandfather"
+  | "gatekeeper"
   | "pupil"
+  | "supporter-blue" | "supporter-red"
+  | "carpenter" | "technician" | "firefighter"
   | "girl-white-scarf" | "girl-bun" | "girl-blue-scarf" | "girl-brown-bun" | "boy-dark-hair" | "boy-side-parting" | "boy-peci" | "boy-brown-hair";
 
 export type Mood = "usual" | "thinking" | "glad" | "worried";

@@ -22,6 +22,44 @@
   height: auto;
 }
 
+/* The back, the seller and the front of a place lie over each other */
+.l51-place {
+  position: relative;
+  aspect-ratio: 248 / 232;
+}
+
+.l51-place img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+}
+
+.l51-place .l51-seller--kiosk {
+  top: 28.5%;
+  left: 14.5%;
+  width: 47%;
+}
+
+.l51-place .l51-seller--table {
+  top: 12%;
+  left: 24%;
+  width: 54%;
+}
+
+.l51-place .l51-seller--mat {
+  top: 19%;
+  left: 23.5%;
+  width: 54%;
+}
+
+.l51-place .l51-seller--cart {
+  top: 22.5%;
+  left: 39.5%;
+  width: 42%;
+}
+
 /* The place the result card is about */
 .l51-here {
   border-radius: 14px;
@@ -43,10 +81,19 @@
   padding: 8px 16px;
 }
 
-.l51-strip > .l51-art {
+.l51-strip > img {
+  display: block;
   flex-shrink: 0;
-  width: 112px;
+  height: auto;
   animation: l51-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.l51-strip > .l51-art {
+  width: 136px;
+}
+
+.l51-strip > .l51-asker {
+  width: 88px;
 }
 
 .l51-strip p {
@@ -190,7 +237,7 @@
 }
 
 .l51-stalls .l51-art {
-  width: min(100%, 104px);
+  width: min(100%, 128px);
   margin: 0 auto;
 }
 
@@ -204,8 +251,28 @@
   background: var(--color-surface-muted);
 }
 
-.l51-outside .l51-art {
-  width: 84px;
+.l51-wet {
+  position: relative;
+  width: 104px;
+  aspect-ratio: 168 / 172;
+}
+
+.l51-wet img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+}
+
+.l51-wet img:first-child {
+  top: 27%;
+  left: 19%;
+  width: 62%;
+}
+
+.l51-wet img:nth-child(2) {
+  top: -22%;
 }
 
 .l51-rain {
@@ -243,13 +310,31 @@
   background: var(--color-surface);
 }
 
+.l51-officer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  gap: 0 10px;
+}
+
+.l51-officer img {
+  display: block;
+  grid-row: 1 / 3;
+  width: 60px;
+  height: auto;
+}
+
+.l51-officer h2 {
+  align-self: end;
+}
+
 .l51-sketch h2 {
   font-size: 18px;
   font-weight: 700;
   line-height: 1.3;
 }
 
-.l51-sketch > p {
+.l51-officer p {
   font-size: 15px;
 }
 
@@ -416,7 +501,7 @@ button.l51-line:enabled {
 }
 
 .l51-page .l51-art {
-  max-width: 54px;
+  max-width: 58px;
 }
 
 .l51-report {
@@ -530,11 +615,21 @@ button.l51-line:enabled {
 }
 
 .l51-outcomes li {
-  padding: 10px 16px;
+  position: relative;
+  min-height: 102px;
+  padding: 10px 16px 10px 98px;
   border-left: 5px solid;
   border-radius: 0 12px 12px 0;
   font-size: 15px;
   line-height: 1.45;
+}
+
+.l51-outcomes li > img {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  width: 68px;
+  height: auto;
 }
 
 .l51-outcomes :is(h2, p) {
@@ -563,7 +658,7 @@ button.l51-line:enabled {
   padding: 4px 0;
 }
 
-.l51-pieces svg {
+.l51-pieces img {
   width: 28px;
   height: auto;
 }
@@ -598,7 +693,7 @@ button.l51-line:enabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .l51-strip > .l51-art,
+  .l51-strip > img,
   .l51-number,
   .l51-stalls li,
   .l51-outside li,
@@ -619,7 +714,11 @@ button.l51-line:enabled {
   }
 
   .l51-strip > .l51-art {
-    width: 76px;
+    width: 104px;
+  }
+
+  .l51-strip > .l51-asker {
+    width: 68px;
   }
 
   .l51-strip p {
@@ -662,6 +761,7 @@ button.l51-line:enabled {
   }
 
   .l51-stalls {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
   }
 
@@ -676,8 +776,8 @@ button.l51-line:enabled {
     padding: 6px 4px 4px;
   }
 
-  .l51-outside .l51-art {
-    width: 56px;
+  .l51-wet {
+    width: 84px;
     margin: 0 auto;
   }
 
@@ -689,11 +789,19 @@ button.l51-line:enabled {
     padding: 8px;
   }
 
+  .l51-officer {
+    gap: 0 6px;
+  }
+
+  .l51-officer img {
+    width: 46px;
+  }
+
   .l51-sketch h2 {
     font-size: 15.5px;
   }
 
-  .l51-sketch > p {
+  .l51-officer p {
     font-size: 14px;
   }
 
@@ -808,7 +916,8 @@ button.l51-line:enabled {
   }
 
   .l51-outcomes li {
-    padding: 8px 12px;
+    min-height: 81px;
+    padding: 8px 10px 8px 72px;
     font-size: 14px;
   }
 
@@ -816,7 +925,13 @@ button.l51-line:enabled {
     font-size: 15px;
   }
 
-  .l51-pieces svg {
+  .l51-outcomes li > img {
+    top: 8px;
+    left: 8px;
+    width: 54px;
+  }
+
+  .l51-pieces img {
     width: 21px;
   }
 }

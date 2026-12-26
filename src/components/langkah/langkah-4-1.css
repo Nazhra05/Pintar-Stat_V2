@@ -34,7 +34,7 @@
 
 .l41-strip > .l41-art {
   flex-shrink: 0;
-  width: 104px;
+  width: 132px;
   animation: l41-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
@@ -59,6 +59,25 @@
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* Somebody in front, and what it is about behind */
+.l41-art--person {
+  position: relative;
+  aspect-ratio: 5 / 4;
+}
+
+.l41-art--person img {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 72%;
+  height: auto;
+}
+
+.l41-art--person img:last-child {
+  inset: auto auto 0 0;
+  width: 52%;
 }
 
 @keyframes l41-arrive {
@@ -133,7 +152,7 @@
 
 .l41-pile .l41-art {
   width: 72px;
-  margin: -14px 0 -10px;
+  margin: 4px 0;
 }
 
 .l41-pile[aria-pressed="true"] {
@@ -191,20 +210,20 @@
 
 .l41-receiver-art {
   position: relative;
-  width: 96px;
+  width: 132px;
 }
 
 .l41-copy {
   position: absolute;
-  right: -20px;
-  bottom: -8px;
-  width: 64px;
+  right: -8px;
+  bottom: -4px;
+  width: 60px;
   animation: l41-arrive 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l41-arrival {
   display: grid;
-  grid-template-columns: 116px minmax(0, 1fr);
+  grid-template-columns: 148px minmax(0, 1fr);
   align-items: center;
   gap: 8px 18px;
 }
@@ -217,7 +236,8 @@
 }
 
 .l41-person {
-  width: 40px;
+  width: 48px;
+  height: auto;
   animation: l41-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
@@ -500,7 +520,9 @@
 }
 
 .l41-outcomes li {
-  padding: 10px 16px;
+  position: relative;
+  min-height: 97px;
+  padding: 10px 16px 10px 92px;
   border-left: 5px solid;
   border-radius: 0 12px 12px 0;
   font-size: 15px;
@@ -509,6 +531,14 @@
 
 .l41-outcomes :is(h2, p) {
   margin: 0;
+}
+
+.l41-outcomes img {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  width: 64px;
+  height: auto;
 }
 
 .l41-outcomes h2 {
@@ -571,7 +601,7 @@
   }
 
   .l41-strip > .l41-art {
-    width: 70px;
+    width: 96px;
   }
 
   .l41-strip h2 {
@@ -632,20 +662,24 @@
   }
 
   .l41-receiver-art {
-    width: 72px;
+    width: 104px;
   }
 
   .l41-copy {
-    width: 52px;
+    width: 48px;
   }
 
   .l41-arrival {
-    grid-template-columns: 84px minmax(0, 1fr);
-    gap: 6px 12px;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 6px 10px;
+  }
+
+  .l41-crowd {
+    gap: 2px;
   }
 
   .l41-person {
-    width: 32px;
+    width: 34px;
   }
 
   .l41-arrival p {
@@ -731,12 +765,24 @@
     width: 72px;
   }
 
+  .l41-outcomes img {
+    top: 8px;
+    left: 10px;
+    width: 54px;
+  }
+
   .l41-outcomes li {
-    padding: 8px 12px;
+    min-height: 81px;
+    padding: 8px 12px 8px 74px;
     font-size: 14px;
   }
 
   .l41-outcomes h2 {
     font-size: 15px;
+  }
+
+  /* The name of the office stays whole beside the face */
+  .l41-outcomes dl {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }

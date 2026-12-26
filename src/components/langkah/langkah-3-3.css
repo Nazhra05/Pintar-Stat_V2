@@ -6,10 +6,42 @@
   gap: 24px;
 }
 
+/* Somebody in front, and what it is about behind */
 .l33-art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 10 / 9;
+}
+
+.l33-art img {
+  position: absolute;
+  right: 0;
+  width: 74%;
+  height: auto;
+}
+
+.l33-art img:last-child {
+  right: auto;
+  bottom: 0;
+  left: 0;
+  width: 56%;
+}
+
+.l33-bridge {
+  position: relative;
+}
+
+.l33-bridge img {
   display: block;
   width: 100%;
   height: auto;
+}
+
+.l33-bridge img:last-child {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 34%;
 }
 
 .l33-words {
@@ -38,7 +70,7 @@
 
 .l33-strip .l33-art {
   flex-shrink: 0;
-  width: 190px;
+  width: 180px;
 }
 
 .l33-strip p {
@@ -423,61 +455,6 @@
   }
 }
 
-.l33-sway,
-.l33-hang,
-.l33-turn,
-.l33-hop,
-.l33-slip {
-  transform-box: fill-box;
-}
-
-.l33-sway {
-  transform-origin: 50% 100%;
-  animation: l33-sway 900ms ease-in-out 2;
-}
-
-@keyframes l33-sway {
-  50% {
-    transform: rotate(4deg);
-  }
-}
-
-.l33-hang {
-  transform-origin: 50% 0;
-  animation: l33-sway 700ms ease-in-out 3;
-}
-
-.l33-turn {
-  transform-origin: 50% 50%;
-  animation: l33-turn 900ms 500ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-@keyframes l33-turn {
-  from {
-    transform: rotate(-150deg);
-  }
-}
-
-.l33-hop {
-  animation: l33-hop 420ms 600ms ease-out 2;
-}
-
-@keyframes l33-hop {
-  50% {
-    transform: translateY(-5px);
-  }
-}
-
-.l33-slip {
-  animation: l33-slip 620ms 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-@keyframes l33-slip {
-  from {
-    transform: translateY(-16px);
-  }
-}
-
 @media (hover: hover) {
   .l33-part:hover:enabled,
   .l33-phrase:hover,
@@ -491,12 +468,7 @@
 @media (prefers-reduced-motion: reduce) {
   .l33-answer,
   .l33-part > span,
-  .l33-come,
-  .l33-sway,
-  .l33-hang,
-  .l33-turn,
-  .l33-hop,
-  .l33-slip {
+  .l33-come {
     animation: none;
   }
 }
@@ -515,7 +487,7 @@
   }
 
   .l33-strip .l33-art {
-    width: 116px;
+    width: 138px;
   }
 
   .l33-strip p {

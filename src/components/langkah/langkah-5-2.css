@@ -33,7 +33,19 @@
 }
 
 .l52-person {
-  width: 42px;
+  position: relative;
+  width: 56px;
+  aspect-ratio: 100 / 140;
+}
+
+/* Small children stand on the same ground */
+.l52-person img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scale(var(--l52-size));
+  transform-origin: 50% 96%;
 }
 
 .l52-float {
@@ -67,9 +79,9 @@
   animation: l52-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-.l52-strip > svg {
+.l52-strip > img {
   flex-shrink: 0;
-  width: 104px;
+  width: 128px;
   height: auto;
 }
 
@@ -138,7 +150,7 @@
 }
 
 .l52-guests .l52-person {
-  width: 40px;
+  width: 44px;
 }
 
 .l52-ticks span {
@@ -287,10 +299,19 @@
 }
 
 .l52-gate {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 16px;
   padding: 10px 14px;
+}
+
+.l52-gate > img {
+  display: block;
+  grid-row: 1 / 3;
+  align-self: center;
+  width: 88px;
+  height: auto;
 }
 
 .l52-gate h2 {
@@ -431,8 +452,6 @@
 /* ---------- Screen 3: the belt, the boxes, the floor ---------- */
 .l52-belt {
   overflow: hidden;
-  border-bottom: 12px solid var(--color-ink-secondary);
-  border-radius: 0 0 8px 8px;
 }
 
 .l52-belt > div {
@@ -447,6 +466,13 @@
 .l52-belt .l52-item {
   width: 10%;
   padding: 0 0.8%;
+}
+
+.l52-conveyor {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: -3px;
 }
 
 .l52-cargo {
@@ -488,7 +514,7 @@
 }
 
 .l52-landed {
-  width: 40px;
+  width: 46px;
   border-radius: 8px;
   animation: l52-drop 320ms cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
 }
@@ -498,13 +524,28 @@
   background: var(--color-accent-solid);
 }
 
+/* The front of a cardboard box, with a label stuck on it */
 .l52-front {
+  position: relative;
+  display: block;
+  height: 104px;
+  padding: 38px 12px 12px;
+}
+
+.l52-front img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.l52-front > span {
+  position: relative;
   display: grid;
-  min-height: 62px;
-  padding: 6px;
-  border: 2px solid var(--color-ink-primary);
-  border-radius: 4px 4px 10px 10px;
-  background: #f0c48a;
+  height: 100%;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: var(--color-surface);
   font-size: 15.5px;
   font-weight: 500;
   line-height: 1.25;
@@ -512,17 +553,16 @@
   place-items: center;
 }
 
-.l52-front:not(.l52-front--named) {
-  border-style: dashed;
-  border-color: var(--color-brand-core);
+.l52-front:not(.l52-front--named) > span {
+  border: 2px dashed var(--color-brand-core);
   background: var(--color-brand-soft);
 }
 
-.l52-front--named {
+.l52-front--named > span {
   font-weight: 700;
 }
 
-.l52-box--over .l52-front {
+.l52-box--over .l52-front > span {
   border-style: solid;
   background: var(--color-brand-border);
 }
@@ -601,9 +641,10 @@
   gap: 14px;
 }
 
-.l52-ask svg {
+.l52-school {
+  display: block;
   flex-shrink: 0;
-  width: 50px;
+  width: 66px;
   height: auto;
 }
 
@@ -671,7 +712,7 @@
 
 .l52-outcomes li {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 336px minmax(0, 1fr);
   align-content: center;
   gap: 2px 20px;
   padding: 10px 16px;
@@ -689,8 +730,47 @@
   grid-row: 1 / span 3;
   grid-column: 1;
   align-self: center;
-  width: 100%;
+}
+
+.l52-request-art,
+.l52-request-art > div {
+  display: flex;
+  align-items: center;
+}
+
+.l52-request-art {
+  gap: 14px;
+}
+
+.l52-request-art > img {
+  display: block;
+  flex-shrink: 0;
+  width: 68px;
   height: auto;
+}
+
+.l52-request-art .l52-person,
+.l52-request-art .l52-school {
+  width: 50px;
+}
+
+.l52-spares {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 84px;
+  margin-left: 8px;
+}
+
+.l52-spares img {
+  width: 28px;
+  height: 28px;
+}
+
+.l52-clock {
+  width: 46px;
+  height: 46px;
+  margin-left: 12px;
 }
 
 .l52-outcomes h2 {
@@ -750,7 +830,7 @@
   }
 
   .l52-person {
-    width: 30px;
+    width: 42px;
   }
 
   .l52-float {
@@ -761,8 +841,8 @@
     gap: 12px;
   }
 
-  .l52-strip > svg {
-    width: 70px;
+  .l52-strip > img {
+    width: 92px;
   }
 
   .l52-strip h2 {
@@ -795,7 +875,7 @@
   }
 
   .l52-guests .l52-person {
-    width: 26px;
+    width: 27px;
   }
 
   .l52-steppers {
@@ -817,8 +897,12 @@
   }
 
   .l52-gate {
-    gap: 4px;
+    gap: 4px 8px;
     padding: 6px 8px;
+  }
+
+  .l52-gate > img {
+    width: 58px;
   }
 
   .l52-gate h2 {
@@ -876,13 +960,18 @@
   }
 
   .l52-landed {
-    width: 27px;
+    width: 31px;
   }
 
   .l52-front {
-    min-height: 54px;
-    padding: 4px;
+    height: 66px;
+    padding: 24px 6px 6px;
+  }
+
+  .l52-front > span {
+    padding: 0 1px;
     font-size: 14px;
+    line-height: 1.15;
   }
 
   .l52-box strong {
@@ -911,8 +1000,8 @@
     padding-top: 14px;
   }
 
-  .l52-ask svg {
-    width: 40px;
+  .l52-school {
+    width: 54px;
   }
 
   .l52-ask h2 {
@@ -948,7 +1037,17 @@
 
   .l52-outcomes .l52-request-art {
     grid-row: auto;
-    max-width: 170px;
+    justify-self: start;
+    gap: 8px;
+  }
+
+  .l52-request-art > img {
+    width: 54px;
+  }
+
+  .l52-request-art .l52-person,
+  .l52-request-art .l52-school {
+    width: 40px;
   }
 
   .l52-outcomes h2 {

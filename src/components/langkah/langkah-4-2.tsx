@@ -11,6 +11,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Person, Scene, personSrc, sceneSrc, type PersonName } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import {
   DATAKU_SECTOR_ORDER,
   DATA_SOURCE_OPTIONS,
@@ -41,197 +43,71 @@ import {
   type DataId,
   type DataList,
   type Item,
-  type OtherId,
   type OwnId,
   type PileItem,
-  type ProgrammeId,
   type Schedule,
   type YearEvent,
 } from "@/domain/learning/kelas-4-2";
-import { CARD, INK } from "./cards/card-4-2";
+import { CARD } from "./cards/card-4-2";
 import "./langkah-4-2.css";
 
-/* ---------- Drawings, all on the same small piece of ground ---------- */
+/* ---------- Pictures ---------- */
 
-const GROUND = "M4 40 32 26l28 14-28 14Z";
-const SHEET = "M14 30 38 18l14 24-24 12Z";
-
-const OWN_ART: Readonly<Record<OwnId, ReactNode>> = {
-  sumur: (
-    <>
-      <path d={GROUND} fill="#F0D9B5" />
-      <path d="M20 32v9c0 3.4 5.4 6 12 6s12-2.6 12-6v-9Z" fill="#B8C6D6" />
-      <ellipse cx="32" cy="32" rx="12" ry="6" fill="#009FE3" />
-      <path d="M21 31V14M43 31V14" strokeWidth="2.6" />
-      <path d="M32 14v13" />
-      <path d="M29 25h6v5h-6Z" fill="#F59E0B" />
-      <path d="M15 16 32 4l17 12Z" fill="#0073A8" />
-    </>
-  ),
-  mataAir: (
-    <>
-      <path d={GROUND} fill="#BFE9DE" />
-      <path d="M14 36 22 12l12-6 14 12 4 18-16 6Z" fill="#B8C6D6" />
-      <path d="M34 6l2 36 16-6-4-18Z" fill="#7B8CA0" />
-      <path d="M27 20c5 2 6 14 4 22l-8 4c3-8 1-18 4-26Z" fill="#009FE3" />
-      <path d="M12 45c5-5 17-5 23-1-4 6-17 8-23 1Z" fill="#BAE6FD" />
-    </>
-  ),
-  tangki: (
-    <>
-      <ellipse cx="17" cy="42" rx="4.5" ry="5.5" fill="#0E1A2B" />
-      <ellipse cx="46" cy="42" rx="4.5" ry="5.5" fill="#0E1A2B" />
-      <path d="M6 35h50v6H6Z" fill="#4A5B70" />
-      <path d="M10 16h26c4 0 6 4 6 9.5s-2 9.5-6 9.5H10Z" fill="#009FE3" />
-      <ellipse cx="10" cy="25.5" rx="4.5" ry="9.5" fill="#BAE6FD" />
-      <path d="M44 20h8l6 9v8H44Z" fill="#FFC857" />
-      <path d="M48 23h3.5l3.5 6h-7Z" fill="#EBF8FE" />
-      <path d="M20 13h8v3h-8Z" fill="#0073A8" />
-    </>
-  ),
-  saluran: (
-    <>
-      <path d={GROUND} fill="#BFE9DE" />
-      <path d="M14 31 24 26l28 14-10 5Z" fill="#009FE3" />
-      <path d="M14 31v7l28 14v-7Z" fill="#B8C6D6" />
-      <path d="M42 45v7l10-5v-7Z" fill="#7B8CA0" />
-      <path d="M27 34c-2-8 5-12 11-9 5 2 6 9 1 13Z" fill="#36B9A0" />
-      <path d="M28 33l12-6M33 26l3 10" fill="none" />
-    </>
-  ),
-  pipa: (
-    <>
-      <path d={GROUND} fill="#DCE5EE" />
-      <path d="M22 24 36 31v16L22 40Z" fill="#FFFFFF" />
-      <path d="M36 31 50 24v16l-14 7Z" fill="#EEF3F8" />
-      <path d="M18 24 32 9l8 18-4 5Z" fill="#009FE3" />
-      <path d="M32 9 46 8l8 15-18 9Z" fill="#0073A8" />
-      <path d="M6 38h12v-6h6" fill="none" strokeWidth="6.5" />
-      <path d="M6 38h12v-6h6" fill="none" stroke="#FFC857" strokeWidth="3.6" />
-    </>
-  ),
-  jalan: (
-    <>
-      <path d={GROUND} fill="#BFE9DE" />
-      <path d="M11 36.5 25 29.5l28 14-14 7Z" fill="#7B8CA0" />
-      <path d="M20 34.5l5 2.5M42 45.5l4 2" stroke="#FFFFFF" strokeWidth="2.4" />
-      <ellipse cx="33" cy="40" rx="6.5" ry="3.6" fill="#0E1A2B" />
-      <path d="M42 34 46 16l4 18-4 2Z" fill="#F59E0B" />
-      <path d="M44.5 24.5l1.5 1 1.5-1" fill="none" stroke="#FFFFFF" strokeWidth="2.4" />
-    </>
-  ),
-  jembatan: (
-    <>
-      <path d={GROUND} fill="#BFE9DE" />
-      <path d="M20 32l12-6 14 7-26 13-9-3Z" fill="#009FE3" />
-      <path d="M8 27l20 10-4 4L8 33Z" fill="#D9A05B" />
-      <path d="M36 41l20 7v5l-19-7Z" fill="#D9A05B" />
-      <path d="M8 27l10-5 18 9-8 6ZM36 41l8-6 14 7-2 6Z" fill="#F0C48A" />
-      <path d="M8 27V17l17 8v10M44 35V26l14 7v9" fill="none" strokeWidth="2" />
-    </>
-  ),
-};
-
-const OTHER_ART: Readonly<Record<OtherId, ReactNode>> = {
-  warga: (
-    <>
-      <path d={GROUND} fill="#DCE5EE" />
-      <path d="M15 42V29a7 7 0 0 1 14 0v13Z" fill="#6758E8" />
-      <path d="M15 28c-1-13 3-18 7-18s8 5 7 18c-4 3-10 3-14 0Z" fill="#FFC857" />
-      <circle cx="22" cy="20" r="4.5" fill="#F3D3B5" />
-      <path d="M34 45V32a7 7 0 0 1 14 0v13Z" fill="#36B9A0" />
-      <circle cx="41" cy="21" r="5.5" fill="#D9A679" />
-      <path d="M35.5 19v-5c3.5-2 7.5-2 11 0v5c-3.5-1.5-7.5-1.5-11 0Z" fill="#0E1A2B" />
-    </>
-  ),
-  hujan: (
-    <>
-      <path d={GROUND} fill="#BFE9DE" />
-      <path d="M22 28l-3 8M32 29l-3 9M42 28l-3 8" stroke="#009FE3" strokeWidth="3" />
-      <path d="M17 24a7 7 0 0 1 1-14 11 11 0 0 1 20-2 8.5 8.5 0 0 1 9 16Z" fill="#BAE6FD" />
-    </>
-  ),
-  siswa: (
-    <>
-      <path d={GROUND} fill="#DCE5EE" />
-      <path d="M26 14c0-8 13-8 13 0" fill="none" strokeWidth="2.6" />
-      <path d="M18 20c0-6 5-8 14-8s14 2 14 8v24H18Z" fill="#E5484D" />
-      <path d="M22 30h20v11H22Z" fill="#FF7970" />
-      <path d="M22 34h20M32 32v5" fill="none" />
-    </>
-  ),
-  balita: (
-    <>
-      <path d={GROUND} fill="#DCE5EE" />
-      <path d="M23 22h18v22c0 4-18 4-18 0Z" fill="#FFFFFF" />
-      <path d="M23 30h18v14c0 4-18 4-18 0Z" fill="#FFF8E6" />
-      <path d="M22 17h20v6H22Z" fill="#009FE3" />
-      <path d="M27 17c0-5 3-4 3-9 0-3 4-3 4 0 0 5 3 4 3 9Z" fill="#F0C48A" />
-      <path d="M36 28h5M36 33h5M36 38h5" fill="none" />
-    </>
-  ),
-  beras: (
-    <>
-      <path d={GROUND} fill="#DCE5EE" />
-      <path d="M20 20c-6 8-6 18-2 25 8 3 20 3 28 0 4-7 4-17-2-25Z" fill="#F0D9B5" />
-      <path d="M20 20c-2-4-2-7 0-9 7 2 17 2 24 0 2 2 2 5 0 9-7 2-17 2-24 0Z" fill="#F0C48A" />
-      <path d="M32 40V29M32 33c-5 0-6-3-6-5 4 0 6 2 6 5ZM32 33c5 0 6-3 6-5-4 0-6 2-6 5Z" fill="#36B9A0" />
-    </>
-  ),
-  hadir: (
-    <>
-      <path d={SHEET} fill="#FFFFFF" />
-      <path d="M22 32l12-6M25 37l12-6M28 42l12-6" stroke="#7B8CA0" strokeWidth="2" />
-      <path d="M40 40c1-6 4-6 3-1s3 3 4 0" fill="none" stroke="#0073A8" strokeWidth="2" />
-      <path d="M52 14 44 31l-1 5 4-3 8-17Z" fill="#FFC857" />
-    </>
-  ),
-  piket: (
-    <>
-      <path d={GROUND} fill="#DCE5EE" />
-      <path d="M46 10 34 34" strokeWidth="3" />
-      <path d="M36 28l-14 9 5 9 13-6 2-9Z" fill="#FFC857" />
-      <path d="M26 35l4 9M31 32l4 10" fill="none" />
-    </>
-  ),
-  kue: (
-    <>
-      <path d={GROUND} fill="#DCE5EE" />
-      <path d="M12 30v8l20 10v-8ZM52 30v8L32 48v-8Z" fill="#FFFFFF" />
-      <path d="M12 30 32 20l20 10-20 10Z" fill="#FFF8E6" />
-      <path d="M22 29c0-4 10-9 13-7s-8 10-13 7Z" fill="#36B9A0" />
-      <path d="M31 34c0-4 10-9 13-7s-8 10-13 7Z" fill="#F0C48A" />
-    </>
-  ),
-};
-
-const PROGRAMME_ART: Readonly<Record<ProgrammeId, ReactNode>> = {
-  sumurBantuan: OWN_ART.sumur,
-  pipaGratis: OWN_ART.pipa,
-  jalanDarurat: OWN_ART.jalan,
-};
-
-const ART: Readonly<Record<YearEvent["about"], ReactNode>> = {
-  ...OWN_ART,
-  ...OTHER_ART,
-  ...PROGRAMME_ART,
-  list: (
-    <>
-      <path d={SHEET} fill="#FFFFFF" />
-      <path d="M24 33.5l12-6M27 38.5l12-6M30 43.5l12-6" stroke="#7B8CA0" strokeWidth="2" />
-      <path d="M19 34.5l2 1M22 39.5l2 1M25 44.5l2 1" stroke="#009FE3" strokeWidth="3" />
-      <path d="M22 23l8-4 2 4-8 4Z" fill="#FFC857" />
-    </>
-  ),
+/** What a file or an event is about; the pictures differ in shape and are fitted into one box. */
+const ART: Readonly<Record<YearEvent["about"], string>> = {
+  sumur: "well",
+  mataAir: "spring",
+  tangki: "water-tanker",
+  saluran: "blocked-drain",
+  pipa: "house-with-pipe",
+  jalan: "road-damaged",
+  jembatan: "broken-bridge",
+  warga: "two-residents",
+  hujan: "rain-cloud",
+  siswa: "school-backpack",
+  balita: "baby-bottle",
+  beras: "rice-sack",
+  hadir: "attendance-sheet",
+  piket: "broom",
+  kue: "snack-plate",
+  sumurBantuan: "well",
+  pipaGratis: "house-with-pipe",
+  jalanDarurat: "road-damaged",
+  list: "clipboard",
 };
 
 function Art({ about }: { readonly about: YearEvent["about"] }) {
-  return (
-    <svg className="l42-art" viewBox="0 0 64 56" aria-hidden="true">
-      <g {...INK}>{ART[about]}</g>
-    </svg>
-  );
+  return <Scene className="l42-art" name={ART[about]} width={128} height={112} />;
 }
+
+/** Who looks for the figure, or has to live with it. */
+const SEEKER: Readonly<Record<YearEvent["about"], PersonName>> = {
+  sumur: "rescuer",
+  mataAir: "rescuer",
+  tangki: "rescuer",
+  saluran: "head",
+  pipa: "office-head",
+  jalan: "driver",
+  jembatan: "storekeeper",
+  warga: "resident",
+  hujan: "farmer",
+  siswa: "pupil",
+  balita: "cleaner",
+  beras: "grandmother",
+  hadir: "treasurer",
+  piket: "analyst",
+  kue: "announcer",
+  sumurBantuan: "clerk",
+  pipaGratis: "clerk",
+  jalanDarurat: "clerk",
+  list: "clerk",
+};
+
+const YEAR_PICTURES = [
+  sceneSrc(ART.tangki),
+  sceneSrc("sun"),
+  ...new Set(Object.values(SEEKER).flatMap((name) => [personSrc(name, "glad"), personSrc(name, "worried")])),
+];
 
 /* ---------- The year that follows from the list ---------- */
 
@@ -246,12 +122,9 @@ function Year({ events, month }: { readonly events: readonly YearEvent[]; readon
   return (
     <div className="l42-year">
       <div className="l42-road" role="img" aria-label={over ? "Setahun sudah lewat" : `Sekarang ${MONTHS[here]}`}>
-        <svg className="l42-sun" viewBox="0 0 24 24" style={{ left: `${((DROUGHT + 0.5) / 12) * 100}%` }}>
-          <g {...INK} stroke="#B45309">
-            <path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2 2M17.8 17.8l2 2M19.8 4.2l-2 2M6.2 17.8l-2 2" />
-            <circle cx="12" cy="12" r="5" fill="#FFC857" />
-          </g>
-        </svg>
+        <span className="l42-sun" style={{ left: `${((DROUGHT + 0.5) / 12) * 100}%` }}>
+          <Scene name="sun" width={72} height={72} />
+        </span>
         <span className="l42-truck" style={{ transform: `translateX(${here * 100}%)` }}>
           <Art about="tangki" />
         </span>
@@ -271,7 +144,10 @@ function Year({ events, month }: { readonly events: readonly YearEvent[]; readon
       <ol className="l42-events" aria-label="Yang terjadi tahun itu" aria-live="polite">
         {happened.map(({ month: when, about, text, trouble }) => (
           <li key={`${when} ${about}`} className={trouble ? "l42-event--trouble" : ""}>
-            <Art about={about} />
+            <span className="l42-event-art">
+              <Person name={SEEKER[about]} mood={trouble ? "worried" : "glad"} />
+              <Art about={about} />
+            </span>
             <p>
               <strong>{MONTHS[when]}.</strong> {text}
             </p>
@@ -709,6 +585,8 @@ export function Langkah42({
   const [pickedSchedule, setPickedSchedule] = useState<ScheduleChip | null>(null);
   const name = typedName ?? dataku.name;
   const ownSchedule = pickedSchedule ?? SCHEDULE_CHIPS.find((chip) => chip === dataku.schedule) ?? null;
+
+  usePicturesReady(YEAR_PICTURES);
 
   const save = () => {
     completeLangkah(4, 2)

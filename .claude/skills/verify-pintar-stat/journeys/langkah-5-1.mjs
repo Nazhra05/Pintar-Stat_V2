@@ -24,7 +24,7 @@ export default async function definisi({ page, expect, step, shot, db }) {
       for (let el = document.querySelector("main .ila-card, .ila-summary"); el; el = el.parentElement) {
         if (getComputedStyle(el).opacity !== "1") return false;
       }
-      const places = [...document.querySelectorAll(".ila-result, main section, main svg")]
+      const places = [...document.querySelectorAll(".ila-result, main section, main svg, main img:not(.l51-rain)")]
         .map((one) => one.getBoundingClientRect()).map(({ x, y }) => `${Math.round(x)} ${Math.round(y)}`).join();
       const still = places === window.lastPlaces
         && document.getAnimations().every((one) => one.playState !== "running" || one.animationName === "l51-rain");
@@ -78,7 +78,7 @@ export default async function definisi({ page, expect, step, shot, db }) {
   })));
   const neededFor = ([first]) => first.rows.flatMap(({ caption }) => sentenceFor[caption] ?? []);
   const sizeOf = ({ rows }, includes) => rows.reduce((sum, { size, caption }) => sum + (includes(caption) ? size : 0), 0);
-  const counted = () => page.locator(".l51-sketch > p strong").allTextContents().then((all) => all.map(Number));
+  const counted = () => page.locator(".l51-officer strong").allTextContents().then((all) => all.map(Number));
 
   /* ---------- Screen 3 ---------- */
   const covers = () => page.locator(".l51-cover");
@@ -160,7 +160,7 @@ export default async function definisi({ page, expect, step, shot, db }) {
   await dock("Kirim memonya").click();
   await says(`Toiletnya dibangun di ${markets[0].place}.`);
   expect(await counted()).toEqual([sizeOf(markets[0], () => true), sizeOf(markets[1], (caption) => caption === "kios buka")]);
-  await expect(page.locator(".l51-sketch").first().locator(".l51-toilet svg")).toBeVisible();
+  await expect(page.locator(".l51-sketch").first().locator(".l51-toilet img")).toBeVisible();
   await view("memo-bare");
   await again("Coba di dua pasar lain");
   const old = markets;

@@ -11,6 +11,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { MONTHS } from "@/domain/beranda/period";
 import {
   EMPTY_READING,
@@ -55,150 +57,76 @@ import {
   type TripCase,
   type TripThing,
 } from "@/domain/learning/kelas-6-1";
-import { CARD, FOLDER_COLORS, INK } from "./cards/card-6-1";
+import { CARD } from "./cards/card-6-1";
 import "./langkah-6-1.css";
-
-function Art({ box, className = "", children }: { readonly box: string; readonly className?: string; readonly children: ReactNode }) {
-  return (
-    <svg className={`l61-art ${className}`} viewBox={box} aria-hidden="true">
-      <g {...INK}>{children}</g>
-    </svg>
-  );
-}
-
-/* ---------- People ---------- */
-
-const SKINS = ["#F3D3B5", "#D9A679", "#E9BE95", "#C68F63"];
-const SHIRTS = ["#6758E8", "#36B9A0", "#FF7970", "#009FE3", "#F59E0B"];
-const SCARVES = ["#FFC857", "#BAE6FD", "#4C3EC4", "#0F766E", "#FFC4BF"];
 
 function pick<T>(from: readonly T[], seed: number): T {
   return from[seed % from.length];
 }
 
-/** Stands with the feet on (x, y). The name decides the looks, so the same person always looks the same. */
-function Person({
-  who,
-  x,
-  y,
-  size = 1,
-  woman = /^(Bu|Uni|Nek|Rika)/.test(who),
-  old = who.startsWith("Nek"),
-}: {
-  readonly who: string;
-  readonly x: number;
-  readonly y: number;
-  readonly size?: number;
-  readonly woman?: boolean;
-  readonly old?: boolean;
-}) {
-  const seed = [...who].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
-  const covered = woman && seed % 4 !== 0;
-  const hair = old ? "#DCE5EE" : "#2B2118";
-  return (
-    <g transform={`translate(${x} ${y}) scale(${size})`}>
-      {woman && !covered ? <path d="M-6-10v-12a6 6 0 0 1 12 0v12Z" fill={hair} /> : null}
-      <path d="M-6 0v-12a6 6 0 0 1 12 0V0Z" fill={pick(SHIRTS, seed)} />
-      {covered ? <path d="M-6.6-12.5c-1-10 2-15 6.6-15s7.6 5 6.6 15c-4 2.6-9.2 2.6-13.2 0Z" fill={pick(SCARVES, seed)} /> : null}
-      <circle cy="-20.5" r={covered ? 3.8 : 4.7} fill={pick(SKINS, seed)} />
-      {woman && !covered ? <path d="M-4.7-20.5c0-7 9.4-7 9.4 0-3-.6-5-1.8-6-3-1 1.4-2 2.2-3.4 3Z" fill={hair} /> : null}
-      {!woman && !old && seed % 3 === 0 ? <path d="M-4.7-21.5v-4.4c3-1.5 6.4-1.5 9.4 0v4.4c-3-1.2-6.4-1.2-9.4 0Z" fill="#0E1A2B" /> : null}
-      {!woman && (old || seed % 3 !== 0) ? <path d="M-4.8-20.5c-.4-7.6 10-7.6 9.6 0-1.4-1-2.2-2-2.6-3-2 1.4-4.4 2.2-7 3Z" fill={hair} /> : null}
-    </g>
-  );
-}
+/* ---------- People ---------- */
 
-/** A child from the waist up, behind whatever ends at y. */
-function Child({ seed, x, y }: { readonly seed: number; readonly x: number; readonly y: number }) {
-  const covered = seed % 3 === 1;
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M-5.5 0v-3a5.5 5.5 0 0 1 11 0v3Z" fill="#FFFFFF" />
-      {covered ? <path d="M-5.6-4c-1-8 1.6-12 5.6-12s6.6 4 5.6 12c-3.4 2-7.8 2-11.2 0Z" fill={pick(SCARVES, seed)} /> : null}
-      <circle cy="-10.4" r={covered ? 3.4 : 4.5} fill={pick(SKINS, seed * 7 + 1)} />
-      {covered ? null : <path d="M-4.6-10.4c-.4-7 9.6-7 9.2 0-1.6-.6-2.6-1.6-3-2.6-1.8 1.4-3.8 2-6.2 2.6Z" fill="#2B2118" />}
-    </g>
-  );
-}
+/** The readers of screen 4 and the guests of screen 5: the same name is always the same person. */
+const LOOKS: Readonly<Record<string, PersonName>> = {
+  "Bu Nur": "cleaner",
+  "Pak Wen": "head",
+  "Pak Den": "courier",
+  "Uni Lis": "clerk",
+  "Pak Jo": "farmer",
+  "Bu Mia": "treasurer",
+  "Mas Budi": "analyst",
+  "Bu Ros": "resident",
+  "Pak Gun": "storekeeper",
+  "Bu Eli": "office-head",
+  "Pak Syaf": "grandfather",
+  "Pak Tam": "farmer",
+  "Bu Ida": "resident",
+  Rika: "announcer",
+  "Da Ison": "driver",
+  "Bu Mai": "treasurer",
+  "Uni Eva": "clerk",
+  "Nek Ijah": "grandmother",
+  "Pak Yus": "courier",
+  "Bu Neli": "cleaner",
+  "Pak Zul": "driver",
+  "Pak Leman": "grandfather",
+  "Uni Rat": "announcer",
+};
 
-/* ---------- Things, standing on (0, 0) ---------- */
+const CHILDREN: readonly PersonName[] = [
+  "girl-white-scarf",
+  "boy-dark-hair",
+  "girl-bun",
+  "boy-peci",
+  "girl-blue-scarf",
+  "boy-brown-hair",
+  "girl-brown-bun",
+  "boy-side-parting",
+  "pupil",
+];
 
-const TROPHY = (
-  <>
-    <path d="M-7 0h14v-4H-7Z" fill="#0073A8" />
-    <path d="M-2-4h4v-5h-4Z" fill="#F59E0B" />
-    <path d="M-8-22c-6-1-6 8 2 8M8-22c6-1 6 8-2 8" fill="none" strokeWidth="1.8" />
-    <path d="M-8-25H8c0 10-3 16-8 16s-8-6-8-16Z" fill="#FFC857" />
-  </>
-);
+const TEACHER: PersonName = "clerk";
+const NEW_TEACHER: PersonName = "analyst";
 
-const BOOK_COLORS = ["#009FE3", "#FF7970", "#36B9A0", "#8F83F2"];
+/* ---------- What the learner sends ---------- */
 
-function Books({ count }: { readonly count: number }) {
-  return Array.from({ length: count }, (_, i) => (
-    <g key={i} transform={`translate(${(i % 2) * 2 - 1} ${i * -5})`}>
-      <path d="M-11 0v-5h22v5Z" fill={pick(BOOK_COLORS, i)} />
-      <path d="M-11-5l4-3h22l-4 3Z" fill="#FFF8E6" />
-      <path d="M11-5l4-3v5l-4 3Z" fill="#FFFFFF" />
-    </g>
-  ));
-}
-
-const COMPUTER = (
-  <>
-    <path d="M-5 0H5L3-5h-6Z" fill="#7B8CA0" />
-    <path d="M-13-23h26v18h-26Z" fill="#4A5B70" />
-    <path d="M-10-20h20v12h-20Z" fill="#BAE6FD" />
-    <path d="M13-23l4-3v18l-4 3Z" fill="#0E1A2B" />
-  </>
-);
-
-function Balls({ count }: { readonly count: number }) {
-  return Array.from({ length: count }, (_, i) => {
-    const row = i < 4 ? 0 : i < 7 ? 1 : 2;
-    const x = [i, i - 3.5, i - 6][row] * 11 - 16;
-    return (
-      <g key={i} transform={`translate(${x} ${-5.5 - row * 9})`}>
-        <circle r="5.5" fill="#FFFFFF" />
-        <path d="M0-2.4 2.3-.7 1.4 2h-2.8l-.9-2.7Z" fill="#0E1A2B" />
-      </g>
-    );
-  });
-}
-
-/** What the learner sends. */
-const HELP_ART: Readonly<Record<SchoolThing, ReactNode>> = {
-  teacher: (
-    <>
-      <Person who="Pak Rendi" x={-4} y={0} size={1.25} />
-      <path d="M6-13v-3h6v3" fill="none" />
-      <path d="M2-13h14V0H2Z" fill="#D9A05B" />
-      <path d="M2-7h14" />
-    </>
-  ),
-  book: <Books count={4} />,
-  computer: COMPUTER,
-  ball: (
-    <>
-      <path d="M-10 0c-4-8-2-17 3-19H7c5 2 7 11 3 19Z" fill="#F0C48A" />
-      <path d="M-7-19l-2-5H9l-2 5Z" fill="#D9A05B" />
-      <circle cy="-26" r="5.5" fill="#FFFFFF" />
-      <path d="M0-28.4 2.3-26.7 1.4-24h-2.8l-.9-2.7Z" fill="#0E1A2B" />
-    </>
-  ),
+const HELP_PICTURES: Readonly<Record<SchoolThing, string>> = {
+  teacher: personSrc(NEW_TEACHER, "usual"),
+  book: sceneSrc("book-pile-4"),
+  computer: sceneSrc("desktop-computer"),
+  ball: sceneSrc("football-bag"),
 };
 
 /* ---------- Three folders behind a table ---------- */
 
+const FOLDER_PICTURES: Readonly<Record<FolderId, string>> = {
+  collecting: "open-folder-green",
+  columns: "open-folder-blue",
+  counting: "open-folder-purple",
+};
+
 function FolderArt({ id }: { readonly id: FolderId }) {
-  const [front, back] = FOLDER_COLORS[id];
-  return (
-    <Art box="0 0 40 32" className="l61-folder-art">
-      <path d="M3 28V5h11l4 4h17v19Z" fill={back} />
-      <path d="M8 8h22v14H8Z" fill="#FFFFFF" />
-      <path d="M3 29 8 14h31l-5 15Z" fill={front} />
-    </Art>
-  );
+  return <Scene className="l61-folder-art" name={FOLDER_PICTURES[id]} width={120} height={96} />;
 }
 
 function FolderRow({ folders }: { readonly folders: Folders }) {
@@ -313,47 +241,45 @@ function Tile({
 
 /* ---------- Screen 1 ---------- */
 
-/** How many children there are, from the best place to the neediest, where the figure counts children. */
-const CROWDS = [3, 5, 9, 12];
-const IN_WINDOWS = [37, 49, 68, 80, 99, 111].map((x) => [x, 88] as const);
-const ON_ROOF = [50, 84, 118].map((x) => [x, 28] as const);
-const IN_LINE = [52, 66, 80, 94].map((x) => [x, 122] as const);
+/** The rows of children in the window, the front one first; from the best place to the neediest, where the figure counts children. */
+const CROWDS = [[3], [3, 2], [3, 3, 3], [4, 4, 4]] as const;
 
-function School({ thing, place, holds }: { readonly thing: SchoolThing; readonly place: SchoolPlace; readonly holds: Gift }) {
+/** A school with one wide window; what it has stands on the left, what arrives on the right. */
+function School({ thing, place, holds, mood }: {
+  readonly thing: SchoolThing;
+  readonly place: SchoolPlace;
+  readonly holds: Gift;
+  readonly mood: Mood;
+}) {
   const counted = thing === "teacher" || thing === "computer";
-  const spots = thing === "computer" ? [...IN_LINE, ...IN_WINDOWS, ...ON_ROOF] : [...IN_WINDOWS, ...ON_ROOF, ...IN_LINE];
-  // Beside a pile of books or balls always the same four, right of the pile
-  const children = (counted ? spots.slice(0, CROWDS[place.rank]) : IN_WINDOWS.slice(2)).map(([x, y], i) => ({ x, y, seed: i + place.rank }));
-  const draw = (behind: boolean) =>
-    children.filter(({ y }) => (y === 122) !== behind).map(({ x, y, seed }) => <Child key={`${x} ${y}`} seed={seed} x={x} y={y} />);
+  // Beside a pile of books or balls always the same four
+  const crowd: readonly number[] = counted ? CROWDS[place.rank] : [4];
+  const children = crowd.flatMap((inRow, row) =>
+    Array.from({ length: inRow }, (_, i) => ({
+      x: 46 + (i - (inRow - 1) / 2) * 32 + (row % 2 && inRow === crowd[0] ? 14 : 0),
+      y: 46 - row * 22,
+      who: pick(CHILDREN, i + row * crowd[0] + place.rank),
+    }))
+  );
   return (
-    <Art box="0 0 172 134">
-      <path d="M2 106 86 78l84 28-84 27Z" fill="#BFE9DE" />
-      <path d="M22 50h104v56H22Z" fill="#EBF8FE" />
-      <path d="M126 50l18-14v56l-18 14Z" fill="#B8C6D6" />
-      <path d="M30 62h26v26H30ZM61 62h26v26H61ZM92 62h26v26H92Z" fill="#005A85" />
-      <path d="M14 50 36 26h118l-20 24Z" fill="#FF7970" />
-      <path d="M14 50h120v6H14Z" fill="#FFC4BF" />
-      <path d="M134 50l20-24v6l-20 24Z" fill="#C23B32" />
-      {draw(true)}
-      <path d="M28 88h92v4H28Z" fill="#FFFFFF" />
-      {thing === "teacher" ? <Person who="Bu Hilda" x={128} y={122} size={1.25} /> : null}
-      <g transform="translate(30 124)">
-        {thing === "book" ? <Books count={place.figure} /> : null}
-        {thing === "computer" ? COMPUTER : null}
-        {thing === "ball" ? <Balls count={place.figure} /> : null}
-      </g>
-      {draw(false)}
+    <svg className="l61-art" viewBox="0 0 172 164" aria-hidden="true">
+      <image href={sceneSrc("school-front")} width="172" height="164" />
+      {/* The window cuts off who stands in it */}
+      <svg x="18" y="32" width="136" height="95" viewBox="0 0 136 95">
+        {children.reverse().map(({ x, y, who }) => (
+          <image key={`${x} ${y}`} href={personSrc(who, mood)} x={x} y={y} width="44" height="53" />
+        ))}
+      </svg>
+      {thing === "teacher" ? <image href={personSrc(TEACHER, mood)} x="0" y="113" width="42" height="51" /> : null}
+      {thing === "computer" ? <image href={sceneSrc("desktop-computer")} x="2" y="122" width="48" height="40" /> : null}
+      {thing === "book" ? <image href={sceneSrc(`book-pile-${place.figure}`)} x="0" y="102" width="44" height="60" /> : null}
+      {thing === "ball" ? <image href={sceneSrc(`football-pile-${place.figure}`)} x="0" y="102" width="44" height="60" /> : null}
       {holds === "trophy" ? (
-        <g className="l61-arrives">
-          <g transform="translate(74 112)">{TROPHY}</g>
-        </g>
+        <image className="l61-arrives" href={sceneSrc("trophy")} x="69" y="104" width="34" height="37.4" />
       ) : (
-        <g className="l61-arrives">
-          <g transform="translate(150 120)">{HELP_ART[thing]}</g>
-        </g>
+        <image className="l61-arrives" href={HELP_PICTURES[thing]} x="128" y="111" width="42" height="51" />
       )}
-    </Art>
+    </svg>
   );
 }
 
@@ -391,7 +317,8 @@ function SchoolScene({
         onHover={setOver}
         onDrop={(at) => give(gift, at)}
       >
-        <Art box="-19 -34 38 36">{gift === "trophy" ? TROPHY : HELP_ART[thing]}</Art>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={gift === "trophy" ? sceneSrc("trophy") : HELP_PICTURES[thing]} alt="" width={52} height={52} draggable={false} />
         {row === null ? <span>{words[gift]}</span> : null}
       </Tile>
     );
@@ -405,7 +332,7 @@ function SchoolScene({
             const fits = place.rank === (gift === "trophy" ? 0 : 3);
             return (
               <figure key={gift} className={fits ? "" : "l61-here"}>
-                <School thing={thing} place={place} holds={gift} />
+                <School thing={thing} place={place} holds={gift} mood={fits ? "glad" : "worried"} />
                 <figcaption>{place.place}</figcaption>
               </figure>
             );
@@ -457,50 +384,57 @@ function SchoolScene({
 /** More than these do not fit on the cake. */
 const MOST_CANDLES = 60;
 
+const CANDLES = ["red", "blue", "green"];
+
+/** Stands on (0, 0), 52 wide. */
 function Cake({ candles }: { readonly candles: number }) {
   return (
     <>
-      <path d="M-22-16v12c0 7 44 7 44 0v-12Z" fill="#FFC4BF" />
-      <ellipse cy="-16" rx="22" ry="5.6" fill="#FFFFFF" />
-      <path d="M-22-13c4 6 7 1 11 5s7 0 11 2 7-1 11-2 7-1 11-5" fill="none" stroke="#FFFFFF" strokeWidth="3" />
+      <image href={sceneSrc("birthday-cake")} x="-26" y="-32" width="52" height="36" />
       {Array.from({ length: Math.min(candles, MOST_CANDLES) }, (_, i) => (
-        <g key={i} transform={`translate(${((i % 15) + Math.max(0, 15 - candles) / 2) * 2.3 - 17} ${Math.floor(i / 15) * 2 - 19.5})`} strokeWidth=".5">
-          <path d="M0 0v-7h1.5v7Z" fill={pick(["#FF7970", "#009FE3", "#36B9A0"], i)} />
-          <circle cx=".75" cy="-8.6" r="1.1" fill="#FFC857" stroke="#F59E0B" />
-        </g>
+        <image
+          key={i}
+          href={sceneSrc(`candle-${pick(CANDLES, i)}`)}
+          x={((i % 15) + Math.max(0, 15 - candles) / 2) * 2.3 - 17.3}
+          y={Math.floor(i / 15) * 2 - 26}
+          width="2.4"
+          height="7.7"
+        />
       ))}
     </>
   );
 }
 
+/** Who opens the door, by the real age. */
+function residentLook({ woman, age }: CakeCase["residents"][number], row: number): PersonName {
+  if (age >= 60) return woman ? "grandmother" : "grandfather";
+  if (age < 18) return woman ? "girl-bun" : "boy-side-parting";
+  return pick<PersonName>(woman ? ["resident", "clerk", "treasurer"] : ["driver", "analyst", "storekeeper"], row);
+}
+
 function CakeDoor({ current, row }: { readonly current: CakeCase; readonly row: number }) {
-  const { name, woman, shown, age } = current.residents[row];
-  const passedOver = shown !== current.code && !isOldest(current, row);
-  const oldest = current.residents.find((_, i) => isOldest(current, i));
+  const resident = current.residents[row];
+  const right = isOldest(current, row);
+  const isCode = resident.shown === current.code;
+  const oldest = current.residents.findIndex((_, i) => isOldest(current, i));
   return (
-    <Art box="0 0 190 122" className="l61-door">
-      <path d="M2 108 96 84l92 24-92 14Z" fill="#BFE9DE" />
-      <path d="M18 40h112v68H18Z" fill="#FFF8E6" />
-      <path d="M130 40l18-13v68l-18 13Z" fill="#F0C48A" />
-      <path d="M8 40 32 12h126l-18 28Z" fill="#009FE3" />
-      <path d="M8 40h132v6H8Z" fill="#BAE6FD" />
-      <path d="M140 40l18-28v6l-18 28Z" fill="#0073A8" />
-      <path d="M72 54h36v54H72Z" fill="#005A85" />
-      <path d="M72 54 58 60v52l14-4Z" fill="#D9A05B" />
-      <Person who={name} woman={woman} old={age >= 60} x={90} y={108} size={age < 15 ? 1.25 : 1.75} />
-      <path d="M24 58h26v26H24Z" fill="#005A85" />
-      {passedOver && oldest ? (
-        <svg x="24" y="58" width="26" height="26" viewBox="0 0 26 26">
-          <Person who={oldest.name} woman={oldest.woman} old x={13} y={40} size={1.35} />
+    <svg className="l61-art l61-door" viewBox="0 0 190 122" aria-hidden="true">
+      <image href={sceneSrc("house-front")} width="190" height="122" />
+      {/* The door and the window cut off who stands in them */}
+      <svg x="92.5" y="38" width="67.5" height="61" viewBox="0 0 67.5 61">
+        <image href={personSrc(residentLook(resident, row), right ? "glad" : isCode ? "worried" : "usual")} x="4" y="-3" width="60" height="72" />
+      </svg>
+      {right || isCode ? null : (
+        <svg x="24.5" y="43" width="51.5" height="40" viewBox="0 0 51.5 40">
+          <image href={personSrc(residentLook(current.residents[oldest], oldest), "worried")} x="5" y="0" width="42" height="50.4" />
         </svg>
-      ) : null}
-      <path d="M22 84h30v4H22Z" fill="#FFFFFF" />
+      )}
       <g className="l61-arrives">
-        <g transform="translate(140 116)">
-          <Cake candles={shown} />
+        <g transform="translate(126 109) scale(.9)">
+          <Cake candles={resident.shown} />
         </g>
       </g>
-    </Art>
+    </svg>
   );
 }
 
@@ -524,7 +458,11 @@ function CakeScene({
           <CakeDoor current={current} row={row} />
         </div>
       ) : (
-        <Strip art={<Art box="-26 -32 52 36"><Cake candles={12} /></Art>}>
+        <Strip art={
+            <svg className="l61-art" viewBox="-26 -32 52 36" aria-hidden="true">
+              <Cake candles={12} />
+            </svg>
+          }>
           Satu kue untuk warga yang paling tua di jorong ini. Lilinnya sebanyak umur di tabel.
         </Strip>
       )}
@@ -566,119 +504,63 @@ function CakeScene({
 
 function Calendar({ month }: { readonly month: string }) {
   return (
-    <Art box="0 0 76 72">
-      <path d="M8 14h54v50H8Z" fill="#FFFFFF" />
-      <path d="M62 14l8-6v50l-8 6Z" fill="#B8C6D6" />
-      <path d="M8 14l8-6h54l-8 6Z" fill="#FFFFFF" />
-      <path d="M8 14h54v14H8Z" fill="#FF7970" />
-      <path d="M22 18V8M48 18V8" strokeWidth="2.4" />
-      <text x="35" y="52" textAnchor="middle" fontSize="19" fontWeight="700" fill="#0E1A2B" stroke="none">
+    <svg className="l61-art" viewBox="0 0 76 72" aria-hidden="true">
+      <image href={sceneSrc("calendar-page")} width="76" height="72" />
+      <text x="38" y="52" textAnchor="middle" fontSize="21" fontWeight="700" fill="#0E1A2B">
         {month.slice(0, 3)}
       </text>
-    </Art>
+    </svg>
   );
 }
 
-/** One piece of what lies on the vehicle, about 14 wide, standing on (0, 0). */
-const LOADS: Readonly<Record<TripThing, ReactNode>> = {
-  durian: (
-    <>
-      <path d="M-8-1l1-4-2-2 3-2v-3l4 1 2-3 2 3 4-1v3l3 2-2 2 1 4Z" fill="#B7A93A" />
-      <path d="M-4-1c1-6 7-6 8 0Z" fill="#FFF8E6" />
-    </>
-  ),
-  kite: (
-    <>
-      <path d="M0-14 7-7 0 0-7-7Z" fill="#8F83F2" />
-      <path d="M0-14V0M-7-7H7" />
-    </>
-  ),
-  angler: (
-    <>
-      <path d="M-5-13H5L3 0h-6Z" fill="#F59E0B" />
-      <path d="M-6-13H6M1-13l3-6" />
-    </>
-  ),
-  tent: (
-    <>
-      <path d="M-8-7H5v7H-8Z" fill="#D9A05B" />
-      <ellipse cx="5" cy="-3.5" rx="2.6" ry="3.5" fill="#FFF8E6" />
-    </>
-  ),
+/** The vehicle on its way home: in the right month, one month beside it, and in every other month. */
+const VEHICLES: Readonly<Record<TripThing, { readonly right: string; readonly near: string; readonly far: string }>> = {
+  durian: { right: "truck-durian-full", near: "truck-durian-few", far: "truck-empty-cat" },
+  kite: { right: "truck-kites-full", near: "truck-kites-few", far: "truck-empty-cat" },
+  angler: { right: "truck-emptied", near: "truck-tea-left", far: "truck-tea-cat" },
+  tent: { right: "truck-emptied", near: "truck-wood-left", far: "truck-wood-cat" },
 };
 
-/** Those whom the vehicle comes for, standing on (0, 0). */
-function Visitor({ thing, i }: { readonly thing: TripThing; readonly i: number }) {
-  if (thing === "tent") {
-    return (
-      <>
-        <path d="M-11 0 0-20 11 0Z" fill={pick(SHIRTS, i)} />
-        <path d="M11 0 0-20l7-3 11 19Z" fill="#DCE5EE" />
-        <path d="M-4 0 0-11 4 0Z" fill="#0E1A2B" />
-      </>
-    );
-  }
+const VISITORS: readonly PersonName[] = [
+  "resident",
+  "storekeeper",
+  "grandfather",
+  "clerk",
+  "driver",
+  "cleaner",
+  "farmer",
+  "announcer",
+  "analyst",
+];
+const TENTS = ["blue", "yellow", "red"];
+
+/** Those whom the vehicle comes for, in a place of 38 by 44. */
+function Visitor({ thing, i, mood }: { readonly thing: TripThing; readonly i: number; readonly mood: Mood }) {
+  if (thing === "tent") return <image href={sceneSrc(`tent-${pick(TENTS, i)}`)} x="-2" y="8" width="42" height="35" />;
   return (
     <>
-      <Person who={`${i % 2 ? "Bu" : "Pak"} ${"DGHJL"[i % 5]}${i}`} x={0} y={0} />
-      {thing === "durian" ? <g transform="translate(9 0) scale(.9)">{LOADS.durian}</g> : null}
-      {thing === "kite" ? (
-        <>
-          <path d="M5-10 11-34" fill="none" strokeWidth=".8" />
-          <g transform="translate(11 -32) scale(.7)">{LOADS.kite}</g>
-        </>
-      ) : null}
-      {thing === "angler" ? <path d="M4-10 14-28c3 6 3 14 2 26" fill="none" /> : null}
+      <image href={personSrc(VISITORS[i], mood)} width="36" height="43.2" />
+      {thing === "durian" ? <image href={sceneSrc("durian")} x="20" y="26" width="17" height="17" /> : null}
+      {thing === "kite" ? <image href={sceneSrc("kite")} x="25" y="-9" width="16" height="24" /> : null}
+      {thing === "angler" ? <image href={sceneSrc("fishing-rod")} x="23" y="2" width="22" height="38.5" /> : null}
     </>
   );
 }
-
-const SLEEPING_CAT = (
-  <>
-    <path d="M14-3c8 0 9-8 4-9" fill="none" strokeWidth="3" />
-    <path d="M-15 0c-4-12 6-15 14-14 10 0 16 4 16 14Z" fill="#F0A050" />
-    <path d="M-20-9l1-6 4 3h4l4-3 1 6c1 12-15 12-14 0Z" fill="#F0A050" />
-    <path d="M-17-7h3M-11-7h3" />
-    <path d="M22-20h5l-5 6h5M30-31h6l-6 7h6" fill="none" />
-  </>
-);
-
-/** Whether the vehicle brings its load, instead of fetching it. */
-const BRINGS: Readonly<Record<TripThing, boolean>> = { durian: false, kite: false, angler: true, tent: true };
 
 function Trip({ current, month }: { readonly current: TripCase; readonly month: number }) {
   const { thing, count, near } = current;
   const found = foundIn(current, month);
-  const crowd = found === count ? 9 : found === near ? 5 : found;
-  const busy = found === count ? 14 : found === near ? 5 : 0;
-  const load = BRINGS[thing] ? 14 - busy : busy;
+  const when = found === count ? "right" : found === near ? "near" : "far";
+  const crowd = { right: 9, near: 5, far: found }[when];
   return (
-    <Art box="0 0 220 104" className="l61-trip">
-      <path d="M0 92 52 48h168l-34 52H0Z" fill="#DCE5EE" stroke="none" />
+    <svg className="l61-art l61-trip" viewBox="0 -10 220 116" aria-hidden="true">
       {Array.from({ length: crowd }, (_, i) => (
-        <g key={i} transform={`translate(${144 + (i % 3) * 25 - Math.floor(i / 3) * 5} ${58 + Math.floor(i / 3) * 18})`}>
-          <Visitor thing={thing} i={i} />
+        <g key={i} transform={`translate(${102 + (i % 3) * 36 + (Math.floor(i / 3) % 2) * 8} ${(crowd > 6 ? 14 : crowd > 3 ? 28 : 48) + Math.floor(i / 3) * 23})`}>
+          <Visitor thing={thing} i={i} mood={when === "right" ? "glad" : "worried"} />
         </g>
       ))}
-      <g className="l61-drives">
-        {Array.from({ length: load }, (_, i) => (
-          <g key={i} transform={`translate(${16 + (i % 7) * 11 + (i > 6 ? 4 : 0)} ${i > 6 ? 46 : 56})`}>
-            {LOADS[thing]}
-          </g>
-        ))}
-        {found !== count && found !== near ? (
-          <g transform={`translate(46 ${load > 7 ? 36 : 54})`}>{SLEEPING_CAT}</g>
-        ) : null}
-        <path d="M8 54h82v24H8Z" fill="#36B9A0" />
-        <path d="M8 62h82M34 54v24M62 54v24" stroke="#0F766E" />
-        <path d="M90 78V42h20l14 18v18Z" fill="#FFC857" />
-        <path d="M97 47h11l9 12H97Z" fill="#BAE6FD" />
-        <circle cx="28" cy="80" r="9" fill="#4A5B70" />
-        <circle cx="28" cy="80" r="3" fill="#FFFFFF" />
-        <circle cx="104" cy="80" r="9" fill="#4A5B70" />
-        <circle cx="104" cy="80" r="3" fill="#FFFFFF" />
-      </g>
-    </Art>
+      <image className="l61-drives" href={sceneSrc(VEHICLES[thing][when])} x="-6" y="18" width="116" height="82.9" />
+    </svg>
   );
 }
 
@@ -723,52 +605,10 @@ function TripScene({
 /* ---------- Screen 4 ---------- */
 
 /** What each reader holds after reading: something that fits, or not. */
-const ACT_ART: Readonly<Record<ReadingPart, Readonly<Record<"right" | "wrong", ReactNode>>>> = {
-  meaning: {
-    right: (
-      <>
-        <path d="M36 44V30h12v14ZM50 44V30h12v14ZM43 28V14h12v14Z" fill="#F0C48A" />
-        <path d="M42 30v5M56 30v5M49 14v5" />
-      </>
-    ),
-    wrong: (
-      <>
-        <path d="M36 44V30h12v14Z" fill="#F0C48A" />
-        <path d="M42 30v5" />
-        <path d="M50 44V30h12v14ZM43 28V14h12v14Z" fill="none" stroke="#F59E0B" strokeDasharray="3 3" strokeWidth="1.8" />
-      </>
-    ),
-  },
-  direction: {
-    right: (
-      <>
-        <path d="M44 28l-4 16 9-4 9 4-4-16Z" fill="#009FE3" />
-        <circle cx="49" cy="22" r="11" fill="#FFC857" />
-        <path d="M43 22l4 4 8-8" fill="none" strokeWidth="2.4" />
-      </>
-    ),
-    wrong: (
-      <>
-        <path d="M44 28l-4 16 9-4 9 4-4-16Z" fill="#009FE3" />
-        <circle cx="49" cy="22" r="11" fill="#FFC857" />
-        <path d="M50 11l-4 7 6 4-5 11" fill="none" strokeWidth="2" />
-      </>
-    ),
-  },
-  limit: {
-    right: (
-      <>
-        <path d="M34 10h30v20H46l-8 7v-7h-4Z" fill="#FFFFFF" />
-        <path d="M46 17c0-4 7-4 7 0 0 3-3.5 2-3.5 5M49.5 25.5v.1" fill="none" strokeWidth="2.2" />
-      </>
-    ),
-    wrong: (
-      <>
-        <path d="M34 10l6 2 4-5 5 4 6-5 2 6 7 1-3 6 4 5-7 2-1 6-7-3-6 4-3-5-8 7 2-9-5-3 5-4Z" fill="#FFC4BF" />
-        <path d="M44 14v8M44 25.5v.1M54 14v8M54 25.5v.1" strokeWidth="2.6" />
-      </>
-    ),
-  },
+const ACT_PICTURES: Readonly<Record<ReadingPart, Readonly<Record<"right" | "wrong", string>>>> = {
+  meaning: { right: "parcels-back", wrong: "parcels-missing" },
+  direction: { right: "rosette", wrong: "rosette-cracked" },
+  limit: { right: "bubble-question", wrong: "bubble-shout" },
 };
 
 function ReadingScene({
@@ -790,10 +630,8 @@ function ReadingScene({
           const chosen = sent ? options[part][reading[part] ?? 0] : null;
           return (
             <li key={part} className={chosen && !chosen.right ? "l61-here" : ""}>
-              <Art box={chosen ? "0 0 68 48" : "0 0 34 48"}>
-                <Person who={readers[part].name} x={17} y={46} size={1.55} />
-                {chosen ? ACT_ART[part][chosen.right ? "right" : "wrong"] : null}
-              </Art>
+              <Person name={LOOKS[readers[part].name]} mood={chosen ? (chosen.right ? "glad" : "worried") : "thinking"} />
+              {chosen ? <Scene name={ACT_PICTURES[part][chosen.right ? "right" : "wrong"]} width={144} height={120} /> : null}
               <p>{chosen ? chosen.act : readers[part].plan}</p>
             </li>
           );
@@ -859,9 +697,7 @@ function GuestScene({
         onHover={setOver}
         onDrop={(target) => give(guest, target)}
       >
-        <Art box="0 0 26 40">
-          <Person who={name} x={13} y={39} size={1.3} />
-        </Art>
+        <Person name={LOOKS[name]} mood={folder === null ? "thinking" : "usual"} />
         <span>
           <strong>{name}</strong> {question}
         </span>
@@ -909,9 +745,7 @@ function GuestResults({ results }: { readonly results: readonly GuestResult[] })
       <ul className="l61-outcomes">
         {results.map(({ name, right, found, act, yours, real }) => (
           <li key={name} className={right ? "l61-outcome--right" : "l61-outcome--wrong"}>
-            <Art box="0 0 26 40">
-              <Person who={name} x={13} y={39} size={1.3} />
-            </Art>
+            <Person name={LOOKS[name]} mood={right ? "glad" : "worried"} />
             <div>
               <h2>{act}</h2>
               <p>Di mapnya tertulis: “{found}”</p>
@@ -934,6 +768,16 @@ function GuestResults({ results }: { readonly results: readonly GuestResult[] })
 /* ---------- Summary ---------- */
 
 /* ---------- The Langkah ---------- */
+
+/** What only shows once something is sent. */
+const LATER_PICTURES = [
+  ...["school-front", "house-front", "book-pile-2", "book-pile-7", "book-pile-9"].map(sceneSrc),
+  ...["football-pile-1", "football-pile-3", "football-pile-5", "football-pile-8"].map(sceneSrc),
+  ...["durian", "kite", "fishing-rod", "tent-blue", "tent-yellow", "tent-red"].map(sceneSrc),
+  ...Object.values(VEHICLES).flatMap(({ right, near, far }) => [right, near, far].map(sceneSrc)),
+  ...Object.values(ACT_PICTURES).flatMap(({ right, wrong }) => [right, wrong].map(sceneSrc)),
+  ...[...CHILDREN, ...VISITORS, ...Object.values(LOOKS)].flatMap((who) => [personSrc(who, "glad"), personSrc(who, "worried")]),
+];
 
 /** One screen: which case, what was filled in, and whether it was sent. */
 interface Work {
@@ -971,6 +815,8 @@ export function Langkah61({
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveTriggeredRef = useRef(false);
   const [works, setWorks] = useState(FIRST_WORK);
+
+  usePicturesReady(LATER_PICTURES);
 
   const save = () => {
     completeLangkah(6, 1)

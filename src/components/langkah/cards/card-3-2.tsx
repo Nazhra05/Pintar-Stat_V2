@@ -2,7 +2,7 @@ import { writeNumber } from "@/domain/learning/calculator";
 import { PLOT, drawnHeight, priceCaseOf, ticksOf, type Axis } from "@/domain/learning/kelas-3-2";
 import type { LangkahCard } from "./langkah-card";
 
-export const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
+const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
 const PLOT_LEFT = 44;
 

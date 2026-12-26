@@ -1,6 +1,6 @@
 import type { LangkahCard } from "./langkah-card";
 
-export const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
+const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
 /** One table with its five kinds of information, each named beside it. */
 function SummaryArt() {

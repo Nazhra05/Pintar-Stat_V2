@@ -11,6 +11,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { BPS_STANDARDS, type BpsStandardName } from "@/domain/learning/bps-standards";
 import { readNumber, writeNumber } from "@/domain/learning/calculator";
 import { useDataku, type StandarDataFields } from "@/domain/learning/dataku-store";
@@ -47,7 +49,6 @@ import {
   type Answer,
   type Delivery,
   type Field,
-  type FieldKind,
   type NeedId,
   type Outcome,
   type Pair,
@@ -55,111 +56,37 @@ import {
   type StandardPart,
   type Way,
 } from "@/domain/learning/kelas-5-3";
-import { CARD, Cob, INK } from "./cards/card-5-3";
+import { CARD } from "./cards/card-5-3";
 import "./langkah-5-3.css";
 
 const CATALOGUE_URL = "https://ms-sds.apps.bps.go.id/sds";
 
-/* ---------- Drawings: the maize fields ---------- */
+/* ---------- The maize fields ---------- */
 
 /** One hectare is a diamond of 52 by 26; the hectares of a field lie behind each other. */
 const HALF = 26;
 
-const STANDS = [[-13, 0], [0, -6], [13, 0], [0, 6]] as const;
-
-/** Tall maize: green, or dry with ripe cobs. */
-function Maize({ ripe }: { readonly ripe: boolean }) {
-  const leaf = ripe ? "#D9A05B" : "#36B9A0";
-  return STANDS.map(([x, y]) => (
-    <g key={`${x} ${y}`}>
-      <path d={`M${x} ${y}v-23`} stroke={ripe ? "#9A6000" : "#0F766E"} strokeWidth="2.4" />
-      <path
-        d={`M${x} ${y - 7}q-8-3-9-9q7 1 9 9q8-3 9-9q-7 1-9 9M${x} ${y - 16}q-6-3-6-8q6 2 6 8q6-3 6-8q-6 2-6 8`}
-        fill={leaf}
-        strokeWidth="1"
-      />
-      {ripe ? <ellipse cx={x + 3} cy={y - 11} rx="2.4" ry="4.4" fill="#FFC857" strokeWidth="1" /> : null}
-    </g>
-  ));
+/** What lies on a hectare: a picture of 56 by 64 with the middle of the diamond at (28, 44). */
+function Layer({ name, x, y, className }: { readonly name: string; readonly x: number; readonly y: number; readonly className?: string }) {
+  return <image className={className} href={sceneSrc(name)} x={x - 28} y={y - 44} width="56" height="64" />;
 }
 
-function Stubble({ color }: { readonly color: string }) {
-  return (
-    <path
-      d="M-17 0v-5M-10-4v-5M-3-7v-5M5-7v-5M12-4v-5M18 0v-5"
-      stroke={color}
-      strokeWidth="2.6"
-    />
-  );
-}
-
-/** What stands on one hectare. */
-function Crop({ kind, corn, rotting }: { readonly kind: FieldKind; readonly corn: Field["corn"]; readonly rotting: boolean }) {
-  if (kind === "green" || kind === "ripe") return <Maize ripe={kind === "ripe"} />;
-  if (kind === "young") {
-    return (
-      <>
-        <Stubble color="#36B9A0" />
-        <Cob x={-3} y={0} color="#C9EFB4" />
-        <Cob x={5} y={-1} color="#C9EFB4" />
-        <path d="M-10 0h20l-3 9H-7Z" fill="#F0C48A" />
-        <path d="M-9 3.5h18" strokeWidth="1" />
-      </>
-    );
-  }
-  const color = rotting ? "#7B8CA0" : corn === "white" ? "#FFFFFF" : "#FFC857";
-  return (
-    <>
-      <Stubble color="#B45309" />
-      <Cob x={-5} y={6} color={color} />
-      <Cob x={7} y={6} color={color} />
-      <Cob x={1} y={2} color={color} />
-      {rotting ? <path d="M-9-7l2 2 2-2M2-10l2 2 2-2M9-4l2 2 2-2" fill="none" strokeWidth="1.2" /> : null}
-    </>
-  );
-}
-
-function Chicken() {
-  return (
-    <>
-      <path d="M-6-3c0-6 7-3 7-8 0-4 6-4 6 0 0 7-1 12-7 12-4 0-6-1-6-4Z" fill="#FFFFFF" strokeWidth="1.1" />
-      <path d="M2-13l1-3 2 2 2-2v3" fill="#E5484D" strokeWidth="1" />
-      <path d="M7-10l4 1-4 2Z" fill="#F59E0B" strokeWidth="1" />
-      <circle cx="4.4" cy="-10" r=".7" fill="#0E1A2B" strokeWidth="0" />
-    </>
-  );
-}
-
-/** The corn sheller. One without work is a place for a chicken. */
-function Machine({ idle }: { readonly idle: boolean }) {
-  return (
-    <g className={idle ? "l53-machine" : "l53-machine l53-machine--works"}>
-      <path d="M-10-13 2-18l10 4v12L0 4-10-1Z" fill="#009FE3" />
-      <path d="M0-8 12-14v12L0 4Z" fill="#0073A8" />
-      <path d="M-4-13l-6-11h20l-6 11Z" fill="#FFC857" />
-      <path d="M-8-21h16" strokeWidth="1.1" />
-      <circle cx="6" cy="1" r="4" fill="#4A5B70" />
-      {idle ? (
-        <g transform="translate(-1 -24)">
-          <Chicken />
-        </g>
-      ) : (
-        <path d="M-12 1h.1M-15 4h.1M-11 5h.1M-16 0h.1M-13 8h.1" stroke="#F59E0B" strokeWidth="3" />
-      )}
-    </g>
-  );
+function cropOf({ kind, corn }: Field, rotting: boolean): string {
+  if (kind === "green" || kind === "ripe") return `maize-${kind}`;
+  if (kind === "young") return "maize-young-crate";
+  return `cobs-${rotting ? "rotting" : corn}`;
 }
 
 /** A field of one to three hectares, in a drawing of 120 by 92. */
 function Plot({
   field,
-  tone,
+  ground = "soil",
   fine = false,
   flag = null,
   machines = null,
 }: {
   readonly field: Field;
-  readonly tone: string;
+  readonly ground?: Ground;
   /** Measured with small squares. */
   readonly fine?: boolean;
   /** Counted as one field. */
@@ -167,56 +94,37 @@ function Plot({
   /** How many shellers stand here; null as long as nothing was sent. */
   readonly machines?: number | null;
 }) {
-  const { hectares, kind, corn } = field;
+  const { hectares, kind } = field;
   const start = { x: 34 + ((3 - hectares) * HALF) / 2, y: 44 + ((3 - hectares) * HALF) / 4 };
   const cells = Array.from({ length: hectares }, (_, i) => ({ x: start.x + i * HALF, y: start.y + (i * HALF) / 2 }));
-  const last = cells[hectares - 1];
-  const squares = [0.25, 0.5, 0.75];
   return (
-    <g {...INK}>
-      <path
-        d={`M${start.x - HALF} ${start.y}L${last.x} ${last.y + 13}l${HALF}-13v5l-${HALF} 13L${start.x - HALF} ${start.y + 5}Z`}
-        fill="#B9834A"
-      />
-      <path
-        d={`M${start.x - HALF} ${start.y}l${HALF}-13L${last.x + HALF} ${last.y}l-${HALF} 13Z`}
-        fill={tone}
-      />
-      {cells.slice(1).map(({ x, y }) => (
-        <path key={x} d={`M${x - HALF} ${y}l${HALF}-13`} strokeWidth="1.1" />
+    <>
+      {cells.map(({ x, y }) => (
+        <Layer key={x} name={`field-${ground}`} x={x} y={y} />
       ))}
-      {fine
-        ? cells.map(({ x, y }) => (
-            <path
-              key={x}
-              d={squares
-                .map((at) => `M${x - HALF + HALF * at} ${y + 13 * at}l${HALF}-13M${x - HALF + HALF * at} ${y - 13 * at}l${HALF} 13`)
-                .join("")}
-              stroke="#0073A8"
-              strokeWidth="1.2"
-            />
-          ))
-        : null}
+      {fine ? cells.map(({ x, y }) => <Layer key={x} name="field-squares" x={x} y={y} />) : null}
       {cells.map(({ x, y }, i) => (
-        <g key={x} transform={`translate(${x} ${y})`}>
-          <Crop kind={kind} corn={corn} rotting={machines !== null && kind === "harvested" && i >= machines} />
-          {machines !== null && i < machines ? <Machine idle={kind !== "harvested"} /> : null}
+        <g key={x}>
+          <Layer name={cropOf(field, machines !== null && i >= machines)} x={x} y={y} />
+          {machines === null || i >= machines ? null : kind === "harvested" ? (
+            <Layer name="corn-sheller" className="l53-machine l53-machine--works" x={x} y={y} />
+          ) : (
+            // A sheller without work is a place for a chicken
+            <Layer name="corn-sheller-idle" className="l53-machine" x={x} y={y} />
+          )}
         </g>
       ))}
       {flag === null ? null : (
-        <g transform={`translate(${start.x} ${start.y - 4})`}>
-          <path d="M0 0v-34" strokeWidth="2.4" />
-          <path d="M0-36h20v17H0Z" fill="#F59E0B" />
-          <text x="10" y="-22.5" textAnchor="middle" fontSize="14" fontWeight="700" fill="#0E1A2B" stroke="none">
+        <>
+          <Layer name="field-flag" x={start.x} y={start.y} />
+          <text x={start.x + 11.7} y={start.y - 24} textAnchor="middle" fontSize="14" fontWeight="700" fill="#0E1A2B">
             {flag}
           </text>
-        </g>
+        </>
       )}
-    </g>
+    </>
   );
 }
-
-const SOIL = "#F0D9B5";
 
 /* ---------- Screen 1: the form of the province ---------- */
 
@@ -240,7 +148,7 @@ function FieldsScene({ fields, amount }: { readonly fields: readonly Field[]; re
               onClick={() => setOpen(open === place ? null : place)}
             >
               <svg viewBox="0 0 120 92" aria-hidden="true">
-                <Plot field={field} tone={SOIL} machines={placed?.inField[i] ?? null} />
+                <Plot field={field} machines={placed?.inField[i] ?? null} />
               </svg>
               <strong>
                 {place}, {hectares} ha
@@ -252,15 +160,8 @@ function FieldsScene({ fields, amount }: { readonly fields: readonly Field[]; re
       </div>
       {placed && surplus ? (
         <div className="l53-neighbour">
-          <svg viewBox="0 0 96 56" aria-hidden="true">
-            <g {...INK}>
-              <path d="M8 48C16 22 30 12 42 12s24 12 32 36Z" fill="#A9A27B" />
-              {[[26, 38], [42, 28], [56, 40], [40, 44], [32, 24]].map(([x, y]) => (
-                <Cob key={`${x} ${y}`} x={x} y={y} color="#7B8CA0" />
-              ))}
-              <path className="l53-flies" d="M18 14l2 2 2-2M58 8l2 2 2-2M76 20l2 2 2-2M38 4l2 2 2-2" fill="none" />
-            </g>
-          </svg>
+          <Person name="farmer" mood="worried" />
+          <Scene name="rotting-corn" width={224} height={168} />
           <p>
             <strong>Kabupaten sebelah</strong> menunggu mesin.
             {placed.roadside > 0 ? ` Di pinggir jalanmu parkir ${writeNumber(placed.roadside)} mesin.` : ""}
@@ -291,11 +192,7 @@ function CornForm({
         <AmountInput id="l53-area" value={value} locked={sent} framed={framed} onChange={onChange} />
       </div>
       <p className="l53-rule">
-        <svg viewBox="0 0 32 40" aria-hidden="true">
-          <g {...INK} transform="translate(17 32)">
-            <Machine idle={false} />
-          </g>
-        </svg>
+        <Scene name="corn-sheller" width={168} height={192} />
         Provinsi mengirim satu mesin pipil jagung untuk tiap hektare.
       </p>
       <button type="button" className="l53-link" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -373,160 +270,69 @@ function StandardSearch({
 
 /* ---------- Screen 2: three data ---------- */
 
-const LOOKS = [
-  { skin: "#F3D3B5", body: "#6758E8", hair: "M12.5 20c-1-11 16-11 15 0-3-3-12-3-15 0Z", fill: "#0E1A2B" },
-  { skin: "#D9A679", body: "#36B9A0", hair: "M11 29c-3-20 21-20 18 0l-3-1c2-13-14-13-12 0Z", fill: "#FFC857" },
-  { skin: "#B97F54", body: "#FF7970", hair: "M12.5 18c0-9 15-9 15 0l5 1H12.5Z", fill: "#0073A8" },
-  { skin: "#F0C48A", body: "#009FE3", hair: "M12.5 19c0-9 15-9 15 0-4-3-11-3-15 0ZM17 11a3 3 0 1 1 6 0Z", fill: "#4A5B70" },
-] as const;
-
-function Person({ look, content }: { readonly look: number; readonly content: boolean }) {
-  const { skin, body, hair, fill } = LOOKS[look % LOOKS.length];
-  return (
-    <>
-      <path d="M11 49V35a9 9 0 0 1 18 0v14Z" fill={body} />
-      <circle cx="20" cy="20" r="7.2" fill={skin} />
-      <path d={hair} fill={fill} />
-      <path d="M17.4 20.4h.1M22.6 20.4h.1" strokeWidth="1.8" />
-      <path d={content ? "M17.5 23.2q2.5 2.2 5 0" : "M17.5 24.6q2.5-2.2 5 0"} fill="none" strokeWidth="1.2" />
-    </>
-  );
+/** Who waits, and what is ordered for them: behind them or in front of them. */
+interface WaitingPeople {
+  readonly people: readonly PersonName[];
+  readonly behind?: string;
+  readonly front?: string;
 }
 
-/** Who or what waits; without an entry it is a person. */
-const WAITING_ART: Partial<Record<NeedId, ReactNode>> = {
-  stokJagung: (
-    <>
-      <path d="M4 49c4-15 10-19 16-19s12 4 16 19Z" fill="#FFC857" />
-      <path d="M13 42h.1M20 36h.1M26 42h.1M20 46h.1M10 47h.1M30 47h.1" stroke="#9A6000" strokeWidth="2.4" />
-    </>
-  ),
-  izinUsaha: (
-    <>
-      <path d="M11 17h18v25H11Z" fill="#FFFFFF" />
-      <path d="M14 22h12M14 26h12M14 30h7" stroke="#7B8CA0" />
-      <circle cx="24" cy="36" r="3" fill="#E5484D" />
-    </>
-  ),
-  menara: (
-    <>
-      <path d="M20 12 9 49M20 12l11 37M16 26h8M13 36h14M16 26l11 10M24 26 13 36M11 44h18" fill="none" strokeWidth="2" />
-      <path d="M15 18a6 6 0 0 1 0-8M25 18a6 6 0 0 0 0-8" fill="none" stroke="#009FE3" strokeWidth="2" />
-    </>
-  ),
-  rabies: (
-    <>
-      <path d="M8 49V35c0-5 4-7 9-7h12v21h-5v-8H13v8Z" fill="#D9A05B" />
-      <path d="M21 16l3-5 4 4h6l4 6-5 4v5H22Z" fill="#F0C48A" />
-      <path d="M8 35c-5-2-5-8-3-10" fill="none" strokeWidth="2.6" />
-      <circle cx="30" cy="20" r="1.1" fill="#0E1A2B" />
-      <circle cx="37.4" cy="21" r="1.3" fill="#0E1A2B" />
-    </>
-  ),
+/** A thing that waits, before and after its order came; `spare` is an order for which nothing waits. */
+interface WaitingThing {
+  readonly without: string;
+  readonly served: string;
+  readonly spare?: string;
+}
+
+const WAITING: Readonly<Record<NeedId, WaitingPeople | WaitingThing>> = {
+  siswa: {
+    people: ["girl-white-scarf", "boy-dark-hair", "girl-bun", "boy-peci", "girl-blue-scarf", "boy-brown-hair"],
+    front: "school-desk",
+  },
+  pemandian: { people: ["resident", "driver", "grandmother", "analyst"], behind: "locker" },
+  pencariKerja: {
+    people: ["analyst", "announcer", "courier", "cleaner", "storekeeper", "resident"],
+    behind: "training-chair",
+    front: "training-chair-board",
+  },
+  stokJagung: { without: "corn-heap-chicken", served: "corn-sack", spare: "corn-sack-empty" },
+  putusSekolah: { people: ["boy-side-parting", "girl-brown-bun", "pupil"], front: "school-bag" },
+  izinUsaha: { without: "permit", served: "permit-framed" },
+  menara: { without: "radio-tower", served: "radio-tower-lit" },
+  donorDarah: { people: ["driver", "announcer", "head", "resident", "storekeeper"], front: "milk-carton" },
+  rabies: { without: "dog", served: "dog-collar" },
+  pedagang: { people: ["farmer", "cleaner", "grandmother", "driver", "resident", "storekeeper"], behind: "market-umbrella" },
 };
 
-/** What is ordered, behind or in front of who waits for it. */
-const ITEM_ART: Readonly<Record<NeedId, { readonly behind?: ReactNode; readonly front?: ReactNode }>> = {
-  siswa: {
-    front: (
-      <>
-        <path d="M5 42v8M22 44v7M36 38v8" strokeWidth="2.2" />
-        <path d="M3 40 20 33l17 4-15 8Z" fill="#F0C48A" />
-      </>
-    ),
-  },
-  pemandian: {
-    behind: (
-      <>
-        <path d="M4 9l5-5h27l-5 5Z" fill="#EBF8FE" />
-        <path d="M31 9l5-5v41l-5 5Z" fill="#0073A8" />
-        <path d="M4 9h27v41H4Z" fill="#BAE6FD" />
-        <path d="M9 14h17M9 18h17M27 30v5" />
-      </>
-    ),
-  },
-  pencariKerja: {
-    behind: <path d="M7 26h26v16H7Z" fill="#F59E0B" />,
-    front: (
-      <>
-        <path d="M7 45v6M33 45v6" strokeWidth="2.2" />
-        <path d="M5 41h30v4H5Z" fill="#FFC857" />
-      </>
-    ),
-  },
-  stokJagung: {
-    front: (
-      <>
-        <path d="M8 24c-4 8-4 18-1 26h26c3-8 3-18-1-26Z" fill="#F0D9B5" />
-        <path d="M8 24c3-6 21-6 24 0-4 3-20 3-24 0Z" fill="#FFC857" />
-        <path d="M14 36h12M14 41h12" stroke="#0073A8" strokeWidth="2" />
-      </>
-    ),
-  },
-  putusSekolah: {
-    front: (
-      <>
-        <path d="M25 34c0-6 9-6 9 0" fill="none" strokeWidth="2" />
-        <path d="M22 37c0-4 3-5 7.5-5s7.5 1 7.5 5v13H22Z" fill="#E5484D" />
-        <path d="M25 42h9v5h-9Z" fill="#FFC4BF" />
-      </>
-    ),
-  },
-  izinUsaha: { behind: <path d="M6 12h28v35H6Z" fill="#FFC857" /> },
-  menara: {
-    front: (
-      <>
-        <path d="M20 2V0M12 5l-2-1M28 5l2-1" stroke="#E5484D" strokeWidth="2" />
-        <circle cx="20" cy="8" r="4" fill="#E5484D" />
-      </>
-    ),
-  },
-  donorDarah: {
-    front: (
-      <>
-        <path d="M27 36l3-4h6l2 4v14H27Z" fill="#FFFFFF" />
-        <path d="M27 41h11v5H27Z" fill="#009FE3" />
-        <path d="M33 32v-5l3-1" fill="none" stroke="#E5484D" strokeWidth="1.8" />
-      </>
-    ),
-  },
-  rabies: {
-    front: (
-      <>
-        <path d="M21.5 27.5h11.5" stroke="#E5484D" strokeWidth="3.6" />
-        <circle cx="28" cy="32" r="2.6" fill="#FFC857" />
-      </>
-    ),
-  },
-  pedagang: {
-    behind: (
-      <>
-        <path d="M33 10v38" strokeWidth="2" />
-        <path d="M1 13C5-2 35-2 39 13c-3-2-6-2-9 0-3-2-7-2-10 0-3-2-7-2-10 0-3-2-6-2-9 0Z" fill="#E5484D" />
-      </>
-    ),
-  },
-};
+function Item({ name }: { readonly name: string }) {
+  return <Scene name={name} width={144} height={180} />;
+}
 
 /** Everybody who waits, everything that came: what is left over on either side can be seen. */
 function DeliveryScene({ delivery: { need, came } }: { readonly delivery: Delivery }) {
   const { needed } = needOf(need);
+  const waiting = WAITING[need];
   return (
     <div className="l53-spots" aria-hidden="true">
-      {Array.from({ length: Math.max(needed, came) }, (_, i) => (
-        <svg key={i} viewBox="0 0 40 52">
-          <g {...INK}>
-            {i < came ? ITEM_ART[need].behind : null}
-            {i < needed ? (WAITING_ART[need] ?? <Person look={i} content={i < came} />) : null}
-            {i < came ? ITEM_ART[need].front : null}
-            {need === "stokJagung" && i >= came ? (
-              <g transform="translate(20 32)">
-                <Chicken />
-              </g>
-            ) : null}
-          </g>
-        </svg>
-      ))}
+      {Array.from({ length: Math.max(needed, came) }, (_, i) => {
+        const arrived = i < came;
+        if (!("people" in waiting)) {
+          const { without, served, spare = served } = waiting;
+          return (
+            <span key={i}>
+              <Item name={i >= needed ? spare : arrived ? served : without} />
+            </span>
+          );
+        }
+        const { people, behind, front } = waiting;
+        return (
+          <span key={i}>
+            {arrived && behind ? <Item name={behind} /> : null}
+            {i < needed ? <Person className="l53-who" name={people[i]} mood={arrived ? "glad" : "worried"} /> : null}
+            {arrived && front ? <Item name={front} /> : null}
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -596,12 +402,24 @@ function Needs({
 
 /* ---------- Screen 3: two officers ---------- */
 
-const OFFICERS = ["Wati", "Dodi"] as const;
-const GROUP_TONES = ["#C7C0FA", "#FDE29B", "#9CE7D6", "#FFC4BF"] as const;
+const OFFICERS = [
+  { name: "Wati", look: "clerk" },
+  { name: "Dodi", look: "courier" },
+] as const;
 
 /** The groups of an officer in the order of the report, each with its colour. */
-function toneOf(group: string | null, rows: readonly ReportRow[]): string {
-  return group === null ? "#99DCF8" : GROUP_TONES[rows.findIndex((row) => row.group === group)];
+const GROUP_TONES = { purple: "#B3A8FA", yellow: "#FFD766", green: "#7ADFC8", pink: "#FFA8A0" } as const;
+type GroupTone = keyof typeof GROUP_TONES;
+type Ground = GroupTone | "soil" | "grey" | "blue";
+
+const groupTone = (group: string, rows: readonly ReportRow[]) =>
+  (Object.keys(GROUP_TONES) as GroupTone[])[rows.findIndex((row) => row.group === group)];
+
+function groundOf(field: Field, way: Way, rows: readonly ReportRow[]): Ground {
+  if (!isMarked(field, way)) return "grey";
+  if (way.measures === "fields") return "soil";
+  const group = groupOf(field, way);
+  return group === null ? "blue" : groupTone(group, rows);
 }
 
 function Sketch({ fields, way, rows }: { readonly fields: readonly Field[]; readonly way: Way; readonly rows: readonly ReportRow[] }) {
@@ -615,7 +433,7 @@ function Sketch({ fields, way, rows }: { readonly fields: readonly Field[]; read
           <g key={i} transform={`translate(${(i % 2) * 120} ${Math.floor(i / 2) * 94})`}>
             <Plot
               field={field}
-              tone={at < 0 ? "#EEF3F8" : counted ? SOIL : toneOf(groupOf(field, way), rows)}
+              ground={groundOf(field, way, rows)}
               fine={at >= 0 && !counted && way.unit === "metre"}
               flag={at >= 0 && counted ? at + 1 : null}
             />
@@ -626,39 +444,52 @@ function Sketch({ fields, way, rows }: { readonly fields: readonly Field[]; read
   );
 }
 
+const LATER_PICTURES = [
+  ...["cobs-rotting", "corn-sheller-idle", "rotting-corn"].map(sceneSrc),
+  personSrc("farmer", "worried"),
+  ...OFFICERS.flatMap(({ look }) => (["glad", "worried"] as const).map((mood) => personSrc(look, mood))),
+  ...Object.values(WAITING).flatMap((waiting) => {
+    if (!("people" in waiting)) return Object.values(waiting).map(sceneSrc);
+    const { people, ...items } = waiting;
+    return [
+      ...Object.values(items).map(sceneSrc),
+      ...people.flatMap((who) => [personSrc(who, "glad"), personSrc(who, "worried")]),
+    ];
+  }),
+];
+
 /** One officer: what they say, what they marked, and what they write down. */
 function Officer({
   at,
+  mood,
   says,
   fields,
   way,
 }: {
   readonly at: number;
+  readonly mood: Mood;
   readonly says: string | null;
   readonly fields: readonly Field[];
   readonly way: Way;
 }) {
   const rows = reportOf(fields, way);
+  const { name, look } = OFFICERS[at];
   return (
     <div className="l53-officer">
       <div className="l53-says">
-        <svg viewBox="6 6 28 32" aria-hidden="true">
-          <g {...INK}>
-            <Person look={at + 1} content />
-          </g>
-        </svg>
+        <Person name={look} mood={mood} />
         <p>
-          <strong>{OFFICERS[at]}</strong>
+          <strong>{name}</strong>
           {says === null ? null : <span>“{says}”</span>}
         </p>
       </div>
       <Sketch fields={fields} way={way} rows={rows} />
-      <ul className="l53-report" aria-label={`Laporan ${OFFICERS[at]}`}>
+      <ul className="l53-report" aria-label={`Laporan ${name}`}>
         {rows.map(({ group, amount }) => (
           <li key={group}>
             {group === null ? null : (
               <span>
-                <i style={{ background: toneOf(group, rows) }} />
+                <i style={{ background: GROUP_TONES[groupTone(group, rows)] }} />
                 {group}
               </span>
             )}
@@ -691,8 +522,9 @@ function PairCard({
       <div className="l53-officers">
         {ways.map((way, i) => (
           <Officer
-            key={OFFICERS[i]}
+            key={OFFICERS[i].name}
             at={i}
+            mood={agreed === null ? "usual" : same ? "glad" : "worried"}
             says={agreed === null ? says[i] : null}
             fields={fields}
             way={agreed === null ? way : agree(way, agreed)}
@@ -872,6 +704,8 @@ export function Langkah53({
   const [view, setView] = useState<"search" | "fields" | "saved">("search");
   const [draft, setDraft] = useState<StandarDataFields | null>(null);
   const own = draft ?? dataku.standarData;
+
+  usePicturesReady(LATER_PICTURES);
 
   const save = () => {
     completeLangkah(5, 3)

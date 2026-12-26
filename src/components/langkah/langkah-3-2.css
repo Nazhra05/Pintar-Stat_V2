@@ -205,18 +205,27 @@
 
 .l32-stall {
   flex-shrink: 0;
-  width: 104px;
+  width: 124px;
+  height: 124px;
 }
 
+.l32-seller {
+  flex-shrink: 0;
+  width: 80px;
+  height: 96px;
+}
+
+/* Two rows of five, also when some of them have left */
 .l32-crowd {
-  display: flex;
-  align-items: flex-end;
-  width: 270px;
+  display: grid;
+  grid-template-columns: repeat(5, 32px);
+  grid-template-rows: repeat(2, 48px);
+  gap: 4px 2px;
 }
 
 .l32-person {
-  flex-shrink: 0;
-  width: 27px;
+  width: 32px;
+  height: 48px;
 }
 
 .l32-road {
@@ -224,10 +233,10 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  min-height: 52px;
-  padding: 0 12px 8px;
+  height: 66px;
+  padding: 0 12px 6px;
   border-radius: 10px;
-  background: linear-gradient(transparent 22px, var(--color-ink-secondary) 22px);
+  background: linear-gradient(transparent 30px, var(--color-ink-secondary) 30px);
   overflow: hidden;
 }
 
@@ -242,10 +251,14 @@
 
 .l32-riders {
   display: flex;
+  align-items: flex-end;
 }
 
 .l32-ojek {
-  width: 46px;
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+  object-position: bottom;
   animation: l32-ride 1100ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
@@ -269,15 +282,31 @@
 
 .l32-convoy > div {
   display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.l32-fan {
+  flex-shrink: 0;
+  width: 70px;
+  height: 84px;
+}
+
+/* Two rows of cars, so that the chart stays where it is while they are divided */
+.l32-cars {
+  display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-content: flex-start;
   gap: 2px;
-  min-height: 36px;
+  min-width: 0;
+  min-height: 84px;
 }
 
 .l32-bus,
 .l32-left {
-  width: 36px;
+  width: 46px;
+  height: 40px;
 }
 
 .l32-bus--off {
@@ -303,10 +332,31 @@
 
 /* ---------- The room ---------- */
 .l32-room {
-  display: block;
+  position: relative;
   width: 100%;
-  max-width: 440px;
+  max-width: 480px;
+  aspect-ratio: 32 / 15;
   margin: 0 auto;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.l32-room > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.l32-room > .l32-door,
+.l32-room > .l32-bedside {
+  inset: 26% auto auto 77%;
+  width: 20%;
+  height: auto;
+}
+
+.l32-room > .l32-bedside {
+  left: 57%;
 }
 
 /* He is gone when it is over, also without motion */
@@ -332,13 +382,13 @@
 
   to {
     opacity: 1;
-    transform: translateX(60px);
+    transform: translateX(120%);
   }
 }
 
 @keyframes l32-come-in {
   from {
-    transform: translate(81px, -8px);
+    transform: translateX(100%);
   }
 }
 
@@ -462,6 +512,7 @@
 
 .l32-topic-art {
   width: 100%;
+  height: auto;
 }
 
 .l32-compare {
@@ -542,25 +593,34 @@
   }
 
   .l32-market {
-    gap: 4px;
+    gap: 6px;
   }
 
   .l32-stall {
-    width: 78px;
+    width: 96px;
+    height: 96px;
+  }
+
+  .l32-seller {
+    width: 64px;
+    height: 77px;
   }
 
   .l32-crowd {
-    width: 220px;
+    grid-template-columns: repeat(5, 26px);
+    grid-template-rows: repeat(2, 39px);
+    gap: 3px 1px;
   }
 
   .l32-person {
-    width: 22px;
+    width: 26px;
+    height: 39px;
   }
 
   .l32-road {
-    min-height: 42px;
+    height: 46px;
     padding: 0 6px 5px;
-    background: linear-gradient(transparent 16px, var(--color-ink-secondary) 16px);
+    background: linear-gradient(transparent 20px, var(--color-ink-secondary) 20px);
   }
 
   /* Eight of them and the sign fit beside each other at 320 px */
@@ -569,8 +629,9 @@
   }
 
   .l32-ojek {
-    flex: 0 1 34px;
-    width: 34px;
+    flex: 0 1 36px;
+    width: 36px;
+    height: 36px;
     min-width: 0;
   }
 
@@ -587,15 +648,24 @@
     font-size: 14px;
   }
 
-  /* Two rows of cars, so that the chart stays where it is while they are divided */
   .l32-convoy > div {
+    gap: 6px;
+  }
+
+  .l32-fan {
+    width: 60px;
+    height: 72px;
+  }
+
+  .l32-cars {
     gap: 1px;
-    min-height: 52px;
+    min-height: 72px;
   }
 
   .l32-bus,
   .l32-left {
-    width: 29px;
+    width: 27px;
+    height: 23px;
   }
 
   .l32-tabs {
