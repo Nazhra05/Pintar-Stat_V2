@@ -1,0 +1,300 @@
+/* The page after the last Langkah of a Kelas. Every rule below shows the end; the keyframes only say where it comes from. */
+.gm {
+  --size: min(66vw, 38dvh, 320px);
+
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2.6dvh, 24px);
+  min-height: 100dvh;
+  padding: 24px 20px;
+  overflow: hidden;
+  color: var(--color-ink-primary);
+}
+
+.gm::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--kelas-soft);
+  animation: gm-wipe 700ms cubic-bezier(0.77, 0, 0.175, 1) backwards;
+}
+
+.gm-scene {
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+}
+
+.gm-picture {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  animation: var(--moves);
+}
+
+.gm-picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.gm-grey {
+  opacity: 0;
+  filter: grayscale(1) contrast(0.6) brightness(1.3);
+  animation: gm-grey calc(var(--count) * 340ms + 1700ms) linear backwards;
+}
+
+/* One layer for every Langkah, each a little higher */
+.gm-color {
+  clip-path: inset(var(--to) -20% 0 -20%);
+  animation: gm-fill 300ms cubic-bezier(0.22, 1, 0.36, 1) var(--at) backwards;
+}
+
+.gm-step {
+  --home: translate(calc(var(--place) * min(var(--size) * 0.46, (100vw - 32px) / var(--count))), calc(var(--size) * 0.8));
+
+  position: absolute;
+  top: calc(50% - 32px);
+  left: calc(50% - 32px);
+  opacity: 0;
+  animation:
+    gm-step-in 420ms cubic-bezier(0.22, 1, 0.36, 1) var(--in) both,
+    gm-step-fly 460ms var(--at) forwards;
+}
+
+.gm-ring {
+  position: absolute;
+  inset: 0;
+  border: 8px solid var(--kelas-accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: gm-ring 720ms cubic-bezier(0.22, 1, 0.36, 1) var(--at);
+}
+
+.gm-cube {
+  --top: var(--kelas-border);
+  --left: var(--kelas-accent);
+  --right: var(--kelas-deep);
+
+  position: absolute;
+  top: calc(50% - 12px);
+  left: calc(50% - 12px);
+  stroke: var(--color-ink-primary);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  opacity: 0;
+  animation: gm-cube 1350ms var(--at);
+}
+
+.gm-cube--gold {
+  --top: #fde29b;
+  --left: #ffc857;
+  --right: #d99a1c;
+}
+
+.gm-words {
+  max-width: 560px;
+  text-align: center;
+}
+
+.gm-words p {
+  margin: 0 0 4px;
+  font-size: 15.5px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.gm-words .gm-lead {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.gm-words h1 {
+  margin: 0 0 10px;
+  font-family: var(--font-anton), system-ui, sans-serif;
+  font-size: clamp(36px, 7.4vw, 68px);
+  font-weight: 400;
+  line-height: 1.08;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--kelas-deep);
+}
+
+.gm-word {
+  display: inline-block;
+  padding: 0.04em 0.1em 0;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.gm-word > span {
+  display: inline-block;
+  animation: gm-word 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--at) backwards;
+}
+
+.gm-words p,
+.gm-next {
+  animation: gm-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) var(--at) backwards;
+}
+
+/* Nothing starts before the picture is there */
+.gm:not(.gm--ready)::before,
+.gm:not(.gm--ready) * {
+  animation-play-state: paused;
+}
+
+@keyframes gm-wipe {
+  from {
+    clip-path: circle(0% at 50% 100%);
+  }
+  to {
+    clip-path: circle(150% at 50% 100%);
+  }
+}
+
+@keyframes gm-appear {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.92);
+  }
+}
+
+@keyframes gm-grey {
+  from,
+  95% {
+    opacity: 1;
+  }
+}
+
+/* Not there at all until its Langkah arrives; then it grows from the edge of the one before */
+@keyframes gm-fill {
+  0% {
+    opacity: 0;
+    clip-path: inset(var(--from) -20% 0 -20%);
+  }
+  1% {
+    opacity: 1;
+    clip-path: inset(var(--from) -20% 0 -20%);
+  }
+}
+
+@keyframes gm-step-in {
+  from {
+    opacity: 0;
+    transform: var(--home) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: var(--home);
+  }
+}
+
+@keyframes gm-step-fly {
+  from {
+    opacity: 1;
+    transform: var(--home);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+  86% {
+    opacity: 1;
+    transform: translate(0, 12%) scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes gm-bump {
+  30% {
+    transform: scale(1.05, 0.94);
+  }
+  65% {
+    transform: scale(0.985, 1.02);
+  }
+}
+
+@keyframes gm-jump {
+  0% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  17% {
+    transform: scale(1.08, 0.88);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1);
+  }
+  44% {
+    transform: translateY(-18%) scale(1.03, 1.06);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.85, 0.5);
+  }
+  68% {
+    transform: scale(1.07, 0.92);
+    animation-timing-function: ease-out;
+  }
+  84% {
+    transform: scale(0.98, 1.03);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes gm-ring {
+  from {
+    opacity: 0.9;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+
+@keyframes gm-cube {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+    animation-timing-function: cubic-bezier(0.12, 0.75, 0.3, 1);
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 1;
+    transform: translate(calc(var(--x) * var(--size)), calc(var(--y) * var(--size)));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--x) * var(--size) * 1.12), calc(var(--y) * var(--size) + var(--size) * 0.45)) scale(0.9);
+  }
+}
+
+@keyframes gm-word {
+  from {
+    transform: translateY(108%);
+  }
+}
+
+/* A button that is not there yet cannot be pressed */
+@keyframes gm-rise {
+  from {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gm::before,
+  .gm * {
+    animation: none;
+  }
+}

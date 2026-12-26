@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
+import { KeepFirst } from "@/components/langkah/keep-first";
 import { Langkah01 } from "@/components/langkah/langkah-0-1";
 import { Langkah02 } from "@/components/langkah/langkah-0-2";
 import { Langkah03 } from "@/components/langkah/langkah-0-3";
@@ -30,7 +31,7 @@ import { Langkah75 } from "@/components/langkah/langkah-7-5";
 import { Langkah81 } from "@/components/langkah/langkah-8-1";
 import { Langkah82 } from "@/components/langkah/langkah-8-2";
 import { Langkah83 } from "@/components/langkah/langkah-8-3";
-import { ALL_OPEN_HREF, kelasHref } from "@/domain/learning/kelas-meta";
+import { ALL_OPEN_HREF, gelarHref, kelasHref } from "@/domain/learning/kelas-meta";
 import { langkahHref, parseLangkahSlug } from "@/domain/learning/langkah-catalog";
 import { stepAfter } from "@/domain/learning/learner-path";
 import { requireAgent } from "@/infrastructure/auth/session";
@@ -92,16 +93,16 @@ export default async function LangkahPage({
 
   // The first Langkah opens all the others: its first finish leads to the page that shows it
   const opensAll = slug.kelas === 0 && slug.langkah === 1 && step.status === "current";
+  // The last open Langkah of a Kelas earns its Gelar, which is celebrated once
+  const earnsGelar = step.status === "current" && course.steps.every((s) => s === step || s.status === "done");
+  const moment = opensAll ? ALL_OPEN_HREF : earnsGelar ? gelarHref(slug.kelas) : null;
   const next = stepAfter(overview, slug.kelas, slug.langkah);
-  const nextHref = opensAll ? ALL_OPEN_HREF : next ? langkahHref(next.kelas, next.langkah) : "/beranda";
-  const nextLabel = opensAll ? "Lanjut" : next ? `Lanjut: ${next.name}` : "Kembali ke Beranda";
+  const nextHref = moment ?? (next ? langkahHref(next.kelas, next.langkah) : "/beranda");
+  const nextLabel = moment ? "Lanjut" : next ? `Lanjut: ${next.name}` : "Kembali ke Beranda";
 
   return (
-    <Player
-      title={step.name}
-      opdName={account.opdName}
-      nextHref={nextHref}
-      nextLabel={nextLabel}
-    />
+    <KeepFirst key={`${slug.kelas}.${slug.langkah}`}>
+      <Player title={step.name} opdName={account.opdName} nextHref={nextHref} nextLabel={nextLabel} />
+    </KeepFirst>
   );
 }

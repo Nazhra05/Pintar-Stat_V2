@@ -22,7 +22,7 @@ const COURSES = [
   {
     position: 0,
     name: "Datamu Sudah Statistik",
-    title: "Melek Data",
+    title: "Pengolah Data",
     steps: [
       "Data dan Statistik",
       "Mengolah Data",
@@ -33,7 +33,7 @@ const COURSES = [
   {
     position: 1,
     name: "Tabel yang Rapi",
-    title: "Penjernih Data",
+    title: "Penyusun Tabel Statistik",
     steps: [
       "Tabel Rapi",
       "Satuan",
@@ -44,7 +44,7 @@ const COURSES = [
   {
     position: 2,
     name: "Angka Ringkasan",
-    title: "Detektif Data",
+    title: "Analis Statistik",
     steps: [
       "Konsistensi Total",
       "Persentase",
@@ -55,7 +55,7 @@ const COURSES = [
   {
     position: 3,
     name: "Menyajikan Data",
-    title: "Pencerita Data",
+    title: "Penyaji Statistik",
     steps: [
       "Jenis Grafik",
       "Sumbu Grafik",
@@ -65,7 +65,7 @@ const COURSES = [
   {
     position: 4,
     name: "Peranmu di Satu Data",
-    title: "Penerjemah Kebutuhan",
+    title: "Produsen Data",
     steps: [
       "Produsen Data dan Walidata",
       "Daftar Data",
@@ -74,7 +74,7 @@ const COURSES = [
   {
     position: 5,
     name: "Satu Arti untuk Satu Angka",
-    title: "Arsitek Data",
+    title: "Ahli Standar Data",
     steps: [
       "Definisi",
       "Klasifikasi",
@@ -84,7 +84,7 @@ const COURSES = [
   {
     position: 6,
     name: "Surat untuk Penggantimu",
-    title: "Penjaga Jejak Data",
+    title: "Ahli Metadata",
     steps: [
       "Jenis Metadata",
       "Metadata Variabel",
@@ -93,7 +93,7 @@ const COURSES = [
   {
     position: 7,
     name: "Cek Sebelum Kirim",
-    title: "Penjaga Mutu",
+    title: "Penjamin Mutu Data",
     steps: [
       "Akurasi",
       "Kerahasiaan",
@@ -105,7 +105,7 @@ const COURSES = [
   {
     position: 8,
     name: "Rutin Tiap Tahun",
-    title: "Nakhoda Data",
+    title: "Pengelola Statistik Sektoral",
     steps: [
       "ROMANTIK",
       "Reviu Data",

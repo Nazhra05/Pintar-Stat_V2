@@ -77,7 +77,7 @@ export default async function pages({ page, expect, step, shot, db, signIn, view
   await expect(page.locator(".bd-id")).toContainText("30 dari 30 Langkah selesai");
   await expect(page.getByRole("button", { name: /, diraih$/ })).toHaveCount(9);
   await view("profil");
-  await page.getByRole("button", { name: /^Melek Data/ }).click();
+  await page.getByRole("button", { name: /^Pengolah Data/ }).click();
   await expect(dialog).toContainText("Datamu Sudah Statistik"); await shot("gelar", { fullPage: false });
 
   step("before the approval: learning works, the ranking waits");
@@ -94,5 +94,5 @@ export default async function pages({ page, expect, step, shot, db, signIn, view
   await go("/pustaka"); await expect(page.getByText("Belum ada kartu di sini")).toBeVisible(); await view("aturan-kosong");
   await go("/pustaka/kelas-0"); await expect(page).toHaveURL("/belajar/kelas-0"); // no card yet, so to the Kelas
   await go("/profil"); await expect(page.getByText("terbuka setelah admin menyetujui")).toBeVisible();
-  await expect(page.locator(".bd-id")).toContainText("Gelar pertamamu: Melek Data"); await view("profil-menunggu");
+  await expect(page.locator(".bd-id")).toContainText("Gelar pertamamu: Pengolah Data"); await view("profil-menunggu");
 }

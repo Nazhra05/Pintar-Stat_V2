@@ -171,6 +171,11 @@ export const KELAS_THEMES: Record<number, KelasTheme> = {
 /** The page that shows once that every Kelas is open, after the first Langkah. */
 export const ALL_OPEN_HREF = "/belajar/semua-terbuka";
 
+/** The page that celebrates the Gelar of a Kelas, after its last Langkah. */
+export const gelarHref = (position: number) => `${kelasHref(position)}/gelar`;
+
+export const gelarSrc = (position: number) => `/illustrations/gelar/gelar-${position}.webp`;
+
 /**
  * The one button color of a Kelas, on Beranda and on its own page. Plum reaches 4.4:1 only,
  * so these buttons carry large bold text (beranda.css), where 3:1 is the minimum.
@@ -225,6 +230,8 @@ export interface KelasMeta {
   readonly position: number;
   readonly jalur: Jalur;
   readonly goal: string;
+  /** What the Gelar of this Kelas says about the agent who has it; its name is in the database. */
+  readonly gelarLine: string;
   readonly stepKeys: readonly StepKey[];
   readonly theme: KelasTheme;
   /** Side of the Langkah path on a wide Kelas page: the side the Kelas picture faces, as seen. */
@@ -236,6 +243,7 @@ const KELAS_META: Record<number, KelasMeta> = {
     position: 0,
     jalur: JALUR["kenal-data"],
     goal: "Mengenali catatan kerja harian sebagai data, mengolahnya jadi statistik, dan melihat dampaknya pada keputusan.",
+    gelarLine: "Catatan kantormu kini menjadi statistik.",
     stepKeys: ["0.1", "0.2", "0.3", "0.4"],
     theme: KELAS_THEMES[0],
     pathSide: "right",
@@ -244,6 +252,7 @@ const KELAS_META: Record<number, KelasMeta> = {
     position: 1,
     jalur: JALUR["olah-sajikan"],
     goal: "Merapikan sel, satuan, kode wilayah, dan sel kosong agar tabel siap dihitung dan digabung.",
+    gelarLine: "Tabelmu siap dihitung dan digabungkan.",
     stepKeys: ["1.1", "1.2", "1.3", "1.4"],
     theme: KELAS_THEMES[1],
     pathSide: "right",
@@ -252,6 +261,7 @@ const KELAS_META: Record<number, KelasMeta> = {
     position: 2,
     jalur: JALUR["olah-sajikan"],
     goal: "Memeriksa kecocokan total, penyebut persentase, rata-rata vs median, dan pertumbuhan antarperiode.",
+    gelarLine: "Kamu membaca angka, bukan hanya menyalinnya.",
     stepKeys: ["2.1", "2.2", "2.3", "2.4"],
     theme: KELAS_THEMES[2],
     pathSide: "left",
@@ -260,6 +270,7 @@ const KELAS_META: Record<number, KelasMeta> = {
     position: 3,
     jalur: JALUR["olah-sajikan"],
     goal: "Memilih grafik yang tepat, menjaga sumbu tetap jujur, dan melengkapi keterangan tabel.",
+    gelarLine: "Angkamu dipahami dalam sekali lihat.",
     stepKeys: ["3.1", "3.2", "3.3"],
     theme: KELAS_THEMES[3],
     pathSide: "right",
@@ -268,6 +279,7 @@ const KELAS_META: Record<number, KelasMeta> = {
     position: 4,
     jalur: JALUR.agen,
     goal: "Mengirim data lewat Walidata, membereskan yang kembali, dan mendaftarkan data kantormu sendiri.",
+    gelarLine: "Data kantormu punya sumber yang jelas, dan kamu yang mengurusnya.",
     stepKeys: ["4.1", "4.2"],
     theme: KELAS_THEMES[4],
     pathSide: "left",
@@ -276,6 +288,7 @@ const KELAS_META: Record<number, KelasMeta> = {
     position: 5,
     jalur: JALUR.agen,
     goal: "Menetapkan apa yang dihitung, memakai kelompok yang sama, dan mencari Standar Data di katalog BPS.",
+    gelarLine: "Angkamu bisa dibandingkan dengan kabupaten lain.",
     stepKeys: ["5.1", "5.2", "5.3"],
     theme: KELAS_THEMES[5],
     pathSide: "right",
@@ -284,6 +297,7 @@ const KELAS_META: Record<number, KelasMeta> = {
     position: 6,
     jalur: JALUR.agen,
     goal: "Tahu di metadata mana sebuah jawaban dicari, dan mengisi metadata supaya orang lain bisa memakai datamu.",
+    gelarLine: "Siapa pun bisa meneruskan datamu.",
     stepKeys: ["6.1", "6.2"],
     theme: KELAS_THEMES[6],
     pathSide: "left",
@@ -292,6 +306,7 @@ const KELAS_META: Record<number, KelasMeta> = {
     position: 7,
     jalur: JALUR.agen,
     goal: "Memeriksa mutu data sebelum dikirim: angkanya, orang di dalamnya, berkasnya, kegunaannya, dan kejujurannya.",
+    gelarLine: "Datamu sudah kamu periksa sebelum orang lain bertanya.",
     stepKeys: ["7.1", "7.2", "7.3", "7.4", "7.5"],
     theme: KELAS_THEMES[7],
     pathSide: "right",
@@ -300,6 +315,7 @@ const KELAS_META: Record<number, KelasMeta> = {
     position: 8,
     jalur: JALUR.agen,
     goal: "Memberi tahu BPS sebelum survei dimulai, memeriksa data setiap tahun, dan memperbarui yang tidak cocok lagi.",
+    gelarLine: "Statistik kantormu berjalan dan terjaga tiap tahun.",
     stepKeys: ["8.1", "8.2", "8.3"],
     theme: KELAS_THEMES[8],
     pathSide: "left",

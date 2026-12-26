@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ClassIllustration } from "@/components/icons/class-illustration";
+import { GelarPicture } from "@/components/icons/class-illustration";
 import { getKelasMeta, kelasHref, kelasVars } from "@/domain/learning/kelas-meta";
 import type { CourseOverview, PathStepStatus } from "@/domain/learning/learner-path";
 import { DetailSheet } from "./detail-sheet";
@@ -45,7 +45,7 @@ export function ProfilGelar({ overview }: { readonly overview: CourseOverview })
               className={isEarned || isUnderWay ? "" : "bd-gelar-locked"}
               onClick={() => setSelected(position)}
             >
-              <ClassIllustration position={position} size={88} muted={!isEarned} />
+              <GelarPicture position={position} size={104} muted={!isEarned} />
               <span>
                 {title}
                 <span className="bd-sr">{isEarned ? ", diraih" : isUnderWay ? ", sedang ditempuh" : ", belum diraih"}</span>
@@ -64,7 +64,7 @@ export function ProfilGelar({ overview }: { readonly overview: CourseOverview })
         open={shown !== undefined}
         onClose={() => setSelected(null)}
         title={shown?.title ?? ""}
-        icon={shown ? <ClassIllustration position={shown.position} size={136} muted={!shown.isEarned} /> : null}
+        icon={shown ? <GelarPicture position={shown.position} size={200} muted={!shown.isEarned} /> : null}
         footer={
           shown ? (
             <Link className="bd-btn ds-footer-cta" href={kelasHref(shown.position)}>
@@ -75,6 +75,7 @@ export function ProfilGelar({ overview }: { readonly overview: CourseOverview })
       >
         {shown ? (
           <>
+            {shown.isEarned ? <p className="ds-copy">{getKelasMeta(shown.position)?.gelarLine}</p> : null}
             <p className="ds-copy">
               {shown.isEarned ? "Kamu meraihnya di" : "Kamu meraihnya setelah menyelesaikan"} Kelas <strong>{shown.name}</strong>.{" "}
               {getKelasMeta(shown.position)?.goal}

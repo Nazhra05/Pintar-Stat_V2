@@ -4,7 +4,7 @@ import { buildCourseOverview, buildLearnerPath, isStepOpen, stepAfter } from "@/
 const course0 = {
   position: 0,
   name: "Kelas Nol",
-  title: "Melek Data",
+  title: "Pengolah Data",
   steps: [
     { id: "a", position: 1, name: "Satu" },
     { id: "b", position: 2, name: "Dua" },
@@ -49,7 +49,7 @@ describe("buildLearnerPath", () => {
       { stepId: "b", completedAt: day1 },
       { stepId: "c", completedAt: day2 },
     ]);
-    expect(path.title).toBe("Melek Data");
+    expect(path.title).toBe("Pengolah Data");
     expect(path.course).toBeNull();
     expect(path.completedCourse?.position).toBe(0);
     expect(path.completedCourse?.steps.map((s) => s.status)).toEqual(["done", "done", "done"]);
@@ -62,7 +62,7 @@ describe("buildLearnerPath", () => {
       { stepId: "b", completedAt: day1 },
       { stepId: "c", completedAt: day1 },
     ]);
-    expect(path.title).toBe("Melek Data");
+    expect(path.title).toBe("Pengolah Data");
     expect(path.course?.name).toBe("Kelas Satu");
     expect(path.course?.steps.map((s) => s.status)).toEqual(["current", "upcoming"]);
   });
@@ -87,7 +87,7 @@ describe("buildLearnerPath", () => {
       { stepId: "b", completedAt: day1 },
       { stepId: "c", completedAt: day2 },
     ]);
-    expect(path.title).toBe("Melek Data");
+    expect(path.title).toBe("Pengolah Data");
   });
 });
 

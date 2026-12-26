@@ -1,4 +1,4 @@
-import { kelasIllustrationSrc, type JalurId } from "@/domain/learning/kelas-meta";
+import { gelarSrc, kelasIllustrationSrc, type JalurId } from "@/domain/learning/kelas-meta";
 
 export type EditorialArtName =
   | "beranda-complete"
@@ -39,6 +39,24 @@ export function ClassIllustration({
         filter: muted ? "grayscale(0.85)" : undefined,
         opacity: muted ? 0.52 : undefined,
       }}
+    />
+  );
+}
+
+/** The picture of a Gelar: an official BPS mascot at work in front of a medal, grey until it is earned. */
+export function GelarPicture({ position, size, muted = false }: {
+  readonly position: number;
+  readonly size: number;
+  readonly muted?: boolean;
+}) {
+  return (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src={gelarSrc(position)}
+      alt=""
+      width={size}
+      height={size}
+      style={{ flexShrink: 0, display: "block", filter: muted ? "grayscale(1)" : undefined, opacity: muted ? 0.4 : undefined }}
     />
   );
 }

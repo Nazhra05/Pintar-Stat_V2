@@ -424,9 +424,13 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Decision:** seven short, soft, marimba-like sounds: pick, put, right, try again, next screen, Langkah finished, all Kelas open. No background music, no voices, no buzzer for a mistake. They are on from the start; the button in the instruction dialog switches them off, and the device remembers it.
 - **Consequence:** `public/sounds/`, `src/components/langkah/ila/sound.ts` and `stage-sounds.ts`, `ila-shell.tsx`, `all-open.tsx`, `DESIGN.md` section 7.
 
+### D-58 The Gelar are real roles in statistical work, shown by the BPS mascots (Decided, 2026-12-26; amends D-16 and D-19)
+- **Reason:** the owner wants agents to be proud of being agents of sectoral statistics. The old names were metaphors, and the pictures were those of the Kelas.
+- **Decision:** names without metaphor that fit what each Kelas teaches (list in `docs/curriculum-blueprint.md`); no names of civil-service positions (Statistisi) and no roles of others (Walidata, Pembina Data). Under every Gelar stands "Agen Statistik Sektoral" with the OPD. The pictures show Pandu, Susi and Tani from the official files, unchanged, on a medal in the color of the Kelas; the last Gelar shows all three. After the last Langkah of a Kelas a page celebrates its Gelar, in the lively version the owner chose. The mascots stay out of the Langkah, which have their own people.
+- **Consequence:** `public/illustrations/gelar/`, `src/components/home/gelar-moment.tsx`, `/belajar/kelas-<K>/gelar`, `src/infrastructure/db/seed-data.ts` (the server takes the names over with `db:seed:server`), `DESIGN-APP.md`, journey `gelar.mjs`.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.
 - **Curriculum v3 (D-46):** how each material is taught, starting with one trial (proposed: Sensus, Survei, Kompromin), and whether `C-03` (storyboards of v2) is dropped.
 - **Curriculum open questions** (`docs/curriculum-blueprint.md` section 9): working answers adopted on 2026-12-17 from desk research and likely assumptions. Optional for BPS staff: a local Daftar Data calendar, the OPD Daftar Data list, and whether OPD enter data in e-Walidata themselves.
-- **Titles for Kelas 6 and 7** (Penjaga Jejak Data, Penjaga Mutu are provisional) and their emblems.

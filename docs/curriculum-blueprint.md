@@ -250,21 +250,19 @@ Solok Selatan is at level 3 of 5 (IPS 2.93, `docs/research/epss-foundation.md` s
   - flow
 
   The list is a starting point, not a limit (section 6). The pilot (D-33) proves the mini sheet with a linked chart (0.1, 0.2) and a card sort (0.3).
-- **Titles (FR-11), provisional.** Seven existing title names are reused so their emblems carry over; two names are new and need emblems:
+- **Titles (FR-11).** Real roles in statistical work, chosen by the owner on 2026-12-26 (D-58):
 
-  | Kelas | Title | Status |
-  |---|---|---|
-  | 0 | Melek Data | existing |
-  | 1 | Penjernih Data | existing |
-  | 2 | Detektif Data | existing |
-  | 3 | Pencerita Data | existing |
-  | 4 | Penerjemah Kebutuhan | existing |
-  | 5 | Arsitek Data | existing |
-  | 6 | Penjaga Jejak Data | new |
-  | 7 | Penjaga Mutu | new |
-  | 8 | Nakhoda Data | existing |
-
-  Perakit Instrumen and Penjelajah Data drop out. The owner may rename any of them.
+  | Kelas | Title |
+  |---|---|
+  | 0 | Pengolah Data |
+  | 1 | Penyusun Tabel Statistik |
+  | 2 | Analis Statistik |
+  | 3 | Penyaji Statistik |
+  | 4 | Produsen Data |
+  | 5 | Ahli Standar Data |
+  | 6 | Ahli Metadata |
+  | 7 | Penjamin Mutu Data |
+  | 8 | Pengelola Statistik Sektoral |
 
 ## 9. Open questions: working answers (2026-12-17)
 Answers of BPS staff on daily practice (DDA, INDAH, ROMANTIK), received in December 2026: `docs/research/bps-answers-2026-12.md`.

@@ -164,6 +164,10 @@ export default async function statistikDasarSektoralKhusus({ page, expect, step,
   await view("summary");
   await expect.poll(saved).toBe(1);
   await expect(page.locator(".ila-summary-error")).toHaveCount(0);
+  if (before === 0) {
+    // The last Langkah of the Kelas: its first finish leads to the Gelar
+    await expect(page.getByRole("link", { name: "Lanjut", exact: true })).toHaveAttribute("href", "/belajar/kelas-0/gelar");
+  }
 
   step("Ulangi starts again with another week");
   await button("Ulangi").click();

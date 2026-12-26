@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SignOutButton } from "@/components/auth/sign-out-button";
-import { ClassIllustration } from "@/components/icons/class-illustration";
+import { GelarPicture } from "@/components/icons/class-illustration";
 import { shortOpdName } from "@/components/shell/nav-items";
 import { kelasVars } from "@/domain/learning/kelas-meta";
 import type { CourseOverview, LearnerPath } from "@/domain/learning/learner-path";
@@ -37,9 +37,9 @@ export function ProfilView({
         <div>
           <h1 className="bd-h1">{fullName}</h1>
           <p className="bd-id-gelar">{earned ? earned.title : `Gelar pertamamu: ${shown.title}`}</p>
-          <p>{shortOpdName(opdName)}</p>
+          <p>Agen Statistik Sektoral {shortOpdName(opdName)}</p>
         </div>
-        <ClassIllustration position={shown.position} size={112} muted={!earned} />
+        <GelarPicture position={shown.position} size={128} muted={!earned} />
         <div className="bd-id-progress">
           <span className="bd-bar" aria-hidden="true">
             <span style={{ width: `${(done / steps.length) * 100}%` }} />
