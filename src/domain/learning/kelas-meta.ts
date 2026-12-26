@@ -174,6 +174,9 @@ export const ALL_OPEN_HREF = "/belajar/semua-terbuka";
 /** The page that celebrates the Gelar of a Kelas, after its last Langkah. */
 export const gelarHref = (position: number) => `${kelasHref(position)}/gelar`;
 
+/** Holds the Kelas whose new Gelar has not been celebrated yet. */
+export const NEW_GELAR_COOKIE = "gelar-baru";
+
 export const gelarSrc = (position: number) => `/illustrations/gelar/gelar-${position}.webp`;
 
 /**

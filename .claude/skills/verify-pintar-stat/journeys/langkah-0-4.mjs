@@ -174,4 +174,20 @@ export default async function statistikDasarSektoralKhusus({ page, expect, step,
   await start(/^Bupati butuh dua angka/);
   await expect(officer("Rina")).toHaveAccessibleName("Petugas Rina, masih di kantor");
   await expect(field(RATE)).toHaveValue("");
+
+  if (before === 0) {
+    step("leaving without Lanjut shows the Gelar too, once: by the button at the top, and by going back");
+    const waiting = (await page.context().cookies()).find(({ name }) => name === "gelar-baru");
+    expect(waiting?.value).toBe("0");
+    const celebrated = async () => {
+      await expect(page).toHaveURL("/belajar/kelas-0/gelar");
+      await expect(page.getByRole("heading", { name: "Pengolah Data" })).toBeAttached();
+      await expect.poll(async () => (await page.context().cookies()).some(({ name }) => name === "gelar-baru")).toBe(false);
+    };
+    await page.getByRole("link", { name: "Keluar ke daftar belajar" }).click(); await celebrated();
+    await page.goto("/belajar"); await page.waitForTimeout(1500); await expect(page).toHaveURL("/belajar");
+    await page.getByRole("link", { name: "Beranda" }).first().click(); await expect(page).toHaveURL("/beranda");
+    await page.context().addCookies([waiting]);
+    await page.goBack(); await celebrated();
+  }
 }

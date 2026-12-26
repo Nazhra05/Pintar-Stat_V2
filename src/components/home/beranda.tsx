@@ -5,6 +5,7 @@ import { buildBerandaSlides, findInitialSlideIndex } from "@/domain/learning/ber
 import type { CourseOverview } from "@/domain/learning/learner-path";
 import { BerandaCarousel } from "./beranda-carousel";
 import { Belajar } from "./kelas-views";
+import { NewGelar } from "./new-gelar";
 import "./beranda.css";
 
 export { Belajar };
@@ -12,6 +13,7 @@ export { Belajar };
 export function AppScreen({ isAdmin, children }: { isAdmin: boolean; children: ReactNode }) {
   return (
     <div className="screen">
+      <NewGelar />
       <div className="app-frame">
         <Navbar isAdmin={isAdmin} />
         <main className="board-panel">

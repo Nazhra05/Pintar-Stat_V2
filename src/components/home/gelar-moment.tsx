@@ -6,6 +6,7 @@ import { StepIcon } from "@/components/icons/step-icons";
 import { loadSound, playSound, type Sound } from "@/components/langkah/ila/sound";
 import { gelarSrc, kelasVars, type StepKey } from "@/domain/learning/kelas-meta";
 import { GelarParty } from "./gelar-party";
+import { takeNewGelar } from "./new-gelar";
 import "./beranda.css";
 import "./gelar-moment.css";
 
@@ -43,6 +44,7 @@ export function GelarMoment({ position, gelar, line, opdName, stepKeys, nextHref
   const wordsAt = jumpAt + JUMP * 0.62;
 
   useEffect(() => {
+    takeNewGelar();
     const picture = stage.current?.querySelector("img");
     void Promise.allSettled([picture?.decode(), loadSound("arrive"), loadSound(`gelar-${position}`)]).then(() => setReady(true));
   }, [position]);
