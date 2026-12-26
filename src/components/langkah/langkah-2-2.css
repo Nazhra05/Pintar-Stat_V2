@@ -68,13 +68,13 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 3px 4px;
+  gap: 3px 2px;
   max-width: 252px;
   margin-top: 4px;
 }
 
 .l22-cow {
-  width: 34px;
+  width: 40px;
   animation: l22-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
@@ -83,7 +83,7 @@
 }
 
 .l22-herd--small .l22-cow {
-  width: 26px;
+  width: 28px;
 }
 
 @keyframes l22-arrive {
@@ -94,15 +94,15 @@
 }
 
 .l22-left .l22-bottle {
-  width: 11px;
+  width: 13px;
 }
 
 .l22-pen {
-  width: 96px;
+  width: 104px;
 }
 
 .l22-pen--big {
-  width: 132px;
+  width: 136px;
 }
 
 /* Both pens stand on the same line */
@@ -132,6 +132,7 @@
   flex: 1 1 0;
   min-width: 0;
   height: 62px;
+  object-fit: contain;
 }
 
 .l22-divider {
@@ -257,8 +258,9 @@
   gap: 10px;
 }
 
-.l22-notes svg {
-  width: 24px;
+.l22-notes img {
+  width: 30px;
+  height: 36px;
 }
 
 .l22-notes p {
@@ -279,13 +281,14 @@
 }
 
 .l22-officer {
-  width: 34px;
+  width: 60px;
+  height: 72px;
   flex-shrink: 0;
 }
 
 .l22-officer--arrives {
   position: absolute;
-  right: -16px;
+  right: -34px;
   bottom: 0;
   animation: l22-walks 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
@@ -302,7 +305,7 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  min-height: 46px;
+  min-height: 72px;
   margin-top: 8px;
 }
 
@@ -375,13 +378,16 @@
 }
 
 .l22-market {
-  width: 168px;
+  position: relative;
+  width: 176px;
   flex-shrink: 0;
 }
 
+/* Its hinge is on the left post */
 .l22-bar {
-  transform-box: fill-box;
-  transform-origin: 0 50%;
+  position: absolute;
+  inset: 0;
+  transform-origin: 11.4% 58.5%;
   transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -389,8 +395,17 @@
   transform: rotate(-68deg);
 }
 
+/* It walks in from the left, so it looks to the right */
 .l22-enters {
+  position: absolute;
+  bottom: 9%;
+  left: 24%;
+  width: 34%;
   animation: l22-enters 900ms 350ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.l22-enters > img {
+  transform: scaleX(-1);
 }
 
 @keyframes l22-enters {
@@ -452,7 +467,7 @@
 }
 
 .l22-request-art {
-  width: 40px;
+  width: 52px;
   flex-shrink: 0;
 }
 
@@ -541,7 +556,7 @@
     gap: 14px;
   }
 
-    .l22-column {
+  .l22-column {
     gap: 12px;
   }
 
@@ -568,7 +583,7 @@
 
   .l22-herd,
   .l22-left {
-    gap: 2px;
+    gap: 2px 0;
     max-width: 170px;
   }
 
@@ -585,16 +600,22 @@
   }
 
   .l22-pen {
-    width: 74px;
+    width: 80px;
   }
 
   .l22-pen--big {
-    width: 104px;
+    width: 112px;
+  }
+
+  .l22-officer {
+    width: 50px;
+    height: 60px;
   }
 
   .l22-officer--arrives {
     right: -14px;
-    width: 28px;
+    width: 40px;
+    height: 48px;
   }
 
   .l22-supply > p,
@@ -604,6 +625,7 @@
   }
 
   .l22-words {
+    min-height: 60px;
     margin-top: 4px;
   }
 
@@ -613,7 +635,7 @@
   }
 
   .l22-market {
-    width: 118px;
+    width: 132px;
   }
 
   .l22-shares {
@@ -656,7 +678,7 @@
   }
 
   .l22-request-art {
-    width: 34px;
+    width: 44px;
   }
 
   .l22-choice {
@@ -668,5 +690,20 @@
     gap: 12px;
     padding: 10px 12px;
     font-size: 14.5px;
+  }
+}
+
+/* The small table of a result fits on the smallest phones */
+@media (max-width: 380px) {
+  .l22-outcomes li {
+    gap: 10px;
+  }
+
+  .l22-outcomes .l22-request-art {
+    width: 34px;
+  }
+
+  .l22-outcomes :is(th, td) {
+    padding-right: 8px;
   }
 }

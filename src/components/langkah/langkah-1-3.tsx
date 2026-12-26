@@ -11,6 +11,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import {
   KECAMATAN,
   LESSON_13_TOTAL_STEPS,
@@ -43,53 +45,27 @@ import {
   type Pupil,
   type VanCase,
 } from "@/domain/learning/kelas-1-3";
-import { CARD, INK } from "./cards/card-1-3";
+import { CARD } from "./cards/card-1-3";
 import "./langkah-1-3.css";
 
-/* ---------- Drawing ---------- */
+/* ---------- Pictures ---------- */
 
 type Point = readonly [x: number, y: number];
 
-/** From a place on the floor (along, across, up) to the picture. */
+/** From a place on the floor (along, across, up) to the picture. The truck and the boxes were made in the same view. */
 function iso(a: number, b: number, up: number): Point {
   return [(a - b) * 0.866, (a + b) * 0.5 - up];
 }
 
-const corners = (...points: readonly Point[]) => points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+type BoxColor = "blue" | "yellow" | "white";
+const boxPicture = (color: BoxColor) => `glasses-box-${color}`;
 
-type Faces = readonly [top: string, left: string, right: string];
-const BLUE: Faces = ["#BAE6FD", "#009FE3", "#0073A8"];
-const AMBER: Faces = ["#FFF1C9", "#FFC857", "#F59E0B"];
-const WHITE: Faces = ["#FFFFFF", "#EEF3F8", "#DCE5EE"];
-
-function Block({
-  at: [a, b, up],
-  size: [long, wide, high],
-  faces: [top, left, right],
-}: {
-  readonly at: readonly [number, number, number];
-  readonly size: readonly [number, number, number];
-  readonly faces: Faces;
-}) {
-  const [a2, b2, up2] = [a + long, b + wide, up + high];
-  return (
-    <g {...INK}>
-      <polygon points={corners(iso(a, b2, up), iso(a2, b2, up), iso(a2, b2, up2), iso(a, b2, up2))} fill={left} />
-      <polygon points={corners(iso(a2, b, up), iso(a2, b2, up), iso(a2, b2, up2), iso(a2, b, up2))} fill={right} />
-      <polygon points={corners(iso(a, b, up2), iso(a2, b, up2), iso(a2, b2, up2), iso(a, b2, up2))} fill={top} />
-    </g>
-  );
-}
-
-const BOX = 21;
-
-/** A box with its text on the lid. */
-function Box({ at, text, faces }: { readonly at: readonly [number, number, number]; readonly text: string; readonly faces: Faces }) {
-  const [x, y] = iso(at[0] + BOX / 2, at[1] + BOX / 2, at[2] + BOX * 0.75);
+/** A box around its middle, with its text on the lid. */
+function Box({ at: [x, y], text, color }: { readonly at: Point; readonly text: string; readonly color: BoxColor }) {
   return (
     <>
-      <Block at={at} size={[BOX, BOX, BOX * 0.75]} faces={faces} />
-      <text x={x} y={y + 4} fontSize="11.5" fontWeight="700" textAnchor="middle" fill="#0E1A2B">
+      <image href={sceneSrc(boxPicture(color))} x={x - 22} y={y - 22} width="44" height="44" />
+      <text x={x} y={y - 3.9} fontSize="11.5" fontWeight="700" textAnchor="middle" fill="#0E1A2B">
         {text}
       </text>
     </>
@@ -97,82 +73,28 @@ function Box({ at, text, faces }: { readonly at: readonly [number, number, numbe
 }
 
 function GlassesArt() {
-  return (
-    <svg className="l13-glasses-art" viewBox="0 0 48 20" aria-hidden="true">
-      <g {...INK} strokeWidth="2">
-        <path d="M4 6 1 3M44 6l3-3M21 9q3-3 6 0" fill="none" />
-        <rect x="4" y="3" width="17" height="14" rx="6" fill="#BAE6FD" />
-        <rect x="27" y="3" width="17" height="14" rx="6" fill="#BAE6FD" />
-      </g>
-    </svg>
-  );
+  return <Scene className="l13-glasses-art" name="glasses" width={192} height={96} />;
 }
 
 const GIRLS = ["Nayla", "Dinda", "Syifa", "Shifa", "Laras", "Intan", "Aisyah", "Aisya"];
 const isGirl = ({ name }: Pupil) => GIRLS.includes(name.split(" ")[0]);
 
-interface Look {
-  /** Drawn behind the shoulders and the face. */
-  readonly back?: ReactNode;
-  readonly front: ReactNode;
-}
-
-const longHair = (fill: string): Look => ({
-  back: <path d="M12 26C10 9 20 4 30 4s20 5 18 22l3 25H9Z" fill={fill} />,
-  front: <path d="M13 27C12 11 20 5 30 5s18 6 17 22c-3-5-5-9-6-13-7 5-16 6-22 5-2 2-4 5-6 8Z" fill={fill} />,
-});
-const hijab = (fill: string): Look => ({
-  front: (
-    <path
-      d="M30 3C16 3 9 13 10 27c0 10-3 17-5 24 8 6 17 8 25 8s17-2 25-8c-2-7-5-14-5-24C51 13 44 3 30 3ZM30 12c10 0 15 6 15 15s-7 15-15 15-15-6-15-15 5-15 15-15Z"
-      fill={fill}
-      fillRule="evenodd"
-    />
-  ),
-});
-const GIRL_LOOKS: readonly Look[] = [hijab("#FFFFFF"), longHair("#0E1A2B"), hijab("#BAE6FD"), longHair("#7A4A21")];
-const BOY_LOOKS: readonly Look[] = [
-  { front: <path d="M13 26C11 10 20 5 30 5s19 5 17 21c-3-7-7-11-9-12-7 5-17 6-22 5-1 2-2 4-3 7Z" fill="#0E1A2B" /> },
-  { front: <path d="M13 24C12 11 20 6 30 6s18 5 17 18c-2-5-4-8-7-9-7-2-13-2-20 0-3 1-5 4-7 9Z" fill="#7A4A21" /> },
-  {
-    front: (
-      <path
-        d="M13 25c-4-3-3-8 0-9 0-5 4-8 8-7 3-5 9-5 12-2 4-2 9 0 10 4 5 1 7 6 4 14-2-3-3-6-5-8-4 2-7 1-9-1-3 3-7 3-9 1-3 3-6 3-7 2-2 1-3 3-4 6Z"
-        fill="#0E1A2B"
-      />
-    ),
-  },
-  { front: <path d="M47 26C49 10 40 5 30 5S11 10 13 26c3-7 7-11 9-12 7 5 17 6 22 5 1 2 2 4 3 7Z" fill="#4A5B70" /> },
-];
+const GIRL_LOOKS: readonly PersonName[] = ["girl-white-scarf", "girl-bun", "girl-blue-scarf", "girl-brown-bun"];
+const BOY_LOOKS: readonly PersonName[] = ["boy-dark-hair", "boy-side-parting", "boy-peci", "boy-brown-hair"];
 
 /** Counted among the girls or the boys of the class, so two with the same name never look the same. */
-function lookOf(children: readonly Pupil[], child: number): Look {
+function lookOf(children: readonly Pupil[], child: number): PersonName {
   const girl = isGirl(children[child]);
   const before = children.slice(0, child).filter((other) => isGirl(other) === girl).length;
   return (girl ? GIRL_LOOKS : BOY_LOOKS)[before % 4];
 }
 
-function ChildArt({ look, wearing }: { readonly look: Look; readonly wearing: boolean }) {
+function ChildArt({ look, mood, wearing }: { readonly look: PersonName; readonly mood: Mood; readonly wearing: boolean }) {
   return (
-    <svg className="l13-child-art" viewBox="0 0 60 62" aria-hidden="true">
-      <g {...INK}>
-        {look.back}
-        <path d="M8 62c0-13 8-19 22-19s22 6 22 19Z" fill="#FFFFFF" />
-        <path d="M24 43l6 8 6-8" fill="#009FE3" />
-        <circle cx="30" cy="26" r="17" fill="#F6CFA6" />
-        {look.front}
-        <path d="M26 36q4 3 8 0" fill="none" />
-        <circle cx="23" cy="27" r="1.6" fill="#0E1A2B" />
-        <circle cx="37" cy="27" r="1.6" fill="#0E1A2B" />
-        {wearing ? (
-          <g className="l13-put-on" strokeWidth="2">
-            <path d="M28.5 26q1.5-1.5 3 0" fill="none" />
-            <rect x="16.5" y="21" width="12" height="11.5" rx="5" fill="#BAE6FD" fillOpacity="0.6" />
-            <rect x="31.5" y="21" width="12" height="11.5" rx="5" fill="#BAE6FD" fillOpacity="0.6" />
-          </g>
-        ) : null}
-      </g>
-    </svg>
+    <span className="l13-child-art">
+      <Person name={look} mood={mood} />
+      {wearing ? <Scene className="l13-put-on" name="glasses-worn" width={240} height={288} /> : null}
+    </span>
   );
 }
 
@@ -181,7 +103,7 @@ function BoardArt({ wide = false, blurred = false }: { readonly wide?: boolean; 
   const width = wide ? 220 : 66;
   return (
     <svg className="l13-board" viewBox={`0 0 ${width} 50`} aria-hidden="true">
-      <rect x="1.5" y="1.5" width={width - 3} height="47" rx="5" fill="#0F766E" {...INK} strokeWidth="2.4" />
+      <image href={sceneSrc(wide ? "blackboard" : "blackboard-small")} width={width} height="50" />
       <text
         className={blurred ? "l13-blurred" : undefined}
         x={width / 2}
@@ -304,6 +226,8 @@ function GlassesScreen({
         {current.children.map((child, i) => {
           const pair = handout.indexOf(i);
           const clear = seesClearly(current, handout, i);
+          let mood: Mood = "usual";
+          if (sent) mood = clear ? "glad" : "worried";
           return (
             <div
               key={child.number}
@@ -319,7 +243,7 @@ function GlassesScreen({
                   <BoardArt blurred={!clear} />
                 </div>
               ) : null}
-              <ChildArt look={lookOf(current.children, i)} wearing={pair >= 0} />
+              <ChildArt look={lookOf(current.children, i)} mood={mood} wearing={pair >= 0} />
               <strong>{child.name}</strong>
               <small>{child.number}</small>
               <div className="l13-slot">{pair >= 0 ? tile(pair, child) : null}</div>
@@ -357,15 +281,6 @@ function VanArt({
 }) {
   const left = loaded ? leftBehind(current, loaded) : [];
   const place = KECAMATAN[current.target];
-  const wheel = (along: number) => {
-    const [x, y] = iso(along, 46, 5);
-    return (
-      <g key={along} {...INK}>
-        <ellipse cx={x} cy={y} rx="6.5" ry="8" fill="#0E1A2B" />
-        <ellipse cx={x} cy={y} rx="2.4" ry="3" fill="#FFFFFF" />
-      </g>
-    );
-  };
   return (
     <svg
       className="l13-van"
@@ -379,34 +294,22 @@ function VanArt({
     >
       {left.map((row, i) => (
         <g key={row.written} className="l13-left" transform={`translate(${36 + i * 48} 78)`}>
-          <Box at={[0, 0, 0]} text={String(row.glasses)} faces={WHITE} />
+          <Box at={iso(10.5, 10.5, 7.9)} text={String(row.glasses)} color="white" />
           <rect x="-23" y="-22" width="46" height="50" rx="10" fill="none" stroke="#F59E0B" strokeWidth="2.6" />
         </g>
       ))}
       <g transform="translate(236 46)">
-        {wheel(16)}
-        <Block at={[0, 0, 4]} size={[70, 46, 6]} faces={WHITE} />
+        <image href={sceneSrc("glasses-truck-bed")} x="-63" y="-40" width="170" height="120" />
         {loaded?.map((row, i) => (
           <g key={row.written} className="l13-loaded" style={{ animationDelay: `${i * 110}ms` }}>
             <Box
-              at={[1 + Math.floor(i / 2) * 23, 1 + (i % 2) * 22, 10]}
+              at={iso(11.5 + Math.floor(i / 2) * 23, 11.5 + (i % 2) * 22, 17.9)}
               text={String(row.glasses)}
-              faces={row.code === current.target ? BLUE : AMBER}
+              color={row.code === current.target ? "blue" : "yellow"}
             />
           </g>
         ))}
-        <Block at={[72, 0, 4]} size={[26, 46, 38]} faces={BLUE} />
-        <polygon
-          points={corners(iso(98, 5, 22), iso(98, 41, 22), iso(98, 41, 37), iso(98, 5, 37))}
-          fill="#FFFFFF"
-          {...INK}
-        />
-        <polygon
-          points={corners(iso(78, 46, 22), iso(93, 46, 22), iso(93, 46, 37), iso(78, 46, 37))}
-          fill="#FFFFFF"
-          {...INK}
-        />
-        {wheel(84)}
+        <image href={sceneSrc("glasses-truck-cab")} x="-63" y="-40" width="170" height="120" />
       </g>
     </svg>
   );
@@ -477,14 +380,10 @@ function VanScreen({
 
 function SchoolArt({ code }: { readonly code: string }) {
   return (
-    <svg className="l13-school-art" viewBox="-36 -46 72 82" aria-hidden="true">
-      <Block at={[-14, -18, 0]} size={[30, 34, 20]} faces={WHITE} />
-      <Block at={[-17, -21, 20]} size={[36, 40, 5]} faces={BLUE} />
-      <g {...INK}>
-        <polygon points={corners(iso(16, -6, 0), iso(16, 4, 0), iso(16, 4, 13), iso(16, -6, 13))} fill="#FFC857" />
-        <rect x="-15" y="-27" width="30" height="19" rx="4" fill="#FFFFFF" />
-      </g>
-      <text x="0" y="-12.6" fontSize="14" fontWeight="700" textAnchor="middle" fill="#0E1A2B">
+    <svg className="l13-school-art" viewBox="0 0 72 60" aria-hidden="true">
+      <image href={sceneSrc("school")} width="72" height="60" />
+      <rect x="16" y="20" width="28" height="18" rx="4" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.4" />
+      <text x="30" y="33.8" fontSize="14" fontWeight="700" textAnchor="middle" fill="#0E1A2B">
         {code}
       </text>
     </svg>
@@ -493,8 +392,8 @@ function SchoolArt({ code }: { readonly code: string }) {
 
 function BoxArt({ code }: { readonly code: string }) {
   return (
-    <svg className="l13-box-art" viewBox="-20 -17 40 40" aria-hidden="true">
-      <Box at={[0, 0, 0]} text={code} faces={AMBER} />
+    <svg className="l13-box-art" viewBox="-20 -20 40 40" aria-hidden="true">
+      <Box at={[0, 0]} text={code} color="yellow" />
     </svg>
   );
 }
@@ -608,9 +507,7 @@ function PacketArt({ id }: { readonly id: PacketId }) {
       {id === "pupil" ? (
         <GlassesArt />
       ) : (
-        <svg viewBox="-20 -17 40 40" aria-hidden="true">
-          <Block at={[0, 0, 0]} size={[BOX, BOX, BOX * 0.75]} faces={id === "place" ? BLUE : AMBER} />
-        </svg>
+        <Scene name={boxPicture(id === "place" ? "blue" : "yellow")} width={176} height={176} />
       )}
     </span>
   );
@@ -720,6 +617,12 @@ export function Langkah13({
   const [packetsSent, setPacketsSent] = useState(false);
 
   const [openLists, setOpenLists] = useState<readonly Office[]>([]);
+
+  const { children } = glassesCaseOf(glassesRound);
+  usePicturesReady([
+    ...children.flatMap((_, i) => [personSrc(lookOf(children, i), "glad"), personSrc(lookOf(children, i), "worried")]),
+    ...["glasses-worn", "blackboard-small", boxPicture("blue"), boxPicture("yellow"), boxPicture("white")].map(sceneSrc),
+  ]);
 
   const save = () => {
     completeLangkah(1, 3)

@@ -10,6 +10,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Person, Scene, personSrc, sceneSrc, type Mood } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import {
   LESSON_22_TOTAL_STEPS,
   NO_ANSWERS,
@@ -38,177 +40,50 @@ import {
 import { CARD } from "./cards/card-2-2";
 import "./langkah-2-2.css";
 
-const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
+/* ---------- Pictures ---------- */
 
-/* ---------- Drawings ---------- */
+const COATS = ["white", "cream", "grey"] as const;
+const coatOf = (cow: number) => COATS[cow % COATS.length];
 
-const COATS = ["#FFFFFF", "#FFE3A3", "#DCE5EE"];
-
-/** A cow that stands; a sick one lies down and sneezes. */
-function CowShape({ coat, sick = false }: { readonly coat: number; readonly sick?: boolean }) {
-  const fill = COATS[coat % COATS.length];
+/** A cow that stands; a sick one lies down with its eyes shut. */
+function Cow({ coat, sick = false, delay }: { readonly coat: number; readonly sick?: boolean; readonly delay: number }) {
   return (
-    <g {...INK}>
-      {sick ? null : <path d="M14 18v9h3.4v-9M28 18v9h3.4v-9" fill={fill} />}
-      <g transform={sick ? "translate(0 7)" : undefined}>
-        <path d="M34 9c3 1 3.4 5 2 8" fill="none" />
-        <path d="M13 7h17a4 4 0 0 1 4 4v7a2 2 0 0 1-2 2H14a3 3 0 0 1-3-3V9a2 2 0 0 1 2-2Z" fill={fill} />
-        <path d="M20 7h9v4c-2 3-8 3-9 0Z" fill="#4A5B70" />
-        <path d="M4.5 5.5 3 2.6M11.5 5.5 13 2.6" fill="none" />
-        <path d="M3 5.5h10v7.5a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3Z" fill={fill} />
-        <path d="M3 11.5h10V13a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3Z" fill="#FFC4BF" />
-        {sick ? (
-          <path d="M5 8.6h2M9.4 8.6h2" />
-        ) : (
-          <path d="M6 8.4v.2M10.4 8.4v.2" strokeWidth="2" />
-        )}
-      </g>
-      {sick ? <path d="M3 25.5l-2 1.6M2 22.5H-.6M4.5 27.6l-1 1.8" stroke="#0073A8" /> : null}
-    </g>
+    <span className="l22-cow" style={{ animationDelay: `${delay}ms` }}>
+      <Scene name={`cow-${coatOf(coat)}${sick ? "-sick" : ""}`} width={96} height={72} />
+    </span>
   );
 }
 
-function Cow({ coat, sick, delay }: { readonly coat: number; readonly sick?: boolean; readonly delay: number }) {
-  return (
-    <svg className="l22-cow" viewBox="-2 1 40 29" style={{ animationDelay: `${delay}ms` }} aria-hidden="true">
-      <CowShape coat={coat} sick={sick} />
-    </svg>
-  );
-}
-
-function Rails({ d }: { readonly d: string }) {
-  return (
-    <>
-      <path d={d} fill="none" stroke="#0E1A2B" strokeWidth="4.6" />
-      <path d={d} fill="none" stroke="#FFC857" strokeWidth="2" />
-    </>
-  );
-}
-
-/** A fenced field; a big pen holds more animals. */
-function Pen({ cows, coat = 0 }: { readonly cows: 1 | 3; readonly coat?: number }) {
-  const spots = cows === 1 ? [[26, 15]] : [[32, 5], [10, 15], [41, 18]];
-  return (
-    <svg className={`l22-pen ${cows === 1 ? "" : "l22-pen--big"}`} viewBox="0 0 88 66" aria-hidden="true">
-      <g {...INK}>
-        <path d="M4 38v6l40 19 40-19v-6L44 57Z" fill="#5FBFA5" />
-        <path d="M4 38 44 19l40 19-40 19Z" fill="#BFE9DE" />
-        <Rails d="M4 38V27L44 8l40 19v11M44 8v11" />
-        {spots.map(([x, y], i) => (
-          <g key={i} transform={`translate(${x} ${y})`}>
-            <CowShape coat={coat + i} />
-          </g>
-        ))}
-        <Rails d="M4 27l40 19 40-19M4 33l40 19 40-19M44 46v11" />
-      </g>
-    </svg>
-  );
-}
-
-/** The officer with the medicine case. */
-function Officer({ className = "" }: { readonly className?: string }) {
-  return (
-    <svg className={`l22-officer ${className}`} viewBox="0 0 34 46" aria-hidden="true">
-      <g {...INK}>
-        <path d="M9 32v11h5V32M16 32v11h5V32" fill="#33475F" />
-        <path d="M6 34V24a9 9 0 0 1 18 0v10Z" fill="#009FE3" />
-        <circle cx="15" cy="11" r="6" fill="#FFFFFF" />
-        <path d="M8 9.5C8 5 11 3 15 3s7 2 7 6.5h4" fill="#FFC857" />
-        <path d="M22 30h10v9H22ZM25 30v-2.5h4V30" fill="#FFFFFF" />
-        <path d="M27 32.5v4M25 34.5h4" stroke="#009FE3" strokeWidth="1.8" />
-      </g>
-    </svg>
-  );
-}
+const CAPS = ["blue", "yellow"] as const;
 
 /** One bottle is one dose. */
-function BottleShape({ cap }: { readonly cap: string }) {
-  return (
-    <g {...INK}>
-      <path d="M4 12c0-3 2-3 2-6h4c0 3 2 3 2 6v16H4Z" fill="#FFFFFF" />
-      <path d="M4 17h8v7H4Z" fill="#BAE6FD" />
-      <path d="M5 2h6v4H5Z" fill={cap} />
-    </g>
-  );
-}
-
-const CAPS = ["#009FE3", "#FFC857"] as const;
-
 function Bottle({ side }: { readonly side: 0 | 1 }) {
-  return (
-    <svg className="l22-bottle" viewBox="2 0 12 30" aria-hidden="true">
-      <BottleShape cap={CAPS[side]} />
-    </svg>
-  );
+  return <Scene className="l22-bottle" name={`medicine-${CAPS[side]}`} width={36} height={92} />;
 }
 
 /** The gate of the cattle market. The bar goes up when the market opens, and a cow walks in. */
 function Market({ open }: { readonly open: boolean }) {
   return (
-    <svg className={`l22-market ${open ? "l22-market--open" : ""}`} viewBox="0 0 132 84" aria-hidden="true">
-      <g {...INK}>
-        <path d="M4 54v7l62 21 62-21v-7L66 75Z" fill="#B8C6D6" />
-        <path d="M4 54 66 33l62 21-62 21Z" fill="#DCE5EE" />
-        <path d="M58 18 88 28v23L58 41Z" fill="#FFFFFF" />
-        <path d="M118 18 88 28v23l30-10Z" fill="#DCE5EE" />
-        <path d="M64 25l10 3.4v9L64 34Z" fill="#BAE6FD" />
-        <path d="M96 32l12-4v10l-12 4Z" fill="#FFC857" />
-        <path d="M50 3c6 9 20 11 38 11v19L54 21c-3-6-4-12-4-18Z" fill="#009FE3" />
-        <path d="M126 3c-6 9-20 11-38 11v19l34-12c3-6 4-12 4-18Z" fill="#0073A8" />
-      </g>
+    <span className={`l22-market ${open ? "l22-market--open" : ""}`}>
+      <Scene name="cattle-market" width={352} height={240} />
       {open ? (
-        <g className="l22-enters">
-          <g transform="translate(74 43) scale(-1 1)">
-            <CowShape coat={0} />
-          </g>
-        </g>
+        <span className="l22-enters">
+          <Scene name="cow-white" width={96} height={72} />
+        </span>
       ) : null}
-      <g {...INK}>
-        <path d="M18 44h6v20h-6Z" fill="#33475F" />
-        <g className="l22-bar">
-          <path d="M20 45h46v5H20Z" fill="#FFFFFF" />
-          <path d="M28 45h8v5h-8ZM44 45h8v5h-8Z" fill="#E5484D" />
-        </g>
-      </g>
-    </svg>
+      <Scene className="l22-bar" name="cattle-market-bar" width={352} height={240} />
+    </span>
   );
 }
 
-const REQUEST_ART: Readonly<Record<RequestId, ReactNode>> = {
-  doses: (
-    <g transform="translate(6 0)">
-      <g transform="translate(0 2)">
-        <BottleShape cap={CAPS[0]} />
-      </g>
-      <g transform="translate(12 4)">
-        <BottleShape cap={CAPS[1]} />
-      </g>
-    </g>
-  ),
-  pen: (
-    <g {...INK}>
-      <path d="M4 8h5v24H4ZM29 8h5v24h-5Z" fill="#33475F" />
-      <path d="M9 11h20v5H9ZM9 22h20v5H9Z" fill="#FFC857" />
-      <path d="M11 27 27 11" strokeWidth="3.4" />
-    </g>
-  ),
-  percent: (
-    <g {...INK}>
-      <path d="M7 3h17l7 7v23H7Z" fill="#FFFFFF" />
-      <path d="M24 3v7h7" fill="#BAE6FD" />
-      <path d="M14 25l10-9" strokeWidth="2" />
-      <circle cx="14.5" cy="17" r="2.4" fill="#009FE3" />
-      <circle cx="23.5" cy="24.5" r="2.4" fill="#009FE3" />
-    </g>
-  ),
+const REQUEST_PICTURES: Readonly<Record<RequestId, string>> = {
+  doses: "medicine-pair",
+  pen: "cattle-pen-closed",
+  percent: "percent-report",
 };
 
 function RequestArt({ id }: { readonly id: RequestId }) {
-  return (
-    <svg className="l22-request-art" viewBox="0 0 38 36" aria-hidden="true">
-      {REQUEST_ART[id]}
-    </svg>
-  );
+  return <Scene className="l22-request-art" name={REQUEST_PICTURES[id]} width={104} height={96} />;
 }
 
 /* ---------- Screen 1 ---------- */
@@ -339,14 +214,7 @@ function OfficerNotes({
   return (
     <div className="l22-notes">
       <button type="button" aria-expanded={open} onClick={onToggle}>
-        <svg viewBox="0 0 30 32" aria-hidden="true">
-          <g {...INK}>
-            <path d="M4 5h22v25H4Z" fill="#FFC857" />
-            <path d="M7 8h16v19H7Z" fill="#FFFFFF" />
-            <path d="M10.5 3h9v5h-9Z" fill="#009FE3" />
-            <path d="M10 13h10M10 17.5h10M10 22h6" />
-          </g>
-        </svg>
+        <Scene name="clipboard" width={80} height={96} />
         Catatan petugas
       </button>
       {open ? (
@@ -367,11 +235,13 @@ function ReturnScene({
   sent,
   visited,
   at,
+  mood,
 }: {
   readonly places: readonly Herd[];
   readonly sent: boolean;
   readonly visited: number | null;
   readonly at: number;
+  readonly mood: Mood;
 }) {
   return (
     <div>
@@ -379,8 +249,10 @@ function ReturnScene({
         {places.map((place, i) => (
           <div key={place.name} className={`l22-place ${i === at ? "l22-place--here" : ""}`} role="group" aria-label={place.name}>
             <div className="l22-field">
-              <Pen cows={1} coat={i} />
-              {sent && i === visited ? <Officer className="l22-officer--arrives" /> : null}
+              <Scene className="l22-pen" name={`cattle-pen-${coatOf(i)}`} width={208} height={156} />
+              {sent && i === visited ? (
+                <Person className="l22-officer l22-officer--arrives" name="vet" mood={mood} />
+              ) : null}
             </div>
             <h2>{place.name}</h2>
             {sent ? (
@@ -400,7 +272,7 @@ function ReturnScene({
         ))}
       </div>
       <div className="l22-words">
-        {visited === null ? <Officer /> : null}
+        {visited === null ? <Person className="l22-officer" name="vet" mood={mood} /> : null}
         <p>
           {sent
             ? `Tiap gambar ${CATTLE_PER_COW} sapi yang belum diobati.`
@@ -455,8 +327,6 @@ function Results({ results }: { readonly results: readonly RequestResult[] }) {
   );
 }
 
-/* ---------- Summary ---------- */
-
 /* ---------- The Langkah ---------- */
 
 /** One screen: which case, what was filled in, and whether it was sent. */
@@ -482,6 +352,13 @@ const newWork = (round: number): Work => ({
 const FIRST_WORK: readonly Work[] = Array.from({ length: LESSON_22_TOTAL_STEPS }, () => newWork(0));
 const COUNT_WORDS = ["", "Satu", "Dua", "Tiga"];
 
+/** What only shows once something is sent. */
+const LATER_PICTURES = [
+  ...COATS.flatMap((coat) => [sceneSrc(`cow-${coat}`), sceneSrc(`cow-${coat}-sick`)]),
+  personSrc("vet", "glad"),
+  personSrc("vet", "worried"),
+];
+
 export function Langkah22({
   title,
   nextHref,
@@ -496,6 +373,8 @@ export function Langkah22({
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveTriggeredRef = useRef(false);
   const [works, setWorks] = useState(FIRST_WORK);
+
+  usePicturesReady(LATER_PICTURES);
 
   const save = () => {
     completeLangkah(2, 2)
@@ -607,6 +486,8 @@ export function Langkah22({
     const all = sumOf(places);
     const outcome = sent ? returnOutcome(places, percents) : null;
     const visited = sent ? officerGoesTo(percents) : null;
+    let mood: Mood = "usual";
+    if (sent) mood = outcome ? "worried" : "glad";
     instruction = {
       task: "Ke mana petugas harus kembali?",
       how: "Isi persen sapi yang sudah minum obat cacing di tiap kecamatan.",
@@ -625,7 +506,7 @@ export function Langkah22({
     });
     screen = (
       <section className="ila-card l22-stage" aria-label="Obat cacing">
-        <ReturnScene places={places} sent={sent} visited={visited} at={outcome?.at ?? -1} />
+        <ReturnScene places={places} sent={sent} visited={visited} at={outcome?.at ?? -1} mood={mood} />
         <table className="l22-table">
           <caption>Sapi yang sudah minum obat cacing</caption>
           <thead>
@@ -696,7 +577,11 @@ export function Langkah22({
           <div className="l22-places l22-places--two">
             {pens.map((pen, i) => (
               <div key={pen.name} className="l22-place" role="group" aria-label={pen.name}>
-                <Pen cows={i === 0 ? 1 : 3} />
+                {i === 0 ? (
+                  <Scene className="l22-pen" name="cattle-pen-white" width={208} height={156} />
+                ) : (
+                  <Scene className="l22-pen l22-pen--big" name="cattle-pen-big" width={272} height={204} />
+                )}
                 <h2>{pen.name}</h2>
                 <p>{pen.cattle} sapi</p>
                 <p>

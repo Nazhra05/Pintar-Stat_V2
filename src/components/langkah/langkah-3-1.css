@@ -14,7 +14,8 @@
 
 .l31-portrait {
   flex-shrink: 0;
-  width: 72px;
+  width: 90px;
+  height: 108px;
 }
 
 .l31-asks p {
@@ -245,7 +246,7 @@
 }
 
 .l31-town svg,
-.l31-house svg {
+.l31-house > svg {
   display: block;
   width: 100%;
   height: auto;
@@ -357,7 +358,7 @@
 
 .l31-outcomes li {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
+  grid-template-columns: 100px minmax(0, 1fr);
   align-items: center;
   gap: 10px 16px;
   padding: 12px 16px;
@@ -365,6 +366,27 @@
   border-radius: 0 12px 12px 0;
   font-size: 15px;
   line-height: 1.5;
+}
+
+/* The thing stands in front of the person */
+.l31-errand-art {
+  position: relative;
+  align-self: start;
+  height: 90px;
+}
+
+.l31-errand-art .l31-portrait {
+  width: 75px;
+  height: 90px;
+}
+
+.l31-errand-art > :last-child {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 52px;
+  height: 42px;
+  object-fit: contain;
 }
 
 .l31-outcomes p {
@@ -442,7 +464,8 @@
   }
 
   .l31-portrait {
-    width: 54px;
+    width: 70px;
+    height: 84px;
   }
 
   .l31-asks p {
@@ -530,10 +553,24 @@
   }
 
   .l31-outcomes li {
-    grid-template-columns: 62px minmax(0, 1fr);
+    grid-template-columns: 76px minmax(0, 1fr);
     gap: 8px 10px;
     padding: 10px 12px;
     font-size: 14px;
+  }
+
+  .l31-errand-art {
+    height: 72px;
+  }
+
+  .l31-errand-art .l31-portrait {
+    width: 60px;
+    height: 72px;
+  }
+
+  .l31-errand-art > :last-child {
+    width: 42px;
+    height: 34px;
   }
 
   .l31-outcomes p strong {

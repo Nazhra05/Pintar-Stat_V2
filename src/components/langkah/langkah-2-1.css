@@ -49,8 +49,23 @@
   box-shadow: inset 0 0 0 2.5px var(--color-accent-solid);
 }
 
-.l21-booth {
-  width: 84px;
+/* The booth or the cash box, with its keeper in front */
+.l21-place {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 132px;
+}
+
+.l21-place > img:first-child {
+  width: 68%;
+}
+
+.l21-place > img:last-child {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 46%;
 }
 
 .l21-loket h2 {
@@ -77,7 +92,7 @@
 }
 
 .l21-person {
-  width: 18px;
+  width: 20px;
   animation: l21-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
@@ -93,9 +108,9 @@
   flex-wrap: wrap;
   align-content: flex-start;
   justify-content: center;
-  gap: 2px 1px;
+  gap: 2px 0;
   max-width: 100px;
-  min-height: 60px;
+  min-height: 66px;
 }
 
 /* Pagi, siang and sore: every row is ten guests and their guide */
@@ -103,7 +118,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
-  min-height: 148px;
+  min-height: 156px;
 }
 
 .l21-times > div {
@@ -128,7 +143,7 @@
 
 /* Nobody there */
 .l21-pair i {
-  width: 18px;
+  width: 20px;
   border: 1.5px dashed var(--color-accent-solid);
   border-radius: 9px 9px 4px 4px;
 }
@@ -282,8 +297,8 @@
   touch-action: manipulation;
 }
 
-.l21-bundle svg {
-  width: 40px;
+.l21-bundle img {
+  width: 44px;
 }
 
 .l21-bundle:active:not([aria-disabled="true"]) {
@@ -298,7 +313,7 @@
   cursor: default;
 }
 
-.l21-bundle[aria-disabled="true"] svg {
+.l21-bundle[aria-disabled="true"] img {
   opacity: 0.45;
 }
 
@@ -349,7 +364,7 @@
 }
 
 .l21-art {
-  width: 46px;
+  width: 56px;
   flex-shrink: 0;
 }
 
@@ -420,7 +435,7 @@
     gap: 12px;
   }
 
-    .l21-papers {
+  .l21-papers {
     gap: 4px;
   }
 
@@ -443,8 +458,12 @@
     padding: 5px 2px;
   }
 
-  .l21-booth {
-    width: 58px;
+  .l21-place {
+    max-width: 96px;
+  }
+
+  .l21-place > img:last-child {
+    width: 50%;
   }
 
   .l21-loket h2 {
@@ -464,8 +483,12 @@
     width: 15px;
   }
 
+  .l21-pair {
+    gap: 0;
+  }
+
   .l21-crowd {
-    max-width: 82px;
+    max-width: 78px;
     min-height: 50px;
   }
 
@@ -513,8 +536,8 @@
     font-size: 12.5px;
   }
 
-  .l21-bundle svg {
-    width: 34px;
+  .l21-bundle img {
+    width: 40px;
   }
 
   .l21-tabs {
@@ -528,7 +551,7 @@
   }
 
   .l21-art {
-    width: 38px;
+    width: 46px;
   }
 
   .l21-outcomes li {

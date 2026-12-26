@@ -3,7 +3,7 @@ import type { LangkahCard } from "./langkah-card";
 
 export const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
-export const COLORS: Readonly<Record<string, string>> = {
+const COLORS: Readonly<Record<string, string>> = {
   Sangir: "#009FE3",
   "Sungai Pagu": "#FFC857",
   "Pauh Duo": "#6758E8",

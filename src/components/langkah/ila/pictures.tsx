@@ -1,6 +1,8 @@
 /** The people of the Langkah, one family (`DESIGN.md` section 8). */
 export type PersonName =
   | "courier"
+  | "rescuer"
+  | "vet"
   | "head"
   | "clerk"
   | "farmer"
@@ -10,7 +12,12 @@ export type PersonName =
   | "storekeeper"
   | "cook"
   | "cleaner"
-  | "analyst";
+  | "analyst"
+  | "treasurer"
+  | "office-head"
+  | "grandmother"
+  | "pupil"
+  | "girl-white-scarf" | "girl-bun" | "girl-blue-scarf" | "girl-brown-bun" | "boy-dark-hair" | "boy-side-parting" | "boy-peci" | "boy-brown-hair";
 
 export type Mood = "usual" | "thinking" | "glad" | "worried";
 

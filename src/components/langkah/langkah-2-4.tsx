@@ -12,6 +12,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Person, Scene, personSrc, sceneSrc, type Mood } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { calculatorResult, readNumber, writeNumber } from "@/domain/learning/calculator";
 import {
   BOOKS_PER_VISITOR,
@@ -49,212 +51,61 @@ import {
   type Result,
   type Sharing,
 } from "@/domain/learning/kelas-2-4";
-import { CARD, INK } from "./cards/card-2-4";
+import { CARD } from "./cards/card-2-4";
 import "./langkah-2-4.css";
 
-/* ---------- Drawings ---------- */
-
-/** The library van: a side that opens over a shelf of books. */
-function VanShape() {
-  return (
-    <>
-      <ellipse cx="24" cy="66" rx="6.5" ry="8" fill="#0E1A2B" />
-      <ellipse cx="52" cy="80" rx="6.5" ry="8" fill="#0E1A2B" />
-      <path d="M8 28 62 55v26L8 54Z" fill="#009FE3" />
-      <path d="M62 55 96 38v26L62 81Z" fill="#0073A8" />
-      <path d="M8 28 42 11l54 27-34 17Z" fill="#BAE6FD" />
-      <path d="M67 57.5 91 45.5v9L67 66.5Z" fill="#EBF8FE" />
-      <path d="M66 73l5-2.5M87 62.5l5-2.5" stroke="#FFC857" strokeWidth="3.4" />
-      <path d="M15 36.5 50 54v15L15 51.5Z" fill="#FFF8E6" />
-      <path d="M18 40.5l4 2v10.5l-4-2Z" fill="#E5484D" />
-      <path d="M22 42.5l4 2v10.5l-4-2Z" fill="#FFC857" />
-      <path d="M26 46l4 2v9l-4-2Z" fill="#36B9A0" />
-      <path d="M32 47.5l4 2V60l-4-2Z" fill="#6758E8" />
-      <path d="M36 51l4 2v9l-4-2Z" fill="#FFC857" />
-      <path d="M42 52.5l4 2V65l-4-2Z" fill="#E5484D" />
-      <path d="M15 36.5 50 54l-9 7L6 43.5Z" fill="#FFC857" />
-      <circle cx="24" cy="66" r="2" fill="#FFFFFF" stroke="none" />
-      <circle cx="52" cy="80" r="2" fill="#FFFFFF" stroke="none" />
-    </>
-  );
-}
+/* ---------- Pictures ---------- */
 
 function Van({ broken = false }: { readonly broken?: boolean }) {
-  return (
-    <svg className="l24-van" viewBox="0 0 104 92" aria-hidden="true">
-      <g {...INK}>
-        <VanShape />
-        {broken ? (
-          <>
-            <path d="M80 34c-4-5 4-7 0-13M88 37c-4-5 4-7 0-13" fill="none" stroke="#7B8CA0" strokeWidth="2.4" />
-            <path d="M74 82l12-7 12 7-12 7Z" fill="#F59E0B" />
-            <path d="M80 81 86 60l6 21-6 3Z" fill="#F59E0B" />
-            <path d="M82.6 72l3.4 1.8 3.4-1.8M81.3 77l4.7 2.4 4.7-2.4" fill="none" stroke="#FFFFFF" strokeWidth="2.4" />
-          </>
-        ) : null}
-      </g>
-    </svg>
-  );
+  return <Scene className="l24-van" name={broken ? "library-van-broken" : "library-van"} width={320} height={240} />;
 }
 
-const SHIRTS = ["#6758E8", "#36B9A0", "#FF7970", "#009FE3", "#F59E0B"];
-const HEADS = 4;
+const VISITOR_LOOKS = 5;
 
-/** Visitors differ in dress and in what they wear on their head. */
-function Person({ look, book, seat }: { readonly look: number; readonly book?: "has" | "without"; readonly seat?: "sitting" | "standing" }) {
+/** Visitors differ in dress and in what they wear on their head; who misses out has no color. */
+function Visitor({ look, book, seat }: { readonly look: number; readonly book?: "has" | "without"; readonly seat?: "sitting" | "standing" }) {
   const without = book === "without" || seat === "standing";
-  const shirt = without ? "#B8C6D6" : SHIRTS[look % SHIRTS.length];
-  const cloth = without ? "#7B8CA0" : SHIRTS[(look + 2) % SHIRTS.length];
-  const head = look % HEADS;
+  let holds = "";
+  if (book === "has") holds = "-books";
+  if (seat === "sitting") holds = "-seated";
   return (
-    <svg className="l24-person" viewBox="0 0 22 34" style={{ animationDelay: `${Math.min(look * 18, 600)}ms` }} aria-hidden="true">
-      <g {...INK}>
-        {seat === "sitting" ? <path d="M3 15h4v14h11v4H3Z" fill="#0073A8" /> : null}
-        <path d="M5 31V20a6 6 0 0 1 12 0v11Z" fill={shirt} />
-        {head === 0 ? <path d="M4.6 19c-1-10 2-15 6.4-15s7.4 5 6.4 15c-4 2.6-8.8 2.6-12.8 0Z" fill={cloth} /> : null}
-        <circle cx="11" cy="11" r={head === 0 ? 3.7 : 4.6} fill={["#F3D3B5", "#D9A679", "#E9BE95"][look % 3]} />
-        {head === 1 ? <path d="M6.4 9.6V5.4c3-1.6 6.2-1.6 9.2 0v4.2c-3-1.2-6.2-1.2-9.2 0Z" fill="#0E1A2B" /> : null}
-        {head === 2 ? <path d="M6.2 11c-.6-9 10.2-9 9.6 0-1.6-1.2-2.6-2.6-3-3.6-1.6 1.6-4 2.6-6.6 3.6Z" fill="#4A3426" /> : null}
-        {head === 3 ? <path d="M6.2 9.4C6.6 3.6 15 3.6 15.6 9.4h4" fill={cloth} /> : null}
-        {book === "has" ? <path d="M6.5 22.5 11 24l4.5-1.5v6L11 30l-4.5-1.5ZM11 24v6" fill="#FFC857" /> : null}
-      </g>
-    </svg>
+    <span
+      className={`l24-person ${without ? "l24-person--without" : ""}`}
+      style={{ animationDelay: `${Math.min(look * 18, 600)}ms` }}
+    >
+      <Scene name={`visitor-${look % VISITOR_LOOKS}${holds}`} width={72} height={108} />
+    </span>
   );
 }
 
 function Chair({ empty }: { readonly empty: boolean }) {
   return (
-    <svg className="l24-person" viewBox="0 0 22 34" aria-hidden="true">
-      <g {...INK}>
-        <path d="M5 26v7M17 26v7M8.5 28v3.5M13.5 28v3.5" fill="none" />
-        <path d="M4 23h14v4.5H4Z" fill={empty ? "#F59E0B" : "#009FE3"} />
-        <path d="M5 12h12v11H5Z" fill={empty ? "#FFFBEB" : "#BAE6FD"} />
-      </g>
-    </svg>
+    <span className="l24-person">
+      <Scene name={empty ? "yard-chair-empty" : "yard-chair"} width={72} height={108} />
+    </span>
   );
 }
 
-function BookPile() {
-  return (
-    <svg className="l24-pile" viewBox="0 0 60 50" aria-hidden="true">
-      <g {...INK}>
-        {["#E5484D", "#FFC857", "#36B9A0", "#6758E8"].map((color, i) => (
-          <g key={color} transform={`translate(${i % 2 ? 3 : 0} ${-i * 7})`}>
-            <path d="M6 32v6l22 10v-6Z" fill={color} />
-            <path d="M28 42v6l24-11v-6Z" fill="#FFFFFF" />
-            <path d="M6 32 30 21l22 10-24 11Z" fill={color} />
-          </g>
-        ))}
-      </g>
-    </svg>
-  );
-}
-
-const MONTH_ART: Readonly<Record<MonthPicture | "asking" | "found", ReactNode>> = {
-  asking: <VanShape />,
-  found: <VanShape />,
-  // The second van, parked under its roof
-  garage: (
-    <>
-      <path d="M4 66 52 42l48 24-48 24Z" fill="#DCE5EE" />
-      <path d="M52 42V14" strokeWidth="3" />
-      <g transform="translate(21 28) scale(.6)">
-        <VanShape />
-      </g>
-      <path d="M8 66V30M96 66V30M52 88V50" strokeWidth="3" />
-      <path d="M2 25v6l50 25v-6Z" fill="#7B8CA0" />
-      <path d="M102 25v6L52 56v-6Z" fill="#4A5B70" />
-      <path d="M2 25 52 1l50 24-50 25Z" fill="#B8C6D6" />
-    </>
-  ),
-  swapped: (
-    <>
-      <path d="M6 56 44 38l44 20-38 20Z" fill="#DCE5EE" />
-      <path d="M16 40v20l22 11V51Z" fill="#F0C48A" />
-      <path d="M38 51v20l24-12V39Z" fill="#D9A05B" />
-      <path d="M16 40l24-12 22 11-24 12Z" fill="#FFF8E6" />
-      <path d="M22 39l12-13 6 3-10 14Z" fill="#E5484D" />
-      <path d="M32 43l8-17 7 3-8 17Z" fill="#6758E8" />
-      <path d="M42 45l5-15 7 3-5 13Z" fill="#36B9A0" />
-      <path d="M66 58v14l14 7V65ZM80 65v14l16-8V57ZM66 58l16-8 14 7-16 8Z" fill="#FFC857" />
-    </>
-  ),
-  waiting: (
-    <>
-      <path d="M4 66 50 43l46 23-46 23Z" fill="#BFE9DE" />
-      <path d="M24 66V22" strokeWidth="4" />
-      <path d="M12 12h26v16H12Z" fill="#009FE3" />
-      <path d="M18 17c3-1.5 5-1 7 .5 2-1.5 4-2 7-.5v7c-3-1.5-5-1-7 .5-2-1.5-4-2-7-.5Z" fill="#FFFFFF" />
-      <path d="M46 74V56a7 7 0 0 1 14 0v18Z" fill="#6758E8" />
-      <path d="M45.5 55c-1-12 2.5-17 7.5-17s8.5 5 7.5 17c-5 3-10 3-15 0Z" fill="#FFC857" />
-      <circle cx="53" cy="46.5" r="4.6" fill="#F3D3B5" />
-      <path d="M67 75V64a5.5 5.5 0 0 1 11 0v11Z" fill="#FF7970" />
-      <circle cx="72.5" cy="55" r="5" fill="#D9A679" />
-      <path d="M67.5 54c0-8 10-8 10 0-3-1.5-7-1.5-10 0Z" fill="#4A3426" />
-    </>
-  ),
-  returned: (
-    <>
-      <path d="M4 62 50 39l46 23-46 23Z" fill="#DCE5EE" />
-      <path d="M22 52 50 38l28 16-28 15Z" fill="#FFFFFF" />
-      <path d="M34 52l12-6M39 55.5l18-9M45 59l12-6" fill="none" stroke="#7B8CA0" strokeWidth="2.2" />
-      <path d="M86 34C82 14 58 10 46 26" fill="none" stroke="#F59E0B" strokeWidth="4" />
-      <path d="M44 14v14h14" fill="none" stroke="#F59E0B" strokeWidth="4" />
-    </>
-  ),
+const MONTH_SCENES: Readonly<Record<MonthPicture | "asking" | "found", string>> = {
+  asking: "library-van",
+  found: "library-van",
+  garage: "van-in-garage",
+  swapped: "books-in-storage",
+  waiting: "waiting-for-van",
+  returned: "report-returned",
 };
+
+const POST_PICTURES = ["reading-post-blue", "reading-post-green", "reading-post-purple"];
 
 /** A reading post: a small open hut with a shelf. */
 function Hut({ look }: { readonly look: number }) {
-  const [light, dark] = [["#009FE3", "#0073A8"], ["#36B9A0", "#0F766E"], ["#8F83F2", "#4C3EC4"]][look];
-  return (
-    <svg className="l24-hut" viewBox="0 0 84 66" aria-hidden="true">
-      <g {...INK}>
-        <path d="M4 48 42 29l38 19-38 17Z" fill="#DCE5EE" />
-        <path d="M18 30 42 42v18L18 48Z" fill="#FFFFFF" />
-        <path d="M66 30 42 42v18l24-12Z" fill="#EEF3F8" />
-        <path d="M22 35.5 37 43v11L22 46.5Z" fill="#FFF8E6" />
-        <path d="M24 38.5l3.5 1.7v7L24 45.5Z" fill="#E5484D" />
-        <path d="M27.5 40.2l3.5 1.7v7l-3.5-1.7Z" fill="#FFC857" />
-        <path d="M31 43.5l3.5 1.7v5.5L31 49Z" fill={light} />
-        <path d="M48 44l10-5v13l-10 5Z" fill="#7B8CA0" />
-        <path d="M10 30 42 46V24L30 8Z" fill={light} />
-        <path d="M74 30 42 46V24L54 8Z" fill={dark} />
-        <path d="M30 8h24L42 24Z" fill={dark} />
-      </g>
-    </svg>
-  );
+  return <Scene className="l24-hut" name={POST_PICTURES[look]} width={320} height={240} />;
 }
 
-const GIFT_ART: Readonly<Record<Gift, ReactNode>> = {
-  chairs: (
-    <>
-      {[0, 1, 2].map((i) => (
-        <g key={i} transform={`translate(${i * 5} ${-i * 5})`}>
-          <path d="M8 34v8M22 40v8M34 34v8" fill="none" strokeWidth="2.2" />
-          <path d="M8 32 20 26l14 6-12 7Z" fill="#009FE3" />
-          <path d="M20 26V14l14 6v12Z" fill="#BAE6FD" />
-        </g>
-      ))}
-    </>
-  ),
-  certificate: (
-    <>
-      <path d="M5 12h42v28H5Z" fill="#FFF8E6" />
-      <path d="M9 16h34v20H9Z" fill="none" stroke="#FFC857" strokeWidth="2" />
-      <path d="M16 22h20M19 27.5h9" fill="none" stroke="#7B8CA0" strokeWidth="2.2" />
-      <path d="M34 34l-2 12 5-3 5 3-2-12Z" fill="#E5484D" />
-      <circle cx="37" cy="32" r="6" fill="#FFC857" />
-    </>
-  ),
-};
+const GIFT_PICTURES: Readonly<Record<Gift, string>> = { chairs: "stacked-chairs", certificate: "certificate" };
 
 function GiftArt({ gift }: { readonly gift: Gift }) {
-  return (
-    <svg className="l24-gift-art" viewBox="0 0 52 50" aria-hidden="true">
-      <g {...INK}>{GIFT_ART[gift]}</g>
-    </svg>
-  );
+  return <Scene className="l24-gift-art" name={GIFT_PICTURES[gift]} width={224} height={168} />;
 }
 
 /* ---------- Naik or Turun ---------- */
@@ -329,13 +180,13 @@ function BookScene({ round, percent }: { readonly round: number; readonly percen
       </div>
       <div className="l24-crowd" key={books === null ? "waiting" : "served"}>
         {Array.from({ length: now / PEOPLE_PER_BOOK_PICTURE }, (_, i) => (
-          <Person
+          <Visitor
             key={i}
             look={i}
             book={books === null ? undefined : (i + 1) * PEOPLE_PER_BOOK_PICTURE <= served ? "has" : "without"}
           />
         ))}
-        {books !== null && books > needed ? <BookPile /> : null}
+        {books !== null && books > needed ? <Scene className="l24-pile" name="books-left-over" width={240} height={180} /> : null}
       </div>
       <p>{words}</p>
     </div>
@@ -381,13 +232,13 @@ function ChairScene({ round, chairs, sent }: { readonly round: number; readonly 
         aria-label={sent ? `${guests} orang datang, ${writeNumber(chairs)} kursi` : `${writeNumber(chairs)} kursi di halaman`}
       >
         {Array.from({ length: seated }, (_, i) => (
-          <Person key={`seated-${i}`} look={i} seat="sitting" />
+          <Visitor key={`seated-${i}`} look={i} seat="sitting" />
         ))}
         {Array.from({ length: empty }, (_, i) => (
           <Chair key={`empty-${i}`} empty={sent} />
         ))}
         {Array.from({ length: standing }, (_, i) => (
-          <Person key={`standing-${i}`} look={seated + i} seat="standing" />
+          <Visitor key={`standing-${i}`} look={seated + i} seat="standing" />
         ))}
       </div>
       <p>
@@ -427,15 +278,16 @@ function CalendarScene({
   const most = Math.max(...calendar.map(({ visitors }) => visitors));
   const years = calendar.filter(({ lastYear }) => lastYear).length;
   const picture = !sent ? "asking" : (outcome?.picture ?? "found");
+  let mood: Mood = "usual";
+  if (sent) mood = outcome ? "worried" : "glad";
   let words = `${now.name} ini datang ${now.visitors} orang. Kantor menunggu kabarmu.`;
   if (sent) words = outcome ? PICTURE_WORDS[outcome.picture] : "Mobilnya kembali mendatangi nagari itu.";
   return (
     <div className="l24-scene">
       <div className={`l24-strip ${outcome ? "l24-strip--wrong" : ""}`}>
-        <svg key={picture} viewBox="0 0 104 94" aria-hidden="true">
-          <g {...INK}>{MONTH_ART[picture]}</g>
-        </svg>
+        <Scene key={picture} className="l24-month-scene" name={MONTH_SCENES[picture]} width={320} height={240} />
         <p>{words}</p>
+        <Person className="l24-office" name="head" mood={mood} />
       </div>
       <div className="l24-chart" role="group" aria-label="Pengunjung tiap bulan">
         {calendar.map((month, i) => {
@@ -692,6 +544,15 @@ export function Langkah24({
   const saveTriggeredRef = useRef(false);
   const [works, setWorks] = useState(FIRST_WORK);
   const [view, setView] = useState(0);
+
+  usePicturesReady([
+    ...["", "-books", "-seated"].flatMap((holds) =>
+      Array.from({ length: VISITOR_LOOKS }, (_, look) => sceneSrc(`visitor-${look}${holds}`))
+    ),
+    ...["yard-chair-empty", "books-left-over", ...Object.values(MONTH_SCENES)].map(sceneSrc),
+    personSrc("head", "glad"),
+    personSrc("head", "worried"),
+  ]);
 
   const save = () => {
     completeLangkah(2, 4)

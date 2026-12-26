@@ -11,6 +11,8 @@ import {
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
+import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   EMPTY_ROW,
@@ -54,66 +56,21 @@ import {
   type OrderCase,
   type Use,
 } from "@/domain/learning/kelas-1-1";
-import { CARD, INK } from "./cards/card-1-1";
+import { CARD } from "./cards/card-1-1";
 import "./langkah-1-1.css";
 
-/* ---------- Drawings ---------- */
+/* ---------- Pictures ---------- */
 
-type Drawing = "phone" | "letter" | Use["id"];
-
-const DRAWINGS: Readonly<Record<Drawing, ReactNode>> = {
-  phone: (
-    <>
-      <path d="m17 7 20-3 6 5v36l-20 3-6-5Z" fill="#0073A8" />
-      <path d="m17 7 20-3v36l-20 3Z" fill="#009FE3" />
-      <path d="m20 11 14-2v25l-14 2Z" fill="#EBF8FE" />
-      <path d="m30 15 24-3.5v14L41 27.5l-5 5.5v-5l-6 1Z" fill="#FFC857" />
-    </>
-  ),
-  meals: (
-    <>
-      <path d="M32 20 58 31 32 43 6 31Z" fill="#FFC857" />
-      <path d="M6 31v7l26 11v-6Z" fill="#FFF0CC" />
-      <path d="M58 31v7L32 49v-6Z" fill="#F59E0B" />
-      <path d="M32 5 58 16 32 28 6 16Z" fill="#FFFFFF" />
-      <path d="M6 16v8l26 11v-7Z" fill="#BAE6FD" />
-      <path d="M58 16v8L32 35v-7Z" fill="#009FE3" />
-    </>
-  ),
-  letter: (
-    <>
-      <path d="m6 17 44-9 8 5v26L14 48l-8-5Z" fill="#0073A8" />
-      <path d="m6 17 44-9v26L6 43Z" fill="#FFFFFF" />
-      <path d="m6 17 24 11L50 8" fill="#BAE6FD" />
-    </>
-  ),
-  cards: (
-    <>
-      <path d="m10 15 40-7 6 4v27l-40 7-6-4Z" fill="#0073A8" />
-      <path d="m10 15 40-7v27l-40 7Z" fill="#FFFFFF" />
-      <path d="m10 15 40-7v7l-40 7Z" fill="#009FE3" />
-      <circle cx="19" cy="30" r="4.5" fill="#FFC857" />
-      <path d="m28 27.5 16-2.8M28 34l11-2" fill="none" strokeWidth="2.4" strokeLinecap="round" />
-    </>
-  ),
-  tools: (
-    <>
-      <path d="M32 9 56 20 32 31 8 20Z" fill="#FFF0CC" />
-      <path d="M8 20v17l24 11V31Z" fill="#FFC857" />
-      <path d="M56 20v17L32 48V31Z" fill="#F59E0B" />
-      <path d="m20 14.5 24 11v8" fill="none" />
-    </>
-  ),
+const USE_PICTURES: Readonly<Record<Use["id"], string>> = {
+  cards: "name-card",
+  meals: "meal-boxes",
+  tools: "tool-kit",
 };
 
-function Art({ drawing }: { readonly drawing: Drawing }) {
-  return (
-    <svg className="l11-art" viewBox="0 0 64 52" aria-hidden="true">
-      <g stroke={INK} strokeWidth="1.5" strokeLinejoin="round">
-        {DRAWINGS[drawing]}
-      </g>
-    </svg>
-  );
+const parentLook = (name: string): PersonName => (name.startsWith("Bu ") ? "resident" : "driver");
+
+function Art({ name }: { readonly name: string }) {
+  return <Scene className="l11-art" name={name} width={320} height={240} />;
 }
 
 /* ---------- Words that are written into cells ---------- */
@@ -307,12 +264,15 @@ function MessageScreen({
   const isOut = (row: MessageRow) =>
     vaccinesOut.some((vaccine) => messageReceivers(current, [row], vaccine).includes(current.parent));
   const [first, second] = current.siblings;
+  let mood: Mood = "usual";
+  if (sent === 1) mood = "thinking";
+  else if (sent === 2) mood = mistakes.length > 0 ? "worried" : "glad";
   const word = (text: string) => <Word word={text} hand={hand} locked={locked} />;
 
   return (
     <section className="ila-card l11-stage" aria-label="Catatan dan tabel vaksin">
       <div className="l11-note">
-        <Art drawing="phone" />
+        <Person className="l11-person" name={parentLook(current.parent)} mood={mood} />
         {locked ? (
           <div aria-live="polite">
             {vaccinesOut.map((vaccine) => (
@@ -412,7 +372,7 @@ function OrderScreen({
   return (
     <section className="ila-card l11-stage" aria-label="Tabel anak dan pesanan makanan">
       <div className="l11-note">
-        <Art drawing="meals" />
+        <Art name={USE_PICTURES.meals} />
         <p className="l11-order">
           <label htmlFor="l11-order">Satu porsi untuk satu anak. Pesan</label>{" "}
           <span>
@@ -495,7 +455,7 @@ function AgeScreen({
   return (
     <section className="ila-card l11-stage" aria-label="Tabel anak dan umurnya">
       <div className="l11-note">
-        <Art drawing="letter" />
+        <Art name="letter" />
         <p>Setiap anak mendapat satu kartu. Kartunya dikirim ke posyandunya.</p>
       </div>
 
@@ -581,7 +541,7 @@ function KaderScreen({
         <ul className="l11-uses">
           {uses.map((use) => (
             <li key={use.id} className={use.fine ? "l11-use--fine" : "l11-use--wrong"}>
-              <Art drawing={use.id} />
+              <Art name={USE_PICTURES[use.id]} />
               <div>
                 <strong>{use.result}</strong>
                 {use.why ? <p>{use.why}</p> : null}
@@ -620,7 +580,7 @@ function KaderScreen({
   return (
     <section className="ila-card l11-stage" aria-label="Tabel kader">
       <div className="l11-note">
-        <Art drawing="cards" />
+        <Art name={USE_PICTURES.cards} />
         <p>Satu kartu nama untuk tiap kader, satu porsi untuk tiap anak, dan paket alat ke posyandu tiap kader.</p>
       </div>
 
@@ -708,6 +668,14 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
   const [kaderTable, setKaderTable] = useState(() => kaderRows(kaderCase(0)));
   const [tableSent, setTableSent] = useState(false);
 
+  const parent = parentLook(messageCase(messageRound).parent);
+  usePicturesReady([
+    personSrc(parent, "thinking"),
+    personSrc(parent, "glad"),
+    personSrc(parent, "worried"),
+    ...Object.values(USE_PICTURES).map(sceneSrc),
+  ]);
+
   const save = () => {
     completeLangkah(1, 1)
       .then(() => setSaveState("saved"))
@@ -719,6 +687,12 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
     saveTriggeredRef.current = true;
     save();
   }, [isCompleteView]);
+
+  const sendMessages = (count: Sent) => {
+    setMessagesSent(count);
+    // The face of the parent shows how it went
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
 
   const nextMessages = () => {
     setMessageRound(messageRound + 1);
@@ -775,10 +749,10 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
     if (messagesSent === 0) {
       primaryLabel = "Kirim pesan campak";
       primaryDisabled = !newRows.some((row) => MESSAGE_COLUMNS.some(({ id }) => row[id].length > 0));
-      onPrimary = () => setMessagesSent(1);
+      onPrimary = () => sendMessages(1);
     } else if (messagesSent === 1) {
       primaryLabel = "Kirim pesan polio";
-      onPrimary = () => setMessagesSent(2);
+      onPrimary = () => sendMessages(2);
     } else if (result) {
       hint = {
         explain: "Pesan dikirim baris demi baris, dan isi selnya dibaca persis seperti yang tertulis. Bandingkan barismu dengan tiga baris teratas.",

@@ -11,6 +11,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Scene, sceneSrc } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { readNumber, writeNumber } from "@/domain/learning/calculator";
 import {
   BEND_AT,
@@ -37,8 +39,10 @@ import {
   type OrderId,
   type WaterCase,
 } from "@/domain/learning/kelas-1-2";
-import { CARD, INK } from "./cards/card-1-2";
+import { CARD } from "./cards/card-1-2";
 import "./langkah-1-2.css";
+
+const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
 function isNumber(text: string): boolean {
   return !Number.isNaN(readNumber(text));
@@ -62,7 +66,7 @@ function PhoneButton({ who, off, onCall }: { readonly who: string; readonly off:
 
 type Point = readonly [x: number, y: number];
 
-/** The edge of the cliff at so many meters from Sangir: straight up to the bend, then around it. */
+/** The edge of the cliff at so many meters from Sangir: straight up to the bend, then around it. The pictures follow the same line. */
 function edgeAt(meters: number): Point {
   if (meters <= BEND_AT) {
     const part = meters / BEND_AT;
@@ -74,24 +78,12 @@ function edgeAt(meters: number): Point {
   return [bezier(304, 332, 354, 358), bezier(82, 84, 74, 46)];
 }
 
-function edgeTo(meters: number): readonly Point[] {
-  const steps = Array.from({ length: Math.floor(meters / 20) + 1 }, (_, i) => i * 20);
-  return [...steps, meters].map(edgeAt);
-}
-
-function line(points: readonly Point[], dx = 0, dy = 0): string {
-  return points.map(([x, y]) => `${(x + dx).toFixed(1)},${(y + dy).toFixed(1)}`).join(" ");
-}
-
-const EDGE = edgeTo(CLIFF_METERS);
-const EDGE_BACK = [...EDGE].reverse();
-
 function CliffRoad({ ordered }: { readonly ordered: number }) {
   const prefersReduced = Boolean(useReducedMotion());
   const built = Math.min(ordered, CLIFF_METERS);
   const complete = built === CLIFF_METERS;
-  const posts = Array.from({ length: Math.floor(built / 20) + 1 }, (_, i) => edgeAt(i * 20));
-  const rail = edgeTo(built);
+  // Just past the last post
+  const fenceEnd = edgeAt(built)[0] + 2.4;
   return (
     <div className="l12-road">
       <svg
@@ -105,15 +97,7 @@ function CliffRoad({ ordered }: { readonly ordered: number }) {
               : `Pagarnya baru ${writeNumber(built)} meter dari Sangir.`
         }`}
       >
-        <polygon points={`${line(EDGE)} ${line(EDGE_BACK, 0, 27)}`} fill="#BFE9DE" {...INK} />
-        <polygon points={`${line(EDGE)} ${line(EDGE_BACK, -20, -17)}`} fill="#EEF3F8" {...INK} />
-        <polyline
-          points={line(EDGE, -10, -8.5)}
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="1.8"
-          strokeDasharray="8 6"
-        />
+        <image href={sceneSrc("cliff-road")} y="18" width="380" height="94" />
         {[120, 200].map((meters) => {
           const [x, y] = edgeAt(meters);
           return <path key={meters} d={`M${x} ${y}v27`} {...INK} strokeDasharray="3 3" />;
@@ -124,41 +108,25 @@ function CliffRoad({ ordered }: { readonly ordered: number }) {
           animate={complete ? { x: [248, 300, 328], y: [70, 73, 64] } : { x: 248, y: 70 }}
           transition={{ duration: complete && !prefersReduced ? 1.3 : 0, delay: complete && !prefersReduced ? 1.2 : 0 }}
         >
-          <g {...INK} strokeWidth="1.2">
-            <path d="M-17-17 13-14.6V0L-17-2.4Z" fill="#FFC857" />
-            <path d="M13-14.6 19-18V-3.4L13 0Z" fill="#F59E0B" />
-            <path d="M-17-17-11-20.4 19-18 13-14.6Z" fill="#FFFFFF" />
-            <path d="M-14-14.2 9-12.4v5L-14-9.2Z" fill="#BAE6FD" />
-            <circle cx="-10" cy="-1.5" r="2.6" fill="#0E1A2B" />
-            <circle cx="7" cy="-.2" r="2.6" fill="#0E1A2B" />
-          </g>
+          <image href={sceneSrc("school-bus")} x="-23" y="-29" width="44" height="30.8" />
         </motion.g>
 
         {ordered > CLIFF_METERS ? (
-          <g {...INK}>
-            {[0, 1, 2].map((i) => (
-              <path key={i} d={`M232 ${52 - i * 7}l22-9 26 6-22 9Z`} fill="#009FE3" />
-            ))}
-          </g>
+          <image href={sceneSrc("fence-panels")} x="226" y="28" width="52" height="39" />
         ) : null}
 
         {built > 0 ? (
-          <g key={built} style={{ "--l12-draw": `${(1.3 * built) / CLIFF_METERS}s` } as CSSProperties}>
-            {posts.map(([x, y], i) => (
-              <path
-                key={i}
-                className="l12-post"
-                style={{ animationDelay: `${(1.3 * i * 20) / CLIFF_METERS}s` }}
-                d={`M${x} ${y}v-13`}
-                {...INK}
+          <g key={built}>
+            <clipPath id="l12-fence-built">
+              <rect
+                className="l12-built"
+                style={{ "--l12-draw": `${(1.3 * built) / CLIFF_METERS}s` } as CSSProperties}
+                y="18"
+                width={fenceEnd}
+                height="94"
               />
-            ))}
-            {[-4, -9].map((height) => (
-              <g key={height} fill="none" strokeLinejoin="round">
-                <polyline className="l12-rail" pathLength={1} points={line(rail, 0, height)} stroke="#0E1A2B" strokeWidth="4.4" />
-                <polyline className="l12-rail" pathLength={1} points={line(rail, 0, height)} stroke="#009FE3" strokeWidth="2.2" />
-              </g>
-            ))}
+            </clipPath>
+            <image href={sceneSrc("cliff-fence")} y="18" width="380" height="94" clipPath="url(#l12-fence-built)" />
           </g>
         ) : null}
 
@@ -219,10 +187,7 @@ function FenceScreen({
                   {open ? (
                     note.map((words) => <strong key={words}>{words}</strong>)
                   ) : (
-                    <svg viewBox="0 0 48 30" aria-hidden="true">
-                      <path d="M4 8 24 2l20 6v16l-20 4L4 24Z" fill="#FFF8E6" {...INK} />
-                      <path d="M4 8l20 6 20-6M24 14v14" fill="none" {...INK} />
-                    </svg>
+                    <Scene className="l12-note-art" name="letter" width={320} height={240} />
                   )}
                 </button>
               );
@@ -236,41 +201,6 @@ function FenceScreen({
 }
 
 /* ---------- Screen 2 ---------- */
-
-type TankLook = "closed" | "full" | "empty";
-
-function Tank({ look }: { readonly look: TankLook }) {
-  return (
-    <svg className="l12-strip-art" viewBox="0 0 96 74" aria-hidden="true">
-      <g {...INK}>
-        {look === "empty" ? <circle cx="83" cy="11" r="7" fill="#FFC857" /> : null}
-        <path d="M8 32 48 50v21L8 53Z" fill="#DCE5EE" />
-        <path d="M88 32 48 50v21l40-18Z" fill="#B8C6D6" />
-        <path d="M48 14 88 32 48 50 8 32Z" fill="#FFFFFF" />
-        {look === "closed" ? (
-          <path d="M42 30.5l6-2.7 6 2.7-6 2.7Z" fill="#0073A8" />
-        ) : (
-          <path d="M48 20 75 32 48 44 21 32Z" fill={look === "full" ? "#009FE3" : "#7B8CA0"} />
-        )}
-        {look === "full" ? <path d="M38 32l7-3M48 36l8-3.5" stroke="#FFFFFF" /> : null}
-      </g>
-    </svg>
-  );
-}
-
-function Jerigen() {
-  return (
-    <svg viewBox="0 0 44 48" aria-hidden="true">
-      <g {...INK}>
-        <path d="M6 18 26 25v20L6 38Z" fill="#009FE3" />
-        <path d="M38 19 26 25v20l12-6Z" fill="#0073A8" />
-        <path d="M6 18l12-6 20 7-12 6Z" fill="#BAE6FD" />
-        <path d="M13 15v-6l12 4v6" fill="none" strokeWidth="3" />
-        <path d="M30 17.5v-5l4 1v5Z" fill="#FFC857" />
-      </g>
-    </svg>
-  );
-}
 
 function WaterScreen({
   current,
@@ -289,13 +219,19 @@ function WaterScreen({
   const sent = total !== null;
   const emptyAt = sent ? tankEmptyAt(total) : null;
   const dry = emptyAt !== null;
+  let tank = "tank-closed";
   let words = `Posko butuh ${WATER_NEED} liter sehari, dan baknya hanya muat segitu.`;
-  if (dry) words = `Pukul ${emptyAt}, orang di posko mengantre di bak yang kosong.`;
-  else if (sent) words = "Baknya penuh, cukup sampai sore.";
+  if (dry) {
+    tank = "tank-empty";
+    words = `Pukul ${emptyAt}, orang di posko mengantre di bak yang kosong.`;
+  } else if (sent) {
+    tank = "tank-full";
+    words = "Baknya penuh, cukup sampai sore.";
+  }
   return (
     <section className="ila-card l12-stage" aria-label="Air untuk posko">
       <div className={`l12-strip ${dry ? "l12-strip--wrong" : ""}`} aria-live="polite">
-        <Tank look={dry ? "empty" : sent ? "full" : "closed"} />
+        <Scene className="l12-strip-art" name={tank} width={320} height={240} />
         <p>{words}</p>
       </div>
       <div className="l12-nagari">
@@ -306,7 +242,7 @@ function WaterScreen({
               <h2>{name}</h2>
               {/* The can takes its real size once the content is known */}
               <span className="l12-can" style={{ scale: known ? 0.55 + liters / 45 : 1 }}>
-                <Jerigen />
+                <Scene name="jerrycan" width={160} height={160} />
               </span>
               <p>
                 {current.jerigens} jerigen{written ? `, isi ${liters} liter` : ""}
@@ -326,37 +262,6 @@ function WaterScreen({
 
 /* ---------- Screen 3 ---------- */
 
-type FloorLook = "planned" | "rain" | "beans";
-
-function DryingFloor({ look }: { readonly look: FloorLook }) {
-  return (
-    <svg className="l12-strip-art" viewBox="0 0 96 74" aria-hidden="true">
-      {look === "planned" ? (
-        <path d="M48 24 86 42 48 60 10 42Z" fill="#FFFFFF" {...INK} strokeDasharray="5 4" />
-      ) : (
-        <g {...INK}>
-          <path d="M10 42 48 60v7L10 49Z" fill="#DCE5EE" />
-          <path d="M86 42 48 60v7l38-18Z" fill="#B8C6D6" />
-          <path d="M48 24 86 42 48 60 10 42Z" fill="#FFFFFF" />
-        </g>
-      )}
-      {look === "beans" ? (
-        <g {...INK}>
-          <path d="M48 30 73 42 48 54 23 42Z" fill="#C2783A" />
-          <path d="M40 40l3 1M50 37l3 1M48 45l3 1M58 42l3 1" stroke="#FFFFFF" />
-          <circle cx="83" cy="12" r="7" fill="#FFC857" />
-        </g>
-      ) : null}
-      {look === "rain" ? (
-        <g {...INK}>
-          <path d="M30 20a9 9 0 0 1 9-9 11 11 0 0 1 20-1 8 8 0 0 1 7 10Z" fill="#B8C6D6" />
-          <path d="M36 26l-3 8M48 26l-3 8M60 26l-3 8" stroke="#009FE3" strokeWidth="2.2" />
-        </g>
-      ) : null}
-    </svg>
-  );
-}
-
 function HarvestScreen({
   notes,
   outcome,
@@ -370,10 +275,10 @@ function HarvestScreen({
 }) {
   const best = topPlace(notes.map(inTons));
   const builtAt = solved ? best : (outcome?.builtAt ?? null);
-  let look: FloorLook = "planned";
+  let floor = "drying-floor-planned";
   let words = "Tempat jemur kopi dibangun di kecamatan dengan panen terbanyak.";
   if (builtAt !== null) {
-    look = builtAt === best ? "beans" : "rain";
+    floor = builtAt === best ? "drying-floor-coffee" : "coffee-in-rain";
     words = `Dibangun di ${notes[builtAt].place}.${builtAt === best ? "" : ` Kopi ${notes[best].place} kehujanan.`}`;
   } else if (outcome) {
     words = "Belum ada yang dibangun.";
@@ -381,7 +286,7 @@ function HarvestScreen({
   return (
     <section className="ila-card l12-stage" aria-label="Panen kopi">
       <div className={`l12-strip ${outcome ? "l12-strip--wrong" : ""}`} aria-live="polite">
-        <DryingFloor look={look} />
+        <Scene className="l12-strip-art" name={floor} width={320} height={240} />
         <p>{words}</p>
       </div>
       <table className="l12-harvest">
@@ -408,36 +313,14 @@ function HarvestScreen({
 
 /* ---------- Screen 4 ---------- */
 
-const ORDER_ART: Readonly<Record<OrderId, ReactNode>> = {
-  road: (
-    <>
-      <path d="M4 26 34 6l14 6-30 22Z" fill="#7B8CA0" />
-      <path d="M4 26v5l14 8v-5ZM18 34v5l30-22v-5Z" fill="#4A5B70" />
-      <path d="M13 28l6-4.5M25 19.5l6-4.5" stroke="#FFFFFF" strokeWidth="2.2" />
-    </>
-  ),
-  rice: (
-    <>
-      <path d="M9 14c-3 8-3 16 0 22 9 4 21 4 30 0 3-6 3-14 0-22-9 4-21 4-30 0Z" fill="#FFF8E6" />
-      <path d="M9 14c4-4 8-3 9-9h12c1 6 5 5 9 9-9 4-21 4-30 0Z" fill="#FFC857" />
-      <path d="M18 26h12" stroke="#B45309" strokeWidth="2.4" />
-    </>
-  ),
-  blankets: (
-    <>
-      <path d="M4 26 24 34v7L4 33ZM44 24 24 34v7l20-10Z" fill="#4C3EC4" />
-      <path d="M4 19 24 27v7L4 26ZM44 17 24 27v7l20-10Z" fill="#6758E8" />
-      <path d="M4 19l20-10 20 8-20 10Z" fill="#C7C0FA" />
-    </>
-  ),
+const ORDER_PICTURES: Readonly<Record<OrderId, string>> = {
+  road: "road-damaged",
+  rice: "rice-sack",
+  blankets: "blankets",
 };
 
 function OrderArt({ id }: { readonly id: OrderId }) {
-  return (
-    <svg className="l12-order-art" viewBox="0 0 52 44" aria-hidden="true">
-      <g {...INK}>{ORDER_ART[id]}</g>
-    </svg>
-  );
+  return <Scene className="l12-order-art" name={ORDER_PICTURES[id]} width={320} height={240} />;
 }
 
 function OrderScreen({
@@ -555,6 +438,10 @@ export function Langkah12({
   const [asked, setAsked] = useState<readonly OrderId[]>([]);
   const [totals, setTotals] = useState<Readonly<Partial<Record<OrderId, string>>>>({});
   const [ordersSent, setOrdersSent] = useState(false);
+
+  usePicturesReady(
+    ["cliff-fence", "fence-panels", "tank-empty", "tank-full", "drying-floor-coffee", "coffee-in-rain"].map(sceneSrc)
+  );
 
   const save = () => {
     completeLangkah(1, 2)

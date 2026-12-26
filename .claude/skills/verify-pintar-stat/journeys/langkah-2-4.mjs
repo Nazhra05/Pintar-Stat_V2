@@ -218,7 +218,8 @@ export default async function pertumbuhan({ page, expect, step, shot, db }) {
   const to = await page.getByRole("group", { name: `Pos ${most(posts, byAmount)}`, exact: true }).boundingBox();
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+  // On its picture: at 360 px the open calculator covers the middle of the post
+  await page.mouse.move(to.x + to.width / 2, to.y + 30, { steps: 12 });
   await page.mouse.up();
   await expect(page.getByRole("button", { name: new RegExp(`^Ambil kembali \\d+ kursi tambahan dari ${most(posts, byAmount)}$`) })).toBeVisible();
   await hold(CERTIFICATE); await button(`Berikan ke ${most(posts, byShare)}`).click();

@@ -12,6 +12,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { readNumber, writeNumber } from "@/domain/learning/calculator";
 import { MOTION_TOKENS } from "@/domain/learning/ila-motion";
 import {
@@ -38,74 +40,17 @@ import {
   type RequestId,
   type ShareOutcome,
 } from "@/domain/learning/kelas-2-3";
-import { CARD, INK } from "./cards/card-2-3";
+import { CARD } from "./cards/card-2-3";
 import "./langkah-2-3.css";
 
 /* ---------- People ---------- */
 
-interface Look {
-  readonly body: string;
-  readonly shade: string;
-  readonly hair: ReactNode;
-  readonly extra?: ReactNode;
-}
-
-const hijab = (color: string) => (
-  <>
-    <path d="M9 19C9 8 15 4 22 4s13 4 13 15c0 9-4 17-13 17S9 28 9 19Z" fill={color} />
-    <circle cx="22" cy="19" r="8.4" fill="#FFFFFF" />
-  </>
-);
-const SHORT_HAIR = "M11 16C10 7 16 4 22 4s12 3 11 12c-4-1-6-3-7-5-4 4-9 5-15 5Z";
-const GLASSES = (
-  <path d="M14 21a4 4 0 1 0 8 0 4 4 0 1 0-8 0M22 21a4 4 0 1 0 8 0 4 4 0 1 0-8 0" fill="none" strokeWidth="1.2" />
-);
-
-const LOOKS: readonly Look[] = [
-  { body: "#009FE3", shade: "#0073A8", hair: hijab("#FFC857") },
-  { body: "#A7E3C4", shade: "#5FC596", hair: <path d={SHORT_HAIR} fill="#0E1A2B" />, extra: GLASSES },
-  { body: "#6758E8", shade: "#4C3EC4", hair: hijab("#BAE6FD") },
-  { body: "#FFC857", shade: "#F59E0B", hair: <path d="M12 13 14 3h16l2 10Z" fill="#33475F" /> },
-  {
-    body: "#E5484D",
-    shade: "#B9363B",
-    hair: <path d="M9 27C6 9 14 3 22 3s16 6 13 24l-4-1c2-6 1-10-1-13-5 2-12 2-16 0-2 3-3 7-1 13Z" fill="#7A4B2A" />,
-  },
-  { body: "#33475F", shade: "#1F2E40", hair: <path d={SHORT_HAIR} fill="#B8C6D6" />, extra: <path d="M17 26c3-2 7-2 10 0" fill="none" stroke="#7B8CA0" strokeWidth="2.6" /> },
-  { body: "#BAE6FD", shade: "#7CC7EC", hair: <path d="M11 16c0-8 5-11 11-11s11 3 11 9l7 2v2H11Z" fill="#E5484D" /> },
-];
-const RINA: Look = { body: "#5FC596", shade: "#3C9E72", hair: hijab("#6758E8") };
+/** Who sits at the desks, in the order of `STAFF`. */
+const STAFF_LOOKS: readonly PersonName[] = ["clerk", "analyst", "announcer", "head", "treasurer"];
+const VISITORS: readonly PersonName[] = ["cleaner", "resident", "grandmother", "driver", "pupil", "courier", "storekeeper"];
+const RINA: PersonName = "announcer";
 /** Comes after the seven in the line. */
-const NEXT_VISITOR: Look = {
-  body: "#FFE3A3",
-  shade: "#FFC857",
-  hair: <path d="M11 16c-3-9 3-13 11-13s14 4 11 13c-3-5-7-6-11-6s-8 1-11 6Z" fill="#33475F" />,
-  extra: GLASSES,
-};
-
-function PersonShape({ look }: { readonly look: Look }) {
-  return (
-    <>
-      <g {...INK}>
-        <path d="M4 50c0-14 7-21 18-21s18 7 18 21Z" fill={look.body} />
-        <path d="M22 29c11 0 18 7 18 21H22Z" fill={look.shade} />
-        <circle cx="22" cy="18" r="11" fill="#FFFFFF" />
-        {look.hair}
-        {look.extra}
-      </g>
-      <circle cx="18" cy="21" r="1.4" fill="#0E1A2B" />
-      <circle cx="26" cy="21" r="1.4" fill="#0E1A2B" />
-    </>
-  );
-}
-
-function Person({ look }: { readonly look: Look }) {
-  return (
-    <svg className="l23-person" viewBox="0 0 44 52" aria-hidden="true">
-      <PersonShape look={look} />
-    </svg>
-  );
-}
+const NEXT_VISITOR: PersonName = "farmer";
 
 /* ---------- Screen 1: five desks and their files ---------- */
 
@@ -128,6 +73,12 @@ function Office({
   const heaps = Math.ceil(onFloor / HEAP);
   // A very high pile is pressed together, so that it stays in the picture
   const lift = Math.min(5, 60 / Math.max(...counts, ...piles));
+  const moodAt = (desk: number): Mood => {
+    if (share === null) return "usual";
+    if (outcome === null) return "glad";
+    // Files on the floor, or in half, are everybody's trouble
+    return outcome.desks.length === 0 || outcome.desks.includes(desk) ? "worried" : "usual";
+  };
   const placeOf = ({ desk, level }: FilePlace) =>
     desk === null
       ? { x: 180 + (Math.floor(level / HEAP) - (heaps - 1) / 2) * 50, y: 220 - (level % HEAP) * 5 }
@@ -140,14 +91,8 @@ function Office({
           {outcome?.desks.includes(desk) ? (
             <rect x="-34.5" y="50" width="69" height="138" rx="12" fill="#FFFBEB" stroke="#F59E0B" strokeWidth="2.5" />
           ) : null}
-          <g transform="translate(-33 66) scale(0.78)">
-            <PersonShape look={LOOKS[desk]} />
-          </g>
-          <g {...INK}>
-            <path d="M-32 112 0 101l32 11L0 123Z" fill="#FFFFFF" />
-            <path d="M-32 112 0 123v17l-32-11Z" fill="#BAE6FD" />
-            <path d="M32 112 0 123v17l32-11Z" fill="#7CC7EC" />
-          </g>
+          <image href={personSrc(STAFF_LOOKS[desk], moodAt(desk))} x="-38" y="48" width="50" height="60" />
+          <image href={sceneSrc("office-desk")} x="-34" y="104" width="68" height="35" />
           <text y="160">{name}</text>
           <text y="179" className="l23-count">
             {counts[desk]} berkas
@@ -176,11 +121,7 @@ function Office({
             animate={placeOf(to)}
             transition={{ ...MOTION_TOKENS.springLayout, delay: from === to ? 0 : 0.2 + (i % 12) * 0.07 }}
           >
-            <g {...INK} strokeWidth="1.1">
-              <path d="M0-5 15 0 0 5-15 0Z" fill="#FFE3A3" />
-              <path d="M-15 0 0 5v4L-15 4Z" fill="#FFC857" />
-              <path d="M15 0 0 5v4L15 4Z" fill="#F59E0B" />
-            </g>
+            <image href={sceneSrc("paper-file")} x="-15" y="-9" width="30" height="17" />
           </motion.g>
         ))}
       </g>
@@ -195,7 +136,17 @@ const LINE_END = 334;
 const within = (x: number, low: number, high: number) => Math.min(high, Math.max(low, x));
 
 /** When Bu Rina is at the counter, and when her name is called. */
-function Timeline({ minutes, first, again }: { readonly minutes: number; readonly first: number; readonly again: number }) {
+function Timeline({
+  minutes,
+  first,
+  again,
+  mood,
+}: {
+  readonly minutes: number;
+  readonly first: number;
+  readonly again: number;
+  readonly mood: Mood;
+}) {
   const at = (minute: number) => within(LINE_START + (minute / (first + 25)) * (LINE_END - LINE_START), LINE_START, LINE_END);
   const [from, to, rina] = [at(first), at(again), at(minutes)];
   const what = minutes < first ? "Pergi" : "Kembali";
@@ -206,12 +157,10 @@ function Timeline({ minutes, first, again }: { readonly minutes: number; readonl
       <text x={within(rina, 82, 278)} y="13" className="l23-count">
         {words}
       </text>
-      <path d={`M${LINE_START} 88H${LINE_END}`} {...INK} strokeWidth="3" />
-      <rect x={from - 5} y="80" width={to - from + 10} height="16" rx="8" fill="#009FE3" {...INK} />
+      <path d={`M${LINE_START} 88H${LINE_END}`} stroke="#0E1A2B" strokeWidth="3" strokeLinecap="round" />
+      <rect x={from - 5} y="80" width={to - from + 10} height="16" rx="8" fill="#009FE3" stroke="#0E1A2B" strokeWidth="1.4" />
       <motion.g initial={{ x: LINE_START }} animate={{ x: rina }} transition={{ duration: 0.9, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}>
-        <g transform="translate(-22 25)">
-          <PersonShape look={RINA} />
-        </g>
+        <image href={personSrc(RINA, mood)} x="-26" y="17" width="52" height="62" />
       </motion.g>
       <text x={within((from + to) / 2, 116, 244)} y="116">
         {called}
@@ -223,7 +172,7 @@ function Timeline({ minutes, first, again }: { readonly minutes: number; readonl
 function RinaAsks() {
   return (
     <div className="l23-asks">
-      <Person look={RINA} />
+      <Person className="l23-person" name={RINA} />
       <p>“Biasanya berapa lama menunggunya? Aku mau ke pasar dulu.”</p>
     </div>
   );
@@ -236,7 +185,7 @@ function YesterdaysVisitors({ waits }: { readonly waits: readonly number[] }) {
       <ul>
         {waits.map((wait, i) => (
           <li key={i}>
-            <Person look={LOOKS[(i + 1) % LOOKS.length]} />
+            <Person className="l23-person" name={VISITORS[i + 1]} />
             <strong>{wait}</strong>
             <span>menit</span>
           </li>
@@ -247,6 +196,8 @@ function YesterdaysVisitors({ waits }: { readonly waits: readonly number[] }) {
 }
 
 /* ---------- Screen 3: seven visitors who can change places ---------- */
+
+const NEXT_MOODS = { open: "usual", wrong: "worried", right: "glad" } as const;
 
 /** The board and the places in the line, in this order. */
 function spotAt(event: Event, info: PanInfo): number | null {
@@ -317,7 +268,7 @@ function LineScreen({
           <span>menit</span>
         </button>
         <div className={`l23-next ${state === "wrong" ? "l23-next--leaves" : ""}`}>
-          <Person look={NEXT_VISITOR} />
+          <Person className="l23-person" name={NEXT_VISITOR} mood={NEXT_MOODS[state]} />
           <span>{state === "wrong" ? "pulang" : "warga berikutnya"}</span>
         </div>
       </div>
@@ -362,7 +313,7 @@ function LineScreen({
                   tap(visitor);
                 }}
               >
-                <Person look={LOOKS[visitor]} />
+                <Person className="l23-person" name={VISITORS[visitor]} />
                 <strong>{waits[visitor]}</strong>
                 <span>menit</span>
               </motion.button>
@@ -379,39 +330,14 @@ function LineScreen({
 
 /* ---------- Screen 4: three requests ---------- */
 
-const REQUEST_ART: Readonly<Record<RequestId, ReactNode>> = {
-  road: (
-    <>
-      <path d="M2 30 32 12l18 9-30 18Z" fill="#7B8CA0" />
-      <path d="M2 30v5l18 9v-5ZM20 39v5l30-18v-5Z" fill="#33475F" />
-      <path d="m13 33.5 6-3.6M23 27.5l6-3.6M33 21.5l5-3" stroke="#FFC857" strokeWidth="2.6" />
-    </>
-  ),
-  walk: (
-    <>
-      <path d="M6 17 26 27v15L6 32Z" fill="#FFFFFF" />
-      <path d="M46 17 26 27v15l20-10Z" fill="#DCE5EE" />
-      <path d="M6 17 26 7l20 10-20 10Z" fill="#009FE3" />
-      <path d="M33 31.5l6-3v7l-6 3Z" fill="#7B8CA0" />
-      <path d="m15.5 26 .1 8M11.5 28l8 4" stroke="#0073A8" strokeWidth="3" />
-    </>
-  ),
-  chairs: (
-    <>
-      <path d="M14 27v13M27 33v11M39 27v13" strokeWidth="2.4" />
-      <path d="M14 25 27 18.5l13 6.5-13 6.5Z" fill="#009FE3" />
-      <path d="M14 25v3l13 6.5v-3ZM27 31.5v3L40 28v-3Z" fill="#0073A8" />
-      <path d="M27 18.5V4l13 6.5V25Z" fill="#BAE6FD" />
-    </>
-  ),
+const REQUEST_PICTURES: Readonly<Record<RequestId, string>> = {
+  road: "road",
+  walk: "health-centre",
+  chairs: "rental-chair",
 };
 
 function RequestArt({ id }: { readonly id: RequestId }) {
-  return (
-    <svg className="l23-art" viewBox="0 0 52 46" aria-hidden="true">
-      <g {...INK}>{REQUEST_ART[id]}</g>
-    </svg>
-  );
+  return <Scene className="l23-art" name={REQUEST_PICTURES[id]} width={224} height={168} />;
 }
 
 interface RequestText {
@@ -555,6 +481,12 @@ export function Langkah23({
   const [works, setWorks] = useState(FIRST_WORK);
   const [seen, setSeen] = useState<readonly RequestId[]>([REQUEST_IDS[0]]);
   const [shown, setShown] = useState<RequestId>(REQUEST_IDS[0]);
+
+  usePicturesReady([
+    ...STAFF_LOOKS.flatMap((name) => [personSrc(name, "glad"), personSrc(name, "worried")]),
+    personSrc(NEXT_VISITOR, "glad"),
+    personSrc(NEXT_VISITOR, "worried"),
+  ]);
 
   const save = () => {
     completeLangkah(2, 3)
@@ -706,7 +638,7 @@ export function Langkah23({
     );
     screen = (
       <section className="ila-card l23-stage" aria-label="Papan di loket">
-        <div className="l23-rina">{work.sent ? <Timeline minutes={minutes} {...turnOf(waits)} /> : <RinaAsks />}</div>
+        <div className="l23-rina">{work.sent ? <Timeline minutes={minutes} {...turnOf(waits)} mood={outcome ? "worried" : "glad"} /> : <RinaAsks />}</div>
         <div className="l23-board">
           <span>Biasanya menunggu</span>
           {field("one", "Biasanya menunggu berapa menit", outcome !== null)}

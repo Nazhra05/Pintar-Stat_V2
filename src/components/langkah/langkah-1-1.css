@@ -9,8 +9,14 @@
 
 .l11-art {
   flex-shrink: 0;
-  width: 76px;
-  height: 62px;
+  width: 92px;
+  height: 69px;
+}
+
+.l11-person {
+  flex-shrink: 0;
+  width: 80px;
+  height: 96px;
 }
 
 /* What the learner keeps in mind while working */
@@ -452,8 +458,15 @@
   }
 
   .l11-art {
-    width: 56px;
-    height: 46px;
+    width: 68px;
+    height: 51px;
+    margin-inline: -6px;
+  }
+
+  .l11-person {
+    width: 60px;
+    height: 72px;
+    margin-inline: -2px;
   }
 
   .l11-note {

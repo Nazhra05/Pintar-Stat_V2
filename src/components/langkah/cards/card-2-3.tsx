@@ -1,7 +1,6 @@
 import { averageOf, medianOf } from "@/domain/learning/kelas-2-3";
+import { sceneSrc } from "@/components/langkah/ila/pictures";
 import type { LangkahCard } from "./langkah-card";
-
-export const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
 /** Five blocks, one of them far higher: its height pulls the average up, the middle one stays where it is. */
 function SummaryArt() {
@@ -26,13 +25,7 @@ function SummaryArt() {
           </text>
         </g>
       ))}
-      {values.map((value, i) => (
-        <g key={i} transform={`translate(${66 + i * 54} 0)`} {...INK} strokeWidth="1.7">
-          <path d={`M-18 ${yOf(value)}V${bottom}L0 ${bottom + 9}V${yOf(value) + 9}Z`} fill={value === 60 ? "#FFC857" : "#009FE3"} />
-          <path d={`M18 ${yOf(value)}V${bottom}L0 ${bottom + 9}V${yOf(value) + 9}Z`} fill={value === 60 ? "#F59E0B" : "#0073A8"} />
-          <path d={`M-18 ${yOf(value)} 0 ${yOf(value) - 9} 18 ${yOf(value)} 0 ${yOf(value) + 9}Z`} fill={value === 60 ? "#FFE3A3" : "#BAE6FD"} />
-        </g>
-      ))}
+      <image href={sceneSrc("average-and-median")} width="440" height="184" />
     </svg>
   );
 }

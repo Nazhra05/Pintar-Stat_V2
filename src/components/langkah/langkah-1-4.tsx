@@ -12,6 +12,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Person, Scene, personSrc, sceneSrc, type Mood } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { readNumber } from "@/domain/learning/calculator";
 import {
   BOATS,
@@ -48,7 +50,7 @@ import {
   type PumpOutcome,
   type ShelterRecap,
 } from "@/domain/learning/kelas-1-4";
-import { CARD, INK } from "./cards/card-1-4";
+import { CARD } from "./cards/card-1-4";
 import "./langkah-1-4.css";
 
 /* ---------- Fields ---------- */
@@ -139,14 +141,7 @@ function Board({
 /* ---------- What the boats find ---------- */
 
 function Boat() {
-  return (
-    <g {...INK} strokeWidth="1.3">
-      <path d="M-3-5c0-3 1-4.5 3-4.5s3 1.5 3 4.5v4h-6Z" fill="#6758E8" />
-      <circle cx="0" cy="-12.5" r="3.2" fill="#FFFFFF" />
-      <path d="M-15-3h30l-4 8h-21Z" fill="#FFC857" />
-      <path d="M-13.5 0h27" fill="none" stroke="#B45309" />
-    </g>
-  );
+  return <Scene name="rescue-boat" width={120} height={90} />;
 }
 
 const PLACE_WORDS: Readonly<Record<PlaceLook, string>> = {
@@ -160,58 +155,35 @@ const PLACE_WORDS: Readonly<Record<PlaceLook, string>> = {
 
 /** A house on its own piece of land: dark until the boats have been out, then dry or in the water. */
 function House({
-  flooded,
-  unknown = false,
+  land,
   onRoof = false,
   boat = false,
 }: {
-  readonly flooded: boolean;
-  readonly unknown?: boolean;
+  readonly land: "unknown" | "dry" | "water";
   readonly onRoof?: boolean;
   readonly boat?: boolean;
 }) {
   const prefersReduced = Boolean(useReducedMotion());
-  const land = unknown ? "#DCE5EE" : flooded ? "#BAE6FD" : "#BFE9DE";
-  const pane = unknown ? "#7B8CA0" : "#FFC857";
   return (
-    <svg viewBox="0 -10 80 80" aria-hidden="true">
-      <g {...INK}>
-        <path d="M3 42v7l37 19 37-19v-7L40 61Z" fill={unknown ? "#B8C6D6" : flooded ? "#009FE3" : "#5FBFA5"} />
-        <path d="M3 42 40 23l37 19-37 19Z" fill={land} />
-        <path d="M23 27 40 35.5V52L23 43.5Z" fill="#FFFFFF" />
-        <path d="M57 27 40 35.5V52l17-8.5Z" fill={unknown ? "#B8C6D6" : "#DCE5EE"} />
-        <path d="M28 33.5l6 3v6l-6-3Z" fill={pane} />
-        <path d="M46 36.5l6-3v6l-6 3Z" fill={pane} />
-        <path d="M18 27 40 11v27Z" fill={unknown ? "#7B8CA0" : "#009FE3"} />
-        <path d="M62 27 40 11v27Z" fill={unknown ? "#4A5B70" : "#0073A8"} />
-        {flooded ? (
-          <>
-            {/* The water stands halfway up the walls */}
-            <path d="M14 42l9-3.5L40 47l17-8.5 9 3.5-26 13.5Z" fill="#BAE6FD" stroke="none" />
-            <path d="M23 38.5 40 47l17-8.5" fill="none" />
-            <path d="M31 53.5l5 2.5M50 51l5-2.5M66 42.5l4-1.5" stroke="#0073A8" />
-          </>
-        ) : null}
-        {onRoof ? (
-          <g className="l14-wave">
-            <path d="M37 12c0-4 1-6 3-6s3 2 3 6Z" fill="#6758E8" />
-            <circle cx="40" cy="2.5" r="3.4" fill="#FFFFFF" />
-            <path d="M42.5 7.5 47 2" fill="none" />
-          </g>
-        ) : null}
-      </g>
+    <span className="l14-house">
+      <Scene name={`flood-${land}`} width={232} height={232} />
+      {onRoof ? <Scene className="l14-wave" name="flood-roof-waver" width={232} height={232} /> : null}
       {boat ? (
-        <motion.g
-          initial={prefersReduced ? { x: 21, y: 56 } : { x: -30, y: 34 }}
-          animate={{ x: 21, y: 56 }}
+        <motion.span
+          className="l14-house-boat"
+          initial={prefersReduced ? { x: 0, y: 0 } : { x: "-125%", y: "-70%" }}
+          animate={{ x: 0, y: 0 }}
           transition={{ duration: prefersReduced ? 0 : 1.1, ease: [0.22, 1, 0.36, 1] }}
         >
           <Boat />
-        </motion.g>
+        </motion.span>
       ) : null}
-    </svg>
+    </span>
   );
 }
+
+const landOf = (look: PlaceLook) =>
+  look === "unknown" ? "unknown" : look === "dry" || look === "dry-visited" ? "dry" : "water";
 
 function Places({ places }: { readonly places: readonly { readonly name: Kecamatan; readonly look: PlaceLook }[] }) {
   return (
@@ -221,8 +193,7 @@ function Places({ places }: { readonly places: readonly { readonly name: Kecamat
           <House
             // The boat sets out when the look changes
             key={look}
-            unknown={look === "unknown"}
-            flooded={look === "helped" || look === "short" || look === "waiting"}
+            land={landOf(look)}
             onRoof={look === "waiting" || look === "short"}
             boat={look === "helped" || look === "short" || look === "dry-visited"}
           />
@@ -236,17 +207,10 @@ function Places({ places }: { readonly places: readonly { readonly name: Kecamat
 
 /* ---------- Screen 1 ---------- */
 
-function CrewSays({ children }: { readonly children: ReactNode }) {
+function CrewSays({ mood, children }: { readonly mood: Mood; readonly children: ReactNode }) {
   return (
     <div className="l14-crew" role="status">
-      <svg viewBox="0 0 44 44" aria-hidden="true">
-        <g {...INK}>
-          <path d="M6 42c0-10 6-15 16-15s16 5 16 15Z" fill="#F59E0B" />
-          <circle cx="22" cy="18" r="9" fill="#FFFFFF" />
-          <path d="M11 16c0-8 5-12 11-12s11 4 11 12Z" fill="#009FE3" />
-          <path d="M9 16h26" />
-        </g>
-      </svg>
+      <Person name="rescuer" mood={mood} />
       <p>{children}</p>
     </div>
   );
@@ -257,6 +221,7 @@ function NightScreen({
   report,
   board,
   sent,
+  solved,
   onCell,
 }: {
   readonly night: Night;
@@ -264,6 +229,7 @@ function NightScreen({
   readonly report: number;
   readonly board: readonly Cell[];
   readonly sent: boolean;
+  readonly solved: boolean;
   readonly onCell: (row: number, cell: Cell) => void;
 }) {
   const looks = sent ? nightLooks(night, board) : null;
@@ -276,11 +242,12 @@ function NightScreen({
         <div className="l14-post">
           <span aria-hidden="true">
             {Array.from({ length: BOATS }, (_, i) => (
-              <svg key={i} viewBox="-18 -18 36 26" className={i < atPost ? "" : "l14-boat--gone"}>
+              <span key={i} className={i < atPost ? "" : "l14-boat--gone"}>
                 <Boat />
-              </svg>
+              </span>
             ))}
           </span>
+          {sent ? <Person name="rescuer" mood={solved ? "glad" : "worried"} /> : null}
           <p>
             {atPost === 0 ? "Semua perahu sudah berangkat." : `${atPost} perahu ${sent ? "tinggal" : "siap"} di pos.`}
           </p>
@@ -310,7 +277,7 @@ function NightScreen({
             ) : null}
           </ol>
           {quiet && !sent ? (
-            <CrewSays>
+            <CrewSays mood={full ? "usual" : "thinking"}>
               {full ? "Kami siap berangkat." : "Papannya masih ada yang kosong, sudah bisa berangkat?"}
             </CrewSays>
           ) : null}
@@ -346,42 +313,16 @@ function Strip({
 
 /* ---------- Screen 2 ---------- */
 
-type KitchenLook = "planned" | "short" | "asking" | "enough";
+const KITCHEN_MOODS = { planned: "usual", short: "worried", asking: "thinking", enough: "glad" } as const;
+type KitchenLook = keyof typeof KITCHEN_MOODS;
 
 function Kitchen({ look }: { readonly look: KitchenLook }) {
   return (
-    <svg viewBox="0 0 96 78" aria-hidden="true">
-      <g {...INK}>
-        <path d="M6 58 48 40l42 18-42 18Z" fill="#DCE5EE" />
-        <path d="M22 30v24c0 6 9 10 20 10s20-4 20-10V30Z" fill="#009FE3" />
-        <path d="M50 38.5v24.5c7-1.5 12-5 12-9V30c0 4-5 7-12 8.5Z" fill="#0073A8" />
-        <ellipse cx="42" cy="30" rx="20" ry="9" fill="#FFFFFF" />
-        <ellipse cx="42" cy="30.5" rx="15" ry="6" fill={look === "short" ? "#7B8CA0" : "#FFF8E6"} />
-        <path d="M22 38h-5v6h5M62 38h5v6h-5" fill="none" />
-        {look === "enough" ? (
-          <>
-            <path className="l14-steam" d="M35 19c-3-4 3-6 0-11M43 17c-3-4 3-6 0-11M51 19c-3-4 3-6 0-11" fill="none" stroke="#7B8CA0" />
-            <path d="M66 60l9-4 9 4v7l-9 4-9-4Z" fill="#FFC857" />
-            <path d="M66 60l9 4 9-4M75 64v7" fill="none" />
-          </>
-        ) : null}
-        {look === "short" ? (
-          <>
-            <ellipse cx="77" cy="57" rx="10" ry="4.5" fill="#FFFFFF" />
-            <ellipse cx="77" cy="57" rx="5.5" ry="2.2" fill="#EEF3F8" />
-            <ellipse cx="62" cy="69" rx="10" ry="4.5" fill="#FFFFFF" />
-            <ellipse cx="62" cy="69" rx="5.5" ry="2.2" fill="#EEF3F8" />
-          </>
-        ) : null}
-        {look === "asking" ? (
-          <>
-            <path d="M62 3h28v22H76l-7 7v-7h-7Z" fill="#FFFFFF" />
-            <path d="M72.5 10.5c.5-5 8-4.5 7.5 0-.3 2.5-3.5 2.5-3.5 5" fill="none" strokeWidth="2.2" />
-            <circle cx="76.5" cy="20" r=".8" fill="#0E1A2B" />
-          </>
-        ) : null}
-      </g>
-    </svg>
+    <>
+      <Person name="cook" mood={KITCHEN_MOODS[look]} />
+      <Scene className="l14-pot" name={`kitchen-${look}`} width={200} height={180} />
+      {look === "enough" ? <Scene className="l14-pot l14-steam" name="kitchen-steam" width={200} height={180} /> : null}
+    </>
   );
 }
 
@@ -399,13 +340,7 @@ function KecamatanBook({
   return (
     <div className="l14-book">
       <button type="button" className="l14-book-cover" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <svg viewBox="0 0 34 34" aria-hidden="true">
-          <g {...INK}>
-            <path d="M5 8 20 3l10 5v18l-15 5-10-5Z" fill="#0073A8" />
-            <path d="M5 8l10 5v18L5 26Z" fill="#005A85" />
-            <path d="M5 8 20 3l10 5-15 5Z" fill="#BAE6FD" />
-          </g>
-        </svg>
+        <Scene name="bps-book" width={320} height={240} />
         {label}
       </button>
       {open ? (
@@ -434,7 +369,9 @@ function KecamatanBook({
                       <path
                         d="M7.2 3.5 9.8 8 7.9 10c1.2 2.7 3.4 4.9 6.1 6.1l2-1.9 4.5 2.6c-.3 2.3-2 3.9-4.2 3.7C9.5 19.9 4.1 14.5 3.5 7.7 3.3 5.5 4.9 3.8 7.2 3.5Z"
                         fill="#FFFFFF"
-                        {...INK}
+                        stroke="#0E1A2B"
+                        strokeWidth="1.4"
+                        strokeLinejoin="round"
                       />
                     </svg>
                   </button>
@@ -518,47 +455,10 @@ function KitchenScreen({
 
 function Pump({ working }: { readonly working: boolean }) {
   return (
-    <svg viewBox="0 0 96 78" aria-hidden="true">
-      <g {...INK}>
-        <path d="M4 56 40 40l36 16-36 16Z" fill={working ? "#BFE9DE" : "#DCE5EE"} />
-        <path d="M18 34 38 43v19L18 53Z" fill="#FFC857" />
-        <path d="M58 34 38 43v19l20-9Z" fill="#F59E0B" />
-        <path d="M18 34l20-9 20 9-20 9Z" fill="#FFF8E6" />
-        <circle cx="28" cy="49" r="4.5" fill="#FFFFFF" />
-        <path d="M28 49l2-2.5" />
-        <path d="M48 47c10-4 6-22 16-24h6" fill="none" strokeWidth="6" />
-        <path d="M48 47c10-4 6-22 16-24h6" fill="none" stroke="#0073A8" strokeWidth="3.2" />
-        {working ? (
-          <path className="l14-jet" d="M73 23c10 1 15 12 16 30M73 21c13 0 19 14 20 30" fill="none" stroke="#009FE3" strokeWidth="2.4" />
-        ) : null}
-      </g>
-    </svg>
-  );
-}
-
-function Gauge({ cm }: { readonly cm: number | null }) {
-  const top = 48 - ((cm ?? 0) / 120) * 38;
-  return (
-    <svg viewBox="0 0 44 58" aria-hidden="true">
-      <g {...INK}>
-        {cm === null ? (
-          <path d="M22 5v45" fill="none" stroke="#7B8CA0" strokeWidth="5" strokeDasharray="1 8" />
-        ) : (
-          <>
-            <path d="M5 48l17-6 17 6-17 7Z" fill="#BFE9DE" />
-            <path d="M18.5 5h7v43h-7Z" fill="#FFFFFF" />
-            <path d="M18.5 14.5h3.5M18.5 24h3.5M18.5 33.5h3.5" />
-            {cm > 0 ? (
-              <>
-                <path d={`M5 ${top}l17 6.5V55L5 48Z`} fill="#009FE3" fillOpacity=".75" />
-                <path d={`M39 ${top}l-17 6.5V55l17-7Z`} fill="#0073A8" fillOpacity=".75" />
-                <path d={`M5 ${top}l17-6.5 17 6.5-17 6.5Z`} fill="#BAE6FD" fillOpacity=".7" />
-              </>
-            ) : null}
-          </>
-        )}
-      </g>
-    </svg>
+    <>
+      <Scene name="water-pump" width={224} height={168} />
+      {working ? <Scene className="l14-jet" name="water-pump-jet" width={224} height={168} /> : null}
+    </>
   );
 }
 
@@ -583,7 +483,7 @@ function PumpScreen({
   else if (outcome) words = "Pompanya masih di gudang.";
   return (
     <section className="ila-card l14-stage" aria-label="Tinggi air">
-      <Strip art={elsewhere ? <House flooded onRoof /> : <Pump working={sentTo !== null} />} wrong={outcome !== null}>
+      <Strip art={elsewhere ? <House land="water" onRoof /> : <Pump working={sentTo !== null} />} wrong={outcome !== null}>
         {words}
       </Strip>
       <div className="l14-gauged">
@@ -593,7 +493,7 @@ function PumpScreen({
             <ul>
               {gauges.map((cm, i) => (
                 <li key={i}>
-                  <Gauge cm={cm} />
+                  <Scene name={`water-gauge-${cm ?? "silent"}`} width={100} height={132} />
                   <span aria-hidden="true">{cm ?? "?"}</span>
                   <span className="ila-sr-only">{cm === null ? "belum berkabar" : `${cm} cm`}</span>
                 </li>
@@ -701,6 +601,13 @@ const EMPTY_BOARD: readonly Cell[] = [null, null, null, null, null];
 const NO_AVERAGES: readonly string[] = ["", "", ""];
 const NO_REPORT = { total: "", reported: "", outOf: "" };
 
+/** What only shows once something is sent. */
+const LATER_PICTURES = [
+  ...["flood-water", "flood-dry", "flood-roof-waver", "kitchen-short", "kitchen-asking", "kitchen-enough"].map(sceneSrc),
+  ...["kitchen-steam", "water-pump-jet"].map(sceneSrc),
+  ...(["thinking", "glad", "worried"] as const).flatMap((mood) => [personSrc("rescuer", mood), personSrc("cook", mood)]),
+];
+
 export function Langkah14({
   title,
   nextHref,
@@ -734,6 +641,8 @@ export function Langkah14({
   const [repaired, setRepaired] = useState<readonly Cell[]>(() => handoverOf(0).rows.map(({ left }) => left));
   const [report, setReport] = useState(NO_REPORT);
   const [handoverSent, setHandoverSent] = useState(false);
+
+  usePicturesReady(LATER_PICTURES);
 
   const save = () => {
     completeLangkah(1, 4)
@@ -847,6 +756,7 @@ export function Langkah14({
         report={radio}
         board={board}
         sent={boardSent}
+        solved={outcome === null}
         onCell={(row, cell) => setBoard(board.map((one, i) => (i === row ? cell : one)))}
       />
     );

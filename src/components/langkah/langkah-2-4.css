@@ -86,12 +86,14 @@
 
 .l24-van {
   flex-shrink: 0;
-  width: 132px;
+  width: 168px;
+  height: 126px;
 }
 
 .l24-hut {
   flex-shrink: 0;
-  width: 112px;
+  width: 132px;
+  height: 99px;
 }
 
 .l24-table {
@@ -154,12 +156,23 @@
 }
 
 .l24-person {
-  width: 22px;
+  width: 32px;
   animation: l24-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
+.l24-person img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.l24-person--without {
+  filter: grayscale(1);
+}
+
 .l24-pile {
-  width: 62px;
+  width: 72px;
+  height: 54px;
   margin-left: 6px;
   animation: l24-arrive 560ms 640ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
@@ -190,7 +203,8 @@
 }
 
 .l24-story .l24-van {
-  width: 92px;
+  width: 124px;
+  height: 93px;
 }
 
 .l24-story h2 {
@@ -228,9 +242,17 @@
   background: var(--color-accent-soft);
 }
 
-.l24-strip svg {
+.l24-office {
   flex-shrink: 0;
-  width: 84px;
+  width: 70px;
+  height: 84px;
+  margin-left: auto;
+}
+
+.l24-month-scene {
+  flex-shrink: 0;
+  width: 112px;
+  height: 84px;
   animation: l24-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
@@ -468,7 +490,8 @@
 
 .l24-gift-art {
   flex-shrink: 0;
-  width: 46px;
+  width: 60px;
+  height: 45px;
 }
 
 .l24-slot .l24-gift {
@@ -480,7 +503,8 @@
 }
 
 .l24-slot .l24-gift-art {
-  width: 38px;
+  width: 48px;
+  height: 36px;
 }
 
 .l24-outcomes {
@@ -504,7 +528,8 @@
 }
 
 .l24-outcomes :is(.l24-hut, .l24-gift-art) {
-  width: 56px;
+  width: 68px;
+  height: 51px;
 }
 
 .l24-outcomes p {
@@ -550,7 +575,7 @@
 @media (prefers-reduced-motion: reduce) {
   .l24-person,
   .l24-pile,
-  .l24-strip svg {
+  .l24-month-scene {
     animation: none;
   }
 }
@@ -580,7 +605,8 @@
 
   .l24-van,
   .l24-hut {
-    width: 72px;
+    width: 92px;
+    height: 69px;
   }
 
   .l24-table {
@@ -600,7 +626,7 @@
   }
 
   .l24-person {
-    width: 17px;
+    width: 24px;
   }
 
   .l24-crowd,
@@ -614,7 +640,8 @@
   }
 
   .l24-pile {
-    width: 50px;
+    width: 48px;
+    height: 36px;
   }
 
   .l24-story {
@@ -622,7 +649,8 @@
   }
 
   .l24-story .l24-van {
-    width: 62px;
+    width: 88px;
+    height: 66px;
   }
 
   .l24-story h2 {
@@ -642,8 +670,14 @@
     padding: 4px 10px;
   }
 
-  .l24-strip svg {
-    width: 66px;
+  .l24-month-scene {
+    width: 80px;
+    height: 60px;
+  }
+
+  .l24-office {
+    width: 55px;
+    height: 66px;
   }
 
   .l24-strip p {
@@ -695,7 +729,8 @@
   }
 
   .l24-post .l24-hut {
-    width: 66px;
+    width: 68px;
+    height: 51px;
   }
 
   .l24-post h2 {
@@ -716,7 +751,8 @@
   }
 
   .l24-slot .l24-gift-art {
-    width: 32px;
+    width: 36px;
+    height: 27px;
   }
 
   .l24-tray {
@@ -729,7 +765,8 @@
   }
 
   .l24-gift-art {
-    width: 38px;
+    width: 40px;
+    height: 30px;
   }
 
   .l24-outcomes li {
@@ -743,6 +780,15 @@
   }
 
   .l24-outcomes :is(.l24-hut, .l24-gift-art) {
-    width: 42px;
+    width: 56px;
+    height: 42px;
+  }
+}
+
+/* The van stays beside the table */
+@media (max-width: 380px) {
+  .l24-road .l24-van {
+    width: 72px;
+    height: 54px;
   }
 }

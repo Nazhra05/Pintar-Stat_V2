@@ -86,6 +86,7 @@ export default async function kodeReferensi({ page, expect, step, shot, db }) {
   await page.getByRole("button", { name: `Ambil kembali kacamata ${said(dragged)}` }).click();
   await expect(button(`Pegang kacamata ${said(dragged)}`)).toBeVisible();
   // Dragged instead of tapped
+  await view("glasses-taken-back"); // the room for the result card is gone, so the page does not scroll any more
   const from = await button(`Pegang kacamata ${said(dragged)}`).boundingBox();
   const to = await page.getByRole("group", { name: said(owner(dragged)), exact: true }).boundingBox();
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);

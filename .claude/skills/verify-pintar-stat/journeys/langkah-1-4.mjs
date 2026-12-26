@@ -28,7 +28,7 @@ export default async function dataKosongDanNol({ page, expect, step, shot, db })
       for (let el = document.querySelector("main .ila-card, .ila-summary"); el; el = el.parentElement) {
         if (getComputedStyle(el).opacity !== "1") return false;
       }
-      const places = [...document.querySelectorAll(".ila-result, main section, main svg g")]
+      const places = [...document.querySelectorAll(".ila-result, main section, main img, main svg g")]
         .map((one) => one.getBoundingClientRect()).map(({ x, y }) => `${Math.round(x)} ${Math.round(y)}`).join();
       const still = places === window.lastPlaces && document.getAnimations().every((one) => one.playState !== "running");
       window.lastPlaces = places;

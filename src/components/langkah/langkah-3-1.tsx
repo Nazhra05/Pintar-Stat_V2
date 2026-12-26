@@ -9,6 +9,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import {
   BIN,
   COMPOST,
@@ -47,7 +49,7 @@ import {
   type Shape,
   type Table,
 } from "@/domain/learning/kelas-3-1";
-import { CARD, ChartPaper, plotted, onCircle, PIE, sliceOf, COLORS, INK, PAPER } from "./cards/card-3-1";
+import { CARD, ChartPaper, plotted, onCircle, PIE, sliceOf, INK, PAPER } from "./cards/card-3-1";
 import "./langkah-3-1.css";
 
 /* ---------- The chart ---------- */
@@ -78,97 +80,33 @@ function ChartPicture({ table, chart, bare }: { readonly table: Table; readonly 
   );
 }
 
-/* ---------- People ---------- */
+/* ---------- Pictures ---------- */
 
-const PORTRAITS: Readonly<Record<string, ReactNode>> = {
-  "Bu Kepala": (
-    <>
-      <path d="M6 60V50c0-9 10-14 24-14s24 5 24 14v10Z" fill="#0073A8" />
-      <path d="M13 46C8 22 16 6 30 6s22 16 17 40c-10 7-24 7-34 0Z" fill="#FFC857" />
-      <ellipse cx="30" cy="26" rx="10.5" ry="12.5" fill="#D9A679" />
-    </>
-  ),
-  Penyapu: (
-    <>
-      <path d="M6 60V52c0-9 10-13 24-13s24 4 24 13v8Z" fill="#F59E0B" />
-      <path d="M22 40v20M38 40v20" stroke="#FFF8E6" strokeWidth="4" />
-      <path d="M25 34h10v8l-5 4-5-4Z" fill="#B9835A" />
-      <ellipse cx="30" cy="25" rx="11" ry="12.5" fill="#B9835A" />
-      <path d="M6 21C14 17 18 5 30 5s16 12 24 16c-14 5-34 5-48 0Z" fill="#F0C48A" />
-    </>
-  ),
-  "Sopir truk": (
-    <>
-      <path d="M6 60V52c0-9 10-13 24-13s24 4 24 13v8Z" fill="#36B9A0" />
-      <path d="M25 34h10v7l-5 5-5-5Z" fill="#F3D3B5" />
-      <ellipse cx="30" cy="25" rx="11" ry="12.5" fill="#F3D3B5" />
-      <path d="M18.5 20C18 9 23 6 30 6s12 3 11.5 14h10c0 4-6 4-10 3-8-2-15-2-23 0Z" fill="#E5484D" />
-      <path d="M24 32c2-2 4-2 6-.6 2-1.4 4-1.4 6 .6" fill="none" strokeWidth="2.6" />
-    </>
-  ),
-  Bendahara: (
-    <>
-      <path d="M12 40C6 12 18 5 30 5s24 7 18 35Z" fill="#4A3426" />
-      <path d="M6 60V52c0-9 10-13 24-13s24 4 24 13v8Z" fill="#6758E8" />
-      <path d="M25 34h10v7l-5 6-5-6Z" fill="#E9BE95" />
-      <ellipse cx="30" cy="26" rx="10.5" ry="12.5" fill="#E9BE95" />
-      <path d="M19 21c4-8 14-9 22-1-1-9-5-12-11-12s-11 4-11 13Z" fill="#4A3426" />
-      <path d="M28.5 26a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM39.5 26a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM28.5 25.5h3" fill="none" />
-    </>
-  ),
+const LOOKS: Readonly<Record<string, PersonName>> = {
+  "Bu Kepala": "office-head",
+  Penyapu: "cleaner",
+  "Sopir truk": "driver",
+  Bendahara: "treasurer",
 };
 
-function Portrait({ who }: { readonly who: string }) {
-  return (
-    <svg className="l31-portrait" viewBox="0 0 60 60" aria-hidden="true">
-      <g {...INK}>{PORTRAITS[who]}</g>
-      <g fill="#0E1A2B">
-        <circle cx="25.5" cy="26" r="1.5" />
-        <circle cx="34.5" cy="26" r="1.5" />
-      </g>
-    </svg>
-  );
+const STALLS: Readonly<Record<string, string>> = {
+  Sangir: "market-blue",
+  "Sungai Pagu": "market-yellow",
+  "Pauh Duo": "market-purple",
+};
+
+type Guest = "bin" | "truck";
+
+/** What came to a market: at work where it was needed, asleep or empty where it was not. */
+const GUESTS: Readonly<Record<Guest, { readonly needed: string; readonly idle: string }>> = {
+  bin: { needed: "market-new-bin", idle: "market-idle-bin" },
+  truck: { needed: "market-truck-loaded", idle: "market-truck-idle" },
+};
+
+/** Everything at a market is drawn in the same frame, one picture over the other. */
+function MarketPicture({ name }: { readonly name: string }) {
+  return <image href={sceneSrc(name)} x="-3" y="0" width="122" height="124" />;
 }
-
-/* ---------- Things that go to a market ---------- */
-
-const BIN_SHAPE = (
-  <>
-    <path d="M0 9v14l16 8V17Z" fill="#009FE3" />
-    <path d="M36 7v14L16 31V17Z" fill="#0073A8" />
-    <path d="M0 9 20 0l16 7-20 10Z" fill="#0E1A2B" />
-    <path d="M4 9.2 20 2.4l11.5 4.9L16 14.6Z" fill="#4A5B70" stroke="none" />
-  </>
-);
-
-/** A small heap of vegetables and paper that a bin can hold. */
-const SOME_WASTE = <path d="M6 9.5c2-5 6-6 9-4 3-5 9-4 11 0 3-1 4 1 4 2L16 14Z" fill="#36B9A0" />;
-
-const TRUCK_SHAPE = (
-  <>
-    <ellipse cx="15" cy="34" rx="4.6" ry="5.6" fill="#0E1A2B" />
-    <ellipse cx="36" cy="43" rx="4.6" ry="5.6" fill="#0E1A2B" />
-    <path d="M2 14 30 27v15L2 29Z" fill="#F59E0B" />
-    <path d="M30 27 44 20v15L30 42Z" fill="#B45309" />
-    <path d="M2 14 16 7l28 13-14 7Z" fill="#FFC857" />
-    <path d="M33 25v17l11 5V30Z" fill="#FFFFFF" />
-    <path d="M44 30v17l14-7V23Z" fill="#DCE5EE" />
-    <path d="M33 25l14-7 11 5-14 7Z" fill="#EEF3F8" />
-    <path d="M46.5 31 56 26v6l-9.5 5Z" fill="#BAE6FD" />
-    <ellipse cx="50" cy="46" rx="4" ry="5" fill="#0E1A2B" />
-  </>
-);
-const TRUCK_LOAD = <path d="M7 14c0-6 5-8 9-5 3-6 10-4 12 1 5-1 9 3 9 8l-8 5Z" fill="#36B9A0" />;
-
-/** Curled up in what nobody needs here. */
-const SLEEPING_CAT = (
-  <>
-    <path d="M7 9c0-6 5-9 11-9s11 3 11 8-5 6-11 6S7 13 7 9Z" fill="#F59E0B" />
-    <path d="M8 6 7 0l5 2.5 5-2.5-.5 6.5c0 3-2 4.5-4.3 4.5S8 9 8 6Z" fill="#FFC857" />
-    <path d="M9.6 6.2c.6.8 1.4.8 2 0M13 6.2c.6.8 1.4.8 2 0" fill="none" strokeWidth="1" />
-    <path d="M28 8c4 1 4 5-1 5" fill="none" strokeWidth="2.6" />
-  </>
-);
 
 function Snore({ x, y }: { readonly x: number; readonly y: number }) {
   return (
@@ -183,36 +121,10 @@ function Snore({ x, y }: { readonly x: number; readonly y: number }) {
   );
 }
 
-const BAG = "M0 11C-1 5 3 2 6.5 2S14 5 13 11c-3 3-10 3-13 0ZM4.5 2.5 3 0h7L8.5 2.5";
-
-/** What no longer fits: bags beside the bin, a banana peel, a fish bone and the flies. */
-function Overflow() {
-  return (
-    <>
-      <g className="l31-tumble">
-        <path d={BAG} transform="translate(8 68)" fill="#4A5B70" />
-        <path d={BAG} transform="translate(20 66)" fill="#7B8CA0" />
-        <path d={BAG} transform="translate(14 60)" fill="#4A5B70" />
-        <path d={BAG} transform="translate(-1 88)" fill="#7B8CA0" />
-        <path d={BAG} transform="translate(36 92)" fill="#4A5B70" />
-        <path d={BAG} transform="translate(24 101)" fill="#7B8CA0" />
-        <path d="M8 108c3 0 5-2 6-5 2 3 5 4 8 3-2 4-11 6-14 2Z" fill="#FFC857" />
-        <path d="M52 108h12M55 105v6M59 105v6M64 108l4-3v6Z" fill="#FFFFFF" />
-      </g>
-      <g className="l31-flies" fill="#0E1A2B" stroke="none">
-        <circle cx="10" cy="56" r="1.6" />
-        <circle cx="24" cy="50" r="1.6" />
-        <circle cx="38" cy="60" r="1.6" />
-        <circle cx="3" cy="74" r="1.6" />
-      </g>
-    </>
-  );
-}
-
 const STAR = "M0-6 1.5-1.5 6 0 1.5 1.5 0 6-1.5 1.5-6 0-1.5-1.5Z";
 function Sparkles({ places }: { readonly places: readonly string[] }) {
   return (
-    <g className="l31-sparkles" fill="#FFC857">
+    <g className="l31-sparkles" {...INK} fill="#FFC857">
       {places.map((place) => (
         <g key={place} transform={`translate(${place})`}>
           <path d={STAR} />
@@ -221,8 +133,6 @@ function Sparkles({ places }: { readonly places: readonly string[] }) {
     </g>
   );
 }
-
-type Guest = "bin" | "truck";
 
 function Market({
   name,
@@ -235,45 +145,31 @@ function Market({
   /** What was sent here. */
   readonly guest: Guest | null;
 }) {
-  const color = COLORS[name];
   const state = needed ? (guest ? "bersih" : "sampah meluber") : guest ? `${guest === "bin" ? "bak baru" : "truk"} menganggur` : "seperti biasa";
   return (
     <li className={needed !== (guest !== null) ? "l31-here" : ""}>
       <svg viewBox="-3 0 122 124" role="img" aria-label={`Pasar ${name}: ${state}`}>
-        <g {...INK}>
-          <path d="M0 88 58 60l58 28-58 28Z" fill={needed && guest ? "#BFE9DE" : "#DCE5EE"} />
-          <path d="M24 56 58 40l34 16-34 16Z" fill="#FFF8E6" />
-          <path d="M24 56v13l34 16V72Z" fill="#F0C48A" />
-          <path d="M92 56v13L58 85V72Z" fill="#D9A05B" />
-          <circle cx="42" cy="58" r="4" fill="#E5484D" />
-          <circle cx="50" cy="61" r="4" fill="#E5484D" />
-          <circle cx="58" cy="64" r="4" fill="#F59E0B" />
-          <circle cx="68" cy="60" r="4" fill="#36B9A0" />
-          <circle cx="76" cy="57" r="4" fill="#36B9A0" />
-          <path d="M24 56V28M58 72V44M92 56V28" strokeWidth="2.6" />
-          <path d="M18 26 58 7l40 19-40 19Z" fill={color} />
-          <path d="M31.3 19.7 71.3 38.7 84.7 32.3 44.7 13.3Z" fill="#FFFFFF" />
-          <path d="M18 26v8l40 19v-8Z" fill="#FFFFFF" />
-          <path d="M18 26l10 4.75v8L18 34ZM38 35.5l10 4.75v8l-10-4.75Z" fill={color} />
-          <path d="M98 26v8L58 53v-8Z" fill={color} />
-          <path d="M88 30.75l-10 4.75v8l10-4.75ZM68 40.25 58 45v8l10-4.75Z" fill="#FFFFFF" />
-          <g transform="translate(5 78)">
-            {BIN_SHAPE}
-            {SOME_WASTE}
-          </g>
-          {needed && !guest ? <Overflow /> : null}
-          {guest ? (
-            <g className="l31-arrive">
-              <g transform={guest === "bin" ? "translate(66 84)" : "translate(56 72)"}>
-                {guest === "bin" ? BIN_SHAPE : TRUCK_SHAPE}
-                {needed ? (guest === "bin" ? SOME_WASTE : TRUCK_LOAD) : null}
-                {!needed && guest === "bin" ? <g transform="translate(0 -3)">{SLEEPING_CAT}</g> : null}
-              </g>
+        <MarketPicture name={STALLS[name]} />
+        {needed && !guest ? (
+          <>
+            <g className="l31-tumble">
+              <MarketPicture name="market-overflow" />
             </g>
-          ) : null}
-          {needed && guest ? <Sparkles places={["12 60", "104 58", "56 108"]} /> : null}
-        </g>
-        {!needed && guest ? <Snore x={guest === "bin" ? 98 : 102} y={76} /> : null}
+            <g className="l31-flies" fill="#0E1A2B">
+              <circle cx="6" cy="42" r="1.6" />
+              <circle cx="17" cy="34" r="1.6" />
+              <circle cx="36" cy="46" r="1.6" />
+              <circle cx="40" cy="70" r="1.6" />
+            </g>
+          </>
+        ) : null}
+        {guest ? (
+          <g className="l31-arrive">
+            <MarketPicture name={GUESTS[guest][needed ? "needed" : "idle"]} />
+          </g>
+        ) : null}
+        {needed && guest ? <Sparkles places={["12 30", "108 58", "96 104"]} /> : null}
+        {!needed && guest ? <Snore x={guest === "bin" ? 92 : 88} y={guest === "bin" ? 58 : 66} /> : null}
       </svg>
       <span>{name}</span>
     </li>
@@ -297,7 +193,7 @@ function thought(table: Table, chart: Chart, act: Act): string {
 function Wall({
   table,
   chart,
-  reading: { act, eye },
+  reading: { act, eye, right },
   waiting,
 }: {
   readonly table: Table;
@@ -307,6 +203,9 @@ function Wall({
   readonly waiting: Guest | null;
 }) {
   const words = thought(table, chart, act);
+  let mood: Mood = "worried";
+  if (right) mood = "glad";
+  else if (act.kind !== "send" && act.kind !== "build") mood = "thinking";
   const place = eye ? eyePlace(table, chart, eye) : null;
   return (
     <svg
@@ -332,7 +231,7 @@ function Wall({
       {place ? (
         <path
           className="l31-eye"
-          d={`M54 214 ${place.x + 8} ${place.y + 10 + place.r}`}
+          d={`M50 210 ${place.x + 8} ${place.y + 10 + place.r}`}
           fill="none"
           stroke="#F59E0B"
           strokeWidth="2.6"
@@ -340,13 +239,7 @@ function Wall({
           strokeLinecap="round"
         />
       ) : null}
-      <g {...INK}>
-        <path d="M16 276c-2-26 10-34 32-34s34 8 32 34Z" fill="#0073A8" />
-        <path d="M29 250c-5-22 3-37 19-37s24 15 19 37c-10 7-28 7-38 0Z" fill="#FFC857" />
-        <path d="M48 226c-6 8-9 16-9 26M52 226c5 7 7 14 8 24" fill="none" />
-        <path d="M8 260h80v18H8Z" fill="#F0C48A" />
-        <path d="M18 260v18M78 260v18" />
-      </g>
+      <image href={personSrc(LOOKS["Bu Kepala"], mood)} x="14" y="203" width="64" height="77" />
       <g className="l31-says">
         <path
           d={`M112 214H${132 + words.length * 8.4}a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H112a8 8 0 0 1-8-8v-3l-12 1 12-9v-5a8 8 0 0 1 8-8Z`}
@@ -358,13 +251,14 @@ function Wall({
         </text>
       </g>
       {waiting && act.kind === "wait" ? (
-        <g transform="translate(276 226) scale(1.25)">
-          <g {...INK}>
-            {waiting === "bin" ? BIN_SHAPE : TRUCK_SHAPE}
-            {waiting === "bin" ? <g transform="translate(0 -3)">{SLEEPING_CAT}</g> : null}
-          </g>
-          <Snore x={waiting === "bin" ? 30 : 46} y={waiting === "bin" ? -4 : 10} />
-        </g>
+        <>
+          {waiting === "bin" ? (
+            <image href={sceneSrc("bin-with-cat")} x="286" y="218" width="58" height="58" />
+          ) : (
+            <image href={sceneSrc("waste-truck-empty")} x="268" y="220" width="76" height="57" />
+          )}
+          <Snore x={336} y={222} />
+        </>
       ) : null}
     </svg>
   );
@@ -376,13 +270,13 @@ function Wall({
 const BAYS = 10;
 const BAY = 33;
 
-const HEAP = "M2 0c0-7 4-10 8-9 1-6 9-6 11-1 5-1 8 4 7 10-7 4-19 4-26 0Z";
-
 function CompostHouse({ table, share }: { readonly table: Table; readonly share: number }) {
   const [bays, needed] = [Math.round(share * BAYS), Math.round(realShare(table) * BAYS)];
   const inside = Math.min(bays, needed);
   const all = table.values[table.names.indexOf(TOTAL)][0];
   const each = (count: number, draw: (i: number) => ReactNode) => Array.from({ length: count }, (_, i) => draw(i));
+  // The picture has all ten bays: the ones that were built, then its right edge
+  const [built, edge] = [bays * BAY + 8, BAYS * BAY + 8];
   return (
     <div className="l31-house">
       <svg
@@ -390,59 +284,43 @@ function CompostHouse({ table, share }: { readonly table: Table; readonly share:
         role="img"
         aria-label={`Rumah kompos dengan ${bays} petak, sayurnya perlu ${needed} petak`}
       >
-        <g {...INK}>
-          <path d="M2 104 18 84h340l-16 32H2Z" fill="#BFE9DE" />
-          {bays > 0 ? (
-            <g className="l31-arrive">
-              <path d={`M14 46h${bays * BAY}v52H14Z`} fill="#F0C48A" />
-              <path d={`M4 50 22 24h${bays * BAY}l-8 26Z`} fill="#0073A8" />
-              <path d={`M4 50h${bays * BAY + 10}v6H4Z`} fill="#009FE3" />
-              {each(bays + 1, (i) => (
-                <path key={i} d={`M${14 + i * BAY} 56v44`} strokeWidth="3.4" />
-              ))}
+        <image href={sceneSrc("compost-yard")} width="360" height="124" />
+        {bays > 0 ? (
+          <g className="l31-arrive">
+            <svg width={built} height="124" viewBox={`0 0 ${built} 124`}>
+              <image href={sceneSrc("compost-house")} width="360" height="124" />
+            </svg>
+            <svg x={built} width={360 - edge} height="124" viewBox={`${edge} 0 ${360 - edge} 124`}>
+              <image href={sceneSrc("compost-house")} width="360" height="124" />
+            </svg>
+          </g>
+        ) : null}
+        {each(needed, (i) => (
+          <g key={i} transform={`translate(${16 + i * BAY + (i < inside ? 0 : 6)} ${i < inside ? 83 : 95})`}>
+            <g className="l31-heap" style={{ animationDelay: `${300 + i * 60}ms` }}>
+              <image href={sceneSrc("vegetable-heap")} width="29" height="18" />
             </g>
-          ) : null}
-          {each(needed, (i) => (
-            <g key={i} transform={`translate(${15.5 + i * BAY + (i < inside ? 0 : 6)} ${i < inside ? 98 : 106})`}>
-              <g className="l31-heap" style={{ animationDelay: `${300 + i * 60}ms` }}>
-                <path d={HEAP} fill="#36B9A0" />
-                <path d="M8-4c3-3 6-3 8 0M17-6c2-2 4-2 6 1" fill="none" />
-                <circle cx="12" cy="-1" r="2.8" fill="#E5484D" />
-              </g>
-            </g>
-          ))}
-          {/* Empty bays belong to the spider, and the first one to the cat */}
-          {each(bays - inside, (i) => (
-            <g key={i} transform={`translate(${14 + (inside + i) * BAY} 56)`}>
-              <path d="M2 0c1 8 6 13 14 14M2 7c4 0 8-3 9-7M2 0l10 10" fill="none" stroke="#FFFFFF" strokeWidth="1.6" />
-              {i === 0 ? <g transform="translate(0 31)">{SLEEPING_CAT}</g> : null}
-            </g>
-          ))}
-          {/* The goat takes what lies outside */}
-          {bays < needed ? (
-            <g transform={`translate(${Math.min(306, 24 + needed * BAY)} 68)`}>
-              <g className="l31-goat">
-                <path d="M16 26v14M22 27v13M36 27v13M42 26v14" strokeWidth="3" />
-                <path d="M12 14c6-4 26-4 32 0 3 5 2 11-2 14H16c-4-3-6-9-4-14Z" fill="#FFFFFF" />
-                <path d="M44 14l5-4" strokeWidth="3" />
-                <path d="M16 18C10 20 4 20 0 17l1-6 9-6c5 0 8 3 8 7Z" fill="#FFFFFF" />
-                <path d="M10 5c0-4 3-6 6-5M14 6c1-3 4-4 6-3" fill="none" strokeWidth="2.4" />
-                <path d="M2 18l-1 6 4-5" fill="#DCE5EE" />
-                <circle cx="7" cy="11" r="1.2" fill="#0E1A2B" />
-                <path d="M0 14c-4-1-6 1-8 4 3 1 6 0 8-2" fill="#36B9A0" />
-              </g>
-            </g>
-          ) : null}
-          {bays === needed ? (
-            <>
-              <g transform={`translate(${34 + bays * BAY} 76)`}>
-                <path d="M4 22h22l-4 16H8Z" fill="#D9A05B" />
-                <path d="M15 22V4M15 14C8 14 4 10 4 4c7 0 11 4 11 10ZM15 10c0-6 4-10 11-10 0 6-4 10-11 10Z" fill="#36B9A0" />
-              </g>
-              <Sparkles places={["12 34", `${30 + bays * BAY} 40`, `${76 + bays * BAY} 70`]} />
-            </>
-          ) : null}
-        </g>
+          </g>
+        ))}
+        {/* Empty bays belong to the spider, and the first one to the cat */}
+        {each(bays - inside, (i) => (
+          <g key={i} transform={`translate(${14 + (inside + i) * BAY} 0)`}>
+            <image href={sceneSrc("cobweb")} x="2" y="59" width="15" height="15" />
+            {i === 0 ? <image href={sceneSrc("sleeping-cat")} x="1.5" y="81" width="30" height="19" /> : null}
+          </g>
+        ))}
+        {/* The goat takes what lies outside */}
+        {bays < needed ? (
+          <g transform={`translate(${Math.min(298, 22 + needed * BAY)} 62)`}>
+            <image className="l31-goat" href={sceneSrc("goat")} width="62" height="50" />
+          </g>
+        ) : null}
+        {bays === needed ? (
+          <>
+            <image href={sceneSrc("compost-plant")} x={Math.min(318, 28 + bays * BAY)} y="60" width="38" height="48" />
+            <Sparkles places={["12 22", `${30 + bays * BAY} 32`, `${Math.min(350, 72 + bays * BAY)} 58`]} />
+          </>
+        ) : null}
       </svg>
       <p>Satu petak muat {all / BAYS} gerobak.</p>
     </div>
@@ -596,7 +474,7 @@ function Desk({
   return (
     <>
       <div className="l31-asks">
-        <Portrait who={errand.who} />
+        <Person className="l31-portrait" name={LOOKS[errand.who]} />
         <p>
           <strong>{errand.who}:</strong> {errand.asks}
         </p>
@@ -626,55 +504,24 @@ function Desk({
 
 /* ---------- Three people, one table ---------- */
 
+const ERRAND_PICTURES: Readonly<Record<string, { readonly right: string; readonly wrong: string }>> = {
+  fullest: { right: "broom", wrong: "broom" },
+  rising: { right: "waste-truck-loaded", wrong: "waste-truck-empty" },
+  split: { right: "coins-shared", wrong: "coins-one-pile" },
+};
+
+/** Who asked, and what became of it. */
 function ErrandArt({ errand, reading: { right, act } }: { readonly errand: Errand; readonly reading: Reading }) {
+  const searches = act.kind === "search";
+  let mood: Mood = "worried";
+  if (right) mood = "glad";
+  else if (searches) mood = "thinking";
+  const thing = searches ? "question-mark" : ERRAND_PICTURES[errand.question][right ? "right" : "wrong"];
   return (
-    <svg className="l31-errand-art" viewBox="0 0 84 72" aria-hidden="true">
-      <g {...INK}>
-        <path d="M2 52 42 33l40 19-40 19Z" fill={right ? "#BFE9DE" : "#DCE5EE"} />
-        {errand.question === "fullest" ? (
-          <>
-            <path d="M26 56V36a8 8 0 0 1 16 0v20Z" fill="#F59E0B" />
-            <circle cx="34" cy="21" r="6.5" fill="#B9835A" />
-            <path d="M22 18c6-2 7-9 12-9s6 7 12 9c-7 3-17 3-24 0Z" fill="#F0C48A" />
-            <path d="M40 38 58 54" strokeWidth="3" />
-            <path d="M55 51l7 0 6 9-14 1Z" fill="#FFC857" />
-          </>
-        ) : null}
-        {errand.question === "rising" ? (
-          <g transform="translate(12 14)">
-            {TRUCK_SHAPE}
-            {right ? TRUCK_LOAD : null}
-          </g>
-        ) : null}
-        {errand.question === "split"
-          ? (right ? [4, 3, 5] : [0, 9, 0]).map((coins, stack) =>
-              Array.from({ length: coins }, (_, i) => (
-                <ellipse
-                  key={`${stack} ${i}`}
-                  cx={22 + stack * 20}
-                  cy={56 - i * 4.5}
-                  rx="8.5"
-                  ry="4.2"
-                  fill={right ? COLORS[MARKETS[stack]] : "#FFC857"}
-                />
-              ))
-            )
-          : null}
-        {right ? <Sparkles places={["10 20", "74 24"]} /> : null}
-        {act.kind === "search" ? (
-          <>
-            <path d="M68 58V24" strokeWidth="3" />
-            <path d="M54 6h28v19H54Z" fill="#FFFFFF" />
-          </>
-        ) : null}
-      </g>
-      {act.kind === "search" ? (
-        <text x="68" y="21" textAnchor="middle" fontSize="15" fontWeight="700" fill="#0E1A2B">
-          ?
-        </text>
-      ) : null}
-      {!right && act.kind !== "search" ? <Snore x={64} y={24} /> : null}
-    </svg>
+    <span className="l31-errand-art">
+      <Person className="l31-portrait" name={LOOKS[errand.who]} mood={mood} />
+      <Scene name={thing} width={160} height={120} />
+    </span>
   );
 }
 
@@ -846,6 +693,24 @@ export function Langkah31({
   const [works, setWorks] = useState(FIRST_WORK);
   /** Whose chart is on the desk. */
   const [view, setView] = useState(0);
+
+  usePicturesReady([
+    ...Object.values(LOOKS).flatMap((name) => (["thinking", "glad", "worried"] as const).map((mood) => personSrc(name, mood))),
+    ...[
+      ...Object.values(STALLS),
+      ...Object.values(GUESTS).flatMap(({ needed, idle }) => [needed, idle]),
+      "market-overflow",
+      "bin-with-cat",
+      "waste-truck-empty",
+      "compost-yard",
+      "compost-house",
+      "vegetable-heap",
+      "sleeping-cat",
+      "cobweb",
+      "goat",
+      "compost-plant",
+    ].map(sceneSrc),
+  ]);
 
   const save = () => {
     completeLangkah(3, 1)

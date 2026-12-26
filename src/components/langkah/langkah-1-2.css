@@ -104,24 +104,20 @@
   height: auto;
 }
 
-.l12-rail {
-  stroke-dasharray: 1;
+/* The fence is uncovered from Sangir on */
+.l12-built {
+  transform-origin: 0 0;
   animation: l12-draw var(--l12-draw) linear backwards;
 }
 
 @keyframes l12-draw {
   from {
-    stroke-dashoffset: 1;
+    transform: scaleX(0);
   }
 }
 
-.l12-post,
 .l12-gap {
-  animation: l12-fade 160ms ease-out backwards;
-}
-
-.l12-gap {
-  animation-delay: 900ms;
+  animation: l12-fade 160ms ease-out 900ms backwards;
 }
 
 @keyframes l12-fade {
@@ -222,8 +218,9 @@
   touch-action: manipulation;
 }
 
-.l12-note svg {
-  width: 48px;
+.l12-note-art {
+  width: 72px;
+  height: 54px;
   margin-top: auto;
 }
 
@@ -266,7 +263,8 @@
 }
 
 .l12-strip-art {
-  width: 96px;
+  width: 120px;
+  height: 90px;
   flex-shrink: 0;
 }
 
@@ -303,9 +301,10 @@
   transition: scale 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.l12-can svg {
+.l12-can img {
   display: block;
-  width: 58px;
+  width: 68px;
+  height: 68px;
 }
 
 /* Room for the answer, so that nothing moves when it comes */
@@ -349,7 +348,7 @@
 
 .l12-order {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px 12px;
   padding: 12px 0;
@@ -368,7 +367,8 @@
 }
 
 .l12-order-art {
-  width: 52px;
+  width: 76px;
+  height: 57px;
   flex-shrink: 0;
 }
 
@@ -489,8 +489,9 @@
     font-size: 12.5px;
   }
 
-  .l12-note svg {
-    width: 34px;
+  .l12-note-art {
+    width: 44px;
+    height: 33px;
   }
 
   .l12-note strong {
@@ -518,7 +519,9 @@
   }
 
   .l12-strip-art {
-    width: 72px;
+    width: 84px;
+    height: 63px;
+    margin-inline: -6px;
   }
 
   .l12-nagari {
@@ -539,8 +542,9 @@
     font-size: 14px;
   }
 
-  .l12-can svg {
-    width: 44px;
+  .l12-can img {
+    width: 50px;
+    height: 50px;
   }
 
   .l12-sender .l12-said {
@@ -560,11 +564,14 @@
   }
 
   .l12-order {
+    grid-template-columns: 52px minmax(0, 1fr) auto;
     padding: 8px 0;
   }
 
   .l12-order-art {
-    width: 44px;
+    width: 60px;
+    height: 45px;
+    margin-inline: -4px;
   }
 
   .l12-outcomes li {
@@ -574,7 +581,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .l12-post,
   .l12-gap {
     animation-delay: 0s !important;
   }

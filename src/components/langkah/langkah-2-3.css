@@ -31,7 +31,9 @@
 
 .l23-person {
   display: block;
-  width: 44px;
+  width: 60px;
+  height: 72px;
+  object-fit: contain;
 }
 
 /* ---------- The desks ---------- */
@@ -81,7 +83,8 @@
 
 .l23-asks .l23-person {
   flex-shrink: 0;
-  width: 76px;
+  width: 100px;
+  height: 120px;
 }
 
 .l23-asks p {
@@ -206,7 +209,8 @@
 }
 
 .l23-next .l23-person {
-  width: 56px;
+  width: 75px;
+  height: 90px;
 }
 
 .l23-next--leaves {
@@ -214,7 +218,7 @@
 }
 
 .l23-next--leaves .l23-person {
-  opacity: 0.35;
+  opacity: 0.6;
   transform: translateX(20px);
   transition:
     transform 700ms cubic-bezier(0.22, 1, 0.36, 1) 250ms,
@@ -237,7 +241,7 @@
 .l23-visitor {
   position: relative;
   width: 100%;
-  min-height: 108px;
+  min-height: 122px;
   padding: 8px 2px 7px;
   border: 1.4px solid var(--color-ink-primary);
   border-radius: 12px;
@@ -245,10 +249,6 @@
   box-shadow: 0 4px 0 var(--color-ink-primary);
   color: inherit;
   cursor: grab;
-}
-
-.l23-visitor .l23-person {
-  width: min(48px, 88%);
 }
 
 .l23-visitor[aria-pressed="true"] {
@@ -334,7 +334,8 @@
 }
 
 .l23-art {
-  width: 46px;
+  width: 64px;
+  height: 48px;
   flex-shrink: 0;
 }
 
@@ -442,7 +443,8 @@
   }
 
   .l23-asks .l23-person {
-    width: 66px;
+    width: 80px;
+    height: 96px;
   }
 
   .l23-asks p {
@@ -462,7 +464,8 @@
   }
 
   .l23-yesterday .l23-person {
-    width: 38px;
+    width: 55px;
+    height: 66px;
   }
 
   .l23-counter {
@@ -481,15 +484,27 @@
   }
 
   .l23-next .l23-person {
-    width: 46px;
+    width: 60px;
+    height: 72px;
+  }
+
+  .l23-next--leaves .l23-person {
+    transform: translateX(8px);
   }
 
   .l23-line {
     gap: 4px;
   }
 
+  /* Wider than the card: the sides of the shoulders fall away, the face stays large */
+  .l23-visitor .l23-person {
+    width: 100%;
+    height: 58px;
+    object-fit: cover;
+  }
+
   .l23-visitor {
-    min-height: 92px;
+    min-height: 104px;
     padding: 6px 0;
     border-radius: 10px;
     font-size: 12px;
@@ -516,7 +531,8 @@
   }
 
   .l23-art {
-    width: 36px;
+    width: 48px;
+    height: 36px;
   }
 
   .l23-list {

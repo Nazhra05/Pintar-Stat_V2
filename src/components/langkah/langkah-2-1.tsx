@@ -11,6 +11,15 @@ import {
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
 import {
+  Person,
+  Scene,
+  personSrc,
+  sceneSrc,
+  type Mood,
+  type PersonName,
+} from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
+import {
   GUESTS_PER_GUIDE,
   LAST_BUNDLES,
   LESSON_21_TOTAL_STEPS,
@@ -39,95 +48,37 @@ import {
   type RecapId,
   type SentFigure,
 } from "@/domain/learning/kelas-2-1";
-import { CARD, INK } from "./cards/card-2-1";
+import { CARD } from "./cards/card-2-1";
 import "./langkah-2-1.css";
 
-/* ---------- Drawings ---------- */
+/* ---------- Pictures ---------- */
 
-/** A ticket booth under the horned roof of a rumah gadang. */
-function Booth() {
+/** Who sits in each loket: Wati, Hendri, Lina and Yusuf. */
+const KEEPER_LOOKS: Readonly<Record<string, PersonName>> = {
+  Utara: "clerk",
+  Selatan: "storekeeper",
+  Timur: "announcer",
+  Barat: "analyst",
+};
+
+type VisitorLook = "visitor" | "visitor-costume" | "visitor-guide";
+
+function Visitor({ look, delay }: { readonly look: VisitorLook; readonly delay: number }) {
   return (
-    <svg className="l21-booth" viewBox="0 0 76 62" aria-hidden="true">
-      <g {...INK}>
-        <path d="M14 28 38 39v20L14 48Z" fill="#FFFFFF" />
-        <path d="M62 28 38 39v20l24-11Z" fill="#DCE5EE" />
-        <path d="M20 35.5 32 41v8.5L20 44Z" fill="#BAE6FD" />
-        <path d="M18 43.5 33 50.5v3L18 46.5Z" fill="#FFC857" />
-        <path d="M45 40.5l9-4.2v15.2l-9 4.2Z" fill="#7B8CA0" />
-        <path d="M3 5C8 19 21 22 38 22L38 42 9 29C5 21 3 13 3 5Z" fill="#009FE3" />
-        <path d="M73 5C68 19 55 22 38 22L38 42 67 29C71 21 73 13 73 5Z" fill="#0073A8" />
-      </g>
-    </svg>
+    <span className="l21-person" style={{ animationDelay: `${delay}ms` }}>
+      <Scene name={look} width={60} height={96} />
+    </span>
   );
 }
 
-function CashBox() {
-  return (
-    <svg className="l21-booth" viewBox="0 0 76 62" aria-hidden="true">
-      <g {...INK}>
-        <path d="M10 22 40 9l26 11-30 13Z" fill="#4A5B70" />
-        <path d="M18 20 44 9.5l14 6-26 11Z" fill="#A7E3C4" />
-        <path d="M18 15 44 4.5l14 6-26 11Z" fill="#D5F5E3" />
-        <circle cx="38" cy="13" r="3.4" fill="#A7E3C4" />
-        <path d="M10 22 36 33v24L10 46Z" fill="#009FE3" />
-        <path d="M66 20 36 33v24l30-13Z" fill="#0073A8" />
-        <path d="M20 35.5l6 2.6v7l-6-2.6Z" fill="#FFC857" />
-      </g>
-    </svg>
-  );
-}
-
-type PersonLook = "guest" | "costume" | "guide";
-const PERSON_BODY: Readonly<Record<PersonLook, string>> = { guest: "#B8C6D6", costume: "#E5484D", guide: "#009FE3" };
-
-function Person({ look, delay }: { readonly look: PersonLook; readonly delay: number }) {
-  return (
-    <svg className="l21-person" viewBox="0 0 20 32" style={{ animationDelay: `${delay}ms` }} aria-hidden="true">
-      <g {...INK}>
-        <path d="M4 30V20a6 6 0 0 1 12 0v10Z" fill={PERSON_BODY[look]} />
-        {look === "costume" ? (
-          <>
-            <path d="M2.8 11 1.4 6l3.4-.2.8-3.4L8.4 3.6 10 1l1.6 2.6 2.8-1.2.8 3.4 3.4.2L17.2 11Z" fill="#FFC857" />
-            <path d="M6 24h8" stroke="#FFC857" strokeWidth="2.2" />
-          </>
-        ) : null}
-        <circle cx="10" cy="10.6" r="4.4" fill="#FFFFFF" />
-        {look === "guide" ? <path d="M18 27V1h-7v4.4h7" fill="#FFC857" /> : null}
-      </g>
-    </svg>
-  );
-}
-
-const RECAP_ART: Readonly<Record<RecapId, ReactNode>> = {
-  umbrella: (
-    <>
-      <path d="M26 20v17a4 4 0 0 1-8 0" fill="none" strokeWidth="2.2" />
-      <path d="M4 22C6 9 15 5 26 5s20 4 22 17c-4-3-8-3-11 0-4-3-7-3-11 0-4-3-7-3-11 0-3-3-7-3-11 0Z" fill="#E5484D" />
-      <path d="M15 22C16 12 20 7 26 5c6 2 10 7 11 17-4-3-7-3-11 0-4-3-7-3-11 0Z" fill="#FFC857" />
-    </>
-  ),
-  water: (
-    <>
-      <path d="M21 9h10v4l4 5v20a4 4 0 0 1-4 4H21a4 4 0 0 1-4-4V18l4-5Z" fill="#BAE6FD" />
-      <path d="M17 23h18v10H17Z" fill="#009FE3" />
-      <path d="M21 3h10v6H21Z" fill="#0073A8" />
-    </>
-  ),
-  cash: (
-    <>
-      <path d="M4 24 32 10l16 8-28 14Z" fill="#A7E3C4" />
-      <path d="M4 24v7l16 8v-7ZM20 32v7l28-14v-7Z" fill="#5FC596" />
-      <path d="M21 21a5 3 0 1 0 10 0 5 3 0 1 0-10 0Z" fill="#D5F5E3" />
-    </>
-  ),
+const RECAP_PICTURES: Readonly<Record<RecapId, string>> = {
+  umbrella: "umbrella",
+  water: "water-bottle",
+  cash: "banknotes",
 };
 
 function RecapArt({ id }: { readonly id: RecapId }) {
-  return (
-    <svg className="l21-art" viewBox="0 0 52 46" aria-hidden="true">
-      <g {...INK}>{RECAP_ART[id]}</g>
-    </svg>
-  );
+  return <Scene className="l21-art" name={RECAP_PICTURES[id]} width={120} height={108} />;
 }
 
 /* ---------- The recap: every figure can be replaced ---------- */
@@ -287,13 +238,7 @@ function Bundles({
               {open ? (
                 <strong>{figure.real} tiket</strong>
               ) : (
-                <svg viewBox="0 0 44 26" aria-hidden="true">
-                  <g {...INK}>
-                    <path d="M3 12 26 3l15 6-23 9Z" fill="#FFF8E6" />
-                    <path d="M3 12v6l15 6v-6ZM18 18v6l23-9V9Z" fill="#FFE3A3" />
-                    <path d="M12 8.5 27 14.5v6" fill="none" stroke="#E5484D" strokeWidth="3" />
-                  </g>
-                </svg>
+                <Scene name="ticket-bundle" width={96} height={72} />
               )}
               <span>{figure.name}</span>
             </button>
@@ -306,18 +251,20 @@ function Bundles({
 
 /* ---------- What happens at the lokets, at the top of the stage ---------- */
 
-function Scene({
+function Lokets({
   recap,
   words,
   at,
   picture,
+  moodOf,
   below,
 }: {
   readonly recap: Recap;
   readonly words: string;
   /** The loket that the result card is about. */
   readonly at: number;
-  readonly picture: ReactNode;
+  readonly picture: "ticket-booth" | "cash-box";
+  readonly moodOf: (row: number) => Mood;
   readonly below: ((row: number) => ReactNode) | null;
 }) {
   return (
@@ -325,7 +272,10 @@ function Scene({
       <div className="l21-lokets" style={{ "--l21-lokets": recap.rows.length } as CSSProperties}>
         {recap.rows.map((name, row) => (
           <div key={name} className={`l21-loket ${row === at ? "l21-loket--here" : ""}`} role="group" aria-label={`Loket ${name}`}>
-            {picture}
+            <span className="l21-place">
+              <Scene name={picture} width={176} height={144} />
+              <Person name={KEEPER_LOOKS[name]} mood={moodOf(row)} />
+            </span>
             <h2>{name}</h2>
             {below?.(row)}
           </div>
@@ -344,7 +294,7 @@ function CostumeCrowd({ figure: { real, sent } }: { readonly figure: SentFigure 
     <>
       <div className="l21-crowd">
         {Array.from({ length: real / GUESTS_PER_COSTUME_FIGURE }, (_, i) => (
-          <Person key={i} look={i < dressed ? "costume" : "guest"} delay={i * 45} />
+          <Visitor key={i} look={i < dressed ? "visitor-costume" : "visitor"} delay={i * 45} />
         ))}
       </div>
       <p className={sent === real ? "" : "l21-off"}>
@@ -374,8 +324,8 @@ function GuidedCrowds({ figures, columns }: { readonly figures: readonly SentFig
             <span>{columns[column]}</span>
             {Array.from({ length: Math.max(groups, Math.min(guides, MOST_ROWS)) }, (_, i) => (
               <span key={i} className="l21-pair">
-                {i < groups ? <Person look="guest" delay={i * 70} /> : <i />}
-                {i < guides ? <Person look="guide" delay={250 + i * 70} /> : <i />}
+                {i < groups ? <Visitor look="visitor" delay={i * 70} /> : <i />}
+                {i < guides ? <Visitor look="visitor-guide" delay={250 + i * 70} /> : <i />}
               </span>
             ))}
           </div>
@@ -444,8 +394,6 @@ function Results({ sent }: { readonly sent: readonly { readonly id: RecapId; rea
   );
 }
 
-/* ---------- Summary ---------- */
-
 /* ---------- The Langkah ---------- */
 
 /** One screen: which case, what was typed over each recap, which bundles were opened, and whether it was sent. */
@@ -467,6 +415,12 @@ const LAST_WORDS: Readonly<Record<RecapId, string>> = {
   cash: "Satu tiket Rp10 ribu. Rekap ini untuk bendahara.",
 };
 
+/** What only shows once something is sent. */
+const LATER_PICTURES = [
+  ...["visitor", "visitor-costume", "visitor-guide"].map(sceneSrc),
+  ...Object.values(KEEPER_LOOKS).flatMap((look) => [personSrc(look, "glad"), personSrc(look, "worried")]),
+];
+
 export function Langkah21({
   title,
   nextHref,
@@ -483,6 +437,8 @@ export function Langkah21({
   const [works, setWorks] = useState(FIRST_WORK);
   const [seen, setSeen] = useState<readonly RecapId[]>([RECAP_IDS[0]]);
   const [shown, setShown] = useState<RecapId>(RECAP_IDS[0]);
+
+  usePicturesReady(LATER_PICTURES);
 
   const save = () => {
     completeLangkah(2, 1)
@@ -613,6 +569,12 @@ export function Langkah21({
   };
   const rowOf = (recap: Recap, outcome: Outcome | null) =>
     recap.figures.find(({ id }) => id === outcome?.at)?.row ?? -1;
+  /** The keeper of a loket is worried by a wrong figure of that loket, and glad when the whole recap is right. */
+  const moodOf = (figures: readonly SentFigure[], outcome: Outcome | null) => (row: number): Mood => {
+    if (!work.sent) return "usual";
+    if (cellsOf(figures).some((figure) => figure.row === row && figure.sent !== figure.real)) return "worried";
+    return outcome ? "usual" : "glad";
+  };
 
   if (step === 0) {
     const recap = costumeCaseOf(work.round);
@@ -634,11 +596,12 @@ export function Langkah21({
     });
     screen = (
       <section className="ila-card l21-stage" aria-label="Baju adat">
-        <Scene
+        <Lokets
           recap={recap}
           words="Satu baju untuk tiap tamu, diantar ke tiap loket."
           at={rowOf(recap, outcome)}
-          picture={<Booth />}
+          picture="ticket-booth"
+          moodOf={moodOf(figures, outcome)}
           below={work.sent ? (row) => <CostumeCrowd figure={cellsOf(figures)[row]} /> : null}
         />
         {desk("one", recap, outcome?.at ?? null, { words: "Potongan tiket dari tiap loket.", most: Infinity }, true)}
@@ -667,11 +630,12 @@ export function Langkah21({
     });
     screen = (
       <section className="ila-card l21-stage" aria-label="Pemandu wisata">
-        <Scene
+        <Lokets
           recap={recap}
           words={`Satu pemandu untuk ${GUESTS_PER_GUIDE} tamu.`}
           at={rowOf(recap, outcome)}
-          picture={<Booth />}
+          picture="ticket-booth"
+          moodOf={moodOf(figures, outcome)}
           below={
             work.sent
               ? (row) => <GuidedCrowds figures={cellsOf(figures).filter((cell) => cell.row === row)} columns={recap.columns} />
@@ -710,11 +674,12 @@ export function Langkah21({
     });
     screen = (
       <section className="ila-card l21-stage" aria-label="Uang loket">
-        <Scene
+        <Lokets
           recap={recap}
           words="Satu tiket Rp10 ribu."
           at={rowOf(recap, outcome)}
-          picture={<CashBox />}
+          picture="cash-box"
+          moodOf={moodOf(figures, outcome)}
           below={(row) => {
             const figure = cellsOf(figures)[row];
             return (
@@ -763,11 +728,12 @@ export function Langkah21({
           ))}
         </div>
         {shown === "cash" ? (
-          <Scene
+          <Lokets
             recap={recap}
             words={LAST_WORDS.cash}
             at={-1}
-            picture={<CashBox />}
+            picture="cash-box"
+            moodOf={() => "usual"}
             below={(row) => <strong>{writeMoney(cellsOf(recap.figures)[row].real)}</strong>}
           />
         ) : (

@@ -123,19 +123,27 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  min-height: 54px;
 }
 
 .l14-post > span {
   display: flex;
+  flex-shrink: 0;
   gap: 4px;
 }
 
-.l14-post svg {
-  display: block;
-  width: 38px;
+.l14-post > span > span {
+  width: 52px;
   transition:
     opacity 260ms ease-out,
     translate 260ms ease-out;
+}
+
+.l14-post > img {
+  width: 50px;
+  height: 60px;
+  flex-shrink: 0;
+  margin-block: -4px;
 }
 
 .l14-boat--gone {
@@ -147,6 +155,7 @@
   margin: 0;
   font-size: 15px;
   font-weight: 600;
+  line-height: 1.3;
 }
 
 .l14-places {
@@ -175,11 +184,26 @@
   text-align: center;
 }
 
-.l14-places svg {
-  display: block;
+.l14-house {
+  position: relative;
   width: 100%;
   max-width: 116px;
-  overflow: visible;
+}
+
+.l14-house > img {
+  width: 100%;
+}
+
+.l14-house > .l14-wave {
+  position: absolute;
+  inset: 0;
+}
+
+.l14-house-boat {
+  position: absolute;
+  bottom: 1%;
+  left: 0;
+  width: 52%;
 }
 
 .l14-places .l14-place--waiting {
@@ -188,17 +212,17 @@
 }
 
 .l14-wave {
-  transform-origin: 40px 12px;
+  transform-origin: 50% 42%;
   animation: l14-wave 700ms ease-in-out 3 alternate;
 }
 
 @keyframes l14-wave {
   from {
-    transform: rotate(-7deg);
+    transform: rotate(-5deg);
   }
 
   to {
-    transform: rotate(7deg);
+    transform: rotate(5deg);
   }
 }
 
@@ -230,13 +254,14 @@
   align-items: center;
   gap: 10px;
   /* Both things the crew can say fit, so that the board stays where it is */
-  min-height: 58px;
+  min-height: 70px;
   margin-top: 12px;
   animation: l14-in 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-.l14-crew svg {
-  width: 44px;
+.l14-crew img {
+  width: 58px;
+  height: 70px;
   flex-shrink: 0;
 }
 
@@ -283,14 +308,30 @@
 }
 
 .l14-strip > span {
-  width: 96px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 136px;
+  height: 86px;
   flex-shrink: 0;
 }
 
-.l14-strip svg {
-  display: block;
-  width: 100%;
-  max-height: 84px;
+.l14-strip > span > img {
+  width: auto;
+  height: 100%;
+}
+
+.l14-strip > span > img:has(+ .l14-pot) {
+  margin-right: auto;
+}
+
+.l14-strip .l14-house {
+  width: 86px;
+}
+
+.l14-strip .l14-pot {
+  position: absolute;
+  right: 0;
 }
 
 .l14-steam {
@@ -304,14 +345,19 @@
   }
 }
 
-.l14-jet {
-  stroke-dasharray: 7 4;
-  animation: l14-jet 500ms linear 5;
+.l14-strip .l14-jet {
+  position: absolute;
+  animation: l14-jet 420ms ease-out backwards;
 }
 
+/* The water comes out of the hose and falls */
 @keyframes l14-jet {
   from {
-    stroke-dashoffset: 22;
+    clip-path: inset(0 0 100% 0);
+  }
+
+  to {
+    clip-path: inset(0);
   }
 }
 
@@ -335,8 +381,9 @@
   touch-action: manipulation;
 }
 
-.l14-book-cover svg {
-  width: 32px;
+.l14-book-cover img {
+  width: 48px;
+  height: 36px;
   flex-shrink: 0;
 }
 
@@ -455,10 +502,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.l14-gauged-place svg {
-  display: block;
+.l14-gauged-place img {
   width: 100%;
-  max-width: 50px;
+  max-width: 52px;
   margin: 0 auto;
 }
 
@@ -516,7 +562,7 @@
   }
 
   .l14-desk {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
 
@@ -524,8 +570,21 @@
     gap: 12px;
   }
 
-  .l14-post svg {
-    width: 32px;
+  .l14-post {
+    gap: 8px;
+  }
+
+  .l14-post > span {
+    gap: 1px;
+  }
+
+  .l14-post > span > span {
+    width: 40px;
+  }
+
+  .l14-post > img {
+    width: 45px;
+    height: 54px;
   }
 
   .l14-post p {
@@ -544,8 +603,8 @@
     font-size: 12px;
   }
 
-  .l14-places svg {
-    max-width: 74px;
+  .l14-house {
+    max-width: 78px;
   }
 
   .l14-table caption,
@@ -594,7 +653,12 @@
   }
 
   .l14-strip > span {
-    width: 78px;
+    width: 112px;
+    height: 72px;
+  }
+
+  .l14-strip .l14-house {
+    width: 72px;
   }
 
   .l14-book ul {
@@ -612,5 +676,16 @@
   .l14-outcomes li {
     padding: 8px 12px;
     font-size: 14.5px;
+  }
+}
+
+/* "dari 3 dari 7 kecamatan" stays on one line on the smallest phones */
+@media (max-width: 380px) {
+  .l14-sentence > span {
+    gap: 6px;
+  }
+
+  .l14-sentence .ila-amount {
+    width: 72px;
   }
 }
