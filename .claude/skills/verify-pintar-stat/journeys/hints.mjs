@@ -1,5 +1,5 @@
 // The hint after three wrong tries, on every screen of 0.1 (360 px wide on mobile): the button only at the third,
-// the hint above the dock, and "?" shows it again. Run from `up --state course-done`.
+// the hint above the dock, and "?" shows it again. "?" also draws the eye once, after the first wrong try. Run from `up --state course-done`.
 export default async function hints({ page, expect, step, shot }) {
   page.setDefaultTimeout(6000);
   const phone = page.viewportSize().width < 500;
@@ -12,6 +12,11 @@ export default async function hints({ page, expect, step, shot }) {
     const b = page.locator("dialog[open]").getByRole("button", { name: "Mulai" });
     if (await page.locator("dialog[open]").count()) { await b.click(); await expect(page.locator("dialog[open]")).toHaveCount(0); }
   };
+  await page.addInitScript(() => {
+    window.looks = 0;
+    document.addEventListener("animationstart", (event) => { if (event.animationName === "ila-instruction-ring") window.looks += 1; });
+  });
+  const looks = () => page.evaluate(() => window.looks);
   const open = async (langkah, at) => {
     await page.goto(`/belajar/kelas-0/langkah-${langkah}`);
     await page.evaluate(([k, v]) => localStorage.setItem(k, v), [`ila-progress:kelas-0-${langkah}`, String(at)]);
@@ -26,7 +31,17 @@ export default async function hints({ page, expect, step, shot }) {
       await mulai();
       await attempt(i);
       await expect(card).toHaveClass(/ila-result--wrong/);
-      if (i < 2) { await expect(hintButton).toHaveCount(0); await dock(again).click(); await expect(card).toHaveCount(0); }
+      if (i < 2) {
+        await expect(hintButton).toHaveCount(0); expect(await looks()).toBe(i);
+        await dock(again).click(); await expect(card).toHaveCount(0);
+        if (await page.locator("dialog[open]").count()) { step("a new task: \"?\" waits for its instruction to close"); expect(await looks()).toBe(i); await mulai(); }
+        await expect.poll(looks).toBe(1);
+        if (i === 0) {
+          // Held in the middle, or the picture comes too late
+          await page.locator(".ila-instruction-open--look").evaluate((look) => look.getAnimations({ subtree: true }).forEach((a) => { a.pause(); a.currentTime = 850; }));
+          await shot(`${name}-look`, { fullPage: false });
+        }
+      }
     }
     await expect(hintButton).toBeVisible();
     await page.waitForTimeout(500); await shot(`${name}-button`, { fullPage: false });
@@ -46,6 +61,7 @@ export default async function hints({ page, expect, step, shot }) {
     await expect(page.locator("dialog[open]")).toContainText(ask);
     await page.waitForTimeout(550); await shot(`${name}-question-mark`, { fullPage: false });
     await mulai();
+    await page.waitForTimeout(600); expect(await looks()).toBe(1);
   };
   await stuck("01-guests", 1, 0, async (i) => {
     const paper = i === 2 ? /^Daftar \d+/ : /^Rekap penerima/;

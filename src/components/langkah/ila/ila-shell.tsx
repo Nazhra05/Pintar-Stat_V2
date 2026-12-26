@@ -388,6 +388,9 @@ export function IlaShell({
   const mistakes = trackMistakes(counted, screenKey, feedback?.kind === "wrong");
   if (mistakes !== counted) setMistakes(mistakes);
   const hintOnCard = mistakes.wrong && mistakes.read?.at === mistakes.count ? mistakes.read : null;
+  // After the first mistake on a screen, once the learner is back at the task. A new task opens its
+  // instruction by itself, which would lie over it; opening "?" by hand must not play it again.
+  const pointsToInstruction = mistakes.count === 1 && !mistakes.wrong && (reopened || !instructionOpen);
   const primaryButton = useRef<HTMLButtonElement>(null);
 
   // A new screen starts at its question, not at the scroll position of the previous one
@@ -482,7 +485,7 @@ export function IlaShell({
               {instruction ? (
                 <button
                   type="button"
-                  className="ila-instruction-open"
+                  className={`ila-instruction-open ${pointsToInstruction ? "ila-instruction-open--look" : ""}`}
                   aria-label="Lihat petunjuk"
                   onClick={() => setReopened(true)}
                 >
