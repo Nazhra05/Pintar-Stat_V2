@@ -43,6 +43,11 @@ export default async function dataDanStatistik({ page, expect, step, shot }) {
   await dock("Serahkan").click();
   await says("Kurir belum terbantu.");
   await expect(button(/^Kurir/)).toContainText("48 seragam kembali ke kantor.");
+  // The faces follow the result, and they are in sight
+  const face = (guest) => button(guest).locator(".l01-person");
+  await expect(face(/^Kurir/)).toHaveAttribute("src", /courier-worried/);
+  await expect(face(/^Kepala dinas/)).toHaveAttribute("src", /head-glad/);
+  await expect(face(/^Kurir/)).toBeInViewport({ ratio: 1 });
   await page.mouse.move(5, 5); // the pointer rests on the button after the click
   await expect(dock("Terima tamu lain")).toHaveCSS("background-color", AMBER); await view("guests-wrong");
   await dock("Terima tamu lain").click();

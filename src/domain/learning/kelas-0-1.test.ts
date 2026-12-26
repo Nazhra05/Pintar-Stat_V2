@@ -55,11 +55,12 @@ describe("two guests, two papers", () => {
   });
 
   it("defeats rules of thumb: the recap for everybody, or the list for whoever goes out", () => {
-    const wins = (rule: (look: "field" | "office") => Paper) =>
-      GUEST_CASES.filter((current) => current.guests.every((guest) => rule(guest.look) === guest.needs)).length;
+    const goingOut: readonly string[] = ["courier", "driver", "storekeeper"];
+    const wins = (rule: (goesOut: boolean) => Paper) =>
+      GUEST_CASES.filter((current) => current.guests.every((guest) => rule(goingOut.includes(guest.look)) === guest.needs)).length;
     expect(wins(() => "recap")).toBe(1);
     expect(wins(() => "list")).toBe(1);
-    expect(wins((look) => (look === "field" ? "list" : "recap"))).toBe(1);
+    expect(wins((goesOut) => (goesOut ? "list" : "recap"))).toBe(1);
   });
 
   it("gives one paper per guest, and the same paper may go to both", () => {

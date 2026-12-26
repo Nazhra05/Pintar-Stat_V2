@@ -12,6 +12,8 @@ import {
 } from "@/components/langkah/ila/ila-shell";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import { useDeskCalculator } from "@/components/langkah/ila/desk-calculator";
+import { Person, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   EMPTY_BOARD,
@@ -35,7 +37,6 @@ import {
   type Fate,
   type Folder,
   type GivenPapers,
-  type Guest,
   type GuestCase,
   type HarvestCase,
   type NumberTap,
@@ -47,117 +48,31 @@ import "./langkah-0-1.css";
 
 /* ---------- Drawings ---------- */
 
-function Parcel({ x, y }: { readonly x: number; readonly y: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M0-6 12 0 0 6-12 0Z" fill="#FFF0CC" />
-      <path d="M-12 0 0 6V20L-12 14Z" fill="#FFC857" />
-      <path d="M12 0 0 6V20L12 14Z" fill="#F59E0B" />
-      <path d="M-6-3 6 3V9" fill="none" />
-    </g>
-  );
-}
-
-function House({ light, dark }: { readonly light: string; readonly dark: string }) {
-  return (
-    <g transform="translate(2 4)">
-      <path d="M6 22 22 30V42L6 34Z" fill="#FFFFFF" />
-      <path d="M38 22 22 30V42l16-8Z" fill="#EEF3F8" />
-      <path d="M27 33.4l5-2.5v7.6l-5 2.5Z" fill="#FFFFFF" />
-      <path d="M3 21.5 22 8v22.5Z" fill={light} />
-      <path d="M41 21.5 22 8v22.5Z" fill={dark} />
-    </g>
-  );
-}
-
-const SCENES: Readonly<Record<Scene, ReactNode>> = {
-  delivered: (
-    <>
-      <House light="#009FE3" dark="#0073A8" />
-      <Parcel x={57} y={28} />
-    </>
-  ),
-  returned: (
-    <>
-      <Parcel x={23} y={28} />
-      <Parcel x={49} y={28} />
-      <Parcel x={36} y={13} />
-    </>
-  ),
-  sent: (
-    <>
-      <path d="M4 14 11 8h34l-7 6Z" fill="#BAE6FD" />
-      <path d="M4 14h34v26H4Z" fill="#009FE3" />
-      <path d="M38 14l7-6v26l-7 6Z" fill="#0073A8" />
-      <path d="M45 20h12l9 10v10H45Z" fill="#FFC857" />
-      <path d="M50 24h6l5 6H50Z" fill="#FFFFFF" />
-      <circle cx="17" cy="41" r="6" fill={INK} />
-      <circle cx="54" cy="41" r="6" fill={INK} />
-    </>
-  ),
-  answered: (
-    <>
-      <path d="M12 5h48a7 7 0 0 1 7 7v20a7 7 0 0 1-7 7H32L20 49V39h-8a7 7 0 0 1-7-7V12a7 7 0 0 1 7-7Z" fill="#EBF8FE" />
-      <path d="M20 32V22h8v10Z" fill="#BAE6FD" />
-      <path d="M32 32V12h8v20Z" fill="#FFC857" />
-      <path d="M44 32V18h8v14Z" fill="#009FE3" />
-    </>
-  ),
-  late: (
-    <>
-      <path d="M34 10 58 4l10 36-24 7Z" fill="#FFFFFF" />
-      <path d="m43 15 14-4M46 23l14-4M48 31l14-4" fill="none" stroke="#B8C6D6" strokeWidth="2.6" strokeLinecap="round" />
-      <circle cx="25" cy="28" r="19" fill="#FFF0CC" />
-      <path d="M25 16v12l9 6" fill="none" strokeWidth="2.6" strokeLinecap="round" />
-    </>
-  ),
-  lost: (
-    <>
-      <House light="#DCE5EE" dark="#B8C6D6" />
-      <circle cx="56" cy="17" r="11" fill="#FFC857" />
-      <path d="M52.6 14.4c.2-2 1.6-3.2 3.5-3.2 2 0 3.4 1.2 3.4 3 0 2.4-3.4 2.5-3.4 4.7M56 22.6v.2" fill="none" strokeWidth="2.2" strokeLinecap="round" />
-    </>
-  ),
+const SCENES: Readonly<Record<Scene, string>> = {
+  delivered: sceneSrc("house-parcel"),
+  returned: sceneSrc("parcels-back"),
+  sent: sceneSrc("truck"),
+  answered: sceneSrc("answer-chart"),
+  late: sceneSrc("late-count"),
+  lost: sceneSrc("house-unknown"),
 };
 
-/** What happened, sliding in where the person stood. */
+const PHONE = sceneSrc("phone-ringing");
+
+/** What happened, sliding in beside the person. */
 function SceneArt({ scene }: { readonly scene: Scene }) {
   const prefersReduced = Boolean(useReducedMotion());
   return (
-    <motion.svg
+    <motion.img
       className="l01-scene"
-      viewBox="0 0 72 52"
-      aria-hidden="true"
+      src={SCENES[scene]}
+      alt=""
+      width={320}
+      height={240}
       initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -22 }}
       animate={{ opacity: 1, x: 0 }}
       transition={resolveMotionTransition("springLayout", prefersReduced)}
-    >
-      <g stroke={INK} strokeWidth="1.4" strokeLinejoin="round">
-        {SCENES[scene]}
-      </g>
-    </motion.svg>
-  );
-}
-
-function Person({ look }: { readonly look: Guest["look"] }) {
-  return (
-    <svg className="l01-person" viewBox="0 0 44 52" aria-hidden="true">
-      <g stroke={INK} strokeWidth="1.5" strokeLinejoin="round">
-        <path d="M4 50c0-14 7-21 18-21s18 7 18 21Z" fill={look === "field" ? "#009FE3" : "#6758E8"} />
-        <path d="M22 29c11 0 18 7 18 21H22Z" fill={look === "field" ? "#0073A8" : "#4C3EC4"} />
-        <circle cx="22" cy="18" r="11" fill="#FFFFFF" />
-        {look === "field" ? (
-          <path d="M11 16c0-8 5-11 11-11s11 3 11 9l7 2v2H11Z" fill="#FFC857" />
-        ) : (
-          <>
-            <path d="M11 15C11 7 16 4 22 4s11 3 11 11Z" fill={INK} />
-            <path d="m22 31-3.5 4L22 46l3.5-11Z" fill="#FFC857" />
-          </>
-        )}
-      </g>
-      <circle cx="18" cy="21" r="1.4" fill={INK} />
-      <circle cx="26" cy="21" r="1.4" fill={INK} />
-    </svg>
+    />
   );
 }
 
@@ -187,24 +102,8 @@ function HeldPaper({ paper }: { readonly paper: Paper }) {
   );
 }
 
-function Phone() {
-  return (
-    <svg className="l01-scene l01-phone" viewBox="0 0 72 52" aria-hidden="true">
-      <g stroke={INK} strokeWidth="1.5" strokeLinejoin="round">
-        <path d="m25 6 20-3 6 5v38l-20 3-6-5Z" fill="#0073A8" />
-        <path d="m25 6 20-3v38l-20 3Z" fill="#009FE3" />
-        <path d="m28 10 14-2v26l-14 2Z" fill="#EBF8FE" />
-      </g>
-      <path
-        d="M17 15c-4 6-4 14 0 20M10 11c-6 9-6 19 0 28M57 13c4 6 4 14 0 20M64 9c6 9 6 19 0 28"
-        fill="none"
-        stroke="#F59E0B"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
+/** The farmers of screen 2 by how they are addressed. */
+const farmerLook = (name: string): PersonName => (name.startsWith("Bu ") ? "resident" : "farmer");
 
 /* ---------- Screen 1 ---------- */
 
@@ -329,8 +228,13 @@ function GuestScreen({
               aria-disabled={sent || !inHand}
               onClick={() => onGive(i)}
             >
-              <span className="l01-guest-art">
-                {outcome ? <SceneArt scene={outcome.scene} /> : <Person look={guest.look} />}
+              <span className={`l01-guest-art ${outcome ? "l01-guest-art--sent" : ""}`}>
+                <Person
+                  className="l01-person"
+                  name={guest.look}
+                  mood={!outcome ? "usual" : paper === guest.needs ? "glad" : "worried"}
+                />
+                {outcome ? <SceneArt scene={outcome.scene} /> : null}
                 {paper ? <HeldPaper paper={paper} /> : null}
               </span>
               <strong>{guest.who}</strong>
@@ -416,17 +320,25 @@ function HarvestScreen({
   const board = boardOf(solved ? correctedRecords(current) : current.records);
   const caller = current.farmers[current.caller];
 
-  let art = <Phone />;
+  /* eslint-disable-next-line @next/next/no-img-element */
+  let art = <img className="l01-scene l01-phone" src={PHONE} alt="" width={320} height={240} />;
+  let who = caller;
+  let mood: Mood = "usual";
   let note = `${caller} menelepon: “Panen ${current.crop} saya ${current.correct} kg, bukan ${current.records[current.caller]}.”`;
   if (consequence) {
     art = <SceneArt key="consequence" scene={consequence.scene} />;
     note = consequence.stage;
+    // Somebody whose record was changed for no reason comes to the office
+    if (typeof tap === "number") who = current.farmers[tap];
+    mood = "worried";
   } else if (solved) {
     art = <SceneArt key="solved" scene="answered" />;
     note = "Papan dan buku catatan cocok lagi.";
+    mood = "glad";
   } else if (corrected) {
     art = <SceneArt key="stale" scene="late" />;
     note = "Papannya masih memakai hitungan lama. Hitung yang baru, lalu tulis di kotaknya.";
+    mood = "thinking";
   }
 
   const boardItem = (which: "total" | "average", name: string) => {
@@ -479,7 +391,10 @@ function HarvestScreen({
   return (
     <section className="ila-card l01-stage" aria-label={`Panen ${current.crop}`}>
       <div className={`l01-note ${consequence ? "l01-note--wrong" : ""}`} aria-live="polite">
-        {art}
+        <span className="l01-call">
+          <Person className="l01-person" name={farmerLook(who)} mood={mood} />
+          {art}
+        </span>
         <p>{note}</p>
       </div>
 
@@ -559,11 +474,7 @@ function LeakScreen({
           {secondsLeft}
         </span>
         <svg className="l01-roof" viewBox="0 0 720 46" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <g stroke={INK} strokeWidth="1.5" strokeLinejoin="round">
-            <path d="M0 2h720v12H0Z" fill="#009FE3" />
-            <path d="M0 14h720v7H0Z" fill="#0073A8" />
-            <path d="m262 2 9 8-6 5 8 6M352 2l-6 9 9 4-4 6M452 2l7 8-7 5 6 6" fill="none" stroke="#FFFFFF" strokeWidth="2.4" />
-          </g>
+          <image href={sceneSrc("leaking-roof")} width="720" height="46" />
           {[273, 351, 458].map((x) => (
             <path
               key={x}
@@ -652,6 +563,12 @@ export function Langkah01({
   const [secondsLeft, setSecondsLeft] = useState(LEAK_SECONDS);
   const [reading, setReading] = useState(true);
 
+  usePicturesReady([
+    PHONE,
+    ...Object.values(SCENES),
+    ...guestCase(guestRound).guests.flatMap(({ look }) => [personSrc(look, "glad"), personSrc(look, "worried")]),
+  ]);
+
   const clockRuns = step === 2 && !reading && !foldersSent && !isCompleteView && secondsLeft > 0;
   useEffect(() => {
     if (!clockRuns) return;
@@ -723,6 +640,8 @@ export function Langkah01({
       onPrimary = () => {
         setInHand(null);
         setPapersSent(true);
+        // The faces of the guests show how it went
+        window.scrollTo({ top: 0, behavior: "instant" });
       };
     } else if (unhelped.length > 0) {
       hint = {

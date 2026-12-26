@@ -51,8 +51,9 @@
 
 .l01-scene {
   flex-shrink: 0;
-  width: 86px;
-  height: 62px;
+  width: 104px;
+  height: 78px;
+  object-fit: contain;
 }
 
 /* ---------- Screen 1: the guests ---------- */
@@ -61,7 +62,7 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  min-height: 206px;
+  min-height: 238px;
   padding: 14px 16px;
   border: 2px dashed var(--color-brand-border);
   border-radius: 18px;
@@ -114,12 +115,30 @@
   align-items: flex-end;
   justify-content: center;
   gap: 6px;
-  height: 68px;
+  position: relative;
+  height: 100px;
 }
 
 .l01-person {
-  width: 56px;
-  height: 66px;
+  flex-shrink: 0;
+  width: 83px;
+  height: 100px;
+  object-fit: contain;
+}
+
+/* After sending, only the name of the paper stays, in front of the person */
+.l01-guest-art--sent > .l01-held {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+}
+
+.l01-guest-art--sent > .l01-held svg {
+  display: none;
+}
+
+.l01-guest-art--sent > .l01-held > span {
+  border-bottom: 0;
 }
 
 /* The guest has a paper: which one shows in its color and its name */
@@ -281,7 +300,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  min-height: 84px;
+  min-height: 104px;
   padding: 10px 18px;
   border-radius: 18px;
   background: var(--color-brand-soft);
@@ -298,6 +317,24 @@
   font-weight: 600;
   line-height: 1.45;
   text-wrap: pretty;
+}
+
+/* Who calls, with the telephone or what follows from it */
+.l01-call {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-end;
+}
+
+.l01-call > .l01-person {
+  width: 70px;
+  height: 84px;
+}
+
+.l01-call > .l01-scene {
+  width: 84px;
+  height: 63px;
+  margin-left: -8px;
 }
 
 .l01-phone {
@@ -659,19 +696,20 @@
   }
 
   .l01-guest {
-    min-height: 212px;
+    min-height: 236px;
     padding: 10px 8px;
     font-size: 14px;
     line-height: 1.4;
   }
 
   .l01-guest-art {
-    height: 60px;
+    gap: 2px;
+    height: 84px;
   }
 
   .l01-person {
-    width: 48px;
-    height: 57px;
+    width: 70px;
+    height: 84px;
   }
 
   .l01-paper {
@@ -715,8 +753,18 @@
   }
 
   .l01-scene {
-    width: 72px;
-    height: 52px;
+    width: 76px;
+    height: 57px;
+  }
+
+  .l01-call > .l01-person {
+    width: 60px;
+    height: 72px;
+  }
+
+  .l01-call > .l01-scene {
+    width: 64px;
+    height: 48px;
   }
 
   /* The board hangs above the notebook, so the result card does not cover it */

@@ -1028,7 +1028,7 @@
   overflow: hidden;
 }
 
-.ila-summary-art > svg {
+.ila-summary-art > :is(svg, img) {
   display: block;
   width: 100%;
   height: auto;

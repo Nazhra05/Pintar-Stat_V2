@@ -19,7 +19,7 @@ export type Paper = "list" | "recap";
 
 export interface Guest {
   readonly who: string;
-  readonly look: "field" | "office";
+  readonly look: "courier" | "head" | "clerk" | "driver" | "announcer" | "storekeeper";
   readonly says: string;
   readonly needs: Paper;
   readonly outcomes: Readonly<Record<Paper, { readonly scene: Scene; readonly text: string }>>;
@@ -60,7 +60,7 @@ export const GUEST_CASES: readonly GuestCase[] = [
     guests: [
       {
         who: "Kurir",
-        look: "field",
+        look: "courier",
         says: "Seragamnya saya antar sekarang, dari rumah ke rumah.",
         needs: "list",
         outcomes: {
@@ -71,7 +71,7 @@ export const GUEST_CASES: readonly GuestCase[] = [
       },
       {
         who: "Kepala dinas",
-        look: "office",
+        look: "head",
         says: "Rapat mulai lima menit lagi. Kecamatan mana yang paling banyak menerima?",
         needs: "recap",
         outcomes: {
@@ -101,7 +101,7 @@ export const GUEST_CASES: readonly GuestCase[] = [
     guests: [
       {
         who: "Petugas loket",
-        look: "office",
+        look: "clerk",
         says: "Ada seorang ibu bertanya, apakah namanya terdaftar?",
         needs: "list",
         outcomes: {
@@ -112,7 +112,7 @@ export const GUEST_CASES: readonly GuestCase[] = [
       },
       {
         who: "Kurir",
-        look: "field",
+        look: "courier",
         says: "Berasnya saya antar hari ini, dari rumah ke rumah.",
         needs: "list",
         outcomes: {
@@ -142,7 +142,7 @@ export const GUEST_CASES: readonly GuestCase[] = [
     guests: [
       {
         who: "Sopir truk",
-        look: "field",
+        look: "driver",
         says: "Tiga truk siap berangkat, satu untuk setiap kecamatan. Berapa peti isinya?",
         needs: "recap",
         outcomes: {
@@ -153,7 +153,7 @@ export const GUEST_CASES: readonly GuestCase[] = [
       },
       {
         who: "Penyiar radio",
-        look: "office",
+        look: "announcer",
         says: "Sebentar lagi saya siaran. Kecamatan mana yang paling banyak menerima?",
         needs: "recap",
         outcomes: {
@@ -183,7 +183,7 @@ export const GUEST_CASES: readonly GuestCase[] = [
     guests: [
       {
         who: "Petugas gudang",
-        look: "field",
+        look: "storekeeper",
         says: "Saya isi tiga kardus, satu untuk setiap kecamatan. Berapa kelambu isinya?",
         needs: "recap",
         outcomes: {
@@ -194,7 +194,7 @@ export const GUEST_CASES: readonly GuestCase[] = [
       },
       {
         who: "Kepala dinas",
-        look: "office",
+        look: "head",
         says: "Saya mau mampir ke rumah dua penerima. Kelambunya sudah dipakai atau belum?",
         needs: "list",
         outcomes: {

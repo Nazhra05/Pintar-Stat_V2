@@ -1,6 +1,13 @@
 # HANDOFF: state of the last session
 
-Updated: 2026-12-25. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).**
+Updated: 2026-12-26. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).**
+
+## Next session (owner, 2026-12-26)
+1. **UI-06 (`tickets/UI-06.md`): 0.1 is done; which Langkah is next stands under "Progress" there. Build on, Langkah by Langkah**, with the buildings, vehicles and things of each Langkah. The owner said on 2026-12-26 that they will not choose: pick or adapt yourself, ask nothing about it, and show each finished Langkah as a picture or GIF in the chat. Each Langkah is complete and checked before the next, as the demo is on 2026-12-28.
+2. **Pushed on 2026-12-26 (`db6cb2d`), not confirmed on the server:** the first Langkah opens every Kelas (D-56), and short sounds in the learning shell (D-57). All journeys passed at both viewports; not heard on a real phone, iPhone above all. Ask whether the owner has updated the server. This replaces item 2 below.
+3. **Moment of a new Gelar:** the owner chose the lively animation ("Meriah", `.verify-runs/aset-3d/gelar/animasi-gelar.gif`); not built. Names and pictures of the nine Gelar are to be thought over again.
+4. **O-07:** message and form are not written. No groups and no fixed path any more; no duration is named to the participants.
+5. Wanted after the demo, without tickets yet: badges for what people do (no names chosen, the owner refused the ones proposed), better components and animation, and a reason to come back every day ("one case a day").
 
 ## When the owner says "mulai"
 1. **Ask in one sentence whether there are remarks on 0.4 to 8.3.** All Langkah are in the new style since 2026-12-25; 27 of them wait for the owner to try them. The owner has checked some of the results and trusts them; own tweaks are few and mostly add engagement. Remarks come first.
