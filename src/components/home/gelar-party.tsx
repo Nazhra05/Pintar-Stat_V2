@@ -80,10 +80,10 @@ const PARTIES: readonly Party[] = [
   // Notes are thrown up and sail down
   {
     motion: "flutter",
-    pieces: range(16, (i) => ({
-      ...over(i, 16, 0.62 + scatter(i) * 0.36),
-      after: scatter(i, 2) * 160,
-      turn: scatter(i, 3) * 80 - 40,
+    pieces: range(14, (i) => ({
+      ...over(i, 14, 0.55 + scatter(i) * 0.4),
+      after: scatter(i, 2) * 140,
+      turn: (i % 2 ? 1 : -1) * (16 + scatter(i, 3) * 16),
       scale: 0.8 + scatter(i, 4) * 0.5,
       look: <Sheet tint={i % 3 === 1 ? "#ffc857" : "var(--kelas-accent)"} />,
     })),
@@ -97,7 +97,7 @@ const PARTIES: readonly Party[] = [
       return {
         x: (column - (GRID.columns - 1) / 2) * GRID.step,
         y: (row - (GRID.rows - 1) / 2) * GRID.step,
-        after: column * 70 + row * 25,
+        after: column * 110 + row * 30,
         turn: scatter(i) * 260 - 130,
         look: <span className={`gm-cell ${row === 0 ? "gm-cell--head" : ""}`} />,
       };
@@ -108,7 +108,7 @@ const PARTIES: readonly Party[] = [
     motion: "pop",
     pieces: SIGNS.map((sign, i) => ({
       ...over(i, SIGNS.length, 0.62 + (i % 2) * 0.12),
-      after: i * 85,
+      after: i * 150,
       turn: scatter(i) * 36 - 18,
       scale: 0.85 + scatter(i, 2) * 0.6,
       look: <span className={`gm-sign ${i % 3 === 0 ? "gm-sign--gold" : ""}`}>{sign}</span>,
@@ -120,7 +120,7 @@ const PARTIES: readonly Party[] = [
     pieces: [22, 34, 28, 46, 40, 58, 50, 72, 64, 88, 100].map((height, i) => ({
       x: i,
       y: height / 100,
-      after: i * 70,
+      after: i * 120,
       look: null,
     })),
   },
@@ -130,7 +130,7 @@ const PARTIES: readonly Party[] = [
     pieces: range(7, (i) => ({
       x: scatter(i, 2) * 0.5 - 0.25,
       y: (i - 3) * 0.2,
-      after: i * 130,
+      after: i * 200,
       turn: scatter(i) * 14 - 7,
       scale: 1.1 + scatter(i, 5) * 0.7,
       look: <Plane />,
@@ -142,7 +142,7 @@ const PARTIES: readonly Party[] = [
     pieces: range(41, (i) => ({
       x: 0,
       y: -0.66,
-      after: i * 21,
+      after: i * 35,
       turn: (i - 20) * 6.5,
       look: <span className={`gm-tick ${i % 4 === 0 ? "gm-tick--long" : ""}`} />,
     })),
@@ -157,14 +157,14 @@ const PARTIES: readonly Party[] = [
       [0.34, 0.08],
       [0.66, 0.24],
       [0.98, 0.5],
-    ].map(([x, y], i) => ({ x, y, after: [160, 0, 320, 80, 400, 240][i], turn: i % 2 ? 9 : -9, look: <Tag /> })),
+    ].map(([x, y], i) => ({ x, y, after: [300, 0, 600, 150, 750, 450][i], turn: i % 2 ? 9 : -9, look: <Tag /> })),
   },
   // Checked, checked, checked
   {
     motion: "stamp",
     pieces: range(9, (i) => ({
       ...over(i, 9, 0.68),
-      after: i * 95,
+      after: i * 160,
       turn: scatter(i) * 40 - 20,
       scale: i % 2 ? 0.8 : 1.05,
       look: <Seal gold={i % 2 === 1} />,
@@ -184,7 +184,7 @@ const PARTIES: readonly Party[] = [
   },
 ];
 
-/** `at` is when the picture is at the top of its jump, in ms. The sounds `gelar-<K>` follow the same times. */
+/** `at` is when the picture is at the top of its jump, in ms. The sounds `gelar-<K>` are made for these times. */
 export function GelarParty({ position, at }: { readonly position: number; readonly at: number }) {
   const { motion, pieces } = PARTIES[position];
   return (

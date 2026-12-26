@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { StepIcon } from "@/components/icons/step-icons";
-import { loadSound, playSound } from "@/components/langkah/ila/sound";
+import { loadSound, playSound, type Sound } from "@/components/langkah/ila/sound";
 import { gelarSrc, kelasVars, type StepKey } from "@/domain/learning/kelas-meta";
 import { GelarParty } from "./gelar-party";
 import "./beranda.css";
@@ -12,7 +12,7 @@ import "./gelar-moment.css";
 /** When the first finished Langkah flies up, the time to the next one, and when it arrives, in ms. */
 const FLIGHTS_FROM = 1300;
 const FLIGHT_GAP = 340;
-const ARRIVES = 380;
+const ARRIVES = 420;
 const JUMP = 980;
 
 /** The last Kelas, whose Gelar shows all three mascots. */
@@ -34,7 +34,7 @@ export function GelarMoment({ position, gelar, line, opdName, stepKeys, nextHref
   readonly nextLabel: string;
 }) {
   const stage = useRef<HTMLElement>(null);
-  const notes = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const skipped = useRef(false);
   const [ready, setReady] = useState(false);
   const count = stepKeys.length;
   const arrival = (i: number) => FLIGHTS_FROM + i * FLIGHT_GAP + ARRIVES;
@@ -44,23 +44,17 @@ export function GelarMoment({ position, gelar, line, opdName, stepKeys, nextHref
 
   useEffect(() => {
     const picture = stage.current?.querySelector("img");
-    void Promise.allSettled([picture?.decode(), loadSound(`gelar-${position}`)]).then(() => setReady(true));
+    void Promise.allSettled([picture?.decode(), loadSound("arrive"), loadSound(`gelar-${position}`)]).then(() => setReady(true));
   }, [position]);
-  useEffect(() => {
-    if (!ready || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    notes.current = [
-      // Each Langkah that arrives sounds a little higher
-      ...stepKeys.map((_, i) =>
-        setTimeout(() => void playSound("arrive", STEPS_UP[i]), FLIGHTS_FROM + i * FLIGHT_GAP + ARRIVES),
-      ),
-      setTimeout(() => void playSound(`gelar-${position}`), topAt),
-    ];
-    return () => notes.current.forEach(clearTimeout);
-  }, [ready, position, stepKeys, topAt]);
+
+  // Told by the animation itself, so that nothing is heard before it is seen
+  const sound = (name: Sound, rate?: number) => {
+    if (!skipped.current) void playSound(name, rate);
+  };
 
   // A tap goes straight to the end: nobody has to wait
   const skip = () => {
-    notes.current.forEach(clearTimeout);
+    skipped.current = true;
     stage.current?.getAnimations({ subtree: true }).forEach((animation) => animation.finish());
   };
 
@@ -78,7 +72,11 @@ export function GelarMoment({ position, gelar, line, opdName, stepKeys, nextHref
       onClick={skip}
     >
       <div className="gm-scene" aria-hidden="true">
-        <span className="gm-ring" style={vars({ "--at": `${topAt - 90}ms` })} />
+        <span
+          className="gm-ring"
+          style={vars({ "--at": `${topAt - 90}ms` })}
+          onAnimationStart={() => sound(`gelar-${position}`)}
+        />
         {position === LAST ? <span className="gm-rays" style={vars({ "--at": `${topAt}ms` })} /> : null}
         <GelarParty position={position} at={topAt} />
         <div className="gm-picture" style={vars({ "--moves": moves })}>
@@ -93,6 +91,8 @@ export function GelarMoment({ position, gelar, line, opdName, stepKeys, nextHref
               alt=""
               width={480}
               height={480}
+              // Each Langkah that arrives sounds a little higher
+              onAnimationStart={() => sound("arrive", STEPS_UP[i])}
               style={vars({
                 "--from": `${100 - (100 * i) / count}%`,
                 "--to": `${100 - (100 * (i + 1)) / count}%`,
