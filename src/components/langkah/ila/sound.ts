@@ -4,8 +4,8 @@ import { useSyncExternalStore } from "react";
 
 /** The sounds of a Langkah: files in `public/sounds`, each with its own loudness. */
 const SHELL_SOUNDS = ["pick", "put", "right", "wrong", "next", "done"] as const;
-/** `open` belongs to the page that shows that every Kelas is open. */
-export type Sound = (typeof SHELL_SOUNDS)[number] | "open";
+/** `open` belongs to the page that shows that every Kelas is open, `arrive` and `gelar-<K>` to that of a new Gelar. */
+export type Sound = (typeof SHELL_SOUNDS)[number] | "open" | "arrive" | `gelar-${number}`;
 
 const MUTED_KEY = "suara";
 
@@ -49,13 +49,15 @@ export function wakeSounds(): void {
   for (const sound of SHELL_SOUNDS) void loadSound(sound);
 }
 
-export async function playSound(sound: Sound): Promise<void> {
+/** `rate` above 1 plays it higher. */
+export async function playSound(sound: Sound, rate = 1): Promise<void> {
   const asked = performance.now();
   const buffer = await loadSound(sound);
   // A sound that arrives late no longer belongs to what was done
   if (!context || !buffer || isMuted() || performance.now() - asked > 400) return;
   const source = context.createBufferSource();
   source.buffer = buffer;
+  source.playbackRate.value = rate;
   source.connect(context.destination);
   source.start();
 }

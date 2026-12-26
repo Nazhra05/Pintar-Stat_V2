@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { StepIcon } from "@/components/icons/step-icons";
-import { playSound } from "@/components/langkah/ila/sound";
+import { loadSound, playSound } from "@/components/langkah/ila/sound";
 import { gelarSrc, kelasVars, type StepKey } from "@/domain/learning/kelas-meta";
+import { GelarParty } from "./gelar-party";
 import "./beranda.css";
 import "./gelar-moment.css";
 
@@ -14,12 +15,11 @@ const FLIGHT_GAP = 340;
 const ARRIVES = 380;
 const JUMP = 980;
 
-/** Where the cubes fly to, as a share of the picture. */
-const CUBES = Array.from({ length: 14 }, (_, i) => {
-  const angle = -Math.PI * (1.04 - (1.08 * (i + 0.5)) / 14);
-  const far = 0.62 + (i % 4) * 0.1;
-  return { x: Math.cos(angle) * far, y: Math.sin(angle) * far * 0.85 - 0.05, size: [26, 17, 21][i % 3], gold: i % 2 === 1 };
-});
+/** The last Kelas, whose Gelar shows all three mascots. */
+const LAST = 8;
+
+/** Five notes of the scale the sounds are in, as playback rates. */
+const STEPS_UP = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3];
 
 const vars = (values: Record<`--${string}`, string | number>) => values as CSSProperties;
 
@@ -44,16 +44,19 @@ export function GelarMoment({ position, gelar, line, opdName, stepKeys, nextHref
 
   useEffect(() => {
     const picture = stage.current?.querySelector("img");
-    void Promise.resolve(picture?.decode()).catch(() => undefined).then(() => setReady(true));
-  }, []);
+    void Promise.allSettled([picture?.decode(), loadSound(`gelar-${position}`)]).then(() => setReady(true));
+  }, [position]);
   useEffect(() => {
     if (!ready || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     notes.current = [
-      ...stepKeys.map((_, i) => setTimeout(() => void playSound("put"), FLIGHTS_FROM + i * FLIGHT_GAP + ARRIVES)),
-      setTimeout(() => void playSound("done"), topAt),
+      // Each Langkah that arrives sounds a little higher
+      ...stepKeys.map((_, i) =>
+        setTimeout(() => void playSound("arrive", STEPS_UP[i]), FLIGHTS_FROM + i * FLIGHT_GAP + ARRIVES),
+      ),
+      setTimeout(() => void playSound(`gelar-${position}`), topAt),
     ];
     return () => notes.current.forEach(clearTimeout);
-  }, [ready, stepKeys, topAt]);
+  }, [ready, position, stepKeys, topAt]);
 
   // A tap goes straight to the end: nobody has to wait
   const skip = () => {
@@ -76,20 +79,8 @@ export function GelarMoment({ position, gelar, line, opdName, stepKeys, nextHref
     >
       <div className="gm-scene" aria-hidden="true">
         <span className="gm-ring" style={vars({ "--at": `${topAt - 90}ms` })} />
-        {CUBES.map(({ x, y, size, gold }, i) => (
-          <svg
-            key={i}
-            className={`gm-cube ${gold ? "gm-cube--gold" : ""}`}
-            viewBox="0 0 40 40"
-            width={size}
-            height={size}
-            style={vars({ "--x": x, "--y": y, "--at": `${topAt - 60 + (i % 3) * 25}ms` })}
-          >
-            <path d="M4 13 20 4l16 9-16 9Z" fill="var(--top)" />
-            <path d="M4 13v14l16 9V22Z" fill="var(--left)" />
-            <path d="M36 13v14l-16 9V22Z" fill="var(--right)" />
-          </svg>
-        ))}
+        {position === LAST ? <span className="gm-rays" style={vars({ "--at": `${topAt}ms` })} /> : null}
+        <GelarParty position={position} at={topAt} />
         <div className="gm-picture" style={vars({ "--moves": moves })}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="gm-grey" src={gelarSrc(position)} alt="" width={480} height={480} />
