@@ -29,10 +29,13 @@ export type PlaceArt =
 
 export type SheetScene = "wet" | "goat" | "durian" | "drum" | "fishing" | "night" | "queue" | "technician" | "roof";
 
+/** The color a place is painted in. */
+export type Wall = "cream" | "blue" | "white" | "mint" | "purple" | "pink";
+
 /** The three things the sheet says about a point, and what it looks like. */
 export interface Place {
   readonly art: PlaceArt;
-  readonly wall: string;
+  readonly wall: Wall;
   readonly name: string;
   readonly keeper: string;
   readonly hours: string;
@@ -47,15 +50,12 @@ export interface WifiPoint {
   readonly trouble?: Outcome<SheetScene>;
 }
 
-const WALLS = { cream: "#FFE9C7", blue: "#BAE6FD", white: "#FFFFFF", mint: "#BFE9DE", purple: "#C7C0FA", pink: "#FFC4BF" };
-
-const place = (art: PlaceArt, wall: keyof typeof WALLS, name: string, keeper: string, hours: string): Place =>
-  ({ art, wall: WALLS[wall], name, keeper, hours });
+const place = (art: PlaceArt, wall: Wall, name: string, keeper: string, hours: string): Place => ({ art, wall, name, keeper, hours });
 
 const same = (listed: Place, remark: string): WifiPoint => ({ listed, today: listed, remark });
 
-const repainted = (listed: Place, wall: keyof typeof WALLS, remark: string): WifiPoint =>
-  ({ listed, today: { ...listed, wall: WALLS[wall] }, remark });
+const repainted = (listed: Place, wall: Wall, remark: string): WifiPoint =>
+  ({ listed, today: { ...listed, wall }, remark });
 
 /** The same keeper and the same hours, but the place has become something else. */
 const becameOther = (listed: Place, art: PlaceArt, name: string, remark: string, scene: SheetScene, label: string, why: string): WifiPoint =>

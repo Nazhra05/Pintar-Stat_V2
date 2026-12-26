@@ -20,6 +20,8 @@ export type PersonName =
   | "gatekeeper"
   | "pupil"
   | "supporter-blue" | "supporter-red"
+  | "dentist"
+  | "swim-coach" | "barber"
   | "carpenter" | "technician" | "firefighter"
   | "girl-white-scarf" | "girl-bun" | "girl-blue-scarf" | "girl-brown-bun" | "boy-dark-hair" | "boy-side-parting" | "boy-peci" | "boy-brown-hair";
 

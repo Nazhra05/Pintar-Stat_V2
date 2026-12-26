@@ -10,10 +10,24 @@
   margin: 0;
 }
 
-.l71-art {
+.l71-stage img {
   display: block;
+}
+
+/* Pictures of the same size on top of each other */
+.l71-layers {
+  position: relative;
+  margin: 0 auto;
+}
+
+.l71-layers > img {
   width: 100%;
   height: auto;
+}
+
+.l71-layers > img + img {
+  position: absolute;
+  inset: 0;
 }
 
 /* The place the result card is about */
@@ -57,10 +71,30 @@
   text-wrap: pretty;
 }
 
-.l71-strip > .l71-art {
+.l71-strip-art {
+  display: flex;
   flex-shrink: 0;
+  gap: 4px;
+}
+
+.l71-strip-art img {
   width: auto;
-  height: 72px;
+  height: 76px;
+}
+
+/* Things beside each other stand close */
+.l71-strip-art span img {
+  width: 42px;
+  object-fit: cover;
+}
+
+.l71-strip-art > img:not(:only-child) {
+  width: 74px;
+  object-fit: cover;
+}
+
+.l71-used {
+  opacity: 0.2;
 }
 
 .l71-button {
@@ -133,7 +167,7 @@
   padding: 3px;
 }
 
-.l71-call .l71-art {
+.l71-call img {
   width: auto;
   height: 34px;
 }
@@ -143,7 +177,7 @@
   border-color: var(--color-border-subtle);
 }
 
-.l71-call:disabled .l71-art {
+.l71-call:disabled img {
   opacity: 0.3;
 }
 
@@ -165,9 +199,20 @@
   padding: 6px 6px 8px;
 }
 
-.l71-fields .l71-art {
+.l71-field {
   max-width: 300px;
-  margin: 0 auto;
+}
+
+/* Stands with the feet on its place */
+.l71-farmer {
+  position: absolute;
+  width: 26%;
+  transform: translateX(-50%);
+}
+
+.l71-farmer img {
+  width: 100%;
+  height: auto;
 }
 
 .l71-fields figcaption {
@@ -184,7 +229,6 @@
 /* ---------- Screen 2 ---------- */
 .l71-visit {
   max-width: 480px;
-  margin: 0 auto;
 }
 
 .l71-pens {
@@ -297,10 +341,23 @@
   line-height: 1.45;
 }
 
-.l71-outcomes .l71-art {
+.l71-figures img {
+  width: 100%;
+  height: 48px;
+  object-fit: contain;
+}
+
+.l71-outcome-art {
+  display: flex;
   flex-shrink: 0;
+  gap: 8px;
+}
+
+.l71-outcome-art img {
   width: auto;
-  height: 62px;
+  max-width: 96px;
+  height: 64px;
+  object-fit: contain;
 }
 
 .l71-outcomes :is(h2, p) {
@@ -361,8 +418,20 @@
     font-size: 15px;
   }
 
-  .l71-strip > .l71-art {
-    height: 52px;
+  .l71-strip-art {
+    gap: 0;
+  }
+
+  .l71-strip-art img {
+    height: 56px;
+  }
+
+  .l71-strip-art span img {
+    width: 32px;
+  }
+
+  .l71-strip-art > img:not(:only-child) {
+    width: 54px;
   }
 
   .l71-table {
@@ -402,8 +471,8 @@
     padding: 2px 2px 6px;
   }
 
-  .l71-fields .l71-art {
-    max-width: 150px;
+  .l71-field {
+    max-width: 164px;
   }
 
   .l71-fields figcaption {
@@ -467,8 +536,15 @@
     font-size: 14px;
   }
 
-  .l71-outcomes .l71-art {
-    height: 46px;
+  .l71-outcome-art {
+    flex-direction: column;
+    align-items: center;
+    width: 72px;
+  }
+
+  .l71-outcome-art img {
+    max-width: 100%;
+    height: 52px;
   }
 
   .l71-outcomes h2 {

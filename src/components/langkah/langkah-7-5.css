@@ -10,15 +10,49 @@
   margin: 0;
 }
 
-.l75-art {
+.l75-scene {
+  position: relative;
+  max-width: 520px;
+  margin: 0 auto;
+  container-type: inline-size;
+}
+
+.l75-scene > img:first-child {
   display: block;
   width: 100%;
   height: auto;
 }
 
-.l75-scene {
-  max-width: 520px;
-  margin: 0 auto;
+/* On the white board of the picture */
+.l75-percent {
+  position: absolute;
+  top: 31.7%;
+  left: 39.4%;
+  font-size: 4.6cqw;
+  font-weight: 700;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+
+/* Both stand on the ground of the picture, right of the visitors */
+.l75-seller {
+  position: absolute;
+  bottom: 11%;
+  left: 61%;
+  width: 27.8%;
+  height: auto;
+}
+
+.l75-seller.l75-rises {
+  bottom: 25%;
+}
+
+.l75-guess {
+  position: absolute;
+  right: 0.5%;
+  bottom: 11%;
+  width: 20%;
+  height: auto;
 }
 
 /* The place the result card is about */
@@ -62,10 +96,10 @@
   text-wrap: pretty;
 }
 
-.l75-strip > .l75-art {
+.l75-place {
   flex-shrink: 0;
   width: auto;
-  height: 72px;
+  height: 80px;
 }
 
 .l75-button {
@@ -197,6 +231,18 @@
   touch-action: manipulation;
 }
 
+.l75-face {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.l75-mini > .l75-face {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
 /* The whole pile can be tapped; the forms in it lie above */
 .l75-put::after {
   content: "";
@@ -241,8 +287,10 @@
   background: var(--color-surface);
 }
 
-.l75-strip--says > .l75-art {
-  height: 58px;
+.l75-strip--says > img {
+  flex-shrink: 0;
+  width: 66px;
+  height: auto;
 }
 
 .l75-parts {
@@ -284,11 +332,17 @@
 
 .l75-people li {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 330px;
+  grid-template-columns: 64px minmax(0, 1fr) 330px;
   align-items: center;
   gap: 10px 14px;
   padding: 14px 0;
   border-top: 1px solid var(--color-border-subtle);
+}
+
+.l75-people li > img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .l75-people p {
@@ -326,9 +380,23 @@
   line-height: 1.45;
 }
 
-.l75-outcomes .l75-art {
+.l75-pair {
+  display: flex;
   flex-shrink: 0;
-  width: 100px;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.l75-pair img {
+  display: block;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.l75-pair > img:first-child {
+  width: 70px;
+  height: 84px;
 }
 
 .l75-outcomes :is(h2, p) {
@@ -394,8 +462,8 @@
     font-size: 15px;
   }
 
-  .l75-strip > .l75-art {
-    height: 54px;
+  .l75-place {
+    height: 66px;
   }
 
   .l75-stage .l75-rule {
@@ -441,8 +509,8 @@
     font-size: 19px;
   }
 
-  .l75-strip--says > .l75-art {
-    height: 46px;
+  .l75-strip--says > img {
+    width: 54px;
   }
 
   .l75-parts {
@@ -464,7 +532,7 @@
   }
 
   .l75-people li {
-    grid-template-columns: 36px minmax(0, 1fr);
+    grid-template-columns: 56px minmax(0, 1fr);
     padding: 12px 0;
   }
 
@@ -488,8 +556,18 @@
     font-size: 14px;
   }
 
-  .l75-outcomes .l75-art {
-    width: 74px;
+  .l75-pair {
+    gap: 2px;
+  }
+
+  .l75-pair img {
+    width: 46px;
+    height: 46px;
+  }
+
+  .l75-pair > img:first-child {
+    width: 58px;
+    height: 70px;
   }
 
   .l75-outcomes h2 {

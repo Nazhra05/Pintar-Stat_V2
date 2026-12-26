@@ -10,10 +10,23 @@
   margin: 0;
 }
 
-.l72-art {
+.l72-stage :is(img, svg) {
   display: block;
+}
+
+.l72-pair :is(img, .l72-newspaper) {
   width: 100%;
   height: auto;
+}
+
+/* The cars drive on the picture of the roads */
+.l72-layers {
+  position: relative;
+}
+
+.l72-layers > .l72-arrives {
+  position: absolute;
+  inset: 0;
 }
 
 /* The place the result card is about */
@@ -40,9 +53,10 @@
   gap: 18px;
 }
 
-.l72-strip > .l72-art {
+.l72-strip > img {
   flex-shrink: 0;
-  width: 58px;
+  width: 84px;
+  height: auto;
 }
 
 .l72-strip p {
@@ -181,9 +195,10 @@
   font-size: 15px;
 }
 
-.l72-bin > .l72-art {
+.l72-bin > img {
   flex-shrink: 0;
-  width: 40px;
+  width: 52px;
+  height: auto;
 }
 
 /* ---------- Screen 2 ---------- */
@@ -284,15 +299,17 @@
 
 .l72-papers > div {
   display: grid;
-  grid-template-columns: 46px minmax(0, 1fr);
+  grid-template-columns: 60px minmax(0, 1fr);
   align-content: center;
   gap: 0 14px;
   font-size: 15px;
   line-height: 1.4;
 }
 
-.l72-papers .l72-art {
+.l72-papers img {
   grid-row: 1 / 3;
+  width: 100%;
+  height: auto;
 }
 
 .l72-papers dt {
@@ -310,10 +327,15 @@
 
 .l72-visitors li {
   display: grid;
-  grid-template-columns: 46px minmax(0, 1fr);
+  grid-template-columns: 70px minmax(0, 1fr);
   gap: 12px 14px;
   padding: 16px 0;
   border-top: 1px solid var(--color-border-subtle);
+}
+
+.l72-visitors img {
+  width: 100%;
+  height: auto;
 }
 
 .l72-visitors p {
@@ -377,9 +399,21 @@
   line-height: 1.45;
 }
 
-.l72-outcomes .l72-art {
+.l72-outcome-art {
+  display: flex;
   flex-shrink: 0;
-  width: 96px;
+  align-items: flex-end;
+}
+
+.l72-outcome-art img {
+  width: 66px;
+  height: 80px;
+}
+
+.l72-outcome-art img + img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
 }
 
 .l72-outcomes :is(h2, p) {
@@ -437,8 +471,8 @@
     gap: 12px;
   }
 
-  .l72-strip > .l72-art {
-    width: 44px;
+  .l72-strip > img {
+    width: 68px;
   }
 
   .l72-strip p {
@@ -504,8 +538,8 @@
     font-size: 14px;
   }
 
-  .l72-bin > .l72-art {
-    width: 32px;
+  .l72-bin > img {
+    width: 42px;
   }
 
   .l72-bin .l72-tile {
@@ -542,13 +576,13 @@
     font-size: 13.5px;
   }
 
-  .l72-papers .l72-art {
+  .l72-papers img {
     grid-row: auto;
-    width: 32px;
+    width: 48px;
   }
 
   .l72-visitors li {
-    grid-template-columns: 38px minmax(0, 1fr);
+    grid-template-columns: 58px minmax(0, 1fr);
     gap: 10px;
     padding: 12px 0;
   }
@@ -573,8 +607,14 @@
     font-size: 14px;
   }
 
-  .l72-outcomes .l72-art {
-    width: 72px;
+  .l72-outcome-art img {
+    width: 54px;
+    height: 65px;
+  }
+
+  .l72-outcome-art img + img {
+    width: 42px;
+    height: 42px;
   }
 
   .l72-outcomes h2 {

@@ -12,6 +12,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { useDataku, useHasDataku } from "@/domain/learning/dataku-store";
 import {
   FILES,
@@ -32,6 +34,7 @@ import {
   shirtOrderOf,
   toggled,
   type FileKind,
+  type Format,
   type MachineArt,
   type MarkId,
   type Outcome,
@@ -44,8 +47,11 @@ import {
   type SheetWork,
   type ShirtOrder,
 } from "@/domain/learning/kelas-7-3";
-import { CARD, Person, pick, MACHINE, FORMAT_ART, INK } from "./cards/card-7-3";
+import { CARD } from "./cards/card-7-3";
 import "./langkah-7-3.css";
+
+/** For what stays flat: pages, icons in the text, and what is printed on the shirts. */
+const INK = { stroke: "#0E1A2B", strokeWidth: 1.2, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
 /** With a label it is a picture that says something, without one it stands beside its own words. */
 function Art({
@@ -215,8 +221,9 @@ function Page({ kind, players }: { readonly kind: FileKind; readonly players: re
 
 /* ---------- Shirts on a line ---------- */
 
+/** On a place of 96 by 92, like the pictures of the shirts. */
 const SHORT_SLEEVES = "M34 12 16 18 4 37l14 8 7-7v46h46V38l7 7 14-8-12-19-18-6c-5 6-23 6-28 0Z";
-const LONG_SLEEVES = "M34 12 16 18 5 72l13 3 8-31v40h44V44l8 31 13-3-11-54-18-6c-5 6-23 6-28 0Z";
+const LINE = <path d="M-20 11h136" stroke="#7B8CA0" strokeWidth="2.4" />;
 
 /** Words that do not fit beside each other on a back. */
 function wrapped(text: string): readonly string[] {
@@ -227,25 +234,20 @@ function wrapped(text: string): readonly string[] {
 }
 
 interface ShirtLook {
-  readonly color: string;
-  readonly long?: boolean;
+  /** The name of the picture. */
+  readonly shirt: string;
   readonly size?: number;
-  readonly band?: boolean;
 }
 
 function HangingShirt({ label, look, children }: { readonly label: string; readonly look: ShirtLook; readonly children: ReactNode }) {
-  const { color, long = false, size = 1, band = false } = look;
-  const cut = long ? LONG_SLEEVES : SHORT_SLEEVES;
+  const { shirt, size = 1 } = look;
   return (
     <Art box="0 0 96 92" label={label}>
-      <path d="M-20 11h136" stroke="#7B8CA0" />
+      {LINE}
       <g transform={`translate(${48 - 48 * size} ${11 - 11 * size}) scale(${size})`}>
-        <path d={cut} fill="#0E1A2B" transform="translate(3 2.5)" />
-        <path d={cut} fill={color} />
-        {band ? <path d="m9 28 14 8-4 7-14-8Z" fill="#FFC857" /> : null}
+        <image href={sceneSrc(shirt)} width="96" height="92" />
         {children}
       </g>
-      <path d="M29 7h4v11h-4ZM63 7h4v11h-4Z" fill="#F0C48A" />
     </Art>
   );
 }
@@ -267,17 +269,18 @@ function BackPrint({ name, number }: { readonly name: string; readonly number: s
   );
 }
 
-const TEAM_COLORS = ["#4C3EC4", "#0F766E", "#C23B32", "#005A85"];
+const TEAM_SHIRTS = ["shirt-purple", "shirt-teal", "shirt-red", "shirt-navy"];
+const teamShirtOf = (round: number) => TEAM_SHIRTS[round % TEAM_SHIRTS.length];
 
 /** The five shirts that come out of the machine for one file. */
-function PrintedOrder({ order, kind, color }: { readonly order: ShirtOrder; readonly kind: FileKind; readonly color: string }) {
+function PrintedOrder({ order, kind, shirt }: { readonly order: ShirtOrder; readonly kind: FileKind; readonly shirt: string }) {
   const { players } = order;
   const readable = FILES[kind].printed === null;
   return (
     <ul className="l73-line l73-line--five">
       {players.map(({ name, number }, i) => (
         <li key={name} className="l73-arrives" style={{ animationDelay: `${120 + i * 90}ms` }}>
-          <HangingShirt label={readable ? `Kaus ${name} nomor ${number}` : `Kaus bergambar ${FILES[kind].name}`} look={{ color }}>
+          <HangingShirt label={readable ? `Kaus ${name} nomor ${number}` : `Kaus bergambar ${FILES[kind].name}`} look={{ shirt }}>
             {readable ? (
               <BackPrint name={name} number={String(number)} />
             ) : (
@@ -380,7 +383,7 @@ function OrderScene({
   return (
     <>
       <div className={`l73-machine ${over ? "l73-over" : ""}`} data-target="">
-        <Art box="14 2 148 108">{MACHINE}</Art>
+        <Scene name="shirt-machine" width={420} height={320} />
         <div className={`l73-tray ${chosen ? "l73-tray--full" : ""}`} role="group" aria-label="Berkas di mesin">
           {chosen ? tile(chosen) : null}
         </div>
@@ -416,10 +419,10 @@ function OrderScene({
 /* ---------- Screen 2 ---------- */
 
 const LOOKS: Readonly<Record<MarkId, (special: boolean) => ShirtLook>> = {
-  sleeve: (special) => ({ color: "#4C3EC4", long: special }),
-  size: (special) => ({ color: "#0F766E", size: special ? 1 : 0.78 }),
-  band: (special) => ({ color: "#005A85", band: special }),
-  color: (special) => ({ color: special ? "#C23B32" : "#0073A8" }),
+  sleeve: (special) => ({ shirt: special ? "shirt-purple-long-sleeves" : "shirt-purple" }),
+  size: (special) => ({ shirt: "shirt-teal", size: special ? 1 : 0.78 }),
+  band: (special) => ({ shirt: special ? "shirt-navy-captain-band" : "shirt-navy" }),
+  color: (special) => ({ shirt: special ? "shirt-red" : "shirt-blue" }),
 };
 
 function PrintedSheet({ current, work }: { readonly current: SheetCase; readonly work: SheetWork }) {
@@ -444,9 +447,9 @@ function PrintedSheet({ current, work }: { readonly current: SheetCase; readonly
       {without.map((name) => (
         <li key={name} className="l73-here">
           <Art box="0 0 96 92" label={`Tidak ada kaus untuk ${name}`}>
-            <path d="M-20 11h136" stroke="#7B8CA0" />
+            {LINE}
             <path d={SHORT_SLEEVES} fill="none" stroke="#7B8CA0" strokeDasharray="4 4" />
-            <path d="M48 24v-8c5 0 5-8 0-8M48 24 26 36h44Z" fill="none" strokeWidth="2" />
+            <image href={sceneSrc("hanger-empty")} width="96" height="92" />
             <text x="48" y="60" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0E1A2B" stroke="none">
               {name}
             </text>
@@ -537,95 +540,47 @@ function SheetScene({
 
 /* ---------- Screen 3 ---------- */
 
-/** Each about 32 wide, on a place of 40 by 44. */
-const MACHINES: Readonly<Record<MachineArt, ReactNode>> = {
-  monitor: (
-    <>
-      <path d="M13 40h14l-3-7h-8Z" fill="#7B8CA0" />
-      <path d="M3 8h31v25H3Z" fill="#4A5B70" />
-      <path d="m34 8 4-3v25l-4 3Z" fill="#0E1A2B" />
-      <path d="M6 11h25v19H6Z" fill="#BAE6FD" />
-      <path d="M6 11h25v5H6ZM10 21h17M10 25h11" fill="#009FE3" />
-    </>
-  ),
-  phone: (
-    <>
-      <path d="M9 4h19v36H9Z" fill="#4A5B70" />
-      <path d="m28 4 4-2v35l-4 3Z" fill="#0E1A2B" />
-      <path d="M12 8h13v25H12Z" fill="#E6FAF5" />
-      <path d="M14 11h9v6h-9ZM14 20h9v6h-9Z" fill="#36B9A0" />
-      <path d="M17 36.5h3" stroke="#FFFFFF" />
-    </>
-  ),
-  scale: (
-    <>
-      <path d="M5 40h30l-4-16H9Z" fill="#009FE3" />
-      <path d="M13 29h14v7H13Z" fill="#E6FAF5" />
-      <path d="M20 24v-6" strokeWidth="3" />
-      <path d="M4 14h32l-4 5H8Z" fill="#DCE5EE" />
-      <path d="M12 14c0-8 6-9 7-3 2-6 9-4 8 3Z" fill="#36B9A0" />
-    </>
-  ),
-  bell: (
-    <>
-      <path d="M6 5h28v34H6Z" fill="#F0C48A" />
-      <path d="M11 29c3-3 1-15 9-15s6 12 9 15Z" fill="#FFC857" />
-      <circle cx="20" cy="31.5" r="2.6" fill="#F59E0B" />
-      <path d="M20 14v-3M10 12c-2 2-3 5-3 7M30 12c2 2 3 5 3 7" fill="none" strokeWidth="1.8" />
-    </>
-  ),
-  map: (
-    <>
-      <path d="m3 12 11-4 12 4 11-4v26l-11 4-12-4-11 4Z" fill="#BFE9DE" />
-      <path d="M14 8v26M26 12v26" />
-      <path d="M8 31c5-9 11 0 15-7s3-6 9-7" fill="none" stroke="#C23B32" strokeWidth="2" strokeDasharray="3 2.5" />
-      <circle cx="32" cy="16" r="2.8" fill="#FF7970" />
-    </>
-  ),
-  robot: (
-    <>
-      <path d="M20 9V4" strokeWidth="2" />
-      <circle cx="20" cy="4" r="2.2" fill="#FF7970" />
-      <path d="M8 9h24v17H8Z" fill="#8F83F2" />
-      <circle cx="15" cy="16" r="2.8" fill="#FFFFFF" />
-      <circle cx="25" cy="16" r="2.8" fill="#FFFFFF" />
-      <path d="M15 22h10" strokeWidth="1.8" />
-      <path d="M12 28h16v12H12ZM12 31H6M28 31h6" fill="#C7C0FA" strokeWidth="1.8" />
-    </>
-  ),
-  speaker: (
-    <>
-      <path d="M20 22v18" strokeWidth="3" />
-      <path d="M6 14h8v10H6Z" fill="#7B8CA0" />
-      <path d="M14 14 30 5v28l-16-9Z" fill="#FFC857" />
-      <path d="M33 13c3 3 3 9 0 12M12 40h16" fill="none" strokeWidth="1.8" />
-    </>
-  ),
-  printer: (
-    <>
-      <path d="M11 4h18v14H11Z" fill="#FFFFFF" />
-      <path d="M4 17h32v15H4Z" fill="#36B9A0" />
-      <path d="M10 27h20v13H10Z" fill="#FFFFFF" />
-      <text x="20" y="37.5" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0E1A2B" stroke="none">
-        17
-      </text>
-      <circle cx="31" cy="21.5" r="1.6" fill="#FFC857" />
-    </>
-  ),
+const MACHINES: Readonly<Record<MachineArt, string>> = {
+  monitor: "portal-screen",
+  phone: "phone-app",
+  scale: "smart-scale",
+  bell: "automatic-bell",
+  map: "map-with-pin",
+  robot: "robot",
+  speaker: "loudspeaker-pole",
+  printer: "race-number-printer",
 };
 
-/** The receiver on a place of 40 by 44. */
-function ReceiverArt({ who, machine }: { readonly who: string; readonly machine: MachineArt | null }) {
-  if (machine) return MACHINES[machine];
-  if (/^(Grup|Ibu-ibu)/.test(who)) {
-    return (
-      <>
-        <Person who={`${who} a`} x={12} y={41} size={1.15} />
-        <Person who={`${who} b`} x={28} y={43} size={1.25} />
-      </>
-    );
-  }
-  return <Person who={who} x={20} y={42} size={1.4} />;
+/** One face for a person, two for a group. */
+const PEOPLE: Readonly<Record<string, readonly PersonName[]>> = {
+  "Kepala kantor": ["head"],
+  "Grup WA warga": ["resident", "cleaner"],
+  "Bu Eli": ["announcer"],
+  "Nek Ijah": ["grandmother"],
+  "Pak Camat": ["head"],
+  "Bu Kepala Sekolah": ["office-head"],
+  "Pak Wen": ["driver"],
+  "Ibu-ibu arisan": ["supporter-red", "announcer"],
+  "Pak Wali Nagari": ["grandfather"],
+  "Ketua pemuda": ["supporter-blue"],
+  "Bu Ros": ["resident"],
+};
+
+function ReceiverArt({ who, machine, mood }: { readonly who: string; readonly machine: MachineArt | null; readonly mood: Mood }) {
+  return (
+    <div className="l73-receiver">
+      {machine ? (
+        /* The files differ in size; the CSS gives them one place */
+        <Scene name={MACHINES[machine]} width={144} height={144} />
+      ) : (
+        PEOPLE[who].map((name) => <Person key={name} name={name} mood={mood} />)
+      )}
+    </div>
+  );
+}
+
+function FormatArt({ format }: { readonly format: Format }) {
+  return <Scene name={`file-${format}`} width={72} height={90} className="l73-format" />;
 }
 
 function ReceiverScene({
@@ -643,9 +598,7 @@ function ReceiverScene({
       <ul className="l73-receivers">
         {current.receivers.map(({ who, plan, machine }, i) => (
           <li key={who}>
-            <Art box="0 0 40 44">
-              <ReceiverArt who={who} machine={machine} />
-            </Art>
+            <ReceiverArt who={who} machine={machine} mood="usual" />
             <p>
               <strong>{who}</strong> {plan}
             </p>
@@ -658,7 +611,7 @@ function ReceiverScene({
                   aria-pressed={parcels[i] === format}
                   onClick={() => onChange(parcels.map((one, at) => (at !== i ? one : one === format ? null : format)))}
                 >
-                  <Art box="0 0 24 30">{FORMAT_ART[format]}</Art>
+                  <FormatArt format={format} />
                   {FORMAT_NAMES[format]}
                 </button>
               ))}
@@ -676,18 +629,13 @@ function ReceiverResults({ results }: { readonly results: readonly ReceiverResul
       <ul className="l73-outcomes">
         {results.map(({ receiver: { who, machine }, yours, right, act, usable }) => (
           <li key={who} className={right ? "l73-outcome--right" : "l73-outcome--wrong"}>
-            <Art box="0 0 68 48">
-              <g transform="translate(0 3)">
-                <ReceiverArt who={who} machine={machine} />
-              </g>
-              <g transform="translate(43 17)">{FORMAT_ART[yours]}</g>
-              {right ? null : (
-                <>
-                  <path d="M42 1h20v13H52l-5 4v-4h-5Z" fill="#FFFFFF" />
-                  <path d="M49.5 5.5c0-3 5-3 5 0 0 2-2.5 1.7-2.5 3.5M52 11.2v.1" fill="none" strokeWidth="1.6" />
-                </>
-              )}
-            </Art>
+            <div className="l73-outcome-art">
+              <ReceiverArt who={who} machine={machine} mood={right ? "glad" : "worried"} />
+              <div>
+                {right ? null : <Scene name="question-mark" width={96} height={120} />}
+                <FormatArt format={yours} />
+              </div>
+            </div>
             <div>
               <h2>{act}</h2>
               <dl>
@@ -726,13 +674,7 @@ function OwnFileScene({
     <>
       <DatakuNotice />
       <div className="l73-strip">
-        <Art box="0 0 84 68">
-          <path d="M4 26 42 4l38 22v38H4Z" fill="#009FE3" />
-          <path d="M14 10h56v44H14Z" fill="#FFFFFF" />
-          <path d="M14 10h56v9H14ZM14 28h56M14 37h56M42 10v34" fill="#BAE6FD" />
-          <path d="M4 26l38 24 38-24v38H4Z" fill="#BAE6FD" />
-          <path d="m4 64 30-19M80 64 50 45" />
-        </Art>
+        <Scene name="envelope-with-table" width={240} height={192} />
         <p>{name === null ? "Berkas aslimu siap dikirim." : <>Siap dikirim: <strong>{name}</strong></>}</p>
       </div>
       <ul className="l73-checks">
@@ -777,8 +719,6 @@ function OwnFileScene({
     </>
   );
 }
-
-/* ---------- Summary ---------- */
 
 /* ---------- The Langkah ---------- */
 
@@ -828,6 +768,17 @@ export function Langkah73({
 
   const work = works[step];
   const { round, sent } = work;
+  usePicturesReady(
+    [
+      [sceneSrc(teamShirtOf(round))],
+      [false, true].map((special) => sceneSrc(LOOKS[sheetCaseOf(round).mark.id](special).shirt)).concat(sceneSrc("hanger-empty")),
+      receiverCaseOf(round)
+        .receivers.flatMap(({ who, machine }) => (machine ? [] : PEOPLE[who]))
+        .flatMap((name) => [personSrc(name, "glad"), personSrc(name, "worried")])
+        .concat(sceneSrc("question-mark")),
+      [],
+    ][step],
+  );
   const change = (next: Partial<Work>) =>
     setWorks((now) => now.map((one, i) => (i === step ? { ...one, ...next } : one)));
   // What happens is drawn at the top of the stage; on a phone the learner may have scrolled down
@@ -892,7 +843,7 @@ export function Langkah73({
       screen = (
         <section className="ila-card l73-stage" aria-label="Kaus yang tercetak">
           <div className={FILES[file].printed ? "l73-here" : ""}>
-            <PrintedOrder order={order} kind={file} color={pick(TEAM_COLORS, round)} />
+            <PrintedOrder order={order} kind={file} shirt={teamShirtOf(round)} />
           </div>
           <figure className="l73-sent">
             <Art box="0 0 60 72">

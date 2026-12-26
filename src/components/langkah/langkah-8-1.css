@@ -16,19 +16,17 @@
   list-style: none;
 }
 
-.l81-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 /* What happened, at the top of the stage */
 .l81-visit {
   padding: 8px 10px;
 }
 
-.l81-visit .l81-art {
+.l81-scene,
+.l81-counter {
+  display: block;
+  width: 100%;
   max-width: 500px;
+  height: auto;
   margin: 0 auto;
 }
 
@@ -46,19 +44,8 @@
   }
 }
 
-/* On a wrapper without its own transform attribute, or the drawing would jump */
 .l81-arrives {
   animation: l81-arrive 560ms 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-@keyframes l81-flee {
-  from {
-    transform: translateX(-40px);
-  }
-}
-
-.l81-flees {
-  animation: l81-flee 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes l81-week {
@@ -120,8 +107,9 @@
   touch-action: manipulation;
 }
 
-.l81-own .l81-art {
+.l81-own img {
   width: 104px;
+  height: auto;
 }
 
 .l81-own strong {
@@ -238,8 +226,18 @@ button.l81-row[aria-pressed="true"] .l81-plan-title span {
   gap: 16px;
 }
 
-.l81-strip .l81-art {
-  width: 86px;
+.l81-team {
+  display: flex;
+}
+
+.l81-team img {
+  display: block;
+  width: 72px;
+  height: auto;
+}
+
+.l81-team img + img {
+  margin-left: -10px;
 }
 
 .l81-strip p {
@@ -325,9 +323,10 @@ button.l81-row[aria-pressed="true"] .l81-plan-title span {
   cursor: grabbing;
 }
 
-.l81-tile .l81-art {
+.l81-tile img {
   flex-shrink: 0;
-  width: 42px;
+  width: 46px;
+  height: auto;
   pointer-events: none;
 }
 
@@ -354,8 +353,9 @@ button.l81-row[aria-pressed="true"] .l81-plan-title span {
   font-weight: 700;
 }
 
-.l81-run .l81-art {
+.l81-run img {
   width: 38px;
+  height: auto;
 }
 
 .l81-run .l81-ahead {
@@ -363,7 +363,7 @@ button.l81-row[aria-pressed="true"] .l81-plan-title span {
   color: var(--color-ink-secondary);
 }
 
-.l81-run .l81-ahead .l81-art {
+.l81-run .l81-ahead img {
   opacity: 0.4;
 }
 
@@ -405,6 +405,13 @@ button.l81-row[aria-pressed="true"] .l81-plan-title span {
   gap: 10px 16px;
 }
 
+.l81-items li > img {
+  display: block;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
 .l81-items p {
   font-size: 15.5px;
   line-height: 1.4;
@@ -424,6 +431,75 @@ button.l81-row[aria-pressed="true"] .l81-plan-title span {
   gap: 10px;
 }
 
+.l81-counter {
+  position: relative;
+  container-type: inline-size;
+}
+
+.l81-counter > img:first-child {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* On the blue board of the picture */
+.l81-sign {
+  position: absolute;
+  top: 12.4%;
+  left: 50%;
+  color: var(--color-surface);
+  font-size: 5cqw;
+  font-weight: 700;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+
+.l81-hen {
+  position: absolute;
+  right: 12%;
+  bottom: 40%;
+  width: 17%;
+  height: auto;
+}
+
+/* The forms lie on the counter; what did not have to come lies in front */
+.l81-stage .l81-forms {
+  display: flex;
+  position: absolute;
+  bottom: 4%;
+  left: 0;
+  justify-content: center;
+  gap: 2.6cqw;
+  width: 100%;
+}
+
+.l81-forms li {
+  width: 13.4cqw;
+  padding: 3.4cqw 1cqw 1.6cqw;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 1cqw;
+  background: linear-gradient(var(--color-brand-core) 0 2.4cqw, var(--color-surface) 2.4cqw);
+}
+
+.l81-forms img {
+  display: block;
+  width: 100%;
+  height: 11cqw;
+  object-fit: contain;
+}
+
+.l81-stage .l81-forms--top {
+  bottom: 9%;
+}
+
+.l81-forms--top li {
+  rotate: -7deg;
+}
+
+.l81-forms--top li:nth-child(even) {
+  rotate: 6deg;
+}
+
 .l81-stage .l81-outcomes {
   display: flex;
   flex-direction: column;
@@ -441,9 +517,26 @@ button.l81-row[aria-pressed="true"] .l81-plan-title span {
   line-height: 1.45;
 }
 
-.l81-outcomes .l81-art {
+.l81-pair {
+  display: flex;
   flex-shrink: 0;
-  width: 138px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  width: 146px;
+}
+
+.l81-pair img {
+  display: block;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.l81-pair > img:first-child {
+  width: 80px;
+  height: 96px;
 }
 
 .l81-outcomes h2 {
@@ -485,7 +578,6 @@ button.l81-row[aria-pressed="true"] .l81-plan-title span {
 
 @media (prefers-reduced-motion: reduce) {
   .l81-arrives,
-  .l81-flees,
   .l81-week-scene {
     animation: none;
   }
@@ -500,7 +592,8 @@ button.l81-row[aria-pressed="true"] .l81-plan-title span {
     padding: 4px;
   }
 
-  .l81-visit .l81-art {
+  .l81-scene,
+  .l81-counter {
     max-width: 340px;
   }
 
@@ -519,8 +612,8 @@ button.l81-row[aria-pressed="true"] .l81-plan-title span {
     font-size: 12.5px;
   }
 
-  .l81-own .l81-art {
-    width: 62px;
+  .l81-own img {
+    width: 66px;
   }
 
   .l81-own strong {
@@ -555,9 +648,12 @@ button.l81-row[aria-pressed="true"] .l81-plan-title span {
     gap: 6px 12px;
   }
 
-  .l81-strip .l81-art {
+  .l81-team {
     grid-row: 1 / span 2;
-    width: 74px;
+  }
+
+  .l81-team img {
+    width: 58px;
   }
 
   .l81-strip p {
@@ -600,8 +696,8 @@ button.l81-row[aria-pressed="true"] .l81-plan-title span {
     text-align: center;
   }
 
-  .l81-weeks .l81-tile .l81-art {
-    width: 30px;
+  .l81-weeks .l81-tile img {
+    width: 36px;
   }
 
   .l81-planning .l81-desk {
@@ -620,8 +716,8 @@ button.l81-row[aria-pressed="true"] .l81-plan-title span {
     font-size: 13px;
   }
 
-  .l81-desk .l81-tile .l81-art {
-    width: 32px;
+  .l81-desk .l81-tile img {
+    width: 36px;
   }
 
   .l81-stage .l81-run {
@@ -634,7 +730,7 @@ button.l81-row[aria-pressed="true"] .l81-plan-title span {
     font-size: 13px;
   }
 
-  .l81-run .l81-art {
+  .l81-run img {
     width: 27px;
   }
 
@@ -650,6 +746,11 @@ button.l81-row[aria-pressed="true"] .l81-plan-title span {
   .l81-items li {
     grid-template-columns: 46px minmax(0, 1fr);
     gap: 7px 12px;
+  }
+
+  .l81-items li > img {
+    width: 46px;
+    height: 46px;
   }
 
   .l81-items p {
@@ -671,8 +772,19 @@ button.l81-row[aria-pressed="true"] .l81-plan-title span {
     font-size: 14px;
   }
 
-  .l81-outcomes .l81-art {
-    width: 92px;
+  .l81-pair {
+    gap: 2px;
+    width: 96px;
+  }
+
+  .l81-pair img {
+    width: 40px;
+    height: 40px;
+  }
+
+  .l81-pair > img:first-child {
+    width: 54px;
+    height: 65px;
   }
 
   .l81-outcomes h2 {

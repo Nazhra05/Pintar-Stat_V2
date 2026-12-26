@@ -16,6 +16,11 @@
   list-style: none;
 }
 
+.l73-stage img,
+.l73-outcomes img {
+  display: block;
+}
+
 .l73-art {
   display: block;
   width: 100%;
@@ -90,6 +95,11 @@
   gap: 20px;
   padding: 8px 14px;
   border-radius: 18px;
+}
+
+.l73-machine > img {
+  width: 100%;
+  height: auto;
 }
 
 .l73-over {
@@ -348,7 +358,7 @@
 
 .l73-receivers li {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) auto;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px 16px;
 }
@@ -375,9 +385,34 @@
   padding: 4px 11px;
 }
 
-.l73-receivers .l73-button .l73-art {
+.l73-format {
   flex-shrink: 0;
-  width: 22px;
+  width: 24px;
+  height: 30px;
+}
+
+/* One place for a machine, a person or a group */
+.l73-receiver {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  width: 76px;
+}
+
+.l73-receiver img {
+  width: 64px;
+  height: 70px;
+  object-fit: contain;
+}
+
+/* Two faces stand partly behind each other */
+.l73-receiver img + img {
+  margin-left: -30px;
+}
+
+.l73-receiver img:not(:only-child) {
+  flex-shrink: 0;
+  width: 53px;
 }
 
 .l73-outcomes {
@@ -400,9 +435,28 @@
   line-height: 1.45;
 }
 
-.l73-outcomes .l73-art {
+.l73-outcome-art {
+  display: flex;
   flex-shrink: 0;
-  width: 92px;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.l73-outcome-art > div:last-child {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 30px;
+}
+
+.l73-outcome-art > div:last-child img:not(.l73-format) {
+  width: 24px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.l73-outcomes li > div:last-child {
+  min-width: 0;
 }
 
 .l73-outcomes h2 {
@@ -410,6 +464,7 @@
   font-size: 16px;
   font-weight: 700;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .l73-outcomes .l73-outcome--right {
@@ -441,9 +496,10 @@
   gap: 18px;
 }
 
-.l73-strip > .l73-art {
+.l73-strip > img {
   flex-shrink: 0;
-  width: 104px;
+  width: 120px;
+  height: auto;
 }
 
 .l73-checks {
@@ -586,8 +642,21 @@
   }
 
   .l73-receivers li {
-    grid-template-columns: 50px minmax(0, 1fr);
+    grid-template-columns: 62px minmax(0, 1fr);
     gap: 6px 12px;
+  }
+
+  .l73-receiver {
+    width: 62px;
+  }
+
+  .l73-receiver img {
+    width: 56px;
+    height: 62px;
+  }
+
+  .l73-receiver img:not(:only-child) {
+    width: 46px;
   }
 
   .l73-receivers p {
@@ -603,8 +672,14 @@
 
   .l73-receivers .l73-button {
     justify-content: center;
-    padding: 4px 6px;
-    font-size: 14.5px;
+    gap: 5px;
+    padding: 4px;
+    font-size: 14px;
+  }
+
+  .l73-format {
+    width: 21px;
+    height: 26px;
   }
 
   .l73-outcomes li {
@@ -613,8 +688,21 @@
     font-size: 14px;
   }
 
-  .l73-outcomes .l73-art {
-    width: 72px;
+  .l73-outcome-art {
+    gap: 2px;
+  }
+
+  .l73-outcome-art > .l73-receiver {
+    width: 56px;
+  }
+
+  .l73-outcome-art > div:last-child {
+    width: 24px;
+  }
+
+  .l73-outcomes dl {
+    grid-template-columns: fit-content(58%) minmax(0, 1fr);
+    gap: 0 8px;
   }
 
   .l73-outcomes h2 {
@@ -625,8 +713,8 @@
     gap: 12px;
   }
 
-  .l73-strip > .l73-art {
-    width: 76px;
+  .l73-strip > img {
+    width: 92px;
   }
 
   .l73-checks li {

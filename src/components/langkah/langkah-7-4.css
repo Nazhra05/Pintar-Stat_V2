@@ -16,10 +16,31 @@
   list-style: none;
 }
 
-.l74-art {
+/* A face, and what it is about */
+.l74-pair {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.l74-pair img {
+  display: block;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.l74-pair > img:first-child {
+  width: 80px;
+  height: 96px;
+}
+
+.l74-scene {
   display: block;
   width: 100%;
   height: auto;
+  animation: l74-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* The place the result card is about */
@@ -36,35 +57,9 @@
   }
 }
 
-.l74-arrives,
-.l74-comes {
-  animation: l74-arrive 560ms 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
 .l74-comes {
   display: block;
-  animation-delay: 0ms;
-}
-
-@keyframes l74-leave {
-  from {
-    transform: translateX(-12px);
-  }
-}
-
-.l74-leaves,
-.l74-flees {
-  animation: l74-leave 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-@keyframes l74-swing {
-  from {
-    transform: skewX(5deg);
-  }
-}
-
-.l74-swings {
-  animation: l74-swing 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: l74-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .l74-strip {
@@ -81,10 +76,10 @@
   text-wrap: pretty;
 }
 
-.l74-strip > .l74-art {
+.l74-clock {
   flex-shrink: 0;
-  width: auto;
-  height: 76px;
+  width: 72px;
+  height: 72px;
 }
 
 .l74-button {
@@ -221,7 +216,7 @@
   padding: 6px 10px 10px;
 }
 
-.l74-visit .l74-art {
+.l74-scene {
   max-width: 470px;
   margin: 0 auto;
 }
@@ -249,6 +244,13 @@
   grid-template-columns: 64px minmax(0, 1fr);
   align-items: center;
   gap: 10px 16px;
+}
+
+.l74-thing {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
 }
 
 .l74-things p {
@@ -290,8 +292,9 @@
   font-weight: 600;
 }
 
-.l74-week .l74-art {
-  width: 30px;
+.l74-week img {
+  width: 32px;
+  height: 32px;
 }
 
 .l74-week .l74-past {
@@ -379,8 +382,32 @@
   touch-action: manipulation;
 }
 
-.l74-askers .l74-art {
-  max-width: 104px;
+.l74-askers .l74-pair {
+  position: relative;
+  gap: 0;
+}
+
+.l74-askers .l74-pair > img:first-child {
+  width: 70px;
+  height: 84px;
+}
+
+.l74-askers .l74-pair > img {
+  width: 52px;
+  height: 52px;
+}
+
+/* The paper of the one who asks: empty until there is an answer */
+.l74-mark {
+  position: absolute;
+  top: 0;
+  right: 14px;
+  width: 21px;
+  fill: var(--color-surface);
+  stroke: var(--color-brand-action);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .l74-askers button[aria-pressed="true"] {
@@ -414,9 +441,10 @@
   line-height: 1.45;
 }
 
-.l74-outcomes .l74-art {
-  flex-shrink: 0;
-  width: 138px;
+.l74-outcomes .l74-pair {
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 146px;
 }
 
 .l74-outcomes :is(h2, p) {
@@ -460,11 +488,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .l74-arrives,
-  .l74-comes,
-  .l74-leaves,
-  .l74-flees,
-  .l74-swings {
+  .l74-scene,
+  .l74-comes {
     animation: none;
   }
 }
@@ -483,7 +508,22 @@
     font-size: 15px;
   }
 
-  .l74-strip > .l74-art {
+  .l74-pair {
+    gap: 2px;
+  }
+
+  .l74-pair img {
+    width: 46px;
+    height: 46px;
+  }
+
+  .l74-pair > img:first-child {
+    width: 66px;
+    height: 79px;
+  }
+
+  .l74-clock {
+    width: 58px;
     height: 58px;
   }
 
@@ -537,7 +577,7 @@
     padding: 2px 4px 8px;
   }
 
-  .l74-visit .l74-art {
+  .l74-scene {
     max-width: 330px;
   }
 
@@ -552,6 +592,11 @@
   .l74-things li {
     grid-template-columns: 48px minmax(0, 1fr);
     gap: 8px 12px;
+  }
+
+  .l74-thing {
+    width: 48px;
+    height: 48px;
   }
 
   .l74-things p {
@@ -575,8 +620,9 @@
     font-size: 13px;
   }
 
-  .l74-week .l74-art {
-    width: 26px;
+  .l74-week img {
+    width: 27px;
+    height: 27px;
   }
 
   .l74-reports {
@@ -613,6 +659,21 @@
     font-size: 12.5px;
   }
 
+  .l74-askers .l74-pair > img:first-child {
+    width: 44px;
+    height: 53px;
+  }
+
+  .l74-askers .l74-pair > img {
+    width: 30px;
+    height: 30px;
+  }
+
+  .l74-mark {
+    right: 7px;
+    width: 16px;
+  }
+
   .l74-ask {
     min-height: 4.35em;
   }
@@ -624,8 +685,18 @@
     font-size: 14px;
   }
 
-  .l74-outcomes .l74-art {
-    width: 92px;
+  .l74-outcomes .l74-pair {
+    width: 96px;
+  }
+
+  .l74-outcomes .l74-pair img {
+    width: 40px;
+    height: 40px;
+  }
+
+  .l74-outcomes .l74-pair > img:first-child {
+    width: 54px;
+    height: 65px;
   }
 
   .l74-outcomes h2 {
