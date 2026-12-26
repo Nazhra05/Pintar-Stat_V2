@@ -10,6 +10,8 @@ import {
   type IlaDockFeedback,
   type IlaHint,
 } from "@/components/langkah/ila/ila-shell";
+import { Scene, sceneSrc } from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   COMPLAINT_BOOK,
@@ -48,28 +50,11 @@ import { seededRandom } from "@/domain/learning/practice-queue";
 import { CARD } from "./cards/card-0-3";
 import "./langkah-0-3.css";
 
-type HouseLook = "unknown" | "water" | "dry" | "closed";
-
-const ROOF: Readonly<Record<HouseLook, readonly [light: string, dark: string]>> = {
-  unknown: ["#DCE5EE", "#B8C6D6"],
-  water: ["#009FE3", "#0073A8"],
-  dry: ["#FFC857", "#F59E0B"],
-  closed: ["#DCE5EE", "#B8C6D6"],
-};
+const HOUSE_LOOKS = ["unknown", "water", "dry", "closed"] as const;
+type HouseLook = (typeof HOUSE_LOOKS)[number];
 
 function House({ look }: { readonly look: HouseLook }) {
-  const [light, dark] = ROOF[look];
-  return (
-    <svg className="l03-house-art" viewBox="0 0 44 44" aria-hidden="true">
-      <g stroke="#0E1A2B" strokeWidth="1.3" strokeLinejoin="round">
-        <path d="M6 22 22 30V42L6 34Z" fill="#FFFFFF" />
-        <path d="M38 22 22 30V42l16-8Z" fill="#EEF3F8" />
-        <path d="M27 33.4l5-2.5v7.6l-5 2.5Z" fill={look === "closed" ? "#0E1A2B" : "#FFFFFF"} />
-        <path d="M3 21.5 22 8v22.5Z" fill={light} />
-        <path d="M41 21.5 22 8v22.5Z" fill={dark} />
-      </g>
-    </svg>
-  );
+  return <Scene className="l03-house-art" name={`house-${look}-small`} width={160} height={160} />;
 }
 
 /** A full drop for a house with water, an empty one for a house without. */
@@ -121,10 +106,8 @@ function Nagari({
                 : resolveMotionTransition("springLayout", prefersReduced)
             }
           >
-            <svg viewBox="0 0 20 28">
-              <circle cx="10" cy="7" r="5" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.5" />
-              <path d="M3 26c0-7 3-11 7-11s7 4 7 11Z" fill="#6758E8" stroke="#0E1A2B" strokeWidth="1.5" />
-            </svg>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/illustrations/people/officer-walking.webp" alt="" width={130} height={190} />
           </motion.span>
         )}
       </div>
@@ -303,11 +286,7 @@ function OfficeScreen({
           disabled={destination === "houses"}
           onClick={() => onGo("houses")}
         >
-          <span className="l03-place-art l03-place-art--houses">
-            <House look="unknown" />
-            <House look="water" />
-            <House look="unknown" />
-          </span>
+          <Scene className="l03-place-art" name="houses-street" width={320} height={240} />
           Rumah warga
         </button>
         <button
@@ -316,17 +295,7 @@ function OfficeScreen({
           disabled={destination === "houses"}
           onClick={() => onGo("office")}
         >
-          <span className="l03-place-art">
-            <svg viewBox="0 0 96 60" aria-hidden="true">
-              <g stroke="#0E1A2B" strokeWidth="1.5" strokeLinejoin="round">
-                <path d="M14 46h66v8H14Z" fill="#0073A8" />
-                <path d="M20 36h60v10H20Z" fill="#FFC857" />
-                <path d="M12 26h62v10H12Z" fill="#009FE3" />
-                <path d="M24 10l24 5 24-5v14l-24 5-24-5Z" fill="#FFFFFF" />
-                <path d="M48 15v14" />
-              </g>
-            </svg>
-          </span>
+          <Scene className="l03-place-art" name="counter-books" width={320} height={240} />
           Buku loket di kantor
         </button>
       </section>
@@ -496,12 +465,7 @@ function RequestScreen({
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 220, rotate: 7 }}
               transition={resolveMotionTransition("springLayout", prefersReduced)}
             >
-              <svg className="l03-envelope" viewBox="0 0 48 36" aria-hidden="true">
-                <g stroke="#0E1A2B" strokeWidth="1.8" strokeLinejoin="round">
-                  <rect x="3" y="3" width="42" height="30" rx="4" fill="#BAE6FD" />
-                  <path d="M4 6l20 15L44 6" fill="#FFFFFF" />
-                </g>
-              </svg>
+              <Scene className="l03-envelope" name="letter" width={320} height={240} />
               <p>{letter.text}</p>
             </motion.div>
           ))}
@@ -562,6 +526,8 @@ export function Langkah03({
   const [usedIds, setUsedIds] = useState<readonly string[]>([]);
   const [requestIndex, setRequestIndex] = useState(0);
   const [picks, setPicks] = useState<Picks>({});
+
+  usePicturesReady(HOUSE_LOOKS.map((look) => sceneSrc(`house-${look}-small`)));
 
   const save = () => {
     completeLangkah(0, 3)

@@ -5,6 +5,15 @@ import { motion, type PanInfo } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import {
+  Person,
+  Scene,
+  personSrc,
+  sceneSrc,
+  type Mood,
+  type PersonName,
+} from "@/components/langkah/ila/pictures";
+import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
+import {
   IlaShell,
   IlaSummaryCard,
   useLessonStepPersistence,
@@ -46,53 +55,26 @@ import {
   type WeekCase,
 } from "@/domain/learning/kelas-0-4";
 import { seededRandom } from "@/domain/learning/practice-queue";
-import { CARD, Block, INK, PALE, BLUE } from "./cards/card-0-4";
+import { CARD } from "./cards/card-0-4";
 import "./langkah-0-4.css";
 
-/* ---------- Drawings ---------- */
+/* ---------- Pictures ---------- */
 
-function HouseShape({ x, y }: { readonly x: number; readonly y: number }) {
-  return (
-    <>
-      <Block x={x} y={y} w={14} d={14} h={11} fill={PALE} />
-      <path d={`M${x} ${y - 9}L${x - 17} ${y - 17.5}L${x} ${y - 33}Z`} fill="#FFC857" />
-      <path d={`M${x} ${y - 9}L${x + 17} ${y - 17.5}L${x} ${y - 33}Z`} fill="#F59E0B" />
-    </>
-  );
-}
+const placePicture = (place: Place, closed: boolean) =>
+  place === "houses" ? "houses-street" : closed ? "counter-closed" : "counter-open";
 
-function PlaceArt({ place, closed }: { readonly place: Place; readonly closed: boolean }) {
-  return (
-    <svg className="l04-place-art" viewBox="0 0 88 56" aria-hidden="true">
-      <g {...INK}>
-        {place === "houses" ? (
-          <>
-            <HouseShape x={44} y={38} />
-            <HouseShape x={22} y={52} />
-            <HouseShape x={66} y={52} />
-          </>
-        ) : (
-          <Block x={56} y={53} w={42} d={18} h={18} fill={closed ? PALE : BLUE} />
-        )}
-      </g>
-    </svg>
-  );
-}
-
-function OfficerArt() {
-  return (
-    <svg className="l04-officer-art" viewBox="0 0 20 26" aria-hidden="true">
-      <circle cx="10" cy="7" r="5" fill="#FFFFFF" stroke="#0E1A2B" strokeWidth="1.5" />
-      <path d="M3 25c0-7 3-11 7-11s7 4 7 11Z" fill="#6758E8" stroke="#0E1A2B" strokeWidth="1.5" />
-    </svg>
-  );
-}
+const OFFICER_LOOKS: Readonly<Record<(typeof OFFICERS)[number], PersonName>> = {
+  Rina: "clerk",
+  Yusuf: "analyst",
+  Mira: "announcer",
+};
 
 /* ---------- Screen 1 ---------- */
 
 /** Drag the officer to a place, or tap the officer and then the place. */
 function OfficerChip({
   name,
+  mood,
   at,
   inHand,
   locked,
@@ -101,7 +83,8 @@ function OfficerChip({
   onMove,
   onDrop,
 }: {
-  readonly name: string;
+  readonly name: (typeof OFFICERS)[number];
+  readonly mood: Mood;
   readonly at: Place | null;
   readonly inHand: boolean;
   readonly locked: boolean;
@@ -134,7 +117,7 @@ function OfficerChip({
       // The click that follows a drag is not a tap; a click from the keyboard has no detail
       onClick={(event) => (!dragged.current || event.detail === 0) && onPick()}
     >
-      <OfficerArt />
+      <Person className="l04-officer-art" name={OFFICER_LOOKS[name]} mood={mood} />
       {name}
     </motion.button>
   );
@@ -207,10 +190,16 @@ function OfficersScreen({
     onPlace(officer, to);
     setInHand(null);
   };
+  const failed = played && weekProblem(week, placement) !== null;
+  const paperProblem = reportSent ? reportProblem(week, report) : null;
+  let mood: Mood = "usual";
+  if (failed || paperProblem) mood = "worried";
+  else if (reportSent) mood = "glad";
   const officers = OFFICERS.map((name, i) => (
     <OfficerChip
       key={name}
       name={name}
+      mood={mood}
       at={placement[i]}
       inHand={inHand === i}
       locked={played}
@@ -227,9 +216,8 @@ function OfficersScreen({
   const openClass = (index: number) =>
     `${inHand !== null ? "l04-target--open" : ""} ${over === index ? "l04-target--over" : ""}`;
 
-  const failed = played && weekProblem(week, placement) !== null;
   const result = weekResult(week, placement);
-  const wrongFields = reportSent ? (reportProblem(week, report)?.fields ?? []) : [];
+  const wrongFields = paperProblem?.fields ?? [];
   const shown: Report = {
     rate: result.ownRate === null ? "" : `${result.ownRate} / ${week.bpsRate}`,
     registered: String(result.recorded),
@@ -270,12 +258,7 @@ function OfficersScreen({
           aria-controls="l04-book-page"
           onClick={() => setBookOpen(!bookOpen)}
         >
-          <svg viewBox="0 0 64 46" aria-hidden="true">
-            <g {...INK}>
-              <Block x={34} y={43} w={30} d={26} h={9} fill={["#009FE3", "#FFFFFF", "#DCE5EE"]} />
-              <path d="M26 19l9 4.5" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
-            </g>
-          </svg>
+          <Scene name="bps-book" width={320} height={240} />
           Buku BPS
         </button>
       </div>
@@ -304,7 +287,7 @@ function OfficersScreen({
                 aria-disabled={inHand === null}
                 onClick={() => inHand !== null && place(inHand, at)}
               />
-              <PlaceArt place={at} closed={closed} />
+              <Scene className="l04-place-art" name={placePicture(at, closed)} width={320} height={240} />
               <strong>{placeName(at)}</strong>
               <div className="l04-officers">{officers.filter((_, i) => placement[i] === at)}</div>
               {played ? <WeekAt week={week} placement={placement} place={at} /> : null}
@@ -341,24 +324,12 @@ function OfficersScreen({
 
 type Seat = "taken" | "empty" | "standing" | "ready";
 
-function SeatArt({ seat }: { readonly seat: Seat }) {
-  return (
-    <svg className={`l04-seat l04-seat--${seat}`} viewBox="0 0 16 20">
-      {seat === "standing" ? null : (
-        <path d="M3.5 5v13M3.5 12h8.5v6" fill="none" stroke="#0E1A2B" strokeWidth="1.8" strokeLinecap="round" />
-      )}
-      {seat === "taken" || seat === "standing" ? (
-        <g stroke="#0E1A2B" strokeWidth="1.2">
-          <path
-            d={seat === "taken" ? "M5.5 12.5V9.5a3 3 0 0 1 6 0v3Z" : "M4.5 19v-8a3.5 3.5 0 0 1 7 0v8Z"}
-            fill={seat === "taken" ? "#009FE3" : "#F59E0B"}
-          />
-          <circle cx={seat === "taken" ? 8.5 : 8} cy="4" r="2.8" fill="#FFFFFF" />
-        </g>
-      ) : null}
-    </svg>
-  );
-}
+const SEAT_PICTURES: Readonly<Record<Seat, string>> = {
+  ready: "chair",
+  empty: "chair",
+  taken: "chair-taken",
+  standing: "guest-standing",
+};
 
 function Room({
   name,
@@ -401,7 +372,13 @@ function Room({
       <p id={`${id}-guests`}>{guests}</p>
       <div className="l04-seats" aria-hidden="true">
         {Array.from({ length: sent ? Math.max(chairs, came) : chairs }, (_, i) => (
-          <SeatArt key={i} seat={seatAt(i)} />
+          <Scene
+            key={i}
+            className={`l04-seat l04-seat--${seatAt(i)}`}
+            name={SEAT_PICTURES[seatAt(i)]}
+            width={72}
+            height={90}
+          />
         ))}
       </div>
       {sent ? (
@@ -572,6 +549,13 @@ export function Langkah04({
   const [usedIds, setUsedIds] = useState<readonly string[]>([]);
   const [picks, setPicks] = useState<MakerPicks>({});
   const [figuresSent, setFiguresSent] = useState(false);
+
+  usePicturesReady([
+    sceneSrc("counter-closed"),
+    sceneSrc("chair-taken"),
+    sceneSrc("guest-standing"),
+    ...Object.values(OFFICER_LOOKS).flatMap((look) => [personSrc(look, "glad"), personSrc(look, "worried")]),
+  ]);
 
   const save = () => {
     completeLangkah(0, 4)

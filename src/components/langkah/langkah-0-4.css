@@ -105,19 +105,19 @@
   touch-action: manipulation;
 }
 
-.l04-book svg {
-  width: 72px;
-  height: 52px;
+.l04-book img {
+  width: 84px;
+  height: 63px;
   transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.l04-book:active svg,
-.l04-book[aria-expanded="true"] svg {
+.l04-book:active img,
+.l04-book[aria-expanded="true"] img {
   transform: translateY(-5px) rotate(-4deg);
 }
 
 @media (hover: hover) {
-  .l04-book:hover svg {
+  .l04-book:hover img {
     transform: translateY(-5px) rotate(-4deg);
   }
 }
@@ -205,8 +205,8 @@
 }
 
 .l04-place-art {
-  width: 88px;
-  height: 56px;
+  width: 112px;
+  height: 84px;
 }
 
 .l04-officers {
@@ -223,7 +223,7 @@
   align-items: center;
   gap: 7px;
   min-height: 46px;
-  padding: 4px 13px 4px 9px;
+  padding: 4px 13px 4px 7px;
   border: 1.5px solid var(--color-ink-primary);
   border-radius: 13px;
   background: var(--color-surface);
@@ -251,8 +251,9 @@
 }
 
 .l04-officer-art {
-  width: 20px;
-  height: 26px;
+  width: 35px;
+  height: 42px;
+  margin: -2px 0;
 }
 
 /* ---------- Screen 1: the week ---------- */
@@ -338,13 +339,13 @@
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
-  gap: 4px 2px;
+  gap: 3px 2px;
   min-height: 92px;
 }
 
 .l04-seat {
-  width: 16px;
-  height: 20px;
+  width: 20px;
+  height: 25px;
 }
 
 .l04-seat--empty {
@@ -492,9 +493,9 @@
     font-size: 13px;
   }
 
-  .l04-book svg {
-    width: 58px;
-    height: 42px;
+  .l04-book img {
+    width: 64px;
+    height: 48px;
   }
 
   .l04-places {
@@ -522,8 +523,8 @@
   }
 
   .l04-place-art {
-    width: 50px;
-    height: 36px;
+    width: 60px;
+    height: 45px;
   }
 
   .l04-dots {
@@ -532,8 +533,13 @@
 
   .l04-officer {
     min-height: 44px;
-    padding: 3px 10px 3px 7px;
+    padding: 3px 10px 3px 5px;
     font-size: 14px;
+  }
+
+  .l04-officer-art {
+    width: 30px;
+    height: 36px;
   }
 
   .l04-sources {

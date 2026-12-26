@@ -99,7 +99,7 @@
 
 .l03-drop {
   position: absolute;
-  bottom: 48px;
+  bottom: 57px;
   right: calc(50% - 30px);
   width: 16px;
   height: 18px;
@@ -167,9 +167,9 @@
   z-index: 2;
 }
 
-.l03-walker svg {
-  width: 17px;
-  height: 24px;
+.l03-walker img {
+  width: 30px;
+  height: 44px;
 }
 
 /* ---------- Screen 1: answers and estimate ---------- */
@@ -279,16 +279,9 @@
 }
 
 .l03-place-art {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
   width: 100%;
-  max-width: 150px;
-}
-
-.l03-place-art > * {
-  flex: 1;
-  min-width: 0;
+  max-width: 190px;
+  height: auto;
 }
 
 .l03-books {
@@ -413,8 +406,8 @@
 }
 
 .l03-envelope {
-  width: 52px;
-  height: 39px;
+  width: 96px;
+  height: 72px;
   flex-shrink: 0;
 }
 
@@ -486,9 +479,14 @@
     bottom: 6px;
   }
 
+  .l03-walker img {
+    width: 25px;
+    height: 37px;
+  }
+
   .l03-drop {
     right: 0;
-    bottom: 36px;
+    bottom: 45px;
     width: 13px;
     height: 15px;
   }
