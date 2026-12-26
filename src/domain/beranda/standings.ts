@@ -1,6 +1,7 @@
 /** What the agents of an OPD did this month. */
 export interface OpdMonth {
   readonly id: string;
+  readonly slug: string;
   readonly name: string;
   readonly agents: number;
   /** Langkah finished by all of them together. */

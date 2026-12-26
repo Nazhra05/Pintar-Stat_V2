@@ -26,6 +26,11 @@ export default async function pages({ page, expect, step, shot, db, signIn, view
   await expect(podium.first()).toContainText("Dinas Komunikasi dan Informatika");
   await expect(chase).toContainText("OPD-mu nomor 1 bulan ini.");
   await expect(others).toHaveCount(7);
+  await expect(page.locator(".bd-podium .bd-opd svg, .bd-ranks .bd-opd svg")).toHaveCount(10);
+  await expect(others.filter({ hasText: "Dinas Pertanian" })).toContainText("3 Langkah dari 2 agen");
+  // The first stands highest, however long the names beside it are
+  const tops = await podium.locator(".bd-opd").evaluateAll((all) => all.map((one) => one.getBoundingClientRect().top));
+  expect(tops[0]).toBeLessThan(Math.min(tops[1], tops[2]));
   await view("peringkat");
   await button("Cara hitung peringkat").click();
   await expect(dialog).toContainText("OPD yang lebih dulu mencapainya berada di atas");

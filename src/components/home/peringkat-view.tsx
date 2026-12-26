@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { shortOpdName } from "@/components/shell/nav-items";
+import { OpdPicture } from "@/components/icons/opd-picture";
+import { briefOpdName, shortOpdName } from "@/components/shell/nav-items";
 import { chase, type Chase, type OpdStanding } from "@/domain/beranda/standings";
 import { Icon } from "./icon";
 import { PeringkatInfoBtn } from "./peringkat-info-btn";
@@ -10,56 +11,33 @@ const formatScore = (score: number) =>
 
 const NUMBER_WORDS = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh"];
 
-const INK = "#0E1A2B";
-/** Height and colors (top, left side, right side) of the three places. */
-const PLACES = [
-  { height: 74, colors: ["#FDE29B", "#FFC857", "#D99A1C"] },
-  { height: 46, colors: ["#99DCF8", "#009FE3", "#0073A8"] },
-  { height: 28, colors: ["#9CE7D6", "#36B9A0", "#0F766E"] },
-] as const;
-const FREE = ["#F4F7FA", "#DCE5EE", "#C3CFDB"] as const;
+const PLACES = 3;
 
-const CUP = (
-  <>
-    <path d="M-13-10 0-3 13-10 13-4 0 3-13-4Z" fill={INK} />
-    <path d="M-13-10 0-3 13-10 0-17Z" fill="#4A5B70" />
-    <path d="M-3-11h6v-10h-6Z" fill="#D99A1C" />
-    <path d="M-15-44c-9-1-10 13 3 15M15-44c9-1 10 13-3 15" fill="none" />
-    <path d="M-15-48c0 17 5 27 15 27s15-10 15-27Z" fill="#FFC857" />
-    <path d="M4-22c7-3 11-11 11-26H6c0 13 0 20-2 26Z" fill="#D99A1C" stroke="none" />
-    <ellipse cy="-48" rx="15" ry="6" fill="#FFE7AE" />
-  </>
-);
+/** Leaves of the wreath under a number, from the left over the bottom to the right. */
+const LEAVES = [-78, -60, -42, -24, 24, 42, 60, 78];
 
-/** One place of the podium, a block in the drawing style of the illustrations. Grey while nobody stands there. */
-function Block({ place, taken }: { readonly place: number; readonly taken: boolean }) {
-  const { height, colors } = PLACES[place];
-  const [top, left, right] = taken ? colors : FREE;
-  const y = 150 - height;
+/** The number on a block, with three stars above and a wreath around its foot. */
+function PlaceMark({ place }: { readonly place: number }) {
   return (
-    <svg viewBox="0 0 120 182" className="bd-podium-block" aria-hidden="true" strokeLinejoin="round" strokeLinecap="round">
-      <path d="M8 150 60 120l52 30-52 30Z" fill="rgba(14, 26, 43, 0.1)" />
-      <g stroke={INK} strokeWidth="2.6">
-        <path d={`M13 ${y}l47 27v${height}l-47-27Z`} fill={left} />
-        <path d={`M107 ${y}l-47 27v${height}l47-27Z`} fill={right} />
-        <path d={`M13 ${y}l47-27 47 27-47 27Z`} fill={top} />
-      </g>
-      <text
-        transform={`matrix(.867 .5 0 1 36.5 ${y + height / 2 + 22.5})`}
-        textAnchor="middle"
-        fontSize="27"
-        fill="#FFFFFF"
-        stroke={taken ? INK : "#7B8CA0"}
-        strokeWidth="3.4"
-        paintOrder="stroke"
-      >
-        {place + 1}
+    <svg viewBox="0 0 80 84" className="bd-podium-mark" aria-hidden="true" fill="#FFFFFF">
+      {[24, 40, 56].map((x) => (
+        <path
+          key={x}
+          transform={`translate(${x} ${x === 40 ? 6 : 10}) scale(${x === 40 ? 1 : 0.72})`}
+          d="m0-6 1.8 3.9 4.2.5-3.1 2.9.8 4.2L0 3.4l-3.7 2.1.8-4.2L-6-1.6l4.2-.5Z"
+        />
+      ))}
+      <text x="40" y="61" textAnchor="middle" fontSize="50">
+        {place}
       </text>
-      {taken && place === 0 ? (
-        <g transform={`translate(60 ${y})`} stroke={INK} strokeWidth="2.6">
-          <g className="bd-podium-cup">{CUP}</g>
-        </g>
-      ) : null}
+      {LEAVES.map((angle) => (
+        <ellipse
+          key={angle}
+          rx="6"
+          ry="2.7"
+          transform={`translate(40 44) rotate(${-angle}) translate(0 33) rotate(${angle < 0 ? -28 : 28})`}
+        />
+      ))}
     </svg>
   );
 }
@@ -83,38 +61,49 @@ export function PeringkatView({
   readonly userOpdId: string;
   readonly period: { readonly monthName: string; readonly daysLeft: number };
 }) {
-  const podium = PLACES.map((_, place) => standings.find(({ rank }) => rank === place + 1));
-  const rest = standings.filter(({ rank }) => rank === null || rank > PLACES.length);
+  const podium = Array.from({ length: PLACES }, (_, i) => standings.find(({ rank }) => rank === i + 1));
+  const rest = standings.filter(({ rank }) => rank === null || rank > PLACES);
   const own = chase(standings, userOpdId);
   const [where, goal] = own ? chaseText(own, podium[1]) : [];
 
   return (
     <div className="bd-column">
-      <header>
+      <header className="bd-rank-head">
         <h1 className="bd-h1">Peringkat OPD</h1>
-        <div className="bd-lead">
-          Rata-rata Langkah per agen di bulan {period.monthName}. Tersisa {period.daysLeft} hari. <PeringkatInfoBtn />
-        </div>
+        <p className="bd-lead">
+          {period.monthName}, tersisa {period.daysLeft} hari
+        </p>
       </header>
 
       <ol className="bd-podium" aria-label="Tiga besar OPD bulan ini">
-        {podium.map((opd, place) => (
-          <li key={place} className={opd?.id === userOpdId ? "bd-podium-own" : ""}>
-            <Block place={place} taken={opd !== undefined} />
+        {podium.map((opd, i) => (
+          <li key={i} className={opd ? "" : "bd-podium-free"}>
             {opd ? (
-              <>
-                <span className="bd-score">{formatScore(opd.score)}</span>
-                <span className="bd-podium-name">
-                  <span className="bd-sr">Nomor {place + 1}: </span>
-                  {shortOpdName(opd.name)}
+              <div className="bd-podium-who">
+                <span className="bd-opd">
+                  <OpdPicture slug={opd.slug} />
                 </span>
-              </>
+                <span className={`bd-podium-name ${opd.id === userOpdId ? "bd-podium-own" : ""}`} aria-hidden="true">
+                  {briefOpdName(opd.name)}
+                </span>
+                <span className="bd-sr">
+                  Nomor {i + 1}: {shortOpdName(opd.name)}
+                </span>
+                <span className="bd-score">{formatScore(opd.score)}</span>
+              </div>
             ) : (
-              <span className="bd-sr">Nomor {place + 1} masih kosong</span>
+              <span className="bd-sr">Nomor {i + 1} masih kosong</span>
             )}
+            <div className="bd-podium-block">
+              <PlaceMark place={i + 1} />
+            </div>
           </li>
         ))}
       </ol>
+
+      <p className="bd-rank-note">
+        Rata-rata Langkah per agen. <PeringkatInfoBtn />
+      </p>
 
       {own ? (
         <Link className="bd-go" href="/belajar">
@@ -126,12 +115,20 @@ export function PeringkatView({
       ) : null}
 
       {rest.length > 0 ? (
-        <ol className="bd-panel bd-ranks" aria-label="OPD lainnya">
-          {rest.map(({ id, name, rank, score }) => (
+        <ol className="bd-ranks" aria-label="OPD lainnya">
+          {rest.map(({ id, slug, name, rank, score, done, agents }) => (
             <li key={id} className={`${id === userOpdId ? "bd-ranks-own" : ""} ${rank === null ? "bd-ranks-idle" : ""}`}>
               <span className="bd-ranks-place">{rank}</span>
-              <span className="bd-ranks-name">{shortOpdName(name)}</span>
-              {rank === null ? <span>Belum mulai</span> : <span className="bd-score">{formatScore(score)}</span>}
+              <span className="bd-opd">
+                <OpdPicture slug={slug} />
+              </span>
+              <span className="bd-ranks-who">
+                <span className="bd-ranks-name">{shortOpdName(name)}</span>
+                <span className="bd-ranks-done">
+                  {rank === null ? "Belum mulai bulan ini" : `${done} Langkah dari ${agents} agen`}
+                </span>
+              </span>
+              {rank === null ? null : <span className="bd-score">{formatScore(score)}</span>}
             </li>
           ))}
         </ol>

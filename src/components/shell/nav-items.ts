@@ -22,3 +22,9 @@ export function initialsOf(fullName: string): string {
 export function shortOpdName(name: string): string {
   return name.replace(/ Kabupaten Solok Selatan$/, "");
 }
+
+/** For the podium, where a third of a phone has to hold it: a long name ends after its first field. */
+export function briefOpdName(name: string): string {
+  const short = shortOpdName(name);
+  return short.length <= 35 ? short : short.split(/, | dan /)[0];
+}

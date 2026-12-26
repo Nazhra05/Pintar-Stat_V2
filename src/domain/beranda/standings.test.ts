@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { chase, rankOpds, type OpdMonth } from "./standings";
 
-const opd = (name: string, agents: number, done: number, lastAt: number | null = done > 0 ? 1 : null): OpdMonth => ({ id: name, name, agents, done, lastAt });
+const opd = (name: string, agents: number, done: number, lastAt: number | null = done > 0 ? 1 : null): OpdMonth => ({ id: name, slug: name, name, agents, done, lastAt });
 const ranks = (all: readonly OpdMonth[]) => rankOpds(all).map(({ name, rank }) => [name, rank]);
 
 describe("the ranking of the OPD in a month", () => {

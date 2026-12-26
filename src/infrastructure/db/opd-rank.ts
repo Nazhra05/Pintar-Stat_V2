@@ -5,7 +5,7 @@ import type { Database } from "@/infrastructure/db/client";
 export async function getOpdRankingThisMonth(db: Database, now: Date): Promise<readonly OpdStanding[]> {
   const nowTs = sql`${now.toISOString()}::timestamptz`;
   const result = await db.execute(sql`
-    select o.id, o.name,
+    select o.id, o.slug, o.name,
       count(distinct u.id)::int as agents,
       count(sc.id)::int as done,
       extract(epoch from max(sc.completed_at))::float8 as last_at
@@ -14,12 +14,13 @@ export async function getOpdRankingThisMonth(db: Database, now: Date): Promise<r
     left join step_completions sc on sc.user_id = u.id
       and date_trunc('month', sc.completed_at at time zone 'Asia/Jakarta')
         = date_trunc('month', ${nowTs} at time zone 'Asia/Jakarta')
-    group by o.id, o.name
+    group by o.id, o.slug, o.name
   `);
 
   return rankOpds(
     result.rows.map((r) => ({
       id: r.id as string,
+      slug: r.slug as string,
       name: r.name as string,
       agents: r.agents as number,
       done: r.done as number,

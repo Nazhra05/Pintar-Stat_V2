@@ -42,6 +42,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-27 · UI-09 · Peringkat after the reference of the owner: a podium that fades into the page, a picture for each OPD, one card per OPD. · see git log
 - 2026-12-26 · UI-08 · Gelar: names of real roles, pictures with the BPS mascots, a celebration page after the last Langkah of a Kelas (D-58); the way on no longer changes when a Langkah is saved. · see git log
 - 2026-12-26 · UI-07 · On a phone the result is a sheet: the picture first, then the reason, folds with a button or a swipe; slimmer bars, touch details, the button of Beranda stays in sight; `journeys/result-sheet.mjs`, and `hints-random.mjs` presses Mulai again. · see git log
 - 2026-12-26 · UI-06 · All 30 Langkah have one family of people, buildings, vehicles and things as WebP pictures; faces follow the result; two screens (1.4, 2.2) that were too wide at 360 px fit. · see git log
