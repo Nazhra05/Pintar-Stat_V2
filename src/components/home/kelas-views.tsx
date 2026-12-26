@@ -10,12 +10,12 @@ import "./beranda.css";
 
 type Course = CourseOverview[number];
 
-function KelasRow({ course }: { readonly course: Course }) {
+function KelasRow({ course, isNext }: { readonly course: Course; readonly isNext: boolean }) {
   const done = course.steps.filter((s) => s.status === "done").length;
   const total = course.steps.length;
   const allDone = total > 0 && done === total;
-  const isNext = course.steps.some((s) => s.status === "current");
-  const isLocked = done === 0 && !isNext;
+  const isOpen = course.steps.some((s) => s.status === "current");
+  const isLocked = done === 0 && !isOpen;
   const isStarted = done > 0 && !allDone;
 
   return (
@@ -33,7 +33,7 @@ function KelasRow({ course }: { readonly course: Course }) {
         ) : null}
       </span>
       {allDone ? <Icon name="check" className="bd-jalur-done" /> : null}
-      {isNext ? <Icon name="next" className="bd-jalur-go" /> : null}
+      {isOpen ? <Icon name="next" className="bd-jalur-go" /> : null}
       {isLocked ? <Icon name="lock" /> : null}
       <span className="bd-sr">
         {allDone ? ", selesai" : null}
@@ -48,11 +48,14 @@ function KelasRow({ course }: { readonly course: Course }) {
 function JalurPanel({
   jalur,
   courses,
+  next,
   open,
   onToggle,
 }: {
   readonly jalur: Jalur;
   readonly courses: CourseOverview;
+  /** The Kelas that Beranda suggests, wherever it is. */
+  readonly next: Course | undefined;
   readonly open: boolean;
   readonly onToggle: () => void;
 }) {
@@ -88,7 +91,7 @@ function JalurPanel({
               {isLocked ? (
                 <span className="bd-jalur-note">
                   <Icon name="lock" />
-                  Terbuka setelah Kenal Data selesai.
+                  Terbuka setelah Langkah pertamamu selesai.
                 </span>
               ) : null}
               {isDone ? <span className="bd-sr"> Selesai.</span> : null}
@@ -105,7 +108,7 @@ function JalurPanel({
         <ul className="bd-jalur-list">
           {courses.map((course) => (
             <li key={course.position}>
-              <KelasRow course={course} />
+              <KelasRow course={course} isNext={course === next} />
             </li>
           ))}
         </ul>
@@ -122,11 +125,12 @@ export function Belajar({ overview }: { readonly overview: CourseOverview }) {
     }))
     .filter((p) => p.courses.length > 0);
 
+  const next = overview.find((c) => c.steps.some((s) => s.status === "current"));
+
   // Open at the start: the Jalur of the step Beranda suggests next (the first current one);
   // with everything done, the last Jalur, as Beranda then rests on the last Kelas.
   const [open, setOpen] = useState<ReadonlySet<JalurId>>(() => {
-    const start =
-      panels.find((p) => p.courses.some((c) => c.steps.some((s) => s.status === "current"))) ?? panels.at(-1);
+    const start = panels.find((p) => next && p.courses.includes(next)) ?? panels.at(-1);
     return new Set(start ? [start.jalur.id] : []);
   });
 
@@ -146,6 +150,7 @@ export function Belajar({ overview }: { readonly overview: CourseOverview }) {
           key={jalur.id}
           jalur={jalur}
           courses={courses}
+          next={next}
           open={open.has(jalur.id)}
           onToggle={() => toggle(jalur.id)}
         />

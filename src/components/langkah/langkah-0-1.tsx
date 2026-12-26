@@ -630,6 +630,8 @@ export function Langkah01({
   readonly nextLabel: string;
 }) {
   const [step, setStep, clearStep] = useLessonStepPersistence("kelas-0-1", LESSON_01_TOTAL_STEPS);
+  // Saving refreshes the page, which then counts this Langkah as done; the way on stays the one of the start
+  const [next] = useState({ href: nextHref, label: nextLabel });
   const [isCompleteView, setIsCompleteView] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const saveTriggeredRef = useRef(false);
@@ -883,8 +885,8 @@ export function Langkah01({
             setSaveState("saving");
             save();
           }}
-          nextHref={nextHref}
-          nextLabel={nextLabel}
+          nextHref={next.href}
+          nextLabel={next.label}
           onReplay={handleReplay}
         />
       ) : (

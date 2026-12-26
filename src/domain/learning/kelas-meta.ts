@@ -168,6 +168,9 @@ export const KELAS_THEMES: Record<number, KelasTheme> = {
   },
 };
 
+/** The page that shows once that every Kelas is open, after the first Langkah. */
+export const ALL_OPEN_HREF = "/belajar/semua-terbuka";
+
 /**
  * The one button color of a Kelas, on Beranda and on its own page. Plum reaches 4.4:1 only,
  * so these buttons carry large bold text (beranda.css), where 3:1 is the minimum.

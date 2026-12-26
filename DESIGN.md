@@ -121,6 +121,7 @@ Poppins body (`14px-16px` copy, `20px-26px` prompts), Anton display reserved for
 ## 7. Motion
 Transitions use `motion/react` spring presets from `src/domain/learning/ila-motion.ts` wrapped in `<MotionConfig reducedMotion="user">`. Movement and blur degrade cleanly under `prefers-reduced-motion: reduce`.
 - **Durations (owner, 2026-12-25):** what comes onto the stage (people, vehicles, goods) takes about `560ms`, opening a Langkah and its instruction about `520ms`. What answers a tap (buttons, choices, tags, the result card) stays fast, `110ms` to `420ms`.
+- **Sounds (D-57):** the shell plays them for every Langkah, a Langkah adds none of its own: `pick` and `put` for the hand on the stage, `right` and `wrong` with the result, `next` with a new screen, `done` with the summary. The more often one is heard, the softer it is. Nothing may depend on hearing them.
 
 ## 8. Illustrations & Step Icons
 Editorial Flat-Vector 2.5D style: crisp `#0E1A2B` ink outline, solid connected 2.5D extrusion, two-tone flat cel-shading (`#009FE3`, `#0073A8`, `#BAE6FD`, `#EBF8FE`, `#FFFFFF`, sparing `#F59E0B` / `#10B981`), 100% transparent background, zero gradients or blur shadows. Langkah icons live in `public/illustrations/langkah/` (section 3 of `DESIGN-APP.md`).

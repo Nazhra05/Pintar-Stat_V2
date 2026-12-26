@@ -13,7 +13,6 @@ import { ClassIllustration } from "@/components/icons/class-illustration";
 import { LangkahTile } from "@/components/icons/langkah-tile";
 import { StepIcon } from "@/components/icons/step-icons";
 import {
-  JALUR,
   getKelasMeta,
   getKelasTheme,
   kelasButtonVars,
@@ -167,14 +166,10 @@ export function KelasPathClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // A locked Langkah waits for the current one. A locked Kelas waits for the Kelas before it,
-  // or for all of Kenal Data when it is the first Kelas of a later Jalur (D-43).
-  const jalur = meta?.jalur;
+  // A locked Langkah waits for the current one, a locked Kelas for the very first Langkah (D-56).
   const lockedReason = current
     ? `Kerjakan dulu Langkah “${current.name}”.`
-    : prevCourse && getKelasMeta(prevCourse.position)?.jalur === jalur
-      ? `Selesaikan Kelas “${prevCourse.name}” untuk membuka Kelas ini.`
-      : `Selesaikan ${JALUR["kenal-data"].title} untuk membuka Kelas ini.`;
+    : "Selesaikan Langkah pertamamu untuk membuka semua Kelas.";
 
   return (
     <div

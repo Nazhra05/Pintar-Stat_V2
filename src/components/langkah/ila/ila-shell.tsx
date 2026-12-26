@@ -5,6 +5,8 @@ import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStor
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { StepIcon } from "@/components/icons/step-icons";
 import { CalculatorContext, CalculatorIcon, DeskCalculator } from "@/components/langkah/ila/desk-calculator";
+import { playSound, useMuted, wakeSounds } from "@/components/langkah/ila/sound";
+import { useStageSounds } from "@/components/langkah/ila/stage-sounds";
 import type { LangkahCard } from "@/components/langkah/cards/langkah-card";
 import { CALCULATOR_OFF, pressKey } from "@/domain/learning/calculator";
 import { stepKeyByTitle, type StepKey } from "@/domain/learning/kelas-meta";
@@ -170,6 +172,25 @@ function BulbIcon() {
   );
 }
 
+function SoundToggle() {
+  const [muted, toggle] = useMuted();
+  return (
+    <button
+      type="button"
+      className="ila-instruction-open ila-sound-toggle"
+      aria-label={muted ? "Nyalakan suara" : "Matikan suara"}
+      onClick={toggle}
+    >
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <g stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z" />
+          <path d={muted ? "m16 9.5 5 5m0-5-5 5" : "M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"} />
+        </g>
+      </svg>
+    </button>
+  );
+}
+
 function IlaInstruction({
   task,
   how,
@@ -222,6 +243,8 @@ function IlaInstruction({
         <button type="button" className="ila-cta" style={at(START_FROM)} onClick={onClose}>
           Mulai
         </button>
+        {/* Last, so that the dialog opens with the focus on Mulai */}
+        <SoundToggle />
       </div>
     </dialog>
   );
@@ -310,15 +333,32 @@ export function IlaShell({
 
   // A new screen starts at its question, not at the scroll position of the previous one
   const shownScreen = useRef(screenKey);
+  const tapped = useRef(false);
+  const stageSounds = useStageSounds();
   useEffect(() => {
     if (shownScreen.current === screenKey) return;
     shownScreen.current = screenKey;
     window.scrollTo({ top: 0, behavior: "instant" });
+    // Coming back to a Langkah jumps to the saved screen by itself, before anything was tapped
+    if (tapped.current) void playSound(screenKey === "summary" ? "done" : "next");
   }, [screenKey]);
+
+  // Behind the summary the step is back at 0, where an old result can still stand
+  const result = !isCompleteView && feedback && feedback.kind !== "info" ? feedback.kind : null;
+  const resultLabel = feedback?.label;
+  useEffect(() => {
+    if (result) void playSound(result);
+  }, [result, resultLabel]);
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className={`ila-viewport ${counting ? "ila-viewport--counting" : ""}`}>
+      <div
+        className={`ila-viewport ${counting ? "ila-viewport--counting" : ""}`}
+        onClickCapture={() => {
+          tapped.current = true;
+          wakeSounds();
+        }}
+      >
         <header className="ila-topbar">
           <div className="ila-topbar-inner">
             <Link href="/belajar" className="ila-exit-link" aria-label="Keluar ke daftar belajar">
@@ -422,6 +462,7 @@ export function IlaShell({
 
         <main
           className={`ila-main ${wide ? "ila-main--wide" : ""} ${instruction ? "ila-main--stage-only" : ""}`}
+          {...stageSounds}
         >
           {instruction ? <h1 className="ila-sr-only">{instruction.task}</h1> : null}
           {!isCompleteView && (prompt || subprompt) ? (

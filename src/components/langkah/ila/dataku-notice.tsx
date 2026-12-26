@@ -10,7 +10,7 @@ export function DatakuNotice() {
   return (
     <p className="ila-notice">
       Dataku belum ada di perangkat ini, jadi yang tampil adalah contoh dari Dinas Kesehatan.{" "}
-      <Link href="/belajar/kelas-4/langkah-2">Pilih Dataku</Link>
+      <Link href="/belajar/kelas-4/langkah-2">Pilih Dataku di Kelas 4</Link>
     </p>
   );
 }

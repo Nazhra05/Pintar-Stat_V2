@@ -30,7 +30,7 @@ export function ProfilGelar({ overview }: { readonly overview: CourseOverview })
   const gelar = overview.map(({ position, name, title, steps }) => {
     const done = steps.filter(({ status }) => status === "done").length;
     const isEarned = steps.length > 0 && done === steps.length;
-    const isUnderWay = !isEarned && steps.some(({ status }) => status !== "upcoming");
+    const isUnderWay = !isEarned && done > 0;
     return { position, name, title, steps, done, isEarned, isUnderWay };
   });
   const shown = gelar.find(({ position }) => position === selected);
@@ -48,7 +48,7 @@ export function ProfilGelar({ overview }: { readonly overview: CourseOverview })
               <ClassIllustration position={position} size={88} muted={!isEarned} />
               <span>
                 {title}
-                <span className="bd-sr">{isEarned ? ", diraih" : isUnderWay ? ", sedang ditempuh" : ", terkunci"}</span>
+                <span className="bd-sr">{isEarned ? ", diraih" : isUnderWay ? ", sedang ditempuh" : ", belum diraih"}</span>
               </span>
               {isUnderWay ? (
                 <span className="bd-bar" aria-hidden="true">

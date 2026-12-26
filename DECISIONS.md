@@ -414,6 +414,16 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Decision:** with the same score, the OPD that reached it first stands above. An OPD without a Langkah in the month has no number and reads "Belum mulai". Peringkat says how many Langkah bring the own OPD past the next one.
 - **Consequence:** the score itself stays the placeholder of FR-04 until BPS gives the weights. Rules in `src/domain/beranda/standings.ts`.
 
+### D-56 The first Langkah opens every Kelas (Decided, 2026-12-26; replaces D-43 item 2)
+- **Reason:** participants of the demo should be free to look around in all nine Kelas. Opening everything from the start would leave nothing to earn. The Langkah hang together inside a Kelas, hardly across Kelas; only Dataku is carried on (4.2, 5.3, 6.2, 7.3), with an example for who has none.
+- **Decision:** 0.1 comes first. When it is done, the first Langkah of every Kelas opens; inside a Kelas the order stays. A page shows this once, right after 0.1 (`/belajar/semua-terbuka`). Beranda keeps suggesting the earliest Kelas that is not finished. The title is the one earned last, as the Kelas are no longer finished in order. The three Jalur of D-43 stay as groups on the screen.
+- **Consequence:** `src/domain/learning/learner-path.ts`, `src/components/home/all-open.tsx`, `PRD.md` (FR-02), `docs/curriculum-blueprint.md`, `DESIGN-APP.md`, journeys `two-parts.mjs` and `all-open.mjs`.
+
+### D-57 Short sounds in the learning shell, no music (Decided, 2026-12-26; amends D-03 on arcade elements)
+- **Reason:** the owner wants the learning to feel more rewarding, with sounds that people of any age accept.
+- **Decision:** seven short, soft, marimba-like sounds: pick, put, right, try again, next screen, Langkah finished, all Kelas open. No background music, no voices, no buzzer for a mistake. They are on from the start; the button in the instruction dialog switches them off, and the device remembers it.
+- **Consequence:** `public/sounds/`, `src/components/langkah/ila/sound.ts` and `stage-sounds.ts`, `ila-shell.tsx`, `all-open.tsx`, `DESIGN.md` section 7.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

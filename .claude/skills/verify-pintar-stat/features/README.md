@@ -37,6 +37,6 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Pustaka, Peringkat, Profil](./app-pages.md) covers the three pages beside learning. Journey: `journeys/pustaka-peringkat-profil.mjs`.
 - [Belajar](./belajar.md) covers the three Jalur panels of `/belajar`. Journey: `journeys/belajar.mjs`.
 - [Detail Kelas](./kelas.md) covers `/belajar/[kelas]`. Journey: `journeys/kelas-page.mjs`.
-- The opening rule (D-43): `journeys/two-parts.mjs` proves which Langkah can be opened by address, from `up` (state `new`) and `up --state kelas-1`.
+- The opening rule (D-56): `journeys/two-parts.mjs` proves which Langkah can be opened by address, from `up` (state `new`) and `up --state step-3`. `journeys/all-open.mjs` finishes 0.1 from `up` and checks the page that shows all Kelas open.
 
 Not mapped yet: the landing page `/`.

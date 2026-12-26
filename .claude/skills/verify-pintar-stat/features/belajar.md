@@ -6,7 +6,7 @@ The catalog is three Jalur panels, "Kenal Data", "Olah dan Sajikan Data" and "Ke
 
 - BL-1 Which Jalur is open at the start.
 - BL-2 Row states, spoken after the Kelas name: ", berikutnya", ", selesai", ", terkunci", ", N dari M Langkah selesai".
-- BL-3 A locked Jalur says "Terbuka setelah Kenal Data selesai." and still opens.
+- BL-3 A locked Jalur says "Terbuka setelah Langkah pertamamu selesai." and still opens.
 - BL-4 Keyboard, reduced motion, and no horizontal scrolling at 360 px.
 
 ## How to get to it (user POV)

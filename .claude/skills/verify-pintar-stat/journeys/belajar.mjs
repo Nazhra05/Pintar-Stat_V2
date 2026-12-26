@@ -1,10 +1,11 @@
 // /belajar (FR-02): three Jalur, the one with the suggested next Langkah open, the others folded.
-// Works from three seed states, told apart by the database: `up` (new), `up --state kelas-1`, `up --state course-done`.
+// Works from four seed states, told apart by the database: `up` (new), `--state step-3`, `kelas-1`, `course-done`.
 const JALUR = ["Kenal Data", "Olah dan Sajikan Data", "Kerjaku sebagai Agen"];
 const STATES = {
-  0: { open: "Kenal Data", locked: 2, row: /^Datamu Sudah Statistik ?, berikutnya$/ },
-  4: { open: "Olah dan Sajikan Data", locked: 0, row: /^Tabel yang Rapi ?, berikutnya$/ },
-  30: { open: "Kerjaku sebagai Agen", locked: 0, row: /^Peranmu di Satu Data ?, selesai$/ },
+  0: { open: "Kenal Data", locked: 2, next: "Datamu Sudah Statistik", row: /^Datamu Sudah Statistik ?, berikutnya$/ },
+  2: { open: "Kenal Data", locked: 0, next: "Datamu Sudah Statistik", row: /^Datamu Sudah Statistik ?, berikutnya, 2 dari 4 Langkah selesai$/ },
+  4: { open: "Olah dan Sajikan Data", locked: 0, next: "Tabel yang Rapi", row: /^Tabel yang Rapi ?, berikutnya$/ },
+  30: { open: "Kerjaku sebagai Agen", locked: 0, next: null, row: /^Peranmu di Satu Data ?, selesai$/ },
 };
 
 export default async function belajar({ page, expect, step, shot, snap, db }) {
@@ -12,7 +13,7 @@ export default async function belajar({ page, expect, step, shot, snap, db }) {
     "select count(*)::int as n from step_completions c join users u on u.id = c.user_id where u.email = 'rahmi@pintar-stat.local'",
   );
   const state = STATES[n];
-  if (!state) throw new Error(`Run from up (new), kelas-1 or course-done (Rahmi has ${n} completions).`);
+  if (!state) throw new Error(`Run from up (new), step-3, kelas-1 or course-done (Rahmi has ${n} completions).`);
   const toggle = (name) => page.getByRole("button", { name, exact: true });
 
   step(`only ${state.open} is open at the start`);
@@ -20,7 +21,10 @@ export default async function belajar({ page, expect, step, shot, snap, db }) {
   for (const name of JALUR) await expect(toggle(name)).toHaveAttribute("aria-expanded", String(name === state.open));
   await expect(page.getByRole("main").getByRole("listitem").getByRole("link")).not.toHaveCount(0);
   await expect(page.getByRole("link", { name: state.row })).toBeVisible();
-  await expect(page.getByText("Terbuka setelah Kenal Data selesai.")).toHaveCount(state.locked);
+  await expect(page.getByText("Terbuka setelah Langkah pertamamu selesai.")).toHaveCount(state.locked);
+  // Open Kelas are many, but only the suggested one stands out
+  await expect(page.locator(".bd-jalur-row--next")).toHaveText(state.next ? [new RegExp(`^${state.next}`)] : []);
+  await expect(page.locator(".bd-jalur-row--locked")).toHaveCount(n === 0 ? 8 : 0);
   await snap("start");
   await shot("start");
 

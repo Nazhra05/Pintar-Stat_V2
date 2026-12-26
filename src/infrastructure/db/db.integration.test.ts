@@ -8,7 +8,7 @@ import {
   registerAgent,
 } from "@/infrastructure/db/accounts";
 import { closeDb, db } from "@/infrastructure/db/client";
-import { completeCourseStep, getLearnerProgress } from "@/infrastructure/db/learner-progress";
+import { completeCourseStep, getCourseOverview, getLearnerProgress } from "@/infrastructure/db/learner-progress";
 import { getOpdRankingThisMonth, getOpdRankThisMonth } from "@/infrastructure/db/opd-rank";
 import { DEV_USER, seedCoreData, seedDevProgress } from "@/infrastructure/db/seed-data";
 import {
@@ -312,20 +312,18 @@ describe("account and learning data foundation", () => {
     ]);
   });
 
-  it("opens Kelas 1 only after every Langkah of Kelas 0 is done", async () => {
+  it("opens the first Langkah of every Kelas after 0.1, and keeps the order inside a Kelas", async () => {
     await seedCoreData(db);
     await seedDevProgress(db, "new");
     const id = await rahmiId();
-    for (const step of [1, 2, 3]) await completeCourseStep(db, id, 0, step);
+    await expect(completeCourseStep(db, id, 8, 1)).rejects.toThrow("not open");
 
-    await expect(completeCourseStep(db, id, 1, 1)).rejects.toThrow("not open");
-
-    await completeCourseStep(db, id, 0, 4);
-    await completeCourseStep(db, id, 1, 1);
-    const progress = await getLearnerProgress(db, id);
-    expect(progress.course?.steps.map((s) => s.status)).toEqual([
-      "done", "current", ...Array(2).fill("upcoming"),
-    ]);
+    await completeCourseStep(db, id, 0, 1);
+    await expect(completeCourseStep(db, id, 8, 2)).rejects.toThrow("not open");
+    await completeCourseStep(db, id, 8, 1);
+    await completeCourseStep(db, id, 8, 2);
+    const overview = await getCourseOverview(db, id);
+    expect(overview[8].steps.map((s) => s.status)).toEqual(["done", "done", "current"]);
   });
 
   it("completeCourseStep marks a Langkah complete idempotently and unlocks the next Langkah", async () => {

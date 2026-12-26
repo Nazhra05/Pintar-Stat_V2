@@ -1,5 +1,3 @@
-import { getKelasMeta, type JalurId } from "@/domain/learning/kelas-meta";
-
 export type PathStepStatus = "done" | "current" | "upcoming";
 
 export type CourseInput = {
@@ -37,7 +35,11 @@ export function buildLearnerPath(
   const isDone = (c: CourseInput) => c.steps.every((s) => doneIds.has(s.id));
 
   const finished = ordered.filter(isDone);
-  const title = finished.length > 0 ? finished[finished.length - 1].title : null;
+  // The Kelas are free to choose, so the title is the one earned last; of two at the same moment, the higher
+  const doneAt = new Map(completions.map((c) => [c.stepId, c.completedAt.getTime()]));
+  const finishedAt = (c: CourseInput) => Math.max(...c.steps.map((s) => doneAt.get(s.id) ?? 0));
+  const title =
+    finished.length > 0 ? finished.reduce((last, c) => (finishedAt(c) >= finishedAt(last) ? c : last)).title : null;
 
   const next = ordered.find((c) => !isDone(c));
   let course: LearnerPath["course"] = null;
@@ -88,38 +90,47 @@ export type CourseOverview = {
   steps: { position: number; name: string; status: PathStepStatus }[];
 }[];
 
-// Kelas 0 comes first; once it is done the other two Jalur open side by side, each in order
-// (FR-02, D-43). In each open Jalur only the first step that is not done is current.
+// The very first Langkah opens the first Langkah of every Kelas (FR-02, D-56). Inside a Kelas the
+// order stays: only the first step that is not done is current.
 export function buildCourseOverview(
   courses: CourseInput[],
   completions: CompletionInput[],
 ): CourseOverview {
   const doneIds = new Set(completions.map((c) => c.stepId));
-  const firstJalurDone = courses
-    .filter((c) => getKelasMeta(c.position)?.jalur.id === "kenal-data")
-    .every((c) => c.steps.every((s) => doneIds.has(s.id)));
-  const jalurWithCurrent = new Set<JalurId | undefined>();
-  return [...courses]
+  const ordered = [...courses]
     .sort((a, b) => a.position - b.position)
-    .map((course) => {
-      const jalur = getKelasMeta(course.position)?.jalur.id;
-      return {
-        position: course.position,
-        name: course.name,
-        title: course.title,
-        steps: [...course.steps]
-          .sort((a, b) => a.position - b.position)
-          .map((s) => {
-            let status: PathStepStatus = "upcoming";
-            if (doneIds.has(s.id)) status = "done";
-            else if ((firstJalurDone || jalur === "kenal-data") && !jalurWithCurrent.has(jalur)) {
-              status = "current";
-              jalurWithCurrent.add(jalur);
-            }
-            return { position: s.position, name: s.name, status };
-          }),
-      };
-    });
+    .map((course) => ({ ...course, steps: [...course.steps].sort((a, b) => a.position - b.position) }));
+  const opener = ordered[0]?.steps[0];
+  const allOpen = opener !== undefined && doneIds.has(opener.id);
+  return ordered.map((course, index) => {
+    const current = allOpen || index === 0 ? course.steps.find((s) => !doneIds.has(s.id)) : undefined;
+    return {
+      position: course.position,
+      name: course.name,
+      title: course.title,
+      steps: course.steps.map((s) => ({
+        position: s.position,
+        name: s.name,
+        status: doneIds.has(s.id) ? "done" : s === current ? "current" : "upcoming",
+      })),
+    };
+  });
+}
+
+/** Where the end of a Langkah leads: on in the same Kelas, then to the next Kelas that is not finished. */
+export function stepAfter(
+  overview: CourseOverview,
+  kelas: number,
+  langkah: number,
+): { kelas: number; langkah: number; name: string } | null {
+  const inKelas = overview.find((c) => c.position === kelas)?.steps.find((s) => s.position === langkah + 1);
+  if (inKelas) return { kelas, langkah: inKelas.position, name: inKelas.name };
+  const others = [...overview.filter((c) => c.position > kelas), ...overview.filter((c) => c.position < kelas)];
+  for (const course of others) {
+    const step = course.steps.find((s) => s.status === "current");
+    if (step) return { kelas: course.position, langkah: step.position, name: step.name };
+  }
+  return null;
 }
 
 export function isStepOpen(

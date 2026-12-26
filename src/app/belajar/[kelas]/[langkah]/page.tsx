@@ -30,7 +30,9 @@ import { Langkah75 } from "@/components/langkah/langkah-7-5";
 import { Langkah81 } from "@/components/langkah/langkah-8-1";
 import { Langkah82 } from "@/components/langkah/langkah-8-2";
 import { Langkah83 } from "@/components/langkah/langkah-8-3";
-import { builtLangkah, langkahHref, parseLangkahSlug } from "@/domain/learning/langkah-catalog";
+import { ALL_OPEN_HREF, kelasHref } from "@/domain/learning/kelas-meta";
+import { langkahHref, parseLangkahSlug } from "@/domain/learning/langkah-catalog";
+import { stepAfter } from "@/domain/learning/learner-path";
 import { requireAgent } from "@/infrastructure/auth/session";
 import { db } from "@/infrastructure/db/client";
 import { getCourseOverview } from "@/infrastructure/db/learner-progress";
@@ -86,29 +88,13 @@ export default async function LangkahPage({
   const course = overview.find((c) => c.position === slug.kelas);
   const step = course?.steps.find((s) => s.position === slug.langkah);
   if (!course || !step) notFound();
-  if (step.status === "upcoming") redirect("/belajar");
+  if (step.status === "upcoming") redirect(kelasHref(slug.kelas));
 
-  const nextInCourse = builtLangkah(slug.kelas, slug.langkah + 1)
-    ? course.steps.find((s) => s.position === slug.langkah + 1)
-    : undefined;
-  const nextCourse = !nextInCourse
-    ? overview.find((c) => c.position === slug.kelas + 1)
-    : undefined;
-  const firstInNextCourse =
-    nextCourse && builtLangkah(slug.kelas + 1, 1)
-      ? nextCourse.steps.find((s) => s.position === 1)
-      : undefined;
-
-  const nextHref = nextInCourse
-    ? langkahHref(slug.kelas, slug.langkah + 1)
-    : firstInNextCourse
-      ? langkahHref(slug.kelas + 1, 1)
-      : "/beranda";
-  const nextLabel = nextInCourse
-    ? `Lanjut: ${nextInCourse.name}`
-    : firstInNextCourse
-      ? `Lanjut: ${firstInNextCourse.name}`
-      : "Kembali ke Beranda";
+  // The first Langkah opens all the others: its first finish leads to the page that shows it
+  const opensAll = slug.kelas === 0 && slug.langkah === 1 && step.status === "current";
+  const next = stepAfter(overview, slug.kelas, slug.langkah);
+  const nextHref = opensAll ? ALL_OPEN_HREF : next ? langkahHref(next.kelas, next.langkah) : "/beranda";
+  const nextLabel = opensAll ? "Lanjut" : next ? `Lanjut: ${next.name}` : "Kembali ke Beranda";
 
   return (
     <Player

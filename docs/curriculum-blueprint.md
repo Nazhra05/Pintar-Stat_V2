@@ -108,7 +108,7 @@ Ideas, not a menu: the activity comes from the material (D-47).
 
   Pustaka then holds a job aid for their own work.
 - **Calendar awareness.** Beranda can say where the yearly cycle is this month, for example "Februari: saatnya memproduksi data". This is a later extension, not a first-build item.
-- **Three Jalur (D-43).** Kenal Data (Kelas 0), Olah dan Sajikan Data (Kelas 1 to 3), Kerjaku sebagai Agen (Kelas 4 to 8). Kelas 0 comes first; when it is done, Kelas 1 and Kelas 4 open together. Inside a Jalur the order stays.
+- **Three Jalur (D-43).** Kenal Data (Kelas 0), Olah dan Sajikan Data (Kelas 1 to 3), Kerjaku sebagai Agen (Kelas 4 to 8). Langkah 0.1 comes first; when it is done, the first Langkah of every Kelas opens, and inside a Kelas the order stays (D-56).
 - **Placement (later).** An agent who passes a short check may skip Part A Kelas. This is the "skip by test" extension already named in FR-02.
 
 ## 6. The path: 2 parts, 9 Kelas (0 to 8), 30 materials

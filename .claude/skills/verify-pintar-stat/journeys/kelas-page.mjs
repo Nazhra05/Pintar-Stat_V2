@@ -2,11 +2,11 @@
 // Works from five seed states, told apart by the database: `up` (new), `--state step-3`, `step-4`, `kelas-1`, `course-done`.
 const KELAS_0 = ["Data dan Statistik", "Mengolah Data", "Sensus, Survei, Kompromin", "Statistik Dasar, Sektoral, Khusus"];
 const STATES = {
-  0: { kelas0: "Mulai", current: 0, locked: { 1: "Selesaikan Kenal Data", 4: "Selesaikan Kenal Data", 5: "Selesaikan Kelas “Peranmu di Satu Data”" } },
-  2: { kelas0: "Lanjutkan", current: 2, locked: {} },
-  3: { kelas0: "Lanjutkan", current: 3, locked: {} },
-  4: { kelas0: "Buka lagi", current: null, locked: { 2: "Selesaikan Kelas “Tabel yang Rapi”" } },
-  30: { kelas0: "Buka lagi", current: null, locked: {} },
+  0: { kelas0: "Mulai", current: 0, locked: [1, 4, 5] },
+  2: { kelas0: "Lanjutkan", current: 2, locked: [] },
+  3: { kelas0: "Lanjutkan", current: 3, locked: [] },
+  4: { kelas0: "Buka lagi", current: null, locked: [] },
+  30: { kelas0: "Buka lagi", current: null, locked: [] },
 };
 
 export default async function kelasPage({ page, expect, step, shot, snap, db, viewport }) {
@@ -381,11 +381,11 @@ export default async function kelasPage({ page, expect, step, shot, snap, db, vi
     }
   }
 
-  for (const [kelas, reason] of Object.entries(state.locked)) {
-    step(`Kelas ${kelas} is locked: ${reason}`);
+  for (const kelas of state.locked) {
+    step(`Kelas ${kelas} is locked`);
     await page.goto(`/belajar/kelas-${kelas}`);
     await expect(stops.first()).toHaveAttribute("aria-pressed", "true");
-    await expect(action).toContainText(`Terkunci. ${reason} untuk membuka Kelas ini.`);
+    await expect(action).toContainText("Terkunci. Selesaikan Langkah pertamamu untuk membuka semua Kelas.");
     await expect(cta).toHaveCount(0);
     await firstScreen();
     await shot(`kelas-${kelas}-locked`, { fullPage: false });

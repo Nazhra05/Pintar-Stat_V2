@@ -73,9 +73,7 @@ function KelasCard({ slide, isActive }: { readonly slide: BerandaSlide; readonly
       </div>
 
       <p className="bd-home-next">
-        {slide.position === 4
-          ? "Selesaikan Kenal Data untuk membuka."
-          : "Selesaikan kelas sebelumnya untuk membuka."}
+        Selesaikan Langkah pertamamu untuk membuka.
       </p>
 
       <button

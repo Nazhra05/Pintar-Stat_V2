@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCourseOverview, buildLearnerPath, isStepOpen } from "@/domain/learning/learner-path";
+import { buildCourseOverview, buildLearnerPath, isStepOpen, stepAfter } from "@/domain/learning/learner-path";
 
 const course0 = {
   position: 0,
@@ -67,16 +67,27 @@ describe("buildLearnerPath", () => {
     expect(path.course?.steps.map((s) => s.status)).toEqual(["current", "upcoming"]);
   });
 
-  it("two courses done: title of the highest finished course", () => {
+  it("two courses finished at the same moment: title of the higher one", () => {
     const path = buildLearnerPath([course1, course0], [
       { stepId: "a", completedAt: day1 },
       { stepId: "b", completedAt: day1 },
       { stepId: "c", completedAt: day1 },
-      { stepId: "d", completedAt: day2 },
-      { stepId: "e", completedAt: day2 },
+      { stepId: "d", completedAt: day1 },
+      { stepId: "e", completedAt: day1 },
     ]);
     expect(path.title).toBe("Pengelola Data");
     expect(path.course).toBeNull();
+  });
+
+  it("two courses done: title of the one that was finished last, not of the higher one", () => {
+    const path = buildLearnerPath([course0, course1], [
+      { stepId: "a", completedAt: day1 },
+      { stepId: "d", completedAt: day1 },
+      { stepId: "e", completedAt: day1 },
+      { stepId: "b", completedAt: day1 },
+      { stepId: "c", completedAt: day2 },
+    ]);
+    expect(path.title).toBe("Melek Data");
   });
 });
 
@@ -85,12 +96,6 @@ describe("buildCourseOverview and isStepOpen", () => {
     const overview = buildCourseOverview([course1, course0], [{ stepId: "a", completedAt: day1 }]);
     expect(overview.map((c) => c.position)).toEqual([0, 1]);
     expect(overview[0].steps.map((s) => s.status)).toEqual(["done", "current", "upcoming"]);
-    expect(overview[1].steps.map((s) => s.status)).toEqual(["upcoming", "upcoming"]);
-  });
-
-  it("opens the next course only after every step of the previous course is done", () => {
-    const completions = ["a", "b", "c"].map((stepId) => ({ stepId, completedAt: day1 }));
-    const overview = buildCourseOverview([course0, course1], completions);
     expect(overview[1].steps.map((s) => s.status)).toEqual(["current", "upcoming"]);
   });
 
@@ -100,12 +105,12 @@ describe("buildCourseOverview and isStepOpen", () => {
     expect(isStepOpen(courses, completions, 0, 1)).toBe(true);
     expect(isStepOpen(courses, completions, 0, 2)).toBe(true);
     expect(isStepOpen(courses, completions, 0, 3)).toBe(false);
-    expect(isStepOpen(courses, completions, 1, 1)).toBe(false);
+    expect(isStepOpen(courses, completions, 1, 2)).toBe(false);
     expect(isStepOpen(courses, completions, 9, 1)).toBe(false);
   });
 });
 
-describe("Kelas 0 first, then two Jalur side by side (FR-02, D-43)", () => {
+describe("the first Langkah opens every Kelas (FR-02, D-56)", () => {
   const kelas = (position: number, ids: string[]) => ({
     position,
     name: `Kelas ${position}`,
@@ -117,41 +122,50 @@ describe("Kelas 0 first, then two Jalur side by side (FR-02, D-43)", () => {
     kelas(1, ["1.1", "1.2"]),
     kelas(2, ["2.1"]),
     kelas(4, ["4.1", "4.2"]),
-    kelas(5, ["5.1"]),
   ];
-  const open = (doneIds: string[]) => {
-    const completions = doneIds.map((stepId) => ({ stepId, completedAt: day1 }));
-    return path.flatMap((c) =>
-      c.steps.filter((s) => isStepOpen(path, completions, c.position, s.position)).map((s) => s.id),
+  const completed = (ids: string[]) => ids.map((stepId) => ({ stepId, completedAt: day1 }));
+  const open = (doneIds: string[]) =>
+    path.flatMap((c) =>
+      c.steps.filter((s) => isStepOpen(path, completed(doneIds), c.position, s.position)).map((s) => s.id),
     );
-  };
 
   it("opens only the first Langkah of Kelas 0 to a new agent", () => {
     expect(open([])).toEqual(["0.1"]);
   });
 
-  it("keeps Kelas 1 and Kelas 4 locked until every Langkah of Kelas 0 is done", () => {
-    expect(open(["0.1"])).toEqual(["0.1", "0.2"]);
+  it("opens the first Langkah of every Kelas once 0.1 is done", () => {
+    expect(open(["0.1"])).toEqual(["0.1", "0.2", "1.1", "2.1", "4.1"]);
   });
 
-  it("opens Kelas 1 and Kelas 4 together when Kelas 0 is done", () => {
-    expect(open(["0.1", "0.2"])).toEqual(["0.1", "0.2", "1.1", "4.1"]);
-  });
-
-  it("moves each Jalur on its own, in order", () => {
-    expect(open(["0.1", "0.2", "4.1"])).toEqual(["0.1", "0.2", "1.1", "4.1", "4.2"]);
-    expect(open(["0.1", "0.2", "1.1", "1.2"])).toEqual(["0.1", "0.2", "1.1", "1.2", "2.1", "4.1"]);
-    expect(open(["0.1", "0.2", "4.1", "4.2"])).toEqual(["0.1", "0.2", "1.1", "4.1", "4.2", "5.1"]);
-  });
-
-  it("keeps a finished Langkah open even when Kelas 0 is not done", () => {
-    expect(open(["4.1"])).toEqual(["0.1", "4.1"]);
+  it("keeps the order inside a Kelas", () => {
+    expect(open(["0.1", "4.1"])).toEqual(["0.1", "0.2", "1.1", "2.1", "4.1", "4.2"]);
   });
 
   it("still suggests Kelas 0 first after a finished Kelas 4, with the title that was earned", () => {
-    const done = ["4.1", "4.2"].map((stepId) => ({ stepId, completedAt: day1 }));
-    const learner = buildLearnerPath(path, done);
+    const learner = buildLearnerPath(path, completed(["0.1", "4.1", "4.2"]));
     expect(learner.course?.position).toBe(0);
     expect(learner.title).toBe("Gelar 4");
+  });
+
+  const after = (doneIds: string[], kelasPosition: number, step: number) => {
+    const next = stepAfter(buildCourseOverview(path, completed(doneIds)), kelasPosition, step);
+    return next && `${next.kelas}.${next.langkah}`;
+  };
+
+  it("leads to the next Langkah of the same Kelas", () => {
+    expect(after(["0.1"], 1, 1)).toBe("1.2");
+  });
+
+  it("leads from the last Langkah to the next Kelas that is not finished", () => {
+    expect(after(["0.1", "1.1", "2.1"], 1, 2)).toBe("4.1");
+    expect(after(["0.1", "4.1"], 1, 2)).toBe("2.1");
+  });
+
+  it("goes back to an earlier Kelas when nothing is left after this one", () => {
+    expect(after(["0.1", "4.1"], 4, 2)).toBe("0.2");
+  });
+
+  it("leads nowhere when everything else is finished", () => {
+    expect(after(["0.1", "0.2", "1.1", "1.2", "2.1", "4.1"], 4, 2)).toBeNull();
   });
 });
