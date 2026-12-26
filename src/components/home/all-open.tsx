@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type AnimationEvent, type CSSProperties } from "react";
 import { ClassIllustration } from "@/components/icons/class-illustration";
 import { loadSound, playSound } from "@/components/langkah/ila/sound";
 import { kelasHref, kelasVars } from "@/domain/learning/kelas-meta";
@@ -39,13 +39,10 @@ export function AllOpen({
     const pictures = [...(grid.current?.querySelectorAll("img") ?? [])];
     void Promise.allSettled([...pictures.map((picture) => picture.decode()), loadSound("open")]).then(() => setReady(true));
   }, []);
-  useEffect(() => {
-    if (!ready) return;
-    // One note for each Kelas that lights up
-    const notes = setTimeout(() => void playSound("open"), LIGHTS_FROM);
-    return () => clearTimeout(notes);
-  }, [ready]);
 
+  const startNotes = (event: AnimationEvent) => {
+    if (event.animationName === "ao-hop") void playSound("open");
+  };
   const lit = LIGHTS_FROM + courses.length * LIGHT_GAP;
 
   return (
@@ -59,7 +56,12 @@ export function AllOpen({
 
       <ul className="ao-grid" ref={grid}>
         {courses.map(({ position, name }, i) => (
-          <li key={position} style={{ ...kelasVars(position), ...at(LIGHTS_FROM + i * LIGHT_GAP) }}>
+          <li
+            key={position}
+            style={{ ...kelasVars(position), ...at(LIGHTS_FROM + i * LIGHT_GAP) }}
+            // One note for each Kelas that lights up, begun by the first one itself
+            onAnimationStart={i === 0 ? startNotes : undefined}
+          >
             <Link href={kelasHref(position)}>
               <span className="ao-art">
                 <span className="ao-grey">

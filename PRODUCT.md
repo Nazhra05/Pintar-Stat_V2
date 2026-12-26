@@ -27,7 +27,7 @@ Used between other office duties, in sessions of 2 to 4 minutes per Langkah. The
 ## Brand Commitments
 - Name PINTAR-STAT, logo in `references/brand/pintar-stat/`; BPS Kabupaten Solok Selatan.
 - Voice: Indonesian, semi-formal, friendly, no slang, no arcade tone. Pandu is the in-app guide, at most two short sentences per screen.
-- Titles per Kelas (Melek Data for Kelas 0), invented and not real civil-service positions.
+- Titles per Kelas (Pengolah Data for Kelas 0): roles in statistical work, not names of civil-service positions (D-58).
 
 ## Evidence on Hand
 - Storyboards with case text, data rows and takeaway cards: `docs/content/kelas-0/` to `kelas-3/`.

@@ -1,6 +1,6 @@
 # HANDOFF: state of the last session
 
-Updated: 2026-12-26. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).**
+Updated: 2026-12-27. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).**
 
 ## Next session (owner, 2026-12-26)
 1. **UI-06 is finished and pushed (2026-12-26), not on the server yet:** all 30 Langkah have the new pictures. The owner has seen a selection in the chat and may send remarks; ask for them first. Not checked: a real phone, Safari, and the rounds that no journey reaches. How the pictures are made: `.verify-runs/aset-3d/README.md` (this machine only).
