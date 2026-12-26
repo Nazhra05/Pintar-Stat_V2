@@ -597,6 +597,11 @@
     padding: 0 16px;
   }
 
+  /* The same element: the line above would press the title against the top bar */
+  .ps-hero-grid {
+    padding-block: 28px 8px;
+  }
+
   .ps-hero-subtitle {
     font-size: 15px;
   }

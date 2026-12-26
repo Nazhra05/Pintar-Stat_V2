@@ -60,6 +60,7 @@ Sources: Brilliant treats a wrong answer as a clue to the learner's thinking and
 - **Right after a miss, with only two options:** the item comes back once at the end of the series ("Item ini muncul lagi nanti, untuk memastikan."), because a second try between two options proves little (`src/domain/learning/practice-queue.ts`).
 - **Shared blocks:** `IlaChoiceList` for a choice question, `IlaNumberAnswer` for a number the learner types (`ila-answer.tsx`), `DatakuNotice` on every screen that uses Dataku (`dataku-notice.tsx`). Use them before writing a new one.
 - **Focus ring:** only for the keyboard (`data-keyboard`, `keyboard-focus.tsx`, rule in `globals.css`). Without that rule the browser shows it now and then when the app moves the focus. Style a ring per component as usual; do not add rings for the pointer.
+- **The result on a phone is a sheet (2026-12-26):** it grows out of the button bar, first only with its title, so that the picture is seen; the reason opens by itself after 1.5 seconds and folds with the arrow or a swipe. On a wide screen it stays a card. The bars of a browser take a fifth of a phone: look at a screen at `390x664`, not only at `390x844`.
 - **Nothing widens the page:** `.ila-viewport` cuts off what flies out sideways, because a phone zooms out as soon as the page gets wider.
 - The dock tint is never the only cue: words and semantic tone markers always state right, wrong, or info.
 

@@ -19,7 +19,7 @@ export default async function hintsRandom({ page, expect, step: say, shot }) {
     };
     await open(); let wrong = 0;
     while (Date.now() - begin < 45000 && !done) {
-      if (await dialog.count()) { await dialog.getByRole("button").last().click().catch(() => {}); continue; }
+      if (await dialog.count()) { await dialog.getByRole("button", { name: "Mulai" }).click().catch(() => {}); continue; }
       if (await card.count()) {
         const cls = (await card.getAttribute("class").catch(() => "")) ?? "";
         const retry = ((await primary.getAttribute("class").catch(() => "")) ?? "").includes("ila-cta--retry"); // else the card is on its way out
@@ -38,7 +38,7 @@ export default async function hintsRandom({ page, expect, step: say, shot }) {
           await shot(`${k}${l}-${at}-b`, { fullPage: false });
           const ask = await card.locator(".ila-hint-ask").innerText();
           await primary.click(); await expect(page.locator(".ila-result")).toHaveCount(0);
-          await page.waitForTimeout(300); if (await dialog.count()) await dialog.getByRole("button").last().click();
+          await page.waitForTimeout(300); if (await dialog.count()) await dialog.getByRole("button", { name: "Mulai" }).click();
           await page.getByRole("button", { name: "Lihat petunjuk" }).click(); await expect(dialog).toContainText(ask);
           done = true; break;
         }

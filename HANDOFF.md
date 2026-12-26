@@ -4,6 +4,7 @@ Updated: 2026-12-26. **All work happens directly on `main` in the primary checko
 
 ## Next session (owner, 2026-12-26)
 1. **UI-06 is finished and pushed (2026-12-26), not on the server yet:** all 30 Langkah have the new pictures. The owner has seen a selection in the chat and may send remarks; ask for them first. Not checked: a real phone, Safari, and the rounds that no journey reaches. How the pictures are made: `.verify-runs/aset-3d/README.md` (this machine only).
+   **Phones (same day, owner: "the website feels good, the phone not yet"):** the result is a sheet that folds (`DESIGN.md`, journey `result-sheet.mjs`), slimmer bars, no hover color left after a tap, no reload when pulling down. Tested at `390x664` in Edge with touch, not on a real phone: ask how it feels now.
 2. **Pushed on 2026-12-26 (`db6cb2d`), not confirmed on the server:** the first Langkah opens every Kelas (D-56), and short sounds in the learning shell (D-57). All journeys passed at both viewports; not heard on a real phone, iPhone above all. Ask whether the owner has updated the server. This replaces item 2 below.
 3. **Moment of a new Gelar:** the owner chose the lively animation ("Meriah", `.verify-runs/aset-3d/gelar/animasi-gelar.gif`); not built. Names and pictures of the nine Gelar are to be thought over again.
 4. **O-07:** message and form are not written. No groups and no fixed path any more; no duration is named to the participants.

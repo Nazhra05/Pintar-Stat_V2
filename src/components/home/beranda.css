@@ -2780,3 +2780,31 @@ a.bd-mini:active {
     transition: none;
   }
 }
+
+/* A phone with the bars of the browser: the button of the Kelas stays above the bar at the bottom */
+@media (max-width: 640px) and (max-height: 720px) {
+  .bd-home-shell {
+    margin-top: 0;
+    gap: 10px;
+  }
+
+  .bd-home-card {
+    padding: 14px 18px 18px;
+  }
+
+  .bd-home-card-label {
+    margin-bottom: 6px;
+  }
+
+  .bd-home-art {
+    margin-bottom: 8px;
+  }
+
+  .bd-home-progress {
+    margin: 12px 0 10px;
+  }
+
+  .bd-home-next {
+    margin-bottom: 14px;
+  }
+}

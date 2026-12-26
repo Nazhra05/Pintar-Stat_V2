@@ -157,6 +157,65 @@ function HintText({ hint }: { readonly hint: IlaHint }) {
   );
 }
 
+/** On a phone the picture comes first: the reason opens by itself after this time, in ms. */
+const REASON_FROM = 1500;
+const SWIPE = 24;
+
+/**
+ * What came of the answer. On a phone it is a sheet that can be folded to its title, by its button or
+ * with a swipe, because it lies over the picture it talks about; on a wide screen it is always open.
+ */
+function ResultCard({ kind, title, children }: {
+  readonly kind: IlaDockFeedback["kind"];
+  readonly title: string;
+  readonly children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const from = useRef<number | null>(null);
+  const turn = (next: boolean) => {
+    setTouched(true);
+    setOpen(next);
+  };
+
+  useEffect(() => {
+    if (touched) return;
+    const timer = setTimeout(() => setOpen(true), REASON_FROM);
+    return () => clearTimeout(timer);
+  }, [touched]);
+
+  return (
+    <div className={`ila-result ila-result--${kind} ${open ? "" : "ila-result--folded"}`}>
+      <div
+        className="ila-result-head"
+        onPointerDown={(event) => {
+          from.current = event.clientY;
+        }}
+        onPointerUp={(event) => {
+          const way = event.clientY - (from.current ?? event.clientY);
+          if (Math.abs(way) >= SWIPE) turn(way < 0);
+        }}
+      >
+        <p className="ila-result-title">{title}</p>
+        <button
+          type="button"
+          className="ila-result-fold"
+          aria-label={open ? "Lipat penjelasan" : "Buka penjelasan"}
+          aria-expanded={open}
+          onClick={() => turn(!open)}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </div>
+      <div className="ila-result-body">
+        <div>{children}</div>
+      </div>
+    </div>
+  );
+}
+
 function BulbIcon() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -520,12 +579,12 @@ export function IlaShell({
                       }
                       transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      <div className={`ila-result ila-result--${resolvedFeedback.kind}`}>
-                        {hintOnCard ? (
+                      {hintOnCard ? (
+                        <div className={`ila-result ila-result--${resolvedFeedback.kind}`}>
                           <HintText hint={hintOnCard} />
-                        ) : (
-                          <>
-                            <p className="ila-result-title">{resolvedFeedback.label}</p>
+                        </div>
+                      ) : (
+                        <ResultCard kind={resolvedFeedback.kind} title={resolvedFeedback.label}>
                             {resolvedFeedback.whyText ? <p>{resolvedFeedback.whyText}</p> : null}
                             {feedback?.term ? (
                               <div className="ila-result-term">
@@ -548,9 +607,8 @@ export function IlaShell({
                                 <BulbIcon /> Beri petunjuk
                               </button>
                             ) : null}
-                          </>
-                        )}
-                      </div>
+                        </ResultCard>
+                      )}
                     </motion.div>
                   ) : null}
                 </AnimatePresence>

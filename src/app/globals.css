@@ -184,6 +184,8 @@
 }
 
 html {
+  /* No grey flash over what was tapped: buttons show the press themselves */
+  -webkit-tap-highlight-color: transparent;
   scrollbar-color: var(--color-border-subtle) transparent;
   scrollbar-width: thin;
 }
@@ -927,4 +929,6 @@ body {
 /* Keep focused fields clear of the sticky focus bar and the fixed action bar (WCAG 2.4.11). */
 :root:has(.ila-viewport) {
   scroll-padding: 72px 0 96px;
+  /* Pulling down on a phone would reload the page and lose the round */
+  overscroll-behavior: none;
 }

@@ -20,6 +20,15 @@
   outline-offset: 2px;
 }
 
+/* A press on something to tap or drag selects no text and opens no menu */
+/* :where, so that what is dragged keeps its own touch-action */
+:where(.ila-viewport) :where(button, a, [role="button"]) {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .ila-metric {
   font-variant-numeric: tabular-nums;
 }
@@ -61,9 +70,11 @@
   transition: background-color 150ms ease, color 150ms ease;
 }
 
-.ila-exit-link:hover {
-  background: var(--color-surface-muted, #eef3f8);
-  color: var(--color-ink-primary, #0e1a2b);
+@media (hover: hover) {
+  .ila-exit-link:hover {
+    background: var(--color-surface-muted, #eef3f8);
+    color: var(--color-ink-primary, #0e1a2b);
+  }
 }
 
 .ila-progress-center {
@@ -227,8 +238,10 @@
   cursor: pointer;
 }
 
-.ila-instruction-open:hover {
-  background-color: var(--color-brand-soft);
+@media (hover: hover) {
+  .ila-instruction-open:hover {
+    background-color: var(--color-brand-soft);
+  }
 }
 
 .ila-calculator-open:disabled {
@@ -463,9 +476,11 @@
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
 }
 
-.ila-select-cell:hover:not(:disabled) {
-  border-color: var(--color-brand-core, #009fe3);
-  background: var(--color-brand-soft, #ebf8fe);
+@media (hover: hover) {
+  .ila-select-cell:hover:not(:disabled) {
+    border-color: var(--color-brand-core, #009fe3);
+    background: var(--color-brand-soft, #ebf8fe);
+  }
 }
 
 .ila-select-cell--selected {
@@ -542,10 +557,12 @@
   transition: transform 110ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
 }
 
-.ila-choice-card:hover:not(:disabled) {
-  border-color: var(--color-brand-border, #bae6fd);
-  background: color-mix(in srgb, var(--color-brand-soft, #ebf8fe) 45%, #ffffff);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .ila-choice-card:hover:not(:disabled) {
+    border-color: var(--color-brand-border, #bae6fd);
+    background: color-mix(in srgb, var(--color-brand-soft, #ebf8fe) 45%, #ffffff);
+    transform: translateY(-1px);
+  }
 }
 
 .ila-choice-card:active:not(:disabled) {
@@ -713,6 +730,17 @@
   background: var(--color-accent-soft);
 }
 
+/* Folding is for phones, see the end of this file */
+.ila-result-fold {
+  display: none;
+}
+
+.ila-result-body > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .ila-result p {
   margin: 0;
   font-size: 16px;
@@ -817,10 +845,6 @@
   box-shadow: 0 4px 0 var(--color-accent-text);
 }
 
-.ila-cta.ila-cta--retry:hover:not(:disabled) {
-  background: var(--color-accent-solid);
-}
-
 /* A tap on a phone leaves the hover state behind: only a real pointer gets it */
 @media (hover: hover) {
   .ila-cta.ila-cta--retry:hover:not(:disabled) {
@@ -917,8 +941,10 @@
   color: var(--color-brand-action, #0073a8);
 }
 
-.ila-why-btn--info:hover {
-  background: var(--color-brand-soft, #ebf8fe);
+@media (hover: hover) {
+  .ila-why-btn--info:hover {
+    background: var(--color-brand-soft, #ebf8fe);
+  }
 }
 
 .ila-dock-actions {
@@ -947,9 +973,11 @@
   transition: background-color 140ms ease, transform 100ms ease, box-shadow 100ms ease;
 }
 
-.ila-cta:hover:not(:disabled) {
-  background: var(--color-brand-deep, #005a85);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .ila-cta:hover:not(:disabled) {
+    background: var(--color-brand-deep, #005a85);
+    transform: translateY(-1px);
+  }
 }
 
 .ila-cta:active:not(:disabled) {
@@ -970,10 +998,12 @@
   box-shadow: 0 3px 0 var(--color-border-subtle, #dce5ee);
 }
 
-.ila-cta--secondary:hover:not(:disabled) {
-  background: var(--color-brand-soft, #ebf8fe);
-  border-color: var(--color-brand-border, #bae6fd);
-  color: var(--color-brand-action, #0073a8);
+@media (hover: hover) {
+  .ila-cta--secondary:hover:not(:disabled) {
+    background: var(--color-brand-soft, #ebf8fe);
+    border-color: var(--color-brand-border, #bae6fd);
+    color: var(--color-brand-action, #0073a8);
+  }
 }
 
 .ila-retry-btn {
@@ -1244,6 +1274,128 @@
 
   .ila-summary {
     padding: 20px;
+  }
+
+  /* The bars of the browser take a fifth of a phone: what is left belongs to the stage */
+  .ila-topbar-inner {
+    min-height: 52px;
+    padding-block: 4px;
+  }
+
+  .ila-main--stage-only {
+    padding-top: 12px;
+  }
+
+  .ila-dock--result .ila-dock-inner {
+    padding: 8px 14px max(12px, env(safe-area-inset-bottom));
+  }
+
+  /* ---------- The result is a sheet that grows out of the button bar ---------- */
+  .ila-result-slide {
+    width: 100%;
+    padding-bottom: 0;
+  }
+
+  .ila-result {
+    gap: 0;
+    padding: 4px 16px 10px;
+    border-width: 2.5px 0 0;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -6px 20px rgba(14, 26, 43, 0.14);
+  }
+
+  .ila-result-slot:has(.ila-result--wrong) + .ila-dock-inner {
+    border-top-color: transparent;
+    background: var(--color-accent-soft);
+  }
+
+  .ila-result-slot:has(.ila-result--right) + .ila-dock-inner {
+    border-top-color: transparent;
+    background: var(--color-brand-soft);
+  }
+
+  .ila-result > .ila-hint {
+    padding-top: 12px;
+  }
+
+  .ila-result-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding-block: 5px;
+    /* A swipe over the title folds the sheet and does not scroll the page */
+    touch-action: none;
+  }
+
+  .ila-result .ila-result-title {
+    flex: 1;
+    font-size: 18px;
+    line-height: 1.25;
+  }
+
+  .ila-result p {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .ila-result-fold {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-brand-action);
+    cursor: pointer;
+  }
+
+  .ila-result--wrong .ila-result-fold {
+    color: var(--color-accent-text);
+  }
+
+  .ila-result-fold svg {
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .ila-result--folded .ila-result-fold svg {
+    transform: rotate(180deg);
+  }
+
+  .ila-result-body {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 320ms cubic-bezier(0.22, 1, 0.36, 1), visibility 320ms;
+  }
+
+  .ila-result-body > div {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .ila-result--folded .ila-result-body {
+    grid-template-rows: 0fr;
+    visibility: hidden;
+  }
+
+  .ila-result-term {
+    margin-top: 2px;
+    padding: 8px 14px 9px;
+  }
+
+  .ila-result-term strong {
+    font-size: 19px;
+  }
+
+  .ila-result .ila-result-term p + p {
+    font-size: 14px;
+  }
+
+  .ila-hint-open {
+    margin-block: 2px 4px;
   }
 }
 
