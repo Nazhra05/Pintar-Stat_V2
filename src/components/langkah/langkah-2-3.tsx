@@ -379,7 +379,7 @@ const REQUESTS: Readonly<Record<RequestId, RequestText>> = {
     writeAnswer: (written) => `${written} menit`,
   },
   chairs: {
-    words: "Bulan depan ada penyuluhan lagi, dan kursinya harus disewa dulu.",
+    words: "Bulan depan ada penyuluhan lagi. Kursinya disewa sebanyak orang yang biasa hadir.",
     caption: "Yang hadir di penyuluhan",
     rows: ["Juli", "Agustus", "September", "Oktober", "November"],
     remark: "hujan deras",

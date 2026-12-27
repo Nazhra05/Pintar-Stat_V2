@@ -123,6 +123,12 @@ export default async function jenisMetadata({ page, expect, step, shot, db, fill
   await again("Coba di sekolah lain");
   expect(await rows()).not.toEqual(first);
   places = await sorted();
+  await share(places[3], places[0]);
+  await dock("Kirim keduanya").click();
+  await says(places[3].name); await says("sambil memegang piala"); // twice in a row the biggest is not the best
+  await view("trophy-biggest-again");
+  await again("Coba di sekolah lain");
+  places = await sorted();
   await share(places[0], places[3]);
   await dock("Kirim keduanya").click();
   await says(places[0].name); await says("masih menunggu");

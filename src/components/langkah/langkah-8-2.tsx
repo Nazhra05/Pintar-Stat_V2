@@ -55,12 +55,16 @@ const SHARED_THINGS: Partial<Record<PlaceArt, { readonly name: string; readonly 
   letter: { name: "letter", width: 320, height: 240 },
 };
 
-function PlacePicture({ place: { wall, art }, number }: { readonly place: Place; readonly number?: number }) {
+const Thing = ({ art }: { readonly art: PlaceArt }) => (
+  <Scene className="l82-thing" {...(SHARED_THINGS[art] ?? { name: `place-${art}`, width: 96, height: 96 })} />
+);
+
+function PlacePicture({ place: { wall, art }, number }: { readonly place: Place; readonly number: number }) {
   return (
     <span className="l82-place" aria-hidden="true">
       <Scene name={`town-house-${wall}`} width={168} height={156} />
-      <Scene className="l82-thing" {...(SHARED_THINGS[art] ?? { name: `place-${art}`, width: 96, height: 96 })} />
-      {number === undefined ? null : <span className="l82-number">{number}</span>}
+      <Thing art={art} />
+      <span className="l82-number">{number}</span>
     </span>
   );
 }
@@ -120,7 +124,8 @@ function Sheet({ points, marked, signed, onToggle }: {
       <ol>
         {points.map(({ listed }, row) => (
           <li key={listed.name} className={marked.includes(row) ? "l82-marked" : ""}>
-            <PlacePicture place={listed} />
+            {/* Without the house: its color is not what the sheet is about */}
+            <Thing art={listed.art} />
             <p>
               <strong>{row + 1}. {listed.name}</strong>
               <span>Penjaga {listed.keeper}</span>

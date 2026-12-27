@@ -10,8 +10,8 @@ const AGAINST = [
   [/Dapur/, /punya warung/], [/Papan harga/, /empat kotak/], [/Studio Cahaya/, /Studio Cahaya/],
   [/meja peminjaman/, /kartu pinjam kertas/], [/Pintu perpustakaan/, /hari Minggu/], [/Mesin tik/, /mesin tik/],
 ];
-const FIGURE = /^(Lapangan voli|Taman bermain|Halte bus)$/;
-const RULE = /^(Tempat cetak foto|Tempat menonton film|Sekolah yang punya komputer)$/;
+const FIGURE = /^(Lapangan voli|Taman bermain|Sekolah yang punya komputer)$/;
+const RULE = /^(Tempat cetak foto|Tempat menonton film|Halte bus)$/;
 const FITS = "Masih cocok", FIGURE_NOT = "Angkanya tidak cocok", RULE_NOT = "Aturannya tidak cocok";
 
 export default async function reviuData({ page, expect, step, shot, db, fillCard }) {
@@ -212,7 +212,7 @@ export default async function reviuData({ page, expect, step, shot, db, fillCard
   await again("Buka berkas lain");
   await judge((_, text) => (text.includes("tahun lalu") ? FIGURE_NOT : /dari 19/.test(text) ? RULE_NOT : FITS));
   await dock("Kirim keempatnya").click();
-  await says("Empat berkas berakhir kacau."); await view("files-old-suspects");
+  await says("Dua berkas berakhir kacau."); await view("files-old-suspects");
 
   step("four files: judged by what somebody saw today");
   await again("Buka berkas lain");

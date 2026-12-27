@@ -80,10 +80,20 @@ describe("blocking a table", () => {
 
   it("combines rows and columns into a rectangle, in any order", () => {
     const rowsFirst = tapColumn(tapRow(market, tapRow(market, NO_BLOCK, pauhDuo), sangir), 3);
-    const columnFirst = tapRow(market, tapRow(market, tapColumn(NO_BLOCK, 3), sangir), pauhDuo);
+    const columnFirst = tapRow(market, tapRow(market, tapColumn(NO_BLOCK, 3), 1), jumlah);
     expect(cells(rowsFirst)).toEqual({ rows: [0, 2], columns: [3] });
     expect(columnFirst).toEqual(rowsFirst);
     expect(cells(tapRow(market, NO_BLOCK, sangir))).toEqual({ rows: [0], columns: [0, 1, 2, 3] });
+  });
+
+  it("takes out the row that is tapped while it is in, whichever it is, and the last one leaves nothing", () => {
+    const august = tapColumn(NO_BLOCK, 3);
+    for (const row of [0, 1, 2, 3]) {
+      const without = tapRow(market, august, row);
+      expect(cells(without)).toEqual({ rows: [0, 1, 2, 3].filter((other) => other !== row), columns: [3] });
+      expect(cells(tapRow(market, without, row))).toEqual(cells(august));
+    }
+    expect([0, 1, 2, 3].reduce((block, row) => tapRow(market, block, row), august)).toEqual(NO_BLOCK);
   });
 
   it("takes everything with the corner, and nothing with the corner again", () => {

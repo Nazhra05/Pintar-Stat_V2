@@ -88,11 +88,12 @@ export function askHouse(asked: readonly number[], house: number): readonly numb
   return [...asked, house];
 }
 
-export type EstimateVerdict = "close" | "ignores-sample" | "uneven-sample";
+export type EstimateVerdict = "close" | "ignores-sample" | "uneven-sample" | "drifted";
 
 /**
  * `ignores-sample`: the estimate does not follow from what the asked houses said.
- * `uneven-sample`: it does, but the asked houses do not stand for the whole nagari.
+ * `uneven-sample`: the asked houses do not stand for the whole nagari, whatever the estimate.
+ * `drifted`: they do, but the estimate moved away from what they said.
  */
 export function judgeEstimate(
   village: Village,
@@ -101,7 +102,9 @@ export function judgeEstimate(
 ): EstimateVerdict {
   const expected = dryAmong(village, asked) * SCALE;
   if (Math.abs(estimate - expected) > 4) return "ignores-sample";
-  return Math.abs(estimate - countDry(village)) > 5 ? "uneven-sample" : "close";
+  const truth = countDry(village);
+  if (Math.abs(expected - truth) > 5) return "uneven-sample";
+  return Math.abs(estimate - truth) > 5 ? "drifted" : "close";
 }
 
 /** The same answers are estimated again, so the estimate is brought back to ten houses and the way forward is left. */
@@ -124,21 +127,21 @@ export function estimateHint(village: Village, asked: readonly number[], estimat
   };
 }
 
+/** The houses stood for the nagari, so the answers were the better guide. */
+export function driftHint(village: Village, asked: readonly number[], estimate: number): IlaHint {
+  const found = dryAmong(village, asked);
+  return {
+    explain: `Dari ${SAMPLE_SIZE} rumah yang kamu tanya, ${found} belum punya air. Di ${HOUSES} rumah itu berarti ${found * SCALE}, sedangkan perkiraanmu ${estimate}. Rumah yang sebenarnya belum punya air ${countDry(village)}, lebih dekat ke jawaban warga.`,
+    ask: "Di nagari berikutnya, berapa rumah yang diwakili tiap rumah yang kamu tanya?",
+  };
+}
+
 /**
  * About the street that pulled the estimate furthest off. The next try brings another nagari, but
  * spreading the houses is the answer there too, so the hint stops before it.
  */
-export function sampleHint(village: Village, asked: readonly number[], estimate: number): IlaHint {
-  const truth = countDry(village);
-  const found = dryAmong(village, asked);
-  const expected = found * SCALE;
-  if (judgeEstimate(village, asked, expected) === "close") {
-    return {
-      explain: `Dari ${SAMPLE_SIZE} rumah yang kamu tanya, ${found} belum punya air. Di ${HOUSES} rumah itu berarti ${expected}, sedangkan perkiraanmu ${estimate}. Rumah yang sebenarnya belum punya air ${truth}, lebih dekat ke jawaban warga.`,
-      ask: "Di nagari berikutnya, berapa rumah yang diwakili tiap rumah yang kamu tanya?",
-    };
-  }
-  const direction = Math.sign(expected - truth);
+export function sampleHint(village: Village, asked: readonly number[]): IlaHint {
+  const direction = Math.sign(dryAmong(village, asked) * SCALE - countDry(village));
   const [street] = STREET_NAMES.map((name, i) => {
     const houses = housesInStreet(i);
     const askedHere = asked.filter((house) => houses.includes(house));

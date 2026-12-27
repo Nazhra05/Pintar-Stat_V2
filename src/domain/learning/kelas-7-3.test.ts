@@ -49,6 +49,21 @@ describe("four files for a shirt machine", () => {
     for (const at of upTo(4)) expect(upTo(4).some((round) => passing(round)[0] !== at)).toBe(true);
   });
 
+  it("has no kind of file that works in every round: a CSV and an Excel file each fail once", () => {
+    const right = upTo(4).map((round) => FILES[shirtOrderOf(round).files[passing(round)[0]]].name);
+    expect(new Set(right)).toEqual(new Set(["Berkas CSV", "Berkas Excel"]));
+    // Whoever takes the CSV again after the first round is wrong in the second
+    expect(right.slice(0, 2)).toEqual(["Berkas CSV", "Berkas Excel"]);
+    for (const wanted of new Set(right)) {
+      const wrong = upTo(4).filter((round) =>
+        shirtOrderOf(round).files.some((kind) => FILES[kind].name === wanted && FILES[kind].printed !== null));
+      expect(wrong.length, wanted).toBeGreaterThan(0);
+    }
+    for (const round of upTo(4)) {
+      expect(new Set(shirtOrderOf(round).files.map((kind) => FILES[kind].name)).size).toBe(4);
+    }
+  });
+
   it("shirts: names the file and two players of the team, and stops before the file that works", () => {
     for (const round of upTo(20)) {
       const order = shirtOrderOf(round);
@@ -62,7 +77,7 @@ describe("four files for a shirt machine", () => {
         const [, first, number, second] = hint.explain.match(/di mana (.+), nomor (\d+), selesai dan (.+) mulai/)!;
         expect(order.players[0]).toEqual({ name: first, number: Number(number) });
         expect(order.players[1].name).toBe(second);
-        expect(`${hint.explain} ${hint.ask}`).not.toMatch(/CSV|baris|kolom/i);
+        expect(`${hint.explain} ${hint.ask}`).not.toMatch(/baris/i);
       }
     }
   });

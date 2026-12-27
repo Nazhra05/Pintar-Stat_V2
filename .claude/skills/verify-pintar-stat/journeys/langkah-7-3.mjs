@@ -128,14 +128,15 @@ export default async function formatTerbuka({ page, expect, step, shot, db, fill
   await expect(dock("Cetak untuk tim lain")).toHaveCSS("background-color", AMBER);
   await view("shirts-photo");
   // One tempting file per round, each with its own print
-  const wrong = { "Pindaian bertanda tangan": "stempelnya", "PDF yang rapi": "nama kelima pemain", "Tangkapan layar": "baterainya", "Surat dari Word": "gambar tabel", "Poster tim": "bintangnya" };
+  const wrong = { "Pindaian bertanda tangan": "stempelnya", "PDF yang rapi": "nama kelima pemain", "Tangkapan layar": "baterainya", "Surat dari Word": "gambar tabel", "Poster tim": "bintangnya", "Berkas CSV": "satu kalimat panjang", "Berkas Excel": "Kotak-kotaknya kosong" };
   let last = offered;
-  for (const wanted of ["Surat dari Word", "Pindaian bertanda tangan", "PDF yang rapi"]) {
+  // The name of a file says nothing: the CSV of the second round is a sentence, the Excel file of the third a photo
+  for (const name of ["Berkas CSV", "Berkas Excel", "PDF yang rapi"]) {
     await again("Cetak untuk tim lain");
     const now = await files();
     expect(now).not.toEqual(last);
     last = now;
-    const name = now.includes(wanted) ? wanted : now.find((one) => wrong[one]);
+    await button(`Lihat isi ${name}`).click(); await view(`shirts-open-later-${name.toLowerCase().replaceAll(" ", "-")}`);
     await load(name);
     await dock("Cetak kausnya").click();
     await says(wrong[name]);

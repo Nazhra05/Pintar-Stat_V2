@@ -60,7 +60,7 @@ interface SchoolStory {
 
 const KECAMATAN_LINE = ["Kecamatan", "Tempat sekolahnya berdiri, bukan rumah muridnya."] as const;
 
-/** The good end is another one every round, so that neither the biggest nor the smallest always wins. */
+/** The good end stays for two rounds and then turns around: whoever just takes the other end the next time does not get through. */
 const SCHOOL_STORIES: readonly SchoolStory[] = [
   {
     thing: "teacher",
@@ -86,29 +86,6 @@ const SCHOOL_STORIES: readonly SchoolStory[] = [
     },
   },
   {
-    thing: "book",
-    measure: "Buku per murid",
-    good: "high",
-    figures: [9, 7, 4, 2],
-    help: "kiriman buku",
-    fact: (figure) => `tiap murid kebagian ${figure} buku`,
-    absurd: (place) => `Di ${place}, pialanya berdiri di rak yang hampir kosong.`,
-    protest: "Sekolah yang bukunya lebih banyak protes.",
-    missed: "Murid yang bukunya paling sedikit masih menunggu.",
-    folders: {
-      collecting: [
-        ["Kapan", "Satu minggu di bulan Februari."],
-        ["Di mana", "Rak buku semua SD di empat kecamatan ini."],
-        ["Siapa yang mencatat", "Guru piket."],
-      ],
-      columns: [KECAMATAN_LINE, ["Buku per murid", "Angka bulat, satuannya buku."]],
-      counting: [
-        ["Rumus", "Semua buku bacaan dibagi semua murid."],
-        ["Cara membacanya", "2 berarti tiap murid kebagian 2 buku. Makin besar, makin baik."],
-      ],
-    },
-  },
-  {
     thing: "computer",
     measure: "Murid per komputer",
     good: "low",
@@ -128,6 +105,29 @@ const SCHOOL_STORIES: readonly SchoolStory[] = [
       counting: [
         ["Rumus", "Semua murid dibagi semua komputer yang menyala."],
         ["Cara membacanya", "14 berarti 14 murid berbagi satu komputer. Makin kecil, makin baik."],
+      ],
+    },
+  },
+  {
+    thing: "book",
+    measure: "Buku per murid",
+    good: "high",
+    figures: [9, 7, 4, 2],
+    help: "kiriman buku",
+    fact: (figure) => `tiap murid kebagian ${figure} buku`,
+    absurd: (place) => `Di ${place}, pialanya berdiri di rak yang hampir kosong.`,
+    protest: "Sekolah yang bukunya lebih banyak protes.",
+    missed: "Murid yang bukunya paling sedikit masih menunggu.",
+    folders: {
+      collecting: [
+        ["Kapan", "Satu minggu di bulan Februari."],
+        ["Di mana", "Rak buku semua SD di empat kecamatan ini."],
+        ["Siapa yang mencatat", "Guru piket."],
+      ],
+      columns: [KECAMATAN_LINE, ["Buku per murid", "Angka bulat, satuannya buku."]],
+      counting: [
+        ["Rumus", "Semua buku bacaan dibagi semua murid."],
+        ["Cara membacanya", "2 berarti tiap murid kebagian 2 buku. Makin besar, makin baik."],
       ],
     },
   },

@@ -50,10 +50,10 @@ export function tapColumn(block: Block, column: number): Block {
 }
 
 export function tapRow(table: Table, block: Block, row: number): Block {
-  // A column brings the row Jumlah along; its name takes it out again and leaves the rest
-  if (table.names[row] === TOTAL && block.columns !== null && blockedCells(table, block).rows.includes(row)) {
-    const others = (block.rows ?? []).filter((other) => other !== row);
-    return { ...block, rows: others.length > 0 ? others : positions(table.names).filter((other) => other !== row) };
+  // A column brings every row along; a name takes its row out again and leaves the rest
+  const { rows } = blockedCells(table, block);
+  if (block.columns !== null && rows.includes(row)) {
+    return rows.length > 1 ? { ...block, rows: rows.filter((other) => other !== row) } : NO_BLOCK;
   }
   return { ...block, rows: toggled(block.rows, row) };
 }

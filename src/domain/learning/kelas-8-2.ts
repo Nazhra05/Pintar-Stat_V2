@@ -208,7 +208,7 @@ export function sheetHint(points: readonly WifiPoint[], marked: readonly number[
   return {
     explain: listed.wall === today.wall
       ? `Kamu menandai ${listed.name}. Waktu ${house} diketuk, tulisannya, penjaganya, dan jam di pintunya sama dengan barisnya. “${sentencesOf(remark)[0]}” tidak mengubah apa pun di lembarmu.`
-      : `Kamu menandai ${listed.name}, dan warna rumahnya memang lain dari gambar di lembarmu. Orang memakai lembar itu untuk mencari tempat, penjaga, dan jam nyala. Ketiganya masih sama waktu ${house} diketuk.`,
+      : `Kamu menandai ${listed.name}, dan catnya memang baru. Orang memakai lembar itu untuk mencari tempat, penjaga, dan jam nyala. Ketiganya masih sama waktu ${house} diketuk.`,
     ask,
   };
 }
@@ -424,7 +424,7 @@ export interface DataFile {
   readonly count: number;
   /** Last year's figure, where it was another one. */
   readonly before?: number;
-  /** What `seen` tells about those that are gone, where the figure fell. */
+  /** What `seen` tells about those that are gone, where the figure rightly fell. */
   readonly gone?: string;
   readonly ruleYear: number;
   readonly counted: string;
@@ -435,6 +435,7 @@ export interface DataFile {
   readonly happens: Readonly<Record<Verdict, string>>;
 }
 
+/** A 0, a fall, an old rule and the place on the list each go with another answer in another round. */
 const FILE_CASES: readonly (readonly DataFile[])[] = [
   [
     {
@@ -476,20 +477,20 @@ const FILE_CASES: readonly (readonly DataFile[])[] = [
   ],
   [
     {
-      art: "film", name: "Tempat menonton film", count: 0, ruleYear: 2003, counted: "gedung yang menjual karcis bioskop",
-      seen: "Tiap Sabtu malam 200 orang menonton film di halaman balai nagari.", truth: "rule",
+      art: "film", name: "Tempat menonton film", count: 1, ruleYear: 1992, counted: "gedung yang menjual karcis bioskop",
+      seen: "Tiap Sabtu malam 200 orang menonton film di halaman balai nagari. Gedung bioskopnya juga masih buka.", truth: "rule",
       happens: {
-        fits: "Kantor mengira warga tidak punya tontonan, lalu mengirim badut. Badutnya ikut menonton film.",
-        figure: "Petugas mencari gedung bioskop sekali lagi. Hasilnya tetap 0, dan filmnya keburu selesai.",
-        rule: "Kamu menulis bahwa orang sekarang menonton di halaman, tanpa karcis. Kantor mengirim jagung rebus.",
+        fits: "Kantor mengira warga kurang tontonan, lalu mengirim badut. Badutnya ikut menonton film.",
+        figure: "Petugas mencari gedung bioskop sekali lagi. Hasilnya tetap 1, dan filmnya keburu selesai.",
+        rule: "Kamu menulis bahwa orang sekarang juga menonton di halaman, tanpa karcis. Kantor mengirim jagung rebus.",
       },
     },
     {
-      art: "leak", name: "Rumah bocor", count: 6, before: 40, gone: "34 rumah baru dipasangi atap", ruleYear: 2020, counted: "rumah yang lantainya basah waktu hujan",
-      seen: "34 rumah baru dipasangi atap. Waktu hujan kemarin lantainya kering.", truth: "fits",
+      art: "leak", name: "Rumah bocor", count: 0, before: 34, gone: "34 rumah baru dipasangi atap", ruleYear: 2020, counted: "rumah yang lantainya basah waktu hujan",
+      seen: "34 rumah baru dipasangi atap. Waktu hujan kemarin semua lantainya kering.", truth: "fits",
       happens: {
         fits: "Angkanya dibiarkan. 34 keluarga tidur tanpa ember di sebelah bantal.",
-        figure: "Petugas menunggu hujan sekali lagi di 40 rumah, sambil memegang ember. Yang bocor tetap 6.",
+        figure: "Petugas menunggu hujan sekali lagi di 34 rumah, sambil memegang ember. Yang bocor tetap 0.",
         rule: "Aturannya diganti supaya angkanya naik. Sekarang kamar mandi ikut dihitung bocor.",
       },
     },
@@ -503,8 +504,8 @@ const FILE_CASES: readonly (readonly DataFile[])[] = [
       },
     },
     {
-      art: "slide", name: "Taman bermain", count: 5, ruleYear: 2022, counted: "taman dengan perosotan yang bisa dipakai",
-      seen: "Satu taman sudah jadi kolam lele. Perosotannya berujung di tengah kolam.", truth: "figure",
+      art: "slide", name: "Taman bermain", count: 5, before: 9, ruleYear: 2022, counted: "taman dengan perosotan yang bisa dipakai",
+      seen: "Satu dari lima taman itu sudah jadi kolam lele. Perosotannya berujung di tengah kolam.", truth: "figure",
       happens: {
         fits: "Anak-anak datang dengan baju baru, meluncur, lalu mendarat di antara lele.",
         figure: "Kamu menulis taman mana yang sudah berubah. Anak-anak bermain di taman lain, dan baju barunya kering.",
@@ -514,21 +515,21 @@ const FILE_CASES: readonly (readonly DataFile[])[] = [
   ],
   [
     {
-      art: "stop", name: "Halte bus", count: 7, ruleYear: 2021, counted: "tempat beratap untuk menunggu bus",
-      seen: "Sejak Maret ada satu halte baru di depan pasar, lengkap dengan atap dan penumpangnya.", truth: "figure",
+      art: "computer", name: "Sekolah yang punya komputer", count: 0, ruleYear: 2019, counted: "sekolah dengan komputer yang bisa menyala",
+      seen: "Sejak Maret murid di tiga sekolah mengetik tugasnya di komputer sekolah.", truth: "figure",
       happens: {
-        fits: "Di daftar sopir cuma ada 7 halte. Penumpang di depan pasar melambai sampai pegal.",
-        figure: "Kamu menulis halte mana yang belum terhitung. Besoknya bus berhenti di depan pasar.",
-        rule: "Rapat tiga hari mengganti arti halte. Angkanya tetap 7, dan penumpang di depan pasar melambai sampai pegal.",
+        fits: "Kantor mengirim mesin tik bekas ke semua sekolah. Murid-murid mencari tombol hapusnya.",
+        figure: "Kamu menulis sekolah mana yang sudah punya komputer. Murid-murid lanjut mengetik.",
+        rule: "Rapat tiga hari mengganti arti komputer. Angkanya tetap 0, dan kiriman mesin tik sudah di jalan.",
       },
     },
     {
-      art: "cave", name: "Gua", count: 5, ruleYear: 1993, counted: "lubang di bukit yang bisa dimasuki orang",
-      seen: "Minggu lalu pencinta alam masuk ke kelimanya, dan keluar lagi.", truth: "fits",
+      art: "stop", name: "Halte bus", count: 7, ruleYear: 2021, counted: "halte yang didatangi bus besar",
+      seen: "Di depan pasar ada halte untuk bus kecil, dan penumpangnya paling banyak. Tujuh halte bus besar masih dipakai.", truth: "rule",
       happens: {
-        fits: "Berkasnya dibiarkan. Umurnya tua, tetapi guanya tidak pindah ke mana-mana.",
-        figure: "Petugas menghitung ulang dalam gelap. Guanya tetap 5, dan ada kelelawar di topinya.",
-        rule: "Rapat tiga hari mengganti arti gua. Sekarang lubang tikus ikut dihitung.",
+        fits: "Di daftar sopir cuma ada 7 halte. Penumpang di depan pasar melambai sampai pegal.",
+        figure: "Petugas menghitung ulang halte bus besar. Hasilnya tetap 7, dan penumpang di depan pasar melambai sampai pegal.",
+        rule: "Kamu menulis bahwa halte bus kecil juga halte. Besoknya bus berhenti di depan pasar.",
       },
     },
     {
@@ -541,12 +542,12 @@ const FILE_CASES: readonly (readonly DataFile[])[] = [
       },
     },
     {
-      art: "computer", name: "Sekolah yang punya komputer", count: 0, ruleYear: 2002, counted: "sekolah dengan komputer yang memakai disket",
-      seen: "Murid di tiga sekolah mengetik tugasnya di laptop.", truth: "rule",
+      art: "cave", name: "Gua", count: 5, ruleYear: 1993, counted: "lubang di bukit yang bisa dimasuki orang",
+      seen: "Minggu lalu pencinta alam masuk ke kelimanya, dan keluar lagi.", truth: "fits",
       happens: {
-        fits: "Kantor mengirim mesin tik bekas ke semua sekolah. Murid-murid mencari tombol hapusnya.",
-        figure: "Petugas berkeliling lagi membawa disket. Tidak ada yang muat, jadi hasilnya tetap 0.",
-        rule: "Kamu menulis bahwa laptop sekarang tidak memakai disket. Murid-murid lanjut mengetik.",
+        fits: "Berkasnya dibiarkan. Umurnya tua, tetapi guanya tidak pindah ke mana-mana.",
+        figure: "Petugas menghitung ulang dalam gelap. Guanya tetap 5, dan ada kelelawar di topinya.",
+        rule: "Rapat tiga hari mengganti arti gua. Sekarang lubang tikus ikut dihitung.",
       },
     },
   ],

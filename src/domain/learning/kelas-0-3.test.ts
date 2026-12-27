@@ -21,6 +21,7 @@ import {
   countDry,
   createCensusVillage,
   createVillage,
+  driftHint,
   estimateHint,
   firstRequests,
   housesInStreet,
@@ -78,6 +79,35 @@ describe("survei: ask 10 of 40 houses, then estimate", () => {
     const village = createVillage(0);
     const asked = housesInStreet(4).concat([24, 25]);
     expect(judgeEstimate(village, asked, countDry(village))).toBe("ignores-sample");
+  });
+
+  it("never calls two houses in every street uneven, and tells apart what went wrong", () => {
+    const verdicts = new Set<string>();
+    for (const round of ROUNDS) {
+      const village = createVillage(round);
+      const truth = countDry(village);
+      for (let first = 0; first < 8; first++) {
+        for (let second = 0; second < 8; second++) {
+          if (second === first) continue;
+          const asked = Array.from({ length: STREETS }, (_, s) => [s * 8 + (s % 2 ? first : second), s * 8 + (s % 2 ? second : first)]).flat();
+          const said = asked.filter((h) => village.dry[h]).length * 4;
+          for (let estimate = Math.max(0, said - 4); estimate <= Math.min(HOUSES, said + 4); estimate++) {
+            const verdict = judgeEstimate(village, asked, estimate);
+            verdicts.add(verdict);
+            expect(verdict).toBe(Math.abs(estimate - truth) > 5 ? "drifted" : "close");
+          }
+        }
+      }
+    }
+    expect(verdicts.size).toBe(2);
+  });
+
+  it("does not accept a corner because the estimate was nudged towards the truth", () => {
+    const village = createVillage(0);
+    // Five houses of the driest street: 5 of 10 stand for 20 houses, and 12 are dry
+    const asked = [0, 1, 2, 3, 4, 24, 25, 32, 33, 34];
+    expect(asked.filter((h) => village.dry[h])).toHaveLength(5);
+    for (const estimate of [16, 17, 20, 24]) expect(judgeEstimate(village, asked, estimate)).toBe("uneven-sample");
   });
 
   it("never accepts leaving the slider at 0, in the middle or at the end", () => {
@@ -216,7 +246,7 @@ describe("the hints about the own mistake", () => {
       for (const asked of samples) {
         const village = createVillage(round);
         const found = asked.filter((house) => village.dry[house]).length;
-        for (let estimate = 1; estimate <= HOUSES; estimate++) {
+        for (let estimate = 0; estimate <= HOUSES; estimate++) {
           if (judgeEstimate(village, asked, estimate) !== "ignores-sample" || seen.has(`${found}/${estimate}`)) continue;
           seen.add(`${found}/${estimate}`);
           const { explain, ask } = estimateHint(village, asked, estimate);
@@ -235,6 +265,26 @@ describe("the hints about the own mistake", () => {
     expect(seen.size).toBeGreaterThan(250);
   });
 
+  it("tells an estimate that drifted from good answers by how far it went", () => {
+    let drifted = 0;
+    for (const round of [0, 1, 2, 3]) {
+      const village = createVillage(round);
+      const truth = countDry(village);
+      for (const asked of samples) {
+        const found = asked.filter((house) => village.dry[house]).length;
+        for (let estimate = 0; estimate <= HOUSES; estimate++) {
+          if (judgeEstimate(village, asked, estimate) !== "drifted") continue;
+          drifted++;
+          const hint = driftHint(village, asked, estimate);
+          expectClearHint(hint, `${round}: ${asked}`);
+          expect(hint.explain).toContain(`${found} belum punya air. Di 40 rumah itu berarti ${found * 4}, sedangkan perkiraanmu ${estimate}.`);
+          expect(Math.abs(found * 4 - truth)).toBeLessThan(Math.abs(estimate - truth));
+        }
+      }
+    }
+    expect(drifted).toBeGreaterThan(100);
+  });
+
   it("points at a street that was asked too much or too little, and does not say how to spread", () => {
     const kinds = new Set<string>();
     for (const round of [0, 1, 2, 3]) {
@@ -243,38 +293,31 @@ describe("the hints about the own mistake", () => {
       for (const asked of samples) {
         const dryAmong = (houses: readonly number[]) => houses.filter((house) => village.dry[house]).length;
         const found = dryAmong(asked);
-        for (const estimate of [1, found * 4 - 4, found * 4, found * 4 + 4]) {
-          if (estimate < 1 || estimate > HOUSES || judgeEstimate(village, asked, estimate) !== "uneven-sample") continue;
-          const { explain, ask } = sampleHint(village, asked, estimate);
-          expectClearHint({ explain, ask }, `${round}: ${asked}`);
-          expect(`${explain} ${ask}`).not.toMatch(/tiap jalan|semua jalan|sama banyak|2 rumah/);
-          const street = STREET_NAMES.findIndex((name) => explain.startsWith(`Di ${name}`));
-          if (street < 0) {
-            kinds.add("estimate");
-            expect(explain).toContain(`${found} belum punya air. Di 40 rumah itu berarti ${found * 4}, sedangkan perkiraanmu ${estimate}.`);
-            expect(Math.abs(found * 4 - truth)).toBeLessThan(Math.abs(estimate - truth));
-            continue;
-          }
-          const here = asked.filter((house) => housesInStreet(street).includes(house));
-          const dry = dryAmong(housesInStreet(street));
-          expect(dry).toBeGreaterThan(0);
-          if (estimate > truth) {
-            kinds.add("too much");
-            expect(here.length).toBeGreaterThan(2);
-            expect(explain).toContain(`menanya ${here.length} dari 10 rumah, dan ${dryAmong(here) === here.length ? "semuanya" : `${dryAmong(here)} di antaranya`} belum`);
-            expect(dryAmong(here)).toBeGreaterThan(1);
-            expect(explain).toContain("terlalu besar");
-          } else {
-            kinds.add("too little");
-            expect(here.length).toBeLessThan(2);
-            expect(explain).toContain(`, ${dry === 8 ? "semua" : `${dry} dari 8`} rumah belum punya air.`);
-            expect(explain).toContain(here.length === 0 ? "tidak bertanya" : "hanya bertanya ke 1 rumah");
-            expect(explain).toContain("terlalu kecil");
-          }
+        if (judgeEstimate(village, asked, found * 4) !== "uneven-sample") continue;
+        const { explain, ask } = sampleHint(village, asked);
+        expectClearHint({ explain, ask }, `${round}: ${asked}`);
+        expect(`${explain} ${ask}`).not.toMatch(/tiap jalan|semua jalan|sama banyak|2 rumah/);
+        const street = STREET_NAMES.findIndex((name) => explain.startsWith(`Di ${name}`));
+        expect(street).toBeGreaterThanOrEqual(0);
+        const here = asked.filter((house) => housesInStreet(street).includes(house));
+        const dry = dryAmong(housesInStreet(street));
+        expect(dry).toBeGreaterThan(0);
+        if (found * 4 > truth) {
+          kinds.add("too much");
+          expect(here.length).toBeGreaterThan(2);
+          expect(explain).toContain(`menanya ${here.length} dari 10 rumah, dan ${dryAmong(here) === here.length ? "semuanya" : `${dryAmong(here)} di antaranya`} belum`);
+          expect(dryAmong(here)).toBeGreaterThan(1);
+          expect(explain).toContain("terlalu besar");
+        } else {
+          kinds.add("too little");
+          expect(here.length).toBeLessThan(2);
+          expect(explain).toContain(`, ${dry === 8 ? "semua" : `${dry} dari 8`} rumah belum punya air.`);
+          expect(explain).toContain(here.length === 0 ? "tidak bertanya" : "hanya bertanya ke 1 rumah");
+          expect(explain).toContain("terlalu kecil");
         }
       }
     }
-    expect(kinds.size).toBe(3);
+    expect(kinds.size).toBe(2);
   });
 
   it("names the first street that was not walked, or the street of a closed house", () => {

@@ -395,10 +395,8 @@ function BlockTable({
           {table.names.map((name, row) => (
             <tr key={name}>
               <th scope="row">
-                {/* Jumlah shows that it came along with a column; the other names only that they were tapped */}
-                {header(name, name === TOTAL ? rows.includes(row) : (block.rows?.includes(row) ?? false), () =>
-                  tapRow(table, block, row)
-                )}
+                {/* Pressed when the row came along with a column too: a tap takes it out */}
+                {header(name, rows.includes(row), () => tapRow(table, block, row))}
               </th>
               {table.columns.map((column, i) => (
                 <td key={column} className={rows.includes(row) && columns.includes(i) ? "l31-in" : ""}>

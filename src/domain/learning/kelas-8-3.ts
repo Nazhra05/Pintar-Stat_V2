@@ -117,7 +117,7 @@ const TABLE_CASES: readonly TableCase[] = [
       { kind: "reversed", text: "Mulai tahun ini jalan kaki tidak dihitung lagi, karena bukan olahraga. Sebelumnya ikut dihitung." },
       { kind: "source", text: "Angkanya didapat dengan menanyai 100 pegawai di pintu masuk." },
       { kind: "checked", text: "Data sudah diperbaiki dan tidak ada yang terlewat." },
-      { kind: "change", text: "Mulai tahun ini jalan kaki ikut dihitung, karena itu juga olahraga. Sebelumnya hanya anggota klub." },
+      { kind: "change", text: "Mulai tahun ini jalan kaki ikut dihitung, karena itu juga olahraga. Sebelumnya tidak dihitung." },
     ],
     fooled: "Pialanya sudah dipesan, dan senam pagi dihapus.",
     left: (count) => `Masih ada ${count} orang yang ngos-ngosan naik satu tangga.`,

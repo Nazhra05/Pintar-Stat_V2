@@ -46,7 +46,7 @@ const FORM_CASES: readonly FormCase[] = [
       form(false, true, "KTP saya jadi, tapi fotonya orang lain.", "Fotonya malah lebih bagus."),
       form(true, false, "Nomor saya masih jauh. Asyik, sempat tidur."),
       form(true, true, "Surat pindah saya beres, dan petugasnya ramah."),
-      form(false, true, "Surat saya kembali dengan noda kuah bakso.", "Cuma setetes."),
+      form(false, true, "Surat saya sudah jadi, tapi ada noda kuah baksonya.", "Cuma setetes."),
       form(true, false, "Saya masih antre, tapi kursinya empuk.", "Kursinya memang baru."),
       form(false, false, "Dari pagi menunggu, nomor saya tidak dipanggil-panggil.", "Ia memang tidak sabaran."),
     ],

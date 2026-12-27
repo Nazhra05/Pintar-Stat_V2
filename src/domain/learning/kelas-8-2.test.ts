@@ -16,6 +16,7 @@ import {
   sheetHint,
   sheetOutcome,
   toggle,
+  type DataFile,
   type Pins,
   type Verdict,
   type WifiPoint,
@@ -240,13 +241,23 @@ describe("four files, sent at once", () => {
       const files = fileCaseOf(round);
       for (const verdict of VERDICTS) expect(outcome(round, files.map(() => verdict))).not.toBeNull();
       const oldest = Math.min(...files.map(({ ruleYear }) => ruleYear));
-      expect(files.find(({ ruleYear }) => ruleYear === oldest)?.truth).toBe("fits");
-      for (const { before, count, truth: verdict } of files) {
-        if (before === undefined) continue;
-        expect(count).toBeLessThan(before / 2);
-        expect(verdict).toBe("fits");
-      }
       expect(outcome(round, files.map(({ ruleYear, before }) => (before ? "figure" : ruleYear === oldest ? "rule" : "fits")))).not.toBeNull();
+    }
+  });
+
+  it("has no mark on a file that tells its answer in every round", () => {
+    const marks: Readonly<Record<string, (file: DataFile, at: number, files: readonly DataFile[]) => boolean>> = {
+      zero: ({ count }) => count === 0,
+      before: ({ before }) => before !== undefined,
+      "rule from before 2000": ({ ruleYear }) => ruleYear < 2000,
+      "oldest rule": ({ ruleYear }, _, files) => ruleYear === Math.min(...files.map((file) => file.ruleYear)),
+      "newest rule": ({ ruleYear }, _, files) => ruleYear === Math.max(...files.map((file) => file.ruleYear)),
+      ...Object.fromEntries(upTo(4).map((place) => [`place ${place}`, (_: DataFile, at: number) => at === place])),
+    };
+    for (const [mark, has] of Object.entries(marks)) {
+      const verdicts = upTo(3).flatMap((round) => fileCaseOf(round).filter((file, at, files) => has(file, at, files)).map((file) => file.truth));
+      expect(verdicts.length, mark).toBeGreaterThanOrEqual(3);
+      expect(new Set(verdicts).size, mark).toBeGreaterThan(1);
     }
   });
 
@@ -300,7 +311,7 @@ describe("the hint about the own mistake", () => {
         expect(trouble).toBeUndefined();
         expect(hint.explain).toContain(`Kamu menandai ${listed.name}`);
         expect(outcome.why).toContain(listed.name);
-        expect(hint.explain.includes("warna rumahnya")).toBe(listed.wall !== today.wall);
+        expect(hint.explain.includes("catnya memang baru")).toBe(listed.wall !== today.wall);
         if (listed.wall === today.wall) expect(remark).toBe(`${hint.explain.match(/“(.+)”/)![1]}.`);
       }
     }
@@ -337,8 +348,9 @@ describe("the hint about the own mistake", () => {
   it("files: counts the first file that was judged wrongly once more by its own rule", () => {
     for (const round of upTo(3)) {
       const files = fileCaseOf(round);
-      for (const { before, gone, seen } of files) {
-        expect(gone === undefined).toBe(before === undefined);
+      for (const { before, gone, seen, truth: verdict } of files) {
+        // Only where the figure rightly fell
+        expect(gone !== undefined).toBe(before !== undefined && verdict === "fits");
         if (gone) expect(seen.toLowerCase()).toContain(gone);
       }
       for (const code of upTo(81)) {
@@ -353,7 +365,7 @@ describe("the hint about the own mistake", () => {
         const { name, count, before, counted, seen, truth } = files[at];
         expect(hint.explain).toContain(`Soal ${low(name)}, kamu memilih “${VERDICT_NAMES[verdicts[at]]}”.`);
         expect(hint.explain).toContain({ fits: `hasilnya tetap ${count}.`, figure: `hasilnya bukan ${count} lagi.`, rule: `jumlahnya memang ${count}.` }[truth]);
-        if (before) expect(hint.explain).toContain(`turun dari ${before} ke ${count}`);
+        if (before && truth === "fits") expect(hint.explain).toContain(`turun dari ${before} ke ${count}`);
         else expect(hint.explain).toContain(counted);
         if (truth !== "fits") expect(hint.explain).toContain(low(seen.split(/\.\s|\.$/)[0]));
       }

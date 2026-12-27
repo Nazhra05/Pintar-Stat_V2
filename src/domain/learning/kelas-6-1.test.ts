@@ -70,9 +70,21 @@ describe("a trophy and something to send", () => {
     }
   });
 
-  it("turns the good end around every round, and never keeps the rows", () => {
+  it("fails the biggest figure for the trophy twice, and no habit passes every time", () => {
+    const passesWith = (round: number, trophy: "max" | "min") =>
+      schoolOutcome(schoolCaseOf(round), rowOf(round, trophy), rowOf(round, trophy === "max" ? "min" : "max")) === null;
+    expect(upTo(4).map((round) => passesWith(round, "max"))).toEqual([false, false, true, true]);
+    const habits: readonly ((round: number) => "max" | "min")[] = [
+      () => "max",
+      () => "min",
+      (round) => (round % 2 === 0 ? "max" : "min"),
+      (round) => (round % 2 === 0 ? "min" : "max"),
+    ];
+    for (const habit of habits) expect(upTo(4).every((round) => passesWith(round, habit(round)))).toBe(false);
+  });
+
+  it("never keeps the rows", () => {
     for (const round of ROUNDS) {
-      expect(schoolCaseOf(round).good).not.toBe(schoolCaseOf(round + 1).good);
       expect(passing(round)).not.toEqual(passing(round + 1));
       expect(new Set(schoolCaseOf(round).places.map(({ place }) => place)).size).toBe(4);
     }

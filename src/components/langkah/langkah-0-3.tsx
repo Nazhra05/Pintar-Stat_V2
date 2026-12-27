@@ -33,6 +33,7 @@ import {
   countDry,
   createCensusVillage,
   createVillage,
+  driftHint,
   estimateHint,
   firstRequests,
   judgeEstimate,
@@ -138,7 +139,8 @@ function AskScreen({
 }: {
   readonly village: Village;
   readonly asked: readonly number[];
-  readonly estimate: number;
+  /** Null until the slider is moved: 0 is an answer too. */
+  readonly estimate: number | null;
   readonly revealed: boolean;
   readonly locked: boolean;
   readonly onAsk: (house: number) => void;
@@ -189,11 +191,11 @@ function AskScreen({
               type="range"
               min={0}
               max={HOUSES}
-              value={estimate}
+              value={estimate ?? 0}
               disabled={locked}
               onChange={(event) => onEstimate(Number(event.target.value))}
             />
-            <output htmlFor="l03-estimate">{estimate} rumah</output>
+            <output htmlFor="l03-estimate">{estimate ?? "?"} rumah</output>
           </div>
         </div>
       ) : null}
@@ -514,7 +516,7 @@ export function Langkah03({
 
   const [round, setRound] = useState(0);
   const [asked, setAsked] = useState<readonly number[]>([]);
-  const [estimate, setEstimate] = useState(0);
+  const [estimate, setEstimate] = useState<number | null>(null);
   const [verdict, setVerdict] = useState<EstimateVerdict | null>(null);
 
   const [visits, setVisits] = useState<CensusVisits>(NO_VISITS);
@@ -550,7 +552,7 @@ export function Langkah03({
   const startNagari = (next: number) => {
     setRound(next);
     setAsked([]);
-    setEstimate(0);
+    setEstimate(null);
     setVerdict(null);
   };
 
@@ -598,12 +600,13 @@ export function Langkah03({
             how: "Geser sampai sesuai perkiraanmu.",
           }),
     };
-    if (verdict === null) {
+    const truth = countDry(village);
+    const dryAsked = asked.filter((house) => village.dry[house]).length;
+    if (estimate === null || verdict === null) {
       primaryLabel = "Kirim perkiraan";
-      primaryDisabled = asked.length < SAMPLE_SIZE || estimate === 0;
-      onPrimary = () => setVerdict(judgeEstimate(village, asked, estimate));
+      primaryDisabled = asked.length < SAMPLE_SIZE || estimate === null;
+      onPrimary = () => estimate !== null && setVerdict(judgeEstimate(village, asked, estimate));
     } else if (verdict === "ignores-sample") {
-      const dryAsked = asked.filter((house) => village.dry[house]).length;
       hint = estimateHint(village, asked, estimate);
       feedback = {
         kind: "wrong",
@@ -612,33 +615,33 @@ export function Langkah03({
       };
       primaryLabel = "Ubah perkiraan";
       onPrimary = () => setVerdict(null);
+    } else if (verdict === "close") {
+      feedback = {
+        kind: "right",
+        label: estimate === truth ? `Persis, memang ${truth} rumah.` : `Dekat, sebenarnya ${truth} rumah.`,
+        whyText: "Kamu hanya menanya 10 rumah yang tersebar, lalu memperkirakan semuanya.",
+        term: { name: "Survei" },
+      };
     } else {
-      const truth = countDry(village);
-      const miss = Math.abs(truth - estimate);
-      if (verdict === "uneven-sample") {
-        hint = sampleHint(village, asked, estimate);
-        feedback = {
-          kind: "wrong",
-          label: `Meleset jauh, sebenarnya ${truth} rumah.`,
-          whyText: "Rumah yang kamu tanya berkumpul di beberapa jalan. Rumah di jalan lain ternyata keadaannya berbeda.",
-        };
-        primaryLabel = "Coba di nagari lain";
-        onPrimary = () => startNagari(round + 1);
-      } else {
-        feedback = {
-          kind: "right",
-          label: miss === 0 ? `Persis, memang ${truth} rumah.` : `Dekat, sebenarnya ${truth} rumah.`,
-          whyText: "Kamu hanya menanya 10 rumah yang tersebar, lalu memperkirakan semuanya.",
-          term: { name: "Survei" },
-        };
-      }
+      const uneven = verdict === "uneven-sample";
+      hint = uneven ? sampleHint(village, asked) : driftHint(village, asked, estimate);
+      feedback = {
+        kind: "wrong",
+        // A nudged estimate can come close by luck
+        label: `${Math.abs(truth - estimate) > 5 ? "Meleset jauh" : "Meleset"}, sebenarnya ${truth} rumah.`,
+        whyText: uneven
+          ? "Rumah yang kamu tanya berkumpul di beberapa jalan. Rumah di jalan lain ternyata keadaannya berbeda."
+          : `Jawaban warga tadi sudah cukup mewakili, ${dryAsked} dari 10 rumah belum punya air. Perkiraanmu yang bergeser dari jawaban itu.`,
+      };
+      primaryLabel = "Coba di nagari lain";
+      onPrimary = () => startNagari(round + 1);
     }
     screen = (
       <AskScreen
         village={village}
         asked={asked}
         estimate={estimate}
-        revealed={verdict === "close" || verdict === "uneven-sample"}
+        revealed={verdict !== null && verdict !== "ignores-sample"}
         locked={verdict !== null}
         onAsk={(house) => setAsked(askHouse(asked, house))}
         onEstimate={setEstimate}

@@ -123,6 +123,32 @@ function PlayerList({
   );
 }
 
+/** The empty sheet of a spreadsheet: letters above the columns, numbers beside the rows. */
+function Grid() {
+  return (
+    <>
+      <path d="M.5.5h59v71H.5Z" fill="#FFFFFF" />
+      <path d="M.5.5h59v8H.5ZM.5.5h7v71h-7Z" fill="#DCE5EE" stroke="none" />
+      <path
+        d={`M7.5.5v71M33.5.5v71${Array.from({ length: 8 }, (_, i) => `M.5 ${8.5 + i * 8}h59`).join("")}`}
+        fill="none"
+        stroke="#B8C6D6"
+        strokeWidth=".6"
+      />
+      <path d="M.5.5h59v71H.5Z" fill="none" />
+      <g stroke="none" fill="#5B6B7F" fontSize="4.6" textAnchor="middle">
+        <text x="20.5" y="6.2">A</text>
+        <text x="46.5" y="6.2">B</text>
+        {Array.from({ length: 7 }, (_, i) => (
+          <text key={i} x="4" y={14.2 + i * 8}>
+            {i + 1}
+          </text>
+        ))}
+      </g>
+    </>
+  );
+}
+
 /** Everything on a page of 60 by 72, as the machine sees it. */
 function Page({ kind, players }: { readonly kind: FileKind; readonly players: readonly Player[] }) {
   const list = (x: number, y: number, width: number, step: number) => (
@@ -219,6 +245,48 @@ function Page({ kind, players }: { readonly kind: FileKind; readonly players: re
           </g>
         </>
       );
+    case "sentence":
+      return (
+        <>
+          {page("#FFFFFF")}
+          <g stroke="none" fill="#0E1A2B" fontSize="5" fontFamily="ui-monospace, Consolas, monospace">
+            {wrapped(`Tolong buat kaus ${players.map(({ name, number }) => `${name} nomor ${number}`).join(" lalu ")}`, 18).map((line, i) => (
+              <text key={line} x="4" y={9 + i * 7.6}>
+                {line}
+              </text>
+            ))}
+          </g>
+        </>
+      );
+    case "xlsx":
+      return (
+        <>
+          <Grid />
+          <g stroke="none" fill="#0E1A2B" fontSize="5.4">
+            {[["nama", "nomor"], ...players.map(({ name, number }) => [name, String(number)])].map(([name, number], i) => (
+              <g key={name}>
+                <text x="9.5" y={14.6 + i * 8}>
+                  {name}
+                </text>
+                <text x="35.5" y={14.6 + i * 8}>
+                  {number}
+                </text>
+              </g>
+            ))}
+          </g>
+        </>
+      );
+    case "pasted":
+      return (
+        <>
+          <Grid />
+          <g transform="rotate(4 34 40)">
+            <path d="M14 14h40v48H14Z" fill="#B07B45" />
+            <path d="M17 17h34v42H17Z" fill="#FFF8E6" />
+            {list(18, 21, 32, 5.6)}
+          </g>
+        </>
+      );
   }
 }
 
@@ -228,11 +296,11 @@ function Page({ kind, players }: { readonly kind: FileKind; readonly players: re
 const SHORT_SLEEVES = "M34 12 16 18 4 37l14 8 7-7v46h46V38l7 7 14-8-12-19-18-6c-5 6-23 6-28 0Z";
 const LINE = <path d="M-20 11h136" stroke="#7B8CA0" strokeWidth="2.4" />;
 
-/** Words that do not fit beside each other on a back. */
-function wrapped(text: string): readonly string[] {
+/** The words of a text in lines of at most `limit` characters. */
+function wrapped(text: string, limit: number): readonly string[] {
   return text.split(" ").reduce<string[]>((lines, word) => {
     const last = lines.at(-1);
-    return last !== undefined && `${last} ${word}`.length <= 11 ? [...lines.slice(0, -1), `${last} ${word}`] : [...lines, word];
+    return last !== undefined && `${last} ${word}`.length <= limit ? [...lines.slice(0, -1), `${last} ${word}`] : [...lines, word];
   }, []);
 }
 
@@ -256,7 +324,7 @@ function HangingShirt({ label, look, children }: { readonly label: string; reado
 }
 
 function BackPrint({ name, number }: { readonly name: string; readonly number: string }) {
-  const lines = wrapped(name);
+  const lines = wrapped(name, 11);
   const plain = name.length <= 7;
   return (
     <g stroke="none" fill="#FFFFFF" fontWeight="700" textAnchor="middle">
@@ -839,11 +907,11 @@ export function Langkah73({
       judge(printed, "Cetak untuk tim lain", {
         kind: "right",
         label: "Lima kaus, lima nama, lima nomor.",
-        whyText: "Berkas CSV tampak polos, karena isinya hanya baris dan kolom. Mesin bisa membaca keduanya.",
+        whyText: `${name} ini tampak polos, karena isinya hanya baris dan kolom. Mesin bisa membaca keduanya.`,
         term: {
           lead: "Berkas yang baris dan kolomnya bisa dibaca mesin disebut",
           name: "Format terbuka",
-          note: "Berkas Excel (XLSX) juga terbaca mesin.",
+          note: "CSV dan Excel (XLSX) termasuk, asal isinya rapi dalam baris dan kolom.",
         },
       });
       screen = (

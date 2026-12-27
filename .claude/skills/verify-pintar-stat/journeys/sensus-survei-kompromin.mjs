@@ -40,7 +40,11 @@ export default async function sensusSurveiKompromin({ page, expect, step, shot }
   await ask([31, 32, 33, 34, 35, 36, 37, 38, 39, 40]);
   await house(1).click({ force: true }); // the eleventh house: time is up
   await expect(house(1)).toHaveAccessibleName(/belum ditanya/);
-  await page.locator("#l03-estimate").fill("2"); await dock("Kirim perkiraan").click();
+  // None of these ten is dry, so the estimate that follows is 0: the button waits until it is chosen
+  await expect(dock("Kirim perkiraan")).toBeDisabled();
+  await page.locator("#l03-estimate").focus(); await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowLeft");
+  await expect(page.locator(".l03-estimate output")).toHaveText("0 rumah");
+  await dock("Kirim perkiraan").click();
   await says("Meleset jauh, sebenarnya 12 rumah.");
   await page.mouse.move(5, 5); // the pointer rests on the button after the click
   await expect(dock("Coba di nagari lain")).toHaveCSS("background-color", AMBER); await view("survei-corner");
@@ -52,6 +56,7 @@ export default async function sensusSurveiKompromin({ page, expect, step, shot }
   await expect(dock("Kirim perkiraan")).toBeDisabled();
   await ask(spread);
   const estimate = (await dryAsked()) * 4;
+  await expect(page.locator(".l03-estimate output")).toHaveText("? rumah");
   await page.locator("#l03-estimate").fill("5"); await dock("Kirim perkiraan").click();
   await says("Belum cocok dengan jawaban warga."); await dock("Ubah perkiraan").click();
   await page.locator("#l03-estimate").fill(String(estimate)); await dock("Kirim perkiraan").click();

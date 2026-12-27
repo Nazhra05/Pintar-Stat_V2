@@ -21,7 +21,7 @@ const COUNT_WORDS = ["", "Satu", "Dua", "Tiga", "Empat"];
 
 /* ---------- Screen 1: four files for a shirt machine ---------- */
 
-export type FileKind = "photo" | "scan" | "pdf" | "csv" | "screenshot" | "word" | "poster";
+export type FileKind = "photo" | "scan" | "pdf" | "csv" | "sentence" | "xlsx" | "pasted" | "screenshot" | "word" | "poster";
 
 /** `seen` is what the file is for a machine. */
 type Misprint = Outcome & { readonly seen: string };
@@ -62,6 +62,27 @@ export const FILES: Readonly<Record<FileKind, FileStory>> = {
     },
   },
   csv: { name: "Berkas CSV", file: "Book1.csv", printed: null },
+  /** A CSV file too, but nobody made rows and columns of it. */
+  sentence: {
+    name: "Berkas CSV",
+    file: "pesanan_kaus.csv",
+    printed: {
+      label: "Lima kaus bertulisan satu kalimat panjang.",
+      why: "Kalimatnya dimulai dengan “Tolong”, jadi penonton berlari ke lapangan untuk menolong.",
+      seen: "satu kalimat panjang di satu kotak",
+    },
+  },
+  xlsx: { name: "Berkas Excel", file: "Book2.xlsx", printed: null },
+  /** An Excel file too, but the table is only a picture on it. */
+  pasted: {
+    name: "Berkas Excel",
+    file: "Kaus_Rapi_Sekali.xlsx",
+    printed: {
+      label: "Lima kaus bergambar lembar Excel.",
+      why: "Kotak-kotaknya kosong, dan tabelnya cuma foto yang ditempel di atasnya. Dari tribun kausnya mirip buku matematika.",
+      seen: "lembar kosong dengan satu foto di atasnya",
+    },
+  },
   screenshot: {
     name: "Tangkapan layar",
     file: "Screenshot_1041.png",
@@ -125,19 +146,19 @@ const TEAMS: readonly Omit<ShirtOrder, "files">[] = [
   },
 ];
 
-/** The file that works lies in another place every round. */
+/** The file that works lies in another place every round, and neither the CSV nor the Excel file always works. */
 const FILE_ORDERS: readonly (readonly FileKind[])[] = [
   ["photo", "scan", "csv", "pdf"],
-  ["csv", "screenshot", "word", "poster"],
-  ["poster", "scan", "photo", "csv"],
-  ["word", "csv", "pdf", "screenshot"],
+  ["xlsx", "screenshot", "sentence", "poster"],
+  ["poster", "pasted", "photo", "csv"],
+  ["word", "xlsx", "sentence", "pdf"],
 ];
 
 export function shirtOrderOf(round: number): ShirtOrder {
   return { ...TEAMS[round % TEAMS.length], files: FILE_ORDERS[round % FILE_ORDERS.length] };
 }
 
-/** For a file that only people can read. The right one is of the same kind every round, so the hint stops before it. */
+/** For a file that only people can read. The hint tells what to look for, not which kind of file has it. */
 export function fileHint({ players: [first, second] }: ShirtOrder, name: string, { seen }: Misprint): IlaHint {
   return {
     explain: `Berkas “${name}” yang kamu masukkan memang terbaca oleh orang. Bagi mesin, itu ${seen}. Mesin tidak bisa menemukan di mana ${first.name}, nomor ${first.number}, selesai dan ${second.name} mulai.`,

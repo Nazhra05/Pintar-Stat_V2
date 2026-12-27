@@ -807,6 +807,7 @@ export function Langkah53({
       <>
         <FieldsScene key={round} fields={fields} amount={sent ? amount : null} />
         <CornForm
+          key={`form-${round}`}
           value={work.amount}
           sent={sent}
           framed={outcome !== null}
