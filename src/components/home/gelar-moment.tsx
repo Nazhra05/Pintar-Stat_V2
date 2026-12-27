@@ -25,11 +25,12 @@ const STEPS_UP = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3];
 const vars = (values: Record<`--${string}`, string | number>) => values as CSSProperties;
 
 /** The end of a Kelas: every finished Langkah gives the picture some of its color, then it jumps for joy. */
-export function GelarMoment({ position, gelar, line, opdName, stepKeys, nextHref, nextLabel }: {
+export function GelarMoment({ position, gelar, line, origin, stepKeys, nextHref, nextLabel }: {
   readonly position: number;
   readonly gelar: string;
   readonly line: string;
-  readonly opdName: string;
+  /** Who the learner is, for example "Agen Statistik Sektoral Dinas Sosial". */
+  readonly origin: string;
   readonly stepKeys: readonly StepKey[];
   readonly nextHref: string;
   readonly nextLabel: string;
@@ -130,7 +131,7 @@ export function GelarMoment({ position, gelar, line, opdName, stepKeys, nextHref
           ))}
         </h1>
         <p style={vars({ "--at": `${wordsAt + 560}ms` })}>
-          <strong>Agen Statistik Sektoral {opdName}</strong>
+          <strong>{origin}</strong>
         </p>
         <p style={vars({ "--at": `${wordsAt + 660}ms` })}>{line}</p>
       </div>

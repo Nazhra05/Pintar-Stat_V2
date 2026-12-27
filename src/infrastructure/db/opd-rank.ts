@@ -14,6 +14,7 @@ export async function getOpdRankingThisMonth(db: Database, now: Date): Promise<r
     left join step_completions sc on sc.user_id = u.id
       and date_trunc('month', sc.completed_at at time zone 'Asia/Jakarta')
         = date_trunc('month', ${nowTs} at time zone 'Asia/Jakarta')
+    where o.kind = 'opd'
     group by o.id, o.slug, o.name
   `);
 

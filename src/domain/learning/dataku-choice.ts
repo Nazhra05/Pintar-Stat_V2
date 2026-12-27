@@ -58,8 +58,8 @@ export const SECTOR_LABELS: Record<DatakuSector, string> = {
   umkm: "UMKM",
 };
 
-/** The dataset of the agent's own OPD, or null when that OPD has none. */
-export function findOwnSector(opdName: string): DatakuSector | null {
+/** The dataset of the agent's own OPD, or null when that OPD has none or the learner is of no OPD. */
+export function findOwnSector(opdName: string | null): DatakuSector | null {
   return DATAKU_SECTOR_ORDER.find((sector) => DATAKU_SEEDS[sector].producer === opdName) ?? null;
 }
 

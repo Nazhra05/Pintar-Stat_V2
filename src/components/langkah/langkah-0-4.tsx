@@ -472,12 +472,15 @@ const MAKER_LABELS: Readonly<Record<Maker, string>> = {
 
 function ProfileScreen({
   office,
+  imagined,
   figures,
   picks,
   sent,
   onPick,
 }: {
   readonly office: string;
+  /** The learner is of no OPD and plays an agent of this one. */
+  readonly imagined: boolean;
   readonly figures: readonly Figure[];
   readonly picks: MakerPicks;
   readonly sent: boolean;
@@ -485,7 +488,7 @@ function ProfileScreen({
 }) {
   return (
     <section className="ila-card l04-stage" aria-label="Profil kabupaten">
-      {sent ? null : <p className="l04-hint">Kamu bekerja di {office}. Siapa yang mengerjakan angka ini?</p>}
+      {sent ? null : <p className="l04-hint">{imagined ? "Bayangkan kamu" : "Kamu"} bekerja di {office}. Siapa yang mengerjakan angka ini?</p>}
       <ul className="l04-profile">
         {figures.map((figure) => {
           const pick = picks[figure.id];
@@ -525,7 +528,7 @@ export function Langkah04({
   nextLabel,
 }: {
   readonly title: string;
-  readonly opdName: string;
+  readonly opdName: string | null;
   readonly nextHref: string;
   readonly nextLabel: string;
 }) {
@@ -544,7 +547,8 @@ export function Langkah04({
   const [chairs, setChairs] = useState<Chairs>(NO_CHAIRS);
   const [chairsSent, setChairsSent] = useState(false);
 
-  const pool = figuresFor(opdName);
+  const office = opdName ?? "Dinas Kesehatan Kabupaten Solok Selatan";
+  const pool = figuresFor(office);
   const [figures, setFigures] = useState(() => firstFigures(pool, seededRandom(4)));
   const [usedIds, setUsedIds] = useState<readonly string[]>([]);
   const [picks, setPicks] = useState<MakerPicks>({});
@@ -698,7 +702,7 @@ export function Langkah04({
     const missed = figuresSent ? missedFigures(figures, picks) : [];
     instruction = {
       task: `Bupati butuh ${AMOUNT_WORDS[figures.length]} angka ${usedIds.length > 0 ? "lain " : ""}untuk profil kabupaten.`,
-      how: "Kamu kembali di kantormu sendiri. Pilih siapa yang mengerjakan tiap angka, lalu kirim semuanya sekaligus.",
+      how: `${opdName ? "Kamu kembali di kantormu sendiri." : "Bayangkan kamu agen di Dinas Kesehatan."} Pilih siapa yang mengerjakan tiap angka, lalu kirim semuanya sekaligus.`,
     };
     if (!figuresSent) {
       primaryLabel = "Kirim semua";
@@ -733,7 +737,8 @@ export function Langkah04({
     }
     screen = (
       <ProfileScreen
-        office={opdName.replace(/ Kabupaten Solok Selatan$/, "")}
+        office={office.replace(/ Kabupaten Solok Selatan$/, "")}
+        imagined={opdName === null}
         figures={figures}
         picks={picks}
         sent={figuresSent}

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { GelarPicture } from "@/components/icons/class-illustration";
-import { shortOpdName } from "@/components/shell/nav-items";
+import { originLine } from "@/components/shell/nav-items";
+import type { OpdKind } from "@/domain/account/registration";
 import { kelasVars } from "@/domain/learning/kelas-meta";
 import type { CourseOverview, LearnerPath } from "@/domain/learning/learner-path";
 import { Icon } from "./icon";
@@ -12,6 +13,7 @@ import "./beranda.css";
 export function ProfilView({
   fullName,
   opdName,
+  opdKind,
   path,
   overview,
   rank,
@@ -19,9 +21,10 @@ export function ProfilView({
 }: {
   readonly fullName: string;
   readonly opdName: string;
+  readonly opdKind: OpdKind;
   readonly path: LearnerPath;
   readonly overview: CourseOverview;
-  /** Null until the account is approved; without a number while the OPD has not begun this month. */
+  /** Null until the account is approved, and for everybody outside the OPD; without a number while the OPD has not begun this month. */
   readonly rank: { readonly rank: number | null; readonly total: number } | null;
   readonly email: string;
 }) {
@@ -37,7 +40,7 @@ export function ProfilView({
         <div>
           <h1 className="bd-h1">{fullName}</h1>
           <p className="bd-id-gelar">{earned ? earned.title : `Gelar pertamamu: ${shown.title}`}</p>
-          <p>Agen Statistik Sektoral {shortOpdName(opdName)}</p>
+          <p>{originLine(opdKind, opdName)}</p>
         </div>
         <GelarPicture position={shown.position} size={128} muted={!earned} />
         <div className="bd-id-progress">
@@ -56,17 +59,19 @@ export function ProfilView({
       </section>
 
       <ul className="bd-panel bd-rows">
-        <li>
-          {rank ? (
-            <Link href="/peringkat">
-              <span>Peringkat OPD bulan ini</span>
-              <strong>{rank.rank === null ? "Belum mulai" : `${rank.rank} dari ${rank.total}`}</strong>
-              <Icon name="next" />
-            </Link>
-          ) : (
-            <p>Peringkat OPD terbuka setelah admin menyetujui akunmu.</p>
-          )}
-        </li>
+        {opdKind === "opd" ? (
+          <li>
+            {rank ? (
+              <Link href="/peringkat">
+                <span>Peringkat OPD bulan ini</span>
+                <strong>{rank.rank === null ? "Belum mulai" : `${rank.rank} dari ${rank.total}`}</strong>
+                <Icon name="next" />
+              </Link>
+            ) : (
+              <p>Peringkat OPD terbuka setelah admin menyetujui akunmu.</p>
+            )}
+          </li>
+        ) : null}
         <li>
           <p>Masuk sebagai {email}</p>
           <SignOutButton />

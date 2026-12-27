@@ -17,10 +17,10 @@ export default async function DaftarPage() {
   if (!identity) {
     return (
       <AuthScreen mirrored>
-        <AuthTitle>Daftar sebagai agen statistik OPD</AuthTitle>
+        <AuthTitle>Daftar di PINTAR-STAT</AuthTitle>
         <p className="au-lead">
-          Mulai dengan akun Google, lalu isi nama dan OPD-mu. Sambil menunggu admin memeriksa, kamu
-          sudah bisa belajar.
+          Untuk agen statistik OPD, BPS, dan umum. Mulai dengan akun Google, lalu lengkapi datamu.
+          Setelah itu kamu langsung bisa belajar.
         </p>
         <GoogleButton returnTo="/daftar" label="Lanjutkan dengan Google" />
         <p className="au-switch">

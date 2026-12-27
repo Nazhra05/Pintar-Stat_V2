@@ -1,3 +1,5 @@
+import type { OpdKind } from "@/domain/account/registration";
+
 export const NAV_ITEMS = [
   { key: "beranda", label: "Beranda", href: "/beranda" },
   { key: "belajar", label: "Belajar", href: "/belajar" },
@@ -21,6 +23,11 @@ export function initialsOf(fullName: string): string {
 // OPD name without the regency suffix every OPD shares.
 export function shortOpdName(name: string): string {
   return name.replace(/ Kabupaten Solok Selatan$/, "");
+}
+
+/** Below a name or a Gelar: only somebody of an OPD is an agent. */
+export function originLine(kind: OpdKind, name: string): string {
+  return kind === "opd" ? `Agen Statistik Sektoral ${shortOpdName(name)}` : name;
 }
 
 /** For the podium, where a third of a phone has to hold it: a long name ends after its first field. */

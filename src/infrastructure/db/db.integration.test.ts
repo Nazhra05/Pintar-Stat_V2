@@ -110,6 +110,27 @@ describe("registration and approval", () => {
   });
 });
 
+describe("accounts from outside the OPD", () => {
+  it("never puts BPS or the public in the OPD ranking, however much they learn", async () => {
+    await seedCoreData(db);
+    const before = await getOpdRankingThisMonth(db, new Date());
+    const outside = await db.select().from(opds).where(inArray(opds.kind, ["bps", "umum"]));
+    expect(outside.map((o) => o.slug).sort()).toEqual(["bps", "umum"]);
+    const steps = await db.select({ id: courseSteps.id }).from(courseSteps);
+    try {
+      for (const { id: opdId, slug } of outside) {
+        const email = `test-registration-${slug}@pintar-stat.local`;
+        await registerAgent(db, { email, fullName: "Luar OPD", opdId }, "approved");
+        const { id } = (await getAccountByEmail(db, email))!;
+        await db.insert(stepCompletions).values(steps.map((s) => ({ userId: id, stepId: s.id, completedAt: new Date() })));
+      }
+      expect(await getOpdRankingThisMonth(db, new Date())).toEqual(before);
+    } finally {
+      await removeTestAgents();
+    }
+  });
+});
+
 describe("account and learning data foundation", () => {
   afterAll(async () => {
     await seedCoreData(db);
@@ -134,7 +155,7 @@ describe("account and learning data foundation", () => {
     const first = await seedCoreData(db);
     const second = await seedCoreData(db);
     expect(second).toEqual(first);
-    expect(first).toMatchObject({ opds: 10, courses: 9, steps: 30 });
+    expect(first).toMatchObject({ opds: 12, courses: 9, steps: 30 });
     const [opd] = await db.select().from(opds).where(eq(opds.slug, "diskominfo-solsel"));
     const [rahmi] = await db.select().from(users).where(eq(users.email, DEV_USER.email));
     expect(rahmi.fullName).toBe("Rahmi");

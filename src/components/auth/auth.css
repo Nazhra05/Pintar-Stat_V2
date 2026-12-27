@@ -240,6 +240,57 @@
   border-color: var(--danger);
 }
 
+/* Three choices in one row: a native radio in each, the whole box to tap */
+.au-origin {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.au-origin legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.au-origin label {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 0 14px;
+  border: 1.5px solid var(--color-ink-muted);
+  border-radius: 14px;
+  background-color: var(--color-surface);
+  cursor: pointer;
+  transition: border-color 150ms var(--ease), background-color 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+
+.au-origin label:has(:checked) {
+  border-color: var(--color-brand-action);
+  background-color: var(--color-brand-soft);
+  font-weight: 600;
+}
+
+.au-origin label:has(:focus-visible) {
+  box-shadow: 0 0 0 3px rgba(0, 115, 168, 0.24);
+}
+
+.au-origin input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-brand-action);
+}
+
+.au-origin-note {
+  margin: 0;
+  color: var(--color-ink-secondary);
+}
+
 .au-error {
   margin: 8px 0 0;
   color: var(--danger);
@@ -604,6 +655,15 @@
 }
 
 @media (max-width: 400px) {
+  .au-origin {
+    gap: 6px;
+  }
+
+  .au-origin label {
+    gap: 6px;
+    padding: 0 8px;
+  }
+
   .au-google {
     padding: 0 12px 0 60px;
     font-size: 17px;

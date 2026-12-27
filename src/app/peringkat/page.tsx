@@ -17,7 +17,9 @@ export default async function PeringkatPage() {
         <div className="bd-column">
           <h1 className="bd-h1">Peringkat OPD</h1>
           <PendingNotice>
-            Progres belajarmu tetap tersimpan, dan akan masuk Peringkat setelah akunmu disetujui.
+            {account.opdKind === "opd"
+              ? "Progres belajarmu tetap tersimpan, dan akan masuk Peringkat setelah akunmu disetujui."
+              : "Setelah akunmu disetujui, kamu bisa melihat peringkat OPD di sini."}
           </PendingNotice>
         </div>
       </AppScreen>

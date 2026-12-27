@@ -11,6 +11,7 @@ export async function getAccountByEmail(db: Database, email: string) {
       email: users.email,
       status: users.status,
       opdName: opds.name,
+      opdKind: opds.kind,
     })
     .from(users)
     .innerJoin(opds, eq(users.opdId, opds.id))
@@ -19,8 +20,9 @@ export async function getAccountByEmail(db: Database, email: string) {
   return row ?? null;
 }
 
+/** Everything an account can come from: the OPD, BPS and the public. */
 export async function listOpds(db: Database) {
-  return db.select({ id: opds.id, name: opds.name }).from(opds).orderBy(asc(opds.name));
+  return db.select({ id: opds.id, name: opds.name, kind: opds.kind }).from(opds).orderBy(asc(opds.name));
 }
 
 /** Saves a registration, pending unless the caller says otherwise. Only a rejected account can be overwritten; its progress stays. */

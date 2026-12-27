@@ -26,7 +26,7 @@ export default function PrivasiPage() {
         <h1>Kebijakan Privasi</h1>
         <p>
           PINTAR-STAT adalah aplikasi belajar statistik untuk agen statistik OPD di Kabupaten Solok
-          Selatan. Pengelolanya BPS Kabupaten Solok Selatan. Halaman ini menjelaskan data apa yang
+          Selatan. Rekan BPS dan umum juga boleh mendaftar. Pengelolanya BPS Kabupaten Solok Selatan. Halaman ini menjelaskan data apa yang
           disimpan aplikasi, untuk apa, dan siapa yang bisa melihatnya. Berlaku sejak 28 Desember
           2026.
         </p>
@@ -45,13 +45,13 @@ export default function PrivasiPage() {
 
         <h2>Data yang disimpan di server</h2>
         <ul>
-          <li>Nama lengkap dan OPD yang kamu isi saat mendaftar, serta alamat emailmu.</li>
+          <li>Nama lengkap dan pilihanmu saat mendaftar (nama OPD, BPS, atau umum), serta alamat emailmu.</li>
           <li>Status pendaftaranmu: menunggu, disetujui, atau ditolak.</li>
           <li>Langkah yang sudah kamu selesaikan dan waktunya. Jawabanmu tidak disimpan.</li>
         </ul>
         <p>
           Data ini dipakai untuk memeriksa pendaftaran, menampilkan progres belajarmu, dan menghitung
-          peringkat OPD. Aplikasi ini tidak memuat iklan atau pelacak dari pihak lain.
+          peringkat OPD. Akun BPS dan umum tidak masuk hitungan peringkat. Aplikasi ini tidak memuat iklan atau pelacak dari pihak lain.
         </p>
 
         <h2>Data yang tetap di perambanmu</h2>
@@ -69,7 +69,7 @@ export default function PrivasiPage() {
 
         <h2>Siapa yang bisa melihat</h2>
         <p>
-          Nama, email, dan OPD-mu hanya bisa dilihat oleh kamu dan pengelola aplikasi. Agen lain hanya
+          Nama, email, dan instansimu hanya bisa dilihat oleh kamu dan pengelola aplikasi. Agen lain hanya
           melihat peringkat tingkat OPD, tanpa nama orang. Kami tidak menjual datamu dan tidak
           membagikannya ke pihak lain.
         </p>
@@ -77,7 +77,8 @@ export default function PrivasiPage() {
         <h2>Berapa lama disimpan</h2>
         <p>
           Data akunmu tetap tersimpan selama aplikasi ini dipakai. Aplikasi belum punya tombol untuk
-          menghapus akun sendiri.
+          menghapus akun sendiri. Untuk menghapus akunmu beserta progres belajarnya, tulis ke kami dari
+          alamat email yang kamu pakai mendaftar.
         </p>
 
         <h2>Hubungi kami</h2>

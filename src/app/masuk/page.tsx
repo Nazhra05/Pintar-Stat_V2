@@ -42,7 +42,7 @@ export default async function MasukPage({
       <p className="au-switch">
         Belum punya akun?{" "}
         <Link className="au-link" href="/daftar">
-          Daftar sebagai agen
+          Daftar di sini
         </Link>
       </p>
     </AuthScreen>

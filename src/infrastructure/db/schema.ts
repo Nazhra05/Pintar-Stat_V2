@@ -1,9 +1,13 @@
 import { integer, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
+/** Where an account comes from. Besides the OPD there is one row for BPS and one for the public (D-59). */
+export const opdKind = pgEnum("opd_kind", ["opd", "bps", "umum"]);
+
 export const opds = pgTable("opds", {
   id: uuid("id").defaultRandom().primaryKey(),
   slug: text("slug").notNull().unique(),
   name: text("name").notNull(),
+  kind: opdKind("kind").notNull().default("opd"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

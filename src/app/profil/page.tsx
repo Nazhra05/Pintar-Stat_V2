@@ -14,7 +14,7 @@ export default async function ProfilPage() {
   const [path, overview, rank] = await Promise.all([
     getLearnerProgress(db, account.id),
     getCourseOverview(db, account.id),
-    account.status === "approved" ? getOpdRankThisMonth(db, account.opdId, now) : null,
+    account.status === "approved" && account.opdKind === "opd" ? getOpdRankThisMonth(db, account.opdId, now) : null,
   ]);
 
   return (
@@ -22,6 +22,7 @@ export default async function ProfilPage() {
       <ProfilView
         fullName={account.fullName}
         opdName={account.opdName}
+        opdKind={account.opdKind}
         path={path}
         overview={overview}
         rank={rank}

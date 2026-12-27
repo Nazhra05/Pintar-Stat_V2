@@ -415,7 +415,7 @@ function OwnDataPicker({
   onReplace,
   onRename,
 }: {
-  readonly opdName: string;
+  readonly opdName: string | null;
   /** Null as long as the learner has no Dataku. */
   readonly chosen: DatakuSector | null;
   readonly name: string;
@@ -564,7 +564,7 @@ export function Langkah42({
   nextLabel,
 }: {
   readonly title: string;
-  readonly opdName: string;
+  readonly opdName: string | null;
   readonly nextHref: string;
   readonly nextLabel: string;
 }) {

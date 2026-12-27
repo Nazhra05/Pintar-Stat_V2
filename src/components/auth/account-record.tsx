@@ -16,7 +16,7 @@ export function AccountRecord({
   const rows = [
     { label: "Nama", value: fullName },
     { label: "Email", value: email },
-    { label: "OPD", value: shortOpdName(opdName) },
+    { label: "Instansi", value: shortOpdName(opdName) },
     { label: "Status", value: status },
   ];
 

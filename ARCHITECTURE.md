@@ -14,7 +14,7 @@ Folder layout and responsibility boundaries (which layer may depend on which):
 
 ## 2. Core data model and canonical schema
 Canonical schema: `src/infrastructure/db/schema.ts` (PostgreSQL via `pg` + Drizzle ORM; migrations generated into `drizzle/` via `drizzle.config.ts`, applied by `src/infrastructure/db/migrate.ts`, seeded by `src/infrastructure/db/seed.ts`).
-- `opds` (`id`, `slug`, `name`, timestamps): Solok Selatan OPDs.
+- `opds` (`id`, `slug`, `name`, `kind` `opd`/`bps`/`umum`, timestamps): Solok Selatan OPDs, and one row each for BPS and the public, which the ranking leaves out (D-59).
 - `users` (`id`, `opd_id` -> `opds.id`, `full_name`, `email`, `status` `pending`/`approved`/`rejected`, timestamps): sectoral statistics agents, matched to Google by `email` (lowercase). The opt-in leaderboard flag is `TBD (see DECISIONS.md)`.
 - `courses` (`id`, `position`, `name`, `title`, timestamps): ordered Kelas chain (Kelas 0 through Kelas 8, D-22).
 - `course_steps` (`id`, `course_id` -> `courses.id`, `position`, `name`, timestamps; unique `(course_id, position)`): Langkah inside each Kelas.

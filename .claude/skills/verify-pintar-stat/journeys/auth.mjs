@@ -54,7 +54,7 @@ export default async function auth({ page, expect, step, shot, snap, db, viewpor
   await page.evaluate(() => (window.__sameDocument = true));
   const [sideAtSignIn, panelAtSignIn] = await sides();
   expect(sideAtSignIn).toBeLessThan(panelAtSignIn);
-  await page.getByRole("link", { name: "Daftar sebagai agen" }).click();
+  await page.getByRole("link", { name: "Daftar di sini" }).click();
   await expect(page).toHaveURL("/daftar");
   if (viewport === "desktop") {
     await expect.poll(transition, { intervals: [20] }).toContain("::view-transition-group(au-side) 650");
@@ -65,7 +65,7 @@ export default async function auth({ page, expect, step, shot, snap, db, viewpor
   await expect(page).toHaveURL("/masuk");
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   await settled();
-  await page.getByRole("link", { name: "Daftar sebagai agen" }).click();
+  await page.getByRole("link", { name: "Daftar di sini" }).click();
   await expect(page).toHaveURL("/daftar");
   await settled();
   const [sideAtRegister, panelAtRegister] = await sides();
@@ -104,10 +104,23 @@ export default async function auth({ page, expect, step, shot, snap, db, viewpor
   await snap("daftar-kosong");
   await shot("daftar-kosong");
 
+  step("BPS and the public need no OPD");
+  await page.getByRole("radio", { name: "BPS" }).check();
+  await expect(page.getByLabel("OPD tempat bertugas")).toHaveCount(0);
+  await expect(page.getByRole("row", { name: "Instansi Badan Pusat Statistik" })).toBeVisible();
+  await page.waitForTimeout(300);
+  await shot("daftar-bps");
+  await page.getByRole("radio", { name: "Umum" }).check();
+  await expect(page.getByText("Akun umum langsung aktif")).toBeVisible();
+  await noSideScroll();
+  await page.waitForTimeout(300);
+  await shot("daftar-umum");
+  await page.getByRole("radio", { name: "OPD" }).check();
+
   step("fill and send");
   await page.getByLabel("Nama lengkap").fill(name);
   await page.getByLabel("OPD tempat bertugas").selectOption({ label: "Dinas Kesehatan" });
-  await expect(page.getByRole("row", { name: "OPD Dinas Kesehatan" })).toBeVisible();
+  await expect(page.getByRole("row", { name: "Instansi Dinas Kesehatan" })).toBeVisible();
   await shot("daftar-terisi");
   await send();
   await expect(page).toHaveURL("/daftar/terkirim");

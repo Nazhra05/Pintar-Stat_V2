@@ -1,11 +1,19 @@
 export const FULL_NAME_MAX = 100;
 
+/** Where somebody comes from; the values of `opd_kind` in the database. */
+export type OpdKind = "opd" | "bps" | "umum";
+
 export interface RegistrationInput {
   readonly fullName: string;
   readonly opdId: string;
 }
 
 export type RegistrationErrors = Partial<Record<keyof RegistrationInput, string>>;
+
+/** The public has nothing an admin could check, and nobody else could approve an admin. */
+export function statusAtRegistration(kind: OpdKind, isAdmin: boolean): "pending" | "approved" {
+  return kind === "umum" || isAdmin ? "approved" : "pending";
+}
 
 export function validateRegistration(input: RegistrationInput, opdIds: readonly string[]) {
   const fullName = input.fullName.trim().replace(/\s+/g, " ");

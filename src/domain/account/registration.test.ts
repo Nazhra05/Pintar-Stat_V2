@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { validateRegistration } from "@/domain/account/registration";
+import { statusAtRegistration, validateRegistration } from "@/domain/account/registration";
 
 const OPD_IDS = ["opd-1", "opd-2"];
+
+describe("statusAtRegistration", () => {
+  it("lets only the public and an admin in without a check", () => {
+    expect(statusAtRegistration("opd", false)).toBe("pending");
+    expect(statusAtRegistration("bps", false)).toBe("pending");
+    expect(statusAtRegistration("umum", false)).toBe("approved");
+    expect(statusAtRegistration("opd", true)).toBe("approved");
+  });
+});
 
 describe("validateRegistration", () => {
   it("accepts a valid entry and tidies the spaces in the name", () => {

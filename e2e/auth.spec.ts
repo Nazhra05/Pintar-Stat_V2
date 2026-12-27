@@ -104,7 +104,7 @@ test("register, learn while waiting, get rejected, correct the data, get approve
   await page.getByLabel("Nama lengkap").fill("Siti Aminah");
   await page.getByLabel("OPD tempat bertugas").selectOption({ label: "Dinas Kesehatan" });
   await expect(page.getByRole("row", { name: "Nama Siti Aminah" })).toBeVisible();
-  await expect(page.getByRole("row", { name: "OPD Dinas Kesehatan" })).toBeVisible();
+  await expect(page.getByRole("row", { name: "Instansi Dinas Kesehatan" })).toBeVisible();
 
   await page.getByRole("button", { name: "Kirim pendaftaran" }).click();
   await expect(page).toHaveURL("/daftar/terkirim");
@@ -153,6 +153,55 @@ test("register, learn while waiting, get rejected, correct the data, get approve
   expect(await page.evaluate(async () => Boolean(await caches.match("/profil")))).toBe(false);
   await page.goto("/profil");
   await expect(page).toHaveURL("/masuk?kembali=%2Fprofil");
+});
+
+test("somebody of BPS waits for the admin, the public does not, and neither is in the ranking", async ({ page, context }) => {
+  const register = async (email: string, name: string, origin: string) => {
+    await signInAs(context, email, name);
+    await page.goto("/daftar");
+    await page.getByRole("radio", { name: origin }).check();
+    await expect(page.getByLabel("OPD tempat bertugas")).toHaveCount(0);
+    await page.getByRole("button", { name: "Kirim pendaftaran" }).click();
+  };
+
+  await register("e2e-bps@pintar-stat.local", "Dian", "BPS");
+  await expect(page).toHaveURL("/daftar/terkirim");
+  expect(await accountOf("e2e-bps@pintar-stat.local")).toMatchObject({ status: "pending", opd: "Badan Pusat Statistik" });
+
+  await register("e2e-umum@pintar-stat.local", "Tari", "Umum");
+  await expect(page).toHaveURL("/beranda");
+  await expect(page.getByText("Akunmu sedang diperiksa admin.")).toHaveCount(0);
+  expect(await accountOf("e2e-umum@pintar-stat.local")).toMatchObject({ status: "approved", opd: "Peserta umum" });
+  await page.goto("/peringkat");
+  await expect(page.getByLabel("Tiga besar OPD bulan ini")).toBeVisible();
+  await expect(page.getByText("Peserta umum")).toHaveCount(0);
+  await expect(page.getByText("Badan Pusat Statistik")).toHaveCount(0);
+  await page.goto("/profil");
+  await expect(page.getByText("Peserta umum")).toBeVisible();
+  await expect(page.getByText("Peringkat OPD bulan ini")).toHaveCount(0);
+
+  // 0.4 asks what the own office does: somebody without an OPD imagines one. The Gelar names no agent.
+  await pool.query(
+    "insert into step_completions (user_id, step_id, completed_at) select u.id, s.id, now() from users u, course_steps s join courses c on c.id = s.course_id where u.email = $1 and c.position = 0",
+    ["e2e-umum@pintar-stat.local"],
+  );
+  await page.goto("/belajar/kelas-0/langkah-4");
+  await page.evaluate(() => localStorage.setItem("ila-progress:kelas-0-4", "2"));
+  await page.reload();
+  await expect(page.getByRole("dialog")).toContainText("Bayangkan kamu agen di Dinas Kesehatan.");
+  await page.getByRole("button", { name: "Mulai" }).click();
+  await expect(page.getByText("Bayangkan kamu bekerja di Dinas Kesehatan.")).toBeVisible();
+  await page.goto("/belajar/kelas-0/gelar");
+  await expect(page.getByText("Peserta umum")).toBeVisible();
+  await expect(page.getByText("Agen Statistik Sektoral")).toHaveCount(0);
+
+  // The choice of an OPD comes back when somebody changes their mind.
+  await signInAs(context, "e2e-ganti@pintar-stat.local", "Ganti");
+  await page.goto("/daftar");
+  await page.getByRole("radio", { name: "BPS" }).check();
+  await page.getByRole("radio", { name: "OPD" }).check();
+  await page.getByRole("button", { name: "Kirim pendaftaran" }).click();
+  await expect(page.getByText("Pilih OPD tempatmu bertugas.")).toBeVisible();
 });
 
 test("the admin switches between the agent and admin views, an agent has no switch", async ({ page, context }) => {

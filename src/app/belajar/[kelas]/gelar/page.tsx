@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { GelarMoment } from "@/components/home/gelar-moment";
-import { shortOpdName } from "@/components/shell/nav-items";
+import { originLine } from "@/components/shell/nav-items";
 import { gelarHref, getKelasMeta, kelasHref } from "@/domain/learning/kelas-meta";
 import { langkahHref } from "@/domain/learning/langkah-catalog";
 import { stepAfter } from "@/domain/learning/learner-path";
@@ -29,7 +29,7 @@ export default async function GelarPage({ params }: { params: Promise<{ kelas: s
       position={position}
       gelar={course.title}
       line={meta.gelarLine}
-      opdName={shortOpdName(account.opdName)}
+      origin={originLine(account.opdKind, account.opdName)}
       stepKeys={meta.stepKeys}
       nextHref={next ? langkahHref(next.kelas, next.langkah) : "/beranda"}
       nextLabel={next ? `Lanjut: ${next.name}` : "Kembali ke Beranda"}

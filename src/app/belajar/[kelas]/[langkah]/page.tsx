@@ -102,7 +102,7 @@ export default async function LangkahPage({
 
   return (
     <KeepFirst key={`${slug.kelas}.${slug.langkah}`}>
-      <Player title={step.name} opdName={account.opdName} nextHref={nextHref} nextLabel={nextLabel} />
+      <Player title={step.name} opdName={account.opdKind === "opd" ? account.opdName : null} nextHref={nextHref} nextLabel={nextLabel} />
     </KeepFirst>
   );
 }

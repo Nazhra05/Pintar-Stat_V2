@@ -23,6 +23,7 @@ describe("choosing a Dataku", () => {
   it("finds the dataset of the agent's own OPD by its registered name", () => {
     expect(findOwnSector("Badan Pengelolaan Keuangan Daerah Kabupaten Solok Selatan")).toBe("keuangan");
     expect(findOwnSector("Dinas Perhubungan Kabupaten Solok Selatan")).toBeNull();
+    expect(findOwnSector(null)).toBeNull();
   });
 
   it("rejects names that say nothing", () => {

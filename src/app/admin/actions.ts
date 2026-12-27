@@ -14,6 +14,6 @@ export async function decide(_previous: string | null, formData: FormData) {
   revalidatePath("/admin");
   if (!agent) return "Pendaftaran ini sudah diputuskan sebelumnya.";
   return decision === "approved"
-    ? `${agent.fullName} disetujui dan masuk hitungan peringkat OPD.`
+    ? `${agent.fullName} disetujui.`
     : `${agent.fullName} ditolak dan bisa mengirim ulang data yang benar.`;
 }

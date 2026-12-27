@@ -141,6 +141,12 @@ export const SERVER_OPDS = [
   { slug: "disperindagkop-solsel", name: "Dinas Perindustrian, Perdagangan, Koperasi, Usaha Kecil dan Menengah Kabupaten Solok Selatan" },
 ];
 
+// Accounts from outside the OPD: they learn, but never count in the ranking (D-59).
+const NOT_OPD = [
+  { slug: "bps", name: "Badan Pusat Statistik", kind: "bps" },
+  { slug: "umum", name: "Peserta umum", kind: "umum" },
+] as const;
+
 export const DEV_STATES = ["new", "step-3", "step-4", "kelas-1", "returning", "course-done"] as const;
 export type DevState = (typeof DEV_STATES)[number];
 
@@ -189,10 +195,10 @@ async function seedCourses(db: Database) {
   }
 }
 
-async function upsertOpd(db: Database, seed: { slug: string; name: string }) {
+async function upsertOpd(db: Database, seed: { slug: string; name: string; kind?: "bps" | "umum" }) {
   const [opd] = await db
     .insert(opds)
-    .values({ slug: seed.slug, name: seed.name })
+    .values({ slug: seed.slug, name: seed.name, kind: seed.kind })
     .onConflictDoUpdate({ target: opds.slug, set: { name: seed.name, updatedAt: new Date() } })
     .returning({ id: opds.id });
   return opd;
@@ -216,7 +222,7 @@ async function countRows(db: Database) {
 /** The server: Kelas, Langkah and the real OPD. Creates no account; agents register themselves. */
 export async function seedServerData(db: Database) {
   await seedCourses(db);
-  for (const opd of SERVER_OPDS) await upsertOpd(db, opd);
+  for (const opd of [...SERVER_OPDS, ...NOT_OPD]) await upsertOpd(db, opd);
   return countRows(db);
 }
 
@@ -226,6 +232,7 @@ export async function seedCoreData(db: Database) {
 
   const stepIds = await stepIdsInOrder(db);
 
+  for (const seed of NOT_OPD) await upsertOpd(db, seed);
   const now = new Date();
   for (const seed of OPD_SEED) {
     const opd = await upsertOpd(db, seed);
