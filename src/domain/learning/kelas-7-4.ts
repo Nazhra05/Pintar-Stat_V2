@@ -6,6 +6,9 @@
  * definition of the module. Card: `docs/content/v3/24-relevansi-dan-aktualitas.md`.
  */
 
+import { writeNumber } from "./calculator";
+import type { IlaHint } from "./hint";
+
 export const LESSON_74_TOTAL_STEPS = 4;
 
 /** What happened, for the result card. Null stands for the right answer. */
@@ -17,6 +20,7 @@ export interface Outcome {
 const COUNT_WORDS = ["", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh"];
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const small = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** "A", "A dan B", "A, B, dan C". */
 function listed(names: readonly string[]): string {
@@ -149,6 +153,27 @@ export function errandOutcome(errand: Errand, table: number, place: number): Out
   return { label: `Di ${places[place]} ${idle}`, why: `${there(tables[fits].values[place])} ${tells}` };
 }
 
+/** For a visit that was not right. The place that was needed has the largest or the smallest figure of the table that fits. */
+export function errandHint({ who, places, tables, fits, needed }: Errand, table: number, place: number): IlaHint {
+  const { title, values } = tables[fits];
+  const extreme = values[needed] === Math.max(...values) ? "paling besar" : "paling kecil";
+  const figure = (from: number, at: number) => `${writeNumber(tables[from].values[at])} ${tables[from].unit}`;
+  if (table === fits) {
+    return {
+      explain: `Tabel “${title}” sudah menjawab permintaannya, tetapi kamu memilih ${places[place]}, ${figure(fits, place)}. Yang dicari ${small(who)} angka ${extreme}: ${places[needed]}, ${figure(fits, needed)}.`,
+      ask: "Untuk permintaan berikutnya, yang dicari angka paling besar atau paling kecil?",
+    };
+  }
+  const taken = tables[table].title;
+  return {
+    explain:
+      place === needed
+        ? `Kamu memilih ${places[place]} dari tabel “${taken}”, ${figure(table, place)}. Angka itu tidak menjawab ${small(who)}. Jawabannya ada di tabel “${title}”: ${figure(fits, needed)}, ${extreme} dari keempatnya.`
+        : `Kamu membuka “${taken}” dan memilih ${places[place]}, ${figure(table, place)}. Permintaannya dijawab tabel “${title}”. Di situ angka ${extreme} ada di ${places[needed]}, ${figure(fits, needed)}.`,
+    ask: "Untuk permintaan berikutnya, tabelnya harus menghitung apa?",
+  };
+}
+
 /* ---------- Screen 2: three requests, and time to record one of them ---------- */
 
 export type Source = "old" | "new" | "today";
@@ -263,6 +288,24 @@ export function thingsOutcome(results: readonly ThingResult[]): Outcome | null {
       ? "Hari ini tidak ada yang kamu catat."
       : "Tabel itu dibuat lima tahun lalu.";
   return { label: `${capital(COUNT_WORDS[suffered])} permintaan berakhir kacau.`, why };
+}
+
+/** When not all three were served. Every round has one thing for each speed; the hint does not say so. */
+export function thingsHint(results: readonly ThingResult[]): IlaHint {
+  const changesDaily = results.find(({ thing }) => thing.good.includes("today"))!;
+  const lasts = results.find(({ thing }) => thing.good.includes("old"))!;
+  const wasted = results.find(({ yours, right }) => yours === "today" && !right);
+  const table = changesDaily.yours === "old" ? "tabel 5 tahun lalu" : "tabel tahun ini";
+  let explain: string;
+  if (wasted) {
+    explain = `Harimu habis untuk “${wasted.thing.name}”, padahal tabel tahun ini masih cocok. “${changesDaily.thing.name}” kamu ambil dari ${table}, dan itu bisa berubah tiap hari.`;
+  } else if (!changesDaily.right) {
+    explain = `“${changesDaily.thing.name}” kamu ambil dari ${table}. Hal itu bisa berubah tiap hari, sedangkan tabel hanya tahu keadaan waktu dibuat.`;
+  } else {
+    const outdated = results.find(({ right }) => !right)!;
+    explain = `“${outdated.thing.name}” kamu ambil dari tabel 5 tahun lalu, padahal berubah tiap tahun. “${lasts.thing.name}” hampir tidak pernah berubah, jadi hanya untuk itu tabel lama masih cocok.`;
+  }
+  return { explain, ask: "Untuk permintaan berikutnya, seberapa cepat tiap hal itu berubah?" };
 }
 
 /* ---------- Screen 3: reports come in day by day ---------- */
@@ -430,6 +473,40 @@ export function eventOutcome(current: EventCase, day: number, note: readonly str
     return { label: twice(named(doubled)), why: ["Di angkamu mereka sudah ikut dihitung.", early].filter(Boolean).join(" ") };
   }
   return missedInTime ? { label: guessed, why: early } : null;
+}
+
+/** For a message that was late, too early, or with the wrong note. */
+export function eventHint(current: EventCase, day: number, note: readonly string[]): IlaHint {
+  const { reports: all, deadline, people, seller } = current;
+  const { late, forgotten, doubled, missedInTime } = eventResult(current, day, note);
+  const missing = listed(all.filter((one) => one.day > deadline).map(({ nagari }) => nagari));
+  const inBy = (last: number) => `${all.filter((one) => one.day <= last).length} dari ${all.length} laporan`;
+  const askDay = "Di acara berikutnya, hari apa batasnya, dan siapa yang belum masuk hari itu?";
+  if (late) {
+    return {
+      explain: `Kamu menunggu sampai ${DAYS[day]}, sedangkan batasnya ${DAYS[deadline]}. Hari ${DAYS[deadline]} sudah ada ${inBy(deadline)}, ${totalOn(current, deadline)} ${people}. ${missing} belum masuk, dan itu bisa ditulis di catatan.`,
+      ask: askDay,
+    };
+  }
+  if (missedInTime > 0) {
+    const waited = DAYS[Math.min(deadline, lastDayOf(current))];
+    return {
+      explain: `Hari ${DAYS[day]} angkamu baru memuat ${inBy(day)}, sedangkan batasnya ${DAYS[deadline]}. Kalau ditunggu sampai ${waited}, ${missing ? `yang belum masuk hanya ${missing}, dan itu bisa ditulis di catatan` : "semuanya sudah masuk, tanpa perlu catatan"}.`,
+      ask: askDay,
+    };
+  }
+  const askWho = "Di acara berikutnya, nagari mana yang belum ikut dihitung waktu kamu mengirim?";
+  if (forgotten.length > 0) {
+    return {
+      explain: `Waktu kamu mengirim, di samping ${listed(forgotten)} masih tertulis “belum ada”, jadi angka ${totalOn(current, day)} belum memuatnya. ${seller} hanya bisa tahu itu dari catatanmu.`,
+      ask: askWho,
+    };
+  }
+  const { nagari, count } = all.find((one) => one.nagari === doubled[0])!;
+  return {
+    explain: `Catatanmu menyebut ${nagari} belum termasuk, padahal laporannya sudah masuk, ${count} ${people}. Angka ${totalOn(current, day)} sudah memuatnya. ${missing ? `Yang belum masuk hanya ${missing}.` : "Hari itu tidak ada lagi yang belum masuk."}`,
+    ask: askWho,
+  };
 }
 
 /** Why the right answer was right. */
@@ -684,6 +761,25 @@ function resultOf(current: ShelfCase, request: Request, yours: Answer): RequestR
 
 export function shelfResults(current: ShelfCase, answers: readonly Answer[]): readonly RequestResult[] {
   return current.requests.map((request, i) => resultOf(current, request, answers[i]));
+}
+
+/** For one of the four who did not get what there is. */
+export function shelfHint({ tables }: ShelfCase, { request, yours, fits, mishap }: RequestResult): IlaHint {
+  const { who, title, area, year } = request;
+  const ask = "Untuk penanya berikutnya, cocokkah isi, tempat, dan tahun tabelnya dengan pertanyaannya?";
+  const sent = yours === "none" ? null : tables[yours];
+  const right = fits === "none" ? null : tables[fits];
+  if (sent && mishap !== "topic") {
+    return {
+      explain: `Judul “${title}” sudah cocok, tetapi tabel yang kamu berikan ${mishap === "place" ? `untuk ${sent.area}` : `dari ${sent.year}`}. ${who} bertanya tentang ${area}${year ? ` tahun ${year}` : ""}, ${right ? "dan di rakmu ada tabel berjudul sama untuk itu" : "dan untuk itu belum ada tabel di rakmu"}.`,
+      ask,
+    };
+  }
+  const given = sent ? `Tabel “${sent.title}” yang kamu berikan berisi hal lain.` : "Kamu menjawab “Belum ada”.";
+  const onRack = right
+    ? `Di rak, yang dicarinya bernama “${title}”, ${area}, ${right.year}${sent || year ? "" : ", dan hal itu tidak berubah"}.`
+    : `Di rak ada “${title}”, tetapi bukan untuk ${area} tahun ${year}.`;
+  return { explain: `${given} ${who} bertanya dengan kata-katanya sendiri. ${onRack}`, ask };
 }
 
 /** What the result card says. Null when all four got what there is. */

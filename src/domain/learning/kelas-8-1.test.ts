@@ -1,18 +1,23 @@
 import { describe, expect, it } from "vitest";
+import { expectClearHint } from "./hint-rules";
 import {
   JOB_NAMES,
   NO_WEEKS,
   ROUTES,
+  ROUTE_NAMES,
   itemCaseOf,
+  itemHint,
   itemResults,
   itemsOutcome,
   jobCaseOf,
   placeJob,
   planCaseOf,
+  planHint,
   runOutcome,
   runWeeks,
   takeJob,
   visitResult,
+  weeksHint,
   type Choice,
   type Item,
   type Job,
@@ -270,5 +275,84 @@ describe("six plans on the desk", () => {
     expect(ROUTES.map((route) => mishap(phone, route))).toEqual([null, "unannounced", "guessed"]);
     expect(ROUTES.map((route) => mishap(stage, route))).toEqual(["paperwork", null, "outdated"]);
     expect(ROUTES.map((route) => mishap(people, route))).toEqual(["paperwork", "counting", null]);
+  });
+});
+
+describe("the hint about the own mistake", () => {
+  const low = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+  it("plans: names the columns that differ from the own plan, and the office that fits, if there is one", () => {
+    const heads = { "Siapa": "who", "Di mana": "where", "Kapan": "when", "Soal apa": "about" } as const;
+    for (const round of upTo(4)) {
+      const current = planCaseOf(round);
+      for (const way of everyWay<Choice>(["alone", 0, 1, 2, 3, 4], 3)) {
+        const { kind, plan, joined } = visitResult(current, way);
+        const hint = planHint(current, way);
+        expect(hint === null).toBe(kind === "together");
+        if (!hint) continue;
+        expectClearHint(hint, `${round}, ${way}`);
+        expect(hint.explain).toContain(`ntuk ${low(plan.title)}`);
+        const twin = plan.twin === null ? null : current.others[plan.twin];
+        expect(hint.explain.includes("Tidak ada kantor lain")).toBe(!twin);
+        if (twin) {
+          for (const said of [twin.office, `“${twin.about}”`, `“${plan.about}”`]) expect(hint.explain).toContain(said);
+          for (const key of ["who", "where", "when"] as const) expect(twin[key]).toBe(plan[key]);
+        }
+        if (!joined) {
+          for (const said of [low(plan.who), plan.where, plan.when]) expect(hint.explain).toContain(said);
+          continue;
+        }
+        expect(hint.explain).toContain(`bergabung dengan ${joined.office}, `);
+        const first = hint.explain.split(". ")[0];
+        for (const [head, key] of Object.entries(heads)) expect(first.includes(`“${head}”`)).toBe(joined[key] !== plan[key]);
+      }
+    }
+  });
+
+  it("weeks: names one pair in the wrong order, with its weeks, and never the whole order", () => {
+    const jobs = Object.keys(JOB_NAMES) as Job[];
+    const orders = everyWay(jobs, 6).filter((order) => new Set(order).size === 6);
+    expect(orders).toHaveLength(720);
+    for (const order of orders) {
+      const hint = weeksHint(order);
+      const { last, trouble } = runWeeks(order);
+      expect(hint === null).toBe(trouble === null);
+      if (!hint) continue;
+      expectClearHint(hint, order.join());
+      const [early, needed] = [...hint.explain.matchAll(/“(.+?)” (?:ada|baru) di minggu (\d)/g)]
+        .map(([, name, week]) => ({ job: jobs.find((job) => JOB_NAMES[job] === name)!, week: Number(week) }));
+      expect(order.indexOf(early.job) + 1).toBe(early.week);
+      expect(order.indexOf(needed.job) + 1).toBe(needed.week);
+      expect([early.week, needed.week]).toContain(last + 1); // where the weeks stopped
+      expect(needed.week).toBeGreaterThan(early.week);
+      // In every order that works the pair stands the other way around
+      for (const right of orders.filter((one) => runWeeks(one).trouble === null)) {
+        expect(right.indexOf(needed.job)).toBeLessThan(right.indexOf(early.job));
+      }
+      expect(jobs.filter((job) => hint.explain.includes(JOB_NAMES[job]))).toHaveLength(2);
+    }
+  });
+
+  it("six plans: quotes the plan that the card names, and says why another way fits", () => {
+    for (const round of upTo(3)) {
+      const items = itemCaseOf(round);
+      for (const way of everyWay(ROUTES, 6)) {
+        const results = itemResults(items, way);
+        const hint = itemHint(results);
+        const outcome = itemsOutcome(results);
+        expect(hint === null).toBe(outcome === null);
+        if (!hint || !outcome) continue;
+        expectClearHint(hint, `${round}, ${way}`);
+        const at = items.findIndex(({ name }) => hint.explain.startsWith(`Soal ${low(name)}, `));
+        const { name, text, fits } = items[at];
+        expect(way[at]).not.toBe(fits);
+        if (items.some((one) => outcome.label.includes(low(one.name)))) expect(outcome.label).toContain(low(name));
+        expect(hint.explain).toContain(`memilih “${ROUTE_NAMES[way[at]]}”`);
+        const [, quote] = hint.explain.match(/Isinya “(.+?)”/)!;
+        expect(text.startsWith(`${quote}.`)).toBe(true);
+        expect(hint.explain.includes("survei, dan BPS") || hint.explain.includes("jadi itu survei")).toBe(fits === "romantik");
+        expect(hint.explain.includes("sudah pernah terbit")).toBe(fits === "existing");
+      }
+    }
   });
 });

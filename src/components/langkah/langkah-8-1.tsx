@@ -10,6 +10,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -22,15 +23,18 @@ import {
   ROUTES,
   ROUTE_NAMES,
   itemCaseOf,
+  itemHint,
   itemResults,
   itemsOutcome,
   jobCaseOf,
   placeJob,
   planCaseOf,
+  planHint,
   runOutcome,
   runWeeks,
   takeJob,
   visitResult,
+  weeksHint,
   type Choice,
   type Choices,
   type Decisions,
@@ -594,7 +598,7 @@ export function Langkah81({
     clearStep();
   };
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "";
@@ -621,14 +625,14 @@ export function Langkah81({
     const chosen = choices.filter((one) => one !== null);
     instruction = {
       task: "Putuskan tiga rencana survei kantormu.",
-      how: "Di bawahnya ada rencana kantor lain. Ketuk satu rencanamu, lalu pilih: jalan terus, atau bergabung dengan satu kantor lain.",
+      onStage: sent
+        ? "Ini yang terjadi dengan salah satu rencanamu."
+        : "Untuk tiap rencanamu, ketuk kantor yang jawabannya bisa dipakai, atau “Jalan terus”.",
+      how: "Ketuk gambarnya untuk pindah ke rencana lain.",
     };
     if (sent) {
       const result = visitResult(current, chosen);
-      hint = {
-        explain: "Bandingkan empat kolomnya dengan baris kantormu, jangan judulnya. Kata di “Soal apa” boleh beda, asal maksudnya sama. Kalau satu kolom saja tidak cocok, jawabannya tidak bisa kamu pakai.",
-        ask: "Untuk rencana ini, adakah kantor yang keempat kolomnya cocok?",
-      };
+      hint = planHint(current, chosen) ?? undefined;
       judge(result.kind === "together" ? null : result, "Putuskan yang lain", newWork(round + 1), {
         kind: "right",
         label: result.label,
@@ -654,7 +658,10 @@ export function Langkah81({
     const { weeks, week } = work;
     instruction = {
       task: "Atur enam pekerjaan untuk enam minggu.",
-      how: "Ketuk satu pekerjaan, atau geser ke minggunya. Yang sudah ditaruh boleh diambil lagi.",
+      onStage: sent
+        ? "Begini jalannya rencanamu, minggu demi minggu."
+        : "Taruh tiap pekerjaan di satu minggu. Mana yang harus selesai dulu?",
+      how: "Ketuk atau geser. Yang sudah ditaruh boleh diambil lagi.",
     };
     if (sent) {
       if (running) {
@@ -662,10 +669,7 @@ export function Langkah81({
         primaryDisabled = true;
       } else {
         // The order stays, because the learner repairs their own plan; the desk and the note of BPS are new
-        hint = {
-          explain: "Kebanyakan pekerjaan butuh hasil dari pekerjaan lain. BPS juga bisa mengubah pertanyaanmu, dan semua yang sudah memakai pertanyaan lama jadi sia-sia. Telusuri lagi dari “Minggu 1”.",
-          ask: "Untuk tiap pekerjaan, apa yang harus sudah selesai lebih dulu?",
-        };
+        hint = weeksHint(jobs) ?? undefined;
         judge(runOutcome(run, note), "Atur ulang", { round: round + 1, week: 0, sent: false }, {
           kind: "right",
           label: "300 kuesioner terpakai semua.",
@@ -698,6 +702,7 @@ export function Langkah81({
     if (!sent) {
       instruction = {
         task: "Putuskan enam rencana di mejamu.",
+        onStage: "Lewat ROMANTIK kalau kamu menanyai sebagian orang untuk tahu keadaan semuanya.",
         how: "Pilih satu jalan untuk tiap rencana. Keenamnya dikirim sekaligus.",
       };
       primaryLabel = "Kirim keenamnya";
@@ -711,10 +716,7 @@ export function Langkah81({
       const results = itemResults(items, decided);
       const outcome = itemsOutcome(results);
       if (outcome) {
-        hint = {
-          explain: "Nama rencana bisa menipu, jadi baca kalimatnya. Angka yang sudah terbit tidak perlu dicari lagi. Yang diperiksa BPS itu survei: menanyai sebagian orang untuk tahu keadaan semuanya.",
-          ask: "Sudah terbitkah angkanya, dan kalau belum, apakah rencana ini survei?",
-        };
+        hint = itemHint(results) ?? undefined;
         feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
         primaryLabel = "Putuskan yang lain";
         onPrimary = () => changeAndLook(newWork(round + 1));

@@ -10,6 +10,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene as Picture, sceneSrc } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -21,10 +22,13 @@ import {
   bannerOf,
   noteText,
   proposalCaseOf,
+  proposalHint,
   proposalResults,
   repairCaseOf,
+  repairHint,
   repairOutcome,
   tableCaseOf,
+  tableHint,
   tableOutcome,
   type Decision,
   type Mishap,
@@ -489,7 +493,7 @@ export function Langkah83({
     clearStep();
   };
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "";
@@ -510,15 +514,15 @@ export function Langkah83({
     const current = tableCaseOf(round);
     instruction = {
       task: "Terbitkan tabel ini.",
-      how: "Tabelnya ditunggu banyak pembaca.",
+      onStage: sent
+        ? "Tabelnya sudah terbit, dan orang membacanya."
+        : "Terbitkan tabel ini kalau pembaca bisa memahami angkanya.",
+      how: "Kertas catatan di bawahnya boleh dipakai.",
     };
     if (sent) {
       const outcome = tableOutcome(current, note);
       if (outcome) {
-        hint = {
-          explain: "Pembaca hanya melihat tabelnya, tidak mendengar penjelasan rekanmu. Buka “Kertas catatan”, lalu tempel kalimat yang isinya cocok dengan penjelasan itu.",
-          ask: "Dari tabelmu, tahukah pembaca apa yang berubah, mulai kapan, dan kenapa?",
-        };
+        hint = tableHint(current, note) ?? undefined;
         feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
         tryAgain("Coba tabel lain");
       } else {
@@ -554,15 +558,16 @@ export function Langkah83({
     const current = repairCaseOf(round);
     instruction = {
       task: "Selesaikan tiga temuan reviu.",
-      how: "Ubah sendiri lalu kirim ulang, bicarakan dulu lewat Diskominfo, atau biarkan. Ketiganya dikirim sekaligus.",
+      onStage: sent
+        ? "Ini salah satu akibat dari keputusanmu."
+        : "Putuskan tiap temuan: apa jadinya kalau kamu mengubahnya sendiri?",
+      how: "Pilih satu jalan untuk tiap temuan. Ketiganya dikirim sekaligus.",
     };
     if (sent && allDecided(decisions)) {
-      const outcome = repairOutcome(current, decisions.map(({ action }) => action));
+      const actions = decisions.map(({ action }) => action);
+      const outcome = repairOutcome(current, actions);
       if (outcome) {
-        hint = {
-          explain: "Lihat dulu apakah memang ada yang perlu diperbaiki. Kalau ada, cari siapa yang memakainya: kantormu saja, atau kantor lain juga.",
-          ask: "Kalau kamu mengubahnya sendiri, apakah jadi berbeda dengan yang dipakai kantor lain?",
-        };
+        hint = repairHint(current, actions) ?? undefined;
         feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
         tryAgain("Coba temuan lain");
       } else {
@@ -594,10 +599,7 @@ export function Langkah83({
       const wrong = results.filter(({ mishap }) => mishap !== null);
       const first = wrong[0];
       if (first?.mishap) {
-        hint = {
-          explain: "Lihat alasannya: ada yang perlu diperbaiki, atau cuma soal selera. Lihat juga apakah OPD lain memakainya. “Kertas catatan” bisa diketuk untuk menulis alasan perubahannya.",
-          ask: "Kalau warga masih memegang angka lama, dari mana mereka tahu kenapa angkanya berubah?",
-        };
+        hint = proposalHint(proposals, decisions) ?? undefined;
         feedback = {
           kind: "wrong",
           label: first.mishap.label,
@@ -630,6 +632,7 @@ export function Langkah83({
     } else {
       instruction = {
         task: "Putuskan empat usul.",
+        onStage: "Putuskan tiap usul, dan pakai kertas catatannya kalau menurutmu perlu.",
         how: "Ubah, bicarakan dulu, atau biarkan. Keempatnya dikirim sekaligus.",
       };
       primaryLabel = "Kirim keempatnya";

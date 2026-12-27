@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { MONTHS } from "../beranda/period";
+import { expectClearHint } from "./hint-rules";
 import {
   EMPTY_READING,
   FOLDER_IDS,
+  FOLDER_NAMES,
   GIFTS,
   NO_GIFTS,
   READING_PARTS,
   cakeCaseOf,
   cakeFolders,
+  cakeHint,
   cakeOutcome,
+  folderHint,
   foundIn,
   giveTo,
   guestCaseOf,
@@ -16,10 +20,13 @@ import {
   guestsMissed,
   isOldest,
   readingCaseOf,
+  readingHint,
   readingOutcome,
   schoolCaseOf,
+  schoolHint,
   schoolOutcome,
   tripCaseOf,
+  tripHint,
   tripOutcome,
   type FolderId,
   type Folders,
@@ -327,5 +334,99 @@ describe("the whole Langkah", () => {
     expect(readingOutcome(readingCaseOf(0), right)).toBeNull();
     expect(readingOutcome(readingCaseOf(0), { ...right, direction: at("direction", "besar") })?.label).toMatch(/^Satu/);
     expect(readingOutcome(readingCaseOf(0), { ...right, limit: at("limit", "setiap") })?.label).toMatch(/^Satu/);
+  });
+});
+
+describe("the hints about the own mistake", () => {
+  it("follows the gift of the result card to what its folder says", () => {
+    for (const round of ROUNDS) {
+      const current = schoolCaseOf(round);
+      const { places, help, folders } = current;
+      for (const trophy of upTo(4)) {
+        for (const other of upTo(4)) {
+          if (trophy === other || !schoolOutcome(current, trophy, other)) continue;
+          const hint = schoolHint(current, trophy, other);
+          expectClearHint(hint, `${round}, ${trophy} ${other}`);
+          const [sent, target, fits] =
+            places[trophy].rank === 0
+              ? [`${help} ke`, places[other], places.find(({ rank }) => rank === 3)!]
+              : ["piala ke", places[trophy], places.find(({ rank }) => rank === 0)!];
+          expect(hint.explain).toContain(`${sent} ${target.place}, yang angkanya ${target.figure}.`);
+          expect(hint.explain).toMatch(new RegExp(`${fits.place}, dengan ${fits.figure}\\.$`));
+          expect(textOf(folders, "counting")).toContain(hint.explain.match(/tertulis “(.+?)”/)![1]);
+        }
+      }
+    }
+  });
+
+  it("names who was given the cake, the code as the folder has it, and the oldest", () => {
+    for (const round of ROUNDS) {
+      const current = cakeCaseOf(round);
+      const oldest = current.residents.find((_, row) => isOldest(current, row))!;
+      current.residents.forEach(({ name, shown }, row) => {
+        if (!cakeOutcome(current, row)) return;
+        const hint = cakeHint(current, row);
+        expectClearHint(hint, `${round}, ${name}`);
+        expect(hint.explain).toContain(`kue ke ${name},`);
+        expect(hint.explain).toContain(oldest.name);
+        expect(hint.explain).toContain(String(oldest.age));
+        expect(hint.explain.includes(`${shown} di barisnya bukan umur`)).toBe(shown === current.code);
+        expect(textOf(cakeFolders(current), "columns")).toContain(hint.explain.match(/tertulis “(.+?)”/)![1]);
+      });
+    }
+  });
+
+  it("puts the month of the folder beside the chosen one, with how many there were", () => {
+    for (const round of ROUNDS) {
+      const current = tripCaseOf(round);
+      for (const month of upTo(12)) {
+        if (!tripOutcome(current, month)) continue;
+        const hint = tripHint(current, month);
+        expectClearHint(hint, `${round}, ${MONTHS[month]}`);
+        const [before, chosen] = hint.explain.split("Kamu memilih ");
+        expect(before).toContain(`bulan ${MONTHS[current.collected]}`);
+        expect(before).toContain(`memang ${current.count}.`);
+        expect(chosen).toMatch(new RegExp(`^${MONTHS[month]}, .* ${foundIn(current, month)}\\.$`));
+      }
+    }
+  });
+
+  it("quotes the first sentence that misled somebody, and never says what is right in every round", () => {
+    for (const round of ROUNDS) {
+      const current = readingCaseOf(round);
+      const { options, percent, readers } = current;
+      for (const way of upTo(27)) {
+        const reading: Reading = { meaning: way % 3, direction: Math.floor(way / 3) % 3, limit: Math.floor(way / 9) };
+        if (!readingOutcome(current, reading)) continue;
+        const part = READING_PARTS.find((id) => !options[id][reading[id]!].right)!;
+        const hint = readingHint(current, reading);
+        const where = `${round}, ${way}`;
+        expectClearHint(hint, where);
+        expect(hint.explain, where).toContain(`“${options[part][reading[part]!].text.slice(0, -1)}”`);
+        const right = options[part].find((option) => option.right)!.text;
+        const whole = `${hint.explain} ${hint.ask}`;
+        if (part === "direction") {
+          expect(hint.explain, where).toMatch(new RegExp(`${right.slice(1)}$`));
+          expect(hint.explain, where).toContain(`mendekati ${right.includes("kecil") ? "0%" : "100%"}`);
+        } else expect(whole, where).not.toMatch(/dari 100|tiap 100|digabung/i);
+        if (part === "meaning") expect(hint.explain, where).toContain(`dari 500 jadinya ${(500 * percent) / 100}.`);
+        if (part === "limit") expect(hint.explain, where).toContain(readers.limit.name);
+      }
+    }
+  });
+
+  it("names the guest, the folder they got and the one that has the answer", () => {
+    for (const round of ROUNDS) {
+      const current = guestCaseOf(round);
+      for (const folder of FOLDER_IDS) {
+        for (const result of guestResults(current, Array(4).fill(folder))) {
+          if (result.right) continue;
+          const hint = folderHint(result);
+          expectClearHint(hint, `${round}, ${result.name}`);
+          expect(hint.explain).toContain(`Kamu memberi ${result.name} map “${FOLDER_NAMES[folder]}”`);
+          expect(hint.explain).toMatch(new RegExp(`dicatat di map “${FOLDER_NAMES[result.real]}”\\.$`));
+        }
+      }
+    }
   });
 });

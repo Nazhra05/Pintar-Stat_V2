@@ -1,4 +1,5 @@
 import type { QualityCheckState } from "./dataku-store";
+import type { IlaHint } from "./hint";
 import { spoken } from "./kelas-1-1";
 
 /**
@@ -22,11 +23,14 @@ const COUNT_WORDS = ["", "Satu", "Dua", "Tiga", "Empat"];
 
 export type FileKind = "photo" | "scan" | "pdf" | "csv" | "screenshot" | "word" | "poster";
 
+/** `seen` is what the file is for a machine. */
+type Misprint = Outcome & { readonly seen: string };
+
 interface FileStory {
   readonly name: string;
   readonly file: string;
   /** What five shirts look like. Null when the machine finds the rows and columns. */
-  readonly printed: Outcome | null;
+  readonly printed: Misprint | null;
 }
 
 export const FILES: Readonly<Record<FileKind, FileStory>> = {
@@ -36,6 +40,7 @@ export const FILES: Readonly<Record<FileKind, FileStory>> = {
     printed: {
       label: "Lima kaus bergambar foto tabel.",
       why: "Di sudut setiap kaus ada jempol yang ikut terfoto. Penonton mengira itu nama timnya.",
+      seen: "satu foto utuh, dengan jempol di sudutnya",
     },
   },
   scan: {
@@ -44,6 +49,7 @@ export const FILES: Readonly<Record<FileKind, FileStory>> = {
     printed: {
       label: "Lima kaus bergambar surat.",
       why: "Tanda tangan dan stempelnya ikut tercetak. Timnya tampak sangat resmi, tetapi pelatihnya tidak tahu siapa yang sedang berlari.",
+      seen: "satu gambar surat, dengan tanda tangan dan stempelnya",
     },
   },
   pdf: {
@@ -52,6 +58,7 @@ export const FILES: Readonly<Record<FileKind, FileStory>> = {
     printed: {
       label: "Satu halaman penuh di setiap punggung.",
       why: "Di setiap kaus ada nama kelima pemain. Wasitnya harus membaca dulu sebelum meniup peluit.",
+      seen: "satu halaman utuh, dengan judul besarnya",
     },
   },
   csv: { name: "Berkas CSV", file: "Book1.csv", printed: null },
@@ -61,6 +68,7 @@ export const FILES: Readonly<Record<FileKind, FileStory>> = {
     printed: {
       label: "Lima kaus bergambar layar ponsel.",
       why: "Jam dan baterainya ikut tercetak. Penonton menyuruh para pemain mengisi baterai.",
+      seen: "satu gambar ponsel, dengan jam dan baterainya",
     },
   },
   word: {
@@ -69,6 +77,7 @@ export const FILES: Readonly<Record<FileKind, FileStory>> = {
     printed: {
       label: "Lima kaus bergambar surat.",
       why: "Di tengah suratnya ada gambar tabel, kecil sekali. Pemain lawan mendekat untuk membacanya.",
+      seen: "satu surat utuh, dan tabelnya cuma gambar di tengahnya",
     },
   },
   poster: {
@@ -77,6 +86,7 @@ export const FILES: Readonly<Record<FileKind, FileStory>> = {
     printed: {
       label: "Lima kaus bergambar poster.",
       why: "Bola dan bintangnya bagus. Di setiap punggung ada nama kelima pemain, jadi semua menoleh waktu dipanggil.",
+      seen: "satu gambar utuh, dengan bola dan bintangnya",
     },
   },
 };
@@ -125,6 +135,14 @@ const FILE_ORDERS: readonly (readonly FileKind[])[] = [
 
 export function shirtOrderOf(round: number): ShirtOrder {
   return { ...TEAMS[round % TEAMS.length], files: FILE_ORDERS[round % FILE_ORDERS.length] };
+}
+
+/** For a file that only people can read. The right one is of the same kind every round, so the hint stops before it. */
+export function fileHint({ players: [first, second] }: ShirtOrder, name: string, { seen }: Misprint): IlaHint {
+  return {
+    explain: `Berkas “${name}” yang kamu masukkan memang terbaca oleh orang. Bagi mesin, itu ${seen}. Mesin tidak bisa menemukan di mana ${first.name}, nomor ${first.number}, selesai dan ${second.name} mulai.`,
+    ask: "Di tiap berkas untuk tim berikutnya, apa lagi yang ada selain nama dan nomor?",
+  };
 }
 
 /* ---------- Screen 2: a table that is too pretty ---------- */
@@ -347,6 +365,74 @@ export function sheetOutcome(current: SheetCase, work: SheetWork): Outcome | nul
   if (facts.length === 0) return null;
   const [label, ...why] = facts;
   return { label, why: why.slice(0, 3).join(" ") || "Yang lain sudah pas." };
+}
+
+/** For a table that was not right: about the fact that `sheetOutcome` names first. */
+export function sheetHint(current: SheetCase, work: SheetWork): IlaHint {
+  const { mark, rows } = current;
+  const { shirts, readsColumn, swallowed, thrown } = printSheet(current, work);
+  const kept = rows.filter((_, at) => !work.removed.includes(at));
+  const players = rows.filter(({ kind }) => kind === "player");
+  const names = spoken(players.map(({ name }) => name));
+  const askFirst = "Di tabel berikutnya, baris mana yang harus menjadi baris pertama?";
+  const askPlayer = "Di tabel berikutnya, baris mana yang berisi satu pemain?";
+  if (shirts.length === 0) {
+    return {
+      explain: `Kamu menyisakan ${kept.length} dari ${rows.length} baris. Baris pertama dibaca sebagai judul kolom, dan sesudah itu tidak ada pemain lagi. Pemainnya ${names}.`,
+      ask: askPlayer,
+    };
+  }
+  if (shirts.some(({ kind }) => kind === "header")) {
+    return {
+      explain: `Baris pertama di tabelmu “${kept[0].name}”, jadi mesin memakainya sebagai judul kolom. Baris “Nama” dan “Nomor” ada di bawahnya, jadi ikut menjadi kaus.`,
+      ask: askFirst,
+    };
+  }
+  const extras = shirts.filter(({ kind }) => kind === "extra");
+  if (extras.length > 0) {
+    return {
+      explain: `Baris ${spoken(extras.map(({ name }) => `“${name}”`))} masih ada waktu kamu mencetak. Mesin tidak tahu itu bukan pemain, ada angkanya atau tidak. Pemainnya hanya ${names}.`,
+      ask: "Di tabel berikutnya, baris mana yang tidak boleh menjadi kaus?",
+    };
+  }
+  if (swallowed) {
+    return {
+      explain: `Kamu membuang baris “Nama” dan “Nomor”, jadi baris pertama yang tersisa ${swallowed}. Mesin selalu memakai baris pertama sebagai judul kolom, siapa pun yang ada di situ.`,
+      ask: askFirst,
+    };
+  }
+  if (thrown.length > 0) {
+    const { name, number } = players.find((one) => one.name === thrown[0])!;
+    return {
+      explain: `Baris ${name} kamu buang, padahal isinya nama orang dan nomor kausnya, ${number}. Pemainnya ada lima: ${names}.`,
+      ask: askPlayer,
+    };
+  }
+  const askColor = "Di tabel berikutnya, apa arti warnanya, dan di mana mesin bisa membacanya?";
+  const colored = spoken(players.filter(({ marked }) => marked).map(({ name }) => name));
+  const missed = shirts.find(({ odd, special }) => odd && !special);
+  if (!missed) {
+    return {
+      explain: `Di baris ${shirts.find(({ odd }) => odd)!.name} kamu menulis “${mark.marked}”, padahal namanya tidak berwarna. Warna ${mark.highlight} hanya ada di ${colored}.`,
+      ask: askColor,
+    };
+  }
+  if (work.column === null) {
+    return {
+      explain: `Di atas tabel tertulis “${mark.note}”, dan nama ${colored} berwarna ${mark.highlight}. Yang terbaca mesin di baris ${missed.name} hanya nama dan nomornya, sama seperti ${players.find(({ marked }) => !marked)!.name}. Artinya perlu ditulis dalam kolom baru.`,
+      ask: askColor,
+    };
+  }
+  if (!readsColumn) {
+    return {
+      explain: `Baris “Nama” dan “Nomor” kamu buang, dan judul kolom ${mark.column} ikut hilang. Baris pertama yang tersisa “${kept[0].name}”, jadi mesin tidak tahu untuk apa isi kolommu.`,
+      ask: askFirst,
+    };
+  }
+  return {
+    explain: `Kolom ${mark.column} sudah kamu tambahkan, tetapi di baris ${missed.name} masih tertulis “${mark.plain}”. Namanya berwarna ${mark.highlight}, jadi di situ perlu tertulis “${mark.marked}”. Ketuk tulisannya untuk mengganti.`,
+    ask: askColor,
+  };
 }
 
 /* ---------- Screen 3: four receivers ---------- */
@@ -597,6 +683,23 @@ export function receiverResults({ receivers }: ReceiverCase, parcels: readonly F
 export function receiversMissed(results: readonly ReceiverResult[]): string | null {
   const missed = results.filter(({ right }) => !right).length;
   return missed === 0 ? null : `${COUNT_WORDS[missed]} kiriman tidak bisa dipakai.`;
+}
+
+/** For a format that did not fit. What a machine needs is the same every round, so the hint stops before it. */
+export function receiverHint({ content }: ReceiverCase, { receiver, yours }: ReceiverResult): IlaHint {
+  const { who, plan, machine: device, fits } = receiver;
+  if (device === null && fits.length === 1) {
+    return {
+      explain: `Tentang ${who} tertulis: “${plan}” Kamu mengirim ${FORMAT_NAMES[yours]}, dan itu bukan foto.`,
+      ask: "Untuk penerima berikutnya, apa yang bisa dibuka atau dipakainya?",
+    };
+  }
+  return {
+    explain: device
+      ? `${who} mengambil isinya sendiri, tanpa orang yang membacakan. Kamu mengirim ${yours === "pdf" ? "PDF, dan bagi alat itu satu halaman utuh" : "gambar, dan bagi alat itu satu gambar utuh"}. Tidak ada baris dan kolom tempat ia bisa mencari isi ${content}.`
+      : `Kirimanmu untuk ${who} dilihat orang, bukan diambil alat. Di CSV, ${content} hanya berupa tulisan yang dipisah koma, tanpa garis tabel. Mata orang mencari halaman atau gambar.`,
+    ask: "Untuk penerima berikutnya, isinya dibaca orang atau diambil alat?",
+  };
 }
 
 /* ---------- Screen 4: the own file, without a right answer ---------- */

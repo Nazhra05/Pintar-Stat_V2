@@ -192,7 +192,7 @@ export default async function formatTerbuka({ page, expect, step, shot, db, fill
   await view("sheet-right"); await dock("Lanjut").click();
 
   step("receivers: PDF for all, CSV for all, then what each can use");
-  await start(/Pilih bentuk berkas/); await view("receivers");
+  await start(/Kirim berkas ke empat/); await view("receivers");
   await expect(dock("Kirim keempatnya")).toBeDisabled();
   const asked = await receivers();
   await give(() => "PDF");

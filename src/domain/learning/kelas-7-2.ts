@@ -7,6 +7,8 @@
  * Card: `docs/content/v3/25-kerahasiaan.md`.
  */
 
+import type { IlaHint } from "./hint";
+
 export const LESSON_72_TOTAL_STEPS = 3;
 
 /** What happened, for the result card. */
@@ -200,6 +202,27 @@ export function boardResult(current: BoardCase, removed: Removed): BoardResult {
   };
 }
 
+/** For a list that was not right. */
+export function boardHint({ clues, columns, rows, nameColumn, needed, readerName }: BoardCase, removed: Removed): IlaHint {
+  const ask = "Di daftar berikutnya, kolom mana yang dicari pembacanya, dan mana yang menunjuk ke satu orang?";
+  const clue = clues.find(({ column }) => !removed.includes(column));
+  if (!clue) {
+    return {
+      explain: `Kamu menghapus semua kolom, jadi tidak ada yang dikenali, tetapi ${readerName} pulang tanpa jawaban. Kolom ${columns[needed]} aman ditinggal: tiap isinya ada di dua baris, jadi tidak menunjuk ke satu orang.`,
+      ask,
+    };
+  }
+  const column = columns[clue.column];
+  const recognised = rows[clue.row][nameColumn];
+  const left = ["Nama", "NIK"].includes(column)
+    ? `Kolom ${column} masih ada di papan, jadi ada yang tahu bahwa ${recognised} memakai gigi palsu.`
+    : `Nama dan NIK sudah kamu hapus, tetapi kolom ${column} masih ada di papan. Orang yang kenal ${recognised} langsung mengenalinya dari “${rows[clue.row][clue.column].replace("Jl.", "Jalan")}”.`;
+  const reader = removed.includes(needed)
+    ? `Yang dibutuhkan ${readerName}, kolom ${columns[needed]}, malah kamu hapus.`
+    : `${readerName} hanya butuh kolom ${columns[needed]}.`;
+  return { explain: `${left} ${reader}`, ask };
+}
+
 /* ---------- Screen 2: a table of counts for the newspaper ---------- */
 
 /** The rule of this office, as it stands on the stage. The modules give no number. */
@@ -355,6 +378,32 @@ export function safeReason(current: CountCase, printed: Printed): Outcome {
   };
 }
 
+/** For a table that was not right. The way out it names: every small row together with the smallest neighbour that is big enough. */
+export function printHint(current: CountCase, printed: Printed): IlaHint {
+  const { places, counts } = current;
+  const { small } = printResult(current, printed);
+  const all = places.map((_, place) => place);
+  const enough = all.filter((place) => counts[place] >= FEWEST).sort((a, b) => counts[a] - counts[b]);
+  const merged = all.filter((place) => counts[place] < FEWEST || place === enough[0]);
+  const names = lineName(current, merged);
+  const count = lineCount(current, merged);
+  if (!small) {
+    const alone = enough[1];
+    return {
+      explain: `Tidak ada yang ketahuan, tetapi dengan satu angka dokter gigi tidak bisa membagi dua mobilnya. Cukup gabungkan ${names}, jadi ${count}. ${places[alone]} tetap punya angka sendiri, ${counts[alone]}.`,
+      ask: "Di tabel berikutnya, kecamatan mana yang aman dibiarkan sendiri?",
+    };
+  }
+  const where = lineName(current, small.places);
+  const solved = `Kalau ${names} digabung, yang tercetak satu angka: ${count}.`;
+  return {
+    explain: small.workedOut
+      ? `Angka ${where} kamu tutup, tetapi totalnya, ${totalOf(current)}, sudah diketahui orang. ${solved} Tidak ada yang tersisa untuk dihitung.`
+      : `Di tabelmu masih tercetak ${small.count} orang untuk ${where}, kurang dari ${FEWEST}. ${solved}`,
+    ask: "Di tabel berikutnya, angka berapa saja yang bisa diketahui pembaca koran?",
+  };
+}
+
 /* ---------- Screen 3: four people at the counter ---------- */
 
 export type Handout = "full" | "merged" | "nothing";
@@ -385,6 +434,8 @@ export interface Visitor {
   readonly name: string;
   readonly who: string;
   readonly asks: string;
+  /** What the data is for, after "mau" or "bertugas". */
+  readonly wants: string;
   readonly need: Handout;
   readonly acts: Readonly<Record<Handout, Act>>;
   /** Stays under the result, whatever was given. */
@@ -400,6 +451,7 @@ const COUNTER_CASES: readonly (readonly Visitor[])[] = [
       name: "Uni Eva",
       who: "wartawan",
       asks: "Berapa penerimanya di tiap kecamatan? Saya tulis untuk koran besok.",
+      wants: "menulis untuk koran",
       need: "merged",
       acts: {
         full: act("names", "Besok paginya, 21 nama tercetak di halaman depan."),
@@ -411,6 +463,7 @@ const COUNTER_CASES: readonly (readonly Visitor[])[] = [
       name: "Pak Gun",
       who: "penjual lem gigi palsu",
       asks: "Minta nomor telepon mereka. Lem saya sedang diskon.",
+      wants: "menjual lem",
       need: "nothing",
       acts: {
         full: act("phone", "21 orang ditelepon waktu makan siang. Semuanya tentang lem."),
@@ -422,6 +475,7 @@ const COUNTER_CASES: readonly (readonly Visitor[])[] = [
       name: "Bu Mia",
       who: "satu tim denganmu",
       asks: "Saya yang memasukkan datanya ke komputer. Baru sampai baris 6.",
+      wants: "memasukkan data itu ke komputer",
       need: "full",
       acts: {
         full: act("work", "Bu Mia melanjutkan dari baris 7. Sore itu datanya selesai."),
@@ -433,6 +487,7 @@ const COUNTER_CASES: readonly (readonly Visitor[])[] = [
       name: "Deri",
       who: "seorang keponakan",
       asks: "Paman saya ada di daftar? Saya cuma penasaran.",
+      wants: "tahu tentang pamannya",
       need: "nothing",
       acts: {
         full: act("eyes", "Waktu makan malam, seluruh keluarga menatap mulut pamannya."),
@@ -447,6 +502,7 @@ const COUNTER_CASES: readonly (readonly Visitor[])[] = [
       name: "Rika",
       who: "petugas baru di Puskesmas",
       asks: "Saya yang menelepon mereka satu per satu, untuk jadwal pasang giginya.",
+      wants: "menelepon mereka satu per satu",
       need: "full",
       acts: {
         full: act("work", "Rika menelepon semuanya. Semua orang datang di hari yang tepat."),
@@ -458,6 +514,7 @@ const COUNTER_CASES: readonly (readonly Visitor[])[] = [
       name: "Pak Herman",
       who: "tamu penting",
       asks: "Saya kenal kepala kantormu. Coba saya lihat, siapa saja di daftar itu.",
+      wants: "melihat siapa saja di daftar itu",
       need: "nothing",
       acts: {
         full: act("eyes", "Pak Herman menyebut nama-namanya di jamuan malam. Tiga pemilik nama itu sedang makan di sana."),
@@ -469,6 +526,7 @@ const COUNTER_CASES: readonly (readonly Visitor[])[] = [
       name: "Salsa",
       who: "mahasiswa",
       asks: "Saya menulis tentang gigi palsu. Berapa pemakainya di tiap kecamatan?",
+      wants: "menulis tentang gigi palsu",
       need: "merged",
       acts: {
         full: act("names", "Tulisan Salsa punya lampiran: nama dan NIK 21 orang."),
@@ -480,6 +538,7 @@ const COUNTER_CASES: readonly (readonly Visitor[])[] = [
       name: "Da Wira",
       who: "kurir dengan motor tua",
       asks: "Saya yang mengantar giginya ke rumah mereka sore ini.",
+      wants: "mengantar giginya ke rumah mereka",
       need: "full",
       acts: {
         full: act("work", "Da Wira mengantar 21 gigi palsu ke rumah yang tepat."),
@@ -493,6 +552,7 @@ const COUNTER_CASES: readonly (readonly Visitor[])[] = [
       name: "Bu Ros",
       who: "tetangga kantor",
       asks: "Siapa saja yang giginya palsu? Saya mau membuat kejutan untuk mereka.",
+      wants: "membuat kejutan",
       need: "nothing",
       acts: {
         full: act("bowl", "Bu Ros mengantar 21 mangkuk bubur, sambil memanggil nama mereka dari jalan."),
@@ -504,6 +564,7 @@ const COUNTER_CASES: readonly (readonly Visitor[])[] = [
       name: "Pak Jo",
       who: "penyiar radio",
       asks: "Berapa penerimanya di tiap kecamatan? Saya siaran lima menit lagi.",
+      wants: "membacakan jumlahnya di radio",
       need: "merged",
       acts: {
         full: act("names", "Pak Jo membacakan daftarnya. Nama mereka terdengar sampai ke sawah."),
@@ -515,6 +576,7 @@ const COUNTER_CASES: readonly (readonly Visitor[])[] = [
       name: "Mas Budi",
       who: "pedagang bubur",
       asks: "Minta alamat mereka. Bubur saya pasti laku.",
+      wants: "menjual bubur",
       need: "nothing",
       acts: {
         full: act("bowl", "Gerobak bubur berhenti di depan 21 rumah, sambil membunyikan lonceng."),
@@ -526,6 +588,7 @@ const COUNTER_CASES: readonly (readonly Visitor[])[] = [
       name: "Rafli",
       who: "anak magang",
       asks: "Tugas saya memperbaiki nama yang salah ketik di daftar itu.",
+      wants: "memperbaiki nama yang salah ketik",
       need: "full",
       acts: {
         full: act("work", "Rafli memperbaiki empat nama sebelum makan siang."),
@@ -539,6 +602,7 @@ const COUNTER_CASES: readonly (readonly Visitor[])[] = [
       name: "Pak Syaf",
       who: "dulu kepala di kantor ini",
       asks: "Saya cuma mau lihat-lihat daftarnya, untuk kenangan.",
+      wants: "melihat-lihat untuk kenangan",
       need: "nothing",
       acts: {
         full: act("eyes", "Di warung kopi, Pak Syaf bercerita siapa saja yang giginya baru."),
@@ -550,6 +614,7 @@ const COUNTER_CASES: readonly (readonly Visitor[])[] = [
       name: "Bu Hilda",
       who: "datang dengan baju olahraga",
       asks: "Besok saya yang memasang giginya. Siapa saja pasien saya?",
+      wants: "memasang giginya besok",
       need: "full",
       acts: {
         full: act("work", "Bu Hilda memasang tiap gigi di mulut yang tepat."),
@@ -561,6 +626,7 @@ const COUNTER_CASES: readonly (readonly Visitor[])[] = [
       name: "Pak Tam",
       who: "dari kantor sebelah",
       asks: "Kami menyiapkan kursi tunggu. Berapa orang di tiap tempat?",
+      wants: "menyiapkan kursi tunggu",
       need: "merged",
       acts: {
         full: act("names", "Pak Tam menempel nama di tiap kursi. Semua yang lewat membacanya."),
@@ -572,6 +638,7 @@ const COUNTER_CASES: readonly (readonly Visitor[])[] = [
       name: "Bu Neli",
       who: "calon mertua",
       asks: "Calon menantu saya ada di daftar? Jawab saja ya atau tidak.",
+      wants: "tahu tentang calon menantunya",
       need: "nothing",
       acts: {
         full: act("eyes", "Waktu lamaran, seluruh keluarga menatap mulut calon menantunya."),
@@ -617,4 +684,26 @@ export function counterResults(visitors: readonly Visitor[], handing: Handing): 
 export function counterMissed(results: readonly VisitorResult[]): string | null {
   const missed = results.filter(({ right }) => !right).length;
   return missed === 0 ? null : `${COUNT_WORDS[missed]} keputusanmu berakhir kacau.`;
+}
+
+/** For somebody who got what does not fit. */
+export function counterHint({ name, need, wants }: Visitor, yours: Handout): IlaHint {
+  const gave = {
+    full: `Kamu memberi ${name} daftar lengkap`,
+    merged: `Kamu memberi ${name} tabel gabungan`,
+    nothing: `Kamu tidak memberi ${name} apa-apa`,
+  }[yours];
+  if (need === "merged") {
+    return {
+      explain: `${name} mau ${wants} dan hanya menanyakan jumlah orangnya. Tabel gabungan sudah menjawabnya, tanpa satu nama pun. ${gave}, ${yours === "full" ? "jadi 21 nama ikut terbawa" : "padahal tabel itu sudah terbit di koran"}.`,
+      ask: "Di antara empat orang berikutnya, siapa yang cukup tahu jumlahnya saja?",
+    };
+  }
+  return {
+    explain:
+      need === "full"
+        ? `${name} bertugas ${wants}. Untuk itu ia harus tahu tiap orangnya. ${gave}, ${yours === "merged" ? "dan di situ hanya ada jumlah" : "dan tanpa daftar itu ia tidak bisa menyelesaikannya"}.`
+        : `${gave}, padahal ia mau ${wants}. Itu urusannya sendiri. Tanpa daftar itu pun gigi palsu para penerima tetap terurus.`,
+    ask: "Di antara empat orang berikutnya, siapa yang pekerjaannya berhenti tanpa nama-nama itu?",
+  };
 }

@@ -1,14 +1,20 @@
 import { describe, expect, it } from "vitest";
+import { expectClearHint } from "./hint-rules";
 import {
   ACTIONS,
+  ACTION_NAMES,
   bannerOf,
   noteText,
   proposalCaseOf,
+  proposalHint,
   proposalResults,
   repairCaseOf,
+  repairHint,
   repairOutcome,
   tableCaseOf,
+  tableHint,
   tableOutcome,
+  type Action,
   type StuckNote,
 } from "./kelas-8-3";
 
@@ -193,4 +199,92 @@ describe("four proposals and a sheet for a note", () => {
 it("is written in plain words", () => {
   const texts = JSON.stringify([upTo(4).map(tableCaseOf), upTo(4).map(repairCaseOf), upTo(3).map(proposalCaseOf)]);
   expect(texts).not.toMatch(/[—–·]|\bsalah\b|EPSS|GSBPM|Kompromin|Perpres/i);
+});
+
+describe("the hint about the own mistake", () => {
+  const low = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+  it("table: sets what the colleague said beside what the reader gets", () => {
+    for (const round of upTo(4)) {
+      const current = tableCaseOf(round);
+      const { years, values, changed, colleague, subject, sentences } = current;
+      expect(colleague).toContain(subject);
+      const said = colleague.split(",")[0];
+      expect(said).toContain(String(years[changed]));
+      for (const note of [null, ...upTo(5).flatMap((sentence) => upTo(4).map((year): StuckNote => ({ sentence, year })))]) {
+        const hint = tableHint(current, note);
+        expect(hint === null).toBe(tableOutcome(current, note) === null);
+        if (!hint) continue;
+        expectClearHint(hint, `${round}, ${JSON.stringify(note)}`);
+        expect(hint.explain).toContain(`“${said}”`);
+        expect(hint.explain).toContain(String(values[changed]));
+        if (note === null) {
+          expect(hint.explain).toContain(`${values[changed - 1]} di ${years[changed - 1]}, lalu ${values[changed]} di ${years[changed]}`);
+          expect(`${hint.explain} ${hint.ask}`).not.toMatch(/catatan|tempel/); // the same answer in every round
+          continue;
+        }
+        const { kind, text } = sentences[note.sentence];
+        if (hint.explain.includes("tidak menyebut")) {
+          expect(hint.explain).toContain(`tempel di ${years[note.year]} tidak menyebut ${subject}`);
+          expect(text.toLowerCase()).not.toContain(subject.toLowerCase());
+        } else if (hint.explain.includes("sebaliknya")) {
+          expect([kind, note.year]).toEqual(["reversed", changed]);
+          expect(text).toContain(hint.explain.match(/sebaliknya: “(.+?)”/)![1]);
+        } else {
+          expect(note.year).not.toBe(changed);
+          expect(hint.explain).toContain(`catatannya di ${years[note.year]}, `);
+          expect(hint.explain).toContain(`dari ${values[changed - 1]} ke ${values[changed]}`);
+        }
+      }
+    }
+  });
+
+  /** What the hint says about whose it is, for every way that something can be settled. */
+  const says = { change: "buatan kantormu", talk: "Di keterangannya ada ", leave: /tidak ada yang keliru|tanpa mengubah apa pun/ };
+
+  it("findings: names the one on the result card, and who uses it", () => {
+    for (const round of upTo(4)) {
+      const current = repairCaseOf(round);
+      for (const way of allWays<Action>(ACTIONS, 3)) {
+        const hint = repairHint(current, way);
+        const outcome = repairOutcome(current, way);
+        expect(hint === null).toBe(outcome === null);
+        if (!hint || !outcome) continue;
+        expectClearHint(hint, `${round}, ${way}`);
+        const { name, right, text } = current.repairs[outcome.at];
+        expect(hint.explain).toContain(`Soal ${low(name)}, kamu memilih “${ACTION_NAMES[way[outcome.at]]}”.`);
+        expect(hint.explain).toMatch(says[right]);
+        const list = hint.explain.match(/Di keterangannya ada (.+?),/);
+        if (list) expect(text.toLowerCase()).toContain(list[1].toLowerCase());
+      }
+    }
+  });
+
+  it("proposals: tells a change without a note from the wrong way", () => {
+    const options = ACTIONS.flatMap((action) => [true, false].map((noted) => ({ action, noted })));
+    for (const round of upTo(3)) {
+      const proposals = proposalCaseOf(round);
+      for (const way of allWays(options, 4)) {
+        const at = proposalResults(proposals, way).findIndex(({ mishap }) => mishap !== null);
+        const hint = proposalHint(proposals, way);
+        if (!hint) {
+          expect(at).toBe(-1);
+          continue;
+        }
+        expectClearHint(hint, `${round}, ${JSON.stringify(way)}`);
+        const { name, right, reason, silent } = proposals[at];
+        expect(hint.explain).toContain(`Soal ${low(name)}, `);
+        if (way[at].action !== right) {
+          expect(hint.explain).toContain(`memilih “${ACTION_NAMES[way[at].action]}”`);
+          expect(hint.explain).toMatch(says[right]);
+          if (right === "leave") expect(hint.explain).toContain(`“${reason}”`);
+          continue;
+        }
+        expect(way[at].noted).toBe(false);
+        const [before, after] = silent!.figures!;
+        expect(hint.explain).toContain(`dari ${before} jadi ${after} tanpa catatan. Alasannya: ${reason}.`);
+        expect(hint.ask).not.toContain("catatan"); // the same answer in every round
+      }
+    }
+  });
 });

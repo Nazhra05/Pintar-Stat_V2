@@ -1,3 +1,5 @@
+import type { IlaHint } from "./hint";
+
 /**
  * Pemutakhiran. The learner publishes a table whose counting rule has changed, decides who else has to
  * agree with three repairs, and settles four proposals, each with or without a note. Basis:
@@ -13,6 +15,8 @@ export interface Outcome {
   readonly label: string;
   readonly why: string;
 }
+
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /* ---------- Screen 1: a table that is ready to be published ---------- */
 
@@ -37,6 +41,8 @@ export interface TableCase {
   /** The place of the first year that was counted by the new rule. */
   readonly changed: number;
   readonly colleague: string;
+  /** What the new rule is about, in the words of the colleague. */
+  readonly subject: string;
   readonly sentences: readonly NoteSentence[];
   /** What the office does when it takes the jump for real. */
   readonly fooled: string;
@@ -57,6 +63,7 @@ const TABLE_CASES: readonly TableCase[] = [
     values: [5, 4, 3, 92],
     changed: 3,
     colleague: "Mulai 2026 HP ikut dihitung, karena telepon rumah sudah jarang. Tabelnya tinggal terbit.",
+    subject: "HP",
     sentences: [
       { kind: "source", text: "Angkanya didapat dengan mendatangi 100 rumah satu per satu, dari Januari sampai Maret, waktu penghuninya ada." },
       { kind: "vague", text: "Aturannya disesuaikan dengan keadaan sekarang." },
@@ -80,6 +87,7 @@ const TABLE_CASES: readonly TableCase[] = [
     values: [60, 64, 21, 22],
     changed: 2,
     colleague: "Mulai 2025 yang memakai roda bantu tidak dihitung lagi, karena mereka masih belajar. Tabelnya tinggal terbit.",
+    subject: "roda bantu",
     sentences: [
       { kind: "change", text: "Mulai tahun ini roda bantu tidak dihitung lagi, karena anaknya masih belajar. Sebelumnya ikut dihitung." },
       { kind: "checked", text: "Data sudah diperbaiki, dibaca ulang oleh dua orang, lalu dicocokkan sekali lagi dengan semua catatan aslinya." },
@@ -103,6 +111,7 @@ const TABLE_CASES: readonly TableCase[] = [
     values: [12, 81, 82, 83],
     changed: 1,
     colleague: "Mulai 2024 jalan kaki ke kantor ikut dihitung, karena itu juga olahraga. Tabelnya tinggal terbit.",
+    subject: "jalan kaki",
     sentences: [
       { kind: "vague", text: "Aturan lama diganti dengan aturan yang lebih baik, supaya hasilnya cocok dengan keadaan di lapangan sekarang." },
       { kind: "reversed", text: "Mulai tahun ini jalan kaki tidak dihitung lagi, karena bukan olahraga. Sebelumnya ikut dihitung." },
@@ -126,6 +135,7 @@ const TABLE_CASES: readonly TableCase[] = [
     values: [30, 31, 8, 9],
     changed: 2,
     colleague: "Mulai 2025 pohon rindang tidak dihitung sebagai atap lagi, karena pohon bocor. Tabelnya tinggal terbit.",
+    subject: "pohon",
     sentences: [
       { kind: "checked", text: "Data sudah diperbaiki, dan semua angkanya sudah dijumlahkan dua kali oleh dua orang dari ruangan yang berbeda." },
       { kind: "change", text: "Mulai tahun ini pohon tidak dihitung sebagai atap, karena bocor. Sebelumnya pohon ikut dihitung." },
@@ -187,6 +197,31 @@ export function tableOutcome(current: TableCase, note: StuckNote | null): Outcom
   };
 }
 
+/**
+ * What the colleague said, beside what the reader of the table gets. Without a note it stops before the answer,
+ * because that is the same for every table. Null when the reader learns what changed.
+ */
+export function tableHint(current: TableCase, note: StuckNote | null): IlaHint | null {
+  if (tableOutcome(current, note) === null) return null;
+  const { years, values, changed, colleague, subject, sentences } = current;
+  const said = `“${colleague.split(",")[0]}”`;
+  const [before, after] = [values[changed - 1], values[changed]];
+  if (note === null) {
+    return {
+      explain: `Rekanmu berkata: ${said}. Itu hanya terdengar di mejamu. Di tabel yang terbit, pembaca melihat ${before} di ${years[changed - 1]}, lalu ${after} di ${years[changed]}.`,
+      ask: "Di tabel berikutnya, dari mana pembaca tahu apa yang hanya kamu dengar dari rekanmu?",
+    };
+  }
+  const { kind, text } = sentences[note.sentence];
+  let explain = `Rekanmu berkata: ${said}. Kalimat yang kamu tempel berbunyi sebaliknya: “${text.split(",")[0]}”. Angka ${after} jadi tidak bisa dijelaskan dengan catatanmu.`;
+  if (kind === "checked" || kind === "source" || (kind === "vague" && note.year === changed)) {
+    explain = `Rekanmu berkata: ${said}. Kalimat yang kamu tempel di ${years[note.year]} tidak menyebut ${subject}. Jadi pembaca melihat ${before}, lalu ${after}, tanpa tahu apa yang berubah.`;
+  } else if (note.year !== changed) {
+    explain = `Kamu menempel catatannya di ${years[note.year]}, sedangkan rekanmu berkata: ${said}. Angkanya juga melompat di ${years[changed]}, dari ${before} ke ${after}. Pembaca mencocokkan catatan dengan angka di sebelahnya.`;
+  }
+  return { explain, ask: "Di tabel berikutnya, tahukah pembaca apa yang berubah, mulai kapan, dan kenapa?" };
+}
+
 /* ---------- Screens 2 and 3: what to do with a finding or a proposal ---------- */
 
 export type Action = "change" | "talk" | "leave";
@@ -230,6 +265,28 @@ const meeting = (about: string): Mishap => ({
   label: "Dua belas orang rapat sampai sore, lengkap dengan nasi kotak.",
   why: `Yang dibicarakan cuma ${about}.`,
 });
+
+/** Whether something is wrong with the topic, and who uses it: the same for a finding and for a proposal. */
+function choiceHint(topic: Topic & { readonly right: Action; readonly reason?: string }, yours: Action, next: string): IlaHint {
+  const { name, text, right, reason } = topic;
+  let because = yours === "talk"
+    ? "Datanya buatan kantormu, dan kantor lain tidak ikut berubah kalau isinya diperbaiki. Jadi tidak ada yang harus setuju dulu."
+    : "Isinya sudah tidak cocok dengan keadaan sebenarnya. Datanya buatan kantormu, jadi tidak ada kantor lain yang akan memperbaikinya.";
+  if (right === "talk") {
+    const list = `Di keterangannya ada ${text.match(/daftar kode semua OPD|(standar|kelompok usaha dari) BPS/)?.[0]}`;
+    because = yours === "change"
+      ? `${list}, dan itu dipakai kantor lain juga. Kalau hanya tabelmu yang berubah, isinya jadi berbeda dengan punya mereka.`
+      : `${list}, jadi kamu tidak bisa memperbaikinya sendiri. Kalau tidak ada yang membicarakannya, kantor lain juga tidak tahu.`;
+  } else if (right === "leave") {
+    because = reason
+      ? `Alasannya hanya “${reason}”, dan tidak ada yang keliru di tabelmu. Pembaca sudah mengenal isinya.`
+      : `Padahal ${lowerFirst(text.split(". ")[1])} Reviu boleh selesai tanpa mengubah apa pun.`;
+  }
+  return {
+    explain: `Soal ${lowerFirst(name)}, kamu memilih “${ACTION_NAMES[yours]}”. ${because}`,
+    ask: `Di ${next} berikutnya, adakah yang keliru, dan siapa saja yang memakainya?`,
+  };
+}
 
 /* ---------- Screen 2: three repairs ---------- */
 
@@ -387,6 +444,12 @@ export function repairOutcome({ repairs }: RepairCase, actions: readonly Action[
     if (mishap) return { ...mishap, at };
   }
   return null;
+}
+
+/** The finding that the result card talks about; null when all three were settled well. */
+export function repairHint(current: RepairCase, actions: readonly Action[]): IlaHint | null {
+  const outcome = repairOutcome(current, actions);
+  return outcome && choiceHint(current.repairs[outcome.at], actions[outcome.at], "temuan");
 }
 
 /* ---------- Screen 3: four proposals, each with a sheet for a note ---------- */
@@ -601,4 +664,21 @@ export function proposalResults(
       fits: inWords(proposal.right, true),
     };
   });
+}
+
+/** The proposal that the result card talks about; null when all four were settled well. */
+export function proposalHint(
+  proposals: readonly Proposal[],
+  decisions: readonly { readonly action: Action; readonly noted: boolean }[]
+): IlaHint | null {
+  const at = proposalResults(proposals, decisions).findIndex(({ mishap }) => mishap !== null);
+  if (at < 0) return null;
+  const { name, right, reason, silent } = proposals[at];
+  const { action } = decisions[at];
+  if (action !== right || !silent?.figures) return choiceHint(proposals[at], action, "usul");
+  const [before, after] = silent.figures;
+  return {
+    explain: `Soal ${lowerFirst(name)}, kamu mengubah tabelnya dari ${before} jadi ${after} tanpa catatan. Alasannya: ${reason}. Itu hanya kamu yang tahu, sedangkan warga masih memegang angka yang lama.`,
+    ask: "Di usul berikutnya, dari mana warga tahu kenapa angkanya berubah?",
+  };
 }

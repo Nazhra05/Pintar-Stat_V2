@@ -10,6 +10,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -20,12 +21,15 @@ import {
   VERDICTS,
   VERDICT_NAMES,
   fileCaseOf,
+  fileHint,
   fileResults,
   filesOutcome,
   guideCaseOf,
+  guideHint,
   guideOutcome,
   pinPhoto,
   sheetCaseOf,
+  sheetHint,
   sheetOutcome,
   toggle,
   type DataFile,
@@ -444,7 +448,7 @@ export function Langkah82({
     clearStep();
   };
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "";
@@ -470,15 +474,15 @@ export function Langkah82({
     const { marked } = work;
     instruction = {
       task: "Selesaikan lembar reviu tahunan.",
-      how: "Di lembar itu ada enam titik wifi. Barisnya boleh kamu tandai, dan tempatnya boleh kamu datangi. Kalau sudah selesai, beri paraf.",
+      onStage: sent
+        ? "Lembarmu sudah diparaf, dan orang memakainya."
+        : "Ketuk rumah di peta untuk berkunjung. Tandai baris yang keterangannya tidak cocok.",
+      how: "Kalau sudah selesai, beri paraf.",
     };
     const sheet = <Sheet points={points} marked={marked} signed={sent} onToggle={(row) => change({ marked: toggle(marked, row) })} />;
     if (sent) {
       const outcome = sheetOutcome(points, marked);
-      hint = {
-        explain: "Ketuk tiap tempat di gambar kota, lalu bandingkan keterangannya dengan baris yang nomornya sama. Kalau tempat, penjaga, atau jam nyalanya beda, ketuk “Tidak cocok”. Hal lain biarkan saja.",
-        ask: "Masih samakah baris ini dengan keadaan di tempatnya?",
-      };
+      hint = sheetHint(points, marked) ?? undefined;
       judge(outcome, "Coba daftar lain", {
         kind: "right",
         label: "Orang datang ke tempat yang benar-benar ada wifinya.",
@@ -505,14 +509,14 @@ export function Langkah82({
     const { pins } = work;
     instruction = {
       task: "Baca petunjuknya bersama lima foto hari ini.",
-      how: "Kalau sebuah foto membantah satu baris, tempelkan di baris itu. Ketuk fotonya, lalu barisnya, atau geser.",
+      onStage: sent
+        ? "Petugas bekerja menurut petunjuk dan catatanmu."
+        : "Ada foto hari ini yang membantah petunjuknya? Tempelkan di barisnya.",
+      how: "Ketuk fotonya, lalu barisnya, atau geser.",
     };
     if (sent) {
       const outcome = guideOutcome(current, pins);
-      hint = {
-        explain: "Ketuk fotonya supaya terlihat besar, lalu baca enam barisnya satu per satu. Foto yang cocok dengan sebuah baris tidak perlu ditempel.",
-        ask: "Menurut foto itu, apakah petugas yang mengikuti baris ini akan gagal atau keliru?",
-      };
+      hint = guideHint(current, pins) ?? undefined;
       judge(outcome, "Baca petunjuk lain", {
         kind: "right",
         label: "Tiga baris tercatat, masing-masing dengan buktinya.",
@@ -539,10 +543,7 @@ export function Langkah82({
       const results = fileResults(files, given);
       const wrong = filesOutcome(results);
       if (wrong) {
-        hint = {
-          explain: "Aturan yang tua dan angka yang turun belum membuktikan apa-apa. Baca “Yang dihitung” dan keterangan di bawahnya.",
-          ask: "Kalau dihitung ulang dengan aturan itu, apakah angkanya berubah, atau ada yang tetap terlewat?",
-        };
+        hint = fileHint(results) ?? undefined;
         feedback = { kind: "wrong", label: wrong };
         primaryLabel = "Buka berkas lain";
         onPrimary = nextRound;
@@ -566,7 +567,8 @@ export function Langkah82({
     } else {
       instruction = {
         task: "Reviu empat berkas.",
-        how: "Pilih satu jawaban untuk tiap berkas. Keempatnya dikirim sekaligus.",
+        onStage: "Cocokkah tiap berkas dengan yang terlihat hari ini? Pilih satu jawaban.",
+        how: "Keempatnya dikirim sekaligus.",
       };
       primaryLabel = "Kirim keempatnya";
       primaryDisabled = given.length < verdicts.length;

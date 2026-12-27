@@ -1,23 +1,28 @@
 import { describe, expect, it } from "vitest";
+import { expectClearHint } from "./hint-rules";
 import {
   DAYS,
   NO_ANSWERS,
   NO_PICKS,
   SOURCES,
   answerFor,
+  errandHint,
   errandOf,
   errandOutcome,
   eventCaseOf,
+  eventHint,
   eventOutcome,
   eventReason,
   eventResult,
   lastDayOf,
   pickSource,
   shelfCaseOf,
+  shelfHint,
   shelfOutcome,
   shelfResults,
   thingCaseOf,
   thingResults,
+  thingsHint,
   thingsOutcome,
   totalOn,
   writeAnswer,
@@ -114,6 +119,28 @@ describe("five tables on a rack, one place to go to", () => {
       expect(errand.elsewhere).toContain(String(tables[fits].values[needed]));
     }
   });
+
+  it("errand: names the table and the place that were taken, and the figure that was asked for", () => {
+    for (const round of upTo(4)) {
+      const errand = errandOf(round);
+      const { places, tables, fits, needed } = errand;
+      for (const table of upTo(5)) {
+        for (const place of upTo(4)) {
+          if (!errandOutcome(errand, table, place)) continue;
+          const { explain, ask } = errandHint(errand, table, place);
+          expectClearHint({ explain, ask }, `${round}, ${table}, ${place}`);
+          expect(explain).toContain(`“${tables[table].title}”`);
+          expect(explain).toContain(`“${tables[fits].title}”`);
+          expect(explain).toContain(places[place]);
+          expect(explain).toContain(places[needed]);
+          const numbers = [...explain.matchAll(/[:,] (\d[\d.]*) /g)].map(([, one]) => Number(one.replace(".", "")));
+          expect(numbers).toEqual([tables[table].values[place], tables[fits].values[needed]]);
+          const { values } = tables[fits];
+          expect(values[needed]).toBe(explain.includes("paling besar") ? Math.max(...values) : Math.min(...values));
+        }
+      }
+    }
+  });
 });
 
 describe("three requests, and time to record one of them", () => {
@@ -197,6 +224,31 @@ describe("three requests, and time to record one of them", () => {
     expect(pickSource(first, 0, "today")).toEqual(NO_PICKS);
     expect(pickSource(first, 1, "old")).toEqual(["today", "old", null]);
     expect(pickSource(["today", "old", null], 0, "new")).toEqual(["new", "old", null]);
+  });
+
+  it("ages: names what was taken from where, and how fast it changes", () => {
+    for (const round of upTo(4)) {
+      const things = thingCaseOf(round);
+      const speed = { daily: things.find(({ good }) => good.includes("today"))!, lasting: things.find(({ good }) => good.includes("old"))! };
+      for (const a of SOURCES) for (const b of SOURCES) for (const c of SOURCES) {
+        const picks = [a, b, c];
+        const results = thingResults(things, picks);
+        if (picks.filter((one) => one === "today").length > 1 || !thingsOutcome(results)) continue;
+        const { explain, ask } = thingsHint(results);
+        expectClearHint({ explain, ask }, `${round}, ${picks}`);
+        const pickOf = (name: string) => picks[things.findIndex((thing) => thing.name === name)];
+        for (const [, name, source] of explain.matchAll(/“([^”]+)” kamu ambil dari (tabel 5 tahun lalu|tabel tahun ini)/g)) {
+          expect(pickOf(name)).toBe(source === "tabel tahun ini" ? "new" : "old");
+          expect(things.find((thing) => thing.name === name)!.good).not.toContain(pickOf(name));
+        }
+        expect(explain).toContain("kamu ambil dari");
+        const wasted = explain.match(/^Harimu habis untuk “(.+?)”/)?.[1];
+        expect(wasted).toBe(results.find(({ yours, right }) => yours === "today" && !right)?.thing.name);
+        const daily = pickOf(speed.daily.name) !== "today";
+        expect(explain.includes("berubah tiap hari")).toBe(daily);
+        expect(explain).toContain(`“${daily ? speed.daily.name : speed.lasting.name}”`);
+      }
+    }
   });
 });
 
@@ -307,6 +359,41 @@ describe("reports come in day by day", () => {
     expect(totalOn(eventCaseOf(0), 0)).toBe(60 + 40 + 30);
     expect(totalOn(eventCaseOf(0), 5)).toBe(60 + 35 + 40 + 55 + 45 + 30 + 50);
   });
+
+  it("reports: counts what was in, and names who was still missing", () => {
+    for (const round of upTo(4)) {
+      const current = eventCaseOf(round);
+      const { reports, deadline } = current;
+      const nagari = reports.map((one) => one.nagari);
+      const mentioned = (text: string) => nagari.filter((one) => text.includes(one)).sort();
+      const after = (day: number) => reports.filter((one) => one.day > day).map((one) => one.nagari).sort();
+      for (const day of upTo(lastDayOf(current) + 1)) {
+        for (const way of upTo(128)) {
+          const note = nagari.filter((_, i) => way & (1 << i));
+          if (!eventOutcome(current, day, note)) continue;
+          const { late, forgotten, doubled, missedInTime } = eventResult(current, day, note);
+          const { explain, ask } = eventHint(current, day, note);
+          expectClearHint({ explain, ask }, `${round}, ${day}, ${note}`);
+          if (late || missedInTime > 0) {
+            expect(explain).toContain(DAYS[day]);
+            expect(explain).toContain(`batasnya ${DAYS[deadline]}`);
+            expect(explain).toContain(`${7 - after(late ? deadline : day).length} dari 7 laporan`);
+            if (late) expect(explain).toContain(` ${totalOn(current, deadline)} `);
+            expect(mentioned(explain)).toEqual(after(deadline));
+          } else if (forgotten.length > 0) {
+            expect(mentioned(explain)).toEqual([...forgotten].sort());
+            expect(explain).toContain(`angka ${totalOn(current, day)} belum`);
+          } else {
+            const [, name, count] = explain.match(/menyebut (.+?) belum termasuk, padahal laporannya sudah masuk, (\d+)/)!;
+            expect(doubled).toContain(name);
+            expect(reports.find((one) => one.nagari === name)!.count).toBe(Number(count));
+            expect(explain).toContain(`Angka ${totalOn(current, day)} sudah`);
+            expect(mentioned(explain)).toEqual([name, ...after(day)].sort());
+          }
+        }
+      }
+    }
+  });
 });
 
 describe("four requests, one rack", () => {
@@ -406,5 +493,26 @@ describe("four requests, one rack", () => {
       "Satu penanya berangkat dengan tabel yang bukan untuknya, dan satu penanya mencari sendiri yang ada di rakmu."
     );
     expect(NO_ANSWERS).toHaveLength(shelfCaseOf(0).requests.length);
+  });
+
+  it("rack: says what did not match, and whether the rack has it", () => {
+    for (const round of upTo(4)) {
+      const current = shelfCaseOf(round);
+      for (const answer of [...upTo(6), "none"] as Answer[]) {
+        for (const result of shelfResults(current, [answer, answer, answer, answer])) {
+          const { request: { who, title, area, year }, mishap, fits } = result;
+          if (!mishap) continue;
+          const { explain, ask } = shelfHint(current, result);
+          expectClearHint({ explain, ask }, `${round}, ${who}, ${answer}`);
+          for (const one of [who, title, area]) expect(explain).toContain(one);
+          if (year) expect(explain).toContain(String(year));
+          expect(/tetapi bukan untuk|belum ada tabel/.test(explain)).toBe(fits === "none");
+          // Every table that is quoted lies on the rack
+          for (const [, one] of explain.matchAll(/“([^”]+)”/g)) if (one !== "Belum ada") expect(current.tables.map((table) => table.title)).toContain(one);
+          if (answer === "none") expect(explain).toContain("“Belum ada”");
+          else expect(explain).toContain({ place: `untuk ${current.tables[answer].area}`, year: `dari ${current.tables[answer].year}`, topic: `“${current.tables[answer].title}”`, alone: "" }[mishap]);
+        }
+      }
+    }
   });
 });

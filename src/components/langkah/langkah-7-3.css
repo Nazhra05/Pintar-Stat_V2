@@ -230,7 +230,7 @@
   padding: 8px 14px;
   background: var(--color-yellow-soft);
   box-shadow: 0 2px 5px var(--ink-24);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.35;
   transform: rotate(1.5deg);
@@ -638,7 +638,7 @@
   }
 
   .l73-note {
-    font-size: 14px;
+    font-size: 14.5px;
   }
 
   .l73-receivers li {

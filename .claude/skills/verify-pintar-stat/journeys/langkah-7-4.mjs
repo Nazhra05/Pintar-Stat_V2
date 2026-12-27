@@ -174,7 +174,7 @@ export default async function relevansiAktualitas({ page, expect, step, shot, db
   await view("errand-right"); await dock("Lanjut").click();
 
   step("how old: the day goes to the bridge, then everything from old tables");
-  await start(/Pilih data untuk tiga/); await view("ages");
+  await start(/Layani tiga permintaan/); await view("ages");
   await expect(dock("Kirim ketiganya")).toBeDisabled();
   let three = await things();
   const [daily, yearly, lasting] = three; // the card begins in this order

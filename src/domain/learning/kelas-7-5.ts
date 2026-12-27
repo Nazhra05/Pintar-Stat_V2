@@ -1,3 +1,5 @@
+import type { IlaHint } from "./hint";
+
 /**
  * Objektivitas. The learner sorts ten forms by the rule on the wall, puts together the news about a
  * place from what is known, and judges four protests at a fishing contest. Basis:
@@ -186,6 +188,32 @@ export function sortingResult({ forms }: FormCase, sorting: Sorting): SortingRes
     : { right: false, label: "Loketnya tidak ditambah. Antreannya masih sampai ke pintu.", why, scene: { percent, open: 2, queue: 6 } };
 }
 
+/** The first sentence without its full stop, to quote it inside another one. */
+const opening = (text: string) => text.split(/(?<=[.!?])\s/)[0].replace(/[.!?]$/, "");
+
+/** One form on the wrong pile, complaints first, as on the result card. Null when all ten lie right. */
+export function formHint({ rule, forms }: FormCase, sorting: Sorting): IlaHint | null {
+  const missing = forms.filter(({ counts }, i) => counts && sorting[i] !== "counted");
+  const extra = forms.find(({ counts }, i) => !counts && sorting[i] === "counted");
+  const slip = missing.find(({ happy }) => !happy) ?? missing[0] ?? extra;
+  if (!slip) return null;
+  const who = rule.slice("Yang dihitung: ".length, -1);
+  const kind = slip.happy ? "pujiannya" : "keluhannya";
+  const ruled = forms.filter(({ counts }) => counts);
+  const truth = percentHappy(ruled);
+  const yours = percentHappy(forms.filter((_, i) => sorting[i] === "counted"));
+  const instead = yours === null || yours === truth ? "" : `, bukan ${yours}%`;
+  return {
+    explain: [
+      slip.counts
+        ? `Kamu menyisihkan “${opening(slip.text)}”. Penulisnya termasuk ${who}, jadi ${kind} ikut dihitung.`
+        : `Kamu menghitung “${opening(slip.text)}”. Penulisnya bukan ${who}, jadi ${kind} disisihkan.`,
+      `Dari yang masuk aturan, ${ruled.filter(({ happy }) => happy).length} dari ${ruled.length} orang puas: ${truth}%${instead}.`,
+    ].join(" "),
+    ask: "Di formulir berikutnya, siapa saja yang disebut aturan di bingkai?",
+  };
+}
+
 /* ---------- Screen 2: the news about a place ---------- */
 
 export type Place = "park" | "berries" | "tea" | "birds" | "hill" | "oranges";
@@ -351,6 +379,26 @@ export function newsResult(current: NewsCase, picks: Picks): NewsResult {
   );
 }
 
+/** The sentence that nothing on the desk proves, and what stands there instead. Null when all three are known. */
+export function newsHint(current: NewsCase, picks: Picks): IlaHint | null {
+  const { name, last, now, causeIsKnown, parts } = current;
+  const [figure, direction, cause] = parts.map((options, i) => options[picks[i] ?? 0]);
+  const [fitFigure, fitDirection, fitCause] = parts.map((options) => opening(options.find(({ off }) => !off)!.text));
+  const colored = [figure, direction].find(({ off }) => off === "sunny") ?? [figure, direction].find(({ off }) => off === "dark");
+  const slip = colored ?? (cause.off ? cause : undefined);
+  if (!slip) return null;
+  const written = `Kamu menulis “${opening(slip.text)}”`;
+  const beside = `Di samping gambar ${name} tertulis`;
+  const note = current.known.charAt(0).toLowerCase() + current.known.slice(1);
+  let explain = `${written} sebagai sebabnya. ${beside}: ${note} Menduga belum berarti tahu, jadi yang cocok “${fitCause}”.`;
+  if (colored) {
+    explain = `${written}. ${beside} ${last} pengunjung bulan lalu dan ${now} bulan ini. Yang cocok dengan itu “${fitFigure}” dan “${fitDirection}”.`;
+  } else if (causeIsKnown) {
+    explain = `${written} sebagai sebabnya. ${beside} sebab yang lain: ${note} Jadi kalimat yang cocok “${fitCause}”.`;
+  }
+  return { explain, ask: "Di kabar berikutnya, tulisan mana yang membuktikan kalimat pilihanmu?" };
+}
+
 /* ---------- Screen 3: the longest fish ---------- */
 
 export type Verdict = "change" | "keep" | "measure";
@@ -368,6 +416,8 @@ export interface Protester {
   readonly name: string;
   readonly who: string;
   readonly says: string;
+  /** The words in `says` that decide, or that only try to. */
+  readonly point: string;
   readonly fits: Verdict;
   readonly acts: Readonly<Record<Verdict, Act>>;
 }
@@ -377,6 +427,7 @@ const CONTEST_CASES: readonly (readonly Protester[])[] = [
     {
       name: "Paman Can", who: "pamanmu sendiri", fits: "keep",
       says: "Punya saya 48 cm. Tulis 50 saja, cuma beda dua jari.",
+      point: "cuma beda dua jari",
       acts: {
         change: act("copies", "Besoknya, semua ikan di papan panjangnya 50 cm."),
         keep: act("fish", "Paman Can mengomel sebentar, lalu ikut bertepuk tangan."),
@@ -386,6 +437,7 @@ const CONTEST_CASES: readonly (readonly Protester[])[] = [
     {
       name: "Pak Jon", who: "duduk di samping embernya", fits: "keep",
       says: "Ikan saya menyusut kena panas. Sayang, tidak ada yang melihat.",
+      point: "menyusut kena panas",
       acts: {
         change: act("copies", "Sekarang ikan semua orang ternyata menyusut kena panas."),
         keep: act("fish", "Pak Jon memindahkan embernya ke tempat teduh."),
@@ -395,6 +447,7 @@ const CONTEST_CASES: readonly (readonly Protester[])[] = [
     {
       name: "Dila", who: "9 tahun", fits: "measure",
       says: "Lihat foto ini. Waktu diukur, ekor ikan saya terlipat.",
+      point: "ekor ikan saya terlipat",
       acts: {
         change: act("guess", "Kamu menebak angkanya. Dila bertanya dari mana angka itu."),
         keep: act("lost", "Dila pulang tanpa piala anak-anak. Di fotonya, ekornya memang terlipat."),
@@ -404,6 +457,7 @@ const CONTEST_CASES: readonly (readonly Protester[])[] = [
     {
       name: "Uni Lis", who: "membawa lembar ukur", fits: "change",
       says: "Di lembar ini 64, di papan 46. Ikannya sudah di penggorengan.",
+      point: "Di lembar ini 64",
       acts: {
         change: act("board", "Papannya sekarang sama dengan lembar ukurnya: 64 cm."),
         keep: act("lost", "Pialanya jatuh ke ikan yang lebih pendek."),
@@ -415,6 +469,7 @@ const CONTEST_CASES: readonly (readonly Protester[])[] = [
     {
       name: "Pak Darman", who: "tamu penting, suka marah", fits: "measure",
       says: "Meteranmu putus di tengah! Ini dua potongannya!",
+      point: "Meteranmu putus di tengah",
       acts: {
         change: act("guess", "Kamu menebak angkanya. Pak Darman bertanya, itu dari potongan yang mana."),
         keep: act("lost", "Ikannya kalah karena meteran yang putus."),
@@ -424,6 +479,7 @@ const CONTEST_CASES: readonly (readonly Protester[])[] = [
     {
       name: "Nek Upik", who: "membawa kue untukmu", fits: "keep",
       says: "Cucu saya menangis. Tambah 5 cm saja, ya.",
+      point: "Cucu saya menangis",
       acts: {
         change: act("copies", "Sorenya, sepuluh cucu menangis di depan mejamu. Semuanya minta 5 cm."),
         keep: act("fish", "Cucunya berhenti menangis waktu boleh memegang ikannya."),
@@ -433,6 +489,7 @@ const CONTEST_CASES: readonly (readonly Protester[])[] = [
     {
       name: "Mak Itam", who: "juara tahun lalu, suka pamer", fits: "change",
       says: "Di lembar ukur 61, di papan 16. Ikannya sudah dimakan kucing.",
+      point: "Di lembar ukur 61",
       acts: {
         change: act("board", "Papannya sekarang sama dengan lembar ukurnya: 61 cm."),
         keep: act("lost", "Ikan 61 cm itu kalah dari ikan sepanjang sandal."),
@@ -442,6 +499,7 @@ const CONTEST_CASES: readonly (readonly Protester[])[] = [
     {
       name: "Riko", who: "temanmu sejak kecil", fits: "keep",
       says: "Semua orang juga tahu, ikan saya yang paling panjang.",
+      point: "Semua orang juga tahu",
       acts: {
         change: act("copies", "Semua orang ternyata tahu hal yang sama tentang ikannya sendiri."),
         keep: act("fish", "Riko ikut bertepuk tangan untuk pemenangnya."),
@@ -453,6 +511,7 @@ const CONTEST_CASES: readonly (readonly Protester[])[] = [
     {
       name: "Bang Ucok", who: "belum pernah menang", fits: "change",
       says: "Nama saya tertukar dengan Bang Adi. Ini lembar ukurnya, ada tanda tangan juri.",
+      point: "Ini lembar ukurnya",
       acts: {
         change: act("board", "Dua nama di papan ditukar. Keduanya bersalaman."),
         keep: act("lost", "Bang Adi menerima piala untuk ikan yang bukan miliknya."),
@@ -462,6 +521,7 @@ const CONTEST_CASES: readonly (readonly Protester[])[] = [
     {
       name: "Bu Sari", who: "yang membelikan pialanya", fits: "keep",
       says: "Piala itu dari saya. Masa ikan saya nomor lima?",
+      point: "Piala itu dari saya",
       acts: {
         change: act("copies", "Tahun depan semua orang membawa piala. Tidak ada yang memancing."),
         keep: act("fish", "Bu Sari tetap nomor lima, dan berfoto dengan pemenangnya."),
@@ -471,6 +531,7 @@ const CONTEST_CASES: readonly (readonly Protester[])[] = [
     {
       name: "Cici", who: "6 tahun", fits: "keep",
       says: "Ikan saya sedang menarik napas waktu diukur.",
+      point: "sedang menarik napas",
       acts: {
         change: act("copies", "Sekarang semua ikan katanya sedang menarik napas."),
         keep: act("fish", "Cici mengajari ikannya cara mengembuskan napas."),
@@ -480,6 +541,7 @@ const CONTEST_CASES: readonly (readonly Protester[])[] = [
     {
       name: "Pak Tono", who: "berbicara sambil berteriak", fits: "measure",
       says: "Penggarisnya terbalik! Semuanya ada di foto saya!",
+      point: "Penggarisnya terbalik",
       acts: {
         change: act("guess", "Kamu menebak angkanya. Pak Tono memotretnya juga."),
         keep: act("lost", "Foto penggaris terbalik itu sekarang ada di semua grup warga."),
@@ -491,6 +553,7 @@ const CONTEST_CASES: readonly (readonly Protester[])[] = [
     {
       name: "Kak Vina", who: "satu panitia denganmu", fits: "keep",
       says: "Kita kan satu panitia. Naikkan 1 cm saja.",
+      point: "Kita kan satu panitia",
       acts: {
         change: act("copies", "Yang lain minta 1 cm juga. Ikan terakhir jadi sepanjang perahu."),
         keep: act("fish", "Kak Vina tertawa, lalu membagikan minuman."),
@@ -500,6 +563,7 @@ const CONTEST_CASES: readonly (readonly Protester[])[] = [
     {
       name: "Rendi", who: "berbicara pelan sekali", fits: "change",
       says: "Maaf, di lembar ukur 58, di papan 28. Ikannya sudah saya lepas.",
+      point: "di lembar ukur 58",
       acts: {
         change: act("board", "Papannya sekarang sama dengan lembar ukurnya: 58 cm."),
         keep: act("lost", "Rendi pulang diam-diam. Ikannya kalah dari yang lebih pendek."),
@@ -509,6 +573,7 @@ const CONTEST_CASES: readonly (readonly Protester[])[] = [
     {
       name: "Pak Burhan", who: "tidak pernah tersenyum", fits: "measure",
       says: "Ikan saya diukur bersama embernya. Ini videonya.",
+      point: "diukur bersama embernya",
       acts: {
         change: act("guess", "Kamu menebak panjang embernya. Pak Burhan menggeleng."),
         keep: act("bucket", "Juara hari itu sebuah ember."),
@@ -518,6 +583,7 @@ const CONTEST_CASES: readonly (readonly Protester[])[] = [
     {
       name: "Tante Yuli", who: "membawa pisang goreng", fits: "keep",
       says: "Perasaan saya, ikan ini lebih dari 60 cm.",
+      point: "Perasaan saya",
       acts: {
         change: act("copies", "Sekarang semua orang mengukur dengan perasaan."),
         keep: act("fish", "Tante Yuli membagikan pisang gorengnya. Rasanya tetap enak."),
@@ -547,6 +613,22 @@ export function contestResults(people: readonly Protester[], verdicts: Verdicts)
     const yours = verdicts[i] ?? "keep";
     return { name, right: yours === fits, act: acts[yours], yours: VERDICT_NAMES[yours], fits: VERDICT_NAMES[fits] };
   });
+}
+
+/** The first person whose proof asked for something else. Null when nobody was judged wrongly. */
+export function contestHint(people: readonly Protester[], verdicts: Verdicts): IlaHint | null {
+  const at = people.findIndex(({ fits }, i) => (verdicts[i] ?? "keep") !== fits);
+  if (at < 0) return null;
+  const { name, fits, point } = people[at];
+  const because: Readonly<Record<Verdict, string>> = {
+    keep: `Alasannya “${point}”, dan itu tidak membuktikan ada yang salah diukur. Tanpa bukti, isi papannya tetap.`,
+    measure: `Buktinya menunjukkan cara mengukurnya keliru: “${point}”. Panjang yang benar belum tertulis di mana pun, jadi ikannya diukur ulang.`,
+    change: `Ia membawa bukti: “${point}”. Isi yang benar sudah tertulis di sana, jadi papannya tinggal diubah.`,
+  };
+  return {
+    explain: `Kamu memilih “${VERDICT_NAMES[verdicts[at] ?? "keep"]}” untuk ${name}. ${because[fits]}`,
+    ask: "Di lomba berikutnya, siapa yang membawa bukti, dan sudah tertulis di situ isi yang benar?",
+  };
 }
 
 /** What the result card says. Null when everybody got what the proof asks for. */

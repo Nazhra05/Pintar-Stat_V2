@@ -11,6 +11,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -41,16 +42,21 @@ import {
   evaluateMetadataForm,
   fillExample,
   fillFromCard,
+  gateHint,
   gateOf,
   gateOutcome,
+  labelOf,
   lookalikes,
   metadataToStore,
   needsPersonalDataAnswer,
   optionOrder,
+  ownHint,
   readLimits,
   rulesOf,
   storeColumn,
+  storeHint,
   storeOutcome,
+  tariHint,
   tariOutcome,
   timeLabel,
   validateNamaVariabel,
@@ -60,7 +66,6 @@ import {
   type ColumnId,
   type GuestLook,
   type Limits,
-  type MetadataOption,
   type Outcome,
   type PersonalDataAnswer,
   type StoredAs,
@@ -290,7 +295,7 @@ const COLUMN_PICTURES: Readonly<Record<ColumnId, string>> = {
 
 function TypedTable({ columns, stored }: { readonly columns: readonly ColumnId[]; readonly stored: readonly StoredAs[] | null }) {
   const shown = columns.map((id, i) => (stored ? storeColumn(id, stored[i]) : { cells: columnOf(id).rows, total: null, trouble: null }));
-  const mark = (trouble: string | null) => (trouble ? "l62-here" : undefined);
+  const mark = (trouble: string | null) => (trouble ? "l62-here" : "");
   return (
     <table className="l62-table l62-typed">
       <thead>
@@ -306,7 +311,7 @@ function TypedTable({ columns, stored }: { readonly columns: readonly ColumnId[]
         {[0, 1].map((row) => (
           <tr key={row}>
             {columns.map((id, i) => (
-              <td key={id} className={mark(shown[i].trouble)}>
+              <td key={id} className={`${mark(shown[i].trouble)} ${shown[i].cells[row].includes("/") ? "l62-date" : ""}`}>
                 {shown[i].cells[row]}
               </td>
             ))}
@@ -424,7 +429,7 @@ function BoatCard({
       {/* Pressing the chosen one again leaves the entry empty */}
       <div className="l62-entry">
         <div role="group" aria-label={`Waktu untuk ${name}`}>
-          <span>Waktu</span>
+          <span>Waktu yang dihitung</span>
           {times.map((time) => (
             <button
               key={time}
@@ -599,8 +604,6 @@ function OwnCard({
   );
 }
 
-const labelOf = (options: readonly MetadataOption[], value: string) => options.find((option) => option.value === value)?.label ?? value;
-
 /** What is ready for INDAH: the five parts of Standar Data, and with `form` also these five. */
 function ReadySheet({ dataku, form }: { readonly dataku: DatakuState; readonly form: MetadataVariabelFields | null }) {
   const entries = [
@@ -631,7 +634,7 @@ function ExampleTable({ dataku, form }: { readonly dataku: DatakuState; readonly
   const { rows, total } = fillExample(form, dataku);
   return (
     <figure className="l62-example">
-      <figcaption>Tari mengisi dua baris contoh dari kartumu. Isinya rekaan.</figcaption>
+      <figcaption>Dua baris contoh, dengan isi rekaan.</figcaption>
       <table className="l62-table">
         <thead>
           <tr>
@@ -764,7 +767,7 @@ export function Langkah62({
     clearStep();
   };
 
-  let instruction: { task: string; how: string };
+  let instruction: IlaInstructionText;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "";
@@ -795,12 +798,10 @@ export function Langkah62({
     const [[low, meantLow], [high, meantHigh]] = [gate.typos.low, gate.typos.high];
     instruction = {
       task: "Tentukan angka yang boleh masuk.",
-      how: "Sebuah kolom di formulir punya penjaga. Tulis angka terkecil dan terbesar yang boleh masuk, lalu buka pintunya.",
+      onStage: "Isi batas supaya angka yang mungkin masuk, dan yang mustahil tertahan.",
+      how: "Penjaganya memeriksa satu kolom formulir. Tulis batasnya, lalu buka pintunya.",
     };
-    hint = {
-      explain: "Yang ditahan hanya angka yang mustahil. Angka yang jarang tetap boleh masuk. Kotak yang dikosongkan tidak menahan angka apa pun.",
-      ask: "Berapa angka terkecil dan terbesar yang masih mungkin ada, walaupun jarang?",
-    };
+    if (outcome && limits) hint = gateHint(gate, limits);
     judge("Buka pintunya", limits !== null, "Coba kolom yang lain", outcome, {
       kind: "right",
       label: "Yang masuk hanya angka yang mungkin.",
@@ -828,13 +829,12 @@ export function Langkah62({
     const stored = work.stored.every((one) => one !== null) ? work.stored : null;
     instruction = {
       task: "Pilih cara menyimpan tiap kolom.",
-      how: "Tabel ini akan masuk ke komputer. Untuk tiap kolom pilih angka, teks, atau tanggal, lalu simpan.",
+      onStage: "Pilih untuk tiap kolom: angka dijumlahkan, teks disimpan apa adanya, tanggal diurutkan.",
+      how: "Tabelnya akan masuk ke komputer. Isi keempatnya, lalu simpan.",
     };
-    hint = {
-      explain: "“Angka” bisa dijumlahkan, tetapi nol di depannya hilang. “Teks” menyimpan isinya persis seperti diketik. “Tanggal” mengurutkan isinya menurut kalender.",
-      ask: "Kalau isi kolom ini dijumlahkan, apakah hasilnya ada gunanya?",
-    };
-    judge("Simpan tabelnya", stored !== null, "Coba tabel yang lain", sent && stored ? storeOutcome(columns, stored) : null, {
+    const outcome = sent && stored ? storeOutcome(columns, stored) : null;
+    if (outcome && stored) hint = storeHint(columns, stored);
+    judge("Simpan tabelnya", stored !== null, "Coba tabel yang lain", outcome, {
       kind: "right",
       label: "Semua kolom bisa dipakai.",
       whyText: `${lookalikes(columns)} tidak pernah dijumlahkan, jadi disimpan sebagai teks.`,
@@ -859,12 +859,10 @@ export function Langkah62({
     const outcome = sent ? tariOutcome(boats.flatMap((id, i) => fillFromCard(id, card[i]))) : null;
     instruction = {
       task: "Isi kartu untuk Tari.",
-      how: "Kamu mengurus data sewa perahu, dan besok kamu pindah kantor. Baca buku catatanmu, lalu isi kartunya. Tari hanya mendapat kartu itu.",
+      onStage: "Besok Tari menggantikanmu. Pilih waktu dan aturan seperti kebiasaanmu di catatan.",
+      how: "Kamu pindah kantor, dan Tari hanya mendapat kartu itu.",
     };
-    hint = {
-      explain: "Untuk “Waktu”, lihat tanggalnya: satu hari, sebulan penuh, atau ditambah terus sejak Januari. Untuk “Aturan”, ikuti kebiasaanmu di catatan. Yang kosong akan ditebak Tari.",
-      ask: "Kalau Tari hanya membaca kartu ini, apa yang akan ia tulis?",
-    };
+    if (outcome) hint = tariHint(boats, card);
     judge("Berikan ke Tari", true, "Coba kolom yang lain", outcome, {
       kind: "right",
       label: "Isian Tari sama dengan isianmu.",
@@ -897,7 +895,10 @@ export function Langkah62({
     const known = countReady(dataku.standarData, EMPTY_METADATA_VARIABEL);
     instruction = {
       task: "Isi kartu untuk datamu.",
-      how: "Lima isian terakhir untuk datamu sendiri. Sesudah itu Tari mencoba mengisi dua baris dari kartumu.",
+      onStage: given
+        ? "Begini Tari mengisi kolom menurut kartumu. Cocokkah dengan berkas di kantormu?"
+        : "Tari mengisi datamu menurut kartu ini. Pilih yang cocok dengan isi kolomnya.",
+      how: "Sesudah itu Tari mencoba mengisi dua baris.",
     };
     if (!given) {
       primaryLabel = "Berikan ke Tari";
@@ -937,10 +938,7 @@ export function Langkah62({
     } else {
       const { label, whyText, invalidField } = evaluateMetadataForm(own, dataku, personalData);
       if (label) {
-        hint = {
-          explain: "Bayangkan beberapa isian sungguhan di kolom ini. Tipe data dan aturannya harus cocok dengan semuanya. Untuk akses umum, cek apakah ada nama, NIK, atau alamat orang.",
-          ask: "Bisakah isinya setengah, lebih dari 100, atau hanya berupa kode?",
-        };
+        hint = ownHint(own, invalidField!, dataku.sampleUnit);
         feedback = { kind: "wrong", label, whyText };
         primaryLabel = "Perbaiki kartunya";
         onPrimary = () => {

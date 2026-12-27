@@ -7,6 +7,7 @@ import {
   type MetadataVariabelFields,
   type StandarDataFields,
 } from "./dataku-store";
+import type { IlaHint } from "./hint";
 
 /**
  * Metadata Variabel. A column has a gatekeeper (Aturan Validasi), is stored as a number, a text or a date
@@ -25,6 +26,8 @@ export interface Outcome {
 function capital(text: string): string {
   return `${text[0].toUpperCase()}${text.slice(1)}`;
 }
+
+const withoutPoint = (text: string) => text.replace(/\.$/, "");
 
 function turned<T>(all: readonly T[], turn: number): readonly T[] {
   const at = turn % all.length;
@@ -208,6 +211,33 @@ export function gateOutcome(gate: GateColumn, limits: Limits): Outcome | null {
   return {
     label: gate.ordered(first),
     why: `${next}${gate.absurd(first)}${second === undefined ? "" : ` ${second} juga masuk.`}`,
+  };
+}
+
+/** About the first figure that was treated wrongly. The next try brings another column. */
+export function gateHint(gate: GateColumn, limits: Limits): IlaHint {
+  const { min, max } = limits;
+  const { name, lowest, highest } = gate;
+  const [low, high] = [min, max].map((limit) => (limit === null ? null : writeNumber(limit)));
+  let wrote = `Batas yang kamu tulis ${low} sampai ${high}`;
+  if (low === null && high === null) wrote = "Kedua batasnya kamu kosongkan";
+  else if (high === null) wrote = `Kamu menulis paling kecil ${low}, dan mengosongkan yang paling besar`;
+  else if (low === null) wrote = `Kamu menulis paling besar ${high}, dan mengosongkan yang paling kecil`;
+
+  const arrivals = arrivalsOf(gate, limits);
+  const outside = arrivals.find(({ guest, inside }) => guest && !inside);
+  const slipped = arrivals.find(({ guest, inside }) => !guest && inside);
+  let result = "Batas terkecilnya lebih besar daripada batas terbesarnya, jadi tidak ada angka yang lolos";
+  if (min === null || max === null || min <= max) {
+    result = outside
+      ? `Karena itu ${writeNumber(outside.value)} tertahan, padahal angka itu bisa terjadi`
+      : `Karena itu ${writeNumber(slipped!.value)} masuk, padahal angka itu tidak mungkin`;
+  }
+  const column = `${name[0].toLowerCase()}${name.slice(1)}`.split(",")[0];
+  const top = highest[0] === highest[1] ? highest[1] : `sedikit di atas ${highest[0]}`;
+  return {
+    explain: `${wrote}. ${result}. Untuk ${column}, angka terkecil yang mungkin ${lowest}, dan yang terbesar ${top}.`,
+    ask: "Untuk kolom berikutnya, berapa angka terkecil dan terbesar yang masih mungkin?",
   };
 }
 
@@ -408,6 +438,22 @@ export function storeOutcome(columns: readonly ColumnId[], stored: readonly Stor
   };
 }
 
+/** About the first column that cannot be used. The next try brings another table. */
+export function storeHint(columns: readonly ColumnId[], stored: readonly StoredAs[]): IlaHint {
+  const at = columns.findIndex((id, i) => storeColumn(id, stored[i]).trouble !== null);
+  const { name, rows, fits } = columnOf(columns[at]);
+  const [first, second] = rows;
+  const reason = {
+    teks: `Isi seperti ${first} bukan untuk dijumlahkan dan bukan hari di kalender. Isinya cukup disimpan apa adanya, jadi teks.`,
+    angka: `Dari isinya, ${first} dan ${second}, yang dibutuhkan jumlahnya: ${Number(first) + Number(second)}. Yang bisa dijumlahkan komputer hanya angka.`,
+    tanggal: `Isinya hari di kalender, dan ${first} harus berada di depan ${second}. Urutan kalender hanya dikenal oleh tanggal.`,
+  }[fits];
+  return {
+    explain: `Kolom “${name}” kamu simpan sebagai ${stored[at]}. ${reason}`,
+    ask: "Isi kolom berikutnya perlu dijumlahkan, diurutkan, atau cukup disimpan apa adanya?",
+  };
+}
+
 /** The columns that look like a number and are none. */
 export function lookalikes(columns: readonly ColumnId[]): string {
   const names = columns.map(columnOf).filter(({ fits }) => fits === "teks").map(({ name }) => name.toLowerCase());
@@ -453,7 +499,13 @@ interface BoatColumn {
   readonly amounts: Readonly<Record<TimeId | "guess", Amount>>;
   readonly harm: (wrong: string, real: string) => string;
   /** Without it the rule is about how the number is written. */
-  readonly special?: { readonly when: string; readonly rules: readonly [Special, Special, Special]; readonly guess: number };
+  readonly special?: {
+    readonly when: string;
+    /** What the learner always did, word for word as in the notes. */
+    readonly habit: string;
+    readonly rules: readonly [Special, Special, Special];
+    readonly guess: number;
+  };
 }
 
 const BOATS = {
@@ -475,6 +527,7 @@ const BOATS = {
     harm: (wrong, real) => `Pelampung disiapkan untuk ${wrong} orang, padahal penyewanya ${real}.`,
     special: {
       when: "Oktober, dermaga tutup",
+      habit: "Kotaknya kukosongkan, dan di pinggirnya kutulis: tutup",
       rules: [
         { label: "Kalau tutup: tulis 0", writes: "0", harm: "Kantor membaca 0, dan mengira tidak ada yang mau naik perahu." },
         { label: "Kalau tutup: beri catatan", writes: "kosong, catatan: tutup", harm: null },
@@ -494,6 +547,7 @@ const BOATS = {
     harm: (wrong, real) => `Di laporan uangnya ${wrong} ribu rupiah, padahal di laci ada ${real} ribu.`,
     special: {
       when: "Oktober, 50 ribu belum dibayar",
+      habit: "Uangnya belum kutulis",
       rules: [
         { label: "Belum dibayar: tulis penuh", writes: "50 ribu ditulis", harm: "Di laporan ada 50 ribu yang belum ada di laci." },
         { label: "Belum dibayar: tulis separuh", writes: "25 ribu ditulis", harm: "Di laporan ada 25 ribu yang belum ada di laci." },
@@ -513,6 +567,7 @@ const BOATS = {
     harm: (wrong, real) => `Bensin berikutnya dipesan ${wrong} liter, padahal yang habis ${real}.`,
     special: {
       when: "Oktober, perahunya didayung",
+      habit: "Kutulis 0",
       rules: [
         { label: "Kalau didayung: tulis 0", writes: "0", harm: null },
         { label: "Kalau didayung: beri catatan", writes: "kosong, catatan: didayung", harm: "Kotaknya kosong, jadi kantor masih menunggu angkanya." },
@@ -529,6 +584,7 @@ const BOATS = {
     harm: (wrong, real) => `Dermaga menerima ${wrong} penyewa sekaligus, padahal pelampungnya ${real}.`,
     special: {
       when: "Oktober, 3 pelampung robek",
+      habit: "Yang robek kusisihkan, tidak ikut kuhitung",
       rules: [
         { label: "Yang robek: ikut dihitung", writes: "3 ikut dihitung", harm: "Tiga penyewa mendapat pelampung robek, dan pulang basah kuyup." },
         { label: "Yang robek: dihitung separuh", writes: "dihitung 1,5", harm: "Di laporan ada setengah pelampung. Tidak ada yang mau memakainya." },
@@ -562,6 +618,7 @@ const BOATS = {
     harm: (wrong, real) => `Tukang perahu dibayar untuk ${wrong} jam, padahal bekerja ${real} jam.`,
     special: {
       when: "Oktober, ada sewa setengah jam",
+      habit: "Ia membayar satu jam, jadi kutulis 1",
       rules: [
         { label: "Setengah jam: tulis 1", writes: "1", harm: null },
         { label: "Setengah jam: tulis 0,5", writes: "0,5", harm: "Uangnya untuk satu jam, laporannya setengah jam. Kasir mencari selisihnya sampai malam." },
@@ -581,6 +638,7 @@ const BOATS = {
     harm: (wrong, real) => `Tali disiapkan untuk ${wrong} perahu, padahal perahunya ${real}.`,
     special: {
       when: "Oktober, 2 perahu pinjaman",
+      habit: "Yang kita pinjam dari nagari sebelah kuhitung juga",
       rules: [
         { label: "Pinjaman: tidak dihitung", writes: "tidak dihitung", harm: "Dua perahu tidak kebagian tali, dan hanyut ke hilir." },
         { label: "Pinjaman: ikut dihitung", writes: "2 ikut dihitung", harm: null },
@@ -698,6 +756,36 @@ export function tariOutcome(boxes: readonly TariBox[]): Outcome | null {
   return { label, why: others.length === 0 ? why : `${why} ${others.length} kotak lain juga berbeda dari isianmu.` };
 }
 
+const TIME_PROOFS: Readonly<Record<TimeId, string>> = {
+  day: "Catatanmu dihitung di satu hari, tanggal 31",
+  month: "Catatanmu menghitung semua dari tanggal 1 sampai 31",
+  year: "Catatanmu menambahkan Agustus ke jumlah sejak Januari",
+};
+
+/** About the box of the result card. The next try brings three other columns, but one of them is always written in digits. */
+export function tariHint(boats: readonly BoatId[], card: readonly CardEntry[]): IlaHint {
+  const at = boats.findIndex((id, i) => fillFromCard(id, card[i]).some(({ trouble }) => trouble));
+  const id = boats[at];
+  const { time, rule } = card[at];
+  const { name, notes, time: rightTime, special } = boatOf(id);
+  const right = rightEntry(id).rule!;
+  const aboutTime = special ? time !== rightTime : rule === right;
+
+  let chosen = time === null ? null : TIME_LABELS[time];
+  let reason = `${TIME_PROOFS[rightTime]}, jadi yang cocok “${TIME_LABELS[rightTime]}”`;
+  if (!aboutTime) {
+    chosen = rule === null ? null : rulesOf(id)[rule];
+    reason = special
+      ? `Di catatanmu tertulis “${special.habit}”, jadi yang cocok “${rulesOf(id)[right]}”`
+      : `Di catatanmu cara menulis jumlahnya terlihat: “${withoutPoint(notes[0])}”`;
+  }
+  const did = chosen === null ? `${aboutTime ? "waktunya" : "aturannya"} kamu kosongkan` : `kamu memilih “${chosen}”`;
+  return {
+    explain: `Di kartu “${name}” ${did}. ${reason}. Tari hanya melihat kartumu, bukan catatanmu.`,
+    ask: "Untuk kolom berikutnya, apa yang tertulis di catatanmu tentang waktu dan aturannya?",
+  };
+}
+
 /* ---------- Screen 4: the metadata of the own data ---------- */
 
 const MIN_VARIABLE_NAME_LENGTH = 4;
@@ -721,6 +809,10 @@ const DISALLOWED_VARIABLE_NAMES = new Set([
 export interface MetadataOption {
   readonly value: string;
   readonly label: string;
+}
+
+export function labelOf(options: readonly MetadataOption[], value: string): string {
+  return options.find((option) => option.value === value)?.label ?? value;
 }
 
 export const REFERENSI_WAKTU_OPTIONS: readonly MetadataOption[] = [
@@ -917,6 +1009,34 @@ export function evaluateMetadataForm(
     label: null,
     whyText: `Tipe data dan aturannya cocok dengan isi kolomnya. Angka per ${rowGroup} ini boleh dibuka, karena tidak memuat data perorangan.`,
     normalized,
+  };
+}
+
+/** The learner repairs the same card, so this asks for what decides and never names the entry that fits. */
+export function ownHint(form: MetadataVariabelFields, field: keyof MetadataVariabelFields, unit: string): IlaHint {
+  const type = labelOf(TIPE_DATA_OPTIONS, form.tipeData);
+  if (field === "tipeData") {
+    return {
+      explain: `Di Tipe Data kamu memilih “${type}”. Pilihan itu berlaku untuk setiap baris di kolommu, dan juga untuk totalnya. Isi kolommu dihitung dalam ${unit}.`,
+      ask: form.tipeData === TIPE_TEKS ? "Apakah isi semua barisnya perlu dijumlahkan?" : `Bisakah isinya setengah ${unit}?`,
+    };
+  }
+  if (field === "aturanValidasi") {
+    return {
+      explain: `Kamu memilih Tipe Data “${type}” dan Aturan Validasi “${labelOf(ATURAN_VALIDASI_OPTIONS, form.aturanValidasi)}”. Penjaga mencocokkan setiap isian dengan aturan itu. Yang tidak cocok tertahan, walaupun isinya benar.`,
+      ask: "Isian seperti apa saja yang harus bisa masuk ke kolommu?",
+    };
+  }
+  const chosen = `Kamu memilih “${labelOf(AKSES_UMUM_OPTIONS, form.aksesUmum)}”`;
+  if (form.aksesUmum === "Ya") {
+    return {
+      explain: `${chosen}, dan menjawab bahwa berkasnya memuat nama, NIK, atau alamat. Siapa pun yang membuka berkas itu jadi tahu keterangan tentang orang-orang di dalamnya.`,
+      ask: "Selama nama, NIK, atau alamat masih ada di situ, siapa saja yang boleh membukanya?",
+    };
+  }
+  return {
+    explain: `${chosen}. Warga yang butuh angkanya jadi harus datang dan bertanya. Menutup data perlu alasan, misalnya karena di dalamnya ada keterangan tentang orang per orang.`,
+    ask: "Dari tabelmu, bisakah orang tahu keterangan tentang satu warga?",
   };
 }
 

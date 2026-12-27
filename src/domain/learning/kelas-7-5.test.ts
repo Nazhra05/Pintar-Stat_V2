@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectClearHint } from "./hint-rules";
 import {
   NOTHING_JUDGED,
   NOTHING_PICKED,
@@ -6,10 +7,13 @@ import {
   VERDICTS,
   VERDICT_NAMES,
   contestCaseOf,
+  contestHint,
   contestMissed,
   contestResults,
   formCaseOf,
+  formHint,
   newsCaseOf,
+  newsHint,
   newsResult,
   percentHappy,
   sortingResult,
@@ -315,5 +319,81 @@ describe("the words", () => {
       ...NEWS_ROUNDS.flatMap((round) => upTo(3).map((at) => newsResult(newsCaseOf(round), [at, at, at]))),
     ]);
     expect(words).not.toMatch(/objektiv|\bsalah\b|—|·/i);
+  });
+});
+
+describe("the hint about the own mistake", () => {
+  const quotes = (text: string) => [...text.matchAll(/“(.+?)”/g)].map(([, quote]) => quote);
+
+  it("forms: quotes a form on the wrong pile, a complaint before praise, and works out the real percentage", () => {
+    for (const round of FORM_ROUNDS) {
+      const current = formCaseOf(round);
+      const { rule, forms } = current;
+      const ruled = forms.filter(({ counts }) => counts);
+      for (const bits of upTo(1024)) {
+        const sorting = upTo(10).map((at): Pile => ((bits >> at) & 1 ? "counted" : "aside"));
+        const hint = formHint(current, sorting);
+        expect(hint === null).toBe(sortingResult(current, sorting).right);
+        if (!hint) continue;
+        expectClearHint(hint, `${round}, ${sorting}`);
+        const at = forms.findIndex(({ text }) => text.startsWith(quotes(hint.explain)[0]));
+        const { counts, happy } = forms[at];
+        expect(sorting[at]).toBe(counts ? "aside" : "counted");
+        expect(hint.explain).toContain(`Kamu ${counts ? "menyisihkan" : "menghitung"} “`);
+        expect(hint.explain).toContain(`Penulisnya ${counts ? "termasuk" : "bukan"} ${rule.match(/: (.+)\./)![1]}, `);
+        expect(hint.explain).toContain(happy ? "pujiannya" : "keluhannya");
+        const aside = forms.filter((one, i) => one.counts && sorting[i] === "aside");
+        if (aside.length > 0) expect(counts && happy === aside.every((one) => one.happy)).toBe(true);
+        const truth = percentHappy(ruled);
+        const yours = percentHappy(forms.filter((_, i) => sorting[i] === "counted"));
+        expect(hint.explain).toContain(` ${ruled.filter((one) => one.happy).length} dari ${ruled.length} orang puas: ${truth}%`);
+        expect(hint.explain.includes(`, bukan ${yours}%.`)).toBe(yours !== null && yours !== truth);
+      }
+    }
+  });
+
+  it("news: quotes the chosen sentence that is not known, and the ones that are", () => {
+    for (const round of NEWS_ROUNDS) {
+      const current = newsCaseOf(round);
+      const known = current.parts.map((options) => options.findIndex(({ off }) => !off));
+      for (const a of upTo(3)) for (const b of upTo(3)) for (const c of upTo(3)) {
+        const picks = [a, b, c];
+        const hint = newsHint(current, picks);
+        expect(hint === null).toBe(newsResult(current, picks).right);
+        if (!hint) continue;
+        expectClearHint(hint, `${round}, ${picks}`);
+        const [own, ...fitting] = quotes(hint.explain).map((quote) => `${quote}.`);
+        const part = current.parts.findIndex((options, i) => options[picks[i]].text === own);
+        expect(picks[part]).not.toBe(known[part]);
+        const right = current.parts.map((options, i) => options[known[i]].text);
+        expect(fitting).toEqual(part < 2 ? right.slice(0, 2) : [right[2]]);
+        // The result card starts with what went wrong with the figure or the direction, too
+        expect(part < 2).toBe(a !== known[0] || b !== known[1]);
+        if (part < 2) expect(hint.explain).toContain(` ${current.last} pengunjung bulan lalu dan ${current.now} bulan ini`);
+        else expect(hint.explain.toLowerCase()).toContain(current.known.toLowerCase());
+        expect(hint.explain.includes("Menduga")).toBe(part === 2 && !current.causeIsKnown);
+      }
+    }
+  });
+
+  it("contest: names the first person judged wrongly, with their own words", () => {
+    for (const round of CONTEST_ROUNDS) {
+      const people = contestCaseOf(round);
+      for (const { says, point } of people) expect(says.toLowerCase()).toContain(point.toLowerCase());
+      for (const bits of upTo(81)) {
+        const verdicts = upTo(4).map((at) => VERDICTS[Math.floor(bits / 3 ** at) % 3]);
+        const at = contestResults(people, verdicts).findIndex(({ right }) => !right);
+        const hint = contestHint(people, verdicts);
+        if (!hint) {
+          expect(at).toBe(-1);
+          continue;
+        }
+        expectClearHint(hint, `${round}, ${verdicts}`);
+        const { name, point, fits } = people[at];
+        expect(hint.explain).toContain(`Kamu memilih “${VERDICT_NAMES[verdicts[at]]}” untuk ${name}.`);
+        expect(hint.explain).toContain(`“${point}”`);
+        expect(hint.explain).toMatch({ keep: /papannya tetap\.$/, measure: /diukur ulang\.$/, change: /tinggal diubah\.$/ }[fits]);
+      }
+    }
   });
 });

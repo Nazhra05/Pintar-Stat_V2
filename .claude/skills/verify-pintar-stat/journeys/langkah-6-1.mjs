@@ -107,7 +107,7 @@ export default async function jenisMetadata({ page, expect, step, shot, db, fill
   await start(/Bagikan satu piala/);
   await view("trophy");
   await expect(dock("Kirim keduanya")).toBeDisabled();
-  await expect(page.locator(".l61-sheet")).toHaveCount(0); // the folders are closed, and nothing says to open them
+  await expect(page.locator(".l61-sheet")).toHaveCount(0); // the folders are closed, and nothing says which one to open
   const first = await rows();
   let places = await sorted();
   await button("Pegang piala").click(); await view("trophy-in-hand");
@@ -193,22 +193,22 @@ export default async function jenisMetadata({ page, expect, step, shot, db, fill
     return MONTHS.findIndex((month) => text.includes(month));
   };
   await start(/Pilih bulan/); await view("trip");
-  await expect(dock("Kirim mobilnya")).toBeDisabled();
+  await expect(dock("Kirim kendaraannya")).toBeDisabled();
   const [thing] = await rows();
   const now = (await page.locator(".l61-strip p").textContent()).match(/Sekarang bulan (\S+)\./)[1];
   await pickMonth(now);
-  await dock("Kirim mobilnya").click();
+  await dock("Kirim kendaraannya").click();
   await says(`datang di bulan ${now}.`); await says("Seekor kucing tidur"); await says(`tidak selalu ${thing.figure}`);
   await view("trip-now");
-  await again("Kirim mobil lain");
+  await again("Coba kiriman lain");
   expect((await rows())[0]).not.toEqual(thing);
   await pickMonth(MONTHS[((await told()) + 1) % 12]);
-  await dock("Kirim mobilnya").click();
+  await dock("Kirim kendaraannya").click();
   await says("tinggal"); await view("trip-too-late");
-  await again("Kirim mobil lain");
+  await again("Coba kiriman lain");
   await pickMonth(MONTHS[await told("trip-folder")]);
   await view("trip-chosen");
-  await dock("Kirim mobilnya").click();
+  await dock("Kirim kendaraannya").click();
   await says("Metadata kegiatan"); await says("dicatat di bulan itu");
   await view("trip-right"); await dock("Lanjut").click();
 

@@ -1,3 +1,5 @@
+import type { IlaHint } from "./hint";
+
 /**
  * ROMANTIK. The learner compares three plans of their office with five plans of other offices, puts six jobs
  * in order and runs them week by week, and decides for six plans whether BPS has to hear of them. Basis:
@@ -322,6 +324,40 @@ export function visitResult({ own, others, done }: PlanCase, choices: readonly C
   return { kind: "stray", plan, joined, label, why: `${difference(plan, joined)} ${why}` };
 }
 
+const COLUMNS = [["who", "Siapa"], ["where", "Di mana"], ["when", "Kapan"], ["about", "Soal apa"]] as const;
+const listed = (all: readonly string[]) => (all.length > 1 ? `${all.slice(0, -1).join(", ")} dan ${all[all.length - 1]}` : all[0]);
+
+/** The plan of the result card: which columns differ, and which office does fit. Null when all three went well. */
+export function planHint({ own, others }: PlanCase, choices: readonly Choice[]): IlaHint | null {
+  const at = own.findIndex(({ twin }, i) => choices[i] !== (twin ?? "alone"));
+  if (at < 0) return null;
+  const plan = own[at];
+  const choice = choices[at];
+  const title = lowerFirst(plan.title);
+  const twin = plan.twin === null ? null : others[plan.twin];
+  const alike = twin && `“${twin.about}” sama maksudnya dengan “${plan.about}”`;
+  const ask = `Untuk rencana berikutnya, ${twin ? "kantor mana" : "adakah kantor"} yang cocok di keempat kolom?`;
+  if (choice === "alone") {
+    // Only a plan with a twin goes wrong alone
+    const { office, who, where, when } = twin!;
+    return {
+      explain: `Kamu memilih “Jalan terus” untuk ${title}. ${office} juga menanyai ${lowerFirst(who)} di ${where} pada ${when}. ${alike}, jadi jawabannya bisa dipakai.`,
+      ask,
+    };
+  }
+  const joined = others[choice];
+  const differing = listed(COLUMNS.filter(([key]) => joined[key] !== plan[key]).map(([, head]) => `“${head}”`));
+  return {
+    explain: [
+      `Untuk ${title} kamu bergabung dengan ${joined.office}, padahal isi kolom ${differing} berbeda.`,
+      twin
+        ? `${twin.office} cocok di semua kolom, karena ${alike}.`
+        : "Tidak ada kantor lain yang cocok di semua kolom, jadi rencana itu jalan terus.",
+    ].join(" "),
+    ask,
+  };
+}
+
 /* ---------- Screen 2: six jobs, six weeks ---------- */
 
 export type Job = "send" | "fix" | "print" | "train" | "ask" | "hand";
@@ -459,6 +495,30 @@ export function runOutcome({ trouble }: Run, { old, fresh, reply }: Note): Outco
     case "emptyFolder":
       return { label: "Map yang sampai di BPS isinya cuma satu klip.", why: "Warga belum ditanyai, jadi belum ada hasil yang bisa diserahkan." };
   }
+}
+
+/** For every trouble the job that came too early, the one it needs, and what passes between them. */
+const NEEDS: Readonly<Record<Trouble, readonly [Job, Job, string]>> = {
+  noNote: ["fix", "send", "Catatannya baru ditulis sesudah BPS membaca rancanganmu."],
+  peanuts: ["print", "fix", "Catatan BPS bisa mengubah pertanyaan, dan kertas yang sudah dicetak tidak ikut berubah."],
+  oldScript: ["train", "fix", "Petugas menghafal pertanyaan yang ada waktu mereka dilatih."],
+  late: ["ask", "send", "BPS baru membaca pertanyaannya waktu rancangan dikirim."],
+  unread: ["ask", "fix", "Warga mendengar pertanyaan yang ada waktu mereka ditanyai."],
+  emptyHands: ["ask", "print", "Jawaban warga ditulis di kuesioner."],
+  untrained: ["ask", "train", "Cara bertanya dipelajari waktu latihan."],
+  emptyFolder: ["hand", "ask", "Hasilnya terkumpul dari jawaban warga."],
+};
+
+/** Only the pair where it stopped, because the learner goes on with the same order. Null when all six weeks went well. */
+export function weeksHint(jobs: readonly Job[]): IlaHint | null {
+  const { trouble } = runWeeks(jobs);
+  if (!trouble) return null;
+  const [early, needed, why] = NEEDS[trouble];
+  const week = (job: Job) => jobs.indexOf(job) + 1;
+  return {
+    explain: `Di rencanamu, “${JOB_NAMES[early]}” ada di minggu ${week(early)}, sedangkan “${JOB_NAMES[needed]}” baru di minggu ${week(needed)}. ${why}`,
+    ask: "Mana yang harus lebih dulu, dan adakah pekerjaan lain yang juga harus menunggu?",
+  };
 }
 
 /* ---------- Screen 3: six plans on the desk ---------- */
@@ -684,4 +744,35 @@ export function itemsOutcome(results: readonly ItemResult[]): Outcome | null {
   if (unheard) return { label: `BPS tidak tahu apa-apa soal ${inside(unheard)}.`, why };
   if (needless) return { label: `Petugas BPS membaca formulir ${inside(needless)} sampai dua kali.`, why };
   return { label: "BPS dapat yang perlu, tetapi di kantormu ada yang kacau.", why };
+}
+
+/** The plan that the result card names, or the first one that went wrong. Null when all six went the right way. */
+export function itemHint(results: readonly ItemResult[]): IlaHint | null {
+  const everything = results.every(({ yours }) => yours === "romantik");
+  const slip =
+    (everything ? results.find(({ item }) => item.fits === "direct") : undefined) ??
+    results.find(({ mishap }) => mishap === "paperwork") ??
+    results.find(({ mishap }) => mishap === "unannounced" || mishap === "guessed") ??
+    results.find(({ mishap }) => mishap !== null);
+  if (!slip) return null;
+  const { item: { text, fits }, yours } = slip;
+  const nowhere = ", dan jawabannya belum ada di data mana pun.";
+  const survey = "Di enam rencana berikutnya, mana yang menanyai sebagian orang untuk tahu keadaan semuanya?";
+  let ask = "Di enam rencana berikutnya, angka mana yang sudah pernah terbit?";
+  let because = ". Angka itu sudah pernah terbit, jadi tinggal dipakai.";
+  if (fits === "romantik") {
+    ask = survey;
+    because = yours === "existing"
+      ? `${nowhere} Sebagian orang mewakili semuanya, jadi itu survei.`
+      : ", jadi sebagian orang mewakili semuanya. Itu survei, dan BPS membaca rancangannya dulu lewat ROMANTIK.";
+  } else if (fits === "direct" && yours === "existing") {
+    because = `${nowhere} Jadi harus dikerjakan sendiri.`;
+  } else if (fits === "direct") {
+    ask = survey;
+    because = ", dan tidak ada yang ditanyai untuk mewakili semuanya. Jadi BPS tidak perlu membaca rancangannya.";
+  }
+  return {
+    explain: `Soal ${inside(slip)}, kamu memilih “${ROUTE_NAMES[yours]}”. Isinya “${text.split(/\.\s|\.$/)[0]}”${because}`,
+    ask,
+  };
 }

@@ -1,4 +1,5 @@
 import { MONTHS } from "../beranda/period";
+import type { IlaHint } from "./hint";
 
 /**
  * Jenis Metadata. The learner acts on a figure without its explanation: a trophy and a new teacher,
@@ -19,6 +20,9 @@ export interface Outcome {
 const COUNT_WORDS = ["", "Satu", "Dua", "Tiga", "Empat"];
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const withoutPoint = (text: string) => text.replace(/\.$/, "");
+
+const BETTER = { low: "makin kecil, makin baik", high: "makin besar, makin baik" } as const;
 
 /** Metadata kegiatan, variabel and indikator, under a plain name until the result tells the official one. */
 export type FolderId = "collecting" | "columns" | "counting";
@@ -214,6 +218,17 @@ export function schoolOutcome(current: SchoolCase, trophyRow: number, helpRow: n
   };
 }
 
+/** About the gift of which the result card speaks. The next try brings another story. */
+export function schoolHint({ places, measure, good, help }: SchoolCase, trophyRow: number, helpRow: number): IlaHint {
+  const [gift, row, rank, whose] =
+    places[trophyRow].rank === 0 ? [help, helpRow, 3, "yang paling membutuhkan"] : ["piala", trophyRow, 0, "yang terbaik"];
+  const { place, figure } = places.find((one) => one.rank === rank)!;
+  return {
+    explain: `Kamu mengirim ${gift} ke ${places[row].place}, yang angkanya ${places[row].figure}. Untuk ${measure.toLowerCase()}, di map “${FOLDER_NAMES.counting}” tertulis “${capital(BETTER[good])}”. Jadi ${whose} ${place}, dengan ${figure}.`,
+    ask: "Di tabel berikutnya, angka yang makin besar berarti makin baik atau makin buruk?",
+  };
+}
+
 /* ---------- Screen 2: a cake for the oldest ---------- */
 
 interface Resident {
@@ -310,6 +325,21 @@ export function cakeOutcome(current: CakeCase, row: number): Outcome | null {
   return {
     label: `${name} meniup ${shown} lilin.`,
     why: "Di jorong ini ada yang lebih tua. Ia hanya mencium wangi kuenya dari jendela.",
+  };
+}
+
+/** The next try brings another jorong, with another code. */
+export function cakeHint(current: CakeCase, row: number): IlaHint {
+  const { code, residents } = current;
+  const { name, shown } = residents[row];
+  const oldest = residents.find((_, i) => isOldest(current, i))!;
+  const written = `di map “${FOLDER_NAMES.columns}” tertulis “${code} berarti umurnya tidak diketahui”`;
+  return {
+    explain:
+      shown === code
+        ? `Kamu mengantar kue ke ${name}, tetapi angka ${code} di barisnya bukan umur. ${capital(written)}. Umur tertinggi yang sungguhan ${oldest.age}, jadi kuenya untuk ${oldest.name}.`
+        : `Kamu mengantar kue ke ${name}, yang berumur ${shown}. Di baris ${oldest.name} umurnya lebih tinggi, ${oldest.age}. Angka ${code} dilewati, karena ${written}.`,
+    ask: "Di tabel berikutnya, angka mana yang bukan umur sungguhan?",
   };
 }
 
@@ -456,6 +486,17 @@ export function tripOutcome(current: TripCase, month: number): Outcome | null {
   };
 }
 
+/** The next try brings another figure, counted in another month. */
+export function tripHint(current: TripCase, month: number): IlaHint {
+  const { count, people, folders } = current;
+  const [[, when]] = folders.collecting;
+  const counted = people.toLowerCase();
+  return {
+    explain: `Di map “${FOLDER_NAMES.collecting}” tertulis kapan angka ${count} dicatat: “${withoutPoint(when)}”. Di bulan itu ${counted} memang ${count}. Kamu memilih ${MONTHS[month]}, waktu ${counted} ${foundIn(current, month)}.`,
+    ask: "Untuk angka berikutnya, di bulan apa pencatatannya dilakukan?",
+  };
+}
+
 /* ---------- Screen 4: how to read a percentage ---------- */
 
 export type ReadingPart = "meaning" | "direction" | "limit";
@@ -476,6 +517,9 @@ interface ReadingStory {
   readonly name: string;
   readonly percent: number;
   readonly good: "low" | "high";
+  /** What 100% would mean, and one of those whose figures are taken together. */
+  readonly full: string;
+  readonly one: string;
   readonly readers: Readonly<Record<ReadingPart, { readonly name: string; readonly plan: string }>>;
   readonly meaning: {
     /** Of 100, as a number, and per group. */
@@ -493,6 +537,8 @@ const READING_STORIES: readonly ReadingStory[] = [
     name: "Telur pecah",
     percent: 10,
     good: "low",
+    full: "semua telurnya pecah",
+    one: "truk",
     readers: {
       meaning: { name: "Bu Nur", plan: "Bu Nur menunggu 500 telur dari dua truk. Ia mau menyiapkan gantinya." },
       direction: { name: "Pak Wen", plan: "Pak Wen mau memberi bonus kepada satu sopir." },
@@ -530,6 +576,8 @@ const READING_STORIES: readonly ReadingStory[] = [
     name: "Benih yang tumbuh",
     percent: 80,
     good: "high",
+    full: "semua benihnya tumbuh",
+    one: "kebun",
     readers: {
       meaning: { name: "Uni Lis", plan: "Uni Lis menanam 500 benih di dua kebun. Ia mau menyiapkan pot." },
       direction: { name: "Pak Jo", plan: "Pak Jo mau memberi hadiah kepada satu kebun." },
@@ -567,6 +615,8 @@ const READING_STORIES: readonly ReadingStory[] = [
     name: "Balon meletus",
     percent: 20,
     good: "low",
+    full: "semua balonnya meletus",
+    one: "petugas",
     readers: {
       meaning: { name: "Mas Budi", plan: "Dua petugas meniup 500 balon untuk Mas Budi. Ia mau menyiapkan gantinya." },
       direction: { name: "Bu Ros", plan: "Bu Ros mau memberi hadiah kepada satu petugas." },
@@ -604,6 +654,8 @@ const READING_STORIES: readonly ReadingStory[] = [
     name: "Lampu hias menyala",
     percent: 90,
     good: "high",
+    full: "semua lampunya menyala",
+    one: "toko",
     readers: {
       meaning: { name: "Bu Eli", plan: "Bu Eli membeli 500 lampu di dua toko. Ia mau mengundang anak-anak untuk pawai." },
       direction: { name: "Pak Syaf", plan: "Pak Syaf mau berlangganan di satu toko." },
@@ -646,16 +698,12 @@ const RIGHT_PLACES: readonly (readonly [number, number, number])[] = [
   [0, 1, 2],
 ];
 
-export interface ReadingCase {
-  readonly name: string;
-  readonly percent: number;
-  readonly readers: ReadingStory["readers"];
-  readonly folders: Folders;
+export interface ReadingCase extends Pick<ReadingStory, "name" | "percent" | "good" | "full" | "one" | "readers" | "folders"> {
   readonly options: Readonly<Record<ReadingPart, readonly (ReadingOption & { readonly right: boolean })[]>>;
 }
 
 export function readingCaseOf(round: number): ReadingCase {
-  const { name, percent, good, readers, meaning, direction, limit, folders } = READING_STORIES[round % READING_STORIES.length];
+  const { name, percent, good, full, one, readers, meaning, direction, limit, folders } = READING_STORIES[round % READING_STORIES.length];
   // The percentage of 500, the number itself, and that number from each of two groups
   const amounts = [5 * percent, percent, 2 * percent];
   const [right, asNumber, perGroup] = meaning.texts.map((text, i): ReadingOption => ({
@@ -676,6 +724,9 @@ export function readingCaseOf(round: number): ReadingCase {
   return {
     name,
     percent,
+    good,
+    full,
+    one,
     readers,
     folders,
     options: {
@@ -697,6 +748,27 @@ export function readingOutcome({ options }: ReadingCase, reading: Reading): Outc
     label: `${COUNT_WORDS[misled]} orang bertindak di luar dugaan.`,
     why: "Mereka mengikuti persis apa yang kamu tulis.",
   };
+}
+
+/** About the first reader who was misled. The next try brings another figure, but the right kind of meaning and limit stays. */
+export function readingHint({ percent, good, full, one, readers, options }: ReadingCase, reading: Reading): IlaHint {
+  const part = READING_PARTS.find((id) => !options[id][reading[id] ?? 0].right)!;
+  const wrote = `Kamu menulis “${withoutPoint(options[part][reading[part] ?? 0].text)}”`;
+  const folder = `Di map “${FOLDER_NAMES.counting}”`;
+  return {
+    meaning: {
+      explain: `${wrote}, seolah ${percent}% itu sebuah jumlah. ${folder}, rumusnya membagi dulu dengan semuanya, lalu dikali 100. Karena itu dari 500 jadinya ${5 * percent}.`,
+      ask: "Di angka berikutnya, tanda persen berarti sekian dari tiap berapa?",
+    },
+    direction: {
+      explain: `${wrote}. Kalau angkanya 100%, ${full}, dan kalau 0%, tidak satu pun. Orang tentu berharap angkanya mendekati ${good === "low" ? "0%" : "100%"}, jadi ${BETTER[good]}.`,
+      ask: "Untuk angka berikutnya, orang berharap angkanya mendekati 0% atau 100%?",
+    },
+    limit: {
+      explain: `${wrote}, dan ${readers.limit.name} bertindak menurut kalimat itu. ${folder}, rumusnya tidak menghitung satu ${one} saja. Angka satu ${one} bisa jauh dari ${percent}%.`,
+      ask: "Di rumus berikutnya, siapa atau apa saja yang ikut dihitung?",
+    },
+  }[part];
 }
 
 /* ---------- Screen 5: four guests, one folder each ---------- */
@@ -902,4 +974,18 @@ export function guestResults({ found, guests }: GuestCase, assignment: Assignmen
 export function guestsMissed(results: readonly GuestResult[]): string | null {
   const missed = results.filter(({ right }) => !right).length;
   return missed === 0 ? null : `${COUNT_WORDS[missed]} tamu pulang tanpa jawabannya.`;
+}
+
+const FOLDER_CONTENTS: Readonly<Record<FolderId, string>> = {
+  collecting: "waktu, tempat, dan siapa yang mencatat",
+  columns: "arti kode dan satuan di tabel",
+  counting: "rumus dan cara membaca hasilnya",
+};
+
+/** About one guest with the wrong folder. The next try brings four others. */
+export function folderHint({ name, yours, real }: GuestResult): IlaHint {
+  return {
+    explain: `Kamu memberi ${name} map “${FOLDER_NAMES[yours]}”, yang berisi ${FOLDER_CONTENTS[yours]}. Yang ditanyakan ${name} termasuk ${FOLDER_CONTENTS[real]}, dan itu dicatat di map “${FOLDER_NAMES[real]}”.`,
+    ask: "Tamu berikutnya bertanya tentang pencatatannya, isi kolomnya, atau hitungannya?",
+  };
 }

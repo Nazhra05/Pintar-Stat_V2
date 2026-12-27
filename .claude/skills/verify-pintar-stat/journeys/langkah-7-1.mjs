@@ -71,7 +71,7 @@ export default async function akurasi({ page, expect, step, shot, db, fillCard }
   /* ---------- Screen 3 ---------- */
   const figures = () => page.locator(".l71-figures > div").evaluateAll((all) => all.map((one) => {
     const [last, now] = [...one.querySelectorAll("strong")].map((figure) => Number(figure.textContent.replace(/[.%]/g, "")));
-    return { name: one.getAttribute("aria-label"), last, now, note: one.querySelector(".l71-figure-note")?.textContent ?? "" };
+    return { name: one.getAttribute("aria-label"), last, now, note: one.querySelectorAll("p")[1]?.textContent ?? "" };
   }));
   const choose = async (choice) => {
     for (const figure of await figures()) await group(figure.name).getByRole("button", { name: choice(figure), exact: true }).click();

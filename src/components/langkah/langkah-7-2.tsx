@@ -10,6 +10,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -22,14 +23,17 @@ import {
   MERGED_TABLE,
   NOTHING_DECIDED,
   boardCaseOf,
+  boardHint,
   boardResult,
   counterCaseOf,
+  counterHint,
   counterMissed,
   counterResults,
   countCaseOf,
   lineCount,
   lineName,
   mergeLines,
+  printHint,
   printResult,
   readerSum,
   safeReason,
@@ -368,7 +372,7 @@ function CountScene({
       ) : (
         <Strip person="dentist">
           <p>Besok tabel ini terbit di koran. Dokter gigi membacanya untuk membagi dua mobilnya.</p>
-          <p>Aturan di kantor ini: satu angka paling sedikit {FEWEST} orang.</p>
+          <p>Aturan di kantor ini: tiap angka paling sedikit {FEWEST} orang, supaya tidak ada yang ketahuan.</p>
         </Strip>
       )}
       <div className="l72-paper l72-paper--news">
@@ -612,7 +616,7 @@ export function Langkah72({
     clearStep();
   };
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "";
@@ -639,13 +643,13 @@ export function Langkah72({
     const result = sent ? boardResult(current, work.removed) : null;
     instruction = {
       task: "Siapkan daftar ini untuk papan pengumuman.",
-      how: "Ketuk kolom yang mau kamu hapus, lalu tempel. Semua orang yang lewat bisa membaca papannya.",
+      onStage: sent
+        ? "Adakah orang di daftar yang masih bisa dikenali?"
+        : "Hapus kolom supaya tidak ada orang di daftar yang bisa dikenali.",
+      how: "Ketuk judul kolomnya, lalu tempel. Semua yang lewat bisa membacanya.",
     };
     if (result) {
-      hint = {
-        explain: "Orang bisa dikenali tanpa namanya. Di tiap kolom, cari isi yang hanya dimiliki satu orang. Kalimat di atas papan menyebut apa yang dicari pembacanya.",
-        ask: "Kolom ini dicari pembacanya, atau menunjuk ke satu orang?",
-      };
+      if (result.outcome) hint = boardHint(current, work.removed);
       judge(result.outcome, "Coba daftar lain", {
         kind: "right",
         label: found,
@@ -670,14 +674,14 @@ export function Langkah72({
     const result = sent ? printResult(current, printed) : null;
     instruction = {
       task: "Buat tabel ini aman untuk koran.",
-      how: "Ketuk angka untuk menutupnya. Geser satu baris ke baris lain untuk menggabungnya, atau ketuk keduanya.",
+      onStage: sent
+        ? "Angka berapa saja yang bisa diketahui pembaca koran?"
+        : "Ketuk angka untuk menutupnya, atau ketuk dua kecamatan untuk menggabungnya.",
+      how: "Aturannya ada di atas tabel. Baris yang digabung bisa dipisahkan lagi.",
     };
     if (result) {
       const { label, why } = safeReason(current, printed);
-      hint = {
-        explain: "Total sudah diumumkan, jadi angka yang ditutup bisa dihitung lagi. Baris yang digabung punya satu angka yang lebih besar. Sisakan lebih dari satu baris, supaya dua mobilnya bisa dibagi.",
-        ask: "Apakah tiap angka sudah memenuhi aturan di atas tabel?",
-      };
+      if (result.outcome) hint = printHint(current, printed);
       judge(result.outcome, "Coba tabel lain", { kind: "right", label, whyText: why });
     } else {
       primaryLabel = "Kirim ke koran";
@@ -693,7 +697,8 @@ export function Langkah72({
     if (!sent) {
       instruction = {
         task: "Putuskan apa yang mereka terima.",
-        how: "Empat orang berdiri di depan loket. Pilih satu untuk tiap orang, lalu kirim keempatnya sekaligus.",
+        onStage: "Pilih yang boleh diterima tiap orang. Untuk apa mereka memintanya?",
+        how: "Empat orang berdiri di depan loketmu. Kirim keempat keputusan sekaligus.",
       };
       primaryLabel = "Kirim keempatnya";
       primaryDisabled = handing.includes(null);
@@ -706,10 +711,8 @@ export function Langkah72({
       const results = counterResults(visitors, handing);
       const missed = counterMissed(results);
       if (missed) {
-        hint = {
-          explain: "Lihat untuk apa datanya dipakai, bukan siapa yang meminta. Ada yang mengurus daftar atau gigi palsunya, ada yang hanya butuh jumlah, ada yang punya keperluan sendiri.",
-          ask: "Tanpa daftar lengkap, apakah urusan para penerima jadi berhenti?",
-        };
+        const first = results.findIndex(({ right }) => !right);
+        hint = counterHint(visitors[first], handing[first]!);
         feedback = { kind: "wrong", label: missed };
         primaryLabel = "Layani orang lain";
         onPrimary = nextRound;

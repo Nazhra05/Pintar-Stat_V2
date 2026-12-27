@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { expectClearHint } from "./hint-rules";
 import {
   NO_PINS,
   VERDICTS,
+  VERDICT_NAMES,
   fileCaseOf,
+  fileHint,
   fileResults,
   filesOutcome,
   guideCaseOf,
+  guideHint,
   guideOutcome,
   pinPhoto,
   sheetCaseOf,
+  sheetHint,
   sheetOutcome,
   toggle,
   type Pins,
@@ -257,5 +262,101 @@ describe("what the learner reads", () => {
   it("has no dash, no dot between words, and never says that something is wrong", () => {
     const all = JSON.stringify([upTo(4).map(sheetCaseOf), upTo(3).map(guideCaseOf), upTo(3).map(fileCaseOf)]);
     expect(all).not.toMatch(/[\u2014\u2013\u00b7]|\bsalah\b|undefined/i);
+  });
+});
+
+describe("the hint about the own mistake", () => {
+  const low = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+  it("sheet: names the row, its house, and what has changed there or not", () => {
+    for (const round of upTo(4)) {
+      const points = sheetCaseOf(round);
+      const changed = points.filter(({ trouble }) => trouble);
+      for (const bits of upTo(64)) {
+        const marked = upTo(6).filter((at) => bits & (1 << at));
+        const hint = sheetHint(points, marked);
+        const outcome = sheetOutcome(points, marked);
+        expect(hint === null).toBe(outcome === null);
+        if (!hint || !outcome) continue;
+        expectClearHint(hint, `${round}, ${marked}`);
+        const named = points.filter(({ listed }) => hint.explain.includes(listed.name));
+        const missed = changed.filter((point) => !marked.includes(points.indexOf(point)));
+        if (outcome.scene === "roof") {
+          expect(named).toEqual(points.filter(({ trouble }) => !trouble));
+          expect(hint.explain).toContain(`di ${["", "", "dua", "tiga", "empat"][changed.length]} tempat lain`);
+          continue;
+        }
+        const at = Number(hint.explain.match(/umah nomor (\d)/)![1]) - 1;
+        const { listed, today, remark, trouble } = points[at];
+        if (missed.length > 0) {
+          expect(named).toEqual(missed);
+          expect(hint.explain).toContain(`Baris ${listed.name} tidak kamu tandai.`);
+          expect(trouble).toBe(outcome);
+          const news = [[listed.name, today.name], [listed.keeper, today.keeper], [listed.hours, today.hours]].find(([was, is]) => was !== is)!;
+          expect(hint.explain).toContain(news[1]);
+          continue;
+        }
+        expect(marked).toContain(at);
+        expect(trouble).toBeUndefined();
+        expect(hint.explain).toContain(`Kamu menandai ${listed.name}`);
+        expect(outcome.why).toContain(listed.name);
+        expect(hint.explain.includes("warna rumahnya")).toBe(listed.wall !== today.wall);
+        if (listed.wall === today.wall) expect(remark).toBe(`${hint.explain.match(/“(.+)”/)![1]}.`);
+      }
+    }
+  });
+
+  it("instruction: quotes the line and the photo that belongs there, or the photo that proves nothing", () => {
+    const places = [null, ...upTo(6)];
+    for (const round of upTo(3)) {
+      const current = guideCaseOf(round);
+      const { lines, photos } = current;
+      for (const code of upTo(7 ** 5)) {
+        const pins: Pins = upTo(5).map((at) => places[Math.floor(code / 7 ** at) % 7]);
+        const hint = guideHint(current, pins);
+        const outcome = guideOutcome(current, pins);
+        if ((hint === null) !== (outcome === null)) expect.fail(`${round}, ${pins}`);
+        if (!hint || !outcome) continue;
+        expectClearHint(hint, `${round}, ${pins}`);
+        const line = lines.findIndex(({ text }) => hint.explain.includes(`aris “${text.slice(0, -1)}”`));
+        const photo = photos.findIndex(({ caption }) => hint.explain.includes(`foto “${caption}”`));
+        expect(hint.explain).toContain(`, ${photos[photo].shows}.`);
+        if (outcome.scene === "meeting") {
+          expect(pins[photo]).toBe(line);
+          expect(outcome.why).toContain(photos[photo].caption);
+          continue;
+        }
+        expect(lines[line].trouble).toBe(outcome);
+        expect(lines[line].against).toBe(photos[photo].art);
+        expect(pins[photo]).not.toBe(line);
+        expect(hint.explain.includes("belum kamu tempel")).toBe(pins[photo] === null);
+      }
+    }
+  });
+
+  it("files: counts the first file that was judged wrongly once more by its own rule", () => {
+    for (const round of upTo(3)) {
+      const files = fileCaseOf(round);
+      for (const { before, gone, seen } of files) {
+        expect(gone === undefined).toBe(before === undefined);
+        if (gone) expect(seen.toLowerCase()).toContain(gone);
+      }
+      for (const code of upTo(81)) {
+        const verdicts = upTo(4).map((at) => VERDICTS[Math.floor(code / 3 ** at) % 3]);
+        const at = verdicts.findIndex((one, i) => one !== files[i].truth);
+        const hint = fileHint(fileResults(files, verdicts));
+        if (!hint) {
+          expect(at).toBe(-1);
+          continue;
+        }
+        expectClearHint(hint, `${round}, ${verdicts}`);
+        const { name, count, before, counted, seen, truth } = files[at];
+        expect(hint.explain).toContain(`Soal ${low(name)}, kamu memilih “${VERDICT_NAMES[verdicts[at]]}”.`);
+        expect(hint.explain).toContain({ fits: `hasilnya tetap ${count}.`, figure: `hasilnya bukan ${count} lagi.`, rule: `jumlahnya memang ${count}.` }[truth]);
+        if (before) expect(hint.explain).toContain(`turun dari ${before} ke ${count}`);
+        else expect(hint.explain).toContain(counted);
+        if (truth !== "fits") expect(hint.explain).toContain(low(seen.split(/\.\s|\.$/)[0]));
+      }
+    }
   });
 });

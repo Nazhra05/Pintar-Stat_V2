@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { writeNumber } from "./calculator";
+import { expectClearHint } from "./hint-rules";
 import {
   AKSES_UMUM_OPTIONS,
   ATURAN_VALIDASI_OPTIONS,
@@ -16,17 +18,22 @@ import {
   evaluateMetadataForm,
   fillExample,
   fillFromCard,
+  gateHint,
   gateOf,
   gateOutcome,
+  labelOf,
   lookalikes,
   metadataToStore,
   needsPersonalDataAnswer,
   optionOrder,
+  ownHint,
   readLimits,
   rightEntry,
   rulesOf,
   storeColumn,
+  storeHint,
   storeOutcome,
+  tariHint,
   tariOutcome,
   timeLabel,
   validateNamaVariabel,
@@ -423,5 +430,128 @@ describe("the metadata of the own data", () => {
     for (const aturanValidasi of ["Rentang 0 sampai 100 persen", "Mengikuti kode wilayah resmi"]) {
       expect(fill({ aturanValidasi })).toMatchObject({ rows: [{ written: "tertahan" }, { written: "kosong" }], total: "belum ada" });
     }
+  });
+});
+
+describe("the hints about the own mistake", () => {
+  const upTo = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+  it("says which limits were written, and which figure they treated wrongly", () => {
+    const lows = [null, -20, -3, -0.5, 0, 1, 2, 5, 60, 99];
+    const highs = [null, 0, 1, 23, 24, 30, 31, 60, 87, 99.5, 101, 130, 200, 850, 999];
+    for (const round of upTo(5)) {
+      const gate = gateOf(round);
+      for (const min of lows) {
+        for (const max of highs) {
+          if (!gateOutcome(gate, { min, max })) continue;
+          const { explain, ask } = gateHint(gate, { min, max });
+          const where = `${gate.name}, ${min} ${max}`;
+          expectClearHint({ explain, ask }, where);
+          const [wrote, result, possible] = explain.split(/\. /);
+          for (const limit of [min, max]) if (limit !== null) expect(wrote, where).toContain(writeNumber(limit));
+          expect(/osongkan/.test(wrote), where).toBe(min === null || max === null);
+          expect(possible, where).toContain(`mungkin ${gate.lowest},`);
+          expect(possible, where).toMatch(new RegExp(` ${gate.highest[0]}\\.$`));
+          if (min !== null && max !== null && min > max) {
+            expect(result, where).toContain("tidak ada angka yang lolos");
+            continue;
+          }
+          const [, figure, fate] = result.match(/^Karena itu (\S+) (tertahan|masuk)/)!;
+          const arrived = arrivalsOf(gate, { min, max }).find(({ value }) => writeNumber(value) === figure)!;
+          expect(arrived.inside, where).toBe(fate === "masuk");
+          expect(arrived.guest === null, where).toBe(fate === "masuk");
+        }
+      }
+    }
+  });
+
+  it("names the column of the result card, how it was stored, and what fits", () => {
+    for (const round of upTo(12)) {
+      const columns = columnsOf(round);
+      for (const way of upTo(81)) {
+        const stored = columns.map((_, i) => STORED_AS[Math.floor(way / 3 ** i) % 3].id);
+        const outcome = storeOutcome(columns, stored);
+        if (!outcome) continue;
+        const hint = storeHint(columns, stored);
+        expectClearHint(hint, `${round}, ${stored}`);
+        const at = columns.findIndex((id) => outcome.label.includes(`“${columnOf(id).name}”`));
+        const { name, rows, fits } = columnOf(columns[at]);
+        expect(hint.explain).toContain(`Kolom “${name}” kamu simpan sebagai ${stored[at]}.`);
+        expect(hint.explain).toContain(rows[0]);
+        expect(hint.explain).toMatch(new RegExp(` ${fits}\\.$`));
+        if (fits === "angka") expect(hint.explain).toContain(`jumlahnya: ${storeColumn(columns[at], "angka").total}.`);
+      }
+    }
+  });
+
+  it("quotes the habit of the learner word for word from the notebook", () => {
+    for (const round of upTo(3)) {
+      for (const id of boatsOf(round)) {
+        const { special, notes } = boatOf(id);
+        if (special) expect(notes.join(" ")).toContain(special.habit);
+      }
+    }
+  });
+
+  it("follows the box of the result card to the notebook, and leaves how a number is written to the learner", () => {
+    const entries: readonly CardEntry[] = ([null, "day", "month", "year"] as const).flatMap((time) =>
+      [null, 0, 1, 2].map((rule) => ({ time, rule }))
+    );
+    for (const round of upTo(3)) {
+      const boats = boatsOf(round);
+      boats.forEach((id, at) => {
+        for (const entry of entries) {
+          const card = boats.map((one, i) => (i === at ? entry : rightEntry(one)));
+          const boxes = fillFromCard(id, entry);
+          if (!tariOutcome(boxes)) continue;
+          const hint = tariHint(boats, card);
+          const { name, special, notes } = boatOf(id);
+          const right = rightEntry(id);
+          const where = `${name}, ${entry.time} ${entry.rule}`;
+          expectClearHint(hint, where);
+          expect(hint.explain, where).toContain(`Di kartu “${name}”`);
+          const aboutTime = special ? boxes[0].trouble !== null : entry.rule === right.rule;
+          const chosen = aboutTime ? entry.time && timeLabel(entry.time) : entry.rule === null ? null : rulesOf(id)[entry.rule];
+          expect(hint.explain, where).toContain(chosen ? `kamu memilih “${chosen}”` : `${aboutTime ? "waktunya" : "aturannya"} kamu kosongkan`);
+          if (aboutTime) expect(hint.explain, where).toContain(`yang cocok “${timeLabel(right.time!)}”`);
+          else if (special) expect(hint.explain, where).toContain(`yang cocok “${rulesOf(id)[right.rule!]}”`);
+          else {
+            expect(hint.explain, where).toContain(notes[0].slice(0, -1));
+            expect(`${hint.explain} ${hint.ask}`, where).not.toMatch(/dengan angka/i);
+          }
+        }
+      });
+      // An empty card: the first column goes first
+      expect(tariHint(boats, boats.map(() => EMPTY_ENTRY)).explain).toContain(`“${boatOf(boats[0]).name}”`);
+    }
+  });
+
+  it("asks what decides on the own card, and never names the entry that fits", () => {
+    const known = Object.values(DATAKU_SEEDS).map((seed) => ({ sector: seed.sector, name: seed.name, unit: seed.sampleUnit }));
+    const datasets = [...known, { sector: known[0].sector, name: "Daftar penerima kursi roda", unit: known[0].unit }];
+    const asks = { tipeData: new Set<string>(), aturanValidasi: new Set<string>(), aksesUmum: new Set<string>() };
+    for (const dataset of datasets) {
+      const preset = getSectorMetadataPresets(dataset.sector);
+      for (const { value: tipeData } of TIPE_DATA_OPTIONS) {
+        for (const { value: aturanValidasi } of ATURAN_VALIDASI_OPTIONS) {
+          for (const { value: aksesUmum } of AKSES_UMUM_OPTIONS) {
+            const form = { ...preset, tipeData, aturanValidasi, aksesUmum };
+            const { label, invalidField } = evaluateMetadataForm(form, dataset, "ada");
+            if (!label) continue;
+            const field = invalidField as keyof typeof asks;
+            const hint = ownHint(form, field, dataset.unit);
+            const where = `${dataset.name}, ${tipeData}, ${aturanValidasi}, ${aksesUmum}`;
+            expectClearHint(hint, where);
+            const options = { tipeData: TIPE_DATA_OPTIONS, aturanValidasi: ATURAN_VALIDASI_OPTIONS, aksesUmum: AKSES_UMUM_OPTIONS }[field];
+            const said = `${hint.explain} ${hint.ask}`;
+            expect(said, where).toContain(`“${labelOf(options, form[field])}”`);
+            for (const { value, label: other } of options) if (value !== form[field]) expect(said, where).not.toContain(other);
+            asks[field].add(field === "tipeData" ? hint.ask.replace(dataset.unit, "") : hint.ask);
+            if (field === "tipeData") expect(hint.ask.startsWith("Bisakah"), where).toBe(tipeData.startsWith("Numerik"));
+          }
+        }
+      }
+    }
+    expect([asks.tipeData.size, asks.aturanValidasi.size, asks.aksesUmum.size]).toEqual([2, 1, 2]);
   });
 });

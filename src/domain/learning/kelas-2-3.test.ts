@@ -283,6 +283,9 @@ describe("the hints", () => {
         expect(hint.explain, where).toContain(` ${writeNumber(share)}`);
         const more = /cukup untuk (\d+) lagi/.exec(hint.explain);
         if (more) expect(share + Number(more[1]), where).toBe(averageOf(piles));
+        const needed = /lima petugas butuh ([\d.]+) berkas/.exec(hint.explain);
+        if (needed) expect(needed[1], where).toBe(writeNumber(share * piles.length));
+        expect([more, needed].filter(Boolean), where).toHaveLength(Number.isInteger(share) ? 1 : 0);
       }
     }
   });

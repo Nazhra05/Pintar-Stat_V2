@@ -273,7 +273,7 @@
 
 .l71-pen-note {
   grid-column: 2;
-  font-size: 14.5px;
+  font-size: 16px;
   font-weight: 500;
 }
 
@@ -314,10 +314,6 @@
 .l71-figures p strong {
   font-size: 18px;
   font-variant-numeric: tabular-nums;
-}
-
-.l71-figures .l71-figure-note {
-  color: var(--color-ink-secondary);
 }
 
 .l71-choices {
@@ -503,7 +499,7 @@
 
   .l71-pen-note {
     grid-column: auto;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .l71-figures > div {

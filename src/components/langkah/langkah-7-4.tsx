@@ -8,6 +8,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -20,19 +21,23 @@ import {
   NO_PICKS,
   SOURCES,
   SOURCE_NAMES,
+  errandHint,
   errandOf,
   errandOutcome,
   eventCaseOf,
+  eventHint,
   eventOutcome,
   eventReason,
   eventResult,
   lastDayOf,
   pickSource,
   shelfCaseOf,
+  shelfHint,
   shelfOutcome,
   shelfResults,
   thingCaseOf,
   thingResults,
+  thingsHint,
   thingsOutcome,
   totalOn,
   writeAnswer,
@@ -412,7 +417,7 @@ function ReportScene({ current, day, note, onWait, onNote }: {
           );
         })}
       </div>
-      <p className="l74-hint">Ketuk nagari untuk menyebutnya di catatan.</p>
+      <p className="l74-hint">Ketuk nagari untuk menulis namanya di catatan pesanmu.</p>
       <Letter current={current} day={day} note={note} />
       {day < lastDayOf(current) ? (
         <button type="button" className="l74-button l74-wait" onClick={onWait}>
@@ -662,7 +667,7 @@ export function Langkah74({
     clearStep();
   };
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "";
@@ -688,14 +693,14 @@ export function Langkah74({
     const { taken, place } = work;
     instruction = {
       task: "Jawab satu permintaan data.",
-      how: "Ada lima tabel di rak. Buka satu, lalu ketuk tempat yang harus didatangi. Kamu boleh melihat semuanya dulu.",
+      onStage: sent
+        ? "Ini yang terjadi di tempat pilihanmu."
+        : "Tabel mana yang menjawab permintaannya? Ketuk, lalu pilih tempat tujuan.",
+      how: "Semua tabel boleh dibuka dulu sebelum berangkat.",
     };
     if (sent && taken !== null && place !== null) {
       const outcome = errandOutcome(errand, taken, place);
-      hint = {
-        explain: "Judul yang mirip belum tentu menjawab. Sebelum membuka tabel, baca lagi apa yang ia cari. Tempat yang pas tidak selalu yang angkanya paling besar.",
-        ask: "Tabelnya harus berisi apa, dan ia mencari angka yang besar atau yang kecil?",
-      };
+      if (outcome) hint = errandHint(errand, taken, place);
       judge(outcome, "Bantu yang lain", {
         kind: "right",
         label: errand.done,
@@ -721,16 +726,17 @@ export function Langkah74({
     const { picks } = work;
     const chosen = picks.filter((one) => one !== null);
     instruction = {
-      task: "Pilih data untuk tiga permintaan.",
-      how: "Pakai tabel yang sudah ada, atau catat hari ini. Mencatat makan waktu seharian, jadi cukup untuk satu hal saja.",
+      task: "Layani tiga permintaan data.",
+      onStage: sent
+        ? "Ini yang terjadi dengan tiga permintaan itu."
+        : "Pilih data untuk tiap permintaan. Boleh setua apa datanya?",
+      how: "Mencatat sendiri makan waktu seharian, jadi cukup untuk satu hal.",
     };
     if (sent) {
       const results = thingResults(things, chosen);
-      hint = {
-        explain: "Makin cepat sesuatu berubah, makin baru datanya harus. Catat sendiri hanya kalau tabel tahun ini pun sudah ketinggalan.",
-        ask: "Hal ini berubah tiap hari, tiap tahun, atau hampir tidak pernah?",
-      };
-      judge(thingsOutcome(results), "Coba permintaan lain", {
+      const outcome = thingsOutcome(results);
+      if (outcome) hint = thingsHint(results);
+      judge(outcome, "Coba permintaan lain", {
         kind: "right",
         label: "Ketiganya bisa dipakai, dan harimu tidak terbuang.",
         whyText: "Boleh setua apa datanya? Tergantung seberapa cepat hal itu berubah.",
@@ -752,16 +758,17 @@ export function Langkah74({
   } else if (step === 2) {
     const current = eventCaseOf(round);
     const { day, note } = work;
+    let onStage = "Laporan masuk sedikit demi sedikit. Kirim hari ini, atau tunggu besok?";
+    if (sent) onStage = "Pesanmu sudah dikirim. Begini acaranya.";
+    else if (day === lastDayOf(current)) onStage = "Semua laporan sudah masuk. Kirim jumlahnya hari ini.";
     instruction = {
       task: "Kirim jumlahnya ke yang menunggu.",
-      how: "Laporan tujuh nagari masuk sedikit demi sedikit. Kirim hari ini, atau tunggu sampai besok. Catatan boleh diisi, boleh juga tidak.",
+      onStage,
+      how: "Tiap kali menunggu, satu hari lewat. Catatan boleh diisi, boleh tidak.",
     };
     if (sent) {
       const outcome = eventOutcome(current, day, note);
-      hint = {
-        explain: "Laporan masih bisa bertambah, tetapi angka yang lewat batas tidak terpakai lagi. Di catatan, sebutkan hanya nagari yang masih “belum ada”.",
-        ask: "Sampai hari apa kamu boleh menunggu, dan siapa yang belum masuk hari itu?",
-      };
+      if (outcome) hint = eventHint(current, day, note);
       judge(outcome, "Coba acara lain", {
         kind: "right",
         label: current.done,
@@ -798,7 +805,8 @@ export function Langkah74({
     if (!sent) {
       instruction = {
         task: "Jawab empat permintaan.",
-        how: "Ketuk penanyanya, lalu pilih satu tabel dari rak, atau jawab belum ada. Keempatnya dikirim sekaligus.",
+        onStage: "Ketuk tiap penanya, lalu pilih tabel dari rak atau “Belum ada”.",
+        how: "Jawaban boleh diganti. Keempatnya dikirim sekaligus.",
       };
       primaryLabel = "Kirim keempatnya";
       primaryDisabled = given.length < answers.length;
@@ -811,10 +819,7 @@ export function Langkah74({
       const results = shelfResults(current, given);
       const wrong = shelfOutcome(results);
       if (wrong) {
-        hint = {
-          explain: "Judul tabel bisa memakai kata lain, jadi cocokkan artinya. Cocokkan juga wilayahnya, dan tahunnya kalau disebut. “Belum ada” juga jawaban, tetapi periksa dulu seluruh raknya.",
-          ask: "Ada tabel yang cocok di semuanya, atau hanya mirip?",
-        };
+        hint = shelfHint(current, results.find(({ mishap }) => mishap !== null)!);
         feedback = { kind: "wrong", label: wrong };
         primaryLabel = "Jawab yang lain";
         onPrimary = nextRound;

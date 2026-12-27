@@ -1,16 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { writeNumber } from "./calculator";
+import { expectClearHint } from "./hint-rules";
 import {
   DAYS,
   NOTHING_CHOSEN,
   bootsCaseOf,
+  bootsHint,
   bootsOutcome,
   figureCaseOf,
+  figureHint,
   figureResults,
   figuresOutcome,
   pairsIn,
   penCaseOf,
+  penHint,
   penOutcome,
+  writeFigure,
   type BootsRow,
   type Choice,
   type Figure,
@@ -307,6 +312,90 @@ describe("the whole Langkah", () => {
       expect(bootsOutcome(bootsCaseOf(round), bootsCaseOf(round).map(({ now }) => now))).not.toBeNull();
       for (const choice of ["send", "ask"] as const) {
         expect(figuresOutcome(figureResults(figureCaseOf(round), Array(6).fill(choice)))).not.toBeNull();
+      }
+    }
+  });
+});
+
+describe("the hints about the own mistake", () => {
+  it("takes the first row that does not fit, with what was ordered and what the source says", () => {
+    for (const round of ROUNDS) {
+      const current = bootsCaseOf(round);
+      const truths = current.map(({ truth }) => truth);
+      current.forEach(({ place, last, now, truth, said, reason }, at) => {
+        for (const pairs of new Set([now, last, now * 10, Math.floor(now / 10), 0, 12345])) {
+          if (pairs === truth) continue;
+          // The rows below it are wrong as well
+          const orders = truths.map((right, i) => (i === at ? pairs : i > at ? right + 1 : right));
+          for (const called of [[], [at], [(at + 1) % 4]]) {
+            const hint = bootsHint(current, orders, called);
+            const where = `${round}, ${place} ${pairs}, ${called}`;
+            expectClearHint(hint, where);
+            expect(hint.explain, where).toContain(`Untuk ${place} kamu memesan ${writeNumber(pairs)} pasang`);
+            const answer = hint.explain.match(/menjawab “(.+?)”/)![1];
+            expect(said.startsWith(`${answer}.`), where).toBe(true);
+            expect(answer, where).toMatch(new RegExp(` ${truth}$`));
+            expect(hint.explain.includes("tanpa menelepon"), where).toBe(!called.includes(at));
+            if (called.includes(at)) continue;
+            expect(hint.explain.toLowerCase(), where).toContain(`dari ${last} menjadi ${now}`);
+            expect(hint.explain.includes("Kenapa"), where).toBe(truth !== now || reason !== "");
+          }
+        }
+      });
+    }
+  });
+
+  it("shows the visited pen and the figures of the empty one, without the word that solves every week", () => {
+    for (const round of ROUNDS) {
+      const current = penCaseOf(round);
+      const empty = current.pens.find(({ state }) => state === "away")!;
+      current.pens.forEach(({ name, note, milk }, at) => {
+        if (!penOutcome(current, at)) return;
+        const hint = penHint(current, at);
+        expectClearHint(hint, `${round}, ${name}`);
+        const [visited, missed] = hint.explain.split("Yang kosong ternyata ");
+        expect(visited).toContain(`Kamu ke ${name},`);
+        if (note) expect(visited).toContain(note.slice(0, -1));
+        else expect(visited).toContain(`antara ${Math.min(...milk)} dan ${Math.max(...milk)} liter`);
+        expect(missed.startsWith(empty.name)).toBe(true);
+        expect(missed.match(/\d+/g)!.map(Number)).toEqual(empty.milk);
+        expect(`${hint.explain} ${hint.ask}`).not.toMatch(/rapi|persis|menyalin/);
+      });
+    }
+  });
+
+  it("only says of an ordinary pen that its milk goes up and down", () => {
+    for (const round of ROUNDS) {
+      for (const { state, note, milk } of penCaseOf(round).pens) {
+        if (state === "away" || note) continue;
+        const steps = milk.slice(1).map((liters, day) => liters - milk[day]);
+        expect(steps.some((step) => step > 0) && steps.some((step) => step < 0)).toBe(true);
+      }
+    }
+  });
+
+  it("takes the first odd figure that was sent, and only then one that was asked needlessly", () => {
+    const ways = upTo(64).map((way) => upTo(6).map((bit): Choice => ((way >> bit) & 1 ? "ask" : "send")));
+    for (const round of upTo(5)) {
+      const figures = figureCaseOf(round);
+      for (const choices of ways) {
+        const results = figureResults(figures, choices);
+        if (!figuresOutcome(results)) continue;
+        const hint = figureHint(results);
+        const where = `${round}, ${choices}`;
+        expectClearHint(hint, where);
+        const wrong = results.filter(({ yours, fits }) => yours !== fits);
+        const { figure, yours, fits } = wrong.find((one) => one.fits === "ask") ?? wrong[0];
+        const { name, last, now, note, open } = figure;
+        expect(hint.explain, where).toContain(`Untuk “${name}” kamu memilih “${yours === "ask" ? "Tanya dulu" : "Kirim"}”.`);
+        expect(hint.explain, where).toContain(
+          last === now
+            ? `sama dengan tahun lalu, ${writeFigure(figure, now)}`
+            : `dari ${writeFigure(figure, last)} menjadi ${writeFigure(figure, now)}`
+        );
+        if (note) expect(hint.explain, where).toContain(`“${note.slice(0, -1)}”`);
+        expect(hint.explain.includes("tidak tertulis kenapa"), where).toBe(Boolean(open) && !note);
+        expect(hint.explain, where).toMatch(fits === "ask" ? /perlu ditanya dulu\.$/ : /langsung dikirim\.$/);
       }
     }
   });

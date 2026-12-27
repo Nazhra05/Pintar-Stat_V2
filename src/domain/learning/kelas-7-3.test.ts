@@ -1,16 +1,20 @@
 import { describe, expect, it } from "vitest";
+import { expectClearHint } from "./hint-rules";
 import { EMPTY_QUALITY_CHECK } from "./dataku-store";
 import {
   FILES,
   FORMATS,
   OWN_CHECKS,
   UNTOUCHED,
+  fileHint,
   isAnswered,
   printSheet,
   receiverCaseOf,
+  receiverHint,
   receiverResults,
   receiversMissed,
   sheetCaseOf,
+  sheetHint,
   sheetOutcome,
   shirtOrderOf,
   toggled,
@@ -43,6 +47,24 @@ describe("four files for a shirt machine", () => {
       expect([players.length, new Set(players.map(({ number }) => number)).size]).toEqual([5, 5]);
     }
     for (const at of upTo(4)) expect(upTo(4).some((round) => passing(round)[0] !== at)).toBe(true);
+  });
+
+  it("shirts: names the file and two players of the team, and stops before the file that works", () => {
+    for (const round of upTo(20)) {
+      const order = shirtOrderOf(round);
+      for (const kind of order.files) {
+        const { name, printed } = FILES[kind];
+        if (!printed) continue;
+        const hint = fileHint(order, name, printed);
+        expectClearHint(hint, `${round}, ${kind}`);
+        expect(hint.explain).toContain(`“${name}”`);
+        expect(hint.explain).toContain(printed.seen);
+        const [, first, number, second] = hint.explain.match(/di mana (.+), nomor (\d+), selesai dan (.+) mulai/)!;
+        expect(order.players[0]).toEqual({ name: first, number: Number(number) });
+        expect(order.players[1].name).toBe(second);
+        expect(`${hint.explain} ${hint.ask}`).not.toMatch(/CSV|baris|kolom/i);
+      }
+    }
   });
 });
 
@@ -160,6 +182,69 @@ describe("a table that is too pretty", () => {
   it("takes everything back", () => {
     expect(toggled(toggled([3], 5), 5)).toEqual([3]);
   });
+
+  it("sheet: is about the fact that the result card names first, for every way to leave the table", () => {
+    for (const round of upTo(4)) {
+      const current = sheetCaseOf(round);
+      const { mark, rows } = current;
+      const players = rows.flatMap((row, at) => (row.kind === "player" ? [{ ...row, at }] : []));
+      /** One example of each text; the same one comes back thousands of times. */
+      const hints = new Map<string, { hint: ReturnType<typeof sheetHint>; label: string; work: SheetWork }>();
+      for (const work of everyWay(current)) {
+        const outcome = sheetOutcome(current, work);
+        if (!outcome) continue;
+        const hint = sheetHint(current, work);
+        hints.set(`${hint.explain}${outcome.label}`, { hint, label: outcome.label, work });
+      }
+      const kinds = new Set<string>();
+      for (const { hint: { explain, ask }, label, work } of hints.values()) {
+        const where = `${round}, ${JSON.stringify(work)}`;
+        expectClearHint({ explain, ask }, where);
+        const kept = rows.filter((_, at) => !work.removed.includes(at));
+        const keptNames = kept.map(({ name }) => name);
+        const row = (pattern: RegExp) => rows.find(({ name }) => name === explain.match(pattern)![1])!;
+        const colored = players.filter(({ marked }) => marked).map(({ name }) => name);
+        if (label.includes("tidak mencetak")) {
+          kinds.add("nothing");
+          expect(explain, where).toContain(`${kept.length} dari ${rows.length} baris`);
+        } else if (label.startsWith("Ada kaus bertulisan")) {
+          kinds.add(label.includes("“Nama”") ? "header" : "extra");
+          if (label.includes("“Nama”")) expect(explain, where).toContain(`tabelmu “${keptNames[0]}”`);
+          else {
+            const named = [...explain.split(" masih ada")[0].matchAll(/“(.+?)”/g)].map(([, name]) => name);
+            expect(named, where).toEqual([...label.matchAll(/“(.+?)”/g)].map(([, name]) => name));
+            expect(kept.filter(({ kind, name }) => kind === "extra" && named.includes(name)), where).toHaveLength(named.length);
+          }
+        } else if (label.startsWith("Mesinnya mengira")) {
+          kinds.add("swallowed");
+          expect(explain, where).toContain(`tersisa ${keptNames[0]}.`);
+          expect(label).toContain(keptNames[0]);
+        } else if (label.includes("ikut terbuang")) {
+          kinds.add("thrown");
+          const thrown = row(/^Baris (.+?) kamu buang/);
+          expect(label).toContain(thrown.name);
+          expect(keptNames, where).not.toContain(thrown.name);
+          expect(explain).toContain(`nomor kausnya, ${thrown.number}.`);
+        } else if (explain.includes("judul kolom")) {
+          kinds.add("no heading");
+          expect(keptNames, where).not.toContain("Nama");
+          expect(explain).toContain(`tersisa “${keptNames[0]}”`);
+          expect(explain).toContain(mark.column);
+        } else {
+          const { name, marked } = row(/di baris (\S+)/i);
+          expect(label, where).toContain(name);
+          expect(explain).toContain(mark.highlight);
+          const unwritten = explain.includes("kolom baru");
+          expect(unwritten).toBe(work.column === null);
+          kinds.add(unwritten ? "no column" : marked ? "not set" : "too many");
+          expect(explain.includes(`“${mark.plain}”`)).toBe(!unwritten && marked);
+          expect(explain.includes(`“${mark.marked}”`)).toBe(!unwritten);
+          if (unwritten || !marked) expect(explain).toContain(colored.join(" dan "));
+        }
+      }
+      expect(kinds.size).toBe(9);
+    }
+  });
 });
 
 describe("four receivers", () => {
@@ -211,6 +296,26 @@ describe("four receivers", () => {
       [true, "PDF atau gambar"],
     ]);
     expect(receiversMissed(results)).toBe("Dua kiriman tidak bisa dipakai.");
+  });
+
+  it("receivers: tells how the receiver uses the file, and never names CSV as what a machine needs", () => {
+    for (const round of upTo(5)) {
+      const current = receiverCaseOf(round);
+      for (const format of FORMATS) {
+        for (const result of receiverResults(current, [format, format, format, format])) {
+          if (result.right) continue;
+          const { who, plan, machine, fits } = result.receiver;
+          const { explain, ask } = receiverHint(current, result);
+          expectClearHint({ explain, ask }, `${round}, ${who}, ${format}`);
+          expect(explain).toContain(who);
+          expect(explain.includes("mengambil isinya sendiri")).toBe(machine !== null);
+          expect(explain.toLowerCase()).toContain({ csv: "csv", pdf: "pdf", image: "gambar" }[format]);
+          if (machine) expect(`${explain} ${ask}`).not.toContain("CSV");
+          if (!machine && fits.length === 1) expect(explain).toContain(plan);
+          else expect(explain).toContain(current.content);
+        }
+      }
+    }
   });
 });
 

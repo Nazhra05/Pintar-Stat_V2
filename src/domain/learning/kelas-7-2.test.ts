@@ -1,18 +1,22 @@
 import { describe, expect, it } from "vitest";
+import { expectClearHint } from "./hint-rules";
 import {
   FEWEST,
   HANDOUTS,
   HANDOUT_NAMES,
   NOTHING_DECIDED,
   boardCaseOf,
+  boardHint,
   boardResult,
   counterCaseOf,
+  counterHint,
   counterMissed,
   counterResults,
   countCaseOf,
   knownFrom,
   lineCount,
   mergeLines,
+  printHint,
   printResult,
   readerSum,
   safeReason,
@@ -114,6 +118,38 @@ describe("a list for the notice board", () => {
     const all = upTo(5).reduce<readonly number[]>(toggleColumn, []);
     expect(all).toEqual(upTo(5));
     expect(upTo(5).reduce(toggleColumn, all)).toEqual([]);
+  });
+
+  it("board: names a column that was left, who is known by it, and the column that the reader needs", () => {
+    for (const round of upTo(4)) {
+      const current = boardCaseOf(round);
+      const { columns, rows, nameColumn, needed, readerName } = current;
+      for (const removed of WAYS) {
+        const { outcome, recognised } = boardResult(current, removed);
+        if (!outcome) continue;
+        const { explain, ask } = boardHint(current, removed);
+        expectClearHint({ explain, ask }, `${round}, ${removed}`);
+        expect(explain).toContain(readerName);
+        expect(explain).toMatch(new RegExp(`kolom ${columns[needed]}`, "i"));
+        expect(explain.includes("malah kamu hapus")).toBe(recognised !== null && removed.includes(needed));
+        if (!recognised) {
+          expect(removed).toHaveLength(5);
+          for (const row of rows) expect(rows.filter((one) => one[needed] === row[needed])).toHaveLength(2);
+          continue;
+        }
+        const left = columns.indexOf(explain.match(/kolom (.+?) masih ada di papan/i)![1]);
+        expect(removed).not.toContain(left);
+        expect(left).not.toBe(needed);
+        expect(explain).toContain(recognised);
+        const quoted = explain.match(/dari “(.+?)”/)?.[1].replace("Jalan", "Jl.");
+        // Without a quote it is the name or the NIK itself; with one, both are gone
+        expect(quoted === undefined).toBe(["Nama", "NIK"].includes(columns[left]));
+        if (quoted) {
+          expect(rows.filter((row) => row[left] === quoted).map((row) => row[nameColumn])).toEqual([recognised]);
+          expect(removed).toEqual(expect.arrayContaining([columns.indexOf("Nama"), columns.indexOf("NIK")]));
+        }
+      }
+    }
   });
 });
 
@@ -299,6 +335,33 @@ describe("a table of counts for the newspaper", () => {
       }
     }
   });
+
+  it("newspaper: names what the reader knows, and a merge that is really safe", () => {
+    for (const round of upTo(5)) {
+      const current = countCaseOf(round);
+      const placesIn = (names: string) => names.split(/, | dan /).map((name) => current.places.indexOf(name));
+      for (const printed of waysFor(current)) {
+        const { outcome, small } = printResult(current, printed);
+        if (!outcome) continue;
+        const { explain, ask } = printHint(current, printed);
+        expectClearHint({ explain, ask }, `${round}, ${JSON.stringify(printed)}`);
+        const [, names, count] = explain.match(/(?:Kalau|gabungkan) (.+?)(?: digabung, yang tercetak satu angka:|, jadi) (\d+)/)!;
+        const merged = placesIn(names);
+        expect(lineCount(current, merged)).toBe(Number(count));
+        const solved = [merged, ...upTo(current.places.length).filter((place) => !merged.includes(place)).map((place) => [place])];
+        expect(printResult(current, solved.map((places) => ({ places, covered: false }))).outcome).toBeNull();
+        if (small) {
+          const [, where] = explain.match(small.workedOut ? /^Angka (.+?) kamu tutup/ : /orang untuk (.+?), kurang/)!;
+          expect(placesIn(where).sort()).toEqual([...small.places].sort());
+          expect(explain).toContain(small.workedOut ? `totalnya, ${totalOf(current)},` : `tercetak ${small.count} orang`);
+        } else {
+          const [, alone, own] = explain.match(/jadi \d+\. (.+?) tetap punya angka sendiri, (\d+)\./)!;
+          expect(merged).not.toContain(current.places.indexOf(alone));
+          expect(current.counts[current.places.indexOf(alone)]).toBe(Number(own));
+        }
+      }
+    }
+  });
 });
 
 describe("four people at the counter", () => {
@@ -373,6 +436,35 @@ describe("four people at the counter", () => {
       for (const { asks, note } of people) expect(note !== undefined).toBe(/ada di daftar\?/.test(asks));
     }
     expect(NOTHING_DECIDED).toHaveLength(4);
+  });
+
+  it("counter: says what each of the sixteen wants to do, and what they got instead", () => {
+    const seen = new Set<string>();
+    for (const round of upTo(4)) {
+      for (const visitor of counterCaseOf(round)) {
+        for (const handout of HANDOUTS) {
+          const [{ right }] = counterResults([visitor], [handout]);
+          if (right) continue;
+          const { explain, ask } = counterHint(visitor, handout);
+          expectClearHint({ explain, ask }, `${visitor.name}, ${handout}`);
+          expect(explain).toContain(`${visitor.need === "full" ? "bertugas" : "mau"} ${visitor.wants}`);
+          expect(explain).toContain(
+            handout === "nothing" ? `tidak memberi ${visitor.name} apa-apa` : `memberi ${visitor.name} ${HANDOUT_NAMES[handout].toLowerCase()}`,
+          );
+          const endings: Record<string, string> = {
+            "full merged": "hanya ada jumlah",
+            "full nothing": "tidak bisa menyelesaikannya",
+            "merged full": "21 nama ikut terbawa",
+            "merged nothing": "sudah terbit di koran",
+            "nothing full": "tetap terurus",
+          };
+          expect(explain).toContain(endings[`${visitor.need} ${handout}`]);
+          expect(ask).toContain(visitor.need === "merged" ? "jumlahnya saja" : "berhenti tanpa nama-nama itu");
+          seen.add(visitor.name);
+        }
+      }
+    }
+    expect(seen.size).toBe(16);
   });
 });
 

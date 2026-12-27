@@ -12,6 +12,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -23,12 +24,15 @@ import {
   NO_PARCELS,
   OWN_CHECKS,
   UNTOUCHED,
+  fileHint,
   isAnswered,
   printSheet,
   receiverCaseOf,
+  receiverHint,
   receiverResults,
   receiversMissed,
   sheetCaseOf,
+  sheetHint,
   sheetOutcome,
   shirtOrderOf,
   toggled,
@@ -387,7 +391,9 @@ function OrderScene({
           {chosen ? tile(chosen) : null}
         </div>
       </div>
-      <p className="l73-words">Kaus untuk tim futsal {team}. Keempat berkas ini isinya sama: nama dan nomor lima pemain.</p>
+      <p className="l73-words">
+        Tiap pemain {team} mendapat kaus dengan nama dan nomornya sendiri. Keempat berkas berisi data yang sama.
+      </p>
       <ul className="l73-files" aria-label="Berkas yang ada">
         {files.map((kind) => (
           <li key={kind}>
@@ -674,7 +680,7 @@ function OwnFileScene({
       <DatakuNotice />
       <div className="l73-strip">
         <Scene name="envelope-with-table" width={240} height={192} />
-        <p>{name === null ? "Berkas aslimu siap dikirim." : <>Siap dikirim: <strong>{name}</strong></>}</p>
+        <p>{name === null ? "Berkas asli yang mau kamu kirim." : <>Berkas yang mau kamu kirim: <strong>{name}</strong></>}</p>
       </div>
       <ul className="l73-checks">
         {OWN_CHECKS.map(({ id, question }) => {
@@ -796,7 +802,7 @@ export function Langkah73({
     clearStep();
   };
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "";
@@ -822,14 +828,15 @@ export function Langkah73({
     const { file } = work;
     instruction = {
       task: "Pesan kaus untuk satu tim.",
-      how: "Mesin kausnya bekerja sendiri, tanpa petugas. Pilih satu berkas untuk mesinnya, lalu cetak.",
+      onStage: sent
+        ? "Begini mesin membaca berkas pilihanmu."
+        : "Pilih berkas yang bisa dibaca mesin kausnya tanpa bantuan petugas.",
+      how: "Ketuk “Lihat” untuk memeriksa isinya dulu, lalu cetak.",
     };
     if (sent && file) {
-      hint = {
-        explain: "Mesin mencari baris dan kolom. Kalau yang ditemukan gambar atau halaman, itu yang ia cetak. Ketuk “Lihat” untuk memeriksa isi tiap berkas.",
-        ask: "Selain nama dan nomor pemain, apa lagi yang ada di berkas ini?",
-      };
-      judge(FILES[file].printed, "Cetak untuk tim lain", {
+      const { name, printed } = FILES[file];
+      if (printed) hint = fileHint(order, name, printed);
+      judge(printed, "Cetak untuk tim lain", {
         kind: "right",
         label: "Lima kaus, lima nama, lima nomor.",
         whyText: "Berkas CSV tampak polos, karena isinya hanya baris dan kolom. Mesin bisa membaca keduanya.",
@@ -841,14 +848,14 @@ export function Langkah73({
       });
       screen = (
         <section className="ila-card l73-stage" aria-label="Kaus yang tercetak">
-          <div className={FILES[file].printed ? "l73-here" : ""}>
+          <div className={printed ? "l73-here" : ""}>
             <PrintedOrder order={order} kind={file} shirt={teamShirtOf(round)} />
           </div>
           <figure className="l73-sent">
             <Art box="0 0 60 72">
               <Page kind={file} players={order.players} />
             </Art>
-            <figcaption>Yang dibaca mesin: {FILES[file].name}</figcaption>
+            <figcaption>Yang dibaca mesin: {name}</figcaption>
           </figure>
         </section>
       );
@@ -866,14 +873,13 @@ export function Langkah73({
     const { sheet } = work;
     instruction = {
       task: "Siapkan tabel dari rekanmu.",
-      how: "Mesin yang sama akan mencetak kaus dari tabel ini. Buang atau ubah yang perlu, lalu cetak.",
+      onStage: "Mesin hanya membaca tulisan. Baris pertama jadi judul kolom, sisanya jadi kaus.",
+      how: "Baris bisa dibuang, kolom bisa ditambah. Ketuk isi kolom baru untuk mengubahnya.",
     };
     if (sent) {
-      hint = {
-        explain: "Baris pertama dibaca sebagai judul kolom, dan tiap baris lainnya jadi satu kaus. Warna tidak terbaca, jadi tulis artinya lewat “Tambah kolom”. Ketuk isi kolom itu untuk menggantinya.",
-        ask: "Selain baris “Nama” dan “Nomor”, baris mana yang bukan pemain?",
-      };
-      judge(sheetOutcome(current, sheet), "Siapkan tabel lain", {
+      const outcome = sheetOutcome(current, sheet);
+      if (outcome) hint = sheetHint(current, sheet);
+      judge(outcome, "Siapkan tabel lain", {
         kind: "right",
         label: "Lima pemain, lima kaus yang pas.",
         whyText: `Satu baris judul kolom, lalu isinya. Arti warna ${current.mark.highlight} kamu tulis di kolom ${current.mark.column}, jadi mesinnya ikut membaca.`,
@@ -893,8 +899,9 @@ export function Langkah73({
     const formats = parcels.filter((one) => one !== null);
     if (!sent) {
       instruction = {
-        task: "Pilih bentuk berkas untuk tiap penerima.",
-        how: "Empat penerima memakai berkasnya dengan cara sendiri. Pilih satu bentuk untuk masing-masing, lalu kirim sekaligus.",
+        task: "Kirim berkas ke empat penerima.",
+        onStage: "Pilih satu bentuk berkas menurut cara tiap penerima memakainya.",
+        how: "Baca kalimat di samping gambarnya, lalu kirim keempatnya sekaligus.",
       };
       primaryLabel = "Kirim keempatnya";
       primaryDisabled = formats.length < parcels.length;
@@ -907,10 +914,7 @@ export function Langkah73({
       const results = receiverResults(current, formats);
       const missed = receiversMissed(results);
       if (missed) {
-        hint = {
-          explain: "Alat yang bekerja sendiri mengambil isinya dari baris dan kolom, sedangkan orang membaca halaman atau gambar. Kalimat di bawah namanya menjelaskan bagaimana berkas itu dipakai.",
-          ask: "Yang membuka berkasnya orang atau alat, dan apa yang bisa dibukanya?",
-        };
+        hint = receiverHint(current, results.find(({ right }) => !right)!);
         feedback = { kind: "wrong", label: missed };
         primaryLabel = "Kirim ke yang lain";
         onPrimary = nextRound;
@@ -929,7 +933,8 @@ export function Langkah73({
   } else {
     instruction = {
       task: "Periksa berkas aslimu.",
-      how: "Empat pertanyaan tentang data yang kamu pegang di kantor. Tidak ada jawaban yang keliru, jadi jawab apa adanya.",
+      onStage: "Jawab menurut berkasmu di kantor. “Belum” juga jawaban yang baik.",
+      how: "Empat pertanyaan tentang data yang kamu pegang sendiri.",
     };
     primaryLabel = "Lihat ringkasan";
     primaryDisabled = !isAnswered(answers);

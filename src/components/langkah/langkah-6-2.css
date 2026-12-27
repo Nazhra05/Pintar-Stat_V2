@@ -417,8 +417,12 @@
   }
 
   /* Four columns, in which a whole date fits */
-  .l62-typed {
+  .l62-typed thead {
     font-size: 12.5px;
+  }
+
+  .l62-typed .l62-date {
+    font-size: 13px;
   }
 
   .l62-typed :is(th, td) {
@@ -490,9 +494,13 @@
   }
 }
 
-/* "kecamatan" fits on one line of the narrowest phones */
+/* "kecamatan" and a date fit on one line of the narrowest phones */
 @media (max-width: 380px) {
   .l62-typed thead th {
     font-size: 11.5px;
+  }
+
+  .l62-typed .l62-date {
+    font-size: 12.5px;
   }
 }

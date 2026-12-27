@@ -149,6 +149,17 @@ export default async function objektivitas({ page, expect, step, shot, db, fillC
   await view("forms-everybody");
   await again("Pilah formulir lain");
 
+  step("forms: all ten counted once more, so that the hint names a form that the rule leaves out");
+  const mayCount = await byRule();
+  const everybody = await sortAll(() => true);
+  await dock("Pasang hasilnya").click();
+  await dock("Beri petunjuk").click();
+  const explained = await page.locator(".ila-hint p").first().innerText();
+  const [, quoted] = explained.match(/^Kamu menghitung “(.+?)”/);
+  expect(mayCount(everybody.find(({ text }) => text.startsWith(quoted)))).toBe(false);
+  await view("forms-hint");
+  await again("Pilah formulir lain");
+
   step("forms: sorted by the rule on the wall, one of them dragged and one taken back");
   const holds = await byRule();
   const dragged = await front();
@@ -203,7 +214,7 @@ export default async function objektivitas({ page, expect, step, shot, db, fillC
   await view("news-right"); await dock("Lanjut").click();
 
   step("contest: everybody refused, then everybody granted");
-  await start(/Ubah, tetap, atau ukur ulang/); await view("contest");
+  await start(/Nilai empat protes/); await view("contest");
   await expect(dock("Kirim keempatnya")).toBeDisabled();
   const firstPeople = await protests();
   await judge(() => "Tetap");

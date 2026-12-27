@@ -1,3 +1,5 @@
+import type { IlaHint } from "./hint";
+
 /**
  * Reviu Data. The learner gets a yearly review sheet that is ready to be initialled, holds an old instruction
  * against photos of today, and judges four files at once. Basis: `docs/kurikulum/modul-02-kualitas-data.md`
@@ -20,6 +22,8 @@ export function toggle(all: readonly number[], one: number): readonly number[] {
 }
 
 const COUNT_WORDS = ["", "Satu", "Dua", "Tiga", "Empat"];
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+const sentencesOf = (text: string) => text.split(/\.\s|\.$/);
 
 /* ---------- Screen 1: a sheet with six wifi points, and the town as it is today ---------- */
 
@@ -138,6 +142,13 @@ export function sheetCaseOf(round: number): readonly WifiPoint[] {
   return SHEET_CASES[round % SHEET_CASES.length];
 }
 
+/** The rows that should have been marked, first a place that has become something else. */
+function missedRows(points: readonly WifiPoint[], marked: readonly number[]): readonly WifiPoint[] {
+  const missed = points.filter(({ trouble }, at) => trouble && !marked.includes(at));
+  const other = missed.filter(({ listed, today }) => listed.name !== today.name);
+  return [...other, ...missed.filter((point) => !other.includes(point))];
+}
+
 /** One thing that went wrong, never the list of rows. */
 export function sheetOutcome(points: readonly WifiPoint[], marked: readonly number[]): Outcome<SheetScene> | null {
   if (marked.length === points.length) {
@@ -147,8 +158,7 @@ export function sheetOutcome(points: readonly WifiPoint[], marked: readonly numb
       why: "Semua baris kamu tandai, jadi teknisi membongkar keenamnya. Murid-murid naik ke atap mencari sinyal.",
     };
   }
-  const missed = points.filter(({ trouble }, at) => trouble && !marked.includes(at));
-  const worst = missed.find(({ listed, today }) => listed.name !== today.name) ?? missed[0];
+  const [worst] = missedRows(points, marked);
   if (worst?.trouble) return worst.trouble;
   const intact = points.find(({ trouble }, at) => !trouble && marked.includes(at));
   if (!intact) return null;
@@ -159,6 +169,47 @@ export function sheetOutcome(points: readonly WifiPoint[], marked: readonly numb
     why: listed.wall === today.wall
       ? `Tempat, penjaga, dan jam nyala ${listed.name} sama dengan di daftar.`
       : `Di ${listed.name} cuma catnya yang baru. Tempat, penjaga, dan jam nyalanya sama dengan di daftar.`,
+  };
+}
+
+const namesOf = (points: readonly WifiPoint[]) => {
+  const names = points.map(({ listed }) => listed.name);
+  if (names.length < 3) return names.join(" dan ");
+  return `${names.slice(0, -1).join(", ")}, dan ${names[names.length - 1]}`;
+};
+
+/** What shows at the place when its house is tapped. */
+function newsAt({ listed, today }: WifiPoint): string {
+  if (listed.name !== today.name) return `tulisannya sekarang ${today.name}`;
+  if (listed.keeper !== today.keeper) return `yang menyambut ${today.keeper}, bukan ${listed.keeper}`;
+  return `di pintunya tertulis nyala ${today.hours}`;
+}
+
+/** The row that the result card talks about, and where the town showed it. Null when the right rows were marked. */
+export function sheetHint(points: readonly WifiPoint[], marked: readonly number[]): IlaHint | null {
+  const ask = "Di daftar berikutnya, masih samakah tempat, penjaga, dan jam nyala tiap baris?";
+  const intact = points.filter(({ trouble }) => !trouble);
+  if (marked.length === points.length) {
+    const others = lowerFirst(COUNT_WORDS[points.length - intact.length]);
+    return {
+      explain: `Kamu menandai keenam baris. Di ${namesOf(intact)}, tempat, penjaga, dan jam nyalanya masih sama dengan lembarmu. Yang berubah ada di ${others} tempat lain.`,
+      ask,
+    };
+  }
+  const [worst, ...rest] = missedRows(points, marked);
+  const slip = worst ?? intact.find((point) => marked.includes(points.indexOf(point)));
+  if (!slip) return null;
+  const { listed, today, remark } = slip;
+  const house = `rumah nomor ${points.indexOf(slip) + 1}`;
+  if (worst) {
+    const also = rest.length > 0 ? ` Yang juga terlewat: ${namesOf(rest)}.` : "";
+    return { explain: `Baris ${listed.name} tidak kamu tandai. R${house.slice(1)} di peta menunjukkannya waktu diketuk: ${newsAt(slip)}.${also}`, ask };
+  }
+  return {
+    explain: listed.wall === today.wall
+      ? `Kamu menandai ${listed.name}. Waktu ${house} diketuk, tulisannya, penjaganya, dan jam di pintunya sama dengan barisnya. “${sentencesOf(remark)[0]}” tidak mengubah apa pun di lembarmu.`
+      : `Kamu menandai ${listed.name}, dan warna rumahnya memang lain dari gambar di lembarmu. Orang memakai lembar itu untuk mencari tempat, penjaga, dan jam nyala. Ketiganya masih sama waktu ${house} diketuk.`,
+    ask,
   };
 }
 
@@ -175,6 +226,8 @@ export type GuideScene =
 export interface Photo {
   readonly art: PhotoArt;
   readonly caption: string;
+  /** What there is to see, for the hint. */
+  readonly shows: string;
 }
 
 export interface GuideLine {
@@ -220,11 +273,11 @@ const GUIDE_CASES: readonly GuideCase[] = [
       ),
     ],
     photos: [
-      { art: "sandals", caption: "Teras sebuah rumah" },
-      { art: "fax", caption: "Mesin faks di kantor" },
-      { art: "phones", caption: "Satu keluarga di ruang tamu" },
-      { art: "locked", caption: "Rumah di ujung jalan" },
-      { art: "gate", caption: "Gapura Nagari Baru, dibuka tahun 2024" },
+      { art: "sandals", caption: "Teras sebuah rumah", shows: "sandal berjajar di depan pintu" },
+      { art: "fax", caption: "Mesin faks di kantor", shows: "ada ayam mengerami telur di atas mesin faks" },
+      { art: "phones", caption: "Satu keluarga di ruang tamu", shows: "semua orang memegang HP" },
+      { art: "locked", caption: "Rumah di ujung jalan", shows: "rumahnya terkunci" },
+      { art: "gate", caption: "Gapura Nagari Baru, dibuka tahun 2024", shows: "nagarinya baru dibuka tahun 2024" },
     ],
   },
   {
@@ -251,11 +304,11 @@ const GUIDE_CASES: readonly GuideCase[] = [
       holds("Tulis juga jenis makanannya."),
     ],
     photos: [
-      { art: "price", caption: "Papan harga di rumah makan" },
-      { art: "kitchen", caption: "Dapur Uni Mai, jam makan siang" },
-      { art: "shut", caption: "Warung pada pukul lima sore" },
-      { art: "salon", caption: "Studio Cahaya, pagi ini" },
-      { art: "satay", caption: "Petugas di depan penjual sate" },
+      { art: "price", caption: "Papan harga di rumah makan", shows: "harganya 25.000, lima angka" },
+      { art: "kitchen", caption: "Dapur Uni Mai, jam makan siang", shows: "Uni Mai berjualan dari dapurnya, tanpa warung" },
+      { art: "shut", caption: "Warung pada pukul lima sore", shows: "warungnya tutup" },
+      { art: "salon", caption: "Studio Cahaya, pagi ini", shows: "Studio Cahaya sudah jadi salon kucing" },
+      { art: "satay", caption: "Petugas di depan penjual sate", shows: "petugas bertanya ke penjual sate" },
     ],
   },
   {
@@ -282,11 +335,11 @@ const GUIDE_CASES: readonly GuideCase[] = [
       holds("Anak kecil juga dihitung sebagai pembaca."),
     ],
     photos: [
-      { art: "cupboard", caption: "Lemari di ruang petugas" },
-      { art: "card", caption: "Anak-anak di meja peminjaman" },
-      { art: "typewriter", caption: "Mesin tik di ruang belakang" },
-      { art: "torn", caption: "Buku yang paling sering dipinjam" },
-      { art: "sunday", caption: "Pintu perpustakaan" },
+      { art: "cupboard", caption: "Lemari di ruang petugas", shows: "lemarinya terkunci" },
+      { art: "card", caption: "Anak-anak di meja peminjaman", shows: "kartu pinjamnya ada di HP" },
+      { art: "typewriter", caption: "Mesin tik di ruang belakang", shows: "mesin tiknya sudah ditumbuhi bunga" },
+      { art: "torn", caption: "Buku yang paling sering dipinjam", shows: "satu halaman bukunya robek" },
+      { art: "sunday", caption: "Pintu perpustakaan", shows: "tulisan di pintunya “Minggu tutup”" },
     ],
   },
 ];
@@ -304,20 +357,49 @@ export function pinPhoto(pins: Pins, photo: number, line: number): Pins {
   return pins.map((at, i) => (i !== photo ? at : at === line ? null : line));
 }
 
-/** One thing that went wrong. A line stays in use unless the photo that contradicts it is stuck to it. */
-export function guideOutcome({ lines, photos }: GuideCase, pins: Pins): Outcome<GuideScene> | null {
-  const noted = (line: number) => photos.some(({ art }, photo) => pins[photo] === line && lines[line].against === art);
-  const missed = lines.find(({ trouble }, line) => trouble && !noted(line));
-  if (missed?.trouble) return missed.trouble;
-  const stray = photos.findIndex(({ art }, photo) => {
+/** The first line that no longer holds and does not have the photo that contradicts it. */
+const missedLine = ({ lines, photos }: GuideCase, pins: Pins) =>
+  lines.find(({ against }, line) => against && !photos.some(({ art }, photo) => pins[photo] === line && art === against));
+
+/** The first photo that is stuck to a line it does not contradict, or -1. */
+const strayPhoto = ({ lines, photos }: GuideCase, pins: Pins) =>
+  photos.findIndex(({ art }, photo) => {
     const line = pins[photo];
     return line !== null && lines[line].against !== art;
   });
+
+/** One thing that went wrong. A line stays in use unless the photo that contradicts it is stuck to it. */
+export function guideOutcome(current: GuideCase, pins: Pins): Outcome<GuideScene> | null {
+  const { lines, photos } = current;
+  const missed = missedLine(current, pins);
+  if (missed?.trouble) return missed.trouble;
+  const stray = strayPhoto(current, pins);
   if (stray < 0) return null;
   return {
     scene: "meeting",
     label: "Rapat dua jam habis untuk satu foto.",
     why: `“${photos[stray].caption}” kamu tempel di baris “${lines[pins[stray] ?? 0].text}” Foto itu tidak membantah baris itu.`,
+  };
+}
+
+/** The same line or photo as on the result card, and what the photo shows. Null when all is noted. */
+export function guideHint(current: GuideCase, pins: Pins): IlaHint | null {
+  const { lines, photos } = current;
+  const ask = "Di petunjuk berikutnya, baris mana yang tidak bisa diikuti lagi kalau fotonya benar?";
+  const missed = missedLine(current, pins);
+  if (missed) {
+    const proof = photos.findIndex(({ art }) => art === missed.against);
+    const { caption, shows } = photos[proof];
+    const place = pins[proof] === null ? "belum kamu tempel" : "kamu tempel di baris lain";
+    return { explain: `Baris “${sentencesOf(missed.text)[0]}” luput dari catatanmu. Di foto “${caption}”, ${shows}. Foto itu ${place}.`, ask };
+  }
+  const stray = strayPhoto(current, pins);
+  if (stray < 0) return null;
+  const { caption, shows } = photos[stray];
+  const { text } = lines[pins[stray] ?? 0];
+  return {
+    explain: `Di foto “${caption}”, ${shows}. Itu tidak membuat baris “${sentencesOf(text)[0]}” keliru. Foto yang tidak membantah apa pun boleh tetap di meja.`,
+    ask,
   };
 }
 
@@ -342,6 +424,8 @@ export interface DataFile {
   readonly count: number;
   /** Last year's figure, where it was another one. */
   readonly before?: number;
+  /** What `seen` tells about those that are gone, where the figure fell. */
+  readonly gone?: string;
   readonly ruleYear: number;
   readonly counted: string;
   /** What somebody saw there today. */
@@ -381,7 +465,7 @@ const FILE_CASES: readonly (readonly DataFile[])[] = [
       },
     },
     {
-      art: "pottery", name: "Pengrajin gerabah", count: 3, before: 12, ruleYear: 2019, counted: "orang yang membuat gerabah untuk dijual",
+      art: "pottery", name: "Pengrajin gerabah", count: 3, before: 12, gone: "sembilan orang sekarang beternak lele", ruleYear: 2019, counted: "orang yang membuat gerabah untuk dijual",
       seen: "Petugas mendatangi semua alamatnya. Sembilan orang sekarang beternak lele.", truth: "fits",
       happens: {
         fits: "Angkanya dibiarkan. Yang membuat gerabah memang tinggal tiga orang.",
@@ -401,7 +485,7 @@ const FILE_CASES: readonly (readonly DataFile[])[] = [
       },
     },
     {
-      art: "leak", name: "Rumah bocor", count: 6, before: 40, ruleYear: 2020, counted: "rumah yang lantainya basah waktu hujan",
+      art: "leak", name: "Rumah bocor", count: 6, before: 40, gone: "34 rumah baru dipasangi atap", ruleYear: 2020, counted: "rumah yang lantainya basah waktu hujan",
       seen: "34 rumah baru dipasangi atap. Waktu hujan kemarin lantainya kering.", truth: "fits",
       happens: {
         fits: "Angkanya dibiarkan. 34 keluarga tidur tanpa ember di sebelah bantal.",
@@ -448,7 +532,7 @@ const FILE_CASES: readonly (readonly DataFile[])[] = [
       },
     },
     {
-      art: "cassette", name: "Penyewaan kaset film", count: 1, before: 14, ruleYear: 2018, counted: "tempat yang menyewakan kaset film",
+      art: "cassette", name: "Penyewaan kaset film", count: 1, before: 14, gone: "tiga belas sudah jadi warung pecel", ruleYear: 2018, counted: "tempat yang menyewakan kaset film",
       seen: "Petugas mendatangi semua alamatnya. Tiga belas sudah jadi warung pecel.", truth: "fits",
       happens: {
         fits: "Angkanya dibiarkan. Memang tinggal satu, dan pemiliknya senang ada yang datang.",
@@ -489,6 +573,26 @@ export function fileResults(files: readonly DataFile[], verdicts: readonly Verdi
     right: file.truth === verdicts[i],
     act: file.happens[verdicts[i]],
   }));
+}
+
+/** The first file on the list that was judged wrongly, counted once more by its own rule. Null when there is none. */
+export function fileHint(results: readonly FileResult[]): IlaHint | null {
+  const slip = results.find(({ right }) => !right);
+  if (!slip) return null;
+  const { file: { name, count, before, gone, ruleYear, counted, seen, truth }, yours } = slip;
+  const today = lowerFirst(sentencesOf(seen)[0]);
+  let because = `Aturannya dari ${ruleYear}, tetapi yang dihitung tidak berubah: ${counted}. Dihitung ulang hari ini, hasilnya tetap ${count}.`;
+  if (truth === "figure") {
+    because = `Yang dihitung ${counted}, dan sekarang: ${today}. Dihitung ulang dengan aturan itu, hasilnya bukan ${count} lagi.`;
+  } else if (truth === "rule") {
+    because = `Yang dihitung ${counted}, dan jumlahnya memang ${count}. Yang tidak ikut terhitung: ${today}.`;
+  } else if (gone) {
+    because = `Angkanya memang turun dari ${before} ke ${count}: ${gone}. Dihitung ulang dengan aturan yang sama, hasilnya tetap ${count}.`;
+  }
+  return {
+    explain: `Soal ${lowerFirst(name)}, kamu memilih “${VERDICT_NAMES[yours]}”. ${because}`,
+    ask: "Di berkas berikutnya, apa yang berubah kalau kamu menghitung ulang dengan aturannya?",
+  };
 }
 
 /** What the result card says. Null when all four were judged rightly. */

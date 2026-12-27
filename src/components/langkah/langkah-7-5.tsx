@@ -10,6 +10,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -23,10 +24,13 @@ import {
   VERDICTS,
   VERDICT_NAMES,
   contestCaseOf,
+  contestHint,
   contestMissed,
   contestResults,
   formCaseOf,
+  formHint,
   newsCaseOf,
+  newsHint,
   newsResult,
   sortingResult,
   type ActArt,
@@ -100,7 +104,7 @@ function FormPaper({ at, form, onHover, onDrop }: {
         <span className="ila-sr-only">{form.happy ? "Puas." : "Kecewa."} </span>
         {form.text}
       </p>
-      {form.note ? <p className="l75-note">{form.note}</p> : null}
+      {form.note ? <p className="l75-note">Rekanmu: {form.note}</p> : null}
     </motion.div>
   );
 }
@@ -475,7 +479,7 @@ export function Langkah75({
     clearStep();
   };
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "";
@@ -496,13 +500,13 @@ export function Langkah75({
     const result = sent ? sortingResult(current, sorting) : null;
     instruction = {
       task: "Berapa persen warga yang puas?",
-      how: "Pilah sepuluh formulir dari loket: dihitung, atau disisihkan. Aturannya ada di dinding, dan rekanmu sudah menempel catatan kecil.",
+      onStage: sent
+        ? "Hasilnya dipakai kantormu untuk menentukan jumlah loket."
+        : "Dihitung atau disisihkan? Baca isi formulirnya dan aturan di bingkai.",
+      how: "Pilah sepuluh formulir dari loket, lalu pasang hasilnya.",
     };
     if (result) {
-      hint = {
-        explain: "Dari tiap formulir, cari satu hal saja: apakah penulisnya cocok dengan aturan “Yang dihitung”. Wajahnya dan catatan kecil dari rekanmu tidak mengubah itu.",
-        ask: "Kalau wajah puas dan kecewanya ditukar, apakah pilihanmu tetap sama?",
-      };
+      hint = formHint(current, sorting) ?? undefined;
       judge(result, "Pilah formulir lain");
     } else {
       primaryLabel = "Pasang hasilnya";
@@ -526,13 +530,11 @@ export function Langkah75({
     const result = sent ? newsResult(current, picks) : null;
     instruction = {
       task: "Susun kabar untuk warga.",
-      how: "Pilih satu kalimat dari tiap kelompok, lalu terbitkan. Para pedagang juga membaca kabarmu.",
+      onStage: `Pedagang ikut membaca kabar ini untuk menyiapkan dagangannya.${sent ? "" : " Pilih tiga kalimatnya."}`,
+      how: "Satu kalimat dari tiap kelompok, lalu terbitkan.",
     };
     if (result) {
-      hint = {
-        explain: "Di samping gambar tempatnya tertulis semua yang diketahui: dua angka, dan mungkin juga sebabnya. Dugaan belum sama dengan sebab yang tercatat. Permintaan rekanmu tidak menambah data.",
-        ask: "Tulisan mana di sana yang membuktikan kalimat pilihanmu?",
-      };
+      hint = newsHint(current, picks) ?? undefined;
       judge(result, "Tulis kabar lain", {
         lead: "Menunjukkan keadaan yang sebenarnya, bukan pendapat pribadi, disebut",
         name: "Objektivitas",
@@ -551,8 +553,9 @@ export function Langkah75({
     const { verdicts } = work;
     if (!sent) {
       instruction = {
-        task: "Ubah, tetap, atau ukur ulang?",
-        how: "Empat orang protes soal papan lomba. Pilih satu untuk tiap orang, lalu kirim keempatnya sekaligus.",
+        task: "Nilai empat protes di lomba ikan.",
+        onStage: "Ubah isi papan, tetap, atau ukur ulang? Putuskan untuk tiap orang.",
+        how: "Keempatnya dikirim sekaligus.",
       };
       primaryLabel = "Kirim keempatnya";
       primaryDisabled = verdicts.includes(null);
@@ -565,10 +568,7 @@ export function Langkah75({
       const results = contestResults(people, verdicts);
       const missed = contestMissed(results);
       if (missed) {
-        hint = {
-          explain: "Kenal, kasihan, atau takut pada orangnya bukan alasan. Ada bukti yang sudah memuat isi papan yang benar, ada yang hanya menunjukkan cara mengukurnya keliru.",
-          ask: "Apa buktinya, dan apakah isi yang benar sudah tertulis di sana?",
-        };
+        hint = contestHint(people, verdicts) ?? undefined;
         feedback = { kind: "wrong", label: missed };
         primaryLabel = "Nilai lomba lain";
         onPrimary = nextRound;

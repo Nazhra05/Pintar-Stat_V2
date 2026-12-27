@@ -313,7 +313,8 @@ describe("the hints", () => {
         expectClearHint(hint, `round ${round}, ${cars} cars`);
         const times = Number(/batang (.+) tergambar (\d+) kali/.exec(hint.explain)?.[2]);
         expect(times).toBeCloseTo(high / low);
-        expect(hint.explain).toContain(`batang ${tallest} tergambar`);
+        const other = tallest === "Sangir" ? "Pauh Duo" : "Sangir";
+        expect(hint.explain).toContain(`batang ${tallest} tergambar ${times} kali setinggi batang ${other}.`);
         expect(hint.explain).toContain(`Orangnya ${sangir} dan ${pauhDuo}, jadi butuh ${sangir / SEATS} dan ${pauhDuo / SEATS} mobil`);
         expect(hint.explain).toContain(`kamu membagi ${cars} dan ${carsOf(current) - cars}.`);
       }

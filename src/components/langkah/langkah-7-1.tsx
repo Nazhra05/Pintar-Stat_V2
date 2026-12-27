@@ -9,6 +9,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Scene, sceneSrc } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -20,12 +21,15 @@ import {
   MOST_CALLS,
   NOTHING_CHOSEN,
   bootsCaseOf,
+  bootsHint,
   bootsOutcome,
   figureCaseOf,
+  figureHint,
   figureResults,
   figuresOutcome,
   pairsIn,
   penCaseOf,
+  penHint,
   penOutcome,
   writeFigure,
   type BootsCase,
@@ -144,7 +148,7 @@ function BootsScene({
             </>
           }
         >
-          Ini jumlah petani. Tiap petani dapat satu pasang sepatu bot. {CALLS_LEFT[left]}
+          Angkanya jumlah petani, dan kolom “Tahun ini” boleh kamu ubah. {CALLS_LEFT[left]}
         </Strip>
       )}
       <table className="l71-table">
@@ -343,7 +347,7 @@ function FigureScene({
             <p>
               Tahun lalu <strong>{writeFigure(figure, figure.last)}</strong>, tahun ini <strong>{writeFigure(figure, figure.now)}</strong>
             </p>
-            {figure.note ? <p className="l71-figure-note">{figure.note}</p> : null}
+            {figure.note ? <p>{figure.note}</p> : null}
           </div>
           <div className="l71-choices">
             {(["send", "ask"] as const).map((choice) => (
@@ -472,7 +476,7 @@ export function Langkah71({
     clearStep();
   };
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "";
@@ -499,14 +503,13 @@ export function Langkah71({
     const pairs = amounts.map(pairsIn).filter((one) => one !== null);
     instruction = {
       task: "Pesan sepatu bot untuk para petani.",
-      how: "Angka tahun ini yang dipesan, dan boleh kamu ubah. Kamu juga boleh menelepon penyuluh di sana.",
+      onStage: "Pesan satu pasang sepatu bot untuk tiap petani. Penyuluhnya boleh ditelepon.",
+      how: "Telepon di tiap baris tersambung ke penyuluh di sana.",
     };
     if (sent) {
-      hint = {
-        explain: "Bandingkan tahun ini dengan tahun lalu di tiap baris. Angka yang berubah jauh bisa keliru, bisa juga benar, jadi jangan ditebak. Ketuk gambar telepon di baris itu, lalu pakai angka dari penyuluhnya.",
-        ask: "Baris mana saja yang berubah jauh?",
-      };
-      judge(bootsOutcome(current, pairs), "Buat pesanan lain", {
+      const outcome = bootsOutcome(current, pairs);
+      if (outcome) hint = bootsHint(current, pairs, called);
+      judge(outcome, "Buat pesanan lain", {
         kind: "right",
         label: "Semua petani turun ke sawah dengan sepatu bot.",
         whyText: "Ada dua angka yang janggal, tapi cuma satu yang keliru. Yang tahu hanya orang di sana.",
@@ -535,13 +538,11 @@ export function Langkah71({
     const outcome = sent && visited !== null ? penOutcome(current, visited) : null;
     instruction = {
       task: "Kunjungi satu kandang kambing.",
-      how: "Baca catatan susunya, lalu pilih kandang yang perlu kamu lihat sendiri.",
+      onStage: "Satu catatan susu meragukan. Baca angkanya dan keterangannya, lalu kunjungi kandangnya.",
+      how: "Ketuk kandangnya, lalu berangkat.",
     };
-    if (sent) {
-      hint = {
-        explain: "Kalau susunya benar-benar ditakar, angkanya biasanya naik turun sendiri tiap hari. Angka aneh boleh dilewati kalau tulisan di bawahnya menjelaskan sebabnya.",
-        ask: "Angka kandang mana yang tampak seperti ditulis tanpa menakar?",
-      };
+    if (sent && visited !== null) {
+      if (outcome) hint = penHint(current, visited);
       judge(outcome, "Coba di minggu lain", {
         kind: "right",
         label: "Kandangnya kosong. Kambingnya di kebun tetangga.",
@@ -562,7 +563,8 @@ export function Langkah71({
     if (!sent) {
       instruction = {
         task: "Kirim, atau tanya dulu?",
-        how: "Enam angka harus selesai sore ini. Pilih untuk tiap angka, lalu jalankan sekaligus. Yang kamu telepon juga sedang sibuk.",
+        onStage: "Kirim angkanya, atau tanya dulu ke sumbernya? Mereka juga sedang sibuk.",
+        how: "Pilih untuk enam angka, lalu jalankan sekaligus.",
       };
       primaryLabel = "Jalankan semuanya";
       primaryDisabled = choices.includes(null);
@@ -580,10 +582,7 @@ export function Langkah71({
       const results = figureResults(current, choices);
       const wrong = figuresOutcome(results);
       if (wrong) {
-        hint = {
-          explain: "Angka bisa janggal karena berubah jauh, bisa juga karena sama persis dengan tahun lalu. Yang berubah sedikit itu wajar. Kalau sebabnya sudah tertulis, orangnya tidak perlu diganggu.",
-          ask: "Kalau angkanya janggal, apakah sebabnya sudah tertulis di bawahnya?",
-        };
+        hint = figureHint(results);
         feedback = { kind: "wrong", label: wrong };
         primaryLabel = "Coba sore lain";
         onPrimary = nextRound;

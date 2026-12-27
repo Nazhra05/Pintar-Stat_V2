@@ -1,4 +1,5 @@
 import { readNumber, writeNumber } from "./calculator";
+import type { IlaHint } from "./hint";
 
 /**
  * Akurasi. The learner orders boots from figures of which one is wrong and one only looks wrong,
@@ -19,6 +20,7 @@ export interface Outcome {
 const COUNT_WORDS = ["", "satu", "dua", "tiga", "empat", "lima", "enam"];
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const withoutPoint = (text: string) => text.replace(/\.$/, "");
 
 /* ---------- Screen 1: boots for four kecamatan ---------- */
 
@@ -139,6 +141,29 @@ export function bootsOutcome(current: BootsCase, pairs: readonly number[]): Outc
   };
 }
 
+/** About the first row whose farmers did not get what they needed. The next try brings other figures. */
+export function bootsHint(current: BootsCase, pairs: readonly number[], called: readonly number[]): IlaHint {
+  const at = current.findIndex(({ truth }, i) => pairs[i] !== truth);
+  const { place, last, now, truth, said, reason } = current[at];
+  const ordered = `Untuk ${place} kamu memesan ${writeNumber(pairs[at])} pasang`;
+  const [answer] = said.split(".");
+  if (called.includes(at)) {
+    return {
+      explain: `${ordered}, padahal penyuluhnya sudah menjawab “${answer}”. Yang dikirim selalu angka di kolom “Tahun ini”. Jawaban di telepon baru dipakai setelah kamu menulisnya di kolom itu.`,
+      ask: "Di pesanan berikutnya, sudah cocokkah angkamu dengan jawaban penyuluhnya?",
+    };
+  }
+  const odd = truth !== now || reason !== "";
+  return {
+    explain: `${ordered} tanpa menelepon ke sana. Penyuluhnya bisa menjawab “${answer}”. ${
+      odd
+        ? `Kenapa angkanya berubah dari ${last} menjadi ${now}, hanya orang di sana yang tahu.`
+        : `Dari ${last} menjadi ${now} itu perubahan yang biasa, jadi angkanya tidak perlu diganti.`
+    }`,
+    ask: "Di pesanan berikutnya, di baris mana jawaban penyuluh paling kamu butuhkan?",
+  };
+}
+
 /* ---------- Screen 2: five pens, one visit ---------- */
 
 export const DAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
@@ -232,6 +257,19 @@ export function penOutcome({ pens }: PenCase, visited: number): Outcome | null {
   return {
     label: `Di ${name} ${found}`,
     why: `${note ? "Itu sudah tertulis di catatannya. " : ""}Sorenya, susu dari satu kandang lain tidak datang. Kambingnya ternyata sudah lama di kebun tetangga.`,
+  };
+}
+
+/** Shows the figures of the empty pen, not what is wrong with them: that is the same every week. */
+export function penHint({ pens }: PenCase, visited: number): IlaHint {
+  const { name, milk, note } = pens[visited];
+  const missed = pens.find(({ state }) => state === "away")!;
+  const seen = note
+    ? `padahal keadaannya sudah tertulis: “${withoutPoint(note)}”`
+    : `yang susunya kadang naik dan kadang turun, antara ${Math.min(...milk)} dan ${Math.max(...milk)} liter`;
+  return {
+    explain: `Kamu ke ${name}, ${seen}. Yang kosong ternyata ${missed.name}, dengan catatan ${missed.milk.slice(0, -1).join(", ")}, dan ${missed.milk.at(-1)} liter.`,
+    ask: "Di minggu berikutnya, angka kandang mana yang tidak seperti hasil menakar susu?",
   };
 }
 
@@ -453,4 +491,23 @@ export function figuresOutcome(results: readonly FigureResult[]): string | null 
     needless ? `${COUNT_WORDS[needless]} orang repot tanpa perlu` : "",
   ].filter(Boolean);
   return `${capital(parts.join(", dan "))}.`;
+}
+
+/** An odd figure that was sent goes first, as on the result card. The next try brings six others. */
+export function figureHint(results: readonly FigureResult[]): IlaHint {
+  const { figure, yours, fits } =
+    results.find((one) => one.yours === "send" && one.fits === "ask") ?? results.find((one) => one.yours !== one.fits)!;
+  const { name, last, now, note, open } = figure;
+  const change =
+    last === now
+      ? `Angkanya persis sama dengan tahun lalu, ${writeFigure(figure, now)}`
+      : `Angkanya berubah dari ${writeFigure(figure, last)} menjadi ${writeFigure(figure, now)}`;
+  let reason = "perubahan yang biasa dari tahun ke tahun";
+  if (note) reason = `${open ? "padahal tertulis" : "dan sebabnya sudah tertulis:"} “${withoutPoint(note)}”`;
+  else if (open) reason = "dan tidak tertulis kenapa";
+  const so = fits === "ask" ? "Karena itu orangnya perlu ditanya dulu" : "Jadi angkanya bisa langsung dikirim";
+  return {
+    explain: `Untuk “${name}” kamu memilih “${CHOICE_NAMES[yours]}”. ${change}, ${reason}. ${so}.`,
+    ask: "Di antara angka berikutnya, mana yang janggal dan belum tertulis sebabnya?",
+  };
 }

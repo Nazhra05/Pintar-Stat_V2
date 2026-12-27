@@ -479,7 +479,7 @@
   .l75-paper {
     grid-template-columns: 58px minmax(0, 1fr);
     gap: 12px;
-    padding: 14px 14px 30px;
+    padding: 14px 14px 40px; /* a long note takes two lines at 360 px */
     font-size: 16px;
   }
 
