@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectClearHint } from "./hint-rules";
 import {
   FIRST_ROPE,
   LAST_ROPE,
@@ -6,6 +7,7 @@ import {
   ageToPlace,
   answerOf,
   beltCaseOf,
+  beltHint,
   beltItems,
   beltOutcome,
   boxesFor,
@@ -15,13 +17,16 @@ import {
   isReplied,
   moveRope,
   openSpring,
+  orderHint,
   orderOutcome,
   placeToRope,
   poolsCaseOf,
   rangeWords,
+  requestHint,
   requestResult,
   requestsMissed,
   requestsOf,
+  springHint,
   type BoxLabel,
   type PoolsCase,
   type Reply,
@@ -340,5 +345,108 @@ describe("three requests at once", () => {
     expect(isReplied({ figure: "", notes: false })).toBe(false);
     expect(isReplied(NOTES)).toBe(true);
     expect(isReplied(typed(0))).toBe(true);
+  });
+});
+
+describe("the hint about the own mistake", () => {
+  it("spring: names an own row that lies across the limit, and the rope that would have fitted", () => {
+    for (const round of ROUNDS.slice(0, 5)) {
+      const current = guestCaseOf(round);
+      const { floatBelow, freeFrom } = current;
+      for (const ropes of ALL_ROPES) {
+        const { floats, floatsNeeded, outcome } = openSpring(current, ropes);
+        if (!outcome) continue;
+        const { explain, ask } = springHint(current, ropes);
+        expectClearHint({ explain, ask }, `${round}, ${ropes}`);
+        const limit = floats === floatsNeeded ? freeFrom : floatBelow;
+        expect(explain).toContain(floats === floatsNeeded ? `gratis mulai umur ${freeFrom},` : `umur 0-${floatBelow - 1},`);
+        const [, from, to] = explain.match(/baris (\d+)(?:-(\d+))? tahun/)!.map(Number);
+        expect([0, ...ropes]).toContain(from);
+        expect(from).toBeLessThan(limit);
+        if (to) expect(to).toBeGreaterThanOrEqual(limit);
+        expect(explain).toContain(`antara umur ${limit - 1} dan ${limit}. Dengan tali di ${limit},`);
+      }
+    }
+  });
+
+  it("order: adds up the children of the three pools, and says where the own figure came from", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      const current = poolsCaseOf(round);
+      const needed = floatsNeededAt(current);
+      const each = current.pools.map(({ ages }) => ages.filter((age) => age < current.floatBelow).length);
+      const firstRows = current.pools.map(({ ages, ropes }) => groupsOf(ages, ropes)[0].count);
+      for (let order = 0; order <= 60; order++) {
+        if (order === needed) continue;
+        const hint = orderHint(current, order);
+        expectClearHint(hint, `${round}, ${order}`);
+        expect(hint.explain).toContain(`Kamu memesan ${order}`);
+        expect(hint.explain).toContain(`Semuanya ${each.join(" + ")}, jadi ${needed} pelampung.`);
+        expect(hint.explain.includes("baris pertama")).toBe(order === sum(firstRows));
+        // In the pool with the wider row the first row holds more than those who need a float
+        const wide = firstRows.findIndex((count, i) => count > each[i]);
+        const whole = order === needed + firstRows[wide] - each[wide];
+        expect(hint.explain.includes("termasuk semua anak")).toBe(whole);
+        expect(hint.explain).toContain(`dan di ${current.pools[wide].name} ${each[wide]} menurut catatannya`);
+        const [, narrow, parts] = hint.explain.match(/di (Kolam .) ada ([\d +]+),/)!;
+        expect(sum(parts.split(" + ").map(Number))).toBe(each[current.pools.findIndex(({ name }) => name === narrow)]);
+      }
+    }
+  });
+
+  it("belt: names a thing that was written twice or fell, and three labels that fit", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      const current = beltCaseOf(round);
+      const { kinds, labels: all } = current;
+      for (const one of all) for (const two of all) for (const three of all) {
+        const labels = [one, two, three];
+        if (new Set(labels).size < 3 || beltOutcome(current, labels) === null) continue;
+        const hint = beltHint(current, labels);
+        expectClearHint(hint, `${round}, ${labels.map(({ name }) => name)}`);
+        const recap = sum(beltItems(current).map(({ id }) => boxesFor(id, labels).length));
+        const said = hint.explain.match(/(?:^|\. )([A-Z][a-z ]+?) (?:tidak )?cocok dengan/)![1].toLowerCase();
+        const kind = kinds.find(({ name }) => name === said)!;
+        const boxes = boxesFor(kind.id, labels).length;
+        expect(hint.explain).toContain(`jadi ${kind.count} barang itu`);
+        if (recap > 10) {
+          expect(boxes).toBeGreaterThan(1);
+          expect(hint.explain).toContain(`ditulis ${boxes === 2 ? "dua" : "tiga"} kali`);
+        } else expect(boxes).toBe(0);
+        const fitting = hint.explain.match(/Dengan label (.+?), tiap barang/)![1].split(/, | dan /);
+        expect(beltOutcome(current, fitting.map((name) => all.find((label) => label.name === name)!))).toBeNull();
+      }
+    }
+  });
+
+  it("requests: works out what the tables tell, for a figure and for the notes", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      for (const request of requestsOf(round)) {
+        const answer = answerOf(request);
+        const replies = Array.from({ length: 61 }, (_, figure): Reply => ({ figure: String(figure), notes: false }));
+        for (const reply of [...replies, { figure: "", notes: true }]) {
+          if (requestResult(request, reply).right) continue;
+          const { explain, ask } = requestHint(request, reply);
+          expectClearHint({ explain, ask }, `${round}, ${request.what} ${reply.figure}`);
+          expect(explain).toContain(reply.notes ? `catatan untuk ${request.what},` : `Kamu menulis ${reply.figure} untuk ${request.what}`);
+          const mixed = request.tables.find(({ rows }) => rows.some(({ asked }) => asked === "part"));
+          if (mixed) {
+            const other = request.tables.find((table) => table !== mixed)!;
+            const clear = explain.match(/Di (.+?) jumlahnya terbaca, ([\d +]+)\./)!;
+            expect(clear[1]).toBe(other.place);
+            expect(sum(clear[2].split(" + ").map(Number))).toBe(sum(other.rows.filter(({ asked }) => asked === "yes").map(({ count }) => count)));
+            for (const { label, asked } of mixed.rows) expect(explain.includes(`“${label}”`)).toBe(asked === "part");
+            continue;
+          }
+          expect(explain).toContain(`, jadi ${answer}.`);
+          for (const { rows } of request.tables) {
+            for (const { count, asked } of rows) if (asked === "yes") expect(explain).toMatch(new RegExp(`\\b${count}\\b`));
+          }
+          const beside = explain.match(/jumlah baris (\S+) di kedua tabel/)?.[1];
+          if (beside) {
+            const row = ["pertama", "kedua", "ketiga", "keempat"].indexOf(beside);
+            expect(String(sum(request.tables.map(({ rows }) => rows[row].count)))).toBe(reply.figure);
+          }
+        }
+      }
+    }
   });
 });

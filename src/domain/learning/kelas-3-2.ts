@@ -1,4 +1,5 @@
 import { writeNumber } from "./calculator";
+import type { IlaHint } from "./hint";
 
 /**
  * Sumbu Grafik. The learner sets where the axis of a price poster starts, divides minibuses by
@@ -109,6 +110,14 @@ export function posterOutcome(current: PriceCase, start: number): Outcome | null
   };
 }
 
+/** The axis belongs at 0 in every case, so this stops at the heights as they were drawn. */
+export function posterHint({ prices: [here, , there] }: PriceCase, start: number): IlaHint {
+  return {
+    explain: `Harga sekilo di ${here.place} ${here.price} ribu, di ${there.place} ${there.price} ribu. Grafik yang kamu pasang mulai dari ${start}, jadi batangnya hanya setinggi ${here.price - start} dan ${there.price - start}. Pembeli membandingkan tinggi itu.`,
+    ask: `Di papan berikutnya, apakah batang ${there.place} terlihat semurah harganya?`,
+  };
+}
+
 /* ---------- Screen 2: the minibuses for the supporters ---------- */
 
 export const SEATS = 10;
@@ -154,6 +163,16 @@ export function carOutcome(current: FanCase, cars: number): Outcome | null {
   };
 }
 
+export function carHint(current: FanCase, cars: number): IlaHint {
+  const { fans, axis } = current;
+  const tallest = fans[0] > fans[1] ? 0 : 1;
+  const times = (fans[tallest] - axis.start) / (fans[1 - tallest] - axis.start);
+  return {
+    explain: `Grafik panitia mulai dari ${axis.start}, jadi batang ${PLACES[tallest]} tergambar ${times} kali setinggi batang ${PLACES[1 - tallest]}. Orangnya ${fans[0]} dan ${fans[1]}, jadi butuh ${fans[0] / SEATS} dan ${fans[1] / SEATS} mobil, sedangkan kamu membagi ${cars} dan ${carsOf(current) - cars}.`,
+    ask: "Di grafik berikutnya, angka berapa yang sejajar dengan puncak tiap batang?",
+  };
+}
+
 /* ---------- Screen 3: the temperature of Naufal ---------- */
 
 export const HOURS = ["pagi", "siang", "sore", "malam"] as const;
@@ -186,6 +205,15 @@ export function feverOutcome(fever: readonly number[], start: number): Outcome |
   return {
     label: "Demam Naufal baru ditolong pagi harinya.",
     why: `Suhunya naik ${feverWords(fever)}, tetapi dari pintu garisnya terlihat hampir datar. Sekarang Naufal sudah minum obat dan mulai pulih.`,
+  };
+}
+
+/** Nearly the same start fits in every case, so this stops at the empty space under the line. */
+export function feverHint(fever: readonly number[], start: number): IlaHint {
+  const degrees = (value: number) => writeNumber(Math.round(value * 10) / 10);
+  return {
+    explain: `Suhu Naufal naik ${degrees(lastOf(fever) - fever[0])} derajat. Grafikmu mulai dari ${start}, jadi di bawah garisnya ada ruang kosong ${degrees(fever[0] - start)} derajat. Di samping ruang sebesar itu, kenaikannya hampir tidak terlihat.`,
+    ask: "Di grafik berikutnya, berapa derajat ruang kosong di bawah garisnya?",
   };
 }
 
@@ -368,6 +396,31 @@ export function chartResult(chart: MeetingChart, axes: readonly Axis[]): Result 
     right: false,
     label: `${missing} lampu menumpuk di ${PLACES[1 - short]}, ${missing} lampu jalan ${PLACES[short]} tetap mati.`,
     why: `Sangir dapat ${shares[0]} lampu, padahal yang mati ${dead[0]}. Pauh Duo dapat ${shares[1]}, padahal yang mati ${dead[1]}.`,
+  };
+}
+
+/** About one chart that misled the meeting. The next try brings three others. */
+export function chartHint(chart: MeetingChart, axes: readonly Axis[]): IlaHint {
+  const { topic, parts } = chart;
+  const [{ start, top }] = axes;
+  const { values } = parts[0];
+  if (topic === "road") {
+    const money = roadMoney(chart, axes[0]);
+    return {
+      explain: `Grafik jalan rusak yang kamu kirim mulai dari ${start}. Dari ${values[0]} km hanya ${values[0] - start} yang tergambar, dan dari ${values[1]} km hanya ${values[1] - start}. Uangnya dibagi menurut tinggi batang itu: ${money[0]} dan ${money[1]} miliar.`,
+      ask: "Di grafik batang berikutnya, mulai dari angka berapa batangnya digambar?",
+    };
+  }
+  if (topic === "fridge") {
+    // The same end fits in every case, so it is not told
+    return {
+      explain: `Suhu tertinggi di lemari vaksin hanya ${lastOf(values)} derajat, tetapi grafik yang kamu kirim sampai ${top}. Garisnya hanya memakai bagian paling bawah, jadi kenaikannya hampir tidak terlihat.`,
+      ask: "Di grafik garis berikutnya, seberapa jauh ujung grafiknya dari angka tertinggi?",
+    };
+  }
+  return {
+    explain: `Grafik lampu ${PLACES[0]} kamu kirim dari ${start} sampai ${top}, ${PLACES[1]} dari ${axes[1].start} sampai ${axes[1].top}. Di ${PLACES[1]} ${lastOf(parts[1].values)} lampu mati, sepuluh kali ${PLACES[0]}, tetapi batangnya tidak tergambar sepuluh kali lebih tinggi.`,
+    ask: "Di dua grafik lampu berikutnya, apakah batang yang sama tinggi berarti jumlah yang sama?",
   };
 }
 

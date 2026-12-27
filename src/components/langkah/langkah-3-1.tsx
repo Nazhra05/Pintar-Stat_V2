@@ -8,6 +8,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -27,6 +28,7 @@ import {
   binTable,
   blockWords,
   blockedCells,
+  chartHint,
   chartOf,
   chartOutcome,
   compostTable,
@@ -495,7 +497,11 @@ function Desk({
               </button>
             ))}
           </div>
-          {chart ? <ChartPicture table={table} chart={chart} /> : <p className="l31-empty">Grafikmu muncul di sini.</p>}
+          {chart ? (
+            <ChartPicture table={table} chart={chart} />
+          ) : (
+            <p className="l31-empty">Nama di kiri mengambil satu baris, nama di atas satu kolom. Grafikmu muncul di sini.</p>
+          )}
         </div>
       </div>
     </>
@@ -591,8 +597,8 @@ interface Work {
 const LAST_STEP = LESSON_31_TOTAL_STEPS - 1;
 const ERRANDS: readonly (readonly Errand[])[] = [[BIN], [TRUCK], [COMPOST], PEOPLE];
 const TABLES: readonly ((round: number) => Table)[] = [binTable, truckTable, compostTable, peopleTable];
-const EVERY_MONTH = "Gerobak sampah tiap bulan, sampai bulan ini";
-const CAPTIONS = [EVERY_MONTH, EVERY_MONTH, "Gerobak sampah bulan ini, menurut jenisnya", EVERY_MONTH];
+const EVERY_MONTH = "Gerobak sampah, sampai bulan ini";
+const CAPTIONS = [EVERY_MONTH, EVERY_MONTH, "Gerobak sampah bulan ini", EVERY_MONTH];
 
 const newWork = (round: number, todo: readonly number[]): Work => ({
   round,
@@ -603,42 +609,26 @@ const newWork = (round: number, todo: readonly number[]): Work => ({
 const everyone = (step: number) => ERRANDS[step].map((_, i) => i);
 const FIRST_WORK: readonly Work[] = ERRANDS.map((_, step) => newWork(0, everyone(step)));
 
-const INSTRUCTIONS = [
+const INSTRUCTIONS: readonly IlaInstructionText[] = [
   {
     task: "Buat grafik untuk Bu Kepala.",
-    how: "Ketuk nama bulan atau nama pasar untuk memblok isi tabelnya, seperti di Excel. Lalu pilih bentuknya dan gantung di dinding.",
+    onStage: "Di tabel, ketuk yang ditanyakan Bu Kepala, lalu pilih bentuk grafiknya.",
+    how: "Nama bulan atau pasar bisa diketuk. Ketuk lagi untuk melepas.",
   },
   {
     task: "Buat grafik untuk truk bulan depan.",
-    how: "Blok isi tabelnya dan pilih bentuknya. Bu Kepala mengirim truk menurut yang ia lihat.",
+    onStage: "Pasar mana yang baknya tidak muat bulan depan? Perlihatkan dengan grafik.",
+    how: "Pilih juga bentuknya. Bu Kepala mengirim truk menurut yang ia lihat.",
   },
   {
     task: "Buat grafik untuk rumah kompos.",
-    how: "Rumahnya dibangun sebesar bagian sayur yang Bu Kepala lihat di grafikmu.",
+    onStage: "Seberapa besar bagian sayur dari semua sampah? Perlihatkan ke Bu Kepala.",
+    how: "Rumah komposnya dibangun sebesar bagian sayur yang ia lihat.",
   },
   {
-    task: "Buat satu grafik untuk tiap orang.",
-    how: "Semuanya dari tabel yang sama. Grafiknya dikirim bersama, lalu mereka bertindak menurut yang mereka lihat.",
-  },
-];
-
-/** For whoever was wrong three times on a screen, in the order of the screens. */
-const HINTS: readonly IlaHint[] = [
-  {
-    explain: "Semua yang kamu blok ikut tergambar, juga yang tidak ditanya. Kalau kamu hanya mengetuk nama bulan, semua pasar di bulan itu ikut. Pilih bentuk yang langsung memperlihatkan bedanya.",
-    ask: "Bu Kepala mau membandingkan apa, dan di bulan yang mana?",
-  },
-  {
-    explain: "Bulan depan belum ada di tabel. Yang paling banyak sekarang belum tentu yang terus bertambah. Arahnya baru terlihat kalau beberapa bulan dibaca berurutan.",
-    ask: "Bentuk mana yang memperlihatkan perubahan tiap pasar dari bulan ke bulan?",
-  },
-  {
-    explain: "Bagian sayur berarti sayur dibanding semua sampah. Kalau “Jumlah” ikut bersama semua jenis, sampahnya terhitung dua kali. Ketuk “Jumlah” untuk melepasnya.",
-    ask: "Bentuk mana yang memperlihatkan satu bagian di dalam keseluruhannya?",
-  },
-  {
-    explain: "Pertanyaannya bisa mencari yang terbanyak, perubahan, atau bagian dari semua. Untuk tiap jenis, kamu sudah kenal bentuk yang cocok. Periksa juga apakah “Jumlah” ikut terblok, karena itu bukan pasar.",
-    ask: "Orang ini butuh satu bulan, atau beberapa bulan berurutan?",
+    task: "Jawab pertanyaan mereka dengan grafik.",
+    onStage: "Buat satu grafik untuk tiap orang, lalu kirim semuanya.",
+    how: "Mereka bertindak menurut grafik yang mereka lihat.",
   },
 ];
 
@@ -763,7 +753,18 @@ export function Langkah31({
     change({ ...work, sent: true });
     toTop();
   };
+  let instruction: IlaInstructionText | undefined = INSTRUCTIONS[step];
+  if (isCompleteView || (work.sent && step === LAST_STEP)) {
+    instruction = undefined;
+  } else if (step === LAST_STEP && errands.length === 1) {
+    instruction = {
+      task: "Jawab pertanyaannya dengan grafik.",
+      onStage: `Buat grafik untuk ${errands[0].who.toLowerCase()}, lalu kirim.`,
+      how: "Ia bertindak menurut grafik yang ia lihat.",
+    };
+  }
   let feedback: IlaDockFeedback | null = null;
+  let hint: IlaHint | undefined;
   let primaryLabel = step === LAST_STEP ? (errands.length > 1 ? "Kirim semuanya" : "Kirim grafiknya") : "Gantung grafiknya";
   let primaryDisabled = charts.some((chart) => chart === null);
 
@@ -778,6 +779,7 @@ export function Langkah31({
     if (missed.length > 0) {
       const [{ errand, chart }] = missed;
       const outcome = chartOutcome(table, chart, errand);
+      hint = chartHint(table, chart, errand);
       feedback =
         step === LAST_STEP
           ? { kind: "wrong", label: `${COUNT_WORDS[missed.length]} grafik belum menjawab pertanyaannya.` }
@@ -851,7 +853,6 @@ export function Langkah31({
     );
   }
 
-  const showsResults = work.sent && step === LAST_STEP;
   return (
     <IlaShell
       title={title}
@@ -860,12 +861,12 @@ export function Langkah31({
       currentStep={step}
       totalSteps={LESSON_31_TOTAL_STEPS}
       isCompleteView={isCompleteView}
-      instruction={isCompleteView || showsResults ? undefined : INSTRUCTIONS[step]}
-      prompt={showsResults ? "Ini yang terjadi dengan grafikmu." : undefined}
+      instruction={instruction}
+      prompt={instruction || isCompleteView ? undefined : "Ini yang terjadi dengan grafikmu."}
       canGoBack={step > 0}
       onBack={() => (!work.sent && view > 0 ? showView(view - 1) : goTo(step - 1))}
       feedback={feedback}
-      hint={HINTS[step]}
+      hint={hint}
       primaryLabel={primaryLabel}
       primaryDisabled={primaryDisabled}
       onPrimary={onPrimary}

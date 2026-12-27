@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { CALCULATOR_OFF, calculatorResult, pressKey, type CalculatorKey } from "./calculator";
+import { CALCULATOR_OFF, calculatorResult, pressKey, writeNumber, type CalculatorKey } from "./calculator";
+import { expectClearHint } from "./hint-rules";
 import {
   BOOKS_PER_VISITOR,
   DIRECTION_WORDS,
   EMPTY_REPORT,
   bookCaseOf,
+  bookHint,
   bookOutcome,
   booksAfter,
   calendarOf,
   canSendPosts,
   certificateResult,
   chairCaseOf,
+  chairHint,
   chairOutcome,
   chairsResult,
   differenceOf,
@@ -18,10 +21,12 @@ import {
   fastest,
   guestsOf,
   lowOf,
+  monthHint,
   monthName,
   monthOutcome,
   mostExtra,
   percentOf,
+  postsHint,
   postsOf,
   reportResult,
   reportWords,
@@ -285,4 +290,139 @@ it("a second try cannot reuse the first answer", () => {
       expect(fresh).not.toBe(old);
     });
   }
+});
+
+describe("the hints", () => {
+  const TYPED = [...Array.from({ length: 160 }, (_, i) => i), 33.3, 37.5, 300, 700, 1000];
+  const rounded = (percent: number) => `${writeNumber(Math.round(percent * 10) / 10)}%`;
+
+  it("on books work the percentage out, and say where a wrong one came from", () => {
+    for (const round of ROUNDS) {
+      const current = bookCaseOf(round);
+      const { before, now } = current;
+      const difference = now - before;
+      for (const typed of [...TYPED, byNow(current), (now / before) * 100].filter((one) => bookOutcome(current, one))) {
+        const where = `${before} to ${now}, typed ${typed}`;
+        const { explain, ask } = bookHint(current, typed);
+        expectClearHint({ explain, ask }, where);
+        expect(explain, where).toContain(`Kamu menulis ${writeNumber(typed)}%`);
+        expect(explain, where).toContain(`Dari ${before} jadi ${now} orang, tambahannya ${difference}.`);
+        expect(explain, where).toContain(`${difference} dari ${before} itu ${rounded(percentOf(current))}.`);
+        expect(explain.includes(`itu ${difference} dibagi ${now}, angka tahun ini`), where).toBe(Math.abs(typed - byNow(current)) < (Number.isInteger(typed) ? 1 : 0.51));
+        expect(explain.includes(`${difference} itu selisih orangnya`), where).toBe(typed === difference);
+      }
+    }
+  });
+
+  it("on chairs go down and up again from the right number", () => {
+    for (const round of ROUNDS) {
+      const current = chairCaseOf(round);
+      const [low, guests] = [lowOf(current), guestsOf(current)];
+      for (const chairs of [...TYPED.filter(Number.isInteger), current.usual, low].filter((one) => chairOutcome(current, one))) {
+        const where = `${current.usual}, ${current.percent}%, ${chairs} chairs`;
+        const { explain, ask } = chairHint(current, chairs);
+        expectClearHint({ explain, ask }, where);
+        expect(explain, where).toContain(` ${guests} orang`);
+        expect(explain, where).toMatch(new RegExp(`[Nn]aik ${current.percent}% dari ${low} `));
+        expect(explain, where).toMatch(new RegExp(`(menambah|Tambahannya) ${guests - low}[.,]`));
+        expect(explain, where).toContain(chairs === low ? `${low} kursi pas untuk bulan lalu` : `bukan ${writeNumber(chairs)}`);
+        expect(explain.includes("seperti biasanya"), where).toBe(chairs === current.usual);
+      }
+    }
+  });
+
+  it("on months work a wrong figure out, and never point at the right month", () => {
+    const kinds = new Set<string>();
+    for (const round of ROUNDS.slice(0, 6)) {
+      const calendar = calendarOf(round);
+      const now = calendar[12];
+      for (let month = 0; month < 12; month++) {
+        const chosen = calendar[month];
+        const change = { before: chosen.visitors, now: now.visitors };
+        const right: Direction = change.now > change.before ? "up" : "down";
+        for (const direction of ["up", "down"] as const) {
+          for (const percent of [...TYPED, percentOf(change), byNow(change), differenceOf(change)]) {
+            const report = { month, direction, percent };
+            const outcome = monthOutcome(calendar, report);
+            if (!outcome) continue;
+            kinds.add(outcome.picture);
+            const where = `${monthName(chosen)} ${change.before} to ${change.now}, ${direction} ${percent}`;
+            const { explain, ask } = monthHint(calendar, report, outcome.picture);
+            expectClearHint({ explain, ask }, where);
+            expect(explain, where).toContain(monthName(chosen));
+            if (outcome.picture !== "returned") {
+              expect(explain, where).toContain(`${chosen.visitors} orang`);
+              expect(explain, where).toContain(now.name);
+              expect(`${explain} ${ask}`, where).not.toContain(monthName(calendar[0]));
+              expect(explain, where).not.toContain(String(calendar[0].visitors));
+              const others = calendar.map(({ visitors }) => visitors).filter((visitors) => visitors !== chosen.visitors);
+              if (outcome.picture === "swapped") expect(Math.max(...others), where).toBeLessThan(chosen.visitors);
+              if (outcome.picture === "garage") expect(others.filter((visitors) => visitors > chosen.visitors).length, where).toBeGreaterThanOrEqual(10);
+              continue;
+            }
+            expect(explain, where).toContain(`Dari ${change.before} ke ${change.now} orang, pengunjungnya ${DIRECTION_WORDS[right]}`);
+            expect(explain.includes(`, bukan ${DIRECTION_WORDS[direction]}.`), where).toBe(direction !== right);
+            if (!explain.includes("Persennya sudah cocok")) {
+              expect(explain, where).toContain(`Selisih ${differenceOf(change)} dari ${change.before} `);
+              expect(explain, where).toContain(`itu ${rounded(percentOf(change))}. Kamu menulis ${writeNumber(percent)}%`);
+            } else {
+              expect(direction, where).not.toBe(right);
+              expect(Math.abs(percent - percentOf(change)), where).toBeLessThan(1);
+            }
+          }
+        }
+      }
+    }
+    expect([...kinds].sort()).toEqual(["garage", "returned", "swapped", "waiting"]);
+  });
+
+  it("on the posts take the first thing that missed, with the figures of that post", () => {
+    for (const round of ROUNDS) {
+      const posts = postsOf(round);
+      const [most, best] = [mostExtra(posts), fastest(posts)];
+      const good = posts.map((post): PostReport => ({
+        direction: post.now > post.before ? "up" : "down",
+        amount: String(differenceOf(post)),
+        percent: String(percentOf(post)),
+      }));
+      const bad = good.map((report): PostReport => ({ ...report, percent: "3" }));
+      for (let chairs = 0; chairs < 3; chairs++) {
+        for (let certificate = 0; certificate < 3; certificate++) {
+          if (chairs === most && certificate === best) continue;
+          const where = `${JSON.stringify(posts)} chairs ${chairs} certificate ${certificate}`;
+          const { explain, ask } = postsHint(posts, bad, { chairs, certificate });
+          expectClearHint({ explain, ask }, where);
+          const [at, goal] = chairs === most ? [posts[certificate], posts[best]] : [posts[chairs], posts[most]];
+          expect(explain, where).toContain(`${chairs === most ? "Piagam" : "Kursi"}nya kamu bawa ke ${at.name}, `);
+          expect(explain, where).toContain(` ${at.before} `);
+          expect(explain, where).toContain(at.now < at.before ? `turun dari ${at.before} jadi ${at.now} orang` : rounded(percentOf(at)));
+          expect(explain, where).toContain(
+            chairs === most
+              ? `Di ${goal.name} tambahannya ${differenceOf(goal)} dari ${goal.before} orang, jadi ${rounded(percentOf(goal))}.`
+              : `Di ${goal.name} orang barunya ${differenceOf(goal)}.`
+          );
+        }
+      }
+      posts.forEach((post, i) => {
+        const difference = differenceOf(post);
+        for (const direction of ["up", "down"] as const) {
+          for (const people of [difference, post.now, 1, 999]) {
+            for (const percent of [percentOf(post), byNow(post), difference, 3, 52, 150]) {
+              const report: PostReport = { direction, amount: String(people), percent: percent.toFixed(1) };
+              if (reportResult(post, report).right) continue;
+              const where = `${post.name} ${post.before} to ${post.now}, ${reportWords(report)}`;
+              const { explain, ask } = postsHint(posts, good.map((one, j) => (j === i ? report : one)), { chairs: most, certificate: best });
+              expectClearHint({ explain, ask }, where);
+              expect(explain, where).toContain(`Di ${post.name} kamu menulis `);
+              expect(explain, where).toContain(`${difference} orang, dan ${difference} dari ${post.before} itu ${rounded(percentOf(post))}.`);
+              const peopleFit = direction === good[i].direction && people === difference;
+              expect(explain.includes(`${writeNumber(people)} orang. Dari`) || explain.includes(`${writeNumber(people)} orang, padahal`), where).toBe(!peopleFit);
+              const leads = /berarti jadi ([\d.]+), padahal yang datang (\d+)/.exec(explain);
+              if (leads) expect(leads[1], where).not.toBe(leads[2]);
+            }
+          }
+        }
+      });
+    }
+  });
 });

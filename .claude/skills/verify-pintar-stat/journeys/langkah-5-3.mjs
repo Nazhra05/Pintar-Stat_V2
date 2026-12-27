@@ -135,7 +135,7 @@ export default async function standarData({ page, expect, step, shot, db, fillCa
   await expect(catalogue).toHaveValue("");
   await takeStandard("wisata", "jumlah kunjungan wisatawan nusantara");
   await catalogue.fill("menara");
-  await expect(page.getByText("Tidak ada hasil untuk “menara”.")).toBeVisible();
+  await expect(page.getByText("Tidak ada hasil untuk “menara”. Coba kata lain.")).toBeVisible();
   await view("search-nothing", { fullPage: false });
   await expect(dock("Kirim ketiganya")).toBeDisabled();
   await button("Tanya Diskominfo").click();
@@ -162,7 +162,7 @@ export default async function standarData({ page, expect, step, shot, db, fillCa
     if (standard) await takeStandard(word, standard);
     else {
       await catalogue.fill(word);
-      await expect(page.getByText(`Tidak ada hasil untuk “${word}”.`)).toBeVisible();
+      await expect(page.getByText(`Tidak ada hasil untuk “${word}”. Coba kata lain.`)).toBeVisible();
       await button("Tanya Diskominfo").click();
     }
   }
@@ -227,7 +227,7 @@ export default async function standarData({ page, expect, step, shot, db, fillCa
   step("the own data without a standard: what was there stays, and a swapped Ukuran and Satuan reads oddly");
   await openWith({ sector: "kominfo", schedule: "Tahunan", daftarDataFilled: true, standarData: { konsep: "Menara komunikasi" } });
   await catalogue.fill("menara");
-  await expect(page.getByText("Tidak ada hasil untuk “menara”.")).toBeVisible();
+  await expect(page.getByText("Tidak ada hasil untuk “menara”. Coba kata lain.")).toBeVisible();
   await dock("Lihat isianku").click();
   await expect(page.getByLabel("Konsep", { exact: true })).toHaveValue("Menara komunikasi");
   const fill = async (values) => {

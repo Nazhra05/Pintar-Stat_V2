@@ -55,7 +55,6 @@
 
 .l31-sheet caption {
   padding-bottom: 8px;
-  font-size: 14.5px;
   text-align: left;
 }
 
@@ -181,9 +180,9 @@
 .l31-empty {
   margin: 0;
   padding: 20px 12px;
-  color: var(--color-ink-secondary);
   font-size: 15px;
   text-align: center;
+  text-wrap: balance;
 }
 
 .l31-tabs {
@@ -482,7 +481,6 @@
 
   .l31-sheet caption {
     padding-bottom: 6px;
-    font-size: 13.5px;
   }
 
   .l31-sheet :is(th, td),

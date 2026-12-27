@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
+import { expectClearHint } from "./hint-rules";
 import { DATA_SOURCE_OPTIONS, SCHEDULE_CHIPS } from "./dataku-choice";
 import { MONTHS } from "../beranda/period";
 import {
   SCHEDULES,
+  deskHint,
   deskOf,
   figureOn,
   fittingSchedule,
   frontOf,
   nameOf,
+  oldListHint,
   oldListOf,
+  ownHint,
   ownYear,
+  pileHint,
   pilesOf,
   runYear,
   yearOutcome,
@@ -251,5 +256,91 @@ describe("the row of the own office", () => {
     expect(kind("Data", "Bulanan", "Sesuai permintaan")).toBe("stale");
     expect(kind("Data", "Tahunan", "Bulanan")).toBe("ignored");
     expect(kind("Data", "Sesuai permintaan", "Harian")).toBe("ignored");
+  });
+});
+
+describe("the hints", () => {
+  /** What the result card is about: the event with the label of the outcome; of two alike, the one in the drought. */
+  const worst = (items: readonly Item[], list: DataList) => {
+    const label = outcomeOf(items, list)?.label;
+    const alike = runYear(items, list).filter(({ trouble }) => trouble !== undefined && trouble.label === label);
+    const event = alike.find(({ month }) => MONTHS[month] === "Agustus") ?? alike[0];
+    return items.find(({ id }) => id === event?.about);
+  };
+
+  it("desk: the file of the result card, and what is written on it", () => {
+    const seen = new Set<string>();
+    for (const round of ROUNDS.slice(0, 6)) {
+      const desk = deskOf(round);
+      for (const chosen of answers(desk, [null, undefined])) {
+        const list = listOf(desk, chosen);
+        const item = worst(desk, list);
+        if (!item || list.length === 0) continue;
+        const { explain, ask } = deskHint(desk, list);
+        expectClearHint({ explain, ask }, `round ${round}, ${list.map(({ id }) => id).join()}`);
+        const listed = list.some(({ id }) => id === item.id);
+        expect(explain).toContain(`Berkas “${nameOf(item.id)}” kamu ${listed ? "taruh di daftar" : "tinggalkan di meja"}.`);
+        expect(explain).toContain(`Di berkasnya tertulis “${frontOf(item.id)}”`);
+        expect(explain.includes("kantor itu juga membuat daftar sendiri")).toBe(frontOf(item.id).startsWith("salinan dari"));
+        seen.add(explain);
+      }
+    }
+    expect(seen.size).toBeGreaterThan(10);
+  });
+
+  it("piles: the forms, the schedule that follows from them, and the chosen one", () => {
+    for (const round of ROUNDS.slice(0, 6)) {
+      const piles = pilesOf(round);
+      for (const chosen of answers(piles, SCHEDULES)) {
+        const list = listOf(piles, chosen);
+        const item = worst(piles, list);
+        if (!item?.forms) continue;
+        const { explain, ask } = pileHint(piles, list);
+        expectClearHint({ explain, ask }, `round ${round}, ${chosen.join()}`);
+        expect(explain).toContain(`“${nameOf(item.id)}” berisi ${item.forms.length} formulir`);
+        if (item.forms.length < 12) for (const month of item.forms) expect(explain).toContain(MONTHS[month]);
+        expect(explain).toContain(`jadwalnya ${fittingSchedule(item)}. Kamu memilih ${list.find(({ id }) => id === item.id)?.schedule},`);
+      }
+    }
+  });
+
+  it("last year's list: the note about the row, or that there is none", () => {
+    for (const round of ROUNDS.slice(0, 7)) {
+      const old = oldListOf(round);
+      for (const chosen of answers(old.items, everySchedule)) {
+        const list = listOf(old.items, chosen);
+        const item = worst(old.items, list);
+        if (!item || list.length === 0) continue;
+        const { explain, ask } = oldListHint(old, list);
+        const where = `round ${round}, ${chosen.join()}`;
+        expectClearHint({ explain, ask }, where);
+        const name = nameOf(item.id);
+        const quoted = /“(.+?)”/.exec(explain)?.[1];
+        const last = old.list.find(({ id }) => id === item.id);
+        // Only the row that stayed the same is in no note
+        if (last && last.schedule === fittingSchedule(item)) expect(quoted, where).toBe(name);
+        else {
+          expect(old.notes, where).toContain(`${quoted}.`);
+          expect(quoted?.toLowerCase(), where).toContain(name.toLowerCase());
+        }
+        const fitting = fittingSchedule(item);
+        const row = list.find(({ id }) => id === item.id);
+        expect(explain, where).toContain(fitting ? `perlu ada, dengan jadwal ${fitting},` : "tidak perlu ada lagi,");
+        let yours = "tidak ada.";
+        if (row) yours = fitting ? `jadwalnya ${row.schedule}.` : "masih ada.";
+        expect(explain.endsWith(`sedangkan di daftarmu ${yours}`), where).toBe(true);
+      }
+    }
+  });
+
+  it("own data: both answers, and not which one to change", () => {
+    for (const { schedule: made, label } of DATA_SOURCE_OPTIONS) {
+      for (const schedule of SCHEDULE_CHIPS.filter((chip) => chip !== made)) {
+        const { explain, ask } = ownHint(made, schedule);
+        expectClearHint({ explain, ask }, `${made}, ${schedule}`);
+        expect(explain).toContain(`“${label}”, tetapi jadwalnya kamu isi ${schedule}.`);
+        expect(`${explain} ${ask}`).not.toContain(made); // the schedule that would fit
+      }
+    }
   });
 });

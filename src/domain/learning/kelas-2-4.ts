@@ -1,4 +1,5 @@
 import { pressKey, readNumber, writeNumber, type Calculator } from "./calculator";
+import type { IlaHint } from "./hint";
 
 /**
  * Pertumbuhan. The learner adds books by the percentage they typed, sets out chairs after a fall and
@@ -44,6 +45,15 @@ function writePercent(value: number): string {
 function closeTo(typed: number, real: number): boolean {
   const gap = Math.abs(typed - real);
   return gap <= 0.5 || (Number.isInteger(typed) && gap < 1);
+}
+
+/** Where a wrong percentage came from: how the sentence about it ends. */
+function percentOrigin(change: Change, typed: number, nowWords: string): string {
+  const difference = differenceOf(change);
+  if (closeTo(typed, (difference / change.now) * 100)) return `: itu ${difference} dibagi ${change.now}, angka ${nowWords}.`;
+  if (typed === difference) return `, padahal ${difference} itu selisih orangnya, belum persennya.`;
+  if (closeTo(typed, (change.now / change.before) * 100)) return `: itu seluruh pengunjung ${nowWords}, bukan perubahannya saja.`;
+  return ".";
 }
 
 /**
@@ -95,6 +105,16 @@ export function bookOutcome(current: Change, percent: number): Outcome | null {
   };
 }
 
+/** The next try brings other figures, so this one is worked out to its end. */
+export function bookHint(current: Change, percent: number): IlaHint {
+  const { before, now } = current;
+  const difference = differenceOf(current);
+  return {
+    explain: `Kamu menulis ${writeNumber(percent)}%${percentOrigin(current, percent, "tahun ini")} Dari ${before} jadi ${now} orang, tambahannya ${difference}. Kenaikan dihitung dari tahun lalu, dan ${difference} dari ${before} itu ${writePercent(percentOf(current))}.`,
+    ask: "Di angka berikutnya, berapa tambahannya, dan dari berapa orang tahun lalu?",
+  };
+}
+
 /* ---------- Screen 2: the same percentage down and up ---------- */
 
 export interface ChairCase {
@@ -134,6 +154,19 @@ export function chairOutcome(current: ChairCase, chairs: number): Outcome | null
   return {
     label: `${writeNumber(chairs - guests)} kursi kosong.`,
     why: `Yang datang ${guests} orang. Di balai nagari hari ini ada rapat, dan di sana kursinya kurang.`,
+  };
+}
+
+/** The next try brings other figures. */
+export function chairHint(current: ChairCase, chairs: number): IlaHint {
+  const { usual, percent } = current;
+  const [low, guests] = [lowOf(current), guestsOf(current)];
+  return {
+    explain:
+      chairs === low
+        ? `${low} kursi pas untuk bulan lalu, waktu mobilnya rusak. Bulan ini pengunjungnya naik ${percent}% dari ${low} orang itu. Tambahannya ${guests - low}, jadi yang datang ${guests} orang.`
+        : `Turun ${percent}% dari ${usual} orang berarti berkurang ${usual - low}, jadi tinggal ${low}. Naik ${percent}% dari ${low} hanya menambah ${guests - low}. Jadi ${guests} orang, bukan ${writeNumber(chairs)}${chairs === usual ? " seperti biasanya" : ""}.`,
+    ask: "Di cerita berikutnya, persen naiknya dihitung dari berapa orang?",
   };
 }
 
@@ -237,6 +270,35 @@ export function monthOutcome(calendar: Calendar, report: MonthReport): (Outcome 
     picture: "waiting",
     label: "Di kantor tidak ada yang bertanya.",
     why: `${compared} Angkanya hampir sama. Padahal sejak ${monthName(calendar[1])} satu nagari tidak lagi didatangi.`,
+  };
+}
+
+/**
+ * The next try brings another calendar. A wrong figure is worked out; the right month has the same
+ * place in every calendar, so about the month the hint stops before the answer.
+ */
+export function monthHint(calendar: Calendar, report: MonthReport, picture: MonthPicture): IlaHint {
+  const [chosen, now] = [calendar[report.month], calendar[12]];
+  if (picture === "returned") {
+    const change = { before: chosen.visitors, now: now.visitors };
+    const [difference, right] = [differenceOf(change), directionOf(change)];
+    const way = report.direction === right ? `${DIRECTION_WORDS[right]} ${difference}` : `${DIRECTION_WORDS[right]}, bukan ${DIRECTION_WORDS[report.direction]}`;
+    const figure = closeTo(report.percent, percentOf(change))
+      ? `Angka awalnya bulan yang kamu ketuk, ${monthName(chosen)}. Persennya sudah cocok.`
+      : `Selisih ${difference} dari ${change.before} di ${monthName(chosen)} itu ${writePercent(percentOf(change))}. Kamu menulis ${writeNumber(report.percent)}%${percentOrigin(change, report.percent, "bulan ini")}`;
+    return {
+      explain: `Dari ${change.before} ke ${change.now} orang, pengunjungnya ${way}. ${figure}`,
+      ask: "Di laporan berikutnya, berapa selisihnya, dan dari angka awal yang mana?",
+    };
+  }
+  const what = {
+    garage: `, waktu sekolah libur dan hanya ${chosen.visitors} orang yang datang. Dibanding bulan sesepi itu, hampir semua bulan terlihat naik. ${now.name} bukan bulan libur.`,
+    swapped: `, waktu ada lomba membaca dan ${chosen.visitors} orang datang. Dibanding bulan seramai itu, semua bulan lain terlihat turun. Di ${now.name} tidak ada lomba.`,
+    waiting: `: ${chosen.visitors} orang, hampir sama dengan ${now.visitors}. ${chosen.name} dan ${now.name} bisa beda musim, jadi angka yang mirip belum berarti tidak ada perubahan.`,
+  }[picture];
+  return {
+    explain: `Kamu membandingkan dengan ${monthName(chosen)}${what}`,
+    ask: "Di kalender berikutnya, kapan terakhir kali musimnya sama dengan bulan yang kamu laporkan?",
   };
 }
 
@@ -360,4 +422,63 @@ export function certificateResult(posts: readonly Post[], at: number): Result {
     label: `Piagam jatuh ke ${given.name}, yang ${directionOf(given) === "up" ? "tumbuh" : "turun"} ${writePercent(percentOf(given))}.`,
     why: `${best.name} tumbuh ${growth}, dari ${best.before} jadi ${best.now}.`,
   };
+}
+
+/** The report followed from last year on: people first, then the percentage. */
+function reportHint(post: Post, { direction, amount, percent }: PostReport): IlaHint {
+  const { name, before, now } = post;
+  const [people, share, difference] = [readNumber(amount), readNumber(percent), differenceOf(post)];
+  const sign = direction === "up" ? 1 : -1;
+  const follow = (typed: string, result: number) =>
+    `Di ${name} kamu menulis ${direction === null ? "" : DIRECTION_WORDS[direction]} ${typed}${
+      result < 0
+        ? `, padahal tahun lalu hanya ada ${before} orang.`
+        : `. Dari ${before} orang itu berarti jadi ${writeNumber(Math.round(result))}, padahal yang datang ${now}.`
+    }`;
+  const real = `${difference} orang, dan ${difference} dari ${before} itu ${writePercent(percentOf(post))}.`;
+  const implied = before * (1 + (sign * share) / 100);
+  let explain = `${follow(`${writeNumber(share)}%`, implied)} Selisihnya ${real}`;
+  if (before + sign * people !== now) {
+    explain = `${follow(`${writeNumber(people)} orang`, before + sign * people)} Yang betul ${DIRECTION_WORDS[directionOf(post)]} ${real}`;
+  } else if (Math.round(implied) === now) {
+    explain = `Di ${name} kamu menulis ${writeNumber(share)}%, dan itu sudah dekat. Selisihnya ${real}`;
+  }
+  return {
+    explain,
+    ask: "Di laporan berikutnya, kalau perubahanmu dihitung dari angka tahun lalu, apakah hasilnya angka tahun ini?",
+  };
+}
+
+/**
+ * About the first thing that missed, in the order of the results: chairs, certificate, reports. The
+ * next try brings three other posts, but the way to share out stays the same, so it is not told.
+ */
+export function postsHint(posts: readonly Post[], reports: readonly PostReport[], { chairs, certificate }: Sharing): IlaHint {
+  const [most, best] = [posts[mostExtra(posts)], posts[fastest(posts)]];
+  const chairsAt = chairs === null ? most : posts[chairs];
+  const certificateAt = certificate === null ? best : posts[certificate];
+  if (chairsAt !== most) {
+    const { name, before, now } = chairsAt;
+    const why =
+      chairsAt === best
+        ? `yang tumbuh ${writePercent(percentOf(best))}. Persennya tinggi karena tahun lalu hanya ${before} orang yang datang, dan orang barunya cuma ${differenceOf(best)}.`
+        : `yang turun dari ${before} jadi ${now} orang. Kursi tahun lalu masih cukup untuk semua orang di sana.`;
+    return {
+      explain: `Kursinya kamu bawa ke ${name}, ${why} Di ${most.name} orang barunya ${differenceOf(most)}.`,
+      ask: "Di tiga pos berikutnya, kursi mengikuti jumlah orang yang bertambah, atau persennya?",
+    };
+  }
+  if (certificateAt !== best) {
+    const { name, before, now } = certificateAt;
+    const why =
+      certificateAt === most
+        ? `yang bertambah ${differenceOf(most)} orang. Tahun lalu di sana sudah ada ${before} orang, jadi naiknya baru ${writePercent(percentOf(most))}.`
+        : `padahal pengunjungnya turun dari ${before} jadi ${now} orang.`;
+    return {
+      explain: `Piagamnya kamu bawa ke ${name}, ${why} Di ${best.name} tambahannya ${differenceOf(best)} dari ${best.before} orang, jadi ${writePercent(percentOf(best))}.`,
+      ask: "Di tiga pos berikutnya, “tumbuh paling cepat” terlihat dari jumlah orang, atau dari persennya?",
+    };
+  }
+  const wrong = posts.findIndex((post, i) => !reportResult(post, reports[i]).right);
+  return reportHint(posts[wrong], reports[wrong]);
 }

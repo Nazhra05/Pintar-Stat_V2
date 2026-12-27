@@ -1,4 +1,5 @@
 import { readNumber, writeNumber } from "./calculator";
+import type { IlaHint } from "./hint";
 
 /**
  * Definisi. The learner hands out places in a temporary market, writes a memo for two officers who
@@ -159,6 +160,41 @@ export function marketOutcome(market: readonly Spot[], tagged: readonly number[]
   };
 }
 
+/** Where nobody sells. */
+const NO_SELLER: Partial<Record<SpotLook, readonly [who: string, why: string]>> = {
+  storage: ["kios yang dipakai menyimpan barang", "Tidak ada orang yang berjualan di sana, jadi tidak ada yang butuh nomor."],
+  porter: ["orang yang membawa karung", "Ia bekerja di pasar, tetapi tidak berjualan, jadi ia tidak butuh nomor."],
+  singer: ["orang yang membawa gitar", "Ia menghibur pengunjung, tetapi tidak berjualan, jadi ia tidak butuh nomor."],
+};
+
+/** Of several mistakes the one that the result card names first; null when there is none. */
+export function marketHint(market: readonly Spot[], tagged: readonly number[]): IlaHint | null {
+  const { stalls, outside } = temporaryMarket(market, tagged);
+  if (outside.length > 0) {
+    const { look, seller } = market[outside[0]];
+    return {
+      explain:
+        look === "closed"
+          ? `${seller} tidak dapat nomor darimu. Kiosnya tutup hari itu, tetapi ia tetap berjualan di pasar dan butuh tempat. Itu terbaca kalau gambar kiosnya diketuk.`
+          : `${seller} tidak dapat nomor darimu. Ia berjualan di ${SPOT_LOOK_NAMES[look]}${look === "kiosk" ? "" : ", bukan di kios"}, jadi ia juga butuh tempat di pasar sementara. Nama dan dagangannya terbaca kalau gambarnya diketuk.`,
+      ask: "Di pasar berikutnya, siapa saja yang berjualan, di mana pun tempatnya?",
+    };
+  }
+  const unused = stalls.find(({ use }) => use !== "seller");
+  if (!unused) return null;
+  const { look, seller } = market[unused.spot];
+  const nobody = NO_SELLER[look];
+  return nobody
+    ? {
+        explain: `Kamu memberi nomor ke ${nobody[0]}. ${nobody[1]} Itu terbaca kalau gambarnya diketuk.`,
+        ask: "Di pasar berikutnya, siapa yang berjualan, dan siapa yang hanya ada di pasar?",
+      }
+    : {
+        explain: `${seller} berjualan di dua ${SPOT_LOOK_NAMES[look]}, dan kamu memberi nomor untuk keduanya. Wajah dan namanya sama di kedua gambar, jadi orangnya hanya satu. Satu nomor sudah cukup untuknya.`,
+        ask: "Di pasar berikutnya, adakah orang yang kamu lihat di dua tempat?",
+      };
+}
+
 /* ---------- Screen 2: two officers, two markets ---------- */
 
 /** Those of whom one can doubt whether they belong to the "pedagang". */
@@ -283,6 +319,26 @@ export function memoOutcome(current: MemoCase, memo: readonly SentenceId[]): Out
   };
 }
 
+/** About the first group that the memo leaves open; null when there is none. */
+export function memoHint(current: MemoCase, memo: readonly SentenceId[]): IlaHint | null {
+  const { groups, markets } = current;
+  const at = groups.findIndex((kind) => !memo.includes(kind));
+  if (at < 0) return null;
+  const size = (officer: Officer) => markets[officer].sketch[at + 1];
+  // A line that went to something else
+  const spent = memo.find((id) => !groups.some((kind) => kind === id));
+  const rest =
+    spent === undefined
+      ? "Tanpa kalimat tentang mereka, tiap petugas memutuskan sendiri."
+      : spent === "careful" || spent === "again"
+        ? `Kalimat “${SENTENCES[spent].slice(0, -1)}” tidak memberi tahu siapa yang ikut.`
+        : `Kalimatmu tentang ${GROUPS[spent].people} tidak terpakai, karena di kedua pasar tidak ada.`;
+  return {
+    explain: `Memomu tidak menyebut ${GROUPS[groups[at]].people}. Rudi ikut menghitung ${size("rudi")} orang di ${markets.rudi.place}, sedangkan Sari melewatkan ${size("sari")} orang di ${markets.sari.place}. ${rest}`,
+    ask: "Di dua pasar berikutnya, siapa saja yang belum jelas ikut dihitung atau tidak?",
+  };
+}
+
 /* ---------- Screen 3: two years of rabies vaccinations ---------- */
 
 export type Animal = "dog" | "cat";
@@ -377,6 +433,20 @@ export function rabiesOutcome(current: RabiesCase, change: Change): Outcome | nu
   };
 }
 
+export function rabiesHint(current: RabiesCase, change: Change): IlaHint {
+  const { lastDogs, dogs, cats } = current;
+  const reported = signed(change);
+  const real = dogChange(current);
+  const worked = `Anjing ada di kedua buku: ${lastDogs} tahun lalu dan ${dogs} tahun ini, jadi ${changeWords(real).toLowerCase()}.`;
+  const explain =
+    reported === -real
+      ? `Angka ${Math.abs(real)} di jawabanmu sudah cocok, tetapi arahnya terbalik. ${worked}`
+      : reported === dogs + cats - lastDogs
+        ? `Kamu membandingkan angka di kedua sampul, ${lastDogs} dan ${dogs + cats}. ${worked} Kucing tidak punya angka tahun lalu untuk dibandingkan.`
+        : `Kamu menjawab ${changeWords(reported).toLowerCase()}. ${worked} Kucing baru dicatat tahun ini, jadi tidak bisa dibandingkan.`;
+  return { explain, ask: "Di dua buku berikutnya, hewan apa yang dicatat di kedua tahun?" };
+}
+
 /* ---------- Screen 4: three columns, one register ---------- */
 
 export interface DonorRow {
@@ -447,6 +517,12 @@ export interface DonorResult {
   readonly why?: string;
 }
 
+/** Who gave blood two times. */
+function cameTwice(register: readonly DonorRow[]): readonly string[] {
+  const taken = register.filter((row) => row.taken).map(({ name }) => name);
+  return [...new Set(taken.filter((name, i) => taken.indexOf(name) !== i))];
+}
+
 export function donorResult(register: readonly DonorRow[], column: DonorColumn, answer: string): DonorResult {
   const yours = readWhole(answer);
   const real = donorFigure(register, column);
@@ -467,8 +543,7 @@ export function donorResult(register: readonly DonorRow[], column: DonorColumn, 
     donors: yours > real ? `${gap} bingkisan tidak ada yang mengambil.` : `${gap} pendonor pulang tanpa bingkisan.`,
     fresh: yours > real ? `${gap} kartu donor dicetak tanpa pemilik.` : `${gap} pendonor baru pulang tanpa kartu.`,
   }[column];
-  const taken = register.filter((row) => row.taken).map(({ name }) => name);
-  const twice = [...new Set(taken.filter((name, i) => taken.indexOf(name) !== i))];
+  const twice = cameTwice(register);
   const refused = register.filter((row) => !row.taken);
   const why = {
     bags: `${refused.length} orang ditolak, jadi tidak ada kantongnya.`,
@@ -476,6 +551,23 @@ export function donorResult(register: readonly DonorRow[], column: DonorColumn, 
     fresh: `${listed(refused.filter(({ firstTime }) => firstTime).map(({ name }) => name))} baru pertama kali datang, tetapi ditolak.`,
   }[column];
   return { column, right: false, label, yours, real, why };
+}
+
+export function donorHint(register: readonly DonorRow[], { column, yours, real }: DonorResult): IlaHint {
+  const { name } = DONOR_COLUMN_WORDS[column];
+  // Without the initial, which looks like the end of a sentence
+  const listedFirst = (names: readonly string[]) => listed(names.map((one) => one.split(" ")[0]));
+  const fresh = register.filter(({ firstTime }) => firstTime);
+  const bags = donorFigure(register, "bags");
+  const worked = {
+    bags: `Bukunya punya ${register.length} baris, dan di ${register.length - bags} baris tertulis “ditolak”. Tiap baris “diambil” memberi satu kantong, jadi ${real}.`,
+    donors: `Di ${bags} baris tertulis “diambil”, tetapi ${listedFirst(cameTwice(register))} muncul dua kali di baris-baris itu. Jadi orangnya ${real}.`,
+    fresh: `Di kolom Pertama kali ada ${fresh.length} “ya”: ${listedFirst(fresh.map((row) => row.name))}. Darah ${listedFirst(fresh.filter(({ taken }) => !taken).map((row) => row.name))} ditolak, jadi yang dihitung ${real}.`,
+  }[column];
+  return {
+    explain: `Kamu menulis ${writeNumber(yours)} untuk ${name}. ${worked}`,
+    ask: `Di buku berikutnya, baris mana yang cocok dengan penjelasan di bawah “${name}”?`,
+  };
 }
 
 export function donorsMissed(results: readonly DonorResult[]): string | null {

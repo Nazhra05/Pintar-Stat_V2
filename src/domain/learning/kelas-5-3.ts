@@ -1,6 +1,7 @@
 import { BPS_STANDARDS, SECTOR_BPS_STANDARD, type BpsStandardName } from "./bps-standards";
 import { writeNumber } from "./calculator";
 import { DATAKU_SEEDS, type DatakuState, type StandarDataFields } from "./dataku-store";
+import type { IlaHint } from "./hint";
 
 /**
  * Standar Data. A word in a template already has an official meaning; the learner finds it in the catalogue
@@ -101,6 +102,25 @@ export function fieldOutcome(fields: readonly Field[], amount: number): Outcome 
       machines > all
         ? `Keempat kebunmu bersama-sama hanya ${all} hektare. Mesin yang tidak muat parkir di pinggir jalan, dan jagung kabupaten sebelah membusuk.`
         : `Jagung kabupaten sebelah membusuk, karena mesinnya ada di kebunmu. ${reader}`,
+  };
+}
+
+/** Every set has two fields that count, one picked young and one not harvested yet. */
+export function fieldHint(fields: readonly Field[], amount: number): IlaHint {
+  const counted = fields.filter(({ kind }) => kind === "harvested");
+  const needed = harvestedArea(fields);
+  const sum = `${counted.map(({ hectares }) => hectares).join(" + ")} = ${needed} hektare`;
+  if (amount === needed * 10000) {
+    return {
+      explain: `Kebun yang kamu hitung sudah cocok, ${sum}. Kamu menulis ${writeNumber(amount)}, dan itu angkanya dalam meter persegi. Di templat tertulis ha, singkatan dari hektare.`,
+      ask: "Di templat berikutnya, angkanya diminta dalam satuan apa?",
+    };
+  }
+  const young = fields.find(({ kind }) => kind === "young")!;
+  const standing = fields.find(({ kind }) => kind === "green" || kind === "ripe")!;
+  return {
+    explain: `Kamu menulis ${writeNumber(amount)} hektare${amount === areaOf(fields) ? ", luas keempat kebun" : ""}. Di ${standing.place} jagungnya belum dipanen, dan di ${young.place} dipetik waktu masih muda. Yang cocok dengan arti di katalog BPS hanya ${counted.map(({ place }) => place).join(" dan ")}: ${sum}.`,
+    ask: "Di kebun berikutnya, keadaan mana yang cocok dengan arti di katalog BPS?",
   };
 }
 
@@ -341,6 +361,32 @@ export function deliver(id: NeedId, answer: Answer): Delivery {
   };
 }
 
+/** For an answer that went wrong. */
+export function needHint(id: NeedId, answer: Answer): IlaHint {
+  const { name, standard, rival } = needOf(id);
+  if (standard === null) {
+    return {
+      explain:
+        rival && answer === "write"
+          ? `Kamu menulis sendiri arti “${name}”, dan ${rival[0]} menulis arti lain. Di katalog artinya memang belum ada. Kalau begitu, Diskominfo mencarikan satu arti untuk semua kantor.`
+          : `Untuk “${name}” kamu memakai “${answer}”. Di katalog tidak ada yang cocok dengan datamu. Kalau begitu, Diskominfo yang mencarikan artinya.`,
+      ask: "Untuk data berikutnya, sudah adakah arti yang cocok di katalog?",
+    };
+  }
+  const meaning = `Menurut artinya, yang dihitung ${COUNTED[standard]}.`;
+  if (answer === "write" || answer === "ask") {
+    const did = answer === "ask" ? "bertanya ke Diskominfo tentang" : "menulis sendiri arti";
+    return {
+      explain: `Kamu ${did} “${name}”, padahal artinya sudah ada di katalog. Di sana namanya lain: “${standard}”. ${meaning}`,
+      ask: "Untuk data berikutnya, kata lain apa yang bisa kamu cari di katalog?",
+    };
+  }
+  return {
+    explain: `Untuk “${name}” kamu memakai “${answer}”. Di katalog, yang cocok bernama “${standard}”. ${meaning}`,
+    ask: "Untuk data berikutnya, apa yang dihitung menurut arti di katalog itu?",
+  };
+}
+
 const COUNT_WORDS = ["", "Satu", "Dua"];
 
 export function deliveryOutcome(deliveries: readonly Delivery[]): Outcome | null {
@@ -395,6 +441,8 @@ interface DifferenceCase {
   /** What each says while working; no part of the standard is named. */
   readonly says: readonly [string, string];
   readonly still: string;
+  /** Which part settles it. */
+  readonly settledBy: string;
 }
 
 const DIFFERENCES: Readonly<Record<Difference, DifferenceCase>> = {
@@ -402,21 +450,25 @@ const DIFFERENCES: Readonly<Record<Difference, DifferenceCase>> = {
     ways: [PLAIN, { ...PLAIN, marks: "all" }],
     says: ["Kutandai jagung tua yang sudah diambil.", "Kutandai semua kebun jagung."],
     still: "Yang satu tetap menandai semua kebun jagung, yang lain hanya yang sudah dipanen tua.",
+    settledBy: "Mana yang ditandai diatur Definisi",
   },
   klasifikasi: {
     ways: [{ ...PLAIN, splits: "place" }, { ...PLAIN, splits: "corn" }],
     says: ["Kupisahkan menurut tempatnya.", "Kupisahkan menurut warna jagungnya."],
     still: "Yang satu tetap memisahkan menurut tempat, yang lain menurut warna jagung.",
+    settledBy: "Cara memisahkannya diatur Klasifikasi",
   },
   ukuran: {
     ways: [PLAIN, { ...PLAIN, measures: "fields" }],
     says: ["Kuukur lahannya.", "Kuhitung kebunnya."],
     still: "Yang satu tetap mengukur lahan, yang lain menghitung kebun.",
+    settledBy: "Mengukur lahan atau menghitung kebun diatur Ukuran",
   },
   satuan: {
     ways: [{ ...PLAIN, named: false }, { ...PLAIN, unit: "metre", named: false }],
     says: ["Kotakku 100 × 100 meter.", "Kotakku 1 × 1 meter."],
     still: "Yang satu tetap memakai kotak 100 meter, yang lain kotak 1 meter.",
+    settledBy: "Besar kotaknya diatur Satuan",
   },
 };
 
@@ -521,6 +573,24 @@ export function recountOutcome(pairs: readonly Pair[], recounts: readonly Recoun
   return {
     label: "Laporan mereka masih berbeda.",
     why: `${partLabel(agreed)} sudah disepakati. ${DIFFERENCES[pairs[at].differsIn].still}`,
+  };
+}
+
+/** What a part settles, within a sentence. */
+const PART_SETTLES: Readonly<Record<StandardPart, string>> = {
+  konsep: "datanya tentang apa",
+  definisi: "mana yang ikut dihitung",
+  klasifikasi: "hasilnya dibagi menurut apa",
+  ukuran: "apa yang diukur",
+  satuan: "angkanya dalam apa",
+};
+
+/** For a pair that agreed on a part in which they did not differ. */
+export function pairHint({ differsIn, says }: Pair, agreed: StandardPart): IlaHint {
+  const [wati, dodi] = says.map((words) => words.replace(/\.$/, ""));
+  return {
+    explain: `Wati berkata “${wati}”, sedangkan Dodi “${dodi}”. ${partLabel(agreed)} mengatur ${PART_SETTLES[agreed]}, dan itu sudah sama. ${DIFFERENCES[differsIn].settledBy}.`,
+    ask: "Di kebun berikutnya, apa yang dikerjakan Wati dan Dodi dengan cara berbeda?",
   };
 }
 

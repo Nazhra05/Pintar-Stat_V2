@@ -1,3 +1,5 @@
+import type { IlaHint } from "./hint";
+
 /**
  * Jenis Grafik. The learner blocks part of a table, picks a shape and hangs the chart on the wall.
  * Somebody looks at it for a moment and acts on what can be seen: shapes, never figures.
@@ -387,6 +389,139 @@ function houseOutcome(table: Table, act: Act, saw: string): Outcome {
     label: "Rumah kompos kekecilan, sayur menumpuk di luar.",
     why: `${saw} Rumahnya hanya muat ${room} gerobak, sayurnya ${vegetables}.`,
   };
+}
+
+/* ---------- The hints ---------- */
+
+/**
+ * About the chart that went wrong. The next try brings another table, but the same block and shape
+ * fit again, so the last step is left as a question.
+ */
+export function chartHint(table: Table, chart: Chart, errand: Errand): IlaHint {
+  const [explain, ask] = errand.question === "share" ? compostHint(table, chart, errand.who) : marketHint(table, chart, errand);
+  return { explain, ask: `Di tabel berikutnya, ${ask}?` };
+}
+
+/** What went wrong, and the question to ask oneself. */
+type HintParts = readonly [explain: string, ask: string];
+
+function compostHint(table: Table, { rows, columns, shape }: Chart, who: string): HintParts {
+  const { names, values } = table;
+  const total = names.indexOf(TOTAL);
+  const [vegetables, all] = [values[0][0], values[total][0]];
+  const askShape = "bentuk mana yang memperlihatkan satu bagian di dalam keseluruhannya";
+  if (!rows.includes(0)) {
+    return [
+      `Yang tergambar hanya ${blockWords(table, { rows, columns })}. ${who} bertanya tentang Sayur, ${vegetables} dari ${all} gerobak di tabel. Yang tidak diblok tidak bisa ia lihat.`,
+      `baris mana yang ditanyakan ${who}`,
+    ];
+  }
+  if (rows.length === 1) {
+    return [
+      `Yang tergambar hanya Sayur, ${vegetables} gerobak. Tanpa sampah yang lain, ${who} tidak bisa melihat apakah itu banyak. Di tabel, semua sampah ada ${all} gerobak.`,
+      "sayur perlu dibandingkan dengan apa",
+    ];
+  }
+  const next = names[rows[1]];
+  if (shape === "line") {
+    return [
+      `Garis menyambung Sayur ke ${next}, seolah yang satu berubah jadi yang lain. Padahal semuanya sampah dari bulan yang sama. Sayurnya ${vegetables} dari ${all} gerobak, dan garis tidak memperlihatkan itu.`,
+      askShape,
+    ];
+  }
+  if (shape === "bar") {
+    return [
+      rows.includes(total)
+        ? `${TOTAL} berdiri di samping jenis sampah, seolah satu jenis sendiri. Padahal ${all} gerobak itu gabungan semuanya, dan ${vegetables} di antaranya sayur. Di antara ${rows.length} batang, itu sulit terlihat.`
+        : `Batang Sayur ${vegetables} gerobak, di samping ${next} yang hanya ${values[rows[1]][0]}. ${who} jadi membandingkan sayur dengan jenis lain, bukan dengan semua sampah. Dari semua sampah, sayur ${vegetables} dari ${all} gerobak.`,
+      askShape,
+    ];
+  }
+  const pie = `Di lingkaranmu, sayur ${vegetables} dari ${rows.reduce((sum, row) => sum + values[row][0], 0)} gerobak`;
+  if (rows.includes(total)) {
+    return [
+      `${pie}. Padahal ${TOTAL}, ${all} gerobak, sudah berisi semua jenis sampah. Sayur jadi terhitung dua kali.`,
+      "baris mana yang sudah berisi baris lain",
+    ];
+  }
+  const absent = names.filter((_, row) => row !== total && !rows.includes(row));
+  return [
+    `${pie}, karena ${listed(absent)} tidak ikut. Di tabel, semua sampah ada ${all} gerobak. Jadi bagian sayur tampak lebih besar dari sebenarnya.`,
+    "sampah apa saja yang harus ikut supaya lingkarannya berarti semuanya",
+  ];
+}
+
+function marketHint(table: Table, chart: Chart, errand: Exclude<Errand, { question: "share" }>): HintParts {
+  const { rows, columns, shape } = chart;
+  const { names, values } = table;
+  const { question, who } = errand;
+  const { act, eye } = readChart(table, chart, errand);
+  const markets = marketsOf(table);
+  const last = lastColumn(table);
+  const [first, now] = [table.columns[0], table.columns[last]];
+  const namesOf = (list: readonly number[]) => listed(list.map((row) => names[row]));
+  const askMonth = `bulan mana yang ditanyakan ${who}`;
+  const askRise = "bagaimana pasar yang terus naik bisa terlihat";
+
+  if (question === "split" && shape !== "pie") {
+    const figures = markets.map((row) => values[row][last]);
+    const all = figures.reduce((sum, figure) => sum + figure, 0);
+    return [
+      `Biayanya satu tagihan, dan harus terbagi habis untuk ketiga pasar. Di bulan ${now} sampahnya ${figures.join(" + ")} = ${all} gerobak. Grafik ${SHAPE_NAMES[shape].toLowerCase()} tidak memperlihatkan ${all} itu sebagai satu keseluruhan.`,
+      "bentuk mana yang memperlihatkan bagian dari satu keseluruhan",
+    ];
+  }
+  if (act.kind === "search" || !markets.some((row) => rows.includes(row))) {
+    const column = columns[columns.length - 1];
+    return [
+      `${TOTAL} ikut diblok, jadi ikut tergambar seperti sebuah pasar. Padahal isinya gabungan ${namesOf(markets)}. Karena itu di bulan ${table.columns[column]} angkanya ${values[names.indexOf(TOTAL)][column]}, lebih besar dari pasar mana pun.`,
+      "baris mana yang bukan nama pasar",
+    ];
+  }
+  const missing = markets.filter((row) => !rows.includes(row));
+  const cutUp = shape === "pie" && columns.length > 1;
+  // In the order of the result card: the treasurer sees the many slices first, the others who is missing
+  if (missing.length > 0 && !(cutUp && question === "split")) {
+    const there = `Yang tergambar hanya ${namesOf(rows)}, sesuai baris yang kamu blok.`;
+    return [
+      question === "split"
+        ? `${there} Di bulan ${now} ${namesOf(missing)} juga membuang sampah: ${listed(missing.map((row) => `${values[row][last]}`))} gerobak.`
+        : `${there} ${who} harus memilih satu dari tiga pasar, dan ${namesOf(missing)} tidak bisa ia lihat.`,
+      `pasar mana saja yang harus ada di grafik untuk ${who}`,
+    ];
+  }
+  if (cutUp) {
+    return [
+      `Kamu memblok ${rows.length} baris dan ${columns.length} bulan, jadi lingkarannya terbagi ${rows.length * columns.length}. Satu pasar punya ${columns.length} potongan, satu untuk tiap bulan. Bagian satu pasar jadi tercerai-berai.`,
+      question === "rising" ? "bentuk mana yang memperlihatkan sampah dari bulan ke bulan" : askMonth,
+    ];
+  }
+  if (question === "split") {
+    const [column] = columns;
+    const most = highest(markets, (row) => values[row][column]);
+    return [
+      `Kamu memblok ${table.columns[column]}, waktu sampah ${names[most]} masih ${values[most][column]} gerobak. Di bulan ${now} tinggal ${values[most][last]}. Dengan grafikmu, ${names[most]} membayar untuk sampah yang sudah tidak ada.`,
+      askMonth,
+    ];
+  }
+  const rising = risingMarket(table);
+  if (eye === null) {
+    return columns.length === 1
+      ? [
+          `Kamu memblok satu bulan, lalu memilih garis. Garisnya menyambung ${names[0]} ke ${names[1]}, seolah pasar yang satu berubah jadi pasar yang lain. Garis hanya bercerita kalau titik-titiknya milik pasar yang sama.`,
+          question === "rising" ? askRise : "bentuk mana yang memperlihatkan tiga pasar berdampingan",
+        ]
+      : [
+          `Kamu memblok ${listed(columns.map((column) => table.columns[column]))}, jadi tiap garis hanya punya dua titik. Di tabel, sampah ${names[rising]} dari ${first} sampai ${now} ${values[rising].join(", ")}. Itu baru terlihat kalau bulannya cukup.`,
+          `berapa bulan yang perlu dilihat ${who}`,
+        ];
+  }
+  const seen = `Yang paling menonjol di grafikmu ${names[eye.row]}, ${values[eye.row][eye.column]} gerobak di bulan ${table.columns[eye.column]}.`;
+  if (question === "rising") {
+    return [`${seen} Dari ${first} sampai ${now} sampahnya ${values[eye.row].join(", ")}. Di ${names[rising]} ${values[rising].join(", ")}.`, askRise];
+  }
+  const fullest = fullestMarket(table);
+  return [`${seen} Di bulan ${now} sampahnya tinggal ${values[eye.row][last]}, dan ${names[fullest]} sudah ${values[fullest][last]}.`, askMonth];
 }
 
 /** The chart that fits a question about the markets, for beside the one of the learner. */

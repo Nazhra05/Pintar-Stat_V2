@@ -133,7 +133,7 @@ export default async function pertumbuhan({ page, expect, step, shot, db, fillCa
   await view("books-right"); await dock("Lanjut").click();
 
   step("chairs: back to where it was, then too few, then from the low month");
-  await start(/Siapkan kursi/); await view("chairs");
+  await start(/Pinjam kursi/); await view("chairs");
   const usual = await story();
   await field("Jumlah kursi yang dipinjam").fill(String(usual.usual));
   await view("chairs-set-out");

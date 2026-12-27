@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { writeNumber } from "./calculator";
+import { expectClearHint } from "./hint-rules";
 import {
   BUYERS,
   FEVER_STARTS,
@@ -6,13 +8,16 @@ import {
   PLACES,
   SEATS,
   SEEN_SLOPE,
+  carHint,
   carOutcome,
   carsOf,
+  chartHint,
   chartResult,
   departures,
   drawnHeight,
   drawnSlope,
   fanCaseOf,
+  feverHint,
   feverOf,
   feverOutcome,
   feverSeen,
@@ -20,6 +25,7 @@ import {
   lampShares,
   meetingOf,
   newLamps,
+  posterHint,
   posterOutcome,
   priceCaseOf,
   ridersOf,
@@ -278,4 +284,85 @@ it("a second try cannot reuse the first answer", () => {
     expect(carOutcome(fanCaseOf(next), fanCaseOf(round).fans[0] / SEATS)).not.toBeNull();
     expect(feverOf(next)).not.toEqual(feverOf(round));
   }
+});
+
+describe("the hints", () => {
+  it("poster: the prices, and how high they were drawn, without the start that fits", () => {
+    for (const round of ROUNDS.slice(0, 5)) {
+      const current = priceCaseOf(round);
+      const [here, , there] = current.prices.map(({ price }) => price);
+      for (const start of current.starts.filter((one) => posterOutcome(current, one))) {
+        const hint = posterHint(current, start);
+        expectClearHint(hint, `round ${round}, start ${start}`);
+        expect(hint.explain).toContain(`di Sangir ${here} ribu, di Pauh Duo ${there} ribu`);
+        expect(hint.explain).toContain(`mulai dari ${start}, jadi batangnya hanya setinggi ${here - start} dan ${there - start}.`);
+        expect(`${hint.explain} ${hint.ask}`).not.toMatch(/\b0\b/);
+      }
+    }
+  });
+
+  it("minibuses: how much taller the bar is drawn, the people, and both divisions", () => {
+    for (const round of ROUNDS.slice(0, 6)) {
+      const current = fanCaseOf(round);
+      const [sangir, pauhDuo] = current.fans;
+      const [low, high] = [...current.fans].sort((a, b) => a - b).map((fans) => drawnHeight(fans, current.axis));
+      const tallest = sangir > pauhDuo ? "Sangir" : "Pauh Duo";
+      for (let cars = 0; cars <= carsOf(current); cars++) {
+        if (!carOutcome(current, cars)) continue;
+        const hint = carHint(current, cars);
+        expectClearHint(hint, `round ${round}, ${cars} cars`);
+        const times = Number(/batang (.+) tergambar (\d+) kali/.exec(hint.explain)?.[2]);
+        expect(times).toBeCloseTo(high / low);
+        expect(hint.explain).toContain(`batang ${tallest} tergambar`);
+        expect(hint.explain).toContain(`Orangnya ${sangir} dan ${pauhDuo}, jadi butuh ${sangir / SEATS} dan ${pauhDuo / SEATS} mobil`);
+        expect(hint.explain).toContain(`kamu membagi ${cars} dan ${carsOf(current) - cars}.`);
+      }
+    }
+  });
+
+  it("fever: the rise beside the empty space under the line", () => {
+    for (const round of ROUNDS.slice(0, 5)) {
+      const fever = feverOf(round);
+      const written = (value: number) => writeNumber(Number(value.toFixed(1)));
+      for (const start of FEVER_STARTS.filter((one) => feverOutcome(fever, one))) {
+        const hint = feverHint(fever, start);
+        expectClearHint(hint, `round ${round}, start ${start}`);
+        expect(hint.explain).toContain(`naik ${written(lastOf(fever) - fever[0])} derajat. Grafikmu mulai dari ${start},`);
+        expect(hint.explain).toContain(`ruang kosong ${written(fever[0] - start)} derajat`);
+      }
+    }
+  });
+
+  it("three charts: the axes as they were sent, for every setting that misleads", () => {
+    const seen = new Set<Topic>();
+    for (const chart of ROUNDS.slice(0, 5).flatMap(meetingOf)) {
+      const [first, second = [undefined]] = chart.parts.map(({ starts, tops }) =>
+        starts.flatMap((start) => tops.map((top): Axis => ({ start, top })))
+      );
+      for (const one of first) {
+        for (const other of second) {
+          const axes = other ? [one, other] : [one];
+          if (chartResult(chart, axes).right) continue;
+          seen.add(chart.topic);
+          const hint = chartHint(chart, axes);
+          expectClearHint(hint, `${chart.topic} ${JSON.stringify(axes)}`);
+          const { values } = chart.parts[0];
+          if (chart.topic === "road") {
+            expect(hint.explain).toContain(`mulai dari ${one.start}. Dari ${values[0]} km hanya ${values[0] - one.start} yang tergambar`);
+            expect(hint.explain).toContain(`dari ${values[1]} km hanya ${values[1] - one.start}.`);
+            expect(hint.explain).toContain(`${roadMoney(chart, one).join(" dan ")} miliar`);
+          } else if (chart.topic === "fridge") {
+            expect(hint.explain).toContain(`hanya ${Math.max(...values)} derajat, tetapi grafik yang kamu kirim sampai ${one.top}.`);
+            expect(chartResult(chart, [{ start: one.start, top: 10 }]).right).toBe(true); // the end that is not told
+            expect(`${hint.explain} ${hint.ask}`).not.toMatch(/\b10\b/);
+          } else {
+            expect(hint.explain).toContain(`Sangir kamu kirim dari ${one.start} sampai ${one.top}, Pauh Duo dari ${other?.start} sampai ${other?.top}.`);
+            expect(hint.explain).toContain(`Di Pauh Duo ${lastOf(chart.parts[1].values)} lampu mati`);
+            expect(lastOf(chart.parts[1].values)).toBe(10 * lastOf(values));
+          }
+        }
+      }
+    }
+    expect(seen.size).toBe(3);
+  });
 });

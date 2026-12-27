@@ -11,11 +11,8 @@
   font-size: 16px;
   font-weight: 600;
   line-height: 1.4;
-  text-wrap: pretty;
-}
-
-.l23-stage > .l23-words {
   text-align: center;
+  text-wrap: pretty;
 }
 
 .l23-sentence {
@@ -23,6 +20,10 @@
   font-size: 17px;
   font-weight: 700;
   line-height: 54px;
+}
+
+.l23-stage > .l23-sentence {
+  margin: 0;
 }
 
 .l23-sentence .ila-amount {
@@ -285,7 +286,6 @@
 .l23-hint {
   min-height: 42px;
   margin: 0;
-  color: var(--color-ink-secondary);
   font-size: 14.5px;
   line-height: 1.45;
   text-align: center;
@@ -369,11 +369,6 @@
 .l23-list th + td {
   font-weight: 700;
   white-space: nowrap;
-}
-
-.l23-list td:last-child {
-  color: var(--color-ink-secondary);
-  font-size: 13.5px;
 }
 
 .l23-outcomes {

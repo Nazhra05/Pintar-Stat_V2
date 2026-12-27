@@ -8,6 +8,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -21,18 +22,22 @@ import {
   LESSON_32_TOTAL_STEPS,
   ROAD_MONEY,
   SEATS,
+  carHint,
   carOutcome,
   carsOf,
+  chartHint,
   chartResult,
   departures,
   drawnHeight,
   fanCaseOf,
+  feverHint,
   feverOf,
   feverOutcome,
   feverWords,
   honestAxes,
   meetingOf,
   newLamps,
+  posterHint,
   posterOutcome,
   priceCaseOf,
   ridersOf,
@@ -260,7 +265,7 @@ function CarDivider({
 type Night = "waiting" | "passed" | "helped";
 
 const NIGHT_WORDS: Readonly<Record<Night, string>> = {
-  waiting: "Petugas jaga malam melihat grafiknya sekilas dari pintu.",
+  waiting: "Petugas jaga malam sebentar lagi lewat.",
   passed: "Malam itu petugasnya lewat saja. Paginya Naufal ditolong.",
   helped: "Petugasnya langsung masuk dan menolong Naufal malam itu juga.",
 };
@@ -549,7 +554,7 @@ export function Langkah32({
     clearStep();
   };
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "";
@@ -578,13 +583,11 @@ export function Langkah32({
     const start = work.start ?? starts[starts.length - 1];
     const outcome = work.sent ? posterOutcome(current, start) : null;
     instruction = {
-      task: "Siapkan papan harga cabai.",
-      how: "Geser angka awal grafiknya sampai menurutmu pas, lalu pasang di halte Sangir. Pembeli melihatnya sambil lewat.",
+      task: "Siapkan papan harga cabai di halte.",
+      onStage: "Pembeli hanya melihat batangnya sambil lewat. Beda harganya harus terlihat sebesar aslinya.",
+      how: "Geser angka awal grafiknya, lalu pasang.",
     };
-    hint = {
-      explain: "Pembeli yang lewat membandingkan tinggi batang, bukan angkanya. Bagian di bawah angka awal tidak ikut tergambar. Akibatnya, beda harga yang kecil terlihat lebih besar.",
-      ask: "Di angka awal yang kamu pilih, apakah masih ada bagian bawah batang yang terpotong?",
-    };
+    if (outcome) hint = posterHint(current, start);
     judge("Pasang di halte", outcome, {
       kind: "right",
       label: "Semua belanja di Sangir, tidak ada ongkos terbuang.",
@@ -610,15 +613,14 @@ export function Langkah32({
     const current = fanCaseOf(work.round);
     const { fans, axis } = current;
     const cars = work.cars ?? 0;
+    const outcome = work.sent ? carOutcome(current, cars) : null;
     instruction = {
-      task: "Bagi mobil untuk menjemput suporter.",
-      how: "Panitia piala bupati mengirim grafik jumlah suporternya. Geser untuk membagi mobil, lalu berangkatkan.",
+      task: "Jemput suporter piala bupati.",
+      onStage: "Bagi mobilnya supaya semua suporter terangkut, tanpa mobil kosong.",
+      how: "Jumlah suporternya ada di grafik dari panitia. Geser untuk membagi mobil.",
     };
-    hint = {
-      explain: "Baca jumlah orangnya dari angka di sisi kiri, bukan dari tinggi batang. Dari puncak batang, ikuti garis tipis ke angkanya. Satu mobil muat 10 orang.",
-      ask: "Berapa orang dari Sangir, dan berapa mobil yang mereka butuhkan?",
-    };
-    judge("Berangkatkan mobilnya", work.sent ? carOutcome(current, cars) : null, {
+    if (outcome) hint = carHint(current, cars);
+    judge("Berangkatkan mobilnya", outcome, {
       kind: "right",
       label: "Semua suporter berangkat, tidak ada mobil kosong.",
       whyText: `Beda tinggi batangnya jauh, tetapi sumbunya mulai dari ${axis.start}. Angkanya ${fans[0]} dan ${fans[1]} orang, jadi ${fans[0] / SEATS} dan ${fans[1] / SEATS} mobil.`,
@@ -642,13 +644,11 @@ export function Langkah32({
     let night: Night = "waiting";
     if (work.sent) night = outcome ? "passed" : "helped";
     instruction = {
-      task: "Siapkan grafik suhu Naufal.",
-      how: "Naufal dirawat di Puskesmas. Geser angka awal grafiknya, lalu tempel untuk petugas jaga malam.",
+      task: "Naufal dirawat di Puskesmas. Siapkan grafik suhunya.",
+      onStage: "Geser awal grafiknya. Keadaan Naufal harus terbaca sekilas dari pintu.",
+      how: "Tempel grafiknya untuk petugas jaga malam.",
     };
-    hint = {
-      explain: "Garis tidak punya tinggi yang bisa terpotong seperti batang. Yang dibaca petugas hanya naik turunnya. Semakin banyak ruang kosong di bawah garis, semakin datar garisnya terlihat.",
-      ask: "Berapa suhu terendah Naufal, dan seberapa jauh angka awal grafikmu dari situ?",
-    };
+    if (outcome) hint = feverHint(fever, start);
     judge("Tempel di dinding", outcome, {
       kind: "right",
       label: "Naufal ditolong malam itu juga.",
@@ -680,7 +680,8 @@ export function Langkah32({
     const charts = meetingOf(work.round);
     instruction = {
       task: work.round === 0 ? "Siapkan tiga grafik untuk rapat." : "Siapkan tiga grafik rapat yang baru.",
-      how: "Tiga grafik ini kiriman kantor lain. Atur sumbunya kalau perlu, lalu kirim ketiganya sekaligus.",
+      onStage: "Peserta rapat hanya melihat sekilas. Betulkan grafiknya kalau perlu.",
+      how: "Ketiganya kiriman kantor lain. Kirim sekaligus setelah kamu periksa.",
     };
     const last = view === charts.length - 1;
     primaryLabel = last ? "Kirim ketiganya" : "Grafik berikutnya";
@@ -711,13 +712,10 @@ export function Langkah32({
       axes: work.axes[i],
       result: chartResult(chart, work.axes[i]),
     }));
-    const missed = results.filter(({ result }) => !result.right).length;
-    if (missed > 0) {
-      hint = {
-        explain: "“Mulai dari” dan “Sampai” bisa diubah di tiap grafik. Batang harus utuh, sedangkan garis harus terlihat naik turunnya. Kalau dua grafik berdampingan, batang yang sama tinggi harus berarti angka yang sama.",
-        ask: "Grafik mana yang kesannya berbeda dari angkanya?",
-      };
-      feedback = { kind: "wrong", label: `${COUNT_WORDS[missed]} grafik menipu mata peserta rapat.` };
+    const missed = results.filter(({ result }) => !result.right);
+    if (missed.length > 0) {
+      hint = chartHint(missed[0].chart, missed[0].axes);
+      feedback = { kind: "wrong", label: `${COUNT_WORDS[missed.length]} grafik menipu mata peserta rapat.` };
       primaryLabel = "Terima tiga grafik baru";
       onPrimary = nextRound;
     } else {

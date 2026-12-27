@@ -86,7 +86,7 @@ export default async function keteranganTabel({ page, expect, step, shot, db, fi
   await says("jembatannya baik-baik saja."); await view("crew-goat");
   await dock("Coba tabel lain").click();
   now = await table();
-  await button("Catatan petugas").click();
+  await button("Buka catatan petugas").click();
   const note = await page.getByRole("region", { name: "Dari buku petugas" }).textContent();
   await view("crew-note");
   const found = /berat kutulis di (\w)|\b(\w) (?:untuk yang )?(?:kritis|sangat parah|awas putus)/.exec(note);
@@ -133,7 +133,7 @@ export default async function keteranganTabel({ page, expect, step, shot, db, fi
   await view("lamps-right"); await dock("Lanjut").click();
 
   step("old file: sent as it is, then with everything replaced, then by the note");
-  await start(/Kirim tabel pemadam/); await view("copy");
+  await start(/Kirim tabel ke pemadam/); await view("copy");
   const part = (i) => page.locator(".l33-part").nth(i); // subject, unit, time, source
   const oldTable = await table();
   await dock("Kirim tabelnya").click();

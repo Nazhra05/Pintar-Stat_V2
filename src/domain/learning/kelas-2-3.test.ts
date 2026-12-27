@@ -1,21 +1,28 @@
 import { describe, expect, it } from "vitest";
+import { writeNumber } from "./calculator";
+import { expectClearHint } from "./hint-rules";
 import {
   REQUEST_IDS,
+  REQUEST_NAMES,
   STAFF,
   averageOf,
+  boardHint,
   boardOutcome,
   farOff,
   filesCaseOf,
   handOut,
   lineCaseOf,
+  lineHint,
   lineOutcome,
   medianOf,
   moveFiles,
   moveInLine,
   requestAnswer,
   requestCaseOf,
+  requestHint,
   requestProblem,
   requestReason,
+  shareHint,
   shareOutcome,
   turnOf,
   waitsCaseOf,
@@ -257,6 +264,89 @@ describe("three requests at once", () => {
       expect(far("road")).toBe(Math.max(...requestCaseOf("road", round)));
       expect(far("walk")).toBe(Math.max(...requestCaseOf("walk", round)));
       expect(far("chairs")).toBe(Math.min(...requestCaseOf("chairs", round)));
+    }
+  });
+});
+
+describe("the hints", () => {
+  const TYPED = [...Array.from({ length: 131 }, (_, i) => i), 2.5, 3.5, 33.3, 1000];
+
+  it("on files add them up, and share them out", () => {
+    for (const round of ROUNDS) {
+      const piles = filesCaseOf(round);
+      for (const share of TYPED.filter((one) => shareOutcome(piles, one))) {
+        const where = `${piles} share ${share}`;
+        const hint = shareHint(piles, share);
+        expectClearHint(hint, where);
+        expect(hint.explain, where).toContain(`${piles.join(" + ")} = ${sum(piles)} berkas`);
+        expect(hint.explain, where).toMatch(new RegExp(`(dapat|jatahnya) ${averageOf(piles)}\\.`));
+        expect(hint.explain, where).toContain(` ${writeNumber(share)}`);
+        const more = /cukup untuk (\d+) lagi/.exec(hint.explain);
+        if (more) expect(share + Number(more[1]), where).toBe(averageOf(piles));
+      }
+    }
+  });
+
+  it("on the board name what most people waited, and who pulls the average", () => {
+    for (const round of ROUNDS) {
+      const waits = waitsCaseOf(round);
+      const order = sorted(waits);
+      for (const minutes of [...TYPED, ...waits].filter((one) => boardOutcome(waits, one))) {
+        const where = `${waits} board ${minutes}`;
+        const { explain, ask } = boardHint(waits, minutes);
+        expectClearHint({ explain, ask }, where);
+        expect(explain, where).toContain(`Kamu menulis ${writeNumber(minutes)} menit`);
+        expect(explain, where).toContain(`biasanya sekitar ${medianOf(waits)}.`);
+        expect(explain.includes("rata-rata"), where).toBe(minutes === averageOf(waits));
+        if (minutes < order[1]) {
+          expect(explain, where).toContain(order[0] <= minutes ? "hanya satu warga yang dipanggil" : "tidak ada warga yang dipanggil");
+          expect(explain, where).toContain(`${order[1]}, ${order[2]}, dan ${order[3]} menit`);
+        } else {
+          expect(explain, where).toContain(`${order[0]}, ${order[1]}, ${order[2]}, dan ${order[3]} menit`);
+          expect(explain, where).toContain(`Satu warga yang menunggu ${order[4]} menit`.slice(minutes === averageOf(waits) ? 0 : 5));
+        }
+      }
+    }
+  });
+
+  it("on the line put the visitors in order, wherever they stood", () => {
+    for (const round of ROUNDS) {
+      const line = lineCaseOf(round);
+      for (const standing of [line, moveInLine(line, 0, 6), sorted(line)]) {
+        standing.forEach((minutes, place) => {
+          if (lineOutcome(standing, minutes) === null) return;
+          const where = `${standing} place ${place}`;
+          const { explain, ask } = lineHint(standing, place);
+          expectClearHint({ explain, ask }, where);
+          expect(explain, where).toContain(`${sorted(line).join(", ")}.`);
+          expect(explain, where).toContain(`di tengah ${medianOf(line)} menit`);
+          expect(explain.includes(`${minutes} menit, memang berdiri di tengah`), where).toBe(place === 3);
+          if (place !== 3) expect(explain, where).toContain(`Angka ${minutes} yang kamu pilih ada di sebelah ${minutes < medianOf(line) ? "kiri" : "kanan"}nya`);
+        });
+      }
+    }
+  });
+
+  it("on a request name it, what was sent and the figures of its list", () => {
+    for (const round of ROUNDS) {
+      for (const id of REQUEST_IDS) {
+        const values = requestCaseOf(id, round);
+        for (const answer of [...TYPED, averageOf(values), medianOf(values)].filter((one) => requestProblem(id, values, one))) {
+          const where = `${id} ${values} sent ${answer}`;
+          const { explain, ask } = requestHint(id, values, answer);
+          expectClearHint({ explain, ask }, where);
+          expect(explain, where).toMatch(new RegExp(`^Untuk ${REQUEST_NAMES[id]} kamu menulis (Rp)?${writeNumber(answer)} `));
+          if (id === "road") {
+            expect(explain, where).toContain(`Rp${writeNumber(answer * 5)} juta, sedangkan biayanya Rp${sum(values)} juta`);
+            expect(explain.includes("di tengah"), where).toBe(answer === medianOf(values));
+            continue;
+          }
+          const near = sorted(values.filter((_, i) => i !== farOff(values)));
+          expect(explain, where).toContain(near[0] === near[3] ? ` ${near[0]} ` : ` ${near[0]} sampai ${near[3]} `);
+          expect(explain.includes("membagi rata"), where).toBe(answer === averageOf(values));
+          if (answer !== averageOf(values)) expect(explain, where).toContain(`, ${values[farOff(values)]}, tidak perlu diikuti`);
+        }
+      }
     }
   });
 });

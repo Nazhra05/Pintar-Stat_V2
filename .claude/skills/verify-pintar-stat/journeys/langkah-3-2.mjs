@@ -61,9 +61,9 @@ export default async function sumbuGrafik({ page, expect, step, shot, db, fillCa
   step("price poster: as the app has set it, then almost from 0, then from 0");
   await page.goto("/belajar/kelas-3/langkah-2");
   await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("dialog", { name: "Siapkan papan harga cabai." })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Siapkan papan harga cabai di halte." })).toBeVisible();
   await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
-  await start("Siapkan papan harga cabai.", "Papan harga cabai");
+  await start("Siapkan papan harga cabai di halte.", "Papan harga cabai");
   await view("poster");
   const first = await chart();
   expect(first.start).toBeGreaterThan(0);
@@ -94,7 +94,7 @@ export default async function sumbuGrafik({ page, expect, step, shot, db, fillCa
   await view("poster-right"); await dock("Lanjut").click();
 
   step("minibuses: by the height of the bars, then half and half, then by the axis");
-  await start("Bagi mobil untuk menjemput suporter.", "Jemput suporter");
+  await start("Jemput suporter piala bupati.", "Jemput suporter");
   await view("cars");
   await expect(dock("Berangkatkan mobilnya")).toBeDisabled();
   let fans = await chart();
@@ -119,7 +119,7 @@ export default async function sumbuGrafik({ page, expect, step, shot, db, fillCa
   await says("Semua suporter berangkat"); await view("cars-right"); await dock("Lanjut").click();
 
   step("the fever: from 0 again, then with the line clearly rising");
-  await start("Siapkan grafik suhu Naufal.", "Suhu Naufal");
+  await start("Naufal dirawat di Puskesmas. Siapkan grafik suhunya.", "Suhu Naufal");
   await view("fever");
   expect((await chart()).start).toBe(0);
   await dock("Tempel di dinding").click();
@@ -183,7 +183,7 @@ export default async function sumbuGrafik({ page, expect, step, shot, db, fillCa
 
   step("Ulangi starts again, with other prices and the axis as the app sets it");
   await button("Ulangi").click();
-  await start("Siapkan papan harga cabai.", "Papan harga cabai");
+  await start("Siapkan papan harga cabai di halte.", "Papan harga cabai");
   const fresh = await chart();
   expect(fresh.values).not.toEqual(first.values);
   expect(fresh.start).toBeGreaterThan(0);

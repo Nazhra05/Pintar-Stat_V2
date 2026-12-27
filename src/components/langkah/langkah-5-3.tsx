@@ -11,6 +11,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -27,6 +28,7 @@ import {
   deliver,
   deliveryOutcome,
   describeAnswer,
+  fieldHint,
   fieldOutcome,
   fieldsOf,
   groupOf,
@@ -35,8 +37,10 @@ import {
   headingLine,
   isMarked,
   machinesFor,
+  needHint,
   needOf,
   needsOf,
+  pairHint,
   pairsOf,
   partLabel,
   placeMachines,
@@ -242,7 +246,7 @@ function StandardSearch({
         }}
       />
       <p className="l53-count" role="status">
-        {query.trim() === "" ? "" : found.length === 0 ? `Tidak ada hasil untuk “${query.trim()}”.` : `${found.length} hasil`}
+        {query.trim() === "" ? "" : found.length === 0 ? `Tidak ada hasil untuk “${query.trim()}”. Coba kata lain.` : `${found.length} hasil`}
       </p>
       <ul>
         {found.slice(0, SHOWN).map((name) => (
@@ -754,7 +758,7 @@ export function Langkah53({
     clearStep();
   };
 
-  let instruction: { task: string; how: string };
+  let instruction: IlaInstructionText;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "";
@@ -785,12 +789,10 @@ export function Langkah53({
     const ripe = fields.filter(({ kind }) => kind === "harvested").map(({ hectares }) => hectares);
     instruction = {
       task: "Isi luas panen jagung.",
-      how: "Kamu bekerja di Dinas Pertanian, dan provinsi meminta satu angka. Ketuk kebunnya kalau mau tahu keadaannya.",
+      onStage: "Kebun mana yang masuk “luas panen”? Cek kebunnya dan katalog BPS.",
+      how: "Kamu di Dinas Pertanian. Ketuk kebunnya untuk melihat keadaannya.",
     };
-    hint = {
-      explain: "Arti “luas panen” di templat belum tentu sama dengan artimu. Ketuk “Buka katalog BPS” dan baca artinya, lalu ketuk tiap kebun untuk melihat keadaannya.",
-      ask: "Apakah keadaan kebun ini cocok dengan arti di katalog itu?",
-    };
+    if (outcome) hint = fieldHint(fields, amount);
     judge("Kirim templatnya", !Number.isNaN(amount), "Coba kebun yang lain", outcome, {
       kind: "right",
       label: "Semua mesin bekerja.",
@@ -817,12 +819,11 @@ export function Langkah53({
     const deliveries = sent ? needs.map((id, i) => deliver(id, answers[i]!)) : [];
     instruction = {
       task: "Tentukan arti yang dipakai untuk tiga data.",
-      how: "Petugasmu menghitung menurut arti itu. Untuk tiap data: pakai standar dari katalog, tulis sendiri, atau tanya Diskominfo.",
+      onStage: "Cari arti di katalog yang menghitung hal yang sama dengan datamu.",
+      how: "Coba juga kata lain. Petugasmu memakai arti yang kamu pilih.",
     };
-    hint = {
-      explain: "Nama di katalog bisa lain dari nama datamu. Cari satu kata, coba juga kata lain, lalu ketuk hasilnya dan baca artinya. Arti yang ditulis sendiri hanya dipakai kantormu.",
-      ask: "Apakah arti ini menghitung hal yang sama dengan datamu?",
-    };
+    const at = deliveries.findIndex(({ trouble }) => trouble !== null);
+    if (at >= 0) hint = needHint(needs[at], answers[at]!);
     judge("Kirim ketiganya", !answers.includes(null), "Coba data yang lain", deliveryOutcome(deliveries), {
       kind: "right",
       label: "Semua pesanan datang dengan jumlah yang pas.",
@@ -845,16 +846,16 @@ export function Langkah53({
     );
   } else if (step === 2) {
     const pairs = pairsOf(round);
-    const outcome = sent ? recountOutcome(pairs, pairs.map((pair, i) => recount(pair, parts[i]!))) : null;
+    const recounts = sent ? pairs.map((pair, i) => recount(pair, parts[i]!)) : [];
+    const outcome = recountOutcome(pairs, recounts);
     const sheet = <StandardSheet name="luas panen" fields={BPS_STANDARDS["luas panen"]} uses={sent} />;
     instruction = {
       task: "Buat laporan kedua petugas sama.",
-      how: "Wati dan Dodi melihat kebun yang sama, tetapi laporannya berbeda. Tiap kali, pilih satu bagian standar yang harus mereka sepakati.",
+      onStage: "Bagian standar mana yang membuat hasil Wati dan Dodi berbeda?",
+      how: "Baca ucapan mereka, lalu pilih satu bagian untuk tiap laporan.",
     };
-    hint = {
-      explain: "Konsep menyebut datanya tentang apa, Definisi mana yang dihitung. Klasifikasi mengatur cara membaginya, Ukuran apa yang diukur, Satuan angkanya dalam apa. Baca ucapan Wati dan Dodi, lalu bandingkan gambarnya.",
-      ask: "Apa yang mereka kerjakan dengan cara berbeda?",
-    };
+    const at = recounts.findIndex(({ same }) => !same);
+    if (at >= 0) hint = pairHint(pairs[at], recounts[at].agreed);
     judge("Hitung sekali lagi", !parts.includes(null), "Coba kebun yang lain", outcome, {
       kind: "right",
       label: "Laporan Wati dan Dodi sekarang sama.",
@@ -885,7 +886,15 @@ export function Langkah53({
     const started = PARTS.some(({ id }) => own[id].trim() !== "");
     instruction = {
       task: "Isi Standar Data untuk datamu.",
-      how: "Cari dulu di katalog. Kalau tidak ada yang cocok, tulis sendiri kelima bagiannya.",
+      ...(view === "search"
+        ? {
+            onStage: "Cari dulu, sudah adakah standar untuk datamu di katalog BPS?",
+            how: "Ketuk hasilnya untuk membaca artinya, atau tulis sendiri.",
+          }
+        : {
+            onStage: "Bisakah orang lain memahami datamu dari kelima bagian ini?",
+            how: "Tulisan sendiri butuh satu kasus yang membingungkan.",
+          }),
     };
     if (view === "search") {
       primaryLabel = started ? "Lihat isianku" : "Tulis sendiri";

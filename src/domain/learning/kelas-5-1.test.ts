@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectClearHint } from "./hint-rules";
 import {
   DIRECTIONS,
   DONOR_COLUMNS,
@@ -9,15 +10,19 @@ import {
   changeWords,
   dogChange,
   donorFigure,
+  donorHint,
   donorResult,
   donorsMissed,
+  marketHint,
   marketOf,
   marketOutcome,
   memoCaseOf,
+  memoHint,
   memoOutcome,
   notebooksOf,
   officerCount,
   rabiesCaseOf,
+  rabiesHint,
   rabiesOutcome,
   registerOf,
   sentencesOf,
@@ -261,6 +266,102 @@ describe("three columns from one register", () => {
         expect([few.real, few.yours]).toEqual([real, real - 1]);
         expect(few.why).toMatch(/^\S/);
         expect(exact.why).toBeUndefined();
+      }
+    }
+  });
+});
+
+describe("the hint about the own mistake", () => {
+  it("market: names whom the result card names first, and how they could be recognised", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      const market = marketOf(round);
+      for (const tagged of subsets(TEN)) {
+        const hint = marketHint(market, tagged);
+        const outcome = marketOutcome(market, tagged);
+        expect(hint === null, `${round}, ${tagged}`).toBe(outcome === null);
+        if (!hint || !outcome) continue;
+        expectClearHint(hint, `${round}, ${tagged}`);
+        const missed = market.find(({ seller }) => seller !== null && !tagged.some((i) => market[i].seller === seller));
+        if (missed) {
+          expect(hint.explain).toMatch(new RegExp(`^${missed.seller} tidak dapat nomor`));
+          expect(hint.explain.includes("tutup")).toBe(missed.look === "closed");
+          continue;
+        }
+        const named = market.find(({ seller }) => seller !== null && hint.explain.startsWith(seller));
+        if (named) expect(tagged.filter((i) => market[i].seller === named.seller)).toHaveLength(2);
+        else {
+          const looks = tagged.filter((i) => market[i].seller === null).map((i) => market[i].look);
+          const said = hint.explain.includes("menyimpan") ? "storage" : hint.explain.includes("karung") ? "porter" : "singer";
+          expect(looks).toContain(said);
+        }
+      }
+    }
+  });
+
+  it("memo: takes a group that is missing, with its size in both markets", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      const current = memoCaseOf(round);
+      const memos = subsets(sentencesOf(round)).filter((memo) => memo.length <= MEMO_ROOM);
+      for (const memo of memos.flatMap((one) => [one, one.toReversed()])) {
+        const hint = memoHint(current, memo);
+        expect(hint === null, `${round}, ${memo}`).toBe(memoOutcome(current, memo) === null);
+        if (!hint) continue;
+        expectClearHint(hint, `${round}, ${memo}`);
+        const missing = current.groups.find((kind) => !memo.includes(kind))!;
+        const [rudi, sari] = (["rudi", "sari"] as const).map((officer) => ({
+          place: current.markets[officer].place,
+          size: sketchRows(current, memo, officer).find(({ kind }) => kind === missing)!.size,
+        }));
+        expect(hint.explain).toContain(`menghitung ${rudi.size} orang di ${rudi.place}, sedangkan Sari melewatkan ${sari.size} orang di ${sari.place}.`);
+        // The words of the result card for the same people
+        expect(memoOutcome(current, memo)!.why).toContain(hint.explain.match(/tidak menyebut (.+?)\./)![1]);
+        const spent = memo.filter((id) => !(current.groups as readonly string[]).includes(id));
+        expect(hint.explain.includes("tiap petugas memutuskan sendiri")).toBe(spent.length === 0);
+        if (hint.explain.includes("Kalimat “")) expect(memo.some((id) => hint.explain.includes(SENTENCES[id].slice(0, -1)))).toBe(true);
+        if (hint.explain.includes("Kalimatmu")) expect(spent.some((id) => id !== "careful" && id !== "again")).toBe(true);
+      }
+    }
+  });
+
+  it("rabies: compares the dogs, whatever was reported", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      const current = rabiesCaseOf(round);
+      const { lastDogs, dogs, cats } = current;
+      for (const direction of DIRECTIONS) {
+        for (let amount = 0; amount <= 30; amount++) {
+          const change: Change = { direction, amount: String(amount) };
+          if (rabiesOutcome(current, change) === null) continue;
+          const hint = rabiesHint(current, change);
+          const where = `${round}, ${direction} ${amount}`;
+          expectClearHint(hint, where);
+          expect(hint.explain).toContain(`${lastDogs} tahun lalu dan ${dogs} tahun ini, jadi ${changeWords(dogs - lastDogs).toLowerCase()}.`);
+          const reported = direction === "same" ? 0 : direction === "up" ? amount : -amount;
+          expect(hint.explain.includes("sampul"), where).toBe(reported === dogs + cats - lastDogs);
+          expect(hint.explain.includes("terbalik"), where).toBe(reported === lastDogs - dogs);
+        }
+      }
+    }
+  });
+
+  it("donors: works the first wrong column out, with the names in the register", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      const register = registerOf(round);
+      for (const column of DONOR_COLUMNS) {
+        const real = donorFigure(register, column);
+        for (let answer = 0; answer <= 14; answer++) {
+          if (answer === real) continue;
+          const hint = donorHint(register, donorResult(register, column, String(answer)));
+          expectClearHint(hint, `${round}, ${column} ${answer}`);
+          expect(hint.explain).toContain(`Kamu menulis ${answer} untuk`);
+          expect(hint.explain).toMatch(new RegExp(` ${real}\\.$`));
+          const named = register.filter(({ name }) => hint.explain.includes(name.split(" ")[0]));
+          if (column === "bags") expect(named).toEqual([]);
+          if (column === "fresh") expect(new Set(named.map(({ name }) => name))).toEqual(new Set(register.filter(({ firstTime }) => firstTime).map(({ name }) => name)));
+          if (column === "donors") {
+            for (const { name } of named) expect(register.filter((row) => row.taken && row.name === name)).toHaveLength(2);
+            expect(donorFigure(register, "bags") - named.length / 2).toBe(real);
+          }
+        }
       }
     }
   });

@@ -374,9 +374,14 @@
   flex-direction: column;
   align-items: center;
   padding: 5px 0 4px;
-  font-size: 14px;
   line-height: 1.3;
   white-space: nowrap;
+}
+
+/* The ages decide, so they are read as easily as the figures */
+.l52-recap li > span {
+  font-size: 16px;
+  font-weight: 600;
 }
 
 /* The rope between two rows */
@@ -922,8 +927,8 @@
     gap: 6px 10px;
   }
 
-  .l52-recap li {
-    font-size: 13px;
+  .l52-recap li > span {
+    font-size: 15px;
   }
 
   .l52-recap strong {
@@ -1052,5 +1057,12 @@
 
   .l52-outcomes h2 {
     font-size: 15px;
+  }
+}
+
+/* "10-29" stays beside the rope in its narrow row on the smallest phones */
+@media (max-width: 380px) {
+  .l52-recap li > span {
+    font-size: 14px;
   }
 }

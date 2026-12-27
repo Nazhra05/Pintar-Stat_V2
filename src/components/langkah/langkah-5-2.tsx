@@ -11,6 +11,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -24,6 +25,7 @@ import {
   TOPIC_WISHES,
   ageToPlace,
   beltCaseOf,
+  beltHint,
   beltItems,
   beltOutcome,
   boxesFor,
@@ -33,14 +35,17 @@ import {
   isReplied,
   moveRope,
   openSpring,
+  orderHint,
   orderOutcome,
   placeToRope,
   poolsCaseOf,
   rangeWords,
   readWhole,
+  requestHint,
   requestResult,
   requestsMissed,
   requestsOf,
+  springHint,
   yearWords,
   type AgeGroup,
   type BeltCase,
@@ -860,7 +865,7 @@ export function Langkah52({
     clearStep();
   };
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "";
@@ -886,7 +891,11 @@ export function Langkah52({
     const phase: SpringPhase = !sent ? "arranging" : played ? "opened" : "saved";
     instruction = {
       task: "Bagi pengunjung kolam dalam tiga kelompok umur.",
-      how: "Geser dua tali, atau ketuk airnya. Buku tamu hanya menyimpan jumlah tiap kelompok.",
+      onStage:
+        phase === "saved"
+          ? "Buka kolamnya, dan lihat apa yang disiapkan petugas."
+          : "Bagi umurnya supaya petugas besok bisa menyiapkan pelampung dan karcis.",
+      how: "Geser dua tali. Buku tamu hanya menyimpan jumlah tiap kelompok.",
     };
     if (phase === "arranging") {
       primaryLabel = "Simpan";
@@ -895,11 +904,9 @@ export function Langkah52({
       primaryLabel = "Buka kolamnya";
       onPrimary = () => changeAndLook({ played: true });
     } else {
-      hint = {
-        explain: "Orang yang umurnya sama dengan angka di tali masuk kelompok kanan. Petugas hanya membaca jumlah di buku, bukan umur tiap orang.",
-        ask: "Berapa orang yang perlu pelampung dan berapa yang gratis, dan apakah angka itu ada di bukumu?",
-      };
-      judge(openSpring(current, work.ropes).outcome, "Terima tamu lain", {
+      const { outcome } = openSpring(current, work.ropes);
+      if (outcome) hint = springHint(current, work.ropes);
+      judge(outcome, "Terima tamu lain", {
         kind: "right",
         label: "Pelampung dan karcisnya pas.",
         whyText: "Batas kelompokmu sama dengan batas yang dipakai kedua petugas.",
@@ -921,13 +928,11 @@ export function Langkah52({
     const outcome = sent ? orderOutcome(current, order) : null;
     instruction = {
       task: "Pesan pelampung untuk tiga kolam sekaligus.",
-      how: "Baca rekap tiap kolam, lalu tulis satu angka. Catatan tiap kolam bisa kamu minta.",
+      onStage: "Berapa anak yang perlu pelampung? Baca umur di atas tiap angka.",
+      how: "Tulis satu angka. Catatan tiap kolam bisa diminta.",
     };
     if (sent) {
-      hint = {
-        explain: "Bandingkan umur tiap kelompok dengan umur yang perlu pelampung. Kalau kelompoknya juga berisi anak yang lebih besar, “Minta catatan” menunjukkan umurnya satu per satu.",
-        ask: "Di kolam ini, kelompok mana saja yang berisi anak yang perlu pelampung?",
-      };
+      if (outcome) hint = orderHint(current, order);
       judge(outcome, "Terima pesanan lain", {
         kind: "right",
         label: `${order} pelampung, semua anak kebagian.`,
@@ -954,14 +959,13 @@ export function Langkah52({
     const labels = work.boxes.flatMap((label) => (label ? [label] : []));
     instruction = {
       task: "Pilih label untuk tiga kotak.",
-      how: "Barang sumbangan masuk ke setiap kotak yang labelnya cocok. Ketuk atau seret tiga label, lalu jalankan bannya.",
+      onStage: "Barang masuk ke setiap kotak yang labelnya cocok. Jumlahnya harus tetap 10.",
+      how: "Ketuk atau seret tiga label, lalu jalankan bannya.",
     };
     if (played) {
-      hint = {
-        explain: "Cocokkan tiap barang dari daftar di bawah ban dengan ketiga labelmu. Yang cocok dengan beberapa label ditulis lebih dari sekali, yang tidak cocok jatuh ke lantai.",
-        ask: "Untuk tiap barang, ada berapa label yang cocok?",
-      };
-      judge(beltOutcome(current, labels), "Terima barang lain", {
+      const outcome = beltOutcome(current, labels);
+      if (outcome) hint = beltHint(current, labels);
+      judge(outcome, "Terima barang lain", {
         kind: "right",
         label: "Rekapnya 10, barangnya 10.",
         whyText: "Tiap barang punya tepat satu kotak.",
@@ -995,7 +999,8 @@ export function Langkah52({
     if (!sent) {
       instruction = {
         task: "Jawab tiga permintaan.",
-        how: "Tulis jumlah untuk Sangir dan Pauh Duo bersama, atau minta catatannya. Catatan baru datang bulan depan.",
+        onStage: "Jawab untuk Sangir dan Pauh Duo bersama. Minta catatan berarti menunggu sebulan.",
+        how: "Tulis jumlahnya atau minta catatannya, lalu kirim sekaligus.",
       };
       primaryLabel = "Kirim ketiganya";
       primaryDisabled = !replies.every(isReplied);
@@ -1008,10 +1013,8 @@ export function Langkah52({
       const results = requests.map((request, i) => requestResult(request, replies[i]));
       const missed = requestsMissed(results);
       if (missed) {
-        hint = {
-          explain: "Cocokkan nama barisnya, bukan urutannya. Beberapa baris boleh dijumlahkan. Kalau satu baris mencampur yang diminta dengan yang lain, jumlahnya tidak terlihat di tabel.",
-          ask: "Di tiap tabel, bisakah yang diminta dihitung dari baris-barisnya?",
-        };
+        const at = results.findIndex(({ right }) => !right);
+        hint = requestHint(requests[at], replies[at]);
         feedback = { kind: "wrong", label: missed };
         primaryLabel = "Terima permintaan baru";
         onPrimary = nextRound;

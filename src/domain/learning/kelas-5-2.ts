@@ -1,4 +1,5 @@
 import { readNumber, writeNumber } from "./calculator";
+import type { IlaHint } from "./hint";
 
 /**
  * Klasifikasi. The learner ropes off the guests of a hot spring by age and has to live with the
@@ -164,6 +165,22 @@ export function openSpring({ ages, floatBelow, freeFrom }: GuestCase, ropes: Rop
   };
 }
 
+/** For ropes that went wrong: there is always a row then that lies across the limit of the board. */
+export function springHint(current: GuestCase, ropes: Ropes): IlaHint {
+  const { ages, floatBelow, freeFrom } = current;
+  const { floats, floatsNeeded } = openSpring(current, ropes);
+  // As on the result card, the floats come first
+  const [limit, rule, others] =
+    floats !== floatsNeeded
+      ? [floatBelow, `Pelampung untuk umur ${rangeWords({ from: 0, to: floatBelow - 1 })}`, "lebih tua"]
+      : [freeFrom, `Karcis gratis mulai umur ${freeFrom}`, "lebih muda"];
+  const mixed = groupsOf(ages, ropes).find(({ to }) => to === null || to >= limit)!;
+  return {
+    explain: `${rule}, tetapi baris ${yearWords(mixed)} di bukumu mencampur mereka dengan yang ${others}. Batas di papan ada di antara umur ${limit - 1} dan ${limit}. Dengan tali di ${limit}, jumlah mereka punya baris sendiri.`,
+    ask: "Untuk tamu berikutnya, di antara umur berapa saja batas di papan?",
+  };
+}
+
 /* ---------- Screen 2: three pools, one order ---------- */
 
 /** Every pool ropes off its guests in its own way. The ages are the notes that can be asked for. */
@@ -245,6 +262,31 @@ export function orderOutcome(current: PoolsCase, order: number): OrderOutcome | 
     pool,
     label: `${writeNumber(order - needed)} pelampung sisa.`,
     why: `Di ${pools[pool].name}, baris ${rangeWords(widest)} tahun juga berisi anak yang lebih besar.`,
+  };
+}
+
+/** Every case has one pool with smaller rows and one with a wider row. */
+export function orderHint(current: PoolsCase, order: number): IlaHint {
+  const { floatBelow } = current;
+  const pools = current.pools.map(({ name, ages, ropes }) => ({
+    name,
+    first: ropes[0],
+    rows: groupsOf(ages, ropes),
+    needed: ages.filter((age) => age < floatBelow).length,
+  }));
+  const narrow = pools.find(({ first }) => first < floatBelow)!;
+  const wide = pools.find(({ first }) => first > floatBelow)!;
+  const needed = floatsNeededAt(current);
+  const from =
+    order === countAll(pools.map(({ rows }) => rows[0]))
+      ? ", jumlah baris pertama ketiga kolam"
+      : order === needed - wide.needed + wide.rows[0].count
+        ? `, termasuk semua anak di baris ${yearWords(wide.rows[0])} ${wide.name}`
+        : "";
+  const parts = narrow.rows.filter(({ to }) => to !== null && to < floatBelow).map(({ count }) => count);
+  return {
+    explain: `Kamu memesan ${writeNumber(order)}${from}. Umur ${rangeWords({ from: 0, to: floatBelow - 1 })} di ${narrow.name} ada ${parts.join(" + ")}, dan di ${wide.name} ${wide.needed} menurut catatannya. Semuanya ${pools.map((pool) => pool.needed).join(" + ")}, jadi ${needed} pelampung.`,
+    ask: "Di pesanan berikutnya, baris mana yang berisi tepat umur yang perlu pelampung?",
   };
 }
 
@@ -381,6 +423,36 @@ export function beltOutcome(current: BeltCase, labels: readonly BoxLabel[]): Out
     label: recap === items ? `Rekapnya pas ${items}, tetapi ${onFloor} barang ada di lantai.` : `Rekapnya ${recap}, barangnya ${items}.`,
     why: why.map((one) => one.charAt(0).toUpperCase() + one.slice(1)).join(" "),
   };
+}
+
+/** The only three labels of the case that take every thing once. */
+function fittingLabels(current: BeltCase): readonly BoxLabel[] {
+  const { labels } = current;
+  const sets = labels.flatMap((one, i) =>
+    labels.slice(i + 1).flatMap((two, j) => labels.slice(i + j + 2).map((three) => [one, two, three]))
+  );
+  return sets.find((set) => beltOutcome(current, set) === null)!;
+}
+
+/** Of what was written twice and what fell, the one that the figure on the result card shows. */
+export function beltHint(current: BeltCase, labels: readonly BoxLabel[]): IlaHint {
+  const items = beltItems(current);
+  const recap = items.reduce((sum, { id }) => sum + boxesFor(id, labels).length, 0);
+  const twice = recap > items.length;
+  const { id, name, count } = current.kinds.find((kind) => (twice ? boxesFor(kind.id, labels).length > 1 : boxesFor(kind.id, labels).length === 0))!;
+  const capital = name.charAt(0).toUpperCase() + name.slice(1);
+  const names = (some: readonly BoxLabel[]) => joinWords(some.map((label) => label.name));
+  const fitting = names(fittingLabels(current));
+  const taking = labels.filter(({ fits }) => fits.includes(id));
+  return twice
+    ? {
+        explain: `${capital} cocok dengan label ${names(taking)}, jadi ${count} barang itu ditulis ${taking.length === 2 ? "dua" : "tiga"} kali. Dengan label ${fitting}, tiap barang ditulis sekali.`,
+        ask: "Di antara label berikutnya, mana yang mengambil barang yang sama?",
+      }
+    : {
+        explain: `Labelmu ${names(labels)}. ${capital} tidak cocok dengan satu pun, jadi ${count} barang itu jatuh. Dengan label ${fitting}, tiap barang punya satu kotak.`,
+        ask: "Untuk barang berikutnya, adakah yang belum punya label?",
+      };
 }
 
 /* ---------- Screen 4: three requests, sent together ---------- */
@@ -612,6 +684,38 @@ export function requestResult(request: Request, reply: Reply): RequestResult {
       ? { picture: "short" as const, label: events.short(answer - figure) }
       : { picture: "over" as const, label: events.over(figure - answer) }),
     yours: writeNumber(figure),
+  };
+}
+
+const ROW_WORDS = ["pertama", "kedua", "ketiga", "keempat"];
+
+/** For a request that went wrong. */
+export function requestHint(request: Request, reply: Reply): IlaHint {
+  const { what, tables: both } = request;
+  const ask = "Di permintaan berikutnya, baris mana yang berisi tepat yang diminta?";
+  const answer = answerOf(request);
+  const asked = both.map(({ rows }) => rows.filter((row) => row.asked === "yes"));
+  const sums = asked.map((rows) => rows.map(({ count }) => count).join(" + "));
+  if (reply.notes) {
+    return {
+      explain: `Kamu meminta catatan untuk ${what}, padahal barisnya sudah pas. Jumlahnya ${both.map(({ place }, i) => `${place} ${sums[i]}`).join(" dan ")}, jadi ${answer}. Catatan itu hanya mengulang angka yang sama.`,
+      ask,
+    };
+  }
+  const figure = readWhole(reply.figure);
+  if (answer === null) {
+    const mixed = both.findIndex(({ rows }) => rows.some((row) => row.asked === "part"));
+    const clear = 1 - mixed;
+    return {
+      explain: `Kamu menulis ${writeNumber(figure)} untuk ${what}. Di ${both[clear].place} jumlahnya terbaca, ${sums[clear]}. Di ${both[mixed].place}, ${quoted(both[mixed].rows.filter((row) => row.asked === "part"))} mencampurnya dengan yang lain, jadi hanya catatannya yang tahu.`,
+      ask,
+    };
+  }
+  const [one, other] = both.map(({ rows }) => rows);
+  const beside = one.findIndex(({ count }, i) => i < other.length && count + other[i].count === figure);
+  return {
+    explain: `Kamu menulis ${writeNumber(figure)} untuk ${what}${beside < 0 ? "" : `, jumlah baris ${ROW_WORDS[beside]} di kedua tabel`}. Yang diminta ada di ${both.map(({ place }, i) => `${quoted(asked[i])} di ${place}`).join(" dan ")}. Jumlahnya ${sums.join(" + ")}, jadi ${answer}.`,
+    ask,
   };
 }
 

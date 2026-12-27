@@ -1,5 +1,6 @@
 import { MONTHS } from "../beranda/period";
-import { SCHEDULE_CHIPS, describeScheduleMismatch, type ScheduleChip } from "./dataku-choice";
+import { DATA_SOURCE_OPTIONS, SCHEDULE_CHIPS, describeScheduleMismatch, type ScheduleChip } from "./dataku-choice";
+import type { IlaHint } from "./hint";
 
 /**
  * Daftar Data. The learner makes a list of data and lets a year pass that is driven by that list:
@@ -19,6 +20,13 @@ const DECEMBER = 11;
 export type Schedule = Extract<ScheduleChip, "Bulanan" | "Triwulanan" | "Semesteran" | "Tahunan">;
 export const SCHEDULES: readonly Schedule[] = ["Bulanan", "Triwulanan", "Semesteran", "Tahunan"];
 const TIMES_A_YEAR: Readonly<Record<Schedule, number>> = { Bulanan: 12, Triwulanan: 4, Semesteran: 2, Tahunan: 1 };
+
+const EVERY: Readonly<Record<Schedule, string>> = {
+  Bulanan: "tiap bulan",
+  Triwulanan: "tiap tiga bulan",
+  Semesteran: "dua kali setahun",
+  Tahunan: "sekali setahun",
+};
 
 /** The months in which the office fills in a new form. Four forms in a year is every three months. */
 type Forms = readonly number[];
@@ -418,16 +426,27 @@ export interface Outcome {
 
 const COUNT_WORDS = ["", "satu", "dua", "tiga", "empat", "lima"];
 
-export function yearOutcome(events: readonly YearEvent[]): Outcome | null {
-  const troubles = events
-    .flatMap(({ month, trouble }) => (trouble ? [{ ...trouble, drought: month === AUGUST }] : []))
+/** What went wrong, the worst first. */
+function troublesOf(events: readonly YearEvent[]) {
+  return events
+    .flatMap(({ month, about, trouble }) => (trouble ? [{ ...trouble, about, drought: month === AUGUST }] : []))
     .sort((a, b) => TROUBLES.indexOf(a.kind) - TROUBLES.indexOf(b.kind) || Number(b.drought) - Number(a.drought));
+}
+
+export function yearOutcome(events: readonly YearEvent[]): Outcome | null {
+  const troubles = troublesOf(events);
   if (troubles.length === 0) return null;
   const [{ label, why }, ...others] = troubles;
   return {
     label,
     why: others.length === 0 ? why : `${why} Tahun itu ada ${COUNT_WORDS[others.length]} kejadian lagi.`,
   };
+}
+
+/** What the result card is about, for a list with which something went wrong. */
+function worstOf<T extends Item>(items: readonly T[], list: DataList): T {
+  const [{ about }] = troublesOf(runYear(items, list));
+  return items.find(({ id }) => id === about)!;
 }
 
 /* ---------- Screen 1: what belongs on the list ---------- */
@@ -443,6 +462,28 @@ const DESKS: readonly (readonly DataId[])[] = [
 
 export function deskOf(round: number): readonly Item[] {
   return DESKS[round % DESKS.length].map((id) => ({ id, forms: isOwn(id) ? FORMS.Bulanan : null }));
+}
+
+/** The same files belong on it in every case, those of the own officers, so the question stops before that. */
+export function deskHint(desk: readonly Item[], list: DataList): IlaHint {
+  const { id } = worstOf(desk, list);
+  const front = `Di berkasnya tertulis “${frontOf(id)}”`;
+  const ask = "Di meja berikutnya, siapa yang membuat tiap berkas, dan untuk apa?";
+  if (isOwn(id)) {
+    return {
+      explain: `Berkas “${nameOf(id)}” kamu tinggalkan di meja. ${front}, jadi tidak ada kantor lain yang akan mendaftarkannya.`,
+      ask,
+    };
+  }
+  const copied = frontOf(id).startsWith("salinan");
+  return {
+    explain: `Berkas “${nameOf(id)}” kamu taruh di daftar. ${front}, dan ${
+      copied
+        ? "kantor itu juga membuat daftar sendiri. Kalau angka mereka berubah, salinan di mejamu tidak ikut berubah."
+        : "isinya hanya untuk urusan di dalam kantormu."
+    }`,
+    ask,
+  };
 }
 
 /* ---------- Screen 2: when the figures are new ---------- */
@@ -483,6 +524,20 @@ const COUNTED: Readonly<Record<PileId, { readonly unit: string; readonly figures
 export function figureOn(id: PileId, month: number): string {
   const { unit, figures } = COUNTED[id];
   return `${figures[month]} ${unit}`;
+}
+
+export function pileHint(piles: readonly PileItem[], list: DataList): IlaHint {
+  const { id, forms } = worstOf(piles, list);
+  const chosen = list.find((row) => row.id === id)!.schedule!;
+  const fitting = rhythmOf(forms);
+  const months = forms.map((month) => MONTHS[month]);
+  const last = months.pop();
+  let filled = months.length === 0 ? last : `${months.join(", ")} dan ${last}`;
+  if (fitting === "Bulanan") filled = "satu tiap bulan";
+  return {
+    explain: `Tumpukan “${nameOf(id)}” berisi ${forms.length} formulir: ${filled}. Jadi angka barunya ada ${EVERY[fitting]}, dan jadwalnya ${fitting}. Kamu memilih ${chosen}, yang berarti ${EVERY[chosen]}.`,
+    ask: "Untuk data berikutnya, berapa formulir yang diisi dalam setahun?",
+  };
 }
 
 /* ---------- Screen 3: last year's list ---------- */
@@ -548,13 +603,6 @@ const OLD_CASES: readonly OldCase[] = [
   },
 ];
 
-const EVERY: Readonly<Record<Schedule, string>> = {
-  Bulanan: "tiap bulan",
-  Triwulanan: "tiap tiga bulan",
-  Semesteran: "dua kali setahun",
-  Tahunan: "sekali setahun",
-};
-
 export interface OldList {
   /** The rows of last year. */
   readonly list: DataList;
@@ -590,6 +638,25 @@ export function fittingSchedule({ forms }: Item): Schedule | null {
   return forms === null ? null : rhythmOf(forms);
 }
 
+/** From the note, or from its absence, to one row of the list. The next try brings another list. */
+export function oldListHint({ items, notes }: OldList, list: DataList): IlaHint {
+  const item = worstOf(items, list);
+  const name = nameOf(item.id);
+  const note = notes.find((one) => one.toLowerCase().includes(name.toLowerCase()));
+  const fitting = fittingSchedule(item);
+  const row = list.find(({ id }) => id === item.id);
+  let yours = "di daftarmu tidak ada";
+  if (row) yours = fitting ? `di daftarmu jadwalnya ${row.schedule}` : "di daftarmu masih ada";
+  return {
+    explain: `${
+      note
+        ? `Di catatan tertulis “${note.slice(0, -1)}”.`
+        : `“${name}” tidak disebut di catatan mana pun, jadi masih sama seperti tahun lalu.`
+    } ${fitting ? `Barisnya perlu ada, dengan jadwal ${fitting}` : "Barisnya tidak perlu ada lagi"}, sedangkan ${yours}.`,
+    ask: "Di daftar berikutnya, apa yang diubah oleh tiap catatan?",
+  };
+}
+
 /* ---------- Screen 4: a row for the learner's own office ---------- */
 
 /** The same year for the learner's own data; there is only a schedule that does not fit what they said themselves. */
@@ -615,4 +682,13 @@ export function ownYear(name: string, madeEvery: ScheduleChip, schedule: Schedul
     { month: 9, about: "list", text: "Kantormu mulai menyusun daftar untuk tahun berikutnya." },
     { ...search, about: "list" },
   ];
+}
+
+/** Only the learner knows which of the two answers is off, and they go on with the same data. */
+export function ownHint(madeEvery: ScheduleChip, schedule: ScheduleChip): IlaHint {
+  const made = DATA_SOURCE_OPTIONS.find((option) => option.schedule === madeEvery)!;
+  return {
+    explain: `Kamu menjawab “${made.label}”, tetapi jadwalnya kamu isi ${schedule}. Keduanya tentang data yang sama, jadi waktunya harus cocok. Ubah jawaban yang tidak seperti kebiasaan di kantormu.`,
+    ask: "Kapan kantormu benar-benar punya angka baru?",
+  };
 }

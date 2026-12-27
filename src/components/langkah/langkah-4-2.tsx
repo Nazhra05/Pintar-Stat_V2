@@ -11,6 +11,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -31,13 +32,17 @@ import { MONTHS } from "@/domain/beranda/period";
 import {
   LESSON_42_TOTAL_STEPS,
   SCHEDULES,
+  deskHint,
   deskOf,
   figureOn,
   fittingSchedule,
   frontOf,
   nameOf,
+  oldListHint,
   oldListOf,
+  ownHint,
   ownYear,
+  pileHint,
   pilesOf,
   runYear,
   yearOutcome,
@@ -359,43 +364,46 @@ function Piles({
 }) {
   const [open, setOpen] = useState<OwnId | null>(null);
   return (
-    <ul className="l42-piles">
-      {items.map(({ id, forms }) => {
-        const name = nameOf(id);
-        return (
-          <li key={id}>
-            <div className="l42-pile-head">
-              <Art about={id} />
-              <h2>{name}</h2>
-              <button
-                type="button"
-                className="l42-pile"
-                aria-label={`Formulir ${name}`}
-                aria-expanded={open === id}
-                onClick={() => setOpen(open === id ? null : id)}
-              >
-                {open === id ? "Tutup" : "Lihat formulir"}
-              </button>
-            </div>
-            {open === id ? (
-              <ol className="l42-forms" aria-label={`Formulir ${name} tahun lalu`}>
-                {forms.map((month) => (
-                  <li key={month}>
-                    <strong>{MONTHS[month]}</strong>
-                    {figureOn(id, month)}
-                  </li>
-                ))}
-              </ol>
-            ) : null}
-            <ScheduleChoice
-              name={name}
-              value={list.find((row) => row.id === id)?.schedule ?? null}
-              onChange={(schedule) => onChange(list.map((row) => (row.id === id ? { id, schedule } : row)))}
-            />
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <p className="l42-rhythms">Triwulanan: tiap tiga bulan. Semesteran: tiap enam bulan.</p>
+      <ul className="l42-piles">
+        {items.map(({ id, forms }) => {
+          const name = nameOf(id);
+          return (
+            <li key={id}>
+              <div className="l42-pile-head">
+                <Art about={id} />
+                <h2>{name}</h2>
+                <button
+                  type="button"
+                  className="l42-pile"
+                  aria-label={`Formulir ${name}`}
+                  aria-expanded={open === id}
+                  onClick={() => setOpen(open === id ? null : id)}
+                >
+                  {open === id ? "Tutup" : "Lihat formulir"}
+                </button>
+              </div>
+              {open === id ? (
+                <ol className="l42-forms" aria-label={`Formulir ${name} tahun lalu`}>
+                  {forms.map((month) => (
+                    <li key={month}>
+                      <strong>{MONTHS[month]}</strong>
+                      {figureOn(id, month)}
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
+              <ScheduleChoice
+                name={name}
+                value={list.find((row) => row.id === id)?.schedule ?? null}
+                onChange={(schedule) => onChange(list.map((row) => (row.id === id ? { id, schedule } : row)))}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 
@@ -524,7 +532,7 @@ function OwnSchedule({
         </div>
       </fieldset>
       <fieldset className="l42-question">
-        <legend>Seberapa sering angkanya diperbarui di daftar?</legend>
+        <legend>Seberapa sering angkanya akan kamu perbarui di daftar?</legend>
         <div className="l42-chips">
           {SCHEDULE_CHIPS.map((chip) => (
             <button key={chip} type="button" aria-pressed={schedule === chip} onClick={() => onSchedule(chip)}>
@@ -668,7 +676,7 @@ export function Langkah42({
     clearStep();
   };
 
-  let instruction: { task: string; how: string };
+  let instruction: IlaInstructionText;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "Jalankan tahunnya";
@@ -679,7 +687,14 @@ export function Langkah42({
   let screen: ReactNode;
 
   /** The button while the year runs, and the result card and the button after it. */
-  const judge = (right: IlaDockFeedback, retryLabel: string, onRetry: () => void, nextLabel: string, onNext: () => void) => {
+  const judge = (
+    right: IlaDockFeedback,
+    explain: () => IlaHint,
+    retryLabel: string,
+    onRetry: () => void,
+    nextLabel: string,
+    onNext: () => void
+  ) => {
     if (running) {
       primaryLabel = "Lewati ke Desember";
       primaryDisabled = false;
@@ -687,6 +702,7 @@ export function Langkah42({
     }
     if (!over) return;
     const outcome = yearOutcome(events);
+    if (outcome) hint = explain();
     primaryDisabled = false;
     feedback = outcome ? { kind: "wrong", label: outcome.label, whyText: outcome.why } : right;
     primaryLabel = outcome ? retryLabel : nextLabel;
@@ -700,13 +716,10 @@ export function Langkah42({
     sent = list.map(({ id }) => ({ name: nameOf(id), yours: frontOf(id) }));
     instruction = {
       task: "Susun daftar data untuk tahun depan.",
-      how: "Sekarang Oktober, dan kamu bekerja di Dinas PU. Taruh berkas di daftar, lalu lihat apa yang terjadi setahun kemudian.",
+      onStage: "Tiap kantor membuat daftar datanya sendiri. Apa yang masuk daftar Dinas PU?",
+      how: "Kamu di Dinas PU. Ketuk berkas untuk menaruhnya di daftar.",
     };
     primaryDisabled = list.length === 0;
-    hint = {
-      explain: "Tulisan kecil di bawah nama berkas menunjukkan siapa yang membuatnya. Kantor lain juga mendaftarkan datanya sendiri. Daftarmu dibaca orang yang mencari angka.",
-      ask: "Siapa yang mencatat berkas ini, dan apakah ada yang akan mencari angkanya di daftarmu?",
-    };
     judge(
       {
         kind: "right",
@@ -718,6 +731,7 @@ export function Langkah42({
           note: "Yang didaftarkan adalah data yang dihasilkan kantormu sesuai tugasnya.",
         },
       },
+      () => deskHint(items, list),
       "Coba dengan meja baru",
       nextRound,
       "Lanjut",
@@ -729,14 +743,11 @@ export function Langkah42({
     events = runYear(items, list);
     sent = list.map(({ id, schedule }) => ({ name: nameOf(id), yours: schedule ?? "" }));
     instruction = {
-      task: "Tentukan kapan tiap angka diperbarui.",
-      how: "Pilih jadwal untuk ketiga data, lalu jalankan tahunnya. Formulir tahun lalu masih ada di mejamu.",
+      task: "Tentukan jadwal ketiga data.",
+      onStage: "Seberapa sering petugasmu punya angka baru? Cocokkan dengan formulirnya.",
+      how: "Formulir tahun lalu masih ada di mejamu. Ketuk untuk melihatnya.",
     };
     primaryDisabled = list.some(({ schedule }) => schedule === null);
-    hint = {
-      explain: "Ketuk “Lihat formulir”. Tiap formulir berarti ada angka baru di bulan itu. “Triwulanan” artinya tiap tiga bulan, “Semesteran” tiap enam bulan.",
-      ask: "Dalam setahun, berapa kali angka barunya ada?",
-    };
     judge(
       {
         kind: "right",
@@ -748,6 +759,7 @@ export function Langkah42({
           note: "Jadwalnya mengikuti kapan angka barunya ada.",
         },
       },
+      () => pileHint(items, list),
       "Coba data yang lain",
       nextRound,
       "Lanjut",
@@ -755,7 +767,8 @@ export function Langkah42({
     );
     screen = <Piles key={round} items={items} list={list} onChange={(next) => change({ list: next })} />;
   } else if (step === 2) {
-    const { items, notes } = oldListOf(round);
+    const old = oldListOf(round);
+    const { items, notes } = old;
     events = runYear(items, list);
     const wrong = over && yearOutcome(events) !== null;
     sent = wrong
@@ -766,15 +779,12 @@ export function Langkah42({
         }))
       : list.map(({ id, schedule }) => ({ name: nameOf(id), yours: schedule ?? "" }));
     instruction = {
-      task: "Kirim daftar untuk tahun depan.",
-      how: "Setahun sudah lewat, dan daftar tahun lalu masih ada. Kamu boleh mengubahnya sebelum dikirim ke Diskominfo.",
+      task: "Kirim daftar data ke Diskominfo.",
+      onStage: "Kirim daftar untuk tahun depan. Catatan di meja berisi kabar terbaru.",
+      how: "Isi dan jadwal boleh diubah. Yang tidak disebut catatan berarti tetap.",
     };
     primaryLabel = "Kirim daftarnya";
     primaryDisabled = list.length === 0 || list.some(({ schedule }) => schedule === null);
-    hint = {
-      explain: "Cocokkan tiap catatan di meja dengan daftarnya. Yang tidak disebut di catatan berarti tetap. Ketuk berkas untuk memasukkan atau mengeluarkannya, dan ganti jadwalnya kalau perlu.",
-      ask: "Apakah petugasmu masih mencatat data ini, dan seberapa sering?",
-    };
     judge(
       {
         kind: "right",
@@ -786,6 +796,7 @@ export function Langkah42({
           note: "Diskominfo memeriksanya, dan bupati menetapkannya.",
         },
       },
+      () => oldListHint(old, list),
       "Coba tahun yang lain",
       nextRound,
       "Lanjut",
@@ -797,7 +808,11 @@ export function Langkah42({
     sent = [{ name: name.trim(), yours: ownSchedule ?? "" }];
     instruction = {
       task: "Daftarkan satu data kantormu.",
-      how: "Sekarang data sungguhan. Pilih satu, periksa namanya, lalu isi jadwalnya.",
+      onStage:
+        filling === "data"
+          ? "Pilih satu data yang dicatat kantormu, lalu periksa namanya."
+          : "Jawab kedua pertanyaan menurut kebiasaan di kantormu.",
+      how: "Sekarang data sungguhan, bukan cerita.",
     };
     if (filling === "data") {
       primaryLabel = "Isi jadwalnya";
@@ -806,16 +821,13 @@ export function Langkah42({
     } else {
       primaryDisabled = madeEvery === null || ownSchedule === null;
     }
-    hint = {
-      explain: "Jawab pertanyaan pertama menurut kebiasaan di kantormu, bukan yang terdengar paling bagus. Jadwal di daftar mengikuti kebiasaan itu.",
-      ask: "Kapan kantormu punya angka baru untuk data ini?",
-    };
     judge(
       {
         kind: "right",
         label: "Yang mencari datamu menemukan angka terbaru.",
         whyText: "Data ini sekarang jadi Dataku. Kamu memakainya lagi di pelajaran berikutnya.",
       },
+      () => ownHint(madeEvery!, ownSchedule!),
       "Ubah isianku",
       () => fill("schedule"),
       "Lihat ringkasan",
@@ -843,6 +855,8 @@ export function Langkah42({
         />
       );
   }
+
+  if (month !== null) instruction = { ...instruction, onStage: "Tahunnya berjalan dengan daftar buatanmu." };
 
   const goBack = () => {
     if (step === 3 && month !== null) fill("schedule");

@@ -60,9 +60,9 @@ export default async function rataRataDanMedian({ page, expect, step, shot, db, 
   const files = () => numbersIn(".l23-office .l23-count");
   await page.goto("/belajar/kelas-2/langkah-3");
   await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("dialog", { name: /Tentukan jatah yang sama/ })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: /Tentukan jatah berkas/ })).toBeVisible();
   await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
-  await start(/Tentukan jatah yang sama/);
+  await start(/Tentukan jatah berkas/);
   await expect(dock("Bagikan berkas")).toBeDisabled();
   await view("files");
   let piles = await files();
@@ -105,7 +105,7 @@ export default async function rataRataDanMedian({ page, expect, step, shot, db, 
   step("board: the average again, then far too short, then what most people waited");
   const minutes = page.getByLabel("Biasanya menunggu berapa menit", { exact: true });
   const waits = () => numbersIn(".l23-yesterday strong");
-  await start(/Tulis papan/); await view("board");
+  await start(/Isi papan/); await view("board");
   let yesterday = await waits();
   expect(yesterday).toHaveLength(5);
   await count(`${yesterday.join("+")}÷5`, minutes, average(yesterday));
@@ -129,7 +129,7 @@ export default async function rataRataDanMedian({ page, expect, step, shot, db, 
   const line = () => numbersIn(".l23-visitor strong");
   const visitorAt = (place) => page.getByRole("button", { name: new RegExp(`^Warga menunggu \\d+ menit, tempat ${place}(,|$)`) });
   const board = page.getByRole("button", { name: /^Papan/ });
-  await start(/Cari warga/); await view("line");
+  await start(/Cari angka/); await view("line");
   let standing = await line();
   expect(standing).toHaveLength(7);
   await expect(dock("Pasang papan")).toBeDisabled();
@@ -249,7 +249,7 @@ export default async function rataRataDanMedian({ page, expect, step, shot, db, 
 
   step("Ulangi starts again, with other files");
   await page.getByRole("button", { name: "Ulangi", exact: true }).click();
-  await start(/Tentukan jatah yang sama/);
+  await start(/Tentukan jatah berkas/);
   await expect(share).toHaveValue("");
   expect(inOrder(await files())).not.toEqual(inOrder(piles));
 }

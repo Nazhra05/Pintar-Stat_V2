@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BPS_STANDARDS, SECTOR_BPS_STANDARD, type BpsStandardName } from "./bps-standards";
 import { DATAKU_SEEDS, EMPTY_STANDAR_DATA, getSectorStandarPresets, type DatakuSector } from "./dataku-store";
+import { expectClearHint } from "./hint-rules";
 import {
   FIELD_NOTES,
   PARTS,
@@ -11,14 +12,17 @@ import {
   deliver,
   deliveryOutcome,
   describeAnswer,
+  fieldHint,
   fieldOutcome,
   fieldsOf,
   harvestedArea,
   hasCase,
   headingLine,
   machinesFor,
+  needHint,
   needOf,
   needsOf,
+  pairHint,
   pairsOf,
   partLabel,
   placeMachines,
@@ -277,4 +281,58 @@ describe("the standard of the own data", () => {
 it("names every answer and every part for the learner", () => {
   expect(ANSWERS.map(describeAnswer)).toEqual([...STANDARD_NAMES, "Tulis sendiri", "Tanya Diskominfo"]);
   expect(PARTS.map(({ id }) => partLabel(id))).toEqual(["Konsep", "Definisi", "Klasifikasi", "Ukuran", "Satuan"]);
+});
+
+describe("the hint about the own mistake", () => {
+  it("fields: names the four fields as they are, for every number", () => {
+    for (const round of ROUNDS.slice(0, 20)) {
+      const fields = fieldsOf(round);
+      const needed = harvestedArea(fields);
+      for (const amount of [...Array.from({ length: 21 }, (_, i) => i), 0.5, needed * 10000, 70000]) {
+        if (amount === needed) continue;
+        const { explain, ask } = fieldHint(fields, amount);
+        expectClearHint({ explain, ask }, `${round}, ${amount}`);
+        expect(explain).toContain(`Kamu menulis ${new Intl.NumberFormat("id-ID").format(amount)}`);
+        expect(explain).toContain(`= ${needed} hektare`);
+        expect(explain.includes("meter persegi")).toBe(amount === needed * 10000);
+        if (amount === needed * 10000) continue;
+        expect(explain.includes("keempat kebun")).toBe(amount === area(fields));
+        const [, standing, young, counted] = explain.match(/Di (.+?) jagungnya belum dipanen, dan di (.+?) dipetik.+hanya (.+?):/)!;
+        const placesOf = (...kinds: FieldKind[]) => fields.filter(({ kind }) => kinds.includes(kind)).map(({ place }) => place);
+        expect([standing]).toEqual(placesOf("green", "ripe"));
+        expect([young]).toEqual(placesOf("young"));
+        expect(counted.split(" dan ")).toEqual(placesOf("harvested"));
+      }
+    }
+  });
+
+  it("data: names the answer that was given and the way that fits, for every answer", () => {
+    for (const id of new Set(ROUNDS.flatMap((round) => needsOf(round)))) {
+      const { name, standard } = needOf(id);
+      for (const answer of ANSWERS) {
+        if (deliver(id, answer).trouble === null) continue;
+        const { explain, ask } = needHint(id, answer);
+        expectClearHint({ explain, ask }, `${id}, ${answer}`);
+        expect(explain).toContain(`“${name}”`);
+        expect(explain).toContain(answer === "write" ? "menulis sendiri" : answer === "ask" ? "bertanya ke Diskominfo" : `memakai “${answer}”`);
+        if (standard) expect(explain).toContain(`: “${standard}”`.slice(answer === "write" || answer === "ask" ? 0 : 2));
+        else expect(explain).toMatch(/Di katalog .*(belum|tidak) ada.*Diskominfo/);
+      }
+    }
+  });
+
+  it("officers: says what both do, what the chosen part settles and which part it was", () => {
+    for (const round of ROUNDS.slice(0, 12)) {
+      for (const pair of pairsOf(round)) {
+        for (const { id } of PARTS) {
+          if (recount(pair, id).same) continue;
+          const { explain, ask } = pairHint(pair, id);
+          expectClearHint({ explain, ask }, `${round}, ${pair.differsIn}, ${id}`);
+          const [wati, dodi] = pair.says.map((words) => words.slice(0, -1));
+          expect(explain).toContain(`Wati berkata “${wati}”, sedangkan Dodi “${dodi}”. ${partLabel(id)} mengatur`);
+          expect(explain).toMatch(new RegExp(` diatur ${partLabel(pair.differsIn)}\\.$`));
+        }
+      }
+    }
+  });
 });

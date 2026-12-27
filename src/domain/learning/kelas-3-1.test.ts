@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectClearHint } from "./hint-rules";
 import {
   BIN,
   CAPACITY,
@@ -13,6 +14,7 @@ import {
   binTable,
   blockWords,
   blockedCells,
+  chartHint,
   chartOf,
   chartOutcome,
   compostTable,
@@ -330,4 +332,88 @@ it("brings other figures and another market on the next try", () => {
     }
     expect(compostTable(round + 1).values).not.toEqual(compostTable(round).values);
   }
+});
+
+describe("the hints", () => {
+  const row = (table: Table, name: string) => table.values[table.names.indexOf(name)];
+
+  it("are clear and true for every chart that went wrong", () => {
+    for (const round of ROUNDS) {
+      for (const [name, tableOf, errand] of SCREENS) {
+        const table = tableOf(round);
+        const last = table.columns.length - 1;
+        for (const one of everyChart(table)) {
+          const outcome = chartOutcome(table, one, errand);
+          if (outcome === null) continue;
+          const where = `${name} ${round}: ${one.shape}, ${blockWords(table, one)}`;
+          const { explain, ask } = chartHint(table, one, errand);
+          expectClearHint({ explain, ask }, where);
+          // The answer is the same in every round, so its shape is not named
+          expect(ask, where).not.toMatch(/batang|garis|Agustus/i);
+
+          const seen = /menonjol di grafikmu ([^,]+), (\d+) gerobak di bulan (\w+)\./.exec(explain);
+          if (seen) {
+            const figures = one.rows.flatMap((r) => one.columns.map((column) => table.values[r][column]));
+            expect(row(table, seen[1])[table.columns.indexOf(seen[3])], where).toBe(Number(seen[2]));
+            if (one.shape !== "line") expect(Number(seen[2]), where).toBe(Math.max(...figures));
+            expect(outcome.why, where).toContain(seen[1]);
+          }
+          const fell = /sampahnya tinggal (\d+), dan ([^,]+) sudah (\d+)\./.exec(explain);
+          if (fell) {
+            expect(Number(fell[1]), where).toBe(row(table, seen![1])[last]);
+            expect(Number(fell[1]), where).toBeLessThan(Number(seen![2]));
+            expect(fell[2], where).toBe(table.names[fullestMarket(table)]);
+            expect(Number(fell[3]), where).toBe(row(table, fell[2])[last]);
+          }
+          const all = /sampahnya ([\d, ]+)\. Di ([^,]+?) (\d[\d, ]+)\./.exec(explain);
+          if (all) {
+            expect(all[1], where).toBe(row(table, seen![1]).join(", "));
+            expect(all[2], where).toBe(table.names[risingMarket(table)]);
+            expect(all[3], where).toBe(row(table, all[2]).join(", "));
+          }
+          const only = /Yang tergambar hanya (.+?)(?:, sesuai|, \d+ gerobak|\. Bu)/.exec(explain);
+          if (only) for (const known of table.names) expect(only[1].includes(known), where).toBe(one.rows.includes(table.names.indexOf(known)));
+          const month = /^Kamu memblok (\w+), waktu sampah (.+) masih (\d+) gerobak\. Di bulan Agustus tinggal (\d+)\./.exec(explain);
+          if (month) {
+            expect(row(table, month[2])[table.columns.indexOf(month[1])], where).toBe(Number(month[3]));
+            expect(row(table, month[2])[last], where).toBe(Number(month[4]));
+            expect(Number(month[4]), where).toBeLessThan(Number(month[3]));
+          }
+          const slices = /memblok (\d+) baris dan (\d+) bulan, jadi lingkarannya terbagi (\d+)/.exec(explain);
+          if (slices) {
+            expect(slices.slice(1).map(Number), where).toEqual([one.rows.length, one.columns.length, one.rows.length * one.columns.length]);
+            expect(outcome.why, where).toContain(`${slices[3]} potongan`);
+          }
+          const share = /sayur (\d+) dari (\d+) gerobak(, karena|\. Padahal)/.exec(explain);
+          if (share) {
+            const inPie = one.rows.reduce((sum, r) => sum + table.values[r][0], 0);
+            expect(share.slice(1, 3).map(Number), where).toEqual([row(table, "Sayur")[0], inPie]);
+          }
+          if (explain.startsWith(`${TOTAL} ikut`)) {
+            const column = one.columns.at(-1)!;
+            expect(one.rows, where).toContain(table.names.indexOf(TOTAL));
+            expect(explain, where).toContain(`${table.columns[column]} angkanya ${row(table, TOTAL)[column]},`);
+          }
+        }
+      }
+    }
+  });
+
+  it("speak about what the result card names", () => {
+    const [bin, truck, compost, people] = [binTable(0), truckTable(0), compostTable(0), peopleTable(0)];
+    const months = [...bin.columns];
+    const about = (table: Table, one: Chart, errand: Errand) => chartHint(table, one, errand).explain;
+    expect(about(bin, everything(bin, "bar"), BIN)).toContain("Sangir, 40 gerobak di bulan Mei");
+    // One market in many slices: the card says who is missing, except to the treasurer
+    expect(about(bin, chart(bin, ["Sangir"], months, "pie"), BIN)).toContain("hanya Sangir");
+    expect(about(people, chart(people, ["Sangir"], months, "pie"), TREASURER)).toContain("terbagi 4");
+    expect(about(bin, chart(bin, MARKETS, ["Agustus"], "line"), BIN)).toContain("menyambung Sangir ke Sungai Pagu");
+    expect(about(truck, chart(truck, MARKETS, ["Agustus"], "bar"), TRUCK)).toContain("Di Pauh Duo 8, 13, 19, 25.");
+    expect(about(truck, chart(truck, MARKETS, ["Juli", "Agustus"], "line"), TRUCK)).toContain("memblok Juli dan Agustus");
+    expect(about(compost, everything(compost, "pie"), COMPOST)).toContain("sayur 36 dari 120 gerobak");
+    expect(about(people, everything(people, "bar"), SWEEPERS)).toContain("Jumlah ikut diblok");
+    expect(about(people, chart(people, MARKETS, ["Agustus"], "bar"), DRIVER)).toContain("Di Sungai Pagu 8, 13, 19, 25.");
+    expect(about(people, chart(people, MARKETS, ["Agustus"], "bar"), TREASURER)).toContain("30 + 25 + 20 = 75 gerobak");
+    expect(about(people, chart(people, MARKETS, ["Mei"], "pie"), TREASURER)).toContain("waktu sampah Pauh Duo masih 40 gerobak");
+  });
 });

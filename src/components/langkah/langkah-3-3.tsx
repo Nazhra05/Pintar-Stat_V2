@@ -10,6 +10,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -26,18 +27,22 @@ import {
   answerOf,
   askingOutcome,
   bridgeCaseOf,
+  bridgeHint,
   copyCaseOf,
+  copyHint,
   copyMistakes,
   copyOutcome,
   crewOutcome,
   idleAnswers,
   knownNeeds,
   lampCaseOf,
+  lampHint,
   lampReadings,
   neediest,
   questionsOf,
   shownPart,
   treeCaseOf,
+  treeHint,
   treeTotals,
   yearLater,
   type Bridge,
@@ -539,7 +544,7 @@ function AskScene({
     <>
       <Strip
         art={<Art person="head" mood="usual" scene="moving-box-open" />}
-        words={`Besok Pak Hendra pindah kantor. Ia masih sempat menjawab ${COUNT_WORDS[MOST_QUESTIONS].toLowerCase()} pertanyaan.`}
+        words="Besok Pak Hendra pindah kantor."
       />
       <TreeSheet current={treeCaseOf(round)} asked={[]} />
       <div className="l33-questions" role="group" aria-label="Pertanyaan untuk Pak Hendra">
@@ -668,7 +673,7 @@ export function Langkah33({
     clearStep();
   };
 
-  let instruction: { task: string; how: string };
+  let instruction: IlaInstructionText;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "Kirim tabelnya";
@@ -697,17 +702,15 @@ export function Langkah33({
     const current = bridgeCaseOf(round);
     const outcome = sent && work.place !== null ? crewOutcome(current, work.place) : null;
     const found = work.place === neediest(current);
+    if (outcome && !found && work.place !== null) hint = bridgeHint(current, work.place);
     instruction = {
-      task: "Kirim tukang ke kecamatan yang jembatannya paling parah.",
-      how: "Tabel jembatan gantung ini dibuat petugas lapangan. Ketuk satu kecamatan, lalu kirim tukangnya.",
+      task: "Kirim tukang untuk memperbaiki jembatan gantung.",
+      onStage: "Kirim tukang ke kecamatan yang jembatannya paling parah. Cek arti hurufnya.",
+      how: "Tabelnya dibuat petugas lapangan. Ketuk satu kecamatan.",
     };
     primaryLabel = "Kirim tukang";
     primaryDisabled = work.place === null;
     if (outcome) {
-      hint = {
-        explain: "Arti huruf ditentukan oleh pembuat tabel, jadi di tabel lain bisa berbeda. Ketuk “Catatan petugas” di bawah tabel untuk mencari artinya.",
-        ask: "Huruf mana yang berarti paling parah, dan di kecamatan mana angkanya paling besar?",
-      };
       judge(found ? null : outcome, { label: "Coba tabel lain", go: nextRound }, { label: outcome.label, whyText: outcome.why });
     }
     screen = (
@@ -728,7 +731,7 @@ export function Langkah33({
             aria-expanded={work.noteOpen}
             onClick={() => change({ noteOpen: !work.noteOpen })}
           >
-            Catatan petugas
+            {work.noteOpen ? "Tutup catatan petugas" : "Buka catatan petugas"}
           </button>
           {work.noteOpen ? <Note title="Dari buku petugas">{current.note}</Note> : null}
         </div>
@@ -740,13 +743,11 @@ export function Langkah33({
     const most = Math.max(...current.poles);
     instruction = {
       task: "Kirim tabel lampu jalanmu.",
-      how: "Tiga orang memintanya. Tabelnya bisa ditulisi: ketuk atau seret kata dari catatanmu.",
+      onStage: "Tiga orang hanya menerima tabelnya. Pindahkan kata yang perlu ke tabel.",
+      how: "Ketuk atau seret kata dari catatanmu ke tabel.",
     };
     if (sent) {
-      hint = {
-        explain: "Di bawah nama orang yang menebak terlihat apa yang belum ia ketahui. Cari kata yang menjawabnya di “Catatanmu”, lalu ketuk supaya tertulis di tabel.",
-        ask: "Kalau kamu hanya menerima tabelnya, apa yang masih harus kamu tanyakan?",
-      };
+      if (guessing > 0) hint = lampHint(current, work.phrases);
       judge(
         guessing > 0
           ? { label: `${COUNT_WORDS[guessing]} orang menebak sendiri.`, why: "Mereka hanya melihat tabelnya, bukan catatanmu." }
@@ -776,16 +777,15 @@ export function Langkah33({
   } else if (step === 2) {
     const current = copyCaseOf(round);
     instruction = {
-      task: "Kirim tabel pemadam kebakaran.",
-      how: "Berkas lama dipakai lagi dan angkanya sudah diganti. Keterangannya juga bisa diganti: ketuk saja.",
+      task: "Kirim tabel ke pemadam kebakaran.",
+      onStage: "Angka di tabel sudah diganti. Cocokkan keterangannya dengan catatan hitungan.",
+      how: "Berkas lama dipakai lagi. Ketuk keterangan yang mau diganti.",
     };
     if (sent) {
-      hint = {
-        explain: "Keterangan lama yang lengkap belum tentu cocok dengan angka yang baru. Baca “Catatan hitungan”, lalu periksa judul, satuan, tahun, dan sumbernya satu per satu. Yang sudah cocok biarkan saja.",
-        ask: "Bagian mana saja yang tidak cocok dengan catatannya?",
-      };
+      const outcome = copyOutcome(current, work.replaced);
+      if (outcome) hint = copyHint(current, work.replaced);
       judge(
-        copyOutcome(current, work.replaced),
+        outcome,
         { label: "Coba tabel lain", go: nextRound },
         { label: current.right.label, whyText: current.right.why }
       );
@@ -802,9 +802,13 @@ export function Langkah33({
     );
   } else {
     const current = treeCaseOf(round);
+    let onStage = `Pilih ${COUNT_WORDS[MOST_QUESTIONS].toLowerCase()} pertanyaan supaya tabelnya bisa dibaca tanpa Pak Hendra.`;
+    if (work.later) onStage = "Apakah mereka bisa membaca tabelnya tanpa bertanya?";
+    else if (sent) onStage = "Cukupkah tabel Pak Hendra untuk pembaca tahun depan?";
     instruction = {
       task: "Tanyai Pak Hendra sebelum ia pindah.",
-      how: `Tabel pohonnya jadi milik kantormu. Pilih ${COUNT_WORDS[MOST_QUESTIONS].toLowerCase()} pertanyaan. Jawabannya ia tulis di tabel itu.`,
+      onStage,
+      how: "Tabel pohonnya jadi milik kantormu. Jawabannya ia tulis di sana.",
     };
     if (!sent) {
       primaryLabel = "Tanyakan";
@@ -822,12 +826,10 @@ export function Langkah33({
         </>
       );
     } else {
-      hint = {
-        explain: "Nanti orang hanya punya tabelnya, dan Pak Hendra tidak bisa ditanya lagi. Yang sudah tertulis di atas atau di bawah angkanya tidak perlu ditanyakan.",
-        ask: "Jawaban dari pertanyaan ini menjelaskan angka di tabel, atau hal lain?",
-      };
+      const outcome = askingOutcome(current, work.asked);
+      if (outcome) hint = treeHint(current, work.asked);
       judge(
-        askingOutcome(current, work.asked),
+        outcome,
         { label: "Terima tabel lain", go: nextRound },
         {
           label: "Tidak ada yang perlu menebak.",
@@ -839,7 +841,7 @@ export function Langkah33({
           },
         }
       );
-      if (askingOutcome(current, work.asked) === null) {
+      if (outcome === null) {
         primaryLabel = "Lihat ringkasan";
         onPrimary = () => {
           clearStep();

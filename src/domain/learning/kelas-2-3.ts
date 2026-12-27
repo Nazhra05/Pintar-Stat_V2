@@ -1,4 +1,5 @@
 import { writeNumber } from "./calculator";
+import type { IlaHint } from "./hint";
 import { seededRandom, shuffled } from "./practice-queue";
 
 /**
@@ -169,6 +170,21 @@ export function shareOutcome(piles: Values, share: number): ShareOutcome | null 
   };
 }
 
+/** The next try brings other files, so the share is worked out to its end. */
+export function shareHint(piles: Values, share: number): IlaHint {
+  const [total, right] = [sum(piles), averageOf(piles)];
+  let rest = `Dengan jatah ${writeNumber(share)}, lima petugas butuh ${writeNumber(share * piles.length)} berkas. Kalau ${total} dibagi ${piles.length}, tiap petugas dapat ${right}.`;
+  if (!Number.isInteger(share)) {
+    rest = `Dibagi ke ${piles.length} petugas, tiap petugas dapat ${right}. Hasilnya bulat, jadi tidak perlu ${writeNumber(share)}.`;
+  } else if (share < right) {
+    rest = `Kamu menjatah ${share}, dan yang tersisa masih cukup untuk ${right - share} lagi di tiap meja. Jadi jatahnya ${right}.`;
+  }
+  return {
+    explain: `Di kelima meja ada ${piles.join(" + ")} = ${total} berkas. ${rest}`,
+    ask: "Di hari berikutnya, ada berapa berkas di kelima meja seluruhnya?",
+  };
+}
+
 /* ---------- Screen 2: how long people usually wait ---------- */
 
 export function waitsCaseOf(round: number): Values {
@@ -196,6 +212,19 @@ export function boardOutcome(waits: Values, minutes: number): Outcome | null {
     label: "Bu Rina pergi sebelum dipanggil.",
     why: `Di papan tertulis ${written} menit, jadi ia tidak menunggu lebih lama dari itu. Namanya baru dipanggil di menit ke-${first}.`,
   };
+}
+
+/** The next try brings another day. */
+export function boardHint(waits: Values, minutes: number): IlaHint {
+  const [low, usual, same, high, far] = [...waits].sort((a, b) => a - b);
+  const written = `Kamu menulis ${writeNumber(minutes)} menit`;
+  let explain = `${written}. Empat dari lima warga kemarin menunggu ${low}, ${usual}, ${same}, dan ${high} menit, jadi biasanya sekitar ${usual}. Hanya satu warga yang menunggu ${far} menit.`;
+  if (minutes === averageOf(waits)) {
+    explain = `${written}, rata-rata kelima warga. Satu warga yang menunggu ${far} menit menariknya naik. Empat warga lainnya menunggu ${low}, ${usual}, ${same}, dan ${high} menit, jadi biasanya sekitar ${usual}.`;
+  } else if (minutes < usual) {
+    explain = `${written}, padahal kemarin ${minutes < low ? "tidak ada warga" : "hanya satu warga"} yang dipanggil secepat itu. Tiga warga menunggu ${usual}, ${same}, dan ${high} menit, jadi biasanya sekitar ${usual}.`;
+  }
+  return { explain, ask: "Di hari berikutnya, angka mana saja yang saling berdekatan?" };
 }
 
 /* ---------- Screen 3: the visitor in the middle ---------- */
@@ -240,10 +269,28 @@ export function lineOutcome(line: Values, minutes: number): Outcome | null {
   };
 }
 
+/** `line` as it stood when the visitor at `place` was written on the board. The next try brings other visitors. */
+export function lineHint(line: Values, place: number): IlaHint {
+  const [minutes, median] = [line[place], medianOf(line)];
+  const inOrder = `Kalau lama menunggunya diurutkan, barisannya jadi ${[...line].sort((a, b) => a - b).join(", ")}.`;
+  return {
+    explain:
+      place === (line.length - 1) / 2
+        ? `Warga yang kamu pilih, ${minutes} menit, memang berdiri di tengah. ${inOrder} Sekarang yang di tengah ${median} menit.`
+        : `${inOrder} Yang di tengah ${median} menit. Angka ${minutes} yang kamu pilih ada di sebelah ${minutes < median ? "kirinya" : "kanannya"}.`,
+    ask: "Di barisan berikutnya, siapa yang di tengah kalau lama menunggunya urut?",
+  };
+}
+
 /* ---------- Screen 4: three requests, sent together ---------- */
 
 export type RequestId = "road" | "walk" | "chairs";
 export const REQUEST_IDS: readonly RequestId[] = ["road", "walk", "chairs"];
+export const REQUEST_NAMES: Readonly<Record<RequestId, string>> = {
+  road: "Iuran jalan",
+  walk: "Puskesmas",
+  chairs: "Penyuluhan",
+};
 
 export function requestCaseOf(id: RequestId, round: number): Values {
   if (id === "road") return round === 0 ? [2, 3, 3, 4, 8] : sharedCase(round, 269, [4, 5, 3, 6]);
@@ -299,4 +346,35 @@ export function requestReason(id: RequestId, values: Values): string {
     return `Rata-ratanya ${average} menit, tertarik satu warga yang berjalan ${far} menit. Yang di tengah ${median} menit.`;
   }
   return `Rata-ratanya ${average} orang, tertarik satu hari hujan yang hanya didatangi ${far} orang. Yang di tengah ${median} orang.`;
+}
+
+/** About one answer that missed; the next try brings three other requests. */
+export function requestHint(id: RequestId, values: Values, answer: number): IlaHint {
+  const written = `Untuk ${REQUEST_NAMES[id]} kamu menulis`;
+  const ask = "Permintaan berikutnya mencari jatah yang menutup semuanya, atau yang biasa terjadi?";
+  if (id === "road") {
+    const middle = answer === medianOf(values);
+    const end = middle
+      ? "Jembatan yang mahal tidak menggeser angka tengah, tetapi tetap harus dibayar."
+      : `Biaya itu dibagi lima, jadi tiap nagari Rp${averageOf(values)} juta.`;
+    return {
+      explain: `${written} Rp${writeNumber(answer)} juta${middle ? ", angka yang di tengah" : ""}. Dari lima nagari terkumpul Rp${writeNumber(answer * values.length)} juta, sedangkan biayanya Rp${sum(values)} juta. ${end}`,
+      ask,
+    };
+  }
+  const far = farOff(values);
+  const near = values.filter((_, i) => i !== far);
+  const [low, high] = [Math.min(...near), Math.max(...near)];
+  const range = low === high ? low : `${low} sampai ${high}`;
+  const { unit, usual } = {
+    walk: { unit: "menit", usual: `Jam buka mengikuti warga yang biasa datang, dan empat dari lima warga berjalan ${range} menit.` },
+    chairs: { unit: "kursi", usual: `Kursi disewa untuk warga yang biasa hadir, dan empat dari lima kali yang hadir ${range} orang.` },
+  }[id];
+  return {
+    explain:
+      answer === averageOf(values)
+        ? `${written} ${writeNumber(answer)} ${unit}, hasil membagi rata. Membagi rata cocok untuk iuran, karena uangnya harus pas. ${usual}`
+        : `${written} ${writeNumber(answer)} ${unit}. ${usual} Satu angka yang jauh sendiri, ${values[far]}, tidak perlu diikuti.`,
+    ask,
+  };
 }

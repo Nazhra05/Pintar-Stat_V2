@@ -220,6 +220,12 @@
   text-wrap: balance;
 }
 
+/* What the number of chairs depends on: as large as the visitors below it */
+.l24-story b {
+  display: block;
+  font-size: 17px;
+}
+
 .l24-story strong {
   margin-top: auto;
   font-size: 17px;
@@ -312,8 +318,7 @@
 
 /* What was going on that month, written along the bar */
 .l24-bar-room em {
-  color: var(--color-ink-secondary);
-  font-size: 13px;
+  font-size: 14px;
   font-style: normal;
   line-height: 1.1;
   white-space: nowrap;
@@ -337,7 +342,6 @@
 }
 
 .l24-bar em {
-  color: var(--color-ink-primary);
   font-weight: 600;
 }
 
@@ -429,7 +433,7 @@
 
 .l24-post p {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 16px;
   line-height: 1.35;
   text-wrap: balance;
   font-variant-numeric: tabular-nums;
@@ -661,7 +665,7 @@
     font-size: 13px;
   }
 
-  .l24-story strong {
+  .l24-story :is(b, strong) {
     font-size: 15.5px;
   }
 
@@ -692,12 +696,8 @@
     height: 146px;
   }
 
-  .l24-bar-room b {
+  .l24-bar-room :is(b, em) {
     font-size: 12.5px;
-  }
-
-  .l24-bar-room em {
-    font-size: 12px;
   }
 
   .l24-bar {
@@ -733,12 +733,8 @@
     height: 51px;
   }
 
-  .l24-post h2 {
+  .l24-post :is(h2, p) {
     font-size: 14px;
-  }
-
-  .l24-post p {
-    font-size: 13px;
   }
 
   .l24-slot {

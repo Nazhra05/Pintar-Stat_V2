@@ -76,8 +76,7 @@
 }
 
 .l42-file small {
-  color: var(--color-ink-secondary);
-  font-size: 13.5px;
+  font-size: inherit;
   font-weight: 500;
 }
 
@@ -108,7 +107,7 @@
   border-radius: 2px 2px 14px 2px;
   background: var(--color-yellow-soft);
   box-shadow: 0 0 0 1px var(--color-yellow-border);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 500;
   line-height: 1.4;
 }
@@ -180,6 +179,15 @@
 }
 
 /* ---------- Piles of forms ---------- */
+.l42-rhythms {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
 .l42-piles {
   display: flex;
   flex-direction: column;
@@ -613,13 +621,10 @@
     height: 37px;
   }
 
-  .l42-file small {
-    font-size: 13px;
-  }
-
   .l42-note {
+    grid-column: 1 / -1;
     padding: 8px 10px;
-    font-size: 13.5px;
+    font-size: 16px;
   }
 
   .l42-list {

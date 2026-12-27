@@ -145,7 +145,7 @@ export default async function jenisGrafik({ page, expect, step, shot, db, fillCa
   await view("compost-right"); await dock("Lanjut").click();
 
   step("three people: this month with Jumlah for everybody");
-  await start(/tiap orang/); await view("people");
+  await start(/Jawab pertanyaan mereka/); await view("people");
   await make(["Agustus"], "Batang"); await view("people-sweeper");
   await dock("Lanjut ke sopir truk").click();
   await expect(button("Sopir truk, belum ada grafik")).toHaveAttribute("aria-pressed", "true");
@@ -176,6 +176,7 @@ export default async function jenisGrafik({ page, expect, step, shot, db, fillCa
   await expect(page.locator(".l31-outcomes")).toContainText(`Truk menganggur di ${most(table, now)}, sampah menumpuk di ${most(table, climb)}.`);
   await view("people-one-wrong");
   await dock("Coba dengan tabel baru").click();
+  await start(/Jawab pertanyaannya/); // for one person it is another task
   await expect(page.locator(".l31-asks")).toContainText("Sopir truk:");
   await expect(page.locator(".l31-tabs")).toHaveCount(0);
   await make(["Blok semua", "Jumlah"], "Garis");

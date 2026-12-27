@@ -9,6 +9,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -27,15 +28,19 @@ import {
   canReport,
   changeWords,
   dogChange,
+  donorHint,
   donorResult,
   donorsMissed,
+  marketHint,
   marketOf,
   marketOutcome,
   memoCaseOf,
+  memoHint,
   memoOutcome,
   notebooksOf,
   officerCount,
   rabiesCaseOf,
+  rabiesHint,
   rabiesOutcome,
   readWhole,
   registerOf,
@@ -204,7 +209,7 @@ function OldMarket({
   const [asked, setAsked] = useState<number | null>(null);
   return (
     <>
-      <Strip art={<Scene className="l51-art" name="market-repair" width={208} height={188} />}>Pasar ini diperbaiki. Di pasar sementara harus ada satu tempat untuk tiap orang yang berjualan.</Strip>
+      <Strip art={<Scene className="l51-art" name="market-repair" width={208} height={188} />}>Pasar ini diperbaiki. Penjualnya pindah dulu ke pasar sementara.</Strip>
       <ul className="l51-market">
         {market.map((spot, i) => {
           const { look, info } = spot;
@@ -363,7 +368,7 @@ function MemoScene({
   const mood = right ? "glad" : "worried";
   return (
     <>
-      {sent ? null : <Strip art={TOILET}>Toilet baru dibangun di pasar yang pedagangnya terbanyak. Rudi dan Sari menghitung menurut memomu.</Strip>}
+      {sent ? null : <Strip art={TOILET}>Toilet baru dibangun di pasar yang pedagangnya terbanyak.</Strip>}
       <div className="l51-sketches" aria-live="polite">
         {OFFICERS.map((officer) => (
           <Sketch
@@ -456,7 +461,7 @@ function RabiesScene({
         </Strip>
       ) : (
         <Strip key="asked" art={<Person className="l51-asker" name="head" mood="thinking" />}>
-          Pak Kepala bertanya: “Dihitung dengan cara yang sama, vaksinasi rabies naik atau turun berapa dari tahun lalu?”
+          Pak Kepala bertanya: “Kalau dihitung dengan cara yang sama, vaksinasi rabies naik atau turun berapa dari tahun lalu?”
         </Strip>
       )}
       <div className="l51-books">
@@ -662,7 +667,7 @@ export function Langkah51({
     clearStep();
   };
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "";
@@ -687,13 +692,12 @@ export function Langkah51({
     const market = marketOf(round);
     instruction = {
       task: "Bagikan nomor untuk pasar sementara.",
-      how: "Satu nomor berarti satu tempat. Ketuk gambarnya kalau kamu mau tahu siapa yang ada di situ.",
+      // The new market has nothing to tap
+      onStage: `Satu nomor untuk tiap orang yang berjualan.${sent ? "" : " Ketuk gambarnya untuk bertanya."}`,
+      how: "Satu nomor berarti satu tempat.",
     };
     if (sent) {
-      hint = {
-        explain: "Bentuk tempatnya tidak menunjukkan siapa yang berjualan. Ketuk semua gambarnya, lalu baca keterangannya dan nama orangnya.",
-        ask: "Apakah ada yang berjualan di sini, dan apakah orang itu sudah dapat nomor?",
-      };
+      hint = marketHint(market, work.tagged) ?? undefined;
       judge(marketOutcome(market, work.tagged), "Coba di pasar lain", {
         kind: "right",
         label: "Setiap penjual dapat satu tempat.",
@@ -717,14 +721,12 @@ export function Langkah51({
     const outcome = memoOutcome(current, work.memo);
     instruction = {
       task: "Tulis memo untuk Rudi dan Sari.",
-      how: "Mereka menghitung pedagang di dua pasar. Tambahkan paling banyak tiga kalimat, lalu kirim memonya.",
+      onStage: "Memomu harus membuat Rudi dan Sari menghitung dengan cara yang sama.",
+      how: "Tambahkan paling banyak tiga kalimat, lalu kirim.",
     };
     if (sent) {
       const [rudi, sari] = OFFICERS.map((officer) => officerCount(current, work.memo, officer));
-      hint = {
-        explain: "Rudi dan Sari hanya punya memomu untuk memutuskan siapa yang dihitung. Baca tulisan di bawah gambar kedua pasar, lalu cari kalimat tentang orang-orang itu.",
-        ask: "Siapa di gambar itu yang bisa dihitung Rudi, tetapi tidak oleh Sari?",
-      };
+      hint = memoHint(current, work.memo) ?? undefined;
       judge(outcome, "Coba di dua pasar lain", {
         kind: "right",
         label: `Toiletnya dibangun di ${current.markets.sari.place}, ${sari} lawan ${rudi}.`,
@@ -754,13 +756,11 @@ export function Langkah51({
     const outcome = sent ? rabiesOutcome(current, work.change) : null;
     instruction = {
       task: "Jawab pertanyaan Pak Kepala.",
-      how: "Ada dua buku catatan vaksinasi rabies, dan keduanya bisa dibuka. Tulis naik atau turun berapa.",
+      onStage: "Buka kedua buku dulu, baru jawab Pak Kepala.",
+      how: "Ketuk bukunya untuk membukanya. Tulis naik atau turun berapa.",
     };
     if (sent) {
-      hint = {
-        explain: "Angka di sampul menghitung semua hewan di buku itu. Ketuk kedua bukunya, lalu bandingkan tulisan “Yang dicatat” di atas halamannya.",
-        ask: "Hewan apa yang dicatat di kedua tahun, dan berapa banyaknya di tiap buku?",
-      };
+      if (outcome) hint = rabiesHint(current, work.change);
       judge(outcome, "Buka dua buku lain", {
         kind: "right",
         label: `${changeWords(dogChange(current))}.`,
@@ -788,7 +788,8 @@ export function Langkah51({
     if (!sent) {
       instruction = {
         task: "Isi tiga kolom dari satu buku.",
-        how: "Ketiganya diambil dari buku donor darah yang sama. Isi semuanya, lalu kirim sekaligus.",
+        onStage: "Tulis tiga angka yang diminta dari buku donor darah.",
+        how: "Kirim ketiganya sekaligus.",
       };
       primaryLabel = "Kirim ketiganya";
       primaryDisabled = DONOR_COLUMNS.some((column) => Number.isNaN(readWhole(donors[column])));
@@ -801,10 +802,7 @@ export function Langkah51({
       const results = DONOR_COLUMNS.map((column) => donorResult(register, column, donors[column]));
       const missed = donorsMissed(results);
       if (missed) {
-        hint = {
-          explain: "Satu baris berarti satu kedatangan, jadi nama yang sama bisa muncul lagi. Untuk tiap kolom, baca penjelasan di bawah judulnya, lalu periksa semua baris bukunya.",
-          ask: "Menurut penjelasan itu, apakah baris ini ikut dihitung?",
-        };
+        hint = donorHint(register, results.find(({ right }) => !right)!);
         feedback = { kind: "wrong", label: missed };
         primaryLabel = "Terima buku baru";
         onPrimary = nextRound;

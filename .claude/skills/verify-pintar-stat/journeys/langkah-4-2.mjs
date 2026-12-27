@@ -156,7 +156,7 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
   await view("desk-right"); await dock("Lanjut").click();
 
   step("schedules: everything Tahunan, then everything Bulanan, then as often as there are forms");
-  await start(/Tentukan kapan/); await view("piles");
+  await start(/Tentukan jadwal/); await view("piles");
   const names = await page.locator(".l42-pile-head h2").allTextContents();
   await expect(dock("Jalankan tahunnya")).toBeDisabled();
   await button(`Formulir ${names[0]}`).click(); await view("piles-open");
@@ -179,7 +179,7 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
   await view("piles-right"); await dock("Lanjut").click();
 
   step("last year's list: sent as it is");
-  await start(/Kirim daftar untuk tahun depan/); await view("old-list", { fullPage: false }); await view("old-list-full");
+  await start(/Kirim daftar data/); await view("old-list", { fullPage: false }); await view("old-list-full");
   const notes = await page.locator(".l42-note").allTextContents();
   expect(notes).toHaveLength(4);
   await skipYear("Kirim daftarnya");

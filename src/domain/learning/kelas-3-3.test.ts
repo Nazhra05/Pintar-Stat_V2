@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectClearHint } from "./hint-rules";
 import {
   BRIDGE_PLACES,
   MOST_QUESTIONS,
@@ -7,19 +8,23 @@ import {
   answerOf,
   askingOutcome,
   bridgeCaseOf,
+  bridgeHint,
   copyCaseOf,
+  copyHint,
   copyMistakes,
   copyOutcome,
   crewOutcome,
   idleAnswers,
   knownNeeds,
   lampCaseOf,
+  lampHint,
   lampReadings,
   mostIn,
   neediest,
   questionsOf,
   shownPart,
   treeCaseOf,
+  treeHint,
   treeTotals,
   yearLater,
   type Phrase,
@@ -226,6 +231,84 @@ describe("before Pak Hendra moves", () => {
     for (const round of ROUNDS) {
       expect([...questionsOf(round)].sort()).toEqual([...QUESTIONS].sort());
       expect(questionsOf(round)).not.toEqual(questionsOf(round + 1));
+    }
+  });
+});
+
+describe("the hints", () => {
+  it("bridges: the letter that counts, in the chosen place and where the crew was needed", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      const current = bridgeCaseOf(round);
+      const column = current.columns.findIndex(({ bridge }) => bridge === "snapping");
+      const { letter, meaning } = current.columns[column];
+      const needed = neediest(current);
+      BRIDGE_PLACES.forEach((name, place) => {
+        if (place === needed) return;
+        const hint = bridgeHint(current, place);
+        expectClearHint(hint, `round ${round}, ${name}`);
+        expect(hint.explain).toContain(`huruf ${letter} berarti ${meaning}. Di ${name}, yang kamu pilih, angka ${letter} hanya ${current.rows[place][column]},`);
+        expect(hint.explain).toContain(`di ${BRIDGE_PLACES[needed]} ${current.rows[needed][column]}.`);
+        expect(current.note).toContain(letter);
+      });
+    }
+  });
+
+  it("lamps: about the first who guesses, and never the words that are still to be written", () => {
+    const phrases: readonly Phrase[] = ["what", "unit", "time", "source", "extra"];
+    for (const round of ROUNDS.slice(0, 3)) {
+      const current = lampCaseOf(round);
+      for (const written of subsets(phrases)) {
+        const guessing = lampReadings(current, written).find(({ right }) => !right);
+        if (!guessing) continue;
+        const hint = lampHint(current, written);
+        const text = `${hint.explain} ${hint.ask}`;
+        expectClearHint(hint, `round ${round}, ${written.join()}`);
+        expect(hint.explain.startsWith(guessing.reader)).toBe(true);
+        if (guessing.reader !== "Penulis laporan") expect(hint.explain).toContain(current.poles.join(", ").replace(/, (\d+)$/, " dan $1"));
+        else {
+          expect(text.includes("kapan lampunya dihitung")).toBe(!written.includes("time"));
+          expect(text.includes("kantor mana yang punya angkanya")).toBe(!written.includes("source"));
+        }
+        for (const phrase of phrases) expect(text).not.toContain(current.words[phrase]);
+        expect(text).not.toMatch(/\bmati\b|tiang/);
+      }
+    }
+  });
+
+  it("old file: what was sent and what the note says, for the part in the headline", () => {
+    const names = { what: "Judul", unit: "Satuan", time: "Tahun", source: "Sumber" };
+    for (const round of ROUNDS.slice(0, 4)) {
+      const current = copyCaseOf(round);
+      for (const replaced of subsets(PARTS)) {
+        const [first] = copyMistakes(current, replaced);
+        if (!first) continue;
+        const { part } = first;
+        const hint = copyHint(current, replaced);
+        expectClearHint(hint, `round ${round}, ${replaced.join()}`);
+        expect(hint.explain.startsWith(`${names[part]} di tabel yang kamu kirim “${shownPart(current, part, replaced)}”`)).toBe(true);
+        expect(hint.explain).toContain(replaced.includes(part) ? "hasil gantianmu" : "sisa dari berkas lama");
+        // What the note calls fitting is what a table without mistakes shows
+        expect(hint.explain).toContain(`yang cocok dengan angkanya “${shownPart(current, part, current.stale)}”.`);
+      }
+    }
+    expect(copyMistakes(copyCaseOf(0), copyCaseOf(0).stale)).toEqual([]);
+  });
+
+  it("Pak Hendra: an answer that did not help, and who had to guess for want of another", () => {
+    const missingWords = { column: "huruf H", what: "dihitung,", unit: "satuannya", time: "kapan", source: "dari mana" };
+    for (const round of ROUNDS.slice(0, 4)) {
+      const current = treeCaseOf(round);
+      for (const asked of subsets(Object.keys(QUESTION_WORDS) as Question[]).filter(({ length }) => length === MOST_QUESTIONS)) {
+        const guessing = yearLater(current, asked).find(({ right }) => !right);
+        if (!guessing) continue;
+        const hint = treeHint(current, asked);
+        expectClearHint(hint, `round ${round}, ${asked.join()}`);
+        const idle = asked.find((question) => hint.explain.startsWith(`Jawaban “${answerOf(current, question)}”`))!;
+        expect(idleAnswers(current, asked)).toContain(idle);
+        expect(hint.explain.includes("sudah tertulis di tabel sebelum")).toBe(knownNeeds(current, []).some((need) => need === idle));
+        expect(hint.explain).toContain(missingWords[guessing.need]);
+        expect(hint.explain).toContain(`Karena itu ${guessing.reader.toLowerCase()} harus menebak.`);
+      }
     }
   });
 });

@@ -11,6 +11,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -22,21 +23,25 @@ import {
   LESSON_24_TOTAL_STEPS,
   POST_NAMES,
   bookCaseOf,
+  bookHint,
   bookOutcome,
   booksAfter,
   calendarOf,
   canSendPosts,
   certificateResult,
   chairCaseOf,
+  chairHint,
   chairOutcome,
   chairsResult,
   differenceOf,
   extraChairs,
   guestsOf,
   lowOf,
+  monthHint,
   monthName,
   monthOutcome,
   percentOf,
+  postsHint,
   postsOf,
   reportResult,
   reportWords,
@@ -211,17 +216,19 @@ function ChairScene({ round, chairs, sent }: { readonly round: number; readonly 
   );
   const months = [
     { name: "Biasanya", what: "mobil datang", visitors: usual, known: true },
-    { name: "Bulan lalu", what: `mobil rusak, turun ${percent}%`, visitors: lowOf(current), known: sent },
-    { name: "Bulan ini", what: `mobil jalan, naik ${percent}%`, visitors: guests, known: sent },
+    { name: "Bulan lalu", what: "mobil rusak,", change: `turun ${percent}%`, visitors: lowOf(current), known: sent },
+    { name: "Bulan ini", what: "mobil jalan,", change: `naik ${percent}%`, visitors: guests, known: sent },
   ];
   return (
     <div className="l24-scene">
       <ol className="l24-story">
-        {months.map(({ name, what, visitors, known }, i) => (
+        {months.map(({ name, what, change, visitors, known }, i) => (
           <li key={name}>
             <Van broken={i === 1} />
             <h2>{name}</h2>
-            <p>{what}</p>
+            <p>
+              {what} {change ? <b>{change}</b> : null}
+            </p>
             <strong>{known ? `${visitors} orang` : "? orang"}</strong>
           </li>
         ))}
@@ -244,7 +251,7 @@ function ChairScene({ round, chairs, sent }: { readonly round: number; readonly 
       <p>
         {sent
           ? `${guests} orang datang, kursinya ${writeNumber(chairs)}.`
-          : `Satu kursi untuk tiap orang, dipinjam dari balai nagari. Satu gambar untuk ${PEOPLE_PER_CHAIR_PICTURE} kursi.`}
+          : `Satu gambar untuk ${PEOPLE_PER_CHAIR_PICTURE} kursi.`}
       </p>
     </div>
   );
@@ -613,7 +620,7 @@ export function Langkah24({
   );
   const GROWTH = "Selisih dibagi angka sebelum berubah, lalu dikali 100.";
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "";
@@ -646,12 +653,10 @@ export function Langkah24({
     const outcome = work.sent ? bookOutcome(current, amount) : null;
     instruction = {
       task: "Tambah buku di perpustakaan keliling.",
-      how: "Tulis berapa persen pengunjungnya naik. Bukunya akan ditambah sebesar persen itu juga.",
+      onStage: "Berapa persen pengunjung naik? Buku ditambah sebesar itu, dan harus pas.",
+      how: "Tulis persennya, lalu lihat siapa yang dapat buku.",
     };
-    hint = {
-      explain: "Hitung dulu berapa orang tambahannya, lalu bagi dengan pengunjung tahun lalu. Misalnya dari 20 jadi 22 orang: tambahannya 2, dan 2 dari 20 itu 10%.",
-      ask: "Tambahan tahun ini berapa persen dari pengunjung tahun lalu?",
-    };
+    if (outcome) hint = bookHint(current, amount);
     judge("Tambah bukunya", filled, outcome, {
       kind: "right",
       label: "Semua orang dapat buku.",
@@ -665,7 +670,6 @@ export function Langkah24({
           <p>
             Pengunjung naik {field("Pengunjung naik berapa persen", work.amount, (next) => change({ amount: next }), outcome !== null)} %
           </p>
-          <p>Bukunya ditambah sebesar itu juga.</p>
         </div>
       </section>
     );
@@ -676,13 +680,11 @@ export function Langkah24({
     const chairs = filled ? Math.round(amount) : 0;
     const outcome = work.sent ? chairOutcome(current, chairs) : null;
     instruction = {
-      task: "Siapkan kursi untuk pengunjung bulan ini.",
-      how: "Bulan lalu mobilnya rusak, sekarang sudah jalan lagi. Tulis berapa kursi yang dipinjam.",
+      task: "Pinjam kursi untuk perpustakaan keliling.",
+      onStage: "Berapa orang datang bulan ini? Siapkan satu kursi untuk tiap orang.",
+      how: "Tulis berapa kursi yang kamu pinjam dari balai nagari.",
     };
-    hint = {
-      explain: "Turun 10% dari 30 orang itu berkurang 3, jadi tinggal 27. Persen naiknya dihitung dari pengunjung bulan lalu, bukan dari yang biasanya.",
-      ask: "Jadi berapa orang yang datang bulan lalu, waktu mobilnya rusak?",
-    };
+    if (outcome) hint = chairHint(current, chairs);
     judge("Siapkan kursinya", filled, outcome, {
       kind: "right",
       label: "Semua orang duduk, tidak ada kursi kosong.",
@@ -703,21 +705,15 @@ export function Langkah24({
     const now = calendar[12];
     const { month, direction } = work;
     const complete = month !== null && direction !== null && filled;
-    const outcome = work.sent && complete ? monthOutcome(calendar, { month, direction, percent: amount }) : null;
+    const report = complete ? { month, direction, percent: amount } : null;
+    const outcome = work.sent && report ? monthOutcome(calendar, report) : null;
     const [first, second] = calendar;
     instruction = {
       task: "Laporkan perubahan pengunjung bulan ini.",
-      how: "Ketuk bulan yang mau kamu jadikan pembanding, lalu tulis perubahannya. Kantor bertindak menurut laporanmu.",
+      onStage: `Dengan bulan mana ${now.name} ini paling adil dibandingkan?`,
+      how: "Ketuk bulan pembandingnya, lalu tulis perubahannya. Kantor bertindak menurut laporanmu.",
     };
-    hint = outcome?.picture === "returned"
-      ? {
-        explain: "Bulan yang kamu ketuk jadi angka awalnya. Cari selisihnya dengan angka bulan ini, lalu bagi selisih itu dengan angka awalnya.",
-        ask: "Dari angka awal ke angka bulan ini, pengunjungnya naik atau turun?",
-      }
-      : {
-        explain: "Ramai atau sepi bisa ikut musim, misalnya karena libur sekolah atau lomba. Supaya adil, bandingkan bulan ini dengan waktu yang musimnya sama.",
-        ask: "Sebelum bulan ini, kapan terakhir kali musimnya sama?",
-      };
+    if (report && outcome) hint = monthHint(calendar, report, outcome.picture);
     judge("Kirim laporan", complete, outcome, {
       kind: "right",
       label: "Kantor tahu apa yang berubah.",
@@ -759,7 +755,15 @@ export function Langkah24({
     const { reports, sharing } = work;
     instruction = {
       task: work.round === 0 ? "Laporkan tiga pos baca." : "Laporkan tiga pos baca yang baru.",
-      how: `Tulis selisih dan persen tiap pos. Lalu bagikan ${extraChairs(posts)} kursi tambahan dan piagam tumbuh paling cepat.`,
+      ...(view < SHARING_VIEW
+        ? {
+            onStage: "Berapa perubahan pengunjung di tiap pos, dalam orang dan persen?",
+            how: "Sesudah ketiga pos, bagikan kursi tambahan dan piagamnya.",
+          }
+        : {
+            onStage: `${extraChairs(posts)} kursi dan satu piagam: pos mana yang mendapatkannya?`,
+            how: "Ketuk atau seret ke posnya, lalu kirim semuanya.",
+          }),
     };
     if (view < SHARING_VIEW) {
       primaryLabel = view + 1 < SHARING_VIEW ? `Buka ${POST_NAMES[view + 1]}` : "Bagikan kursi dan piagam";
@@ -833,10 +837,7 @@ export function Langkah24({
     ];
     const missed = results.filter(({ result }) => !result.right).length;
     if (missed > 0) {
-      hint = {
-        explain: "Persen tiap pos dihitung dari angka tahun lalu di pos itu. Selisih menunjukkan berapa orang yang berubah, persen menunjukkan seberapa besar perubahannya dibanding dulu.",
-        ask: "Kursi dibagikan menurut selisih atau persen, dan piagam menurut yang mana?",
-      };
+      hint = postsHint(posts, work.reports, work.sharing);
       feedback = { kind: "wrong", label: `${COUNT_WORDS[missed]} hal belum pas.` };
       primaryLabel = "Terima tiga pos baru";
       onPrimary = nextRound;

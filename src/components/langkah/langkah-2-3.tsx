@@ -11,6 +11,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -19,20 +20,25 @@ import { MOTION_TOKENS } from "@/domain/learning/ila-motion";
 import {
   LESSON_23_TOTAL_STEPS,
   REQUEST_IDS,
+  REQUEST_NAMES,
   STAFF,
   averageOf,
+  boardHint,
   boardOutcome,
   farOff,
   filesCaseOf,
   lineCaseOf,
+  lineHint,
   lineOutcome,
   medianOf,
   moveFiles,
   moveInLine,
   requestAnswer,
   requestCaseOf,
+  requestHint,
   requestProblem,
   requestReason,
+  shareHint,
   shareOutcome,
   turnOf,
   waitsCaseOf,
@@ -272,7 +278,6 @@ function LineScreen({
           <span>{state === "wrong" ? "pulang" : "warga berikutnya"}</span>
         </div>
       </div>
-      <p className="l23-words">Pilih yang lama menunggunya tepat di tengah.</p>
       <ol className="l23-line">
         {line.map((visitor, place) => {
           const onBoard = visitor === picked;
@@ -341,7 +346,6 @@ function RequestArt({ id }: { readonly id: RequestId }) {
 }
 
 interface RequestText {
-  readonly name: string;
   readonly words: string;
   readonly caption: string;
   readonly rows: readonly string[];
@@ -355,7 +359,6 @@ interface RequestText {
 
 const REQUESTS: Readonly<Record<RequestId, RequestText>> = {
   road: {
-    name: "Iuran jalan",
     words: "Lima nagari memperbaiki jalannya bersama. Seluruh biayanya ditanggung sama besar.",
     caption: "Biaya perbaikan jalan",
     rows: ["Lubuk Gadang", "Pasir Talang", "Bidar Alam", "Lubuk Malako", "Koto Baru"],
@@ -366,7 +369,6 @@ const REQUESTS: Readonly<Record<RequestId, RequestText>> = {
     writeAnswer: (written) => `Rp${written} juta`,
   },
   walk: {
-    name: "Puskesmas",
     words: "Puskesmas mengatur jam bukanya menurut lama warga biasanya berjalan ke sana.",
     caption: "Lama berjalan ke Puskesmas",
     rows: ["Yeni", "Rudi", "Mira", "Hasan", "Dewi"],
@@ -377,7 +379,6 @@ const REQUESTS: Readonly<Record<RequestId, RequestText>> = {
     writeAnswer: (written) => `${written} menit`,
   },
   chairs: {
-    name: "Penyuluhan",
     words: "Bulan depan ada penyuluhan lagi, dan kursinya harus disewa dulu.",
     caption: "Yang hadir di penyuluhan",
     rows: ["Juli", "Agustus", "September", "Oktober", "November"],
@@ -417,12 +418,12 @@ function Results({
     <section className="ila-card" aria-label="Hasil jawabanmu">
       <ul className="l23-outcomes">
         {sent.map(({ id, values, answer, problem }) => {
-          const { name, writeAnswer } = REQUESTS[id];
+          const { writeAnswer } = REQUESTS[id];
           return (
             <li key={id} className={problem ? "l23-outcome--wrong" : "l23-outcome--right"}>
               <RequestArt id={id} />
               <div>
-                <p>{name}</p>
+                <p>{REQUEST_NAMES[id]}</p>
                 <p>
                   <strong>{problem ?? `${writeAnswer(writeNumber(answer))}, pas.`}</strong>
                 </p>
@@ -550,7 +551,7 @@ export function Langkah23({
     />
   );
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "";
@@ -584,13 +585,11 @@ export function Langkah23({
     const share = readNumber(typed("one"));
     const outcome = work.sent ? shareOutcome(piles, share) : null;
     instruction = {
-      task: "Tentukan jatah yang sama untuk lima petugas.",
-      how: "Berkasnya menumpuk di satu meja. Tulis berapa berkas untuk tiap petugas, lalu bagikan.",
+      task: "Tentukan jatah berkas untuk lima petugas.",
+      onStage: "Semua petugas dapat sama banyak, dan tidak ada berkas tertinggal.",
+      how: "Tulis berapa berkas untuk tiap petugas, lalu bagikan.",
     };
-    hint = {
-      explain: "Bayangkan semua berkas dikumpulkan jadi satu tumpukan, lalu dibagi sama banyak ke lima meja. Banyaknya berkas sekarang tertulis di bawah tiap nama.",
-      ask: "Kalau kelima meja dijumlahkan, ada berapa berkas yang harus dibagi lima?",
-    };
+    if (outcome) hint = shareHint(piles, share);
     judge(
       !Number.isNaN(share),
       outcome,
@@ -605,12 +604,9 @@ export function Langkah23({
     screen = (
       <section className="ila-card l23-stage" aria-label="Lima meja dan berkasnya">
         <Office key={work.round} piles={piles} share={work.sent ? share : null} outcome={outcome} />
-        <div>
-          <p className="l23-words">Jatahnya sama, dan tidak ada berkas yang tertinggal.</p>
-          <p className="l23-sentence">
-            Tiap petugas {field("one", "Jatah tiap petugas", outcome !== null)} berkas
-          </p>
-        </div>
+        <p className="l23-sentence">
+          Tiap petugas {field("one", "Jatah tiap petugas", outcome !== null)} berkas
+        </p>
       </section>
     );
   } else if (step === 1) {
@@ -619,13 +615,11 @@ export function Langkah23({
     const outcome = work.sent ? boardOutcome(waits, minutes) : null;
     const [low, , , high, far] = [...waits].sort((a, b) => a - b);
     instruction = {
-      task: "Tulis papan untuk warga yang menunggu.",
-      how: "Lihat lama menunggu lima warga kemarin, lalu tulis berapa menit biasanya. Bu Rina percaya pada papanmu.",
+      task: "Isi papan di loket.",
+      onStage: "Berapa menit biasanya warga menunggu? Bu Rina percaya pada papanmu.",
+      how: "Lihat lama menunggu lima warga kemarin, lalu pasang papannya.",
     };
-    hint = {
-      explain: "“Biasanya” berarti yang dialami kebanyakan warga. Satu angka yang jauh sendiri menarik rata-rata menjauh dari sana. Lihat dulu angka-angka yang saling berdekatan.",
-      ask: "Kebanyakan warga kemarin menunggu sekitar berapa menit?",
-    };
+    if (outcome) hint = boardHint(waits, minutes);
     judge(
       !Number.isNaN(minutes),
       outcome,
@@ -652,13 +646,13 @@ export function Langkah23({
     const outcome = work.sent && work.picked !== null ? lineOutcome(waits, waits[work.picked]) : null;
     const solved = work.sent && outcome === null;
     instruction = {
-      task: "Cari warga yang lama menunggunya tepat di tengah.",
-      how: "Angkanya ditulis di papan untuk warga berikutnya. Warga di barisan ini boleh kamu pindahkan.",
+      task: "Cari angka untuk papan di loket.",
+      onStage: "Lama menunggu siapa yang tepat di tengah? Tulis di papan.",
+      how: "Warga di barisan boleh kamu pindahkan.",
     };
-    hint = {
-      explain: "Yang berdiri di tengah belum tentu yang lama menunggunya di tengah. Pindahkan warga sampai barisannya urut, dari yang paling sebentar sampai yang paling lama.",
-      ask: "Setelah urut, siapa yang punya tiga warga di kiri dan tiga di kanannya?",
-    };
+    if (outcome && work.picked !== null) {
+      hint = lineHint(work.line.map((visitor) => waits[visitor]), work.line.indexOf(work.picked));
+    }
     judge(
       work.picked !== null,
       outcome,
@@ -692,7 +686,8 @@ export function Langkah23({
     const { words, before, after } = REQUESTS[shown];
     instruction = {
       task: work.round === 0 ? "Tiga permintaan menunggu angkamu." : "Tiga permintaan baru menunggu angkamu.",
-      how: "Isi satu angka untuk tiap permintaan, lalu kirim sekaligus. Akibatnya terlihat sesudah itu.",
+      onStage: "Isi satu angka untuk tiap permintaan, lalu kirim sekaligus.",
+      how: "Akibatnya terlihat setelah semuanya dikirim.",
     };
     if (unseen) {
       primaryLabel = "Permintaan berikutnya";
@@ -711,7 +706,7 @@ export function Langkah23({
             <button key={id} type="button" className="l23-tab" aria-pressed={id === shown} onClick={() => showRequest(id)}>
               <RequestArt id={id} />
               <span>
-                {REQUESTS[id].name} <small>{typed(id) === "" ? "belum diisi" : REQUESTS[id].writeAnswer(typed(id))}</small>
+                {REQUEST_NAMES[id]} <small>{typed(id) === "" ? "belum diisi" : REQUESTS[id].writeAnswer(typed(id))}</small>
               </span>
             </button>
           ))}
@@ -731,13 +726,11 @@ export function Langkah23({
       const answer = readNumber(typed(id));
       return { id, values, answer, problem: requestProblem(id, values, answer) };
     });
-    const missed = sent.filter(({ problem }) => problem !== null).length;
-    if (missed > 0) {
-      hint = {
-        explain: "Rata-rata cocok untuk jatah yang sama besar, karena semuanya terbagi habis. Median cocok untuk yang biasa terjadi, karena satu angka yang jauh sendiri tidak menggesernya.",
-        ask: "Permintaan ini mencari jatah yang sama, atau yang biasa terjadi?",
-      };
-      feedback = { kind: "wrong", label: `${COUNT_WORDS[missed]} angka belum pas.` };
+    const missed = sent.filter(({ problem }) => problem !== null);
+    if (missed.length > 0) {
+      const [{ id, values, answer }] = missed;
+      hint = requestHint(id, values, answer);
+      feedback = { kind: "wrong", label: `${COUNT_WORDS[missed.length]} angka belum pas.` };
       primaryLabel = "Terima permintaan baru";
       onPrimary = nextRound;
     } else {

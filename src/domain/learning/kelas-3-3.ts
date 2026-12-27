@@ -1,3 +1,4 @@
+import type { IlaHint } from "./hint";
 import { seededRandom, shuffled } from "./practice-queue";
 
 /**
@@ -129,6 +130,17 @@ export function crewOutcome(current: BridgeCase, place: number): Outcome & { rea
   return { bridge, label: FOUND[bridge], why };
 }
 
+/** For a crew in the wrong place. The next try brings a table with other letters. */
+export function bridgeHint(current: BridgeCase, place: number): IlaHint {
+  const column = snappingColumn(current);
+  const { letter, meaning } = current.columns[column];
+  const needed = neediest(current);
+  return {
+    explain: `Di Catatan petugas, huruf ${letter} berarti ${meaning}. Di ${BRIDGE_PLACES[place]}, yang kamu pilih, angka ${letter} hanya ${current.rows[place][column]}, sedangkan di ${BRIDGE_PLACES[needed]} ${current.rows[needed][column]}.`,
+    ask: "Di tabel berikutnya, huruf mana yang berarti paling parah, dan dari mana kamu tahu?",
+  };
+}
+
 /* ---------- Screen 2: your own table, read by three people ---------- */
 
 /** A piece of the learner's own note. The last one helps nobody and hurts nobody. */
@@ -199,6 +211,31 @@ export function lampReadings({ poles }: LampCase, written: readonly Phrase[]): r
           why: `Ia menulis: "${guesses.join(", ")}".`,
         },
   ];
+}
+
+/** The learner goes on with the same table, so this is about the first who guesses and does not quote the note. */
+export function lampHint({ poles }: LampCase, written: readonly Phrase[]): IlaHint {
+  const figures = `${poles[0]}, ${poles[1]} dan ${poles[2]}`;
+  if (!written.includes("what")) {
+    return {
+      explain: `Teknisi mencari tempat paling gelap. Di tabelmu ada angka ${figures}, tetapi tidak tertulis itu lampu yang bagaimana, jadi ia memilih angka terkecil.`,
+      ask: "Kata mana di Catatanmu yang menjelaskan lampu apa yang kamu hitung?",
+    };
+  }
+  if (!written.includes("unit")) {
+    return {
+      explain: `Bagian belanja menjumlahkan ${figures}, lalu membeli satu lampu untuk tiap hitungan. Di tabelmu tidak tertulis angkanya dihitung per apa.`,
+      ask: "Kata mana di Catatanmu yang menjelaskan cara menghitungnya?",
+    };
+  }
+  const missing = [
+    written.includes("time") ? null : "kapan lampunya dihitung",
+    written.includes("source") ? null : "kantor mana yang punya angkanya",
+  ].filter(Boolean);
+  return {
+    explain: `Penulis laporan harus menyebut waktu dan sumber angkanya. Di tabelmu tidak tertulis ${missing.join(" dan ")}, jadi ia hanya bisa menebak.`,
+    ask: "Kata mana di Catatanmu yang menjawabnya?",
+  };
 }
 
 /* ---------- Screen 3: a table made from an old file ---------- */
@@ -319,6 +356,20 @@ export function copyOutcome(current: CopyCase, replaced: readonly Part[]): Outco
   return { label: first.label, why: [first.why, ...rest.map(({ label, why }) => `${label} ${why}`)].join(" ") };
 }
 
+const PART_NAMES: Readonly<Record<Part, string>> = { what: "Judul", unit: "Satuan", time: "Tahun", source: "Sumber" };
+
+/** About the part in the headline. The next try brings another table. */
+export function copyHint(current: CopyCase, replaced: readonly Part[]): IlaHint {
+  const [{ part }] = copyMistakes(current, replaced);
+  const fitting = (current.stale.includes(part) ? current.other : current.old)[part];
+  return {
+    explain: `${PART_NAMES[part]} di tabel yang kamu kirim “${shownPart(current, part, replaced)}”, ${
+      replaced.includes(part) ? "hasil gantianmu" : "sisa dari berkas lama"
+    }. Menurut Catatan hitungan, yang cocok dengan angkanya “${fitting}”.`,
+    ask: "Di tabel berikutnya, mana yang berbeda dari catatannya: judul, satuan, tahun, atau sumber?",
+  };
+}
+
 /* ---------- Screen 4: before Pak Hendra moves ---------- */
 
 /** What a reader of the table needs: the four parts, and what the letter above a column means. */
@@ -385,6 +436,8 @@ export function answerOf({ meaning, time }: TreeCase, question: Question): strin
   };
   return answers[question];
 }
+
+const isNeed = (question: Question) => question === "column" || PARTS.includes(question as Part);
 
 /** What stands on the table once the questions have been asked. */
 export function knownNeeds({ gaps }: TreeCase, asked: readonly Question[]): readonly Need[] {
@@ -457,7 +510,7 @@ export function askingOutcome(current: TreeCase, asked: readonly Question[]): Ou
   const missed = yearLater(current, asked).filter(({ right }) => !right).length;
   if (missed === 0) return null;
   const idle = idleAnswers(current, asked);
-  const written = idle.filter((question) => question === "column" || PARTS.includes(question as Part)).length;
+  const written = idle.filter(isNeed).length;
   const useless = idle.length - written;
   return {
     label: missed === 1 ? "Satu orang harus menebak." : `${COUNT_WORDS[missed]} orang harus menebak.`,
@@ -467,5 +520,25 @@ export function askingOutcome(current: TreeCase, asked: readonly Question[]): Ou
     ]
       .filter(Boolean)
       .join(" "),
+  };
+}
+
+const GAP_WORDS: Readonly<Record<Need, string>> = {
+  column: "apa arti huruf H",
+  what: "apa yang dihitung",
+  unit: "apa satuannya",
+  time: "kapan dihitungnya",
+  source: "dari mana angkanya",
+};
+
+/** The first who had to guess, and a question that was spent on something else. The next try brings another table. */
+export function treeHint(current: TreeCase, asked: readonly Question[]): IlaHint {
+  const { need, reader } = yearLater(current, asked).find(({ right }) => !right)!;
+  const [idle] = idleAnswers(current, asked);
+  return {
+    explain: `Jawaban “${answerOf(current, idle)}” ${
+      isNeed(idle) ? "sudah tertulis di tabel sebelum kamu bertanya" : "tidak menjelaskan angka di tabel"
+    }. Di tabel belum tertulis ${GAP_WORDS[need]}, dan itu tidak kamu tanyakan. Karena itu ${reader.toLowerCase()} harus menebak.`,
+    ask: "Di tabel berikutnya, apa yang belum tertulis di atas atau di bawah angkanya?",
   };
 }
