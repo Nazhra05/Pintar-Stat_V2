@@ -103,7 +103,7 @@ C:\Development\pintar-stat\.verify-runs\<run-id>\
 
 `.verify-runs/` is gitignored. Proof standards:
 
-- Drive the real user path: clicks and typing on the rendered page. No server actions called directly, no test-only routes, no database writes from the journey (`db` is read-only by construction).
+- Drive the real user path: clicks and typing on the rendered page. No server actions called directly, no test-only routes, no database writes from the journey (`db` is read-only by construction). The one exception is `setDataku`, which sets the Dataku of the dev account as a precondition.
 - Capture the action and the resulting state, not just the last screen: a shot or snap at each meaningful step.
 - Prove side effects: query the row the action should have changed, read it before and after, and confirm it from a second user-facing view (for example `/pustaka` after finishing a Langkah).
 - When you report a proof, name the feature file, the sub-feature IDs driven, the viewport, and the evidence folder. Do not report a sub-feature as verified through a different entry point.

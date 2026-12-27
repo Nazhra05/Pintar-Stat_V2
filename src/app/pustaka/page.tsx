@@ -7,6 +7,7 @@ import { makeStepKey } from "@/domain/learning/kelas-meta";
 import { builtLangkah } from "@/domain/learning/langkah-catalog";
 import { requireAgent } from "@/infrastructure/auth/session";
 import { db } from "@/infrastructure/db/client";
+import { getDataku } from "@/infrastructure/db/dataku";
 import { getCourseOverview } from "@/infrastructure/db/learner-progress";
 
 export default async function PustakaPage() {
@@ -27,6 +28,7 @@ export default async function PustakaPage() {
     <AppScreen isAdmin={account.isAdmin}>
       <PustakaView
         cards={cards}
+        dataku={await getDataku(db, account.id)}
         kelasNames={Object.fromEntries(overview.map(({ position, name }) => [position, name]))}
         monthName={periodOf(new Date()).monthName}
         partiesArt={LANGKAH_CARDS["4.1"].art}

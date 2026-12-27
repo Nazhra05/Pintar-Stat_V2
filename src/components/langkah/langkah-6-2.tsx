@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { completeLangkah } from "@/app/belajar/actions";
 import { AmountInput } from "@/components/langkah/ila/amount-input";
 import { DatakuNotice } from "@/components/langkah/ila/dataku-notice";
+import { useDataku } from "@/components/langkah/ila/dataku-provider";
 import {
   IlaShell,
   IlaSummaryCard,
@@ -17,7 +18,6 @@ import { writeNumber } from "@/domain/learning/calculator";
 import {
   EMPTY_METADATA_VARIABEL,
   getSectorMetadataPresets,
-  useDataku,
   type DatakuState,
   type MetadataVariabelFields,
 } from "@/domain/learning/dataku-store";
@@ -712,7 +712,7 @@ export function Langkah62({
   const [works, setWorks] = useState(FIRST_WORK);
 
   // Screen 4. The card goes into Dataku only when nothing on it has to be repaired.
-  const [dataku, updateDataku] = useDataku();
+  const { dataku, updateDataku, datakuSaved } = useDataku();
   const [given, setGiven] = useState(false);
   const [draft, setDraft] = useState<MetadataVariabelFields | null>(null);
   const [personalData, setPersonalData] = useState<PersonalDataAnswer | null>(null);
@@ -721,17 +721,18 @@ export function Langkah62({
 
   usePicturesReady(LATER_PICTURES);
 
-  const save = () => {
-    completeLangkah(6, 2)
+  const save = useCallback(() => {
+    datakuSaved()
+      .then(() => completeLangkah(6, 2))
       .then(() => setSaveState("saved"))
       .catch(() => setSaveState("error"));
-  };
+  }, [datakuSaved]);
 
   useEffect(() => {
     if (!isCompleteView || saveTriggeredRef.current) return;
     saveTriggeredRef.current = true;
     save();
-  }, [isCompleteView]);
+  }, [isCompleteView, save]);
 
   const work = works[step];
   const { round, sent, min, max, card } = work;
@@ -902,7 +903,7 @@ export function Langkah62({
       primaryLabel = "Berikan ke Tari";
       primaryDisabled = !canGiveCard(own, dataku, personalData);
       onPrimary = () => {
-        updateDataku({ ...dataku, metadataVariabel: metadataToStore(dataku, own, personalData) });
+        updateDataku({ metadataVariabel: metadataToStore(dataku, own, personalData) });
         setDraft(own);
         setGiven(true);
         toTop();

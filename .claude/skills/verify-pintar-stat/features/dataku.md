@@ -9,6 +9,7 @@ Dataku is the dataset the learner chose in 4.2. In 5.3 the learner writes its St
 - `DK-2` 6.2 screen 4 (after the gatekeeper, the types and the card for Tari), example dataset: Tari fills two rows from the card. A Tipe Data or Aturan Validasi that does not fit shows its consequence, and `Perbaiki kartunya` goes back to the framed entry; nothing is stored until it fits. The count of the 13 entries in INDAH includes the parts written in 5.3.
 - `DK-3` 6.2 screen 4, renamed dataset: the card is never called right; `Ya` for public access asks about names, NIK or addresses, and with them it is never stored as open; `Tidak` passes.
 - `DK-4` 7.3 screen 4 (after the shirt machine, the table and the four receivers): four questions with `Sudah` or `Belum`, none of them wrong. All four are needed; `Lihat ringkasan` stores them, and `Belum` takes an earlier `Sudah` back. Without a chosen Dataku nothing is stored.
+- `DK-5` Dataku belongs to the account (D-61): a second agent in the same browser does not see it, the first one finds it on another device, and a failed save is sent again with `Coba simpan lagi` on the summary.
 
 ## How to get to it (user POV)
 
@@ -16,18 +17,19 @@ Open 5.3, 6.2 or 7.3 from Belajar and finish the first three screens. DK-0: open
 
 ## Driving it with control.mjs
 
-Preconditions: `up --state course-done`. Finishing a Langkah again changes nothing in this state, so one `up` serves all at both viewports.
+Preconditions: `up --state course-done`. Finishing a Langkah again changes nothing in this state, so one `up` serves all at both viewports. All of them write the Dataku of the same dev account: run them one after the other, never at the same time.
 
 ```
 node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/langkah-4-2.mjs
 node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/langkah-5-3.mjs
 node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/langkah-6-2.mjs
 node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/langkah-7-3.mjs
+node .claude/skills/verify-pintar-stat/scripts/control.mjs drive .claude/skills/verify-pintar-stat/journeys/dataku-accounts.mjs
 ```
 
 Proof of saving is the sheet in Pustaka, button `Dataku`.
 
 ## Gotchas
 
-- Dataku lives in `localStorage` (`pintar-stat:dataku`), not in the database. `langkah-6-2.mjs` and `langkah-7-3.mjs` set it there instead of replaying 4.2.
+- Dataku lives in `users.dataku`. Journeys set it with `setDataku` instead of replaying 4.2, and read it with `storedDataku`. A save arrives a moment after the click, so wait with `expect.poll(storedDataku)`.
 - The bottom bar covers the lower part of the form on phones; Playwright scrolls, a learner must too.

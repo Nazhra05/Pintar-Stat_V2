@@ -395,6 +395,14 @@ async function drive(args) {
           await client.query("rollback");
         }
       }),
+    // Preconditions of the Dataku journeys: the only write, to the dev account alone. Null is "nothing chosen yet".
+    setDataku: async (dataku) =>
+      withDb(async (client) => {
+        await client.query("update users set dataku = $1::jsonb where email = $2", [dataku && JSON.stringify(dataku), DEV_USER_EMAIL]);
+        log(`setDataku: ${JSON.stringify(dataku)}`);
+      }),
+    storedDataku: async () =>
+      withDb(async (client) => (await client.query("select dataku from users where email = $1", [DEV_USER_EMAIL])).rows[0].dataku),
   };
 
   let error = null;

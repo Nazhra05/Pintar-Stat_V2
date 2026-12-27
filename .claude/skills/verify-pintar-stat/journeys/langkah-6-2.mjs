@@ -37,7 +37,7 @@ const STANDARD = {
 };
 const NON_NEGATIVE = "Paling kecil 0, kotak kosong diberi catatan";
 
-export default async function metadataVariabel({ page, expect, step, shot, db, fillCard }) {
+export default async function metadataVariabel({ page, expect, step, shot, db, fillCard, setDataku, storedDataku }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const card = page.locator(".ila-result").last();
@@ -192,7 +192,6 @@ export default async function metadataVariabel({ page, expect, step, shot, db, f
   await dock("Lanjut").click();
 
   step("the own data: without a choice in 4.2 an example, and an empty Standar Data");
-  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("pintar-stat:dataku")));
   const count = page.locator(".l62-count");
   const pick = (group, option) =>
     page.getByRole("radiogroup", { name: group, exact: true }).getByRole("radio", { name: option, exact: true }).click();
@@ -205,7 +204,7 @@ export default async function metadataVariabel({ page, expect, step, shot, db, f
   };
   // From here without motion
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.evaluate(() => localStorage.removeItem("pintar-stat:dataku"));
+  await setDataku(null);
   await page.reload();
   await page.waitForLoadState("networkidle");
   await start(/Isi kartu untuk datamu/);
@@ -214,7 +213,7 @@ export default async function metadataVariabel({ page, expect, step, shot, db, f
   await view("own-example");
 
   const openWith = async (dataku) => {
-    await page.evaluate((next) => localStorage.setItem("pintar-stat:dataku", JSON.stringify(next)), dataku);
+    await setDataku(dataku);
     await page.reload();
     await page.waitForLoadState("networkidle");
     await start(/Isi kartu untuk datamu/);
@@ -234,7 +233,7 @@ export default async function metadataVariabel({ page, expect, step, shot, db, f
   await says("Totalnya tidak keluar.");
   await expect(page.getByRole("cell", { name: "tidak keluar" })).toBeVisible();
   await view("own-text", { fullPage: false });
-  expect((await stored()).metadataVariabel.namaVariabel).toBe("");
+  await expect.poll(async () => (await storedDataku()).metadataVariabel?.namaVariabel).toBe("");
   await dock("Perbaiki kartunya").click();
   await expect(page.getByRole("radiogroup", { name: "Tipe Data", exact: true })).toBeInViewport();
   await expect(page.locator(".l62-field--here")).toHaveCount(1);
@@ -242,7 +241,7 @@ export default async function metadataVariabel({ page, expect, step, shot, db, f
   await pick("Tipe Data", "Angka tanpa koma");
   await dock("Berikan ke Tari").click();
   await says("10 dari 13 isian di INDAH sudah siap.");
-  expect(await stored()).toMatchObject({
+  await expect.poll(storedDataku).toMatchObject({
     schedule: "Tahunan",
     daftarDataFilled: true,
     standarData: STANDARD,
@@ -257,7 +256,7 @@ export default async function metadataVariabel({ page, expect, step, shot, db, f
   await view("own-saved", { fullPage: false }); await view("own-saved-full");
 
   step("a renamed dataset: open to the public asks about personal data, and never stays open with it");
-  await openWith({ ...(await stored()), name: "Daftar Nama dan NIK Penerima Bantuan" });
+  await openWith({ ...(await storedDataku()), name: "Daftar Nama dan NIK Penerima Bantuan" });
   await expect(page.getByLabel("Nama Variabel")).toHaveValue("jumlah_menara"); // what was there stays
   await expect(dock("Berikan ke Tari")).toBeDisabled(); // the question is open
   await fill("nik_penerima", "Tahun berjalan", "Teks", "Banyak digitnya tetap, kotak kosong diberi catatan", "Ya, boleh dibuka umum");
@@ -265,14 +264,14 @@ export default async function metadataVariabel({ page, expect, step, shot, db, f
   await pick("Apakah berkas ini memuat nama, NIK, atau alamat perorangan?", "Ada");
   await dock("Berikan ke Tari").click();
   await says("Data warga terbaca oleh siapa saja.");
-  expect((await stored()).metadataVariabel.aksesUmum).not.toBe("Ya");
+  expect((await storedDataku()).metadataVariabel.aksesUmum).not.toBe("Ya");
   await view("own-personal", { fullPage: false });
   await dock("Perbaiki kartunya").click();
   await pick("Apakah Variabel dapat Diakses Umum?", "Tidak, hanya untuk kantor");
   await dock("Berikan ke Tari").click();
   await says("hanya berkas aslimu yang bisa memastikan isiannya");
   await expect(card).not.toContainText(/cocok dengan isi|benar|tepat/i);
-  expect((await stored()).metadataVariabel).toMatchObject({ namaVariabel: "nik_penerima", tipeData: "Teks / Kategori", aksesUmum: "Tidak" });
+  await expect.poll(async () => (await storedDataku()).metadataVariabel).toMatchObject({ namaVariabel: "nik_penerima", tipeData: "Teks / Kategori", aksesUmum: "Tidak" });
   await view("own-renamed");
 
   step("the summary saves the Langkah once");
@@ -292,7 +291,7 @@ export default async function metadataVariabel({ page, expect, step, shot, db, f
   await start(/Tentukan angka yang boleh masuk/);
   await expect(page.getByLabel("Paling kecil")).toHaveValue("");
   await expect(column).not.toHaveText("umur warga"); // reloaded on the last screen, so the first case came before
-  expect((await stored()).metadataVariabel).toMatchObject({ namaVariabel: "nik_penerima", aksesUmum: "Tidak" });
+  expect((await storedDataku()).metadataVariabel).toMatchObject({ namaVariabel: "nik_penerima", aksesUmum: "Tidak" });
   await page.reload();
   await page.waitForLoadState("networkidle");
   await start(/Tentukan angka yang boleh masuk/);

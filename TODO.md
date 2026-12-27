@@ -42,6 +42,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-27 · F-07 · Dataku is stored with the account instead of in the browser (D-61); journey `dataku-accounts.mjs`. · see git log
 - 2026-12-27 · UI-09 · Peringkat after the reference of the owner: a podium that fades into the page, a picture for each OPD, one card per OPD. · see git log
 - 2026-12-26 · UI-08 · Gelar: names of real roles, pictures with the BPS mascots, a celebration page after the last Langkah of a Kelas (D-58); the way on no longer changes when a Langkah is saved. · see git log
 - 2026-12-26 · UI-07 · On a phone the result is a sheet: the picture first, then the reason, folds with a button or a swipe; slimmer bars, touch details, the button of Beranda stays in sight; `journeys/result-sheet.mjs`, and `hints-random.mjs` presses Mulai again. · see git log

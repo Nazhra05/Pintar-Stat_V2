@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
+  checkDatakuPatch,
   DATAKU_SEEDS,
   DEFAULT_DATAKU,
   EMPTY_METADATA_VARIABEL,
@@ -7,11 +8,8 @@ import {
   getSectorMetadataPresets,
   getSectorStandarPresets,
   parseDataku,
-  readDataku,
-  serializeDataku,
   type DatakuSector,
   type DatakuState,
-  writeDataku,
 } from "./dataku-store";
 
 const ALL_SECTORS = Object.keys(DATAKU_SEEDS) as DatakuSector[];
@@ -28,13 +26,8 @@ describe("dataku-store", () => {
     }
   });
 
-  it("falls back to DEFAULT_DATAKU for empty, malformed, or invalid JSON", () => {
-    expect(parseDataku(null)).toEqual(DEFAULT_DATAKU);
-    expect(parseDataku("")).toEqual(DEFAULT_DATAKU);
-    expect(parseDataku("{not json")).toEqual(DEFAULT_DATAKU);
-    expect(parseDataku(JSON.stringify({ sector: "tidak-ada", name: "" }))).toEqual(
-      DEFAULT_DATAKU
-    );
+  it("reads nothing where no Dataku was chosen, or where it is not one", () => {
+    for (const stored of [null, undefined, "", [], { sector: "tidak-ada", name: "" }]) expect(parseDataku(stored)).toBeNull();
   });
 
   it("round-trips a full custom DatakuState including daftarDataFilled, standarData, metadataVariabel, and qualityCheck", () => {
@@ -67,21 +60,18 @@ describe("dataku-store", () => {
       },
     };
 
-    const raw = serializeDataku(custom);
-    expect(parseDataku(raw)).toEqual(custom);
+    expect(parseDataku(custom)).toEqual(custom);
   });
 
-  it("defaults missing metadataVariabel and qualityCheck safely for legacy stored JSON", () => {
-    const parsed = parseDataku(
-      JSON.stringify({
-        sector: "kesehatan",
-        name: "Jumlah Kunjungan Posyandu",
-        daftarDataFilled: true,
-      })
-    );
+  it("defaults missing metadataVariabel and qualityCheck safely", () => {
+    const parsed = parseDataku({
+      sector: "kesehatan",
+      name: "Jumlah Kunjungan Posyandu",
+      daftarDataFilled: true,
+    });
 
-    expect(parsed.metadataVariabel).toEqual(EMPTY_METADATA_VARIABEL);
-    expect(parsed.qualityCheck).toEqual(EMPTY_QUALITY_CHECK);
+    expect(parsed?.metadataVariabel).toEqual(EMPTY_METADATA_VARIABEL);
+    expect(parsed?.qualityCheck).toEqual(EMPTY_QUALITY_CHECK);
   });
 
   it("returns complete Metadata Variabel presets for every sector", () => {
@@ -101,39 +91,35 @@ describe("dataku-store", () => {
   });
 
   it("merges partial valid JSON onto DATAKU_SEEDS[sector] safely", () => {
-    const parsed = parseDataku(
-      JSON.stringify({
-        sector: "pendidikan",
-        name: "Jumlah Ruang Kelas SD",
-        daftarDataFilled: true,
-      })
-    );
+    const parsed = parseDataku({
+      sector: "pendidikan",
+      name: "Jumlah Ruang Kelas SD",
+      daftarDataFilled: true,
+    });
 
-    expect(parsed.sector).toBe("pendidikan");
-    expect(parsed.name).toBe("Jumlah Ruang Kelas SD");
-    expect(parsed.daftarDataFilled).toBe(true);
-    expect(parsed.producer).toBe(DATAKU_SEEDS.pendidikan.producer);
-    expect(parsed.sampleUnit).toBe(DATAKU_SEEDS.pendidikan.sampleUnit);
-    expect(parsed.schedule).toBe(DATAKU_SEEDS.pendidikan.schedule);
-    expect(parsed.standarData).toEqual(DEFAULT_DATAKU.standarData);
+    expect(parsed?.sector).toBe("pendidikan");
+    expect(parsed?.name).toBe("Jumlah Ruang Kelas SD");
+    expect(parsed?.daftarDataFilled).toBe(true);
+    expect(parsed?.producer).toBe(DATAKU_SEEDS.pendidikan.producer);
+    expect(parsed?.sampleUnit).toBe(DATAKU_SEEDS.pendidikan.sampleUnit);
+    expect(parsed?.schedule).toBe(DATAKU_SEEDS.pendidikan.schedule);
+    expect(parsed?.standarData).toEqual(DEFAULT_DATAKU.standarData);
   });
 
   it("preserves an empty schedule written by Langkah 4.3 before 4.4 completes", () => {
-    const parsed = parseDataku(
-      JSON.stringify({
-        sector: "sosial",
-        name: DATAKU_SEEDS.sosial.name,
-        producer: DATAKU_SEEDS.sosial.producer,
-        schedule: "",
-        sampleUnit: DATAKU_SEEDS.sosial.sampleUnit,
-        daftarDataFilled: false,
-      })
-    );
+    const parsed = parseDataku({
+      sector: "sosial",
+      name: DATAKU_SEEDS.sosial.name,
+      producer: DATAKU_SEEDS.sosial.producer,
+      schedule: "",
+      sampleUnit: DATAKU_SEEDS.sosial.sampleUnit,
+      daftarDataFilled: false,
+    });
 
-    expect(parsed.sector).toBe("sosial");
-    expect(parsed.producer).toBe(DATAKU_SEEDS.sosial.producer);
-    expect(parsed.schedule).toBe("");
-    expect(parsed.daftarDataFilled).toBe(false);
+    expect(parsed?.sector).toBe("sosial");
+    expect(parsed?.producer).toBe(DATAKU_SEEDS.sosial.producer);
+    expect(parsed?.schedule).toBe("");
+    expect(parsed?.daftarDataFilled).toBe(false);
   });
 
   it("returns complete 5-component Standar Data presets for every sector", () => {
@@ -148,20 +134,24 @@ describe("dataku-store", () => {
   });
 });
 
-describe("Dataku when the browser refuses to store anything", () => {
-  afterEach(() => vi.unstubAllGlobals());
+describe("checkDatakuPatch, what a browser may write", () => {
+  it("passes on only the parts that were sent", () => {
+    expect(checkDatakuPatch({ name: "Jumlah Menara", schedule: "Bulanan" })).toEqual({ name: "Jumlah Menara", schedule: "Bulanan" });
+    const qualityCheck = { ...EMPTY_QUALITY_CHECK, kerahasiaanChecked: true };
+    expect(checkDatakuPatch({ qualityCheck })).toEqual({ qualityCheck });
+  });
 
-  it("keeps the choice for this visit, so 4.3 can go on", () => {
-    vi.stubGlobal("window", {
-      localStorage: {
-        getItem: () => null,
-        setItem: () => {
-          throw new Error("blocked");
-        },
-      },
+  it("drops what does not belong to a Dataku, and repairs a wrong type", () => {
+    expect(checkDatakuPatch({ name: "Jumlah Menara", status: "approved" })).toEqual({ name: "Jumlah Menara" });
+    expect(checkDatakuPatch({ standarData: { konsep: 7, satuan: "unit", lain: "x" } })).toEqual({
+      standarData: { ...DEFAULT_DATAKU.standarData, satuan: "unit" },
     });
-    const chosen: DatakuState = { ...DEFAULT_DATAKU, ...DATAKU_SEEDS.umkm };
-    writeDataku(chosen);
-    expect(readDataku()).toBe(chosen);
+  });
+
+  it("refuses what is no part of a Dataku, an unknown sector, and a text without end", () => {
+    for (const input of [null, "teks", [], {}, { status: "approved" }, { sector: "tidak-ada" }]) {
+      expect(checkDatakuPatch(input)).toBeNull();
+    }
+    expect(checkDatakuPatch({ name: "a".repeat(60_000) })).toBeNull();
   });
 });

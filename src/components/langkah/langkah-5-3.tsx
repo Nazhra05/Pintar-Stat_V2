@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { completeLangkah } from "@/app/belajar/actions";
 import { AmountInput } from "@/components/langkah/ila/amount-input";
 import { DatakuNotice } from "@/components/langkah/ila/dataku-notice";
+import { useDataku } from "@/components/langkah/ila/dataku-provider";
 import {
   IlaShell,
   IlaSummaryCard,
@@ -15,7 +16,7 @@ import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { BPS_STANDARDS, type BpsStandardName } from "@/domain/learning/bps-standards";
 import { readNumber, writeNumber } from "@/domain/learning/calculator";
-import { useDataku, type StandarDataFields } from "@/domain/learning/dataku-store";
+import type { StandarDataFields } from "@/domain/learning/dataku-store";
 import {
   FIELD_NOTES,
   LESSON_53_TOTAL_STEPS,
@@ -700,24 +701,25 @@ export function Langkah53({
   const [works, setWorks] = useState(FIRST_WORK);
 
   // Screen 4. What is typed here goes into Dataku only when the learner saves it.
-  const [dataku, updateDataku] = useDataku();
+  const { dataku, updateDataku, unsaved, datakuSaved } = useDataku();
   const [view, setView] = useState<"search" | "fields" | "saved">("search");
   const [draft, setDraft] = useState<StandarDataFields | null>(null);
   const own = draft ?? dataku.standarData;
 
   usePicturesReady(LATER_PICTURES);
 
-  const save = () => {
-    completeLangkah(5, 3)
+  const save = useCallback(() => {
+    datakuSaved()
+      .then(() => completeLangkah(5, 3))
       .then(() => setSaveState("saved"))
       .catch(() => setSaveState("error"));
-  };
+  }, [datakuSaved]);
 
   useEffect(() => {
     if (!isCompleteView || saveTriggeredRef.current) return;
     saveTriggeredRef.current = true;
     save();
-  }, [isCompleteView]);
+  }, [isCompleteView, save]);
 
   const work = works[step];
   const { round, sent, answers, parts } = work;
@@ -912,7 +914,6 @@ export function Langkah53({
       onPrimary = () => {
         const { konsep, definisi, klasifikasi, ukuran, satuan } = own;
         updateDataku({
-          ...dataku,
           standarData: {
             konsep: konsep.trim(),
             definisi: definisi.trim(),
@@ -926,7 +927,9 @@ export function Langkah53({
       };
       screen = <OwnFields name={dataku.name} fields={own} onChange={setDraft} />;
     } else {
-      const { label, why } = savedFeedback(dataku, own);
+      const { label, why } = unsaved
+        ? { label: "Isianmu belum tersimpan.", why: "Periksa koneksi internetmu, lalu tekan Lihat ringkasan. Aplikasi mencoba menyimpannya lagi." }
+        : savedFeedback(dataku, own);
       feedback = { kind: "info", label, whyText: why };
       primaryLabel = "Lihat ringkasan";
       onPrimary = () => {

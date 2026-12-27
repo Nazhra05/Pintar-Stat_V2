@@ -7,7 +7,7 @@ Architectural contracts change only with the owner's agreement, and each change 
 ## 1. Module and layer map
 Folder layout and responsibility boundaries (which layer may depend on which):
 - `src/domain/`: pure business logic (`account/`, `beranda/`, `learning/`). `account/` holds registration validation, the safe return path after sign-in, and the admin check. `beranda/` holds `period.ts`. `learning/` holds `kelas-meta.ts` (per-Kelas metadata and 6-hue visual themes), `learner-path.ts` (Kelas and Langkah path and gate), `langkah-catalog.ts` (catalog: the skill and the official terms of each Langkah), `kelas-0-1.ts` through `kelas-8-3.ts`, `dataku-store.ts`, `ila-motion.ts`, `practice-queue.ts`, and `calculator.ts` (the desk calculator and how typed numbers are read and written). Must not import Next.js, React, or `src/infrastructure/`.
-- `src/infrastructure/db/`: PostgreSQL + Drizzle ORM client, schema, migrations, seed scripts, and query modules (`accounts.ts`, `learner-progress.ts`, `opd-rank.ts`).
+- `src/infrastructure/db/`: PostgreSQL + Drizzle ORM client, schema, migrations, seed scripts, and query modules (`accounts.ts`, `dataku.ts`, `learner-progress.ts`, `opd-rank.ts`).
 - `src/infrastructure/auth/`: Auth.js setup (`auth-config.ts`, `auth.ts`) and the guards every page and Server Action uses (`session.ts`).
 - `src/components/`: React UI (`shell/`, `auth/`, `home/`, `icons/`, `landing/`, `langkah/`). `icons/` shows the SVG files of `public/illustrations/` (D-44): `class-illustration.tsx` for Kelas, Jalur and the three scenes, `step-icons.tsx` for the Langkah; `langkah-tile.tsx` draws the tile under a Langkah. `langkah/` holds `ila/` (`ila-shell.tsx` with `IlaShell` and `IlaSummaryCard`, the answer blocks `ila-answer.tsx`, and `dataku-notice.tsx`) one player per built Langkah, and `cards/`: the card of each Langkah (picture, rule, note), shared by its player and Pustaka and free of client code, because a page renders it on the server.
 - `src/app/`: Next.js App Router pages and Server Actions: `/` (landing), `/beranda`, `/belajar`, `/belajar/[kelas]`, `/belajar/[kelas]/[langkah]`, `/profil`, `/pustaka`, `/pustaka/[kelas]`, `/peringkat`, `/masuk`, `/daftar`, `/daftar/terkirim`, `/admin`, and the `actions.ts` beside them. Pages read through `src/infrastructure/db/*` directly (no application layer yet).
@@ -15,7 +15,7 @@ Folder layout and responsibility boundaries (which layer may depend on which):
 ## 2. Core data model and canonical schema
 Canonical schema: `src/infrastructure/db/schema.ts` (PostgreSQL via `pg` + Drizzle ORM; migrations generated into `drizzle/` via `drizzle.config.ts`, applied by `src/infrastructure/db/migrate.ts`, seeded by `src/infrastructure/db/seed.ts`).
 - `opds` (`id`, `slug`, `name`, `kind` `opd`/`bps`/`umum`, timestamps): Solok Selatan OPDs, and one row each for BPS and the public, which the ranking leaves out (D-59).
-- `users` (`id`, `opd_id` -> `opds.id`, `full_name`, `email`, `status` `pending`/`approved`/`rejected`, timestamps): sectoral statistics agents, matched to Google by `email` (lowercase). The opt-in leaderboard flag is `TBD (see DECISIONS.md)`.
+- `users` (`id`, `opd_id` -> `opds.id`, `full_name`, `email`, `status` `pending`/`approved`/`rejected`, `dataku` jsonb or null (D-61), timestamps): sectoral statistics agents, matched to Google by `email` (lowercase). The opt-in leaderboard flag is `TBD (see DECISIONS.md)`.
 - `courses` (`id`, `position`, `name`, `title`, timestamps): ordered Kelas chain (Kelas 0 through Kelas 8, D-22).
 - `course_steps` (`id`, `course_id` -> `courses.id`, `position`, `name`, timestamps; unique `(course_id, position)`): Langkah inside each Kelas.
 - `step_completions` (`id`, `user_id` -> `users.id`, `step_id` -> `course_steps.id`, `completed_at`; unique `(user_id, step_id)`): per-agent step completion log.
@@ -24,6 +24,7 @@ Canonical schema: `src/infrastructure/db/schema.ts` (PostgreSQL via `pg` + Drizz
 ## 3. API contracts and error convention
 - No HTTP JSON API routes except `/api/auth/[...nextauth]`, owned by Auth.js. Pages read server-side in Server Components (`connection()` first).
 - Mutation: the Server Action `completeLangkah(kelas, langkah)` in `src/app/belajar/actions.ts` marks a Langkah done for the signed-in agent. `completeCourseStep` refuses a Langkah that is not open yet (FR-02 order), so a direct POST cannot skip ahead.
+- Mutation: `saveDataku(patch)` in the same file writes the named parts of the Dataku of the signed-in account. `checkDatakuPatch` drops unknown parts and refuses what is no Dataku.
 - Form actions (`submitRegistration`, `decide`) return a message string for the screen; Auth.js returns sign-in errors as `/masuk?error=<type>`.
 
 ## 4. Auth and RBAC boundaries

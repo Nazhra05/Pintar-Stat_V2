@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useDragControls, useReducedMotion, type PanInfo } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
+import { useDataku } from "@/components/langkah/ila/dataku-provider";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import {
   IlaShell,
@@ -25,7 +26,7 @@ import {
   isValidDatakuName,
   type ScheduleChip,
 } from "@/domain/learning/dataku-choice";
-import { DATAKU_SEEDS, DEFAULT_DATAKU, useDataku, type DatakuSector } from "@/domain/learning/dataku-store";
+import { DATAKU_SEEDS, type DatakuSector } from "@/domain/learning/dataku-store";
 import { MONTHS } from "@/domain/beranda/period";
 import {
   LESSON_42_TOTAL_STEPS,
@@ -576,8 +577,7 @@ export function Langkah42({
   const [works, setWorks] = useState(FIRST_WORK);
 
   // Screen 4. What is typed here goes into Dataku only when the learner goes on.
-  const [dataku, updateDataku] = useDataku();
-  const hasDataku = dataku !== DEFAULT_DATAKU;
+  const { dataku, hasDataku, updateDataku, datakuSaved } = useDataku();
   const [filling, setFilling] = useState<"data" | "schedule">("data");
   const [asking, setAsking] = useState<DatakuSector | null>(null);
   const [typedName, setTypedName] = useState<string | null>(null);
@@ -588,17 +588,18 @@ export function Langkah42({
 
   usePicturesReady(YEAR_PICTURES);
 
-  const save = () => {
-    completeLangkah(4, 2)
+  const save = useCallback(() => {
+    datakuSaved()
+      .then(() => completeLangkah(4, 2))
       .then(() => setSaveState("saved"))
       .catch(() => setSaveState("error"));
-  };
+  }, [datakuSaved]);
 
   useEffect(() => {
     if (!isCompleteView || saveTriggeredRef.current) return;
     saveTriggeredRef.current = true;
     save();
-  }, [isCompleteView]);
+  }, [isCompleteView, save]);
 
   const work = works[step];
   const { round, list, month } = work;
@@ -650,7 +651,7 @@ export function Langkah42({
   };
 
   const finish = () => {
-    updateDataku({ ...dataku, name: name.trim(), schedule: ownSchedule ?? "", daftarDataFilled: true });
+    updateDataku({ name: name.trim(), schedule: ownSchedule ?? "", daftarDataFilled: true });
     clearStep();
     setIsCompleteView(true);
   };

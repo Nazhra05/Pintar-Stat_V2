@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ClassIllustration } from "@/components/icons/class-illustration";
 import { StepIcon } from "@/components/icons/step-icons";
+import type { DatakuState } from "@/domain/learning/dataku-store";
 import { kelasVars, type StepKey } from "@/domain/learning/kelas-meta";
 import { cardHref, langkahHref } from "@/domain/learning/langkah-catalog";
 import type { PathStepStatus } from "@/domain/learning/learner-path";
@@ -148,11 +149,13 @@ function PustakaAturan({ cards, kelasNames }: { readonly cards: readonly Pustaka
 
 export function PustakaView({
   cards,
+  dataku,
   kelasNames,
   monthName,
   partiesArt,
 }: {
   readonly cards: readonly PustakaCard[];
+  readonly dataku: DatakuState | null;
   readonly kelasNames: Readonly<Record<number, string>>;
   readonly monthName: string;
   /** Kantormu, Diskominfo and BPS, as on the card of 4.1. */
@@ -171,7 +174,7 @@ export function PustakaView({
       </div>
       {tab === "Aturan" ? <PustakaAturan cards={cards} kelasNames={kelasNames} /> : null}
       {tab === "Panduan" ? <PustakaPanduan monthName={monthName} partiesArt={partiesArt} /> : null}
-      {tab === "Dataku" ? <PustakaDataku kelasNames={kelasNames} /> : null}
+      {tab === "Dataku" ? <PustakaDataku dataku={dataku} kelasNames={kelasNames} /> : null}
     </div>
   );
 }

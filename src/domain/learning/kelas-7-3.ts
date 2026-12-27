@@ -1,4 +1,4 @@
-import type { DatakuState, QualityCheckState } from "./dataku-store";
+import type { QualityCheckState } from "./dataku-store";
 import { spoken } from "./kelas-1-1";
 
 /**
@@ -615,9 +615,4 @@ export type OwnAnswers = Readonly<Partial<Record<CheckId, boolean>>>;
 
 export function isAnswered(answers: OwnAnswers): answers is QualityCheckState {
   return OWN_CHECKS.every(({ id }) => answers[id] !== undefined);
-}
-
-/** Dataku follows what the learner says now, so "Belum" also takes an earlier "Sudah" back. */
-export function recordAnswers(dataku: DatakuState, answers: QualityCheckState): DatakuState {
-  return { ...dataku, qualityCheck: { ...answers } };
 }

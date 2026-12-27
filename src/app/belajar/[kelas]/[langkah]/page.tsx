@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { KeepFirst } from "@/components/langkah/keep-first";
+import { DatakuProvider } from "@/components/langkah/ila/dataku-provider";
 import { Langkah01 } from "@/components/langkah/langkah-0-1";
 import { Langkah02 } from "@/components/langkah/langkah-0-2";
 import { Langkah03 } from "@/components/langkah/langkah-0-3";
@@ -36,6 +37,7 @@ import { langkahHref, parseLangkahSlug } from "@/domain/learning/langkah-catalog
 import { stepAfter } from "@/domain/learning/learner-path";
 import { requireAgent } from "@/infrastructure/auth/session";
 import { db } from "@/infrastructure/db/client";
+import { getDataku } from "@/infrastructure/db/dataku";
 import { getCourseOverview } from "@/infrastructure/db/learner-progress";
 
 const PLAYERS = {
@@ -102,7 +104,9 @@ export default async function LangkahPage({
 
   return (
     <KeepFirst key={`${slug.kelas}.${slug.langkah}`}>
-      <Player title={step.name} opdName={account.opdKind === "opd" ? account.opdName : null} nextHref={nextHref} nextLabel={nextLabel} />
+      <DatakuProvider stored={await getDataku(db, account.id)}>
+        <Player title={step.name} opdName={account.opdKind === "opd" ? account.opdName : null} nextHref={nextHref} nextLabel={nextLabel} />
+      </DatakuProvider>
     </KeepFirst>
   );
 }

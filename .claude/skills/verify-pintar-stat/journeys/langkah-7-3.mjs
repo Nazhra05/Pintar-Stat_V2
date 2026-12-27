@@ -7,7 +7,7 @@ const AMBER = "rgb(245, 158, 11)";
 const MACHINES = /^(Mesin|Aplikasi|Timbangan|Bel |Program|Robot|Pengeras)/;
 const PICTURE_ONLY = /cuma foto|foto profil/;
 
-export default async function formatTerbuka({ page, expect, step, shot, db, fillCard }) {
+export default async function formatTerbuka({ page, expect, step, shot, db, fillCard, setDataku, storedDataku }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const says = (text) => expect(page.locator(".ila-result").last()).toContainText(text);
@@ -88,8 +88,6 @@ export default async function formatTerbuka({ page, expect, step, shot, db, fill
   const fitting = (paper) => (who, text) => (MACHINES.test(who) ? "CSV" : PICTURE_ONLY.test(text) ? "Gambar" : paper);
 
   /* ---------- Screen 4 ---------- */
-  const DATAKU = "pintar-stat:dataku";
-  const stored = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), DATAKU);
   const answer = (question, yes) => page.getByRole("group", { name: question }).getByRole("button", { name: yes ? "Sudah" : "Belum", exact: true }).click();
 
   const saves = () =>
@@ -221,7 +219,7 @@ export default async function formatTerbuka({ page, expect, step, shot, db, fill
 
   step("the own file: without a Dataku a notice, with one the four answers");
   await start(/Periksa berkas aslimu/);
-  await page.evaluate((key) => localStorage.removeItem(key), DATAKU);
+  await setDataku(null);
   await page.reload();
   await page.waitForLoadState("networkidle");
   await start(/Periksa berkas aslimu/);
@@ -229,11 +227,11 @@ export default async function formatTerbuka({ page, expect, step, shot, db, fill
   await expect(page.getByText(/jawabanmu tidak dicatat/)).toBeVisible();
   await view("own-example");
   // An earlier "sudah" for the kecamatan, which is taken back below
-  await page.evaluate(([key, dataku]) => localStorage.setItem(key, JSON.stringify(dataku)), [DATAKU, {
+  await setDataku({
     sector: "pendidikan",
     schedule: "Tahunan",
     qualityCheck: { akurasiChecked: false, kelengkapanChecked: true, kerahasiaanChecked: false, formatTerbukaChecked: false },
-  }]);
+  });
   await page.reload();
   await page.waitForLoadState("networkidle");
   await start(/Periksa berkas aslimu/);
@@ -241,7 +239,7 @@ export default async function formatTerbuka({ page, expect, step, shot, db, fill
   await answer(/tahun lalu/, true); await answer(/kecamatan/, false); await answer(/NIK/, true);
   await expect(dock("Lihat ringkasan")).toBeDisabled();
   await answer(/terbaca mesin/, false);
-  expect((await stored()).qualityCheck.kelengkapanChecked).toBe(true); // written with the button, not before
+  expect((await storedDataku()).qualityCheck.kelengkapanChecked).toBe(true); // written with the button, not before
   await view("own-answered");
 
   step("the summary saves the Langkah once, and Dataku the answers");
@@ -255,7 +253,7 @@ export default async function formatTerbuka({ page, expect, step, shot, db, fill
   const after = await saves();
   expect(before[0].n).toBeLessThanOrEqual(1); // 0 the first time
   expect(after[0].n).toBe(1);
-  expect(await stored()).toMatchObject({
+  await expect.poll(storedDataku).toMatchObject({
     sector: "pendidikan",
     schedule: "Tahunan",
     qualityCheck: { akurasiChecked: true, kelengkapanChecked: false, kerahasiaanChecked: true, formatTerbukaChecked: false },

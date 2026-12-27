@@ -1,4 +1,4 @@
-import { integer, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 /** Where an account comes from. Besides the OPD there is one row for BPS and one for the public (D-59). */
 export const opdKind = pgEnum("opd_kind", ["opd", "bps", "umum"]);
@@ -22,6 +22,8 @@ export const users = pgTable("users", {
   fullName: text("full_name").notNull(),
   email: text("email").notNull().unique(),
   status: userStatus("status").notNull().default("pending"),
+  /** The dataset the learner works on (D-61). Null until one is chosen in 4.2. */
+  dataku: jsonb("dataku"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

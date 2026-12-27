@@ -1,4 +1,3 @@
-import { useCallback, useSyncExternalStore } from "react";
 import { BPS_STANDARDS } from "./bps-standards";
 
 export type DatakuSector =
@@ -50,8 +49,6 @@ export interface DatakuState {
   readonly metadataVariabel: MetadataVariabelFields;
   readonly qualityCheck: QualityCheckState;
 }
-
-export const DATAKU_STORAGE_KEY = "pintar-stat:dataku";
 
 // `producer` is the OPD name as registered on the server; 4.2 finds the agent's own dataset by it.
 // The nine OPD of the trial use tables of the DDA (titles and column heads only).
@@ -375,159 +372,76 @@ function readAksesUmum(value: unknown): MetadataVariabelFields["aksesUmum"] {
   return value === "Ya" || value === "Tidak" ? value : "";
 }
 
-export function serializeDataku(state: DatakuState): string {
-  return JSON.stringify(state);
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function parseDataku(raw: string | null): DatakuState {
-  if (!raw) return DEFAULT_DATAKU;
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return DEFAULT_DATAKU;
-    }
-    const obj = parsed as Record<string, unknown>;
-    const sector = isDatakuSector(obj.sector) ? obj.sector : null;
-    if (!sector) {
-      return DEFAULT_DATAKU;
-    }
-    const rawStandar =
-      obj.standarData && typeof obj.standarData === "object" && !Array.isArray(obj.standarData)
-        ? (obj.standarData as Record<string, unknown>)
-        : {};
-    const rawMetadata =
-      obj.metadataVariabel &&
-      typeof obj.metadataVariabel === "object" &&
-      !Array.isArray(obj.metadataVariabel)
-        ? (obj.metadataVariabel as Record<string, unknown>)
-        : {};
-    const rawQuality =
-      obj.qualityCheck && typeof obj.qualityCheck === "object" && !Array.isArray(obj.qualityCheck)
-        ? (obj.qualityCheck as Record<string, unknown>)
-        : {};
+/** Reads what the database holds for an account. Null when nothing was chosen yet. */
+export function parseDataku(obj: unknown): DatakuState | null {
+  if (!isRecord(obj) || !isDatakuSector(obj.sector)) return null;
+  const sector = obj.sector;
+  const rawStandar = isRecord(obj.standarData) ? obj.standarData : {};
+  const rawMetadata = isRecord(obj.metadataVariabel) ? obj.metadataVariabel : {};
+  const rawQuality = isRecord(obj.qualityCheck) ? obj.qualityCheck : {};
 
-    const sectorSeed = DATAKU_SEEDS[sector];
-    const schedule =
-      typeof obj.schedule === "string"
-        ? obj.schedule
-        : obj.daftarDataFilled === true
-          ? sectorSeed.schedule
-          : "";
+  const sectorSeed = DATAKU_SEEDS[sector];
+  const schedule =
+    typeof obj.schedule === "string"
+      ? obj.schedule
+      : obj.daftarDataFilled === true
+        ? sectorSeed.schedule
+        : "";
 
-    return {
-      sector,
-      name: readString(obj.name, sectorSeed.name),
-      producer: readString(obj.producer, sectorSeed.producer),
-      schedule,
-      sampleUnit: readString(obj.sampleUnit, sectorSeed.sampleUnit),
-      daftarDataFilled: obj.daftarDataFilled === true,
-      standarData: {
-        konsep: readStandarField(rawStandar.konsep, DEFAULT_DATAKU.standarData.konsep),
-        definisi: readStandarField(rawStandar.definisi, DEFAULT_DATAKU.standarData.definisi),
-        klasifikasi: readStandarField(
-          rawStandar.klasifikasi,
-          DEFAULT_DATAKU.standarData.klasifikasi
-        ),
-        ukuran: readStandarField(rawStandar.ukuran, DEFAULT_DATAKU.standarData.ukuran),
-        satuan: readStandarField(rawStandar.satuan, DEFAULT_DATAKU.standarData.satuan),
-      },
-      metadataVariabel: {
-        namaVariabel: readStandarField(rawMetadata.namaVariabel, EMPTY_METADATA_VARIABEL.namaVariabel),
-        referensiWaktu: readStandarField(
-          rawMetadata.referensiWaktu,
-          EMPTY_METADATA_VARIABEL.referensiWaktu
-        ),
-        tipeData: readStandarField(rawMetadata.tipeData, EMPTY_METADATA_VARIABEL.tipeData),
-        aturanValidasi: readStandarField(
-          rawMetadata.aturanValidasi,
-          EMPTY_METADATA_VARIABEL.aturanValidasi
-        ),
-        aksesUmum: readAksesUmum(rawMetadata.aksesUmum),
-      },
-      qualityCheck: {
-        akurasiChecked: rawQuality.akurasiChecked === true,
-        kelengkapanChecked: rawQuality.kelengkapanChecked === true,
-        kerahasiaanChecked: rawQuality.kerahasiaanChecked === true,
-        formatTerbukaChecked: rawQuality.formatTerbukaChecked === true,
-      },
-    };
-  } catch {
-    return DEFAULT_DATAKU;
-  }
-}
-
-let cachedRaw: string | null | undefined;
-let cachedSnapshot: DatakuState = DEFAULT_DATAKU;
-const datakuListeners = new Set<() => void>();
-// Set when the browser refuses to store: the snapshot in memory then holds for this visit.
-let storageBlocked = false;
-
-function readRawFromStorage(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage.getItem(DATAKU_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function readDataku(): DatakuState {
-  if (storageBlocked) return cachedSnapshot;
-  const raw = readRawFromStorage();
-  if (raw !== cachedRaw) {
-    cachedRaw = raw;
-    cachedSnapshot = parseDataku(raw);
-  }
-  return cachedSnapshot;
-}
-
-export function writeDataku(next: DatakuState): void {
-  const raw = serializeDataku(next);
-  cachedRaw = raw;
-  cachedSnapshot = next;
-  if (typeof window !== "undefined") {
-    try {
-      window.localStorage.setItem(DATAKU_STORAGE_KEY, raw);
-      storageBlocked = false;
-    } catch {
-      storageBlocked = true;
-    }
-  }
-  datakuListeners.forEach((listener) => listener());
-}
-
-function subscribeDataku(callback: () => void) {
-  datakuListeners.add(callback);
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === DATAKU_STORAGE_KEY) {
-      cachedRaw = undefined;
-      callback();
-    }
-  };
-  if (typeof window !== "undefined") {
-    window.addEventListener("storage", onStorage);
-  }
-  return () => {
-    datakuListeners.delete(callback);
-    if (typeof window !== "undefined") {
-      window.removeEventListener("storage", onStorage);
-    }
+  return {
+    sector,
+    name: readString(obj.name, sectorSeed.name),
+    producer: readString(obj.producer, sectorSeed.producer),
+    schedule,
+    sampleUnit: readString(obj.sampleUnit, sectorSeed.sampleUnit),
+    daftarDataFilled: obj.daftarDataFilled === true,
+    standarData: {
+      konsep: readStandarField(rawStandar.konsep, DEFAULT_DATAKU.standarData.konsep),
+      definisi: readStandarField(rawStandar.definisi, DEFAULT_DATAKU.standarData.definisi),
+      klasifikasi: readStandarField(
+        rawStandar.klasifikasi,
+        DEFAULT_DATAKU.standarData.klasifikasi
+      ),
+      ukuran: readStandarField(rawStandar.ukuran, DEFAULT_DATAKU.standarData.ukuran),
+      satuan: readStandarField(rawStandar.satuan, DEFAULT_DATAKU.standarData.satuan),
+    },
+    metadataVariabel: {
+      namaVariabel: readStandarField(rawMetadata.namaVariabel, EMPTY_METADATA_VARIABEL.namaVariabel),
+      referensiWaktu: readStandarField(
+        rawMetadata.referensiWaktu,
+        EMPTY_METADATA_VARIABEL.referensiWaktu
+      ),
+      tipeData: readStandarField(rawMetadata.tipeData, EMPTY_METADATA_VARIABEL.tipeData),
+      aturanValidasi: readStandarField(
+        rawMetadata.aturanValidasi,
+        EMPTY_METADATA_VARIABEL.aturanValidasi
+      ),
+      aksesUmum: readAksesUmum(rawMetadata.aksesUmum),
+    },
+    qualityCheck: {
+      akurasiChecked: rawQuality.akurasiChecked === true,
+      kelengkapanChecked: rawQuality.kelengkapanChecked === true,
+      kerahasiaanChecked: rawQuality.kerahasiaanChecked === true,
+      formatTerbukaChecked: rawQuality.formatTerbukaChecked === true,
+    },
   };
 }
 
-export function useDataku(): readonly [DatakuState, (next: DatakuState) => void] {
-  const state = useSyncExternalStore(subscribeDataku, readDataku, () => DEFAULT_DATAKU);
-  const update = useCallback((next: DatakuState) => {
-    writeDataku(next);
-  }, []);
-  return [state, update] as const;
-}
+/** Far more than anybody types, so that an account cannot fill the database. */
+const MAX_PATCH_LENGTH = 50_000;
 
-/** Whether this browser holds a Dataku the learner chose; without one `useDataku` returns the example. */
-export function useHasDataku(): boolean {
-  return useSyncExternalStore(
-    subscribeDataku,
-    () => storageBlocked || readRawFromStorage() !== null,
-    () => true
-  );
+/**
+ * What a browser may write: the parts it names, each checked. Null when it is not a part of a Dataku.
+ * A Langkah sends only its own part, so an older screen on another device does not undo the rest.
+ */
+export function checkDatakuPatch(input: unknown): Partial<DatakuState> | null {
+  if (!isRecord(input) || JSON.stringify(input).length > MAX_PATCH_LENGTH) return null;
+  const whole = parseDataku({ ...DEFAULT_DATAKU, ...input });
+  if (!whole) return null;
+  const named = Object.entries(whole).filter(([part]) => part in input);
+  return named.length > 0 ? Object.fromEntries(named) : null;
 }

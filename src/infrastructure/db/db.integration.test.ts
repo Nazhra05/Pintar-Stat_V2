@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { asc, eq, inArray, like, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { DATAKU_SEEDS, DEFAULT_DATAKU } from "@/domain/learning/dataku-store";
 import {
   decideRegistration,
   getAccountByEmail,
@@ -8,6 +9,7 @@ import {
   registerAgent,
 } from "@/infrastructure/db/accounts";
 import { closeDb, db } from "@/infrastructure/db/client";
+import { getDataku, updateDataku } from "@/infrastructure/db/dataku";
 import { completeCourseStep, getCourseOverview, getLearnerProgress } from "@/infrastructure/db/learner-progress";
 import { getOpdRankingThisMonth, getOpdRankThisMonth } from "@/infrastructure/db/opd-rank";
 import { DEV_USER, seedCoreData, seedDevProgress } from "@/infrastructure/db/seed-data";
@@ -128,6 +130,45 @@ describe("accounts from outside the OPD", () => {
     } finally {
       await removeTestAgents();
     }
+  });
+});
+
+describe("Dataku of an account", () => {
+  const other = "test-registration-lain@pintar-stat.local";
+  const idOf = async (email: string) => (await getAccountByEmail(db, email))!.id;
+
+  beforeEach(async () => {
+    await seedCoreData(db);
+    await removeTestAgents();
+    const [opd] = await db.select({ id: opds.id }).from(opds).where(eq(opds.slug, "disdik-solsel"));
+    for (const email of [AGENT_EMAIL, other]) await registerAgent(db, { email, fullName: "Siti", opdId: opd.id }, "approved");
+  });
+  afterAll(async () => {
+    await removeTestAgents();
+  });
+
+  it("belongs to one account only", async () => {
+    const [mine, theirs] = [await idOf(AGENT_EMAIL), await idOf(other)];
+    expect(await getDataku(db, mine)).toBeNull();
+    await updateDataku(db, mine, DATAKU_SEEDS.kominfo);
+    expect(await getDataku(db, mine)).toMatchObject(DATAKU_SEEDS.kominfo);
+    expect(await getDataku(db, theirs)).toBeNull();
+  });
+
+  it("keeps the parts that a save does not name", async () => {
+    const id = await idOf(AGENT_EMAIL);
+    const standarData = { ...DEFAULT_DATAKU.standarData, konsep: "Menara" };
+    await updateDataku(db, id, { ...DEFAULT_DATAKU, ...DATAKU_SEEDS.kominfo });
+    await updateDataku(db, id, { standarData });
+    await updateDataku(db, id, { schedule: "Bulanan", daftarDataFilled: true }); // an older screen on another device
+    expect(await getDataku(db, id)).toMatchObject({ sector: "kominfo", standarData, schedule: "Bulanan", daftarDataFilled: true });
+  });
+
+  it("starts from the example for who has chosen nothing", async () => {
+    const id = await idOf(AGENT_EMAIL);
+    const standarData = { ...DEFAULT_DATAKU.standarData, konsep: "Balita" };
+    await updateDataku(db, id, { standarData });
+    expect(await getDataku(db, id)).toEqual({ ...DEFAULT_DATAKU, standarData });
   });
 });
 

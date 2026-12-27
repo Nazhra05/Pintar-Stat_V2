@@ -47,29 +47,29 @@ export default function PrivasiPage() {
         <ul>
           <li>Nama lengkap dan pilihanmu saat mendaftar (nama OPD, BPS, atau umum), serta alamat emailmu.</li>
           <li>Status pendaftaranmu: menunggu, disetujui, atau ditolak.</li>
-          <li>Langkah yang sudah kamu selesaikan dan waktunya. Jawabanmu tidak disimpan.</li>
+          <li>Langkah yang sudah kamu selesaikan dan waktunya. Jawabanmu tidak disimpan, kecuali Dataku.</li>
+          <li>Dataku, yaitu isian latihanmu tentang satu dataset OPD.</li>
         </ul>
         <p>
-          Data ini dipakai untuk memeriksa pendaftaran, menampilkan progres belajarmu, dan menghitung
-          peringkat OPD. Akun BPS dan umum tidak masuk hitungan peringkat. Aplikasi ini tidak memuat iklan atau pelacak dari pihak lain.
+          Data ini dipakai untuk memeriksa pendaftaran, menampilkan progres belajar dan Datakumu, dan
+          menghitung peringkat OPD. Akun BPS dan umum tidak masuk hitungan peringkat. Aplikasi ini tidak memuat iklan atau pelacak dari pihak lain.
         </p>
 
         <h2>Data yang tetap di perambanmu</h2>
         <ul>
-          <li>Dataku, yaitu isian latihanmu tentang satu dataset OPD.</li>
           <li>Posisi terakhirmu di dalam sebuah Langkah.</li>
           <li>Halaman yang pernah kamu buka, supaya bisa dibaca tanpa internet.</li>
           <li>Cookie masuk yang terenkripsi, berisi nama, email, dan tautan foto dari Google.</li>
         </ul>
         <p>
-          Saat kamu menekan Keluar, cookie masuk dan halaman tersimpan dihapus. Dataku dan posisi
-          Langkah tetap ada. Di komputer yang dipakai bersama, orang lain yang memakai peramban yang
-          sama bisa melihatnya.
+          Saat kamu menekan Keluar, cookie masuk dan halaman tersimpan dihapus. Posisi Langkah tetap
+          ada. Di komputer yang dipakai bersama, orang lain yang memakai peramban yang sama bisa
+          mulai dari posisi itu.
         </p>
 
         <h2>Siapa yang bisa melihat</h2>
         <p>
-          Nama, email, dan instansimu hanya bisa dilihat oleh kamu dan pengelola aplikasi. Agen lain hanya
+          Nama, email, instansi, dan Datakumu hanya bisa dilihat oleh kamu dan pengelola aplikasi. Agen lain hanya
           melihat peringkat tingkat OPD, tanpa nama orang. Kami tidak menjual datamu dan tidak
           membagikannya ke pihak lain.
         </p>
@@ -77,7 +77,7 @@ export default function PrivasiPage() {
         <h2>Berapa lama disimpan</h2>
         <p>
           Data akunmu tetap tersimpan selama aplikasi ini dipakai. Aplikasi belum punya tombol untuk
-          menghapus akun sendiri. Untuk menghapus akunmu beserta progres belajarnya, tulis ke kami dari
+          menghapus akun sendiri. Untuk menghapus akunmu beserta progres belajar dan Datakunya, tulis ke kami dari
           alamat email yang kamu pakai mendaftar.
         </p>
 

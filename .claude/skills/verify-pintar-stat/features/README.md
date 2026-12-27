@@ -30,7 +30,7 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 ## Features
 
 - [Kelas 0](./kelas-0.md) covers Beranda, the Langkah screens, and saving. One journey per Langkah: `journeys/langkah-K-N.mjs`.
-- [Dataku in 4.2, 5.3, 6.2 and 7.3](./dataku.md) covers the choice, the Standar Data card, the metadata form and the four checks. Journeys: `journeys/langkah-4-2.mjs`, `journeys/langkah-5-3.mjs`, `journeys/langkah-6-2.mjs`, `journeys/langkah-7-3.mjs`.
+- [Dataku in 4.2, 5.3, 6.2 and 7.3](./dataku.md) covers the choice, the Standar Data card, the metadata form, the four checks, and that each account has its own. Journeys: `journeys/dataku-accounts.mjs`, `journeys/langkah-4-2.mjs`, `journeys/langkah-5-3.mjs`, `journeys/langkah-6-2.mjs`, `journeys/langkah-7-3.mjs`.
 - [Sign-in and registration](./auth.md) covers `/masuk`, `/daftar`, `/daftar/terkirim`, rejection, and the `/admin` and `/profil` parts they share. Journey: `journeys/auth.mjs`.
 
 - Learning content, from the first screen to the summary: one journey per Langkah (`journeys/langkah-K-N.mjs`, `sensus-survei-kompromin.mjs` for 0.3), from `up --state course-done`. They take the careless way first and check that nothing is wider than the page.

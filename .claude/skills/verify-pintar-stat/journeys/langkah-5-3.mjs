@@ -20,7 +20,7 @@ const SEARCH = {
 // How the officers say they work, and the part of the standard that settles it
 const SAYS = [["Kotakku", "Satuan"], ["Kutandai", "Definisi"], ["Kuhitung", "Ukuran"], ["Kupisahkan", "Klasifikasi"]];
 
-export default async function standarData({ page, expect, step, shot, db, fillCard }) {
+export default async function standarData({ page, expect, step, shot, db, fillCard, setDataku, storedDataku }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const card = page.locator(".ila-result").last();
@@ -200,11 +200,10 @@ export default async function standarData({ page, expect, step, shot, db, fillCa
   await dock("Lanjut").click();
 
   step("the own data: a standard from the catalogue is taken over word for word");
-  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("pintar-stat:dataku")));
   // From here without motion
   await page.emulateMedia({ reducedMotion: "reduce" });
   const openWith = async (dataku) => {
-    await page.evaluate((next) => localStorage.setItem("pintar-stat:dataku", JSON.stringify(next)), dataku);
+    await setDataku(dataku);
     await page.reload();
     await page.waitForLoadState("networkidle");
     await start(/Isi Standar Data untuk datamu/);
@@ -216,10 +215,10 @@ export default async function standarData({ page, expect, step, shot, db, fillCa
   await expect(page.getByLabel("Satuan", { exact: true })).toHaveValue("orang");
   await expect(page.getByLabel("Tulis satu kasus")).toHaveCount(0); // taken over as it is
   await view("own-found");
-  expect((await stored()).standarData).toBeUndefined(); // nothing is stored before the learner saves it
+  expect((await storedDataku()).standarData).toBeUndefined(); // nothing is stored before the learner saves it
   await dock("Simpan ke Dataku").click();
   await says("Angkamu bisa dibandingkan dengan kabupaten lain.");
-  expect(await stored()).toMatchObject({
+  await expect.poll(storedDataku).toMatchObject({
     schedule: "Semesteran", daftarDataFilled: true,
     standarData: { konsep: "peserta didik", ukuran: "total", satuan: "orang" },
   });
@@ -266,7 +265,7 @@ export default async function standarData({ page, expect, step, shot, db, fillCa
   await button("Ulangi").click();
   await start(/Isi luas panen jagung/);
   await expect(area).toHaveValue("");
-  expect(await stored()).toMatchObject({ schedule: "Tahunan", standarData: { konsep: "Menara komunikasi", satuan: "unit" } });
+  await expect.poll(storedDataku).toMatchObject({ schedule: "Tahunan", standarData: { konsep: "Menara komunikasi", satuan: "unit" } });
 
   step("the standard is kept in Pustaka");
   await page.goto("/pustaka");

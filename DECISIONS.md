@@ -439,6 +439,11 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Decision:** on the summary card of every Langkah the rule has two or three gaps and three words to put in, so one order in six is right. All are looked at together; when one is wrong all go back, without a word about right or wrong. After the third time "Beri petunjuk" comes in the card itself. The whole card, the names in its picture, the note and "Lanjut" are the reward. No extra screen, no score. Progress is saved when the card opens. Pustaka always shows the whole card.
 - **Consequence:** `fill` in `src/components/langkah/cards/`, `rule-fill.ts` and `rule-fill.tsx`; `cards.test.ts` holds the rules for the words. Whoever tries at random still gets through, with more effort. Not proven yet that people learn more. Not built: a stronger reason after a right answer and a "Lanjut" that waits about 2 seconds.
 
+### D-61 Dataku is stored with the account (Decided, 2026-12-27)
+- **Reason:** Dataku was in the browser without the name of an account. On a shared office computer the next agent saw it and could overwrite it, and nobody had it on a second device. The owner wanted this fixed before the demo.
+- **Decision:** one column, `users.dataku` (migration `0006_user_dataku`), empty until a dataset is chosen in 4.2. A Langkah sends only the part it changes, so an older screen on another device does not undo the rest. A save that fails is sent again with "Coba simpan lagi" on the summary. Nothing is taken over from the browser, because nobody knows whose it is.
+- **Consequence:** who chose a Dataku before this version chooses it again in 4.2; finished Langkah stay. `checkDatakuPatch` in `dataku-store.ts`, `src/infrastructure/db/dataku.ts`, `saveDataku`, `DatakuProvider`, `/privasi`, journey `dataku-accounts.mjs`. The position inside a Langkah still lies in the browser without an account (`docs/INBOX.md`).
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

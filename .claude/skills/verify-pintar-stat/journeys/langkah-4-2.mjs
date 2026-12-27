@@ -9,7 +9,7 @@ const OTHER = "Jumlah Usaha Mikro, Kecil, dan Menengah Menurut Kecamatan";
 const RHYTHMS = { 12: "Bulanan", 4: "Triwulanan", 2: "Semesteran", 1: "Tahunan" };
 const EVERY = { "tiap bulan": "Bulanan", "tiap tiga bulan": "Triwulanan", "dua kali setahun": "Semesteran", "sekali setahun": "Tahunan" };
 
-export default async function daftarData({ page, expect, step, shot, db, fillCard }) {
+export default async function daftarData({ page, expect, step, shot, db, fillCard, setDataku, storedDataku }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const primary = page.locator(".ila-dock-actions .ila-cta").last();
@@ -200,7 +200,7 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
 
   step("the own office: only its own dataset, nothing chosen, and nothing of the examples stored");
   const cards = page.getByRole("radiogroup", { name: "Pilih Dataku" }).getByRole("radio");
-  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("pintar-stat:dataku")));
+  await setDataku(null);
   // From here without motion: the year shows its end at once
   await page.emulateMedia({ reducedMotion: "reduce" });
   const openPicker = async () => {
@@ -209,7 +209,7 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
     await start(/Daftarkan satu data kantormu/);
   };
   await openPicker();
-  expect(await stored()).toBeNull();
+  expect(await storedDataku()).toBeNull();
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText(OWN);
   await expect(dock("Isi jadwalnya")).toBeDisabled();
@@ -222,7 +222,7 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
   await expect(cards).toHaveCount(13);
   await view("own-all");
   await cards.filter({ hasText: OTHER }).click();
-  expect((await stored()).name).toBe(OTHER);
+  await expect.poll(storedDataku).toMatchObject({ name: OTHER });
   await cards.filter({ hasText: OWN }).click();
   const nameField = page.getByRole("textbox", { name: "Nama data" });
   await nameField.fill("data");
@@ -230,24 +230,21 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
   await nameField.fill(OWN);
 
   step("with work in it: the app asks first, and keeping it keeps everything");
-  await page.evaluate(() => {
-    const key = "pintar-stat:dataku";
-    const dataku = JSON.parse(localStorage.getItem(key));
-    const standarData = { ...dataku.standarData, konsep: "Menara" };
-    localStorage.setItem(key, JSON.stringify({ ...dataku, schedule: "Tahunan", daftarDataFilled: true, standarData }));
-  });
+  await expect.poll(storedDataku).toMatchObject({ name: OWN });
+  const chosen = await storedDataku();
+  await setDataku({ ...chosen, schedule: "Tahunan", daftarDataFilled: true, standarData: { ...chosen.standarData, konsep: "Menara" } });
   await openPicker();
   const kept = { name: OWN, schedule: "Tahunan", daftarDataFilled: true, standarData: { konsep: "Menara" } };
   await expect(cards.first()).toHaveAttribute("aria-checked", "true");
   await cards.first().click();
-  expect(await stored()).toMatchObject(kept);
+  await expect.poll(storedDataku).toMatchObject(kept);
   await button("Lihat data OPD lain").click();
   await cards.filter({ hasText: "Jumlah Siswa SD" }).click(); // a card at the top, far from the question on a phone
   await expect(page.getByText("Ganti Dataku?")).toBeInViewport();
   await expect(dock("Isi jadwalnya")).toBeDisabled();
   await shot("own-ask", { fullPage: false });
   await button("Tetap pakai yang sekarang").click();
-  expect(await stored()).toMatchObject(kept);
+  await expect.poll(storedDataku).toMatchObject(kept);
 
   step("a schedule that does not fit what the learner said, then one that does");
   await dock("Isi jadwalnya").click();
@@ -257,7 +254,7 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
   await dock("Jalankan tahunnya").click(); // still Tahunan
   await says("Kantor lain memakai angka lama."); await says("lebih jarang");
   await view("own-seldom");
-  expect(await stored()).toMatchObject(kept);
+  await expect.poll(storedDataku).toMatchObject(kept);
   await dock("Ubah isianku").click();
   await button("Harian").click(); await dock("Jalankan tahunnya").click();
   await says("Kirimanmu tidak dibuka lagi."); await view("own-often");
@@ -270,7 +267,7 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
   const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/belajar/kelas-4/langkah-2"));
   await dock("Lihat ringkasan").click();
   expect((await saved).ok()).toBe(true);
-  expect(await stored()).toMatchObject({ ...kept, schedule: "Bulanan" });
+  await expect.poll(storedDataku).toMatchObject({ ...kept, schedule: "Bulanan" });
   await expect(page.getByRole("heading", { name: "Daftar Data", exact: true })).toBeVisible();
   await fillCard();
   await expect(page.locator(".ila-summary")).toContainText("Jadwal Rilis");
@@ -285,7 +282,7 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
   await expect(list.getByRole("button")).toHaveCount(0);
   expect(await files()).not.toEqual(first);
   await expect(primary).toBeDisabled();
-  expect(await stored()).toMatchObject({ ...kept, schedule: "Bulanan" });
+  await expect.poll(storedDataku).toMatchObject({ ...kept, schedule: "Bulanan" });
 
   step("replacing starts empty");
   await page.evaluate(() => localStorage.setItem("ila-progress:kelas-4-2", "3"));
@@ -293,5 +290,5 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
   await button("Lihat data OPD lain").click();
   await cards.filter({ hasText: OTHER }).click();
   await button(`Ganti ke ${OTHER}`).click();
-  expect(await stored()).toMatchObject({ name: OTHER, schedule: "", daftarDataFilled: false, standarData: { konsep: "" } });
+  await expect.poll(storedDataku).toMatchObject({ name: OTHER, schedule: "", daftarDataFilled: false, standarData: { konsep: "" } });
 }

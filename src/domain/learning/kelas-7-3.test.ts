@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DATAKU_SEEDS, EMPTY_QUALITY_CHECK, DEFAULT_DATAKU } from "./dataku-store";
+import { EMPTY_QUALITY_CHECK } from "./dataku-store";
 import {
   FILES,
   FORMATS,
@@ -10,7 +10,6 @@ import {
   receiverCaseOf,
   receiverResults,
   receiversMissed,
-  recordAnswers,
   sheetCaseOf,
   sheetOutcome,
   shirtOrderOf,
@@ -216,17 +215,12 @@ describe("four receivers", () => {
 });
 
 describe("the own file", () => {
-  const dataku = { ...DEFAULT_DATAKU, ...DATAKU_SEEDS.pendidikan, qualityCheck: { ...EMPTY_QUALITY_CHECK, akurasiChecked: true } };
   const answers = { akurasiChecked: false, kelengkapanChecked: true, kerahasiaanChecked: true, formatTerbukaChecked: false };
 
   it("asks about each of the four checks, and needs all four answers", () => {
     expect(OWN_CHECKS.map(({ id }) => id).sort()).toEqual(Object.keys(EMPTY_QUALITY_CHECK).sort());
     expect(isAnswered(answers)).toBe(true);
     for (const { id } of OWN_CHECKS) expect(isAnswered({ ...answers, [id]: undefined })).toBe(false);
-  });
-
-  it("takes an earlier yes back, and leaves the rest of Dataku alone", () => {
-    expect(recordAnswers(dataku, answers)).toEqual({ ...dataku, qualityCheck: answers });
   });
 });
 

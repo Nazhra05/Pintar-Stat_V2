@@ -1,12 +1,18 @@
 import Link from "next/link";
 import { EditorialIllustration } from "@/components/icons/class-illustration";
 import { shortOpdName } from "@/components/shell/nav-items";
-import { useDataku } from "@/domain/learning/dataku-store";
+import { DEFAULT_DATAKU, type DatakuState } from "@/domain/learning/dataku-store";
 import { kelasHref } from "@/domain/learning/kelas-meta";
 
 /** The dataset of the learner as one sheet: what is written, and where the rest is filled in. */
-export function PustakaDataku({ kelasNames }: { readonly kelasNames: Readonly<Record<number, string>> }) {
-  const [{ name, producer, schedule, daftarDataFilled, standarData, metadataVariabel, qualityCheck }] = useDataku();
+export function PustakaDataku({
+  dataku,
+  kelasNames,
+}: {
+  readonly dataku: DatakuState | null;
+  readonly kelasNames: Readonly<Record<number, string>>;
+}) {
+  const { name, producer, schedule, daftarDataFilled, standarData, metadataVariabel, qualityCheck } = dataku ?? DEFAULT_DATAKU;
 
   const { namaVariabel, referensiWaktu, tipeData, aturanValidasi, aksesUmum } = metadataVariabel;
   const metadata = [namaVariabel, referensiWaktu, tipeData, aturanValidasi, aksesUmum && `Akses Umum: ${aksesUmum}`]

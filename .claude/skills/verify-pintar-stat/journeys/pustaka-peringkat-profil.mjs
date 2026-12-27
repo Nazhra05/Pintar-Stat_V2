@@ -1,7 +1,7 @@
 // The three pages beside learning: Peringkat, Pustaka and Profil, also before the approval.
 // Run from `up --state course-done`. The last step registers one account per viewport that waits.
 
-export default async function pages({ page, expect, step, shot, db, signIn, viewport }) {
+export default async function pages({ page, expect, step, shot, db, signIn, viewport, setDataku }) {
   page.setDefaultTimeout(6000);
   const button = (name) => page.getByRole("button", { name, exact: true });
   const dialog = page.getByRole("dialog");
@@ -20,6 +20,7 @@ export default async function pages({ page, expect, step, shot, db, signIn, view
 
   if (page.viewportSize().width < 500) await page.setViewportSize({ width: 360, height: 740 });
 
+  await setDataku(null);
   step("Peringkat: the own OPD on the podium, the others below, and how it is counted");
   await go("/peringkat");
   await expect(podium).toHaveCount(3);
