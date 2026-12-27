@@ -6,6 +6,7 @@ import type { OpdKind } from "@/domain/account/registration";
 import { kelasVars } from "@/domain/learning/kelas-meta";
 import type { CourseOverview, LearnerPath } from "@/domain/learning/learner-path";
 import { Icon } from "./icon";
+import { SoundRow } from "./sound-row";
 import "@/components/auth/auth.css";
 import "./beranda.css";
 
@@ -94,6 +95,22 @@ export function ProfilView({
             </Link>
           </li>
         ) : null}
+        <li>
+          <SoundRow />
+        </li>
+        <li>
+          <a href="https://wa.me/6282180001310" target="_blank" rel="noopener noreferrer">
+            <span>Ada yang salah?</span>
+            <strong>Hubungi kami</strong>
+            <Icon name="next" />
+          </a>
+        </li>
+        <li>
+          <Link href="/privasi" target="_blank">
+            <span>Kebijakan Privasi</span>
+            <Icon name="next" />
+          </Link>
+        </li>
         <li>
           <p>Masuk sebagai {email}</p>
           <SignOutButton />

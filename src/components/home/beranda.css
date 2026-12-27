@@ -1520,7 +1520,8 @@ html:active-view-transition-type(kelas-next-swap, kelas-prev-swap, kelas-next-st
   color: var(--color-ink-primary);
 }
 
-.bd-rows > li > a > strong {
+.bd-rows > li > a > strong,
+.bd-rows > li > button > strong {
   color: var(--color-ink-primary);
 }
 

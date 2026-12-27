@@ -82,6 +82,14 @@ export default async function pages({ page, expect, step, shot, db, signIn, view
   await go("/profil");
   await expect(page.locator(".bd-id")).toContainText("30 dari 30 Langkah selesai");
   await view("profil");
+  const sound = page.getByRole("switch", { name: /^Suara saat belajar/ });
+  await expect(sound).toBeChecked();
+  await sound.click(); await expect(sound).toContainText("Mati");
+  await go("/belajar/kelas-0/langkah-1"); // the Langkah knows it, and switches it on again
+  await page.getByRole("dialog").getByRole("button", { name: /suara/i }).click();
+  await go("/profil"); await expect(sound).toContainText("Nyala");
+  await expect(page.getByRole("link", { name: /Hubungi kami/ })).toHaveAttribute("href", "https://wa.me/6282180001310");
+  await expect(page.getByRole("link", { name: "Kebijakan Privasi" })).toHaveAttribute("href", "/privasi");
   await page.getByRole("link", { name: /Koleksi 9 dari 9 Gelar diraih/ }).click();
   await expect(page).toHaveURL("/profil/koleksi");
 

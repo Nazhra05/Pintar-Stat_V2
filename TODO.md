@@ -42,6 +42,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-27 · UI-11 · Profil: rows for the sound, the WhatsApp of BPS and the privacy page. · see git log
 - 2026-12-27 · UI-10 · Koleksi (`/profil/koleksi`): all nine Gelar with the day they were earned; Profil shows only the way there. · see git log
 - 2026-12-27 · F-01 · Review of the registration of BPS and the public; a public account can register for an OPD or BPS, and the admin decides only on what is on the screen (D-62). · see git log
 - 2026-12-27 · F-07 · Dataku is stored with the account instead of in the browser (D-61); journey `dataku-accounts.mjs`. · see git log
