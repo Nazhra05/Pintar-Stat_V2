@@ -42,10 +42,11 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${anton.variable} ${poppins.variable}`}>
+    // KeyboardFocus may set an attribute here before React starts
+    <html lang="id" className={`${anton.variable} ${poppins.variable}`} suppressHydrationWarning>
       <body className="antialiased">
-        <OfflineRegister />
         <KeyboardFocus />
+        <OfflineRegister />
         {children}
       </body>
     </html>
