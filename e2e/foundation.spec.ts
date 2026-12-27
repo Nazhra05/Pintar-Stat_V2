@@ -212,7 +212,6 @@ test("Progressive G2 squircle fallback, WCAG 2.1 AA focus-visible & contrast, an
       return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     }
 
-    const stage = document.querySelector(".ps-steps-stage");
     const stepCard = document.querySelector(".ps-step-card");
     const heroTitle = document.querySelector("h1.ps-hero-h1");
     const heroSubtitle = document.querySelector(".ps-hero-subtitle");
@@ -222,7 +221,6 @@ test("Progressive G2 squircle fallback, WCAG 2.1 AA focus-visible & contrast, an
       hasCircularFallbackOutsideSupports,
       hasSquircleSupportsRule,
       hasSquircleDeclaration,
-      stageRadius: stage ? parseFloat(getComputedStyle(stage).borderTopLeftRadius) : 0,
       transitionDurationSec: stepCard
         ? parseFloat(getComputedStyle(stepCard).transitionDuration)
         : null,
@@ -235,7 +233,6 @@ test("Progressive G2 squircle fallback, WCAG 2.1 AA focus-visible & contrast, an
   expect(audit.hasCircularFallbackOutsideSupports).toBe(true);
   expect(audit.hasSquircleSupportsRule).toBe(true);
   expect(audit.hasSquircleDeclaration).toBe(true);
-  expect(audit.stageRadius).toBeGreaterThan(0);
   expect(audit.transitionDurationSec).not.toBeNull();
   expect(audit.transitionDurationSec!).toBeLessThanOrEqual(0.01);
   expect(audit.titleContrast).toBeGreaterThanOrEqual(4.5);

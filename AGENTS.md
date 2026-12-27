@@ -45,7 +45,7 @@ Applies to replies, reports, and documents written in a language other than Engl
 - Create a safe `.env` (copies `.env.example` and writes a secret): `npm run env:init`
 - Dev server: `npm run dev`
 - DB: `npm run db:generate`, `npm run db:migrate`, `npm run db:seed` (load a dev state into your own registered account: `npm run db:seed -- course-done <email>`)
-- Unit and DB integration tests (Vitest): `npm test` (integration tests need the local PostgreSQL)
+- Unit and DB integration tests (Vitest): `npm test` (integration tests need the local PostgreSQL; they empty and rebuild `pintar_stat_verify`, so run `control.mjs down` first)
 - Type-check: `npm run type-check`
 - Lint: `npm run lint`, then `npm run lint:oxlint` as the final check (Oxlint 1.98.0; prints nothing and exits 0 when clean, exits 1 on any warning)
 - E2E (Playwright, Microsoft Edge, `1440x900` and `390x844`): `node .claude/skills/verify-pintar-stat/scripts/control.mjs up`, then `... control.mjs e2e [spec]`, then `... control.mjs down`

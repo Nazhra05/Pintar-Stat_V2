@@ -1,4 +1,4 @@
-import "dotenv/config";
+import { resetTestDatabase } from "@/infrastructure/db/test-database";
 import { asc, eq, inArray, like, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { DATAKU_SEEDS, DEFAULT_DATAKU } from "@/domain/learning/dataku-store";
@@ -31,6 +31,9 @@ let opdA: string;
 let opdB: string;
 
 const removeTestAgents = () => db.delete(users).where(like(users.email, "test-registration%"));
+
+beforeAll(() => resetTestDatabase(db));
+afterAll(closeDb);
 
 describe("registration and approval", () => {
   beforeAll(async () => {
@@ -173,12 +176,6 @@ describe("Dataku of an account", () => {
 });
 
 describe("account and learning data foundation", () => {
-  afterAll(async () => {
-    await seedCoreData(db);
-    await seedDevProgress(db, "new");
-    await closeDb();
-  });
-
   it("has exactly the expected tables in the public schema", async () => {
     const result = await db.execute(
       sql`select table_name from information_schema.tables where table_schema = 'public' order by table_name`,
