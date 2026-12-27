@@ -173,23 +173,47 @@ export default async function standarData({ page, expect, step, shot, db, fillCa
 
   step("two officers: the definition agreed on everywhere");
   const pairs = page.getByRole("region", { name: /^Laporan \d$/ });
+  const tabs = page.getByRole("group", { name: "Pilih laporan" }).getByRole("button");
+  /** One pair after the other, up to the button that sends all three; `partOf` reads the pair on the stage. */
+  const answerPairs = async (partOf, name) => {
+    for (let i = 0; i < 3; i++) {
+      const pair = page.getByRole("region", { name: `Laporan ${i + 1}`, exact: true });
+      await expect(pair).toBeVisible();
+      await expect(pairs).toHaveCount(1);
+      await expect(dock(i < 2 ? "Laporan berikutnya" : "Hitung sekali lagi")).toBeDisabled();
+      const part = await partOf(pair);
+      await pair.getByRole("radio", { name: part }).click();
+      await expect(tabs.nth(i)).toContainText(part);
+      await view(`${name}-${i + 1}`, { fullPage: false });
+      if (i < 2) await dock("Laporan berikutnya").click();
+    }
+    await expect(page.locator(".ila-result")).toHaveCount(0); // nothing is judged before all three are sent
+  };
   await start(/Buat laporan kedua petugas sama/);
-  await expect(pairs).toHaveCount(3);
+  await expect(tabs).toHaveCount(3);
   await view("officers", { fullPage: false }); await view("officers-full");
-  await expect(dock("Hitung sekali lagi")).toBeDisabled();
-  for (const pair of await pairs.all()) await pair.getByRole("radio", { name: "Definisi" }).click();
+  await answerPairs(() => "Definisi", "officers-definition");
   await dock("Hitung sekali lagi").click();
+  await expect(pairs).toHaveCount(3);
   await says("Laporan mereka masih berbeda."); await says("Definisi sudah disepakati.");
   await expect(pairs.first().locator(".l53-report")).toHaveText(["5", "50.000"]);
   await view("officers-differ", { fullPage: false }); await view("officers-differ-full");
 
   step("other fields: the part in which they differ");
   await again("Coba kebun yang lain");
-  for (const pair of await pairs.all()) {
+  const settles = async (pair) => {
     const spoken = (await pair.locator(".l53-says").allTextContents()).join(" ");
-    await pair.getByRole("radio", { name: SAYS.find(([word]) => spoken.includes(word))[1] }).click();
-  }
-  await view("officers-chosen");
+    return SAYS.find(([word]) => spoken.includes(word))[1];
+  };
+  await answerPairs(settles, "officers-chosen");
+  // Back to the first pair: its answer can still be changed
+  await tabs.nth(0).click();
+  const firstPair = page.getByRole("region", { name: "Laporan 1", exact: true });
+  const firstPart = await settles(firstPair);
+  await expect(firstPair.getByRole("radio", { name: firstPart })).toBeChecked();
+  await firstPair.getByRole("radio", { name: "Konsep" }).click();
+  await expect(tabs.nth(0)).toContainText("Konsep");
+  await firstPair.getByRole("radio", { name: firstPart }).click();
   await dock("Hitung sekali lagi").click();
   await says("Laporan Wati dan Dodi sekarang sama."); await says("Konsep");
   for (const pair of await pairs.all()) {

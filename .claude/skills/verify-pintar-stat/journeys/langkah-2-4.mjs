@@ -66,28 +66,31 @@ export default async function pertumbuhan({ page, expect, step, shot, db, fillCa
     const labels = await page.locator(".l24-month").evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
     return labels.map((label) => ({ label, visitors: digits(/, (\d+) orang/.exec(label)[1]) }));
   };
-  const report = async (month, direction, percent) => {
+  const compare = async (month) => {
     await button(month).click();
     await expect(button(month)).toHaveAttribute("aria-pressed", "true");
+    await expect(field("Berubah berapa persen")).toHaveCount(0); // the month comes first
+    await dock("Bandingkan").click();
+  };
+  const report = async (direction, percent) => {
+    await dock("Hitung perubahannya").click();
     await button(direction).click();
     await field("Berubah berapa persen").fill(percent);
     await dock("Kirim laporan").click();
   };
-  /** Fills in the three posts; `divide` says by which number the percentage is worked out. */
-  const reportPosts = async (divide, shots) => {
-    const changes = [];
-    for (const [i, name] of ["Sangir", "Pauh Duo", "Sungai Pagu"].entries()) {
-      await expect(button(name)).toHaveAttribute("aria-pressed", "true");
-      const [before, now] = await change();
-      changes.push({ name, before, now });
-      await button(now > before ? "Naik" : "Turun").click();
-      // Before minus now goes below zero for a rise; the field takes the difference
-      await count(`${before}−${now}`, "Selisih orang", Math.abs(now - before));
-      await field("Selisih dalam persen").fill(comma((Math.abs(now - before) / (divide === "now" ? now : before)) * 100));
-      if (shots) await view(`posts-${i + 1}`);
-      await dock(["Buka Pauh Duo", "Buka Sungai Pagu", "Bagikan kursi dan piagam"][i]).click();
-    }
-    return changes;
+  /** Fills in the own post and reads the others; `divide` says by which number the percentage is worked out. */
+  const reportPosts = async (divide) => {
+    const [before, now] = await change();
+    await button(now > before ? "Naik" : "Turun").click();
+    // Before minus now goes below zero for a rise; the field takes the difference
+    await count(`${before}−${now}`, "Selisih orang", Math.abs(now - before));
+    await field("Selisih dalam persen").fill(comma((Math.abs(now - before) / (divide === "now" ? now : before)) * 100));
+    await view(`posts-own-${divide}`);
+    await dock("Bagikan kursi dan piagam").click();
+    return page.locator(".l24-post").evaluateAll((all) => all.map((one) => {
+      const [, was, is] = /(\d+) jadi (\d+) orang/.exec(one.textContent);
+      return { name: one.querySelector("h2").textContent, before: Number(was), now: Number(is) };
+    }));
   };
   const most = (posts, value) => posts.reduce((best, post) => (value(post) > value(best) ? post : best)).name;
   const byAmount = ({ before, now }) => now - before;
@@ -152,43 +155,40 @@ export default async function pertumbuhan({ page, expect, step, shot, db, fillCa
   await dock("Siapkan kursinya").click();
   await says("Semua orang duduk"); await view("chairs-right"); await dock("Lanjut").click();
 
-  step("months: the month before, a wrong sum, an ordinary month, the contest, then the same month last year");
+  step("months: the month before, an ordinary month, the contest, then the same month last year with a wrong sum and a right one");
   await start(/Laporkan perubahan pengunjung/); await view("months");
   let calendar = await months();
   expect(calendar).toHaveLength(13);
-  const against = (i) => share([calendar[i].visitors, calendar[12].visitors]);
-  await report(calendar[11].label, "Naik", comma(against(11)));
+  await compare(calendar[11].label);
   await says("Mobil kedua disewa, lalu diam di garasi."); await says("libur sekolah");
   await expect(page.locator(".l24-month.l24-here")).toHaveCount(1);
   await view("months-garage");
   await dock("Coba dengan angka baru").click();
   expect(await months()).not.toEqual(calendar);
   calendar = await months();
-  await report(calendar[0].label, "Turun", comma(((calendar[0].visitors - calendar[12].visitors) / calendar[12].visitors) * 100));
-  await says("Laporanmu dikembalikan."); await view("months-returned");
-  await dock("Coba dengan angka baru").click();
-  calendar = await months();
   const ordinary = calendar.findIndex(({ label }, i) => i > 0 && label.endsWith("orang"));
-  await report(
-    calendar[ordinary].label,
-    calendar[ordinary].visitors < calendar[12].visitors ? "Naik" : "Turun",
-    comma(against(ordinary))
-  );
+  await compare(calendar[ordinary].label);
   await says("Di kantor tidak ada yang bertanya."); await view("months-nobody-asks");
   await dock("Coba dengan angka baru").click();
   calendar = await months();
-  const contest = calendar.findIndex(({ label }) => label.endsWith("lomba membaca"));
-  await report(calendar[contest].label, "Turun", comma(against(contest)));
+  await compare(calendar.find(({ label }) => label.endsWith("lomba membaca")).label);
   await says("Semua buku diganti, padahal tidak perlu."); await view("months-swapped");
   await dock("Coba dengan angka baru").click();
   calendar = await months();
-  await report(calendar[0].label, "Turun", comma(against(0)));
-  await says("Kantor tahu apa yang berubah."); await says("waktu pembanding");
+  await compare(calendar[0].label);
+  await says("musim yang sama"); await says("waktu pembanding"); await view("months-fair");
+  await report("Turun", comma(((calendar[0].visitors - calendar[12].visitors) / calendar[12].visitors) * 100));
+  await says("Laporanmu dikembalikan."); await view("months-returned");
+  await dock("Coba dengan angka baru").click();
+  calendar = await months();
+  await compare(calendar[0].label);
+  await report("Turun", comma(share([calendar[0].visitors, calendar[12].visitors])));
+  await says("Kantor tahu apa yang berubah.");
   await view("months-right"); await dock("Lanjut").click();
 
   step("posts: divided by this year, chairs and certificate both to the fastest");
   await start(/^Laporkan tiga pos baca\.$/); await view("posts");
-  let posts = await reportPosts("now", true);
+  let posts = await reportPosts("now");
   await view("posts-sharing");
   await expect(dock("Kirim semuanya")).toBeDisabled();
   await hold(CHAIRS); await view("posts-chairs-in-hand");
@@ -200,8 +200,8 @@ export default async function pertumbuhan({ page, expect, step, shot, db, fillCa
   await hold(CHAIRS); await button(`Berikan ke ${most(posts, byShare)}`).click();
   await expect(page.locator(".ila-result")).toHaveCount(0); // nothing is judged before it is sent
   await dock("Kirim semuanya").click();
-  await says("Empat hal belum pas."); // the certificate did go to the fastest
-  await expect(page.locator(".l24-outcome--wrong")).toHaveCount(4);
+  await says("Dua hal belum pas."); // the certificate did go to the fastest
+  await expect(page.locator(".l24-outcome--wrong")).toHaveCount(2);
   await expect(page.locator(".l24-outcomes")).toContainText("orang berdiri di");
   await expect(page.locator(".l24-outcomes")).toContainText("angka tahun ini");
   await view("posts-wrong");
@@ -210,7 +210,7 @@ export default async function pertumbuhan({ page, expect, step, shot, db, fillCa
   await dock("Terima tiga pos baru").click();
   await start(/^Laporkan tiga pos baca yang baru/);
   const old = posts;
-  posts = await reportPosts("before", false);
+  posts = await reportPosts("before");
   expect(posts).not.toEqual(old);
   // Dragged this time, not tapped
   await page.getByRole("button", { name: CHAIRS }).scrollIntoViewIfNeeded();
@@ -225,7 +225,7 @@ export default async function pertumbuhan({ page, expect, step, shot, db, fillCa
   await hold(CERTIFICATE); await button(`Berikan ke ${most(posts, byShare)}`).click();
   await view("posts-shared-again");
   await dock("Kirim semuanya").click();
-  await says("Laporan dan pembagiannya pas."); await expect(page.locator(".l24-outcome--right")).toHaveCount(5);
+  await says("Laporan dan pembagiannya pas."); await expect(page.locator(".l24-outcome--right")).toHaveCount(3);
   await view("posts-right");
 
   step("the summary saves the Langkah once");

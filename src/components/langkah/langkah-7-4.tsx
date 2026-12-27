@@ -116,6 +116,10 @@ function OpenTable({
   return (
     <div className="l74-open" role="group" aria-label={`Tabel: ${table.title}`}>
       <h2>{table.title}</h2>
+      <div className="l74-heads" aria-hidden="true">
+        <span>Kecamatan</span>
+        <span>{table.unit.charAt(0).toUpperCase() + table.unit.slice(1)}</span>
+      </div>
       {places.map((place, at) => (
         <button
           key={place}
@@ -126,9 +130,7 @@ function OpenTable({
           onClick={() => onChoose?.(chosen === at ? null : at)}
         >
           <span>{place}</span>
-          <span>
-            <strong>{writeNumber(table.values[at])}</strong> {table.unit}
-          </span>
+          <strong>{writeNumber(table.values[at])}</strong>
         </button>
       ))}
     </div>
@@ -400,6 +402,7 @@ function ReportScene({ current, day, note, onWait, onNote }: {
           </li>
         ))}
       </ol>
+      <h2 className="l74-hint">Jumlah {people} per nagari</h2>
       <div className="l74-reports" role="group" aria-label="Laporan tujuh nagari">
         {reports.map(({ nagari, count, day: comes }) => {
           const isIn = comes <= day;
@@ -412,7 +415,7 @@ function ReportScene({ current, day, note, onWait, onNote }: {
               onClick={() => onNote(reports.map((one) => one.nagari).filter((one) => (one === nagari) !== note.includes(one)))}
             >
               <span>{nagari}</span>{" "}
-              {isIn ? <strong key="in" className={comes === day ? "l74-comes" : ""}>{count} {people}</strong> : <span>belum ada</span>}
+              {isIn ? <strong key="in" className={comes === day ? "l74-comes" : ""}>{count}</strong> : <span>belum ada</span>}
             </button>
           );
         })}

@@ -75,9 +75,9 @@ export default async function klasifikasi({ page, expect, step, shot, db, fillCa
     Promise.all(
       (await page.locator(".l52-recap").all()).map(async (recap) =>
         Promise.all(
-          (await recap.locator("li").all()).map(async (row) => {
-            const [from, to = from] = numbers(await row.locator("span").textContent());
-            return [from, to, Number(await row.locator("strong").textContent())];
+          (await recap.locator("tbody tr").all()).map(async (row) => {
+            const [from, to = from] = numbers(await row.locator("th").textContent());
+            return [from, to, Number(await row.locator("td").textContent())];
           })
         )
       )
@@ -99,7 +99,7 @@ export default async function klasifikasi({ page, expect, step, shot, db, fillCa
     Promise.all(
       (await request.locator("table").all()).map(async (table) =>
         Promise.all(
-          (await table.locator("tr").all()).map(async (row) => ({
+          (await table.locator("tbody tr").all()).map(async (row) => ({
             words: (await row.locator("th").textContent()).trim(),
             count: Number(await row.locator("td").textContent()),
           }))
@@ -147,10 +147,10 @@ export default async function klasifikasi({ page, expect, step, shot, db, fillCa
   await setRope("Tali kiri", 18); await setRope("Tali kanan", 50);
   await expect(rope("Tali kiri")).toHaveAttribute("aria-valuetext", "mulai umur 18 tahun");
   await view("ropes-tidy");
-  const book = await page.locator(".l52-book").textContent();
+  const book = await page.getByRole("table", { name: "Buku tamu" }).textContent();
   await dock("Simpan").click();
   await expect(page.locator(".l52-guests")).toHaveCount(0); // only the three figures are left
-  await expect(page.locator(".l52-book")).toHaveText(book);
+  await expect(page.getByRole("table", { name: "Buku tamu" })).toHaveText(book);
   await view("ropes-saved");
   await dock("Buka kolamnya").click();
   await says("mendapat pelampung bebek."); await says("masuk gratis.");

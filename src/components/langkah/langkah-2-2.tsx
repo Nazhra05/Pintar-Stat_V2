@@ -13,6 +13,7 @@ import {
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
+import { writeNumber } from "@/domain/learning/calculator";
 import {
   LESSON_22_TOTAL_STEPS,
   NO_ANSWERS,
@@ -513,9 +514,9 @@ export function Langkah22({
           <thead>
             <tr>
               <th scope="col">Kecamatan</th>
-              <th scope="col">Sudah</th>
-              <th scope="col">Semua sapi</th>
-              <th scope="col">Persen</th>
+              <th scope="col">Sudah (ekor)</th>
+              <th scope="col">Semua sapi (ekor)</th>
+              <th scope="col">Persen (%)</th>
             </tr>
           </thead>
           <tbody>
@@ -640,9 +641,9 @@ export function Langkah22({
               <thead>
                 <tr>
                   <th scope="col">Kandang</th>
-                  <th scope="col">Semua sapi</th>
-                  <th scope="col">Sakit</th>
-                  <th scope="col">Persen</th>
+                  <th scope="col">Semua sapi (ekor)</th>
+                  <th scope="col">Sakit (ekor)</th>
+                  <th scope="col">Persen (%)</th>
                 </tr>
               </thead>
               <tbody>
@@ -651,7 +652,7 @@ export function Langkah22({
                     <th scope="row">{pen.name}</th>
                     <td>{pen.cattle}</td>
                     <td>{pen.part}</td>
-                    <td>{writePercent(percentOf(pen))}</td>
+                    <td>{writeNumber(percentOf(pen))}</td>
                   </tr>
                 ))}
               </tbody>

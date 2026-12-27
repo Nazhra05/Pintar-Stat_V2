@@ -469,22 +469,23 @@ const TIME_LABELS: Readonly<Record<TimeId, string>> = {
   year: "Sejak awal tahun",
 };
 
-const TIMES = Object.keys(TIME_LABELS) as readonly TimeId[];
+export const TIME_IDS = Object.keys(TIME_LABELS) as readonly TimeId[];
 
 /** How a number is written: 5, "lima", or only that there is something. */
 type Way = "digits" | "words" | "exists";
 const WAY_LABELS: Readonly<Record<Way, string>> = {
-  digits: "Tulis dengan angka",
   words: "Tulis dengan huruf",
   exists: "Tulis ada atau tidak",
+  digits: "Tulis dengan angka",
 };
 const WAYS = Object.keys(WAY_LABELS) as readonly Way[];
 
 /** What to do with something that does not happen every month. */
 interface Special {
   readonly label: string;
-  /** What then stands in the table. */
+  /** What then stands in the table, and in the margin beside it. */
   readonly writes: string;
+  readonly note?: string;
   /** Null for what the learner always did. */
   readonly harm: string | null;
 }
@@ -513,7 +514,7 @@ const BOATS = {
     name: "Perahu rusak",
     notes: ["31 Juli, keliling dermaga: 3 perahu rusak.", "31 Agustus, keliling lagi: 4 perahu rusak."],
     time: "day",
-    amounts: { day: [5, "lima"], month: [9, "sembilan"], year: [14, "empat belas"], guess: [2, "dua"] },
+    amounts: { day: [5, "lima"], month: [7, "tujuh"], year: [14, "empat belas"], guess: [2, "dua"] },
     harm: (wrong, real) => `Tukang datang untuk ${wrong} perahu, padahal yang rusak ${real}.`,
   },
   penyewa: {
@@ -530,7 +531,7 @@ const BOATS = {
       habit: "Kotaknya kukosongkan, dan di pinggirnya kutulis: tutup",
       rules: [
         { label: "Kalau tutup: tulis 0", writes: "0", harm: "Kantor membaca 0, dan mengira tidak ada yang mau naik perahu." },
-        { label: "Kalau tutup: beri catatan", writes: "kosong, catatan: tutup", harm: null },
+        { label: "Kalau tutup: beri catatan", writes: "kosong", note: "tutup", harm: null },
         { label: "Kalau tutup: lewati saja", writes: "kosong", harm: "Kotaknya kosong, jadi kantor mengira Tari lupa mengisi." },
       ],
       guess: 0,
@@ -546,12 +547,12 @@ const BOATS = {
     amounts: { day: [20, ""], month: [500, ""], year: [5300, ""], guess: [3900, ""] },
     harm: (wrong, real) => `Di laporan uangnya ${wrong} ribu rupiah, padahal di laci ada ${real} ribu.`,
     special: {
-      when: "Oktober, 50 ribu belum dibayar",
+      when: "Oktober, ditulis dari 50 yang belum dibayar",
       habit: "Uangnya belum kutulis",
       rules: [
-        { label: "Belum dibayar: tulis penuh", writes: "50 ribu ditulis", harm: "Di laporan ada 50 ribu yang belum ada di laci." },
-        { label: "Belum dibayar: tulis separuh", writes: "25 ribu ditulis", harm: "Di laporan ada 25 ribu yang belum ada di laci." },
-        { label: "Belum dibayar: tunggu dulu", writes: "belum ditulis", harm: null },
+        { label: "Belum dibayar: tulis penuh", writes: "50", harm: "Di laporan ada 50 ribu yang belum ada di laci." },
+        { label: "Belum dibayar: tulis separuh", writes: "25", harm: "Di laporan ada 25 ribu yang belum ada di laci." },
+        { label: "Belum dibayar: tunggu dulu", writes: "0", harm: null },
       ],
       guess: 0,
     },
@@ -570,7 +571,7 @@ const BOATS = {
       habit: "Kutulis 0",
       rules: [
         { label: "Kalau didayung: tulis 0", writes: "0", harm: null },
-        { label: "Kalau didayung: beri catatan", writes: "kosong, catatan: didayung", harm: "Kotaknya kosong, jadi kantor masih menunggu angkanya." },
+        { label: "Kalau didayung: beri catatan", writes: "kosong", note: "didayung", harm: "Kotaknya kosong, jadi kantor masih menunggu angkanya." },
         { label: "Kalau didayung: lewati saja", writes: "kosong", harm: "Kotaknya kosong, jadi kantor mengira Tari lupa mengisi." },
       ],
       guess: 2,
@@ -583,22 +584,15 @@ const BOATS = {
     amounts: { day: [38, ""], month: [45, ""], year: [60, ""], guess: [52, ""] },
     harm: (wrong, real) => `Dermaga menerima ${wrong} penyewa sekaligus, padahal pelampungnya ${real}.`,
     special: {
-      when: "Oktober, 3 pelampung robek",
+      when: "Oktober, dihitung dari 3 yang robek",
       habit: "Yang robek kusisihkan, tidak ikut kuhitung",
       rules: [
-        { label: "Yang robek: ikut dihitung", writes: "3 ikut dihitung", harm: "Tiga penyewa mendapat pelampung robek, dan pulang basah kuyup." },
-        { label: "Yang robek: dihitung separuh", writes: "dihitung 1,5", harm: "Di laporan ada setengah pelampung. Tidak ada yang mau memakainya." },
-        { label: "Yang robek: tidak dihitung", writes: "tidak dihitung", harm: null },
+        { label: "Yang robek: ikut dihitung", writes: "3", harm: "Tiga penyewa mendapat pelampung robek, dan pulang basah kuyup." },
+        { label: "Yang robek: dihitung separuh", writes: "1,5", harm: "Di laporan ada setengah pelampung. Tidak ada yang mau memakainya." },
+        { label: "Yang robek: tidak dihitung", writes: "0", harm: null },
       ],
       guess: 0,
     },
-  },
-  karcis: {
-    name: "Karcis anak",
-    notes: ["Dari tanggal 1 sampai 31 Agustus terjual 63 karcis anak.", "Bulan sebelumnya, tanggal 1 sampai 31 Juli: 58."],
-    time: "month",
-    amounts: { day: [3, "tiga"], month: [71, "tujuh puluh satu"], year: [480, "empat ratus delapan puluh"], guess: [38, "tiga puluh delapan"] },
-    harm: (wrong, real) => `Es krim dipesan untuk ${wrong} anak, padahal yang datang ${real}.`,
   },
   terbalik: {
     name: "Perahu terbalik",
@@ -617,12 +611,12 @@ const BOATS = {
     amounts: { day: [8, ""], month: [245, ""], year: [1900, ""], guess: [170, ""] },
     harm: (wrong, real) => `Tukang perahu dibayar untuk ${wrong} jam, padahal bekerja ${real} jam.`,
     special: {
-      when: "Oktober, ada sewa setengah jam",
+      when: "Oktober, ditulis untuk sewa setengah jam",
       habit: "Ia membayar satu jam, jadi kutulis 1",
       rules: [
         { label: "Setengah jam: tulis 1", writes: "1", harm: null },
         { label: "Setengah jam: tulis 0,5", writes: "0,5", harm: "Uangnya untuk satu jam, laporannya setengah jam. Kasir mencari selisihnya sampai malam." },
-        { label: "Setengah jam: lewati saja", writes: "tidak ditulis", harm: "Perahunya keluar, tetapi menurut laporan tetap diam di dermaga." },
+        { label: "Setengah jam: lewati saja", writes: "kosong", harm: "Perahunya keluar, tetapi menurut laporan tetap diam di dermaga." },
       ],
       guess: 1,
     },
@@ -637,12 +631,12 @@ const BOATS = {
     amounts: { day: [13, ""], month: [17, ""], year: [21, ""], guess: [9, ""] },
     harm: (wrong, real) => `Tali disiapkan untuk ${wrong} perahu, padahal perahunya ${real}.`,
     special: {
-      when: "Oktober, 2 perahu pinjaman",
+      when: "Oktober, dihitung dari 2 pinjaman",
       habit: "Yang kita pinjam dari nagari sebelah kuhitung juga",
       rules: [
-        { label: "Pinjaman: tidak dihitung", writes: "tidak dihitung", harm: "Dua perahu tidak kebagian tali, dan hanyut ke hilir." },
-        { label: "Pinjaman: ikut dihitung", writes: "2 ikut dihitung", harm: null },
-        { label: "Pinjaman: dihitung separuh", writes: "1 ikut dihitung", harm: "Satu perahu tidak kebagian tali, dan hanyut ke hilir." },
+        { label: "Pinjaman: tidak dihitung", writes: "0", harm: "Dua perahu tidak kebagian tali, dan hanyut ke hilir." },
+        { label: "Pinjaman: ikut dihitung", writes: "2", harm: null },
+        { label: "Pinjaman: dihitung separuh", writes: "1", harm: "Satu perahu tidak kebagian tali, dan hanyut ke hilir." },
       ],
       guess: 0,
     },
@@ -655,10 +649,12 @@ export function boatOf(id: BoatId): BoatColumn {
   return BOATS[id];
 }
 
+/** Two columns that differ in time and in rule. From one round to the next what is right changes, also its place. */
 const BOAT_SETS: readonly (readonly BoatId[])[] = [
-  ["rusak", "penyewa", "uang"],
-  ["bensin", "pelampung", "karcis"],
-  ["terbalik", "perahu", "jam"],
+  ["rusak", "penyewa"],
+  ["bensin", "uang"],
+  ["terbalik", "perahu"],
+  ["jam", "pelampung"],
 ];
 
 export function boatsOf(round: number): readonly BoatId[] {
@@ -686,16 +682,13 @@ export function rightEntry(id: BoatId): CardEntry {
   return { time, rule: special ? special.rules.findIndex(({ harm }) => harm === null) : WAYS.indexOf("digits") };
 }
 
-/** The order in which the options stand: another one for each column, so that no place is always right. */
-export function optionOrder(round: number, column: number): { readonly times: readonly TimeId[]; readonly rules: readonly number[] } {
-  return { times: turned(TIMES, round + 2 * column), rules: turned([0, 1, 2], round + 2 * column + 1) };
-}
-
 /** One box of the table: what Tari writes from the card, and what the learner always wrote. */
 export interface TariBox {
   readonly when: string;
   readonly tari: string;
+  readonly tariNote: string | null;
   readonly yours: string;
+  readonly yourNote: string | null;
   /** What comes of it, and why Tari did so; null when both wrote the same. */
   readonly trouble: Outcome | null;
 }
@@ -731,16 +724,19 @@ export function fillFromCard(id: BoatId, { time, rule }: CardEntry): readonly Ta
       why: time === null ? "Waktunya tidak ada di kartumu, jadi Tari memakai angka tahun lalu." : FOLLOWS(TIME_LABELS[time]),
     };
   }
-  const month: TariBox = { when: "September", tari, yours, trouble };
+  const month: TariBox = { when: "September", tari, tariNote: null, yours, yourNote: null, trouble };
   if (!special) return [month];
 
   const chosen = special.rules[rule ?? special.guess];
+  const right = special.rules[rightEntry(id).rule!];
   return [
     month,
     {
       when: special.when,
       tari: chosen.writes,
-      yours: special.rules[rightEntry(id).rule!].writes,
+      tariNote: chosen.note ?? null,
+      yours: right.writes,
+      yourNote: right.note ?? null,
       trouble:
         chosen.harm === null
           ? null
@@ -762,7 +758,7 @@ const TIME_PROOFS: Readonly<Record<TimeId, string>> = {
   year: "Catatanmu menambahkan Agustus ke jumlah sejak Januari",
 };
 
-/** About the box of the result card. The next try brings three other columns, but one of them is always written in digits. */
+/** About the box of the result card. The next try brings two other columns; numbers are always written in digits, so that is not said. */
 export function tariHint(boats: readonly BoatId[], card: readonly CardEntry[]): IlaHint {
   const at = boats.findIndex((id, i) => fillFromCard(id, card[i]).some(({ trouble }) => trouble));
   const id = boats[at];
@@ -925,7 +921,7 @@ function wrongField(
 
 function wrongTipeData(tipeData: string, unit: string): MetadataFormEvaluation {
   if (tipeData === TIPE_TEKS) {
-    return wrongField("tipeData", "Totalnya tidak keluar.", `Tari menulis “120 ${unit}” sebagai teks, dan teks tidak bisa dijumlahkan.`);
+    return wrongField("tipeData", "Totalnya tidak keluar.", `Tari menulis 120 ${unit} sebagai teks, dan teks tidak bisa dijumlahkan.`);
   }
   if (tipeData === TIPE_DESIMAL) {
     return wrongField("tipeData", `Tari menulis setengah ${unit}.`, `Kartumu membolehkan koma, padahal setengah ${unit} tidak pernah ada.`);
@@ -1060,30 +1056,38 @@ export function countReady(standar: StandarDataFields, metadata: MetadataVariabe
   return [...Object.values(standar), ...Object.values(metadata)].filter((value) => value.trim() !== "").length;
 }
 
-export interface ExampleRow {
-  readonly name: string;
+interface ExampleBox {
   readonly written: string;
   readonly note: string | null;
+}
+
+interface Example {
+  readonly rows: readonly (ExampleBox & { readonly name: string })[];
+  readonly total: ExampleBox;
+  /** For the head of the column; null when it may hold anything. */
+  readonly unit: string | null;
 }
 
 /** Two rows as Tari fills them in from the card: an ordinary one, and one that has not reported yet. */
 export function fillExample(
   { tipeData, aturanValidasi }: MetadataVariabelFields,
   dataset: DatasetIdentity & Pick<DatakuState, "sampleUnit">
-): { readonly rows: readonly [ExampleRow, ExampleRow]; readonly total: string } {
+): Example {
   const isText = tipeData === TIPE_TEKS;
   // A text column of the learner's own may hold anything, so no count is put into it
   const ownText = isText && !isKnownDataset(dataset);
-  const typed = ownText ? "contoh isian" : `${tipeData === TIPE_DESIMAL ? "120,5" : "120"} ${dataset.sampleUnit}`;
+  const typed = ownText ? "contoh isian" : tipeData === TIPE_DESIMAL ? "120,5" : "120";
   let held: string | null = null;
   if (aturanValidasi === ATURAN_KODE_WILAYAH) held = "tidak ada di daftar kode wilayah";
   if (aturanValidasi === ATURAN_PERSEN && !isText) held = "lebih dari 100";
   const noted = aturanValidasi === ATURAN_NON_NEGATIF || aturanValidasi === ATURAN_DIGIT;
+  const noTotal = ownText ? "tidak dijumlahkan" : isText ? "tidak keluar" : held ? "belum ada" : null;
   return {
     rows: [
-      { name: "Sudah melapor", written: held ? "tertahan" : typed, note: held ? `${typed}: ${held}` : null },
+      { name: "Sudah melapor", written: held ? "kosong" : typed, note: held ? `${typed} tertahan, ${held}` : null },
       { name: "Belum melapor", written: "kosong", note: noted ? "catatan: belum melapor" : "tanpa catatan, jadi dikira lupa" },
     ],
-    total: ownText ? "tidak dijumlahkan" : isText ? "tidak keluar" : held ? "belum ada" : typed,
+    total: { written: noTotal ? "kosong" : typed, note: noTotal },
+    unit: ownText ? null : dataset.sampleUnit,
   };
 }

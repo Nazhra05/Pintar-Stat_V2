@@ -46,14 +46,12 @@ import {
   requestsMissed,
   requestsOf,
   springHint,
-  yearWords,
   type AgeGroup,
   type BeltCase,
   type BoxLabel,
   type GuestCase,
   type ItemId,
   type Outcome,
-  type PlaceTable,
   type PoolsCase,
   type Reply,
   type Request,
@@ -313,20 +311,6 @@ function SpringPool({
   );
 }
 
-/** All that is left of the guests: three figures. */
-function GuestBook({ groups }: { readonly groups: readonly AgeGroup[] }) {
-  return (
-    <ol className="l52-book" aria-label="Buku tamu">
-      {groups.map((group, i) => (
-        <li key={i}>
-          <span>{yearWords(group)}</span>
-          <strong>{group.count}</strong>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 const floatRule = (below: number) => `Pelampung untuk umur ${rangeWords({ from: 0, to: below - 1 })}`;
 const ticketRule = (from: number) => `Gratis mulai umur ${from}`;
 
@@ -372,7 +356,8 @@ function SpringScene({
   readonly onChange: (ropes: Ropes) => void;
 }) {
   const { ages, floatBelow, freeFrom } = current;
-  const book = <GuestBook groups={groupsOf(ages, ropes)} />;
+  // All that is left of the guests: three figures
+  const book = <CountTable caption="Buku tamu" heads={GUEST_HEADS} rows={guestRows(groupsOf(ages, ropes))} />;
   if (phase === "opened") {
     const { floats, floatsNeeded, tickets, ticketsNeeded } = openSpring(current, ropes);
     const guests = ages.map((age, look) => ({ age, look }));
@@ -423,7 +408,46 @@ function SpringScene({
   );
 }
 
-/* ---------- Shared: a picture with what is going on ---------- */
+/* ---------- Shared: a table of figures, and a picture with what is going on ---------- */
+
+type Heads = readonly [group: string, count: string];
+
+function CountTable({
+  caption,
+  heads,
+  rows,
+}: {
+  /** Left out where the name of the table stands beside it. */
+  readonly caption?: string;
+  readonly heads: Heads;
+  readonly rows: readonly { readonly label: string; readonly count: number }[];
+}) {
+  return (
+    <table className="l52-table">
+      {caption ? <caption>{caption}</caption> : null}
+      <thead>
+        <tr>
+          {heads.map((head) => (
+            <th key={head} scope="col">
+              {head}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ label, count }) => (
+          <tr key={label}>
+            <th scope="row">{label}</th>
+            <td>{count}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const GUEST_HEADS: Heads = ["Umur (tahun)", "Pengunjung (orang)"];
+const guestRows = (groups: readonly AgeGroup[]) => groups.map((group) => ({ label: rangeWords(group), count: group.count }));
 
 function Strip({ art, title, children }: { readonly art: string; readonly title: string; readonly children: ReactNode }) {
   return (
@@ -490,32 +514,27 @@ function OrderScene({
           Tiga kolam memesan bersama. Tiap kolam punya buku tamu sendiri.
         </Strip>
       )}
-      {pools.map(({ name, ages, ropes }, i) => {
-        const open = opened.includes(name);
-        return (
-          <section key={name} className={`l52-recap ${framed === i ? "l52-here" : ""}`} aria-label={name}>
-            <h2>{name}</h2>
-            <button
-              type="button"
-              className="l52-button"
-              aria-label={`${open ? "Tutup" : "Minta"} catatan ${name}`}
-              aria-expanded={open}
-              onClick={() => setOpened(open ? opened.filter((one) => one !== name) : [...opened, name])}
-            >
-              {open ? "Tutup" : "Minta"} catatan
-            </button>
-            <ol>
-              {groupsOf(ages, ropes).map((group) => (
-                <li key={group.from} style={{ width: `${(ageToPlace(group.to === null ? 81 : group.to + 1) - ageToPlace(group.from)) * 100}%` }}>
-                  <span>{rangeWords(group)}</span>
-                  <strong>{group.count}</strong>
-                </li>
-              ))}
-            </ol>
-            {open ? <p>Umur satu per satu: {ages.join(", ")}</p> : null}
-          </section>
-        );
-      })}
+      <div className="l52-recaps">
+        {pools.map(({ name, ages, ropes }, i) => {
+          const open = opened.includes(name);
+          return (
+            <section key={name} className={`l52-recap ${framed === i ? "l52-here" : ""}`} aria-label={name}>
+              <h2>{name}</h2>
+              <button
+                type="button"
+                className="l52-button"
+                aria-label={`${open ? "Tutup" : "Minta"} catatan ${name}`}
+                aria-expanded={open}
+                onClick={() => setOpened(open ? opened.filter((one) => one !== name) : [...opened, name])}
+              >
+                {open ? "Tutup" : "Minta"} catatan
+              </button>
+              <CountTable heads={GUEST_HEADS} rows={guestRows(groupsOf(ages, ropes))} />
+              {open ? <p>Umur satu per satu: {ages.join(", ")}</p> : null}
+            </section>
+          );
+        })}
+      </div>
       <div className="l52-order">
         <label htmlFor="l52-order">Pelampung yang dipesan</label>
         <AmountInput id="l52-order" value={order} locked={sent} framed={sent && left !== 0} onChange={onChange} />
@@ -696,24 +715,11 @@ function BeltScene({
 
 /* ---------- Screen 4: three requests ---------- */
 
-function CountTable({ table, unit }: { readonly table: PlaceTable; readonly unit: string }) {
-  return (
-    <table className="l52-table">
-      <caption>{table.place}</caption>
-      <tbody>
-        {table.rows.map(({ label, count }) => (
-          <tr key={label}>
-            <th scope="row">
-              {label}
-              {unit}
-            </th>
-            <td>{count}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
+const TOPIC_HEADS: Readonly<Record<Topic, Heads>> = {
+  helmets: ["Umur (tahun)", "Jumlah (anak)"],
+  flags: ["Jenis sekolah", "Jumlah (sekolah)"],
+  repairs: ["Kondisi", "Jumlah (sekolah)"],
+};
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -739,8 +745,8 @@ function RequestsScene({
           </div>
         </div>
         <div className="l52-tables">
-          {tables.map((table) => (
-            <CountTable key={table.place} table={table} unit={topic === "helmets" ? " tahun" : ""} />
+          {tables.map(({ place, rows }) => (
+            <CountTable key={place} caption={place} heads={TOPIC_HEADS[topic]} rows={rows} />
           ))}
         </div>
         <div className="l52-reply">
@@ -928,7 +934,7 @@ export function Langkah52({
     const outcome = sent ? orderOutcome(current, order) : null;
     instruction = {
       task: "Pesan pelampung untuk tiga kolam sekaligus.",
-      onStage: "Berapa anak yang perlu pelampung? Baca umur di atas tiap angka.",
+      onStage: "Berapa anak yang perlu pelampung? Baca umur di tiap baris.",
       how: "Tulis satu angka. Catatan tiap kolam bisa diminta.",
     };
     if (sent) {

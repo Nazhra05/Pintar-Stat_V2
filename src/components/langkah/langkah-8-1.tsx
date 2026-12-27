@@ -112,6 +112,7 @@ function Facts({ plan: { title, who, where, when, about }, office }: { readonly 
 
 const HEADS = (
   <div className="l81-row l81-heads" aria-hidden="true">
+    <span className="l81-plan-title">Judul survei dan kantornya</span>
     <span>Siapa</span>
     <span>Di mana</span>
     <span>Kapan</span>

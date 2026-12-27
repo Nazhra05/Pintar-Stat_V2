@@ -125,9 +125,13 @@
   font-size: 18px;
 }
 
+.l61-table--one :is(th, td):last-child {
+  width: 40%;
+  text-align: right;
+}
+
 .l61-table--one td:last-child {
   font-size: 26px;
-  text-align: right;
 }
 
 .l61-table--people .l61-button {
@@ -365,27 +369,65 @@
   line-height: 1.4;
 }
 
+.l61-readers span {
+  display: block;
+  font-weight: 500;
+}
+
+/* One part is open at a time, so that the figure and the folders stay in sight */
 .l61-note {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  padding: 16px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 18px 20px;
   background: var(--color-yellow-soft);
   box-shadow: 0 0 0 1px var(--color-yellow-border);
 }
 
-.l61-note > div {
+.l61-part {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 14px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
+  color: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
-.l61-note h2 {
+.l61-part[aria-expanded="true"] {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  cursor: default;
+}
+
+.l61-part img {
+  flex-shrink: 0;
+  width: 45px;
+  height: 54px;
+}
+
+.l61-part strong {
+  display: block;
   font-size: 16px;
   font-weight: 700;
 }
 
-.l61-note .l61-button {
+.l61-sentences {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.l61-sentences .l61-button {
   text-align: left;
 }
 
@@ -506,6 +548,7 @@
 @media (hover: hover) {
   .l61-button:hover:enabled:not([aria-pressed="true"]),
   .l61-folder:hover,
+  .l61-part[aria-expanded="false"]:hover,
   .l61-tile:hover:enabled {
     background: var(--color-brand-soft);
   }
@@ -558,6 +601,10 @@
 
   .l61-table--one {
     font-size: 16px;
+  }
+
+  .l61-table--one :is(th, td):last-child {
+    width: 40%;
   }
 
   .l61-table--one td:last-child {
@@ -646,12 +693,32 @@
   }
 
   .l61-note {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 12px 14px 16px;
+    gap: 8px;
+    padding: 8px 10px 12px;
   }
 
-  .l61-note .l61-button {
-    min-height: 46px;
+  .l61-part {
+    gap: 10px;
+    padding: 2px 10px;
+    font-size: 14px;
+  }
+
+  .l61-part img {
+    width: 35px;
+    height: 42px;
+  }
+
+  .l61-part strong {
+    font-size: 15px;
+  }
+
+  .l61-sentences {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .l61-sentences .l61-button {
+    min-height: 44px;
     font-size: 14.5px;
   }
 

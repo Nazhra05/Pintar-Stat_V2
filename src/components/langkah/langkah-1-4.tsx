@@ -128,7 +128,13 @@ function Board({
 }) {
   return (
     <table className="l14-table l14-board">
-      <caption>Papan: rumah terendam</caption>
+      <caption>Papan regu perahu</caption>
+      <thead>
+        <tr>
+          <th scope="col">Kecamatan</th>
+          <th scope="col">Terendam (rumah)</th>
+        </tr>
+      </thead>
       <tbody>
         {rows.map(({ name, cell }, row) => (
           <tr key={name}>
@@ -420,6 +426,12 @@ function KitchenScreen({
         <div className="l14-column">
           <table className="l14-table l14-recap">
             <caption>Rekap pengungsi malam ini</caption>
+            <thead>
+              <tr>
+                <th scope="col">Kecamatan</th>
+                <th scope="col">Pengungsi (orang)</th>
+              </tr>
+            </thead>
             <tbody>
               {recap.rows.map(({ name, people }) => (
                 <tr key={name}>

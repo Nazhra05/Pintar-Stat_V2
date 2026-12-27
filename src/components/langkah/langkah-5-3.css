@@ -378,6 +378,12 @@
   border-top: 1px solid var(--color-border-subtle);
 }
 
+/* Before sending, one pair right below the sheet */
+.l53-paper + .l53-pair {
+  padding: 0;
+  border: 0;
+}
+
 .l53-pair.l53-trouble {
   border-color: var(--color-accent-solid);
   background: var(--color-accent-soft);
@@ -637,6 +643,19 @@
 
   .l53-needs button {
     padding: 7px 12px 8px;
+  }
+
+  .l53-reports {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .l53-reports button {
+    padding: 6px 7px 7px;
+  }
+
+  .l53-reports span {
+    font-size: 13px;
   }
 
   .l53-paper {

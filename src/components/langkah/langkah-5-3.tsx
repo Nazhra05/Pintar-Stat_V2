@@ -682,11 +682,13 @@ interface Work {
   readonly amount: string;
   readonly answers: readonly (Answer | null)[];
   readonly parts: readonly (StandardPart | null)[];
+  /** The pair of reports on the stage. */
+  readonly shown: number;
   readonly sent: boolean;
 }
 
 const NOTHING = [null, null, null] as const;
-const newWork = (round: number): Work => ({ round, amount: "", answers: NOTHING, parts: NOTHING, sent: false });
+const newWork = (round: number): Work => ({ round, amount: "", answers: NOTHING, parts: NOTHING, shown: 0, sent: false });
 const FIRST_WORK: readonly Work[] = Array.from({ length: LESSON_53_TOTAL_STEPS }, () => newWork(0));
 
 export function Langkah53({
@@ -726,7 +728,7 @@ export function Langkah53({
   }, [isCompleteView, save]);
 
   const work = works[step];
-  const { round, sent, answers, parts } = work;
+  const { round, sent, answers, parts, shown } = work;
   const change = (next: Partial<Work>) =>
     setWorks((now) => now.map((one, i) => (i === step ? { ...one, ...next } : one)));
   const toTop = () => window.scrollTo({ top: 0, behavior: "instant" });
@@ -867,20 +869,42 @@ export function Langkah53({
         note: "Isinya: datanya tentang apa, dan untuk apa dibuat.",
       },
     });
-    screen = (
+    const open = parts.findIndex((part, i) => i !== shown && part === null);
+    if (!sent && open >= 0) {
+      primaryLabel = "Laporan berikutnya";
+      primaryDisabled = parts[shown] === null;
+      onPrimary = () => {
+        change({ shown: open });
+        toTop();
+      };
+    }
+    const pairCard = (i: number) => (
+      <PairCard
+        key={`${round} ${pairs[i].differsIn}`}
+        pair={pairs[i]}
+        part={parts[i]}
+        sent={sent}
+        number={i + 1}
+        onChoose={(part) => change({ parts: replaceAt(parts, i, part) })}
+      />
+    );
+    screen = sent ? (
       <>
-        {sent ? null : sheet}
-        {pairs.map((pair, i) => (
-          <PairCard
-            key={`${round} ${pair.differsIn}`}
-            pair={pair}
-            part={parts[i]}
-            sent={sent}
-            number={i + 1}
-            onChoose={(part) => change({ parts: replaceAt(parts, i, part) })}
-          />
-        ))}
-        {sent ? sheet : null}
+        {pairs.map((_, i) => pairCard(i))}
+        {sheet}
+      </>
+    ) : (
+      <>
+        <div className="l53-needs l53-reports" role="group" aria-label="Pilih laporan">
+          {parts.map((part, i) => (
+            <button key={i} type="button" aria-pressed={shown === i} onClick={() => change({ shown: i })}>
+              <strong>Laporan {i + 1}</strong>
+              <span>{part === null ? "belum dipilih" : partLabel(part)}</span>
+            </button>
+          ))}
+        </div>
+        {sheet}
+        {pairCard(shown)}
       </>
     );
   } else {

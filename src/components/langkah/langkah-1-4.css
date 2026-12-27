@@ -96,6 +96,18 @@
   font-weight: 600;
 }
 
+.l14-table thead th {
+  border-top: 0;
+  background: var(--color-surface-muted);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.l14-table thead th:last-child {
+  text-align: right;
+}
+
 .l14-table td {
   width: 1%;
   font-size: 18px;

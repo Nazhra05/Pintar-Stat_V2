@@ -525,7 +525,7 @@ function DonorScene({
               <td>{month}</td>
               <td>{name}</td>
               <td>{taken ? "diambil" : "ditolak"}</td>
-              <td>{firstTime ? "ya" : ""}</td>
+              <td>{firstTime ? "ya" : "tidak"}</td>
             </tr>
           ))}
         </tbody>

@@ -121,29 +121,41 @@ function Sheet({ points, marked, signed, onToggle }: {
   return (
     <section className="l82-sheet" aria-label="Lembar reviu tahunan">
       <h2>Reviu tahunan titik wifi, Januari {THIS_YEAR}</h2>
-      <ol>
-        {points.map(({ listed }, row) => (
-          <li key={listed.name} className={marked.includes(row) ? "l82-marked" : ""}>
-            {/* Without the house: its color is not what the sheet is about */}
-            <Thing art={listed.art} />
-            <p>
-              <strong>{row + 1}. {listed.name}</strong>
-              <span>Penjaga {listed.keeper}</span>
-              <span>Nyala {listed.hours}</span>
-            </p>
-            <button
-              type="button"
-              className="l82-button"
-              aria-label={`Tidak cocok: ${listed.name}`}
-              aria-pressed={marked.includes(row)}
-              disabled={signed}
-              onClick={() => onToggle(row)}
-            >
-              Tidak cocok
-            </button>
-          </li>
-        ))}
-      </ol>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Tempat</th>
+            <th scope="col">Penjaga</th>
+            <th scope="col">Nyala (pukul)</th>
+            <th scope="col">Tanda</th>
+          </tr>
+        </thead>
+        <tbody>
+          {points.map(({ listed }, row) => (
+            <tr key={listed.name} className={marked.includes(row) ? "l82-marked" : ""}>
+              <th scope="row">
+                {/* Without the house: its color is not what the sheet is about */}
+                <Thing art={listed.art} />
+                <strong>{row + 1}. {listed.name}</strong>
+              </th>
+              <td>{listed.keeper}</td>
+              <td>{listed.hours}</td>
+              <td>
+                <button
+                  type="button"
+                  className="l82-button"
+                  aria-label={`Tidak cocok: ${listed.name}`}
+                  aria-pressed={marked.includes(row)}
+                  disabled={signed}
+                  onClick={() => onToggle(row)}
+                >
+                  Tidak cocok
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <dl>
         {[...PAST_YEARS, THIS_YEAR].map((year) => (
           <div key={year}>
@@ -319,8 +331,8 @@ function FilesWork({ files, verdicts, onVerdicts }: {
         <li key={name}>
           <FilePicture art={art} />
           <div>
-            <h2>{name}: {count}{before === undefined ? "" : `, tahun lalu ${before}`}</h2>
-            <p>Aturannya dari {ruleYear}. Yang dihitung: {counted}.</p>
+            <h2>{name}: {count}</h2>
+            <p>{before === undefined ? null : `Tahun lalu ${before}. `}Aturannya dari {ruleYear}. Yang dihitung: {counted}.</p>
             <p className="l82-seen">{seen}</p>
           </div>
           <div role="group" aria-label={name}>

@@ -21,6 +21,7 @@ import {
   EMPTY_REPORT,
   GIFTS,
   LESSON_24_TOTAL_STEPS,
+  OWN_POST,
   POST_NAMES,
   bookCaseOf,
   bookHint,
@@ -33,6 +34,8 @@ import {
   chairHint,
   chairOutcome,
   chairsResult,
+  changeHint,
+  changeOutcome,
   differenceOf,
   extraChairs,
   guestsOf,
@@ -43,6 +46,7 @@ import {
   percentOf,
   postsHint,
   postsOf,
+  realWords,
   reportResult,
   reportWords,
   withoutSign,
@@ -91,7 +95,7 @@ function Chair({ empty }: { readonly empty: boolean }) {
   );
 }
 
-const MONTH_SCENES: Readonly<Record<MonthPicture | "asking" | "found", string>> = {
+const MONTH_SCENES: Readonly<Record<MonthPicture | "asking" | "returned" | "found", string>> = {
   asking: "library-van",
   found: "library-van",
   garage: "van-in-garage",
@@ -164,9 +168,9 @@ function BookScene({ round, percent }: { readonly round: number; readonly percen
         <table className="l24-table">
           <thead>
             <tr>
-              <td />
-              <th scope="col">Pengunjung</th>
-              <th scope="col">Buku</th>
+              <th scope="col">Tahun</th>
+              <th scope="col">Pengunjung (orang)</th>
+              <th scope="col">Buku (buah)</th>
             </tr>
           </thead>
           <tbody>
@@ -263,7 +267,6 @@ const PICTURE_WORDS: Readonly<Record<MonthPicture, string>> = {
   garage: "Mobil kedua tidak pernah keluar garasi.",
   swapped: "Buku yang masih bagus masuk gudang.",
   waiting: "Di satu nagari, orang masih menunggu mobilnya.",
-  returned: "Laporannya kembali ke mejamu.",
 };
 /** Room for the number on top of the highest bar, in percent. */
 const HIGHEST_BAR = 84;
@@ -272,26 +275,33 @@ function CalendarScene({
   calendar,
   chosen,
   outcome,
-  sent,
+  returned,
+  locked,
+  done,
   onChoose,
 }: {
   readonly calendar: Calendar;
   readonly chosen: number | null;
+  /** What came of another month. */
   readonly outcome: { readonly picture: MonthPicture } | null;
-  readonly sent: boolean;
+  /** The month was fair, the figure was not right. */
+  readonly returned: boolean;
+  readonly locked: boolean;
+  readonly done: boolean;
   readonly onChoose: (month: number) => void;
 }) {
   const now = calendar[12];
   const most = Math.max(...calendar.map(({ visitors }) => visitors));
   const years = calendar.filter(({ lastYear }) => lastYear).length;
-  const picture = !sent ? "asking" : (outcome?.picture ?? "found");
+  let picture: keyof typeof MONTH_SCENES = "asking";
   let mood: Mood = "usual";
-  if (sent) mood = outcome ? "worried" : "glad";
   let words = `${now.name} ini datang ${now.visitors} orang. Kantor menunggu kabarmu.`;
-  if (sent) words = outcome ? PICTURE_WORDS[outcome.picture] : "Mobilnya kembali mendatangi nagari itu.";
+  if (outcome) [picture, mood, words] = [outcome.picture, "worried", PICTURE_WORDS[outcome.picture]];
+  else if (returned) [picture, mood, words] = ["returned", "worried", "Laporannya kembali ke mejamu."];
+  else if (done) [picture, mood, words] = ["found", "glad", "Mobilnya kembali mendatangi nagari itu."];
   return (
     <div className="l24-scene">
-      <div className={`l24-strip ${outcome ? "l24-strip--wrong" : ""}`}>
+      <div className={`l24-strip ${mood === "worried" ? "l24-strip--wrong" : ""}`}>
         <Scene key={picture} className="l24-month-scene" name={MONTH_SCENES[picture]} width={320} height={240} />
         <p>{words}</p>
         <Person className="l24-office" name="head" mood={mood} />
@@ -324,10 +334,10 @@ function CalendarScene({
             <button
               key={i}
               type="button"
-              className={`l24-month ${sent && outcome && chosen === i ? "l24-here" : ""}`}
+              className={`l24-month ${outcome && chosen === i ? "l24-here" : ""}`}
               aria-label={label}
               aria-pressed={chosen === i}
-              disabled={sent}
+              disabled={locked}
               onClick={() => onChoose(i)}
             >
               {bar}
@@ -405,12 +415,12 @@ function GiftTile({
 
 function SharingScene({
   posts,
-  reports,
+  report,
   sharing,
   onShare,
 }: {
   readonly posts: readonly Post[];
-  readonly reports: readonly PostReport[];
+  readonly report: PostReport;
   readonly sharing: Sharing;
   readonly onShare: (gift: Gift, post: number | null) => void;
 }) {
@@ -462,7 +472,7 @@ function SharingScene({
             <p>
               {post.before} jadi {post.now} orang
             </p>
-            <p>{reportWords(reports[i]) ?? "laporan belum lengkap"}</p>
+            <p>{i === OWN_POST ? (reportWords(report) ?? "belum kamu isi") : realWords(post)}</p>
             <div className="l24-slot">{GIFTS.filter((gift) => sharing[gift] === i).map(tile)}</div>
             {held !== null ? (
               <button
@@ -516,8 +526,10 @@ interface Work {
   readonly round: number;
   readonly amount: string;
   readonly month: number | null;
+  /** Screen 3: the month was fair, now the change is worked out. */
+  readonly compared: boolean;
   readonly direction: Direction | null;
-  readonly reports: readonly PostReport[];
+  readonly report: PostReport;
   readonly sharing: Sharing;
   readonly sent: boolean;
 }
@@ -526,15 +538,16 @@ const newWork = (round: number): Work => ({
   round,
   amount: "",
   month: null,
+  compared: false,
   direction: null,
-  reports: POST_NAMES.map(() => EMPTY_REPORT),
+  report: EMPTY_REPORT,
   sharing: { chairs: null, certificate: null },
   sent: false,
 });
 const FIRST_WORK: readonly Work[] = Array.from({ length: LESSON_24_TOTAL_STEPS }, () => newWork(0));
-const COUNT_WORDS = ["", "Satu", "Dua", "Tiga", "Empat", "Lima"];
-/** The last view of screen 4: the chairs and the certificate. */
-const SHARING_VIEW = POST_NAMES.length;
+const COUNT_WORDS = ["", "Satu", "Dua", "Tiga"];
+/** Screen 4: the report of the own post, then the chairs and the certificate. */
+const POST_VIEWS = [`Laporan ${POST_NAMES[OWN_POST]}`, "Kursi dan piagam"];
 
 export function Langkah24({
   title,
@@ -703,100 +716,125 @@ export function Langkah24({
   } else if (step === 2) {
     const calendar = calendarOf(work.round);
     const now = calendar[12];
-    const { month, direction } = work;
-    const complete = month !== null && direction !== null && filled;
-    const report = complete ? { month, direction, percent: amount } : null;
-    const outcome = work.sent && report ? monthOutcome(calendar, report) : null;
+    const { month, direction, compared, sent } = work;
     const [first, second] = calendar;
+    const outcome = sent && !compared && month !== null ? monthOutcome(calendar, month) : null;
+    const report = direction !== null && filled ? { direction, percent: amount } : null;
+    const returned = sent && compared && report ? changeOutcome(calendar, report) : null;
     instruction = {
       task: "Laporkan perubahan pengunjung bulan ini.",
-      onStage: `Dengan bulan mana ${now.name} ini paling adil dibandingkan?`,
-      how: "Ketuk bulan pembandingnya, lalu tulis perubahannya. Kantor bertindak menurut laporanmu.",
+      ...(compared
+        ? {
+            onStage: `Berapa persen berubah, dari ${monthName(first)} ke ${now.name} ini?`,
+            how: "Pilih naik atau turun, lalu tulis persennya.",
+          }
+        : {
+            onStage: `Dengan bulan mana ${now.name} ini paling adil dibandingkan?`,
+            how: "Ketuk bulan pembandingnya. Kantor bertindak menurut pilihanmu.",
+          }),
     };
-    if (report && outcome) hint = monthHint(calendar, report, outcome.picture);
-    judge("Kirim laporan", complete, outcome, {
-      kind: "right",
-      label: "Kantor tahu apa yang berubah.",
-      whyText: `Dibanding ${monthName(first)} turun ${writeNumber(percentOf({ before: first.visitors, now: now.visitors }))}%. Ternyata sejak ${monthName(second)} satu nagari tidak lagi didatangi.`,
-      term: {
-        lead: "Bulan yang kamu pilih tadi jadi",
-        name: "waktu pembanding",
-        note: "Sebutkan di laporanmu, supaya pembaca tahu dibanding kapan.",
-      },
-    });
+    if (compared) {
+      if (report && returned) hint = changeHint(calendar, report);
+      judge("Kirim laporan", report !== null, returned, {
+        kind: "right",
+        label: "Kantor tahu apa yang berubah.",
+        whyText: `Dibanding ${monthName(first)} turun ${writeNumber(percentOf({ before: first.visitors, now: now.visitors }))}%. Ternyata sejak ${monthName(second)} satu nagari tidak lagi didatangi.`,
+      });
+    } else {
+      if (month !== null && outcome) hint = monthHint(calendar, month, outcome.picture);
+      judge("Bandingkan", month !== null, outcome, {
+        kind: "right",
+        label: `${monthName(first)}, musim yang sama.`,
+        whyText: "Bulan lain bisa ramai atau sepi karena libur dan lomba, bukan karena ada yang berubah.",
+        term: {
+          lead: "Bulan yang kamu pilih tadi jadi",
+          name: "waktu pembanding",
+          note: "Sebutkan di laporanmu, supaya pembaca tahu dibanding kapan.",
+        },
+      });
+      if (sent && !outcome) {
+        primaryLabel = "Hitung perubahannya";
+        onPrimary = () => change({ compared: true, sent: false });
+      }
+    }
     screen = (
       <section className="ila-card l24-stage" aria-label="Pengunjung tiap bulan">
         <CalendarScene
           calendar={calendar}
           chosen={month}
           outcome={outcome}
-          sent={work.sent}
+          returned={returned !== null}
+          locked={sent || compared}
+          done={sent && compared}
           onChoose={(next) => change({ month: next })}
         />
         <div className="l24-sentence">
           <p aria-live="polite">
-            Dibanding <strong>{month === null ? "bulan yang kamu ketuk" : monthName(calendar[month])}</strong>, {now.name} ini
+            Dibanding <strong>{month === null ? "bulan yang kamu ketuk" : monthName(calendar[month])}</strong>
+            {compared ? `, ${now.name} ini` : null}
           </p>
-          <p>
-            <DirectionChoice value={direction} locked={work.sent} onChange={(next) => change({ direction: next })} />
-            {field(
-              "Berubah berapa persen",
-              work.amount,
-              (next) => change({ amount: next }),
-              outcome?.picture === "returned"
-            )}
-            %
-          </p>
+          {compared ? (
+            <p>
+              <DirectionChoice value={direction} locked={sent} onChange={(next) => change({ direction: next })} />
+              {field("Berubah berapa persen", work.amount, (next) => change({ amount: next }), returned !== null)}%
+            </p>
+          ) : null}
         </div>
       </section>
     );
   } else if (!work.sent) {
     const posts = postsOf(work.round);
-    const { reports, sharing } = work;
+    const { report, sharing } = work;
+    const own = posts[OWN_POST];
     instruction = {
       task: work.round === 0 ? "Laporkan tiga pos baca." : "Laporkan tiga pos baca yang baru.",
-      ...(view < SHARING_VIEW
+      ...(view === 0
         ? {
-            onStage: "Berapa perubahan pengunjung di tiap pos, dalam orang dan persen?",
-            how: "Sesudah ketiga pos, bagikan kursi tambahan dan piagamnya.",
+            onStage: `Berapa perubahan pengunjung di ${own.name}, dalam orang dan persen?`,
+            how: "Dua pos lain sudah dihitung rekanmu. Sesudah ini, bagikan kursi dan piagamnya.",
           }
         : {
             onStage: `${extraChairs(posts)} kursi dan satu piagam: pos mana yang mendapatkannya?`,
             how: "Ketuk atau seret ke posnya, lalu kirim semuanya.",
           }),
     };
-    if (view < SHARING_VIEW) {
-      primaryLabel = view + 1 < SHARING_VIEW ? `Buka ${POST_NAMES[view + 1]}` : "Bagikan kursi dan piagam";
-      onPrimary = () => showView(view + 1);
+    if (view === 0) {
+      primaryLabel = "Bagikan kursi dan piagam";
+      onPrimary = () => showView(1);
     } else {
       primaryLabel = "Kirim semuanya";
-      primaryDisabled = !canSendPosts(reports, sharing);
+      primaryDisabled = !canSendPosts(report, sharing);
     }
-    const setReport = (next: Partial<PostReport>) =>
-      change({ reports: reports.map((report, i) => (i === view ? { ...report, ...next } : report)) });
+    const setReport = (next: Partial<PostReport>) => change({ report: { ...report, ...next } });
     screen = (
       <section className="ila-card l24-stage" aria-label="Tiga pos baca">
         <div className="l24-tabs" role="group" aria-label="Pilih yang mau diisi">
-          {[...POST_NAMES, "Kursi dan piagam"].map((name, i) => (
+          {POST_VIEWS.map((name, i) => (
             <button key={name} type="button" className="l24-tab" aria-pressed={i === view} onClick={() => showView(i)}>
               {name}
             </button>
           ))}
         </div>
-        {view < SHARING_VIEW ? (
+        {view === 0 ? (
           <>
             <div className="l24-road">
-              <Hut look={view} />
+              <Hut look={OWN_POST} />
               <table className="l24-table">
-                <caption className="ila-sr-only">Pengunjung pos {posts[view].name}</caption>
+                <caption className="ila-sr-only">Pengunjung pos {own.name}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Tahun</th>
+                    <th scope="col">Pengunjung (orang)</th>
+                  </tr>
+                </thead>
                 <tbody>
                   <tr>
                     <th scope="row">Tahun lalu</th>
-                    <td>{posts[view].before} orang</td>
+                    <td>{own.before}</td>
                   </tr>
                   <tr>
                     <th scope="row">Tahun ini</th>
-                    <td>{posts[view].now} orang</td>
+                    <td>{own.now}</td>
                   </tr>
                 </tbody>
               </table>
@@ -804,21 +842,21 @@ export function Langkah24({
             <div className="l24-sentence">
               <p>
                 <DirectionChoice
-                  value={reports[view].direction}
+                  value={report.direction}
                   locked={false}
                   onChange={(direction) => setReport({ direction })}
                 />
               </p>
               <p>
-                {field("Selisih orang", reports[view].amount, (next) => setReport({ amount: next }))} orang, atau
+                {field("Selisih orang", report.amount, (next) => setReport({ amount: next }))} orang, atau
               </p>
-              <p>{field("Selisih dalam persen", reports[view].percent, (next) => setReport({ percent: next }))} %</p>
+              <p>{field("Selisih dalam persen", report.percent, (next) => setReport({ percent: next }))} %</p>
             </div>
           </>
         ) : (
           <SharingScene
             posts={posts}
-            reports={reports}
+            report={report}
             sharing={sharing}
             onShare={(gift, post) => change({ sharing: { ...sharing, [gift]: post } })}
           />
@@ -833,11 +871,11 @@ export function Langkah24({
       ...(certificate === null
         ? []
         : [{ art: <GiftArt gift="certificate" />, result: certificateResult(posts, certificate) }]),
-      ...posts.map((post, i) => ({ art: <Hut look={i} />, result: reportResult(post, work.reports[i]) })),
+      { art: <Hut look={OWN_POST} />, result: reportResult(posts[OWN_POST], work.report) },
     ];
     const missed = results.filter(({ result }) => !result.right).length;
     if (missed > 0) {
-      hint = postsHint(posts, work.reports, work.sharing);
+      hint = postsHint(posts, work.report, work.sharing);
       feedback = { kind: "wrong", label: `${COUNT_WORDS[missed]} hal belum pas.` };
       primaryLabel = "Terima tiga pos baru";
       onPrimary = nextRound;

@@ -23,7 +23,6 @@ const CARD = {
   "Uang sewa (ribu rupiah)": ["Sejak awal tahun", "Belum dibayar: tunggu dulu"],
   "Bensin (liter)": ["Selama sebulan", "Kalau didayung: tulis 0"],
   Pelampung: ["Di akhir bulan", "Yang robek: tidak dihitung"],
-  "Karcis anak": ["Selama sebulan", "Tulis dengan angka"],
   "Perahu terbalik": ["Sejak awal tahun", "Tulis dengan angka"],
   "Jam sewa": ["Selama sebulan", "Setengah jam: tulis 1"],
   "Perahu di dermaga": ["Di akhir bulan", "Pinjaman: ikut dihitung"],
@@ -156,7 +155,7 @@ export default async function metadataVariabel({ page, expect, step, shot, db, f
   const boats = page.locator(".l62-boat");
   const table = page.locator(".l62-boats tbody tr");
   await start(/Isi kartu untuk Tari/);
-  await expect(boats).toHaveCount(3);
+  await expect(boats).toHaveCount(2);
   await view("tari-card", { fullPage: false }); await view("tari-card-full");
   // What was chosen can be taken back
   const first = boats.first().getByRole("button", { name: "Selama sebulan" });
@@ -167,7 +166,9 @@ export default async function metadataVariabel({ page, expect, step, shot, db, f
   for (const boat of await boats.all()) await boat.getByRole("button", { name: "Di akhir bulan" }).click();
   await dock("Berikan ke Tari").click();
   await says("Komputer tidak bisa menjumlahkan “lima”."); await says("jadi Tari menebak");
-  await expect(table.filter({ hasText: "dermaga tutup" }).getByRole("cell")).toHaveText(["0", "kosong, catatan: tutup"]);
+  // The remark has a column of its own, and an empty place where Tari wrote none
+  await expect(page.locator(".l62-boats").getByRole("columnheader")).toHaveText(["Kotak", "Isian Tari", "Catatan Tari", "Isian kamu", "Catatan kamu"]);
+  await expect(table.filter({ hasText: "dermaga tutup" }).getByRole("cell")).toHaveText(["0", "", "kosong", "tutup"]);
   await view("tari-guesses", { fullPage: false }); await view("tari-guesses-full");
 
   step("other columns: an empty card");
@@ -185,8 +186,8 @@ export default async function metadataVariabel({ page, expect, step, shot, db, f
   await dock("Berikan ke Tari").click();
   await says("Isian Tari sama dengan isianmu."); await says("Referensi Waktu");
   for (const row of await table.all()) {
-    const [tari, yours] = await row.getByRole("cell").allTextContents();
-    expect(tari).toBe(yours);
+    const cells = await row.getByRole("cell").allTextContents();
+    expect(cells.slice(0, cells.length / 2)).toEqual(cells.slice(cells.length / 2)); // of Tari, and of the learner
   }
   await view("tari-right");
   await dock("Lanjut").click();
@@ -231,7 +232,9 @@ export default async function metadataVariabel({ page, expect, step, shot, db, f
   await view("own-filled");
   await dock("Berikan ke Tari").click();
   await says("Totalnya tidak keluar.");
-  await expect(page.getByRole("cell", { name: "tidak keluar" })).toBeVisible();
+  const example = page.locator(".l62-example");
+  await expect(example.getByRole("columnheader")).toHaveText(["Contoh baris", /^jumlah_menara \(unit\)/, "Keterangan"]);
+  await expect(example.getByRole("row", { name: /^Total/ }).getByRole("cell")).toHaveText(["kosong", "tidak keluar"]);
   await view("own-text", { fullPage: false });
   await expect.poll(async () => (await storedDataku()).metadataVariabel?.namaVariabel).toBe("");
   await dock("Perbaiki kartunya").click();
@@ -241,6 +244,7 @@ export default async function metadataVariabel({ page, expect, step, shot, db, f
   await pick("Tipe Data", "Angka tanpa koma");
   await dock("Berikan ke Tari").click();
   await says("10 dari 13 isian di INDAH sudah siap.");
+  await expect(example.getByRole("row", { name: /^Total/ }).getByRole("cell")).toHaveText(["120", ""]);
   await expect.poll(storedDataku).toMatchObject({
     schedule: "Tahunan",
     daftarDataFilled: true,

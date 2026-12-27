@@ -155,8 +155,8 @@ function BootsScene({
         <thead>
           <tr>
             <th scope="col">Kecamatan</th>
-            <th scope="col">Tahun lalu</th>
-            <th scope="col">Tahun ini</th>
+            <th scope="col">Tahun lalu (petani)</th>
+            <th scope="col">Tahun ini (petani)</th>
             <th scope="col">Telepon</th>
           </tr>
         </thead>

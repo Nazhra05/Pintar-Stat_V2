@@ -58,7 +58,7 @@ export default async function dataKosongDanNol({ page, expect, step, shot, db, f
     }
     return found;
   };
-  const boardNames = () => texts(".l14-board th");
+  const boardNames = () => texts(".l14-board tbody th");
 
   const rows = () =>
     db("select count(*)::int as n from step_completions sc join course_steps cs on cs.id = sc.step_id where cs.name = 'Data Kosong dan Nol'");

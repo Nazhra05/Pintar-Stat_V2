@@ -83,6 +83,14 @@ describe("a trophy and something to send", () => {
     for (const habit of habits) expect(upTo(4).every((round) => passesWith(round, habit(round)))).toBe(false);
   });
 
+  it("puts the unit of the folder into the head, and nothing about which end is good", () => {
+    for (const round of ROUNDS) {
+      const { measure, unit, folders } = schoolCaseOf(round);
+      expect(textOf(folders, "columns")).toContain(`satuannya ${unit}.`);
+      expect(`${measure} (${unit})`).not.toMatch(/makin|baik/i);
+    }
+  });
+
   it("never keeps the rows", () => {
     for (const round of ROUNDS) {
       expect(passing(round)).not.toEqual(passing(round + 1));
@@ -192,6 +200,13 @@ describe("one trip in one month", () => {
       expect(passing(round)).not.toContain(now);
       expect(passing(round)).not.toEqual(passing(round + 1));
       for (const month of MONTHS) expect(`${name} ${plan} ${others(folders, "collecting")}`).not.toContain(month);
+    }
+  });
+
+  it("counts in the unit of the folder on the column", () => {
+    for (const round of ROUNDS) {
+      const { folders, unit } = tripCaseOf(round);
+      expect(textOf(folders, "columns")).toContain(`Satuannya ${unit}.`);
     }
   });
 

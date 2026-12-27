@@ -62,8 +62,8 @@ export default async function reviuData({ page, expect, step, shot, db, fillCard
   };
 
   /* ---------- Screen 1 ---------- */
-  const rows = page.locator(".l82-sheet li");
-  const names = () => page.locator(".l82-sheet li strong").evaluateAll((all) => all.map((one) => one.textContent.replace(/^\d\. /, "")));
+  const rows = page.locator(".l82-sheet tbody tr");
+  const names = () => page.locator(".l82-sheet tbody strong").evaluateAll((all) => all.map((one) => one.textContent.replace(/^\d\. /, "")));
   const mark = (name) => button(`Tidak cocok: ${name}`).click();
   /** Goes to every place and says for each row whether the sheet still tells what is there. */
   const compare = async () => {
@@ -73,12 +73,12 @@ export default async function reviuData({ page, expect, step, shot, db, fillCard
       await button(`Datangi titik ${at + 1}`).click();
       await expect(button(`Datangi titik ${at + 1}`)).toHaveAttribute("aria-pressed", "true");
       const [title, keeper, hours] = await page.locator(".l82-visit figcaption > *").allTextContents();
-      const [listedKeeper, listedHours] = await rows.nth(at).locator("p span").allTextContents();
+      const [listedKeeper, listedHours] = await rows.nth(at).locator("td").allTextContents();
       found.push({
         name,
         fits: title === name
-          && keeper.includes(`Saya ${listedKeeper.replace("Penjaga ", "")},`)
-          && hours.includes(listedHours.replace("Nyala ", "")),
+          && keeper.includes(`Saya ${listedKeeper},`)
+          && hours.includes(listedHours),
       });
     }
     return found;
@@ -210,7 +210,7 @@ export default async function reviuData({ page, expect, step, shot, db, fillCard
   await expect(page.locator(".l82-outcomes").getByText("Yang pas")).toHaveCount(2);
   await view("files-all-fit");
   await again("Buka berkas lain");
-  await judge((_, text) => (text.includes("tahun lalu") ? FIGURE_NOT : /dari 19/.test(text) ? RULE_NOT : FITS));
+  await judge((_, text) => (text.includes("Tahun lalu") ? FIGURE_NOT : /dari 19/.test(text) ? RULE_NOT : FITS));
   await dock("Kirim keempatnya").click();
   await says("Dua berkas berakhir kacau."); await view("files-old-suspects");
 

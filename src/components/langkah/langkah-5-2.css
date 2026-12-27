@@ -270,32 +270,15 @@
   transform: translateY(3px);
 }
 
-.l52-book {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  background: var(--color-surface);
-  box-shadow: 0 0 0 1px var(--color-border-subtle);
+/* The guest book */
+.l52-stage > .l52-table {
+  align-self: center;
+  max-width: 420px;
 }
 
-.l52-book li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 4px;
-  font-size: 15px;
-  line-height: 1.3;
-  text-align: center;
-}
-
-.l52-book li + li {
-  border-left: 1px solid var(--color-border-subtle);
-}
-
-.l52-book strong {
-  font-size: 28px;
+.l52-stage > .l52-table td {
+  font-size: 20px;
   line-height: 1.2;
-  font-variant-numeric: tabular-nums;
 }
 
 .l52-gate {
@@ -342,12 +325,19 @@
   font-weight: 700;
 }
 
-/* ---------- Screen 2: three recaps as age lines ---------- */
+/* ---------- Screen 2: three recaps ---------- */
+.l52-recaps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+
 .l52-recap {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px 12px;
+  gap: 8px;
 }
 
 .l52-recap.l52-here {
@@ -360,43 +350,16 @@
   font-weight: 700;
 }
 
-.l52-recap ol {
-  display: flex;
+.l52-recap :is(table, p) {
   grid-column: 1 / -1;
-  overflow: hidden;
-  border: 2px solid var(--color-ink-primary);
-  border-radius: 12px;
-  background: var(--color-brand-border);
-}
-
-.l52-recap li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 5px 0 4px;
-  line-height: 1.3;
-  white-space: nowrap;
 }
 
 /* The ages decide, so they are read as easily as the figures */
-.l52-recap li > span {
-  font-size: 16px;
+.l52-recap tbody th {
   font-weight: 600;
 }
 
-/* The rope between two rows */
-.l52-recap li + li {
-  background: repeating-linear-gradient(#e5484d 0 7px, #ffffff 7px 14px) left / 4px 100% no-repeat;
-}
-
-.l52-recap strong {
-  font-size: 21px;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
-
 .l52-recap p {
-  grid-column: 1 / -1;
   padding: 8px 12px;
   background: var(--color-yellow-soft);
   box-shadow: 0 0 0 1px var(--color-yellow-border);
@@ -696,6 +659,18 @@
   text-align: left;
 }
 
+.l52-table thead th {
+  background: var(--color-surface-muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  vertical-align: bottom;
+}
+
+.l52-table thead th:last-child {
+  text-align: right;
+}
+
 .l52-table td {
   font-weight: 700;
   text-align: right;
@@ -892,15 +867,6 @@
     font-size: 14px;
   }
 
-  .l52-book li {
-    padding: 5px 2px;
-    font-size: 14px;
-  }
-
-  .l52-book strong {
-    font-size: 24px;
-  }
-
   .l52-gate {
     gap: 4px 8px;
     padding: 6px 8px;
@@ -923,16 +889,22 @@
     font-size: 13.5px;
   }
 
+  .l52-recaps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  /* The name and the button stand beside the table */
   .l52-recap {
-    gap: 6px 10px;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: 108px minmax(0, 1fr);
+    align-items: start;
+    gap: 6px 12px;
   }
 
-  .l52-recap li > span {
-    font-size: 15px;
-  }
-
-  .l52-recap strong {
-    font-size: 19px;
+  .l52-recap table {
+    grid-row: 1 / 3;
+    grid-column: 2;
   }
 
   .l52-recap p {
@@ -1022,8 +994,12 @@
   }
 
   .l52-table :is(th, td) {
-    padding: 4px 8px;
+    padding: 4px 6px;
     font-size: 14px;
+  }
+
+  .l52-table thead th {
+    font-size: 13px;
   }
 
   .l52-table caption {
@@ -1057,12 +1033,5 @@
 
   .l52-outcomes h2 {
     font-size: 15px;
-  }
-}
-
-/* "10-29" stays beside the rope in its narrow row on the smallest phones */
-@media (max-width: 380px) {
-  .l52-recap li > span {
-    font-size: 14px;
   }
 }

@@ -49,7 +49,7 @@ export function rangeWords({ from, to }: Pick<AgeGroup, "from" | "to">): string 
   return from === to ? String(from) : `${from}-${to}`;
 }
 
-export function yearWords({ from, to }: Pick<AgeGroup, "from" | "to">): string {
+function yearWords({ from, to }: Pick<AgeGroup, "from" | "to">): string {
   return to === null ? `${from} tahun ke atas` : `${rangeWords({ from, to })} tahun`;
 }
 

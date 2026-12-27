@@ -31,6 +31,7 @@ import {
   PERSONAL_DATA_OPTIONS,
   REFERENSI_WAKTU_OPTIONS,
   STORED_AS,
+  TIME_IDS,
   TIPE_DATA_OPTIONS,
   arrivalsOf,
   boatOf,
@@ -49,7 +50,6 @@ import {
   lookalikes,
   metadataToStore,
   needsPersonalDataAnswer,
-  optionOrder,
   ownHint,
   readLimits,
   rulesOf,
@@ -404,20 +404,14 @@ function TariScene({ calm }: { readonly calm: boolean }) {
 
 function BoatCard({
   id,
-  round,
-  at,
   entry,
   onChange,
 }: {
   readonly id: BoatId;
-  readonly round: number;
-  readonly at: number;
   readonly entry: CardEntry;
   readonly onChange: (entry: CardEntry) => void;
 }) {
   const { name, notes } = boatOf(id);
-  const { times, rules } = optionOrder(round, at);
-  const labels = rulesOf(id);
   return (
     <section className="l62-boat" aria-label={name}>
       <div className="l62-notebook">
@@ -430,7 +424,7 @@ function BoatCard({
       <div className="l62-entry">
         <div role="group" aria-label={`Waktu untuk ${name}`}>
           <span>Waktu yang dihitung</span>
-          {times.map((time) => (
+          {TIME_IDS.map((time) => (
             <button
               key={time}
               type="button"
@@ -444,15 +438,15 @@ function BoatCard({
         </div>
         <div role="group" aria-label={`Aturan untuk ${name}`}>
           <span>Aturan</span>
-          {rules.map((rule) => (
+          {rulesOf(id).map((label, rule) => (
             <button
-              key={rule}
+              key={label}
               type="button"
               className="l62-press"
               aria-pressed={entry.rule === rule}
               onClick={() => onChange({ ...entry, rule: entry.rule === rule ? null : rule })}
             >
-              {labels[rule]}
+              {label}
             </button>
           ))}
         </div>
@@ -462,29 +456,34 @@ function BoatCard({
 }
 
 function BoatTable({ boats, card }: { readonly boats: readonly BoatId[]; readonly card: readonly CardEntry[] }) {
+  const boxes = boats.flatMap((id, i) => fillFromCard(id, card[i]).map((box) => ({ ...box, name: boatOf(id).name })));
+  const noted = boxes.some(({ tariNote, yourNote }) => tariNote !== null || yourNote !== null);
+  const mark = (differs: boolean) => (differs ? "l62-here" : undefined);
   return (
     <table className="l62-table l62-boats">
       <thead>
         <tr>
           <th scope="col">Kotak</th>
           <th scope="col">Isian Tari</th>
-          <th scope="col">Isianmu dulu</th>
+          {noted ? <th scope="col">Catatan Tari</th> : null}
+          <th scope="col">Isian kamu</th>
+          {noted ? <th scope="col">Catatan kamu</th> : null}
         </tr>
       </thead>
-      {boats.map((id, i) => (
-        <tbody key={id}>
-          {fillFromCard(id, card[i]).map(({ when, tari, yours, trouble }) => (
-            <tr key={when} className={trouble ? "l62-here" : undefined}>
-              <th scope="row">
-                {boatOf(id).name}
-                <span>{when}</span>
-              </th>
-              <td>{tari}</td>
-              <td>{yours}</td>
-            </tr>
-          ))}
-        </tbody>
-      ))}
+      <tbody>
+        {boxes.map(({ name, when, tari, tariNote, yours, yourNote }) => (
+          <tr key={`${name} ${when}`}>
+            <th scope="row">
+              {name}
+              <span>{when}</span>
+            </th>
+            <td className={mark(tari !== yours)}>{tari}</td>
+            {noted ? <td className={mark(tariNote !== yourNote)}>{tariNote}</td> : null}
+            <td>{yours}</td>
+            {noted ? <td>{yourNote}</td> : null}
+          </tr>
+        ))}
+      </tbody>
     </table>
   );
 }
@@ -631,35 +630,36 @@ function ReadySheet({ dataku, form }: { readonly dataku: DatakuState; readonly f
 }
 
 function ExampleTable({ dataku, form }: { readonly dataku: DatakuState; readonly form: MetadataVariabelFields }) {
-  const { rows, total } = fillExample(form, dataku);
+  const { rows, total, unit } = fillExample(form, dataku);
   return (
     <figure className="l62-example">
       <figcaption>Dua baris contoh, dengan isi rekaan.</figcaption>
       <table className="l62-table">
         <thead>
           <tr>
-            <td />
+            <th scope="col">Contoh baris</th>
             <th scope="col">
               {form.namaVariabel.trim()}
+              {unit === null ? "" : ` (${unit})`}
               <span>{form.referensiWaktu}</span>
             </th>
+            <th scope="col">Keterangan</th>
           </tr>
         </thead>
         <tbody>
           {rows.map(({ name, written, note }) => (
             <tr key={name}>
               <th scope="row">{name}</th>
-              <td>
-                {written}
-                {note ? <span>{note}</span> : null}
-              </td>
+              <td>{written}</td>
+              <td>{note}</td>
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr>
             <th scope="row">Total</th>
-            <td>{total}</td>
+            <td>{total.written}</td>
+            <td>{total.note}</td>
           </tr>
         </tfoot>
       </table>
@@ -694,7 +694,7 @@ const newWork = (round: number): Work => ({
   min: "",
   max: "",
   stored: [null, null, null, null],
-  card: [EMPTY_ENTRY, EMPTY_ENTRY, EMPTY_ENTRY],
+  card: [EMPTY_ENTRY, EMPTY_ENTRY],
   sent: false,
 });
 const FIRST_WORK: readonly Work[] = Array.from({ length: LESSON_62_TOTAL_STEPS }, () => newWork(0));
@@ -883,8 +883,6 @@ export function Langkah62({
         <BoatCard
           key={id}
           id={id}
-          round={round}
-          at={i}
           entry={card[i]}
           onChange={(entry) => change({ card: replaceAt(card, i, entry) })}
         />

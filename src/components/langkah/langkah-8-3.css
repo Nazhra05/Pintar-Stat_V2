@@ -153,6 +153,15 @@
   font-size: 14.5px;
 }
 
+.l83-heads {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 24px 6px 18px;
+  background: var(--color-surface-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .l83-row {
   display: flex;
   flex-wrap: wrap;

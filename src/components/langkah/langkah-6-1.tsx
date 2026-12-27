@@ -162,9 +162,15 @@ function FolderRow({ folders }: { readonly folders: Folders }) {
 }
 
 /** A table with nothing but one name and its figure. */
-function OneFigure({ name, figure }: { readonly name: string; readonly figure: string }) {
+function OneFigure({ name, head, figure }: { readonly name: string; readonly head: string; readonly figure: number }) {
   return (
     <table className="l61-table l61-table--one">
+      <thead>
+        <tr>
+          <th scope="col">Yang dihitung</th>
+          <th scope="col">{head}</th>
+        </tr>
+      </thead>
       <tbody>
         <tr>
           <th scope="row">{name}</th>
@@ -302,7 +308,7 @@ function SchoolScene({
 }) {
   const [held, setHeld] = useState<Gift | null>(null);
   const [over, setOver] = useState<number | null>(null);
-  const { thing, measure, help, places, folders } = current;
+  const { thing, measure, unit, help, places, folders } = current;
   const words: Readonly<Record<Gift, string>> = { trophy: "piala", help };
   const give = (gift: Gift, row: number | null) => {
     if (row !== null) onChange(giveTo(gifts, gift, row));
@@ -356,7 +362,9 @@ function SchoolScene({
         <thead>
           <tr>
             <th scope="col">Kecamatan</th>
-            <th scope="col">{measure}</th>
+            <th scope="col">
+              {measure} ({unit})
+            </th>
             <th scope="col">Kiriman</th>
           </tr>
         </thead>
@@ -476,7 +484,7 @@ function CakeScene({
         <thead>
           <tr>
             <th scope="col">Nama</th>
-            <th scope="col">Umur</th>
+            <th scope="col">Umur (tahun)</th>
             <th scope="col">Kue</th>
           </tr>
         </thead>
@@ -583,7 +591,7 @@ function TripScene({
   readonly sent: boolean;
   readonly onChoose: (month: number) => void;
 }) {
-  const { name, count, now, plan, folders } = current;
+  const { name, unit, count, now, plan, folders } = current;
   return (
     <>
       {sent && month !== null ? (
@@ -595,7 +603,7 @@ function TripScene({
           Sekarang bulan {MONTHS[now]}. {plan}
         </Strip>
       )}
-      <OneFigure name={name} figure={String(count)} />
+      <OneFigure name={name} head={`Jumlah (${unit})`} figure={count} />
       <FolderRow folders={folders} />
       <div className="l61-months" role="group" aria-label="Bulan datangnya">
         {MONTHS.map((one, i) => (
@@ -629,41 +637,69 @@ function ReadingScene({
   readonly onChange: (next: Partial<Reading>) => void;
 }) {
   const { name, percent, readers, options, folders } = current;
+  const [open, setOpen] = useState<ReadingPart>(READING_PARTS.find((part) => reading[part] === null) ?? "meaning");
+  const choose = (part: ReadingPart, place: number) => {
+    onChange({ [part]: place });
+    const next = READING_PARTS.find((one) => one !== part && reading[one] === null);
+    if (next === undefined) return;
+    setOpen(next);
+    // The button that was pressed goes away with its part
+    document.getElementById(`l61-part-${next}`)?.focus({ preventScroll: true });
+  };
   return (
     <>
-      <ul className="l61-readers" aria-live="polite">
-        {READING_PARTS.map((part) => {
-          const chosen = sent ? options[part][reading[part] ?? 0] : null;
-          return (
-            <li key={part} className={chosen && !chosen.right ? "l61-here" : ""}>
-              <Person name={LOOKS[readers[part].name]} mood={chosen ? (chosen.right ? "glad" : "worried") : "thinking"} />
-              {chosen ? <Scene name={ACT_PICTURES[part][chosen.right ? "right" : "wrong"]} width={144} height={120} /> : null}
-              <p>{chosen ? chosen.act : readers[part].plan}</p>
-            </li>
-          );
-        })}
-      </ul>
-      <OneFigure name={name} figure={`${percent}%`} />
+      {sent ? (
+        <ul className="l61-readers" aria-live="polite">
+          {READING_PARTS.map((part) => {
+            const { text, act, right } = options[part][reading[part] ?? 0];
+            return (
+              <li key={part} className={right ? "" : "l61-here"}>
+                <Person name={LOOKS[readers[part].name]} mood={right ? "glad" : "worried"} />
+                <Scene name={ACT_PICTURES[part][right ? "right" : "wrong"]} width={144} height={120} />
+                <p>
+                  <span>Kamu menulis: “{text}”</span>
+                  {act}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      <OneFigure name={name} head="Persentase (%)" figure={percent} />
       <FolderRow folders={folders} />
-      <div className="l61-note">
-        {READING_PARTS.map((part) => (
-          <div key={part} role="group" aria-label={READING_PART_NAMES[part]}>
-            <h2>{READING_PART_NAMES[part]}</h2>
-            {options[part].map(({ text }, i) => (
-              <button
-                key={text}
-                type="button"
-                className="l61-button"
-                aria-pressed={reading[part] === i}
-                disabled={sent}
-                onClick={() => onChange({ [part]: i })}
-              >
-                {text}
-              </button>
-            ))}
-          </div>
-        ))}
-      </div>
+      {sent ? null : (
+        <div className="l61-note">
+          {READING_PARTS.map((part) => {
+            const chosen = reading[part];
+            return (
+              <Fragment key={part}>
+                <button
+                  type="button"
+                  id={`l61-part-${part}`}
+                  className="l61-part"
+                  aria-expanded={open === part}
+                  onClick={() => setOpen(part)}
+                >
+                  <Person name={LOOKS[readers[part].name]} mood="thinking" />
+                  <span>
+                    <strong>{READING_PART_NAMES[part]}</strong>
+                    {open === part || chosen === null ? readers[part].plan : `“${options[part][chosen].text}”`}
+                  </span>
+                </button>
+                {open === part ? (
+                  <div className="l61-sentences" role="group" aria-label={READING_PART_NAMES[part]}>
+                    {options[part].map(({ text }, i) => (
+                      <button key={text} type="button" className="l61-button" aria-pressed={chosen === i} onClick={() => choose(part, i)}>
+                        {text}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </Fragment>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }

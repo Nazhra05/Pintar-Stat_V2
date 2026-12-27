@@ -5,6 +5,7 @@ import {
   BOOKS_PER_VISITOR,
   DIRECTION_WORDS,
   EMPTY_REPORT,
+  OWN_POST,
   bookCaseOf,
   bookHint,
   bookOutcome,
@@ -16,6 +17,8 @@ import {
   chairHint,
   chairOutcome,
   chairsResult,
+  changeHint,
+  changeOutcome,
   differenceOf,
   extraChairs,
   fastest,
@@ -126,21 +129,13 @@ describe("chairs", () => {
 });
 
 describe("the month to compare with", () => {
-  const honest = (calendar: Calendar, month: number) => {
-    const change = { before: calendar[month].visitors, now: calendar[12].visitors };
-    const direction: Direction = change.now > change.before ? "up" : "down";
-    return { month, direction, percent: percentOf(change) };
-  };
-
   it("starts with the case of the card", () => {
     const card = calendarOf(0);
-    expect(card.map(monthName)[0]).toBe("Agustus tahun lalu");
-    expect(card.map(monthName)[12]).toBe("Agustus");
-    expect([card[0].visitors, card[11].visitors, card[12].visitors]).toEqual([160, 15, 120]);
-    expect(monthOutcome(card, { month: 0, direction: "down", percent: 25 })).toBeNull();
-    const july = monthOutcome(card, { month: 11, direction: "up", percent: 700 });
+    expect([card[0].visitors, card[12].visitors]).toEqual([160, 120]);
+    expect(monthOutcome(card, 0)).toBeNull();
+    const july = monthOutcome(card, 11);
     expect(july?.picture).toBe("garage");
-    expect(july?.why).toContain("dibanding Juli naik 700%");
+    expect(july?.why).toContain("Dibanding Juli, pengunjungnya naik 700%.");
   });
 
   it("only passes for the same month of last year, and every other month has its own story", () => {
@@ -149,51 +144,48 @@ describe("the month to compare with", () => {
       const pictures = new Set<string>();
       expect(calendar[0].name).toBe(calendar[12].name);
       expect(calendar[11].fact).toBeDefined(); // the month before, closest to the eye, was not an ordinary one
-      expect(monthOutcome(calendar, honest(calendar, 0))).toBeNull();
+      expect(monthOutcome(calendar, 0)).toBeNull();
       for (let month = 1; month < 12; month++) {
         const { visitors, fact } = calendar[month];
         expect(Number.isInteger(visitors) && visitors !== calendar[12].visitors).toBe(true);
-        const outcome = monthOutcome(calendar, honest(calendar, month));
+        const outcome = monthOutcome(calendar, month);
         pictures.add(outcome?.picture ?? "none");
-        expect(outcome?.why).toContain("Hitunganmu pas");
+        const change = { before: visitors, now: calendar[12].visitors };
+        expect(outcome?.why).toContain(`${DIRECTION_WORDS[change.now > visitors ? "up" : "down"]} ${writeNumber(Math.round(percentOf(change) * 10) / 10)}%.`);
         // "hampir sama" has to be true
-        if (!fact) expect(percentOf({ before: visitors, now: calendar[12].visitors })).toBeLessThan(6);
+        if (!fact) expect(percentOf(change)).toBeLessThan(6);
       }
       expect([...pictures].sort()).toEqual(["garage", "swapped", "waiting"]);
     }
   });
+});
 
-  it("sends a wrong sum back, for every month, with a sum that does not fit", () => {
+describe("the change since that month", () => {
+  const share = (calendar: Calendar) => ({ before: calendar[0].visitors, now: calendar[12].visitors });
+
+  it("sends a wrong figure back, with a sum that does not fit", () => {
     for (const round of ROUNDS.slice(0, 6)) {
       const calendar = calendarOf(round);
-      const now = calendar[12].visitors;
-      for (let month = 0; month < 12; month++) {
-        const before = calendar[month].visitors;
-        const right = honest(calendar, month);
-        const other: Direction = right.direction === "up" ? "down" : "up";
-        expect(monthOutcome(calendar, { ...right, direction: other })?.picture).toBe("returned");
-        if (month === 0) {
-          expect(monthOutcome(calendar, { ...right, percent: byNow({ before, now }) })?.picture).toBe("returned");
-          expect(monthOutcome(calendar, { ...right, percent: before - now })?.picture).toBe("returned");
-        }
-        for (const direction of ["up", "down"] as const) {
-          for (let percent = 0; percent <= 900; percent += 0.5) {
-            const outcome = monthOutcome(calendar, { month, direction, percent });
-            if (outcome?.picture !== "returned") continue;
-            const jadi = /berarti jadi ([\d.]+)\./.exec(outcome.why);
-            if (jadi) expect(Number(jadi[1].replace(".", ""))).not.toBe(now);
-            else expect(direction === "down" && percent > 100).toBe(true);
+      const { before, now } = share(calendar);
+      const percent = percentOf({ before, now });
+      expect(changeOutcome(calendar, { direction: "down", percent })).toBeNull();
+      expect(changeOutcome(calendar, { direction: "up", percent })).not.toBeNull();
+      expect(changeOutcome(calendar, { direction: "down", percent: byNow({ before, now }) })).not.toBeNull();
+      expect(changeOutcome(calendar, { direction: "down", percent: before - now })).not.toBeNull();
+      let passing = 0;
+      for (const direction of ["up", "down"] as const) {
+        for (let typed = 0; typed <= 900; typed += 0.5) {
+          const outcome = changeOutcome(calendar, { direction, percent: typed });
+          if (!outcome) {
+            if (typed <= 100 && Number.isInteger(typed)) passing++;
+            continue;
           }
+          const jadi = /berarti jadi ([\d.]+)\./.exec(outcome.why);
+          if (jadi) expect(Number(jadi[1].replace(".", ""))).not.toBe(now);
+          else expect(direction === "down" && typed > 100).toBe(true);
         }
       }
-    }
-  });
-
-  it("accepts a percentage rounded either way", () => {
-    const calendar = calendarOf(0);
-    const month = calendar.findIndex(({ visitors }) => visitors === 118);
-    for (const percent of [1, 1.7, 1.69, 2]) {
-      expect(monthOutcome(calendar, { month, direction: "up", percent })?.picture).toBe("waiting");
+      expect(passing).toBe(1); // of 202 ways to guess
     }
   });
 });
@@ -263,13 +255,21 @@ describe("three reading posts", () => {
     }
   });
 
+  it("leaves another kind of post to the learner every round, so that its place says nothing", () => {
+    const kinds = [0, 1, 2].map((round) => {
+      const posts = postsOf(round);
+      return OWN_POST === mostExtra(posts) ? "most" : OWN_POST === fastest(posts) ? "fastest" : "shrank";
+    });
+    expect(kinds).toEqual(["fastest", "shrank", "most"]);
+  });
+
   it("can only be sent when everything is filled in and shared out", () => {
     const posts = postsOf(0);
-    const reports = posts.map(rightReport);
-    expect(canSendPosts(reports, { chairs: 0, certificate: 0 })).toBe(true);
-    expect(canSendPosts(reports, { chairs: 0, certificate: null })).toBe(false);
-    expect(canSendPosts([reports[0], reports[1], EMPTY_REPORT], { chairs: 0, certificate: 1 })).toBe(false);
-    expect(canSendPosts([reports[0], reports[1], { ...reports[2], percent: "," }], { chairs: 0, certificate: 1 })).toBe(false);
+    const report = rightReport(posts[OWN_POST]);
+    expect(canSendPosts(report, { chairs: 0, certificate: 0 })).toBe(true);
+    expect(canSendPosts(report, { chairs: 0, certificate: null })).toBe(false);
+    expect(canSendPosts(EMPTY_REPORT, { chairs: 0, certificate: 1 })).toBe(false);
+    expect(canSendPosts({ ...report, percent: "," }, { chairs: 0, certificate: 1 })).toBe(false);
   });
 });
 
@@ -280,7 +280,7 @@ it("a second try cannot reuse the first answer", () => {
     expect(chairOutcome(chairCaseOf(next), guestsOf(chairCaseOf(round)))).not.toBeNull();
     const calendar = calendarOf(round);
     const same = { before: calendar[0].visitors, now: calendar[12].visitors };
-    expect(monthOutcome(calendarOf(next), { month: 0, direction: "down", percent: percentOf(same) })).not.toBeNull();
+    expect(changeOutcome(calendarOf(next), { direction: "down", percent: percentOf(same) })).not.toBeNull();
     const [now, then] = [postsOf(round), postsOf(next)];
     expect(mostExtra(then)).not.toBe(mostExtra(now));
     expect(fastest(then)).not.toBe(fastest(now));
@@ -331,61 +331,61 @@ describe("the hints", () => {
     }
   });
 
-  it("on months work a wrong figure out, and never point at the right month", () => {
+  it("on months say what was special there, and never point at the right month", () => {
     const kinds = new Set<string>();
     for (const round of ROUNDS.slice(0, 6)) {
       const calendar = calendarOf(round);
-      const now = calendar[12];
-      for (let month = 0; month < 12; month++) {
+      for (let month = 1; month < 12; month++) {
         const chosen = calendar[month];
-        const change = { before: chosen.visitors, now: now.visitors };
-        const right: Direction = change.now > change.before ? "up" : "down";
-        for (const direction of ["up", "down"] as const) {
-          for (const percent of [...TYPED, percentOf(change), byNow(change), differenceOf(change)]) {
-            const report = { month, direction, percent };
-            const outcome = monthOutcome(calendar, report);
-            if (!outcome) continue;
-            kinds.add(outcome.picture);
-            const where = `${monthName(chosen)} ${change.before} to ${change.now}, ${direction} ${percent}`;
-            const { explain, ask } = monthHint(calendar, report, outcome.picture);
-            expectClearHint({ explain, ask }, where);
-            expect(explain, where).toContain(monthName(chosen));
-            if (outcome.picture !== "returned") {
-              expect(explain, where).toContain(`${chosen.visitors} orang`);
-              expect(explain, where).toContain(now.name);
-              expect(`${explain} ${ask}`, where).not.toContain(monthName(calendar[0]));
-              expect(explain, where).not.toContain(String(calendar[0].visitors));
-              const others = calendar.map(({ visitors }) => visitors).filter((visitors) => visitors !== chosen.visitors);
-              if (outcome.picture === "swapped") expect(Math.max(...others), where).toBeLessThan(chosen.visitors);
-              if (outcome.picture === "garage") expect(others.filter((visitors) => visitors > chosen.visitors).length, where).toBeGreaterThanOrEqual(10);
-              continue;
-            }
-            expect(explain, where).toContain(`Dari ${change.before} ke ${change.now} orang, pengunjungnya ${DIRECTION_WORDS[right]}`);
-            expect(explain.includes(`, bukan ${DIRECTION_WORDS[direction]}.`), where).toBe(direction !== right);
-            if (!explain.includes("Persennya sudah cocok")) {
-              expect(explain, where).toContain(`Selisih ${differenceOf(change)} dari ${change.before} `);
-              expect(explain, where).toContain(`itu ${rounded(percentOf(change))}. Kamu menulis ${writeNumber(percent)}%`);
-            } else {
-              expect(direction, where).not.toBe(right);
-              expect(Math.abs(percent - percentOf(change)), where).toBeLessThan(1);
-            }
+        const { picture } = monthOutcome(calendar, month)!;
+        kinds.add(picture);
+        const where = `${monthName(chosen)}, round ${round}`;
+        const { explain, ask } = monthHint(calendar, month, picture);
+        expectClearHint({ explain, ask }, where);
+        expect(explain, where).toContain(monthName(chosen));
+        expect(explain, where).toContain(`${chosen.visitors} orang`);
+        expect(explain, where).toContain(calendar[12].name);
+        expect(`${explain} ${ask}`, where).not.toContain(monthName(calendar[0]));
+        expect(explain, where).not.toContain(String(calendar[0].visitors));
+        const others = calendar.map(({ visitors }) => visitors).filter((visitors) => visitors !== chosen.visitors);
+        if (picture === "swapped") expect(Math.max(...others), where).toBeLessThan(chosen.visitors);
+        if (picture === "garage") expect(others.filter((visitors) => visitors > chosen.visitors).length, where).toBeGreaterThanOrEqual(10);
+      }
+    }
+    expect([...kinds].sort()).toEqual(["garage", "swapped", "waiting"]);
+  });
+
+  it("on the change work a wrong figure out", () => {
+    for (const round of ROUNDS.slice(0, 6)) {
+      const calendar = calendarOf(round);
+      const change = { before: calendar[0].visitors, now: calendar[12].visitors };
+      for (const direction of ["up", "down"] as const) {
+        for (const percent of [...TYPED, percentOf(change), byNow(change), differenceOf(change)]) {
+          if (!changeOutcome(calendar, { direction, percent })) continue;
+          const where = `${change.before} to ${change.now}, ${direction} ${percent}`;
+          const { explain, ask } = changeHint(calendar, { direction, percent });
+          expectClearHint({ explain, ask }, where);
+          expect(explain, where).toContain(`Dari ${change.before} ke ${change.now} orang, pengunjungnya turun`);
+          expect(explain.includes(", bukan naik."), where).toBe(direction === "up");
+          if (explain.includes("Persennya sudah cocok")) {
+            expect(direction, where).toBe("up");
+            expect(Math.abs(percent - percentOf(change)), where).toBeLessThan(1);
+          } else {
+            expect(explain, where).toContain(`Selisih ${differenceOf(change)} dari ${change.before} `);
+            expect(explain, where).toContain(`itu ${rounded(percentOf(change))}. Kamu menulis ${writeNumber(percent)}%`);
           }
         }
       }
     }
-    expect([...kinds].sort()).toEqual(["garage", "returned", "swapped", "waiting"]);
   });
 
   it("on the posts take the first thing that missed, with the figures of that post", () => {
     for (const round of ROUNDS) {
       const posts = postsOf(round);
       const [most, best] = [mostExtra(posts), fastest(posts)];
-      const good = posts.map((post): PostReport => ({
-        direction: post.now > post.before ? "up" : "down",
-        amount: String(differenceOf(post)),
-        percent: String(percentOf(post)),
-      }));
-      const bad = good.map((report): PostReport => ({ ...report, percent: "3" }));
+      const post = posts[OWN_POST];
+      const right: Direction = post.now > post.before ? "up" : "down";
+      const bad: PostReport = { direction: right, amount: String(differenceOf(post)), percent: "3" };
       for (let chairs = 0; chairs < 3; chairs++) {
         for (let certificate = 0; certificate < 3; certificate++) {
           if (chairs === most && certificate === best) continue;
@@ -403,26 +403,24 @@ describe("the hints", () => {
           );
         }
       }
-      posts.forEach((post, i) => {
-        const difference = differenceOf(post);
-        for (const direction of ["up", "down"] as const) {
-          for (const people of [difference, post.now, 1, 999]) {
-            for (const percent of [percentOf(post), byNow(post), difference, 3, 52, 150]) {
-              const report: PostReport = { direction, amount: String(people), percent: percent.toFixed(1) };
-              if (reportResult(post, report).right) continue;
-              const where = `${post.name} ${post.before} to ${post.now}, ${reportWords(report)}`;
-              const { explain, ask } = postsHint(posts, good.map((one, j) => (j === i ? report : one)), { chairs: most, certificate: best });
-              expectClearHint({ explain, ask }, where);
-              expect(explain, where).toContain(`Di ${post.name} kamu menulis `);
-              expect(explain, where).toContain(`${difference} orang, dan ${difference} dari ${post.before} itu ${rounded(percentOf(post))}.`);
-              const peopleFit = direction === good[i].direction && people === difference;
-              expect(explain.includes(`${writeNumber(people)} orang. Dari`) || explain.includes(`${writeNumber(people)} orang, padahal`), where).toBe(!peopleFit);
-              const leads = /berarti jadi ([\d.]+), padahal yang datang (\d+)/.exec(explain);
-              if (leads) expect(leads[1], where).not.toBe(leads[2]);
-            }
+      const difference = differenceOf(post);
+      for (const direction of ["up", "down"] as const) {
+        for (const people of [difference, post.now, 1, 999]) {
+          for (const percent of [percentOf(post), byNow(post), difference, 3, 52, 150]) {
+            const report: PostReport = { direction, amount: String(people), percent: percent.toFixed(1) };
+            if (reportResult(post, report).right) continue;
+            const where = `${post.name} ${post.before} to ${post.now}, ${reportWords(report)}`;
+            const { explain, ask } = postsHint(posts, report, { chairs: most, certificate: best });
+            expectClearHint({ explain, ask }, where);
+            expect(explain, where).toContain(`Di ${post.name} kamu menulis `);
+            expect(explain, where).toContain(`${difference} orang, dan ${difference} dari ${post.before} itu ${rounded(percentOf(post))}.`);
+            const peopleFit = direction === right && people === difference;
+            expect(explain.includes(`${writeNumber(people)} orang. Dari`) || explain.includes(`${writeNumber(people)} orang, padahal`), where).toBe(!peopleFit);
+            const leads = /berarti jadi ([\d.]+), padahal yang datang (\d+)/.exec(explain);
+            if (leads) expect(leads[1], where).not.toBe(leads[2]);
           }
         }
-      });
+      }
     }
   });
 });

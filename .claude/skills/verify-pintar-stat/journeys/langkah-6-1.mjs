@@ -55,7 +55,7 @@ export default async function jenisMetadata({ page, expect, step, shot, db, fill
   /** The rows of the table on the stage: { name, figure }. */
   const rows = () => page.locator(".l61-table tbody tr").evaluateAll((all) => all.map((row) => ({
     name: row.querySelector("th").textContent,
-    figure: Number(row.querySelector("td").textContent.replace("%", "")),
+    figure: Number(row.querySelector("td").textContent),
   })));
   const sorted = async () => (await rows()).sort((a, b) => a.figure - b.figure);
 
@@ -68,7 +68,10 @@ export default async function jenisMetadata({ page, expect, step, shot, db, fill
     await button(`Kirim ke ${help.name}`).click();
   };
 
+  const heads = (names) => expect(page.locator(".l61-table").getByRole("columnheader")).toHaveText(names);
+
   /* ---------- Screen 4 ---------- */
+  /** One part is open at a time: a choice opens the next one. */
   const write = async (meaning, direction, limit) => {
     await group("Artinya").getByRole("button", { name: meaning }).click();
     await group("Arah yang baik").getByRole("button", { name: direction }).click();
@@ -107,6 +110,7 @@ export default async function jenisMetadata({ page, expect, step, shot, db, fill
   await start(/Bagikan satu piala/);
   await view("trophy");
   await expect(dock("Kirim keduanya")).toBeDisabled();
+  await heads(["Kecamatan", "Murid per guru (orang)", "Kiriman"]);
   await expect(page.locator(".l61-sheet")).toHaveCount(0); // the folders are closed, and nothing says which one to open
   const first = await rows();
   let places = await sorted();
@@ -167,6 +171,7 @@ export default async function jenisMetadata({ page, expect, step, shot, db, fill
 
   step("cake: the highest figure, then a young one, then the oldest who is known");
   await start(/Antar kue/); await view("cake");
+  await heads(["Nama", "Umur (tahun)", "Kue"]);
   await expect(dock("Kirim kuenya")).toBeDisabled();
   let people = await sorted();
   const residents = people.map(({ name }) => name);
@@ -199,6 +204,7 @@ export default async function jenisMetadata({ page, expect, step, shot, db, fill
     return MONTHS.findIndex((month) => text.includes(month));
   };
   await start(/Pilih bulan/); await view("trip");
+  await heads(["Yang dihitung", "Jumlah (orang)"]);
   await expect(dock("Kirim kendaraannya")).toBeDisabled();
   const [thing] = await rows();
   const now = (await page.locator(".l61-strip p").textContent()).match(/Sekarang bulan (\S+)\./)[1];
@@ -220,10 +226,21 @@ export default async function jenisMetadata({ page, expect, step, shot, db, fill
 
   step("reading: three parts misread, then only the limit, then all three right");
   await start(/Tulis cara membaca/); await view("reading");
+  await heads(["Yang dihitung", "Persentase (%)"]);
+  await expect(page.locator(".l61-sentences")).toHaveCount(1);
   await expect(dock("Kirim tulisannya")).toBeDisabled();
   const [figure] = await rows();
   await write(/^Ada /, (await goodDirection()).source.includes("kecil") ? /Makin besar/ : /Makin kecil/, /setiap/);
+  // Everything is chosen and the figure, the folders and the sentences fit on one screen
+  await page.locator(".l61-table").scrollIntoViewIfNeeded();
+  const [top, bottom] = await page.evaluate(() => [".l61-table", ".l61-note"].map((one) => document.querySelector(one).getBoundingClientRect())
+    .map(({ top, bottom }, i) => (i === 0 ? top : bottom)));
+  const room = await page.evaluate(() => document.querySelector(".ila-dock").getBoundingClientRect().top - document.querySelector(".ila-topbar").getBoundingClientRect().bottom);
+  expect(bottom - top).toBeLessThanOrEqual(room);
   await view("reading-written");
+  // A part that is done opens again and keeps what was chosen
+  await page.locator(".l61-part", { hasText: "Artinya" }).click();
+  await expect(group("Artinya").getByRole("button", { name: /^Ada / })).toHaveAttribute("aria-pressed", "true");
   await dock("Kirim tulisannya").click();
   await says("Tiga orang bertindak di luar dugaan."); await expect(misled()).toHaveCount(3);
   await view("reading-three");

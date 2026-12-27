@@ -242,34 +242,40 @@
   line-height: 1.35;
 }
 
-.l82-sheet li {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 82px;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 12px 9px 10px;
+.l82-sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+
+.l82-sheet :is(th, td) {
+  padding: 7px 5px 9px;
   border-bottom: 1px solid var(--color-border-subtle);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.l82-sheet :is(th, td):first-child {
+  padding-left: 12px;
+}
+
+.l82-sheet thead {
+  background: var(--color-surface-muted);
+  font-size: 14px;
 }
 
 .l82-sheet .l82-thing {
-  width: 100%;
+  width: 38px;
+  margin-bottom: 2px;
 }
 
 .l82-sheet .l82-marked {
   background: var(--color-brand-soft);
 }
 
-.l82-sheet p {
-  font-size: 14px;
-  line-height: 1.35;
-}
-
-.l82-sheet p > * {
-  display: block;
-}
-
 .l82-sheet strong {
-  font-size: 15px;
+  display: block;
   font-weight: 700;
 }
 
@@ -579,10 +585,21 @@
     font-size: 15.5px;
   }
 
-  .l82-sheet li {
-    grid-template-columns: 40px minmax(0, 1fr) 78px;
-    gap: 8px;
-    padding: 6px 8px 8px;
+  .l82-sheet table {
+    font-size: 14px;
+  }
+
+  .l82-sheet :is(th, td) {
+    padding: 6px 4px 8px;
+  }
+
+  .l82-sheet :is(th, td):first-child {
+    padding-left: 8px;
+  }
+
+  .l82-sheet .l82-button {
+    width: 72px;
+    padding: 5px 4px;
   }
 
   .l82-photos {

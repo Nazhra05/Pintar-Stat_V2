@@ -219,39 +219,25 @@ export function monthName({ name, lastYear }: Month): string {
   return lastYear ? `${name} tahun lalu` : name;
 }
 
-export interface MonthReport {
-  /** Position in the calendar. */
-  readonly month: number;
+/** Compared with the same month of last year. */
+export interface ChangeReport {
   readonly direction: Direction;
   readonly percent: number;
 }
 
-/** What the stage shows: a van in the garage, books that were swapped, a nagari that waits, or the report back on the desk. */
-export type MonthPicture = "garage" | "swapped" | "waiting" | "returned";
+/** What the stage shows for another month: a van in the garage, books that were swapped, or a nagari that waits. */
+export type MonthPicture = "garage" | "swapped" | "waiting";
 
-function impliedVisitors(before: number, { direction, percent }: MonthReport): number {
+function impliedVisitors(before: number, { direction, percent }: ChangeReport): number {
   return Math.round(before * (1 + ((direction === "up" ? 1 : -1) * percent) / 100));
 }
 
-export function monthOutcome(calendar: Calendar, report: MonthReport): (Outcome & { readonly picture: MonthPicture }) | null {
-  const chosen = calendar[report.month];
+/** What comes of the month the office compares with. Null for the one that is fair. */
+export function monthOutcome(calendar: Calendar, month: number): (Outcome & { readonly picture: MonthPicture }) | null {
+  if (month === 0) return null;
+  const chosen = calendar[month];
   const change = { before: chosen.visitors, now: calendar[12].visitors };
-  const direction = directionOf(change);
-  const implied = impliedVisitors(change.before, report);
-  const fits = implied === change.now || (report.direction === direction && closeTo(report.percent, percentOf(change)));
-  if (!fits) {
-    const typed = `${DIRECTION_WORDS[report.direction]} ${writeNumber(report.percent)}%`;
-    return {
-      picture: "returned",
-      label: "Laporanmu dikembalikan.",
-      why:
-        implied < 0
-          ? `Kamu menulis ${typed}. Dari ${change.before} pengunjung, paling banyak bisa turun 100%.`
-          : `Dari ${change.before} pengunjung, ${typed} berarti jadi ${writeNumber(implied)}. Padahal yang datang ${change.now}.`,
-    };
-  }
-  if (report.month === 0) return null;
-  const compared = `Hitunganmu pas: dibanding ${monthName(chosen)} ${DIRECTION_WORDS[direction]} ${writePercent(percentOf(change))}.`;
+  const compared = `Dibanding ${monthName(chosen)}, pengunjungnya ${DIRECTION_WORDS[directionOf(change)]} ${writePercent(percentOf(change))}.`;
   if (chosen.fact === "libur sekolah") {
     return {
       picture: "garage",
@@ -273,24 +259,9 @@ export function monthOutcome(calendar: Calendar, report: MonthReport): (Outcome 
   };
 }
 
-/**
- * The next try brings another calendar. A wrong figure is worked out; the right month has the same
- * place in every calendar, so about the month the hint stops before the answer.
- */
-export function monthHint(calendar: Calendar, report: MonthReport, picture: MonthPicture): IlaHint {
-  const [chosen, now] = [calendar[report.month], calendar[12]];
-  if (picture === "returned") {
-    const change = { before: chosen.visitors, now: now.visitors };
-    const [difference, right] = [differenceOf(change), directionOf(change)];
-    const way = report.direction === right ? `${DIRECTION_WORDS[right]} ${difference}` : `${DIRECTION_WORDS[right]}, bukan ${DIRECTION_WORDS[report.direction]}`;
-    const figure = closeTo(report.percent, percentOf(change))
-      ? `Angka awalnya bulan yang kamu ketuk, ${monthName(chosen)}. Persennya sudah cocok.`
-      : `Selisih ${difference} dari ${change.before} di ${monthName(chosen)} itu ${writePercent(percentOf(change))}. Kamu menulis ${writeNumber(report.percent)}%${percentOrigin(change, report.percent, "bulan ini")}`;
-    return {
-      explain: `Dari ${change.before} ke ${change.now} orang, pengunjungnya ${way}. ${figure}`,
-      ask: "Di laporan berikutnya, berapa selisihnya, dan dari angka awal yang mana?",
-    };
-  }
+/** The right month has the same place in every calendar, so the hint stops before the answer. */
+export function monthHint(calendar: Calendar, month: number, picture: MonthPicture): IlaHint {
+  const [chosen, now] = [calendar[month], calendar[12]];
   const what = {
     garage: `, waktu sekolah libur dan hanya ${chosen.visitors} orang yang datang. Dibanding bulan sesepi itu, hampir semua bulan terlihat naik. ${now.name} bukan bulan libur.`,
     swapped: `, waktu ada lomba membaca dan ${chosen.visitors} orang datang. Dibanding bulan seramai itu, semua bulan lain terlihat turun. Di ${now.name} tidak ada lomba.`,
@@ -302,13 +273,46 @@ export function monthHint(calendar: Calendar, report: MonthReport, picture: Mont
   };
 }
 
-/* ---------- Screen 4: three reading posts, sent together ---------- */
+const yearChange = (calendar: Calendar): Change => ({ before: calendar[0].visitors, now: calendar[12].visitors });
+
+/** The change since the same month of last year. */
+export function changeOutcome(calendar: Calendar, report: ChangeReport): Outcome | null {
+  const change = yearChange(calendar);
+  const implied = impliedVisitors(change.before, report);
+  if (implied === change.now || (report.direction === directionOf(change) && closeTo(report.percent, percentOf(change)))) return null;
+  const typed = `${DIRECTION_WORDS[report.direction]} ${writeNumber(report.percent)}%`;
+  return {
+    label: "Laporanmu dikembalikan.",
+    why:
+      implied < 0
+        ? `Kamu menulis ${typed}. Dari ${change.before} pengunjung, paling banyak bisa turun 100%.`
+        : `Dari ${change.before} pengunjung, ${typed} berarti jadi ${writeNumber(implied)}. Padahal yang datang ${change.now}.`,
+  };
+}
+
+/** Worked out to the end: the next try brings another calendar. */
+export function changeHint(calendar: Calendar, report: ChangeReport): IlaHint {
+  const change = yearChange(calendar);
+  const [difference, right] = [differenceOf(change), directionOf(change)];
+  const way = report.direction === right ? `${DIRECTION_WORDS[right]} ${difference}` : `${DIRECTION_WORDS[right]}, bukan ${DIRECTION_WORDS[report.direction]}`;
+  const figure = closeTo(report.percent, percentOf(change))
+    ? "Persennya sudah cocok."
+    : `Selisih ${difference} dari ${change.before} itu ${writePercent(percentOf(change))}. Kamu menulis ${writeNumber(report.percent)}%${percentOrigin(change, report.percent, "bulan ini")}`;
+  return {
+    explain: `Dari ${change.before} ke ${change.now} orang, pengunjungnya ${way}. ${figure}`,
+    ask: "Di laporan berikutnya, berapa selisihnya, dan dari angka awal yang mana?",
+  };
+}
+
+/* ---------- Screen 4: three reading posts, one of them still to be worked out ---------- */
 
 export interface Post extends Change {
   readonly name: string;
 }
 
 export const POST_NAMES = ["Sangir", "Pauh Duo", "Sungai Pagu"] as const;
+/** The report of the learner; a colleague did the others. Which kind of post it is moves on every round. */
+export const OWN_POST = 1;
 
 /** The post with the most new visitors, the one that grew fastest, and the one that shrank. */
 const POST_CASES: readonly (readonly [Change, Change, Change])[] = [
@@ -363,8 +367,8 @@ export function reportWords({ direction, amount, percent }: PostReport): string 
   return `${DIRECTION_WORDS[direction]} ${writeNumber(people)} orang, ${writeNumber(share)}%`;
 }
 
-export function canSendPosts(reports: readonly PostReport[], sharing: Sharing): boolean {
-  return reports.every((report) => reportWords(report) !== null) && GIFTS.every((gift) => sharing[gift] !== null);
+export function canSendPosts(report: PostReport, sharing: Sharing): boolean {
+  return reportWords(report) !== null && GIFTS.every((gift) => sharing[gift] !== null);
 }
 
 /** One line of the results. `yours` and `real` only when the figures of the learner differ. */
@@ -376,10 +380,15 @@ export interface Result {
   readonly real?: string;
 }
 
+/** "naik 40 orang, 20%", as it should be: so did the colleague. */
+export function realWords(post: Post): string {
+  return `${DIRECTION_WORDS[directionOf(post)]} ${differenceOf(post)} orang, ${writePercent(percentOf(post))}`;
+}
+
 export function reportResult(post: Post, report: PostReport): Result {
   const direction = directionOf(post);
   const difference = differenceOf(post);
-  const real = `${DIRECTION_WORDS[direction]} ${difference} orang, ${writePercent(percentOf(post))}`;
+  const real = realWords(post);
   const typed = readNumber(report.percent);
   const percentRight = closeTo(typed, percentOf(post));
   if (report.direction === direction && readNumber(report.amount) === difference && percentRight) {
@@ -450,10 +459,10 @@ function reportHint(post: Post, { direction, amount, percent }: PostReport): Ila
 }
 
 /**
- * About the first thing that missed, in the order of the results: chairs, certificate, reports. The
+ * About the first thing that missed, in the order of the results: chairs, certificate, report. The
  * next try brings three other posts, but the way to share out stays the same, so it is not told.
  */
-export function postsHint(posts: readonly Post[], reports: readonly PostReport[], { chairs, certificate }: Sharing): IlaHint {
+export function postsHint(posts: readonly Post[], report: PostReport, { chairs, certificate }: Sharing): IlaHint {
   const [most, best] = [posts[mostExtra(posts)], posts[fastest(posts)]];
   const chairsAt = chairs === null ? most : posts[chairs];
   const certificateAt = certificate === null ? best : posts[certificate];
@@ -479,6 +488,5 @@ export function postsHint(posts: readonly Post[], reports: readonly PostReport[]
       ask: "Di tiga pos berikutnya, “tumbuh paling cepat” terlihat dari jumlah orang, atau dari persennya?",
     };
   }
-  const wrong = posts.findIndex((post, i) => !reportResult(post, reports[i]).right);
-  return reportHint(posts[wrong], reports[wrong]);
+  return reportHint(posts[OWN_POST], report);
 }

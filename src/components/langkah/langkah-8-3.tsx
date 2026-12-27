@@ -124,6 +124,10 @@ function YearTable({ current, note, held = null, over = null, onStick, onTake }:
     <div className="l83-table" role="group" aria-label={`Tabel ${title}`}>
       <h2>{title}</h2>
       <p>Dari {total} {unit}</p>
+      <div className="l83-heads" aria-hidden="true">
+        <span>Tahun</span>
+        <span>Jumlah ({unit})</span>
+      </div>
       {years.map((year, at) => (
         <div key={year} className={`l83-row ${over === at ? "l83-row--over" : ""}`} data-year>
           <button

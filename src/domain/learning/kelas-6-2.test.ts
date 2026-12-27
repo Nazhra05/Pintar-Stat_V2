@@ -7,6 +7,7 @@ import {
   EMPTY_ENTRY,
   REFERENSI_WAKTU_OPTIONS,
   STORED_AS,
+  TIME_IDS,
   TIPE_DATA_OPTIONS,
   arrivalsOf,
   boatOf,
@@ -25,7 +26,6 @@ import {
   lookalikes,
   metadataToStore,
   needsPersonalDataAnswer,
-  optionOrder,
   ownHint,
   readLimits,
   rightEntry,
@@ -187,32 +187,61 @@ describe("number, text or date", () => {
 });
 
 describe("Tari takes over", () => {
-  const entries: readonly CardEntry[] = [null, ...optionOrder(0, 0).times].flatMap((time) => [null, 0, 1, 2].map((rule) => ({ time, rule })));
+  const entries: readonly CardEntry[] = [null, ...TIME_IDS].flatMap((time) => [null, 0, 1, 2].map((rule) => ({ time, rule })));
   const outcome = (boats: readonly BoatId[], card: readonly CardEntry[]) => tariOutcome(boats.flatMap((id, i) => fillFromCard(id, card[i])));
 
   it("starts with the case of the card: empty entries are guessed", () => {
+    expect(boatsOf(0)).toEqual(["rusak", "penyewa"]);
     const [rusak, penyewa] = boatsOf(0).map((id) => fillFromCard(id, { ...rightEntry(id), rule: null }));
     expect(rusak[0]).toMatchObject({ tari: "lima", yours: "5" });
-    expect(penyewa[1]).toMatchObject({ when: "Oktober, dermaga tutup", tari: "0" });
+    expect(penyewa[1]).toMatchObject({ when: "Oktober, dermaga tutup", tari: "0", tariNote: null, yours: "kosong", yourNote: "tutup" });
     const lastYear = fillFromCard("penyewa", { ...rightEntry("penyewa"), time: null })[0];
     expect(lastYear).toMatchObject({ tari: "95", yours: "150" });
     expect(lastYear.trouble?.why).toContain("angka tahun lalu");
   });
 
-  it("writes what the learner wrote for 1 of 16 entries per column, so 1 of 729 filled cards", () => {
+  it("writes what the learner wrote for 1 of 16 entries per column, so 1 of 81 filled cards", () => {
     for (const id of new Set(ROUNDS.flatMap(boatsOf))) {
       const passing = entries.filter((entry) => fillFromCard(id, entry).every(({ trouble }) => trouble === null));
       expect(passing, id).toEqual([rightEntry(id)]);
       for (const { time, rule } of entries) {
-        for (const { tari, yours, trouble } of fillFromCard(id, { time, rule })) {
-          expect(trouble === null, `${id} ${time} ${rule}`).toBe(tari === yours);
+        for (const { tari, tariNote, yours, yourNote, trouble } of fillFromCard(id, { time, rule })) {
+          expect(trouble === null, `${id} ${time} ${rule}`).toBe(tari === yours && tariNote === yourNote);
         }
       }
     }
     const filled = entries.filter(({ time, rule }) => time !== null && rule !== null);
-    for (const round of ROUNDS.slice(0, 3)) {
-      expect(combinations(filled, 3).filter((card) => outcome(boatsOf(round), card) === null)).toHaveLength(1);
-      expect(combinations(filled, 3)).toHaveLength(729);
+    expect(combinations(filled, 2)).toHaveLength(81);
+    for (const round of ROUNDS) {
+      expect(combinations(filled, 2).filter((card) => outcome(boatsOf(round), card) === null)).toEqual([boatsOf(round).map(rightEntry)]);
+    }
+  });
+
+  it("asks for two different times and rules in every round, and never for the same ones twice in a row", () => {
+    const rightLabels = (round: number) => boatsOf(round).map((id) => [timeLabel(rightEntry(id).time!), rulesOf(id)[rightEntry(id).rule!]]);
+    const rightPlaces = (round: number) =>
+      boatsOf(round).map((id) => [TIME_IDS.indexOf(rightEntry(id).time!), rightEntry(id).rule!]);
+    for (const round of ROUNDS) {
+      const [first, second] = rightLabels(round);
+      expect([first[0] === second[0], first[1] === second[1]], String(round)).toEqual([false, false]);
+      // By what the buttons say, and by where they stand: the times alone and the rules alone already change
+      for (const right of [rightLabels, rightPlaces]) {
+        for (const part of [0, 1]) {
+          expect(right(round).map((entry) => entry[part]), `${round} ${part}`).not.toEqual(right(round + 1).map((entry) => entry[part]));
+        }
+      }
+    }
+    // Writing digits is the answer for a column in some rounds only
+    expect(ROUNDS.slice(0, 4).map((round) => rightLabels(round).flat().includes("Tulis dengan angka"))).toEqual([true, false, true, false]);
+  });
+
+  it("puts a figure or an empty box into the table, and a remark beside it", () => {
+    for (const id of new Set(ROUNDS.flatMap(boatsOf))) {
+      const { special } = boatOf(id);
+      for (const { writes, note } of special?.rules ?? []) {
+        expect(writes, id).toMatch(/^(\d+(,\d+)?|kosong)$/);
+        if (note) expect(writes, id).toBe("kosong");
+      }
     }
   });
 
@@ -235,10 +264,7 @@ describe("Tari takes over", () => {
       const boats = boatsOf(round);
       expect(outcome(boats, boats.map(() => EMPTY_ENTRY))).not.toBeNull();
       for (const place of [0, 1, 2]) {
-        const card = boats.map((_, i) => {
-          const { times, rules } = optionOrder(round, i);
-          return { time: times[place], rule: rules[place] };
-        });
+        const card = boats.map(() => ({ time: TIME_IDS[place], rule: place }));
         expect(outcome(boats, card), `${round} ${place}`).not.toBeNull();
       }
       expect(outcome(boats, boats.map(rightEntry))).toBeNull();
@@ -265,7 +291,7 @@ describe("the texts of the first three screens", () => {
     const texts = [
       ...ROUNDS.slice(0, 5).flatMap((round) => [gateOutcome(gateOf(round), { min: 2, max: 3 }), gateOutcome(gateOf(round), { min: null, max: null })]),
       ...ROUNDS.slice(0, 3).flatMap((round) => STORED_AS.map(({ id }) => storeOutcome(columnsOf(round), columnsOf(round).map(() => id)))),
-      ...ROUNDS.slice(0, 3).flatMap((round) =>
+      ...ROUNDS.slice(0, 4).flatMap((round) =>
         boatsOf(round).flatMap((id) => [0, 1, 2].flatMap((rule) => fillFromCard(id, { time: null, rule }).map(({ trouble }) => trouble)))
       ),
     ].flatMap((one) => (one ? [one.label, one.why] : []));
@@ -416,19 +442,24 @@ describe("the metadata of the own data", () => {
     const fill = (change: Partial<MetadataVariabelFields>) => fillExample({ ...balitaForm, ...change }, { ...BALITA, sampleUnit: "anak" });
     expect(fill({})).toEqual({
       rows: [
-        { name: "Sudah melapor", written: "120 anak", note: null },
+        { name: "Sudah melapor", written: "120", note: null },
         { name: "Belum melapor", written: "kosong", note: "catatan: belum melapor" },
       ],
-      total: "120 anak",
+      total: { written: "120", note: null },
+      unit: "anak",
     });
-    expect(fill({ tipeData: "Teks / Kategori" }).total).toBe("tidak keluar");
+    expect(fill({ tipeData: "Teks / Kategori" }).total).toEqual({ written: "kosong", note: "tidak keluar" });
     expect(fillExample({ ...balitaForm, tipeData: "Teks / Kategori" }, { ...RENAMED, sampleUnit: "anak" })).toMatchObject({
       rows: [{ written: "contoh isian" }, { written: "kosong" }],
-      total: "tidak dijumlahkan",
+      total: { written: "kosong", note: "tidak dijumlahkan" },
+      unit: null,
     });
-    expect(fill({ tipeData: "Numerik (desimal)" }).rows[0].written).toBe("120,5 anak");
+    expect(fill({ tipeData: "Numerik (desimal)" }).rows[0].written).toBe("120,5");
     for (const aturanValidasi of ["Rentang 0 sampai 100 persen", "Mengikuti kode wilayah resmi"]) {
-      expect(fill({ aturanValidasi })).toMatchObject({ rows: [{ written: "tertahan" }, { written: "kosong" }], total: "belum ada" });
+      expect(fill({ aturanValidasi })).toMatchObject({
+        rows: [{ written: "kosong", note: expect.stringMatching(/^120 tertahan, /) }, { written: "kosong" }],
+        total: { written: "kosong", note: "belum ada" },
+      });
     }
   });
 });
@@ -485,7 +516,7 @@ describe("the hints about the own mistake", () => {
   });
 
   it("quotes the habit of the learner word for word from the notebook", () => {
-    for (const round of upTo(3)) {
+    for (const round of upTo(4)) {
       for (const id of boatsOf(round)) {
         const { special, notes } = boatOf(id);
         if (special) expect(notes.join(" ")).toContain(special.habit);
@@ -497,7 +528,7 @@ describe("the hints about the own mistake", () => {
     const entries: readonly CardEntry[] = ([null, "day", "month", "year"] as const).flatMap((time) =>
       [null, 0, 1, 2].map((rule) => ({ time, rule }))
     );
-    for (const round of upTo(3)) {
+    for (const round of upTo(4)) {
       const boats = boatsOf(round);
       boats.forEach((id, at) => {
         for (const entry of entries) {

@@ -42,6 +42,7 @@ export type SchoolThing = "teacher" | "book" | "computer" | "ball";
 interface SchoolStory {
   readonly thing: SchoolThing;
   readonly measure: string;
+  readonly unit: string;
   /** Which end of the figures is the good one. */
   readonly good: "low" | "high";
   /** From the best place to the one that needs help most. */
@@ -65,6 +66,7 @@ const SCHOOL_STORIES: readonly SchoolStory[] = [
   {
     thing: "teacher",
     measure: "Murid per guru",
+    unit: "orang",
     good: "low",
     figures: [12, 18, 24, 36],
     help: "guru baru",
@@ -88,6 +90,7 @@ const SCHOOL_STORIES: readonly SchoolStory[] = [
   {
     thing: "computer",
     measure: "Murid per komputer",
+    unit: "orang",
     good: "low",
     figures: [3, 5, 8, 14],
     help: "komputer baru",
@@ -111,6 +114,7 @@ const SCHOOL_STORIES: readonly SchoolStory[] = [
   {
     thing: "book",
     measure: "Buku per murid",
+    unit: "buku",
     good: "high",
     figures: [9, 7, 4, 2],
     help: "kiriman buku",
@@ -134,6 +138,7 @@ const SCHOOL_STORIES: readonly SchoolStory[] = [
   {
     thing: "ball",
     measure: "Bola per sekolah",
+    unit: "bola",
     good: "high",
     figures: [8, 5, 3, 1],
     help: "kiriman bola",
@@ -350,6 +355,7 @@ export type TripThing = "durian" | "kite" | "angler" | "tent";
 export interface TripCase {
   readonly thing: TripThing;
   readonly name: string;
+  readonly unit: string;
   readonly count: number;
   /** The month in which the figure was collected, and the one on the calendar now. */
   readonly collected: number;
@@ -370,6 +376,7 @@ const TRIP_CASES: readonly TripCase[] = [
   {
     thing: "durian",
     name: "Penjual durian",
+    unit: "orang",
     count: 65,
     collected: 11,
     now: 5,
@@ -394,6 +401,7 @@ const TRIP_CASES: readonly TripCase[] = [
   {
     thing: "kite",
     name: "Pemain layang-layang",
+    unit: "orang",
     count: 48,
     collected: 7,
     now: 3,
@@ -418,6 +426,7 @@ const TRIP_CASES: readonly TripCase[] = [
   {
     thing: "angler",
     name: "Pemancing di sungai",
+    unit: "orang",
     count: 54,
     collected: 2,
     now: 11,
@@ -442,6 +451,7 @@ const TRIP_CASES: readonly TripCase[] = [
   {
     thing: "tent",
     name: "Tenda di perkemahan",
+    unit: "tenda",
     count: 36,
     collected: 6,
     now: 10,

@@ -218,6 +218,7 @@ export default async function definisi({ page, expect, step, shot, db, fillCard 
 
   step("donors: ten everywhere, then every column by its definition");
   await start(/Isi tiga kolom/); await view("donors");
+  await expect(page.locator(".l51-register td:empty")).toHaveCount(0); // an empty cell would mean "not known"
   await expect(dock("Kirim ketiganya")).toBeDisabled();
   const names = (await register()).map(({ name }) => name);
   await fill([10, 10, 10]); await view("donors-ten");

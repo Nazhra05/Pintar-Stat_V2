@@ -348,9 +348,10 @@ function RequestArt({ id }: { readonly id: RequestId }) {
 interface RequestText {
   readonly words: string;
   readonly caption: string;
+  /** What a row is, and what is counted in it, with the unit. */
+  readonly heads: readonly [string, string];
   readonly rows: readonly string[];
   readonly remark: string;
-  readonly writeRow: (value: number) => string;
   /** Around the field: "Iuran tiap nagari Rp ... juta" */
   readonly before: string;
   readonly after: string;
@@ -361,9 +362,9 @@ const REQUESTS: Readonly<Record<RequestId, RequestText>> = {
   road: {
     words: "Lima nagari memperbaiki jalannya bersama. Seluruh biayanya ditanggung sama besar.",
     caption: "Biaya perbaikan jalan",
+    heads: ["Nagari", "Biaya (juta Rp)"],
     rows: ["Lubuk Gadang", "Pasir Talang", "Bidar Alam", "Lubuk Malako", "Koto Baru"],
     remark: "ada jembatan",
-    writeRow: (value) => `Rp${value} juta`,
     before: "Iuran tiap nagari Rp",
     after: "juta",
     writeAnswer: (written) => `Rp${written} juta`,
@@ -371,9 +372,9 @@ const REQUESTS: Readonly<Record<RequestId, RequestText>> = {
   walk: {
     words: "Puskesmas mengatur jam bukanya menurut lama warga biasanya berjalan ke sana.",
     caption: "Lama berjalan ke Puskesmas",
+    heads: ["Warga", "Lama (menit)"],
     rows: ["Yeni", "Rudi", "Mira", "Hasan", "Dewi"],
     remark: "di balik bukit",
-    writeRow: (value) => `${value} menit`,
     before: "Biasanya berjalan",
     after: "menit",
     writeAnswer: (written) => `${written} menit`,
@@ -381,9 +382,9 @@ const REQUESTS: Readonly<Record<RequestId, RequestText>> = {
   chairs: {
     words: "Bulan depan ada penyuluhan lagi. Kursinya disewa sebanyak orang yang biasa hadir.",
     caption: "Yang hadir di penyuluhan",
+    heads: ["Bulan", "Hadir (orang)"],
     rows: ["Juli", "Agustus", "September", "Oktober", "November"],
     remark: "hujan deras",
-    writeRow: (value) => `${value} orang`,
     before: "Sewa",
     after: "kursi",
     writeAnswer: (written) => `${written} kursi`,
@@ -391,16 +392,25 @@ const REQUESTS: Readonly<Record<RequestId, RequestText>> = {
 };
 
 function RequestList({ id, values }: { readonly id: RequestId; readonly values: readonly number[] }) {
-  const { caption, rows, remark, writeRow } = REQUESTS[id];
+  const { caption, heads, rows, remark } = REQUESTS[id];
   const far = farOff(values);
   return (
     <table className="l23-list">
       <caption>{caption}</caption>
+      <thead>
+        <tr>
+          {[...heads, "Catatan"].map((head) => (
+            <th key={head} scope="col">
+              {head}
+            </th>
+          ))}
+        </tr>
+      </thead>
       <tbody>
         {rows.map((name, row) => (
           <tr key={name}>
             <th scope="row">{name}</th>
-            <td>{writeRow(values[row])}</td>
+            <td>{values[row]}</td>
             <td>{row === far ? remark : null}</td>
           </tr>
         ))}

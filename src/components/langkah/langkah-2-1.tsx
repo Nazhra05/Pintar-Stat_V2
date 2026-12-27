@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { completeLangkah } from "@/app/belajar/actions";
 import { useDeskCalculator } from "@/components/langkah/ila/desk-calculator";
 import {
@@ -88,28 +88,42 @@ function RecapArt({ id }: { readonly id: RecapId }) {
 
 type OnEdit = (figure: Figure, value: string | null) => void;
 
+const isChanged = ({ written }: Figure, typed: string | undefined) => typed !== undefined && typed !== String(written);
+/** What stood there before: in the cell of a table with rows and columns, in a column of its own in a list. */
+const beforeId = ({ id }: Figure) => `l21-before-${id}`;
+
+function Before({ figure }: { readonly figure: Figure }) {
+  return (
+    <>
+      <span className="ila-sr-only">tadinya </span>
+      {figure.written}
+    </>
+  );
+}
+
 /** While the calculator is open a tap writes down what it says; typing always works. */
 function FigureInput({
   figure,
   typed,
   locked,
   framed,
+  asList,
   onEdit,
 }: {
   readonly figure: Figure;
   readonly typed: string | undefined;
   readonly locked: boolean;
   readonly framed: boolean;
+  readonly asList: boolean;
   readonly onEdit: OnEdit;
 }) {
-  const before = useId();
   const { open, take } = useDeskCalculator();
-  const changed = typed !== undefined && typed !== String(figure.written);
+  const changed = isChanged(figure, typed);
   return (
     <span className="l21-figure">
       <input
         aria-label={figure.name}
-        aria-describedby={changed ? before : undefined}
+        aria-describedby={changed ? beforeId(figure) : undefined}
         className={`l21-input ${changed ? "l21-input--changed" : ""} ${framed ? "l21-here" : ""}`}
         type="text"
         // The open calculator is the keyboard; the one of the phone would cover it
@@ -129,10 +143,9 @@ function FigureInput({
           if (typed === "") onEdit(figure, null);
         }}
       />
-      {changed ? (
-        <s id={before}>
-          <span className="ila-sr-only">tadinya </span>
-          {figure.written}
+      {changed && !asList ? (
+        <s id={beforeId(figure)}>
+          <Before figure={figure} />
         </s>
       ) : null}
     </span>
@@ -144,24 +157,56 @@ function RecapTable({
   recap,
   caption,
   asList,
+  edits,
   field,
 }: {
   readonly recap: Recap;
   readonly caption: string;
   readonly asList: boolean;
+  readonly edits: Edits;
   readonly field: (figure: Figure) => ReactNode;
 }) {
   const { rows, columns, figures } = recap;
   const total = figures.filter(({ kind }) => kind === "total");
   if (asList) {
     const inOrder = [...rows.flatMap((_, row) => figures.filter((figure) => figure.row === row)), ...total];
+    const grouped = columns.length > 0;
+    const changed = figures.some((figure) => isChanged(figure, edits[figure.id]));
     return (
-      <table className="l21-recap l21-recap--list">
+      <table className={`l21-recap l21-recap--list ${grouped ? "l21-recap--grouped" : ""}`}>
         <caption>{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Loket</th>
+            {grouped ? <th scope="col">Tamu</th> : null}
+            {changed ? (
+              <th scope="col" className="l21-number">
+                Awal (tiket)
+              </th>
+            ) : null}
+            <th scope="col" className="l21-number">
+              Terjual (tiket)
+            </th>
+          </tr>
+        </thead>
         <tbody>
           {inOrder.map((figure) => (
             <tr key={figure.id} className={figure.kind === "cell" ? "" : "l21-sum"}>
-              <th scope="row">{figure.name}</th>
+              {grouped && figure.kind === "cell" ? (
+                <>
+                  <th scope="row">{rows[figure.row]}</th>
+                  <th scope="row">{columns[figure.column]}</th>
+                </>
+              ) : (
+                <th scope="row" colSpan={grouped ? 2 : 1}>
+                  {figure.name}
+                </th>
+              )}
+              {changed ? (
+                <td id={beforeId(figure)} className="l21-before">
+                  <Before figure={figure} />
+                </td>
+              ) : null}
               <td>{field(figure)}</td>
             </tr>
           ))}
@@ -178,7 +223,7 @@ function RecapTable({
           <th scope="col">Loket</th>
           {[...columns, "Jumlah"].map((name) => (
             <th key={name} scope="col">
-              {name}
+              {name.charAt(0).toUpperCase() + name.slice(1)} (tiket)
             </th>
           ))}
         </tr>
@@ -416,9 +461,9 @@ const NO_EDITS: Edits = {};
 const COUNT_WORDS = ["", "Satu", "Dua", "Tiga"];
 
 const LAST_WORDS: Readonly<Record<RecapId, string>> = {
-  umbrella: "Satu payung untuk tiap tamu, diantar menurut isi rekap.",
-  water: "Satu botol untuk tiap tamu, dipesan menurut totalnya.",
-  cash: "Satu tiket Rp10 ribu. Rekap ini untuk bendahara.",
+  umbrella: "Satu payung per tamu, menurut isi rekap.",
+  water: "Satu botol per tamu, menurut totalnya.",
+  cash: "Isi kotak tiap loket. Satu tiket Rp10 ribu.",
 };
 
 /** What only shows once something is sent. */
@@ -514,16 +559,26 @@ export function Langkah21({
       change((now) => ({ ...now, edits: { ...now.edits, [key]: next(now.edits[key] ?? NO_EDITS) } }));
     return (
       <div className="l21-papers">
+        <button
+          type="button"
+          className="l21-reset"
+          hidden={work.sent || Object.keys(edits).length === 0}
+          onClick={() => setEdits(() => NO_EDITS)}
+        >
+          Kembalikan angka awal
+        </button>
         <RecapTable
           recap={recap}
-          caption="Rekap tiket yang terjual"
+          caption="Rekap tiket terjual"
           asList={asList}
+          edits={edits}
           field={(figure) => (
             <FigureInput
               figure={figure}
               typed={edits[figure.id]}
               locked={work.sent}
               framed={figure.id === at}
+              asList={asList}
               onEdit={(edited, value) =>
                 setEdits((now) =>
                   value === null
@@ -534,14 +589,6 @@ export function Langkah21({
             />
           )}
         />
-        <button
-          type="button"
-          className="l21-reset"
-          hidden={work.sent || Object.keys(edits).length === 0}
-          onClick={() => setEdits(() => NO_EDITS)}
-        >
-          Kembalikan angka awal
-        </button>
         <Bundles
           recap={recap}
           words={bundles.words}

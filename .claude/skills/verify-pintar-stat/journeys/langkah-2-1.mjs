@@ -61,6 +61,18 @@ export default async function konsistensiTotal({ page, expect, step, shot, db, f
       const under = cellsIn(figures).filter(([cell]) => cell.split(", ").includes(group)).map(([, value]) => value);
       return { group, gap: total - sum(under) };
     }).filter(({ gap }) => gap !== 0);
+  /** The column with the figures as they came, which a list has once something is changed. */
+  const oldFigures = () => page.locator(".l21-before").evaluateAll((all) => all.map((one) => Number(one.lastChild.textContent)));
+  /** The recap with its bundles stands above the button, without scrolling and without the calculator. */
+  const fitsOnScreen = async () => {
+    const close = page.getByRole("button", { name: "Tutup kalkulator" });
+    if (await close.count()) await close.click();
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect.poll(async () => {
+      const [shelf, bar] = [await page.locator(".l21-shelf").boundingBox(), await page.locator(".ila-dock").boundingBox()];
+      return bar.y - shelf.y - shelf.height;
+    }).toBeGreaterThanOrEqual(0);
+  };
   /** Opens a bundle and reads how many tickets are in it. */
   const openBundle = async (name) => {
     await button(`Buka bundel tiket ${name}`).click();
@@ -112,8 +124,11 @@ export default async function konsistensiTotal({ page, expect, step, shot, db, f
   let values = cellsIn(figures).map(([, value]) => value);
   const gap = figures.Total - sum(values);
   await expect(button("Kembalikan angka awal")).toBeHidden();
+  await expect(page.locator(".l21-before")).toHaveCount(0);
   await count(values.join("+"), "Total", sum(values));
   await expect(button("Kembalikan angka awal")).toBeVisible();
+  expect(await oldFigures()).toEqual(Object.values(figures)); // as they came, also the one that was replaced
+  await expect(field("Total")).toHaveAccessibleDescription(`tadinya ${figures.Total}`);
   await view("costumes-total-overwritten");
   await dock("Kirim rekap").click();
   await says(`${gap} tamu tidak kebagian baju.`); await says("Padahal isi dan total di rekapmu cocok.");
@@ -180,6 +195,8 @@ export default async function konsistensiTotal({ page, expect, step, shot, db, f
 
   step("three recaps: sent as they are after forcing the totals of the first");
   await start(/^Tiga rekap menunggu dikirim/); await view("last-umbrella");
+  const onPhone = page.viewportSize().width < 720;
+  if (onPhone) await fitsOnScreen();
   figures = await recap();
   for (const { group, gap: short } of missing(figures)) {
     await field(`Jumlah ${group}`).fill(String(figures[`Jumlah ${group}`] - short));
@@ -187,8 +204,11 @@ export default async function konsistensiTotal({ page, expect, step, shot, db, f
   await field("Total").fill(String(sum(cellsIn(figures).map(([, value]) => value))));
   await dock("Buka rekap berikutnya").click();
   await expect(button("Air minum")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".l21-recap tbody tr").first().locator("th")).toHaveText(["Utara", "dewasa"]);
   await view("last-water");
+  if (onPhone) await fitsOnScreen();
   await dock("Buka rekap berikutnya").click(); await view("last-cash");
+  if (onPhone) await fitsOnScreen();
   await button("Payung").click(); // what was typed is still there
   expect(await recap()).not.toEqual(figures);
   await expect(page.locator(".ila-result")).toHaveCount(0); // nothing is judged before it is sent
