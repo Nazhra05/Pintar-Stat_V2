@@ -579,10 +579,15 @@ describe("the hints about the own mistake", () => {
             for (const { value, label: other } of options) if (value !== form[field]) expect(said, where).not.toContain(other);
             asks[field].add(field === "tipeData" ? hint.ask.replace(dataset.unit, "") : hint.ask);
             if (field === "tipeData") expect(hint.ask.startsWith("Bisakah"), where).toBe(tipeData.startsWith("Numerik"));
+            // A limit for numbers on a column of text holds nothing back in the example, so the hint is about the pair
+            if (label === "Penjaganya tidak bisa bekerja." && !tipeData.startsWith("Numerik")) {
+              expect(hint.explain, where).toContain("teks tidak punya besar");
+              expect(said, where).not.toContain("tertahan");
+            }
           }
         }
       }
     }
-    expect([asks.tipeData.size, asks.aturanValidasi.size, asks.aksesUmum.size]).toEqual([2, 1, 2]);
+    expect([asks.tipeData.size, asks.aturanValidasi.size, asks.aksesUmum.size]).toEqual([2, 2, 2]);
   });
 });

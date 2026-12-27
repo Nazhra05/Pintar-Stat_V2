@@ -947,12 +947,15 @@ function wrongAturan(aturan: string, unit: string, rowGroup: string): MetadataFo
   );
 }
 
+function hasNumberLimitOnText({ tipeData, aturanValidasi }: MetadataVariabelFields): boolean {
+  return tipeData === TIPE_TEKS && (aturanValidasi === ATURAN_NON_NEGATIF || aturanValidasi === ATURAN_PERSEN);
+}
+
 function findImpossiblePair(form: MetadataVariabelFields): string | null {
-  const isText = form.tipeData === TIPE_TEKS;
-  if (isText && (form.aturanValidasi === ATURAN_NON_NEGATIF || form.aturanValidasi === ATURAN_PERSEN)) {
+  if (hasNumberLimitOnText(form)) {
     return "Kolomnya teks, sedangkan aturannya memakai batas angka. Teks tidak punya yang paling kecil atau paling besar.";
   }
-  if (!isText && form.aturanValidasi === ATURAN_KODE_WILAYAH) {
+  if (form.tipeData !== TIPE_TEKS && form.aturanValidasi === ATURAN_KODE_WILAYAH) {
     return "Kolomnya angka hitungan, sedangkan aturannya mencari kode wilayah.";
   }
   return null;
@@ -1018,8 +1021,15 @@ export function ownHint(form: MetadataVariabelFields, field: keyof MetadataVaria
     };
   }
   if (field === "aturanValidasi") {
+    const rule = labelOf(ATURAN_VALIDASI_OPTIONS, form.aturanValidasi);
+    if (hasNumberLimitOnText(form)) {
+      return {
+        explain: `Kamu memilih Tipe Data “${type}”, tetapi aturannya “${rule}”. Aturan itu membandingkan besar angka, sedangkan teks tidak punya besar.`,
+        ask: "Isi kolommu angka yang dihitung, atau teks seperti nama dan kode?",
+      };
+    }
     return {
-      explain: `Kamu memilih Tipe Data “${type}” dan Aturan Validasi “${labelOf(ATURAN_VALIDASI_OPTIONS, form.aturanValidasi)}”. Penjaga mencocokkan setiap isian dengan aturan itu. Yang tidak cocok tertahan, walaupun isinya benar.`,
+      explain: `Kamu memilih Tipe Data “${type}” dan Aturan Validasi “${rule}”. Penjaga mencocokkan setiap isian dengan aturan itu. Yang tidak cocok tertahan, walaupun isinya benar.`,
       ask: "Isian seperti apa saja yang harus bisa masuk ke kolommu?",
     };
   }

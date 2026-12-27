@@ -35,6 +35,19 @@ const STANDARD = {
   satuan: "unit",
 };
 const NON_NEGATIVE = "Paling kecil 0, kotak kosong diberi catatan";
+const OPEN = "Ya, boleh dibuka umum";
+const CLOSED = "Tidak, hanya untuk kantor";
+const OWN_NAME = { name: "Daftar Penerima Kursi Roda" };
+// Every mistake on the last screen: the dataset, what is chosen (type, rule, access), what happens, what the hint asks, the repair
+const MISTAKES = [
+  ["text", { sector: "kominfo" }, ["Teks", NON_NEGATIVE, OPEN], "Totalnya tidak keluar.", "Apakah isi semua barisnya perlu dijumlahkan?", ["Tipe Data", "Angka tanpa koma"]],
+  ["decimal", { sector: "kominfo" }, ["Angka dengan koma", NON_NEGATIVE, OPEN], "Tari menulis setengah unit.", "Bisakah isinya setengah unit?", ["Tipe Data", "Angka tanpa koma"]],
+  ["whole", { sector: "pupr" }, ["Angka tanpa koma", NON_NEGATIVE, OPEN], "Angka di belakang komanya hilang.", "Bisakah isinya setengah km?", ["Tipe Data", "Angka dengan koma"]],
+  ["percent", { sector: "kominfo" }, ["Angka tanpa koma", "Dari 0 sampai 100 persen", OPEN], "Isian Tari tertahan.", "Isian seperti apa saja yang harus bisa masuk ke kolommu?", ["Aturan Validasi", NON_NEGATIVE]],
+  ["closed", { sector: "kominfo" }, ["Angka tanpa koma", NON_NEGATIVE, CLOSED], "Warga yang bertanya pulang tanpa jawaban.", "Dari tabelmu, bisakah orang tahu keterangan tentang satu warga?", ["Apakah Variabel dapat Diakses Umum?", OPEN]],
+  ["pair", { sector: "kominfo", ...OWN_NAME }, ["Teks", NON_NEGATIVE, CLOSED], "Penjaganya tidak bisa bekerja.", "Isi kolommu angka yang dihitung, atau teks seperti nama dan kode?", ["Tipe Data", "Angka tanpa koma"]],
+  ["personal", { sector: "kominfo", ...OWN_NAME }, ["Angka tanpa koma", NON_NEGATIVE, OPEN], "Data warga terbaca oleh siapa saja.", "Selama nama, NIK, atau alamat masih ada di situ, siapa saja yang boleh membukanya?", ["Apakah Variabel dapat Diakses Umum?", CLOSED]],
+];
 
 export default async function metadataVariabel({ page, expect, step, shot, db, fillCard, setDataku, storedDataku }) {
   page.setDefaultTimeout(6000);
@@ -219,6 +232,37 @@ export default async function metadataVariabel({ page, expect, step, shot, db, f
     await page.waitForLoadState("networkidle");
     await start(/Isi kartu untuk datamu/);
   };
+
+  step("every mistake on the own card: the hint comes at the third, stays behind the question mark, and the repair works");
+  const size = page.viewportSize();
+  if (size.width < 500) await page.setViewportSize({ width: 360, height: 740 });
+  const dialog = page.getByRole("dialog");
+  for (const [id, dataset, [type, rule, access], label, ask, repaired] of MISTAKES) {
+    await openWith({ ...dataset, schedule: "Tahunan", daftarDataFilled: true });
+    await fill("jumlah_isian", "Tahun berjalan", type, rule, access);
+    if (id === "personal") await pick("Apakah berkas ini memuat nama, NIK, atau alamat perorangan?", "Ada");
+    for (let wrong = 1; wrong <= 3; wrong++) {
+      if (wrong > 1) await again("Perbaiki kartunya");
+      await dock("Berikan ke Tari").click();
+      await says(label);
+      await expect(dock("Beri petunjuk")).toHaveCount(wrong < 3 ? 0 : 1);
+    }
+    await dock("Beri petunjuk").click();
+    await expect(card.locator(".ila-hint-ask")).toHaveText(ask);
+    await view(`own-hint-${id}`, { fullPage: false });
+    const bar = await page.locator(".ila-topbar").boundingBox();
+    expect((await card.boundingBox()).y).toBeGreaterThan(bar.y + bar.height);
+    await again("Perbaiki kartunya");
+    await expect(page.locator(".l62-field--here")).toBeInViewport();
+    await button("Lihat petunjuk").click();
+    await expect(dialog).toContainText(ask);
+    await dialog.getByRole("button", { name: "Mulai" }).click();
+    await expect(dialog).toBeHidden();
+    await pick(...repaired);
+    await dock("Berikan ke Tari").click();
+    await expect(dock("Lihat ringkasan")).toBeVisible();
+  }
+  await page.setViewportSize(size);
 
   step("the five parts written in 5.3 are counted; a count as text has no total and is not stored");
   await openWith({ sector: "kominfo", schedule: "Tahunan", daftarDataFilled: true, standarData: STANDARD });
