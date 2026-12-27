@@ -204,6 +204,50 @@ test("somebody of BPS waits for the admin, the public does not, and neither is i
   await expect(page.getByText("Pilih OPD tempatmu bertugas.")).toBeVisible();
 });
 
+test("somebody who chose the public by mistake registers for an OPD, and waits for the admin", async ({ page, context }) => {
+  const email = "e2e-keliru@pintar-stat.local";
+  await pool.query(
+    "insert into users (opd_id, full_name, email, status) select id, 'Yuni', $1, 'approved' from opds where kind = 'umum'",
+    [email],
+  );
+  await signInAs(context, email, "Yuni");
+  await page.goto("/profil");
+  await page.getByRole("link", { name: /Ubah pendaftaran/ }).click();
+  await expect(page.getByRole("heading", { name: "Ubah pendaftaranmu" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Umum" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Batal, tetap memakai akun umum" }).click();
+  await expect(page).toHaveURL("/profil");
+
+  await page.goto("/daftar");
+  await page.getByLabel("OPD tempat bertugas").selectOption({ label: "Dinas Kesehatan" });
+  await page.getByRole("button", { name: "Kirim pendaftaran" }).click();
+  await expect(page).toHaveURL("/daftar/terkirim");
+  expect(await accountOf(email)).toMatchObject({ status: "pending", opd: "Dinas Kesehatan Kabupaten Solok Selatan" });
+  await page.goto("/peringkat");
+  await expect(page.getByText("Akunmu sedang diperiksa admin.")).toBeVisible();
+  await page.goto("/daftar");
+  await expect(page).toHaveURL("/beranda");
+});
+
+test("the admin cannot decide on data that changed after the page was opened", async ({ page, context }) => {
+  const email = "e2e-berubah@pintar-stat.local";
+  await pool.query(
+    "insert into users (opd_id, full_name, email) select id, 'Wati', $1 from opds where slug = 'dinsos-solsel'",
+    [email],
+  );
+  await signInAs(context, ADMIN_EMAIL, "Admin");
+  await page.goto("/admin");
+  await expect(page.getByText("Dinas Sosial")).toBeVisible();
+  await pool.query("update users set opd_id = (select id from opds where slug = 'dinkes-solsel') where email = $1", [email]);
+
+  await page.getByRole("button", { name: "Setujui Wati" }).click();
+  await expect(page.getByRole("status")).toContainText("Belum ada yang diputuskan");
+  expect(await accountOf(email)).toMatchObject({ status: "pending" });
+  await expect(page.getByText("Dinas Kesehatan")).toBeVisible();
+  await page.getByRole("button", { name: "Setujui Wati" }).click();
+  await expect(page.getByRole("status")).toContainText("Wati disetujui");
+});
+
 test("the admin switches between the agent and admin views, an agent has no switch", async ({ page, context }) => {
   const roles = page.getByRole("navigation", { name: "Ganti peran" });
   const current = (name: string) => expect(roles.getByRole("link", { name })).toHaveAttribute("aria-current", "true");

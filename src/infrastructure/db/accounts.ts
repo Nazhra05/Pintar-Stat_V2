@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray, or } from "drizzle-orm";
 import type { Database } from "@/infrastructure/db/client";
 import { opds, users } from "@/infrastructure/db/schema";
 
@@ -25,7 +25,7 @@ export async function listOpds(db: Database) {
   return db.select({ id: opds.id, name: opds.name, kind: opds.kind }).from(opds).orderBy(asc(opds.name));
 }
 
-/** Saves a registration, pending unless the caller says otherwise. Only a rejected account can be overwritten; its progress stays. */
+/** Saves a registration, pending unless the caller says otherwise. Overwrites only what `mayRegister` allows; the progress stays. */
 export async function registerAgent(
   db: Database,
   agent: { email: string; fullName: string; opdId: string },
@@ -42,7 +42,10 @@ export async function registerAgent(
         status,
         updatedAt: new Date(),
       },
-      setWhere: eq(users.status, "rejected"),
+      setWhere: or(
+        eq(users.status, "rejected"),
+        inArray(users.opdId, db.select({ id: opds.id }).from(opds).where(eq(opds.kind, "umum"))),
+      ),
     });
 }
 
@@ -52,6 +55,7 @@ export async function listPendingRegistrations(db: Database) {
       id: users.id,
       fullName: users.fullName,
       email: users.email,
+      opdId: users.opdId,
       opdName: opds.name,
       registeredAt: users.updatedAt,
     })
@@ -61,16 +65,24 @@ export async function listPendingRegistrations(db: Database) {
     .orderBy(asc(users.updatedAt));
 }
 
-/** Returns null when the registration is no longer waiting for a decision. */
+/** Returns null when the registration is no longer waiting, or is not what the admin saw (`seen`). */
 export async function decideRegistration(
   db: Database,
   userId: string,
+  seen: { readonly fullName: string; readonly opdId: string },
   status: "approved" | "rejected",
 ) {
   const [row] = await db
     .update(users)
     .set({ status, updatedAt: new Date() })
-    .where(and(eq(users.id, userId), eq(users.status, "pending")))
+    .where(
+      and(
+        eq(users.id, userId),
+        eq(users.status, "pending"),
+        eq(users.fullName, seen.fullName),
+        eq(users.opdId, seen.opdId),
+      ),
+    )
     .returning({ fullName: users.fullName });
   return row ?? null;
 }

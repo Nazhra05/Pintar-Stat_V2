@@ -9,6 +9,7 @@ interface PendingRegistration {
   readonly id: string;
   readonly fullName: string;
   readonly email: string;
+  readonly opdId: string;
   readonly opdName: string;
   readonly registeredAt: Date;
 }
@@ -76,6 +77,8 @@ export function RegistrationQueue({
               </div>
               <form className="ad-decision" action={action}>
                 <input type="hidden" name="userId" value={registration.id} />
+                <input type="hidden" name="fullName" value={registration.fullName} />
+                <input type="hidden" name="opdId" value={registration.opdId} />
                 <DecisionButtons fullName={registration.fullName} />
               </form>
             </li>

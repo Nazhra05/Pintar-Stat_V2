@@ -67,7 +67,7 @@ Tested on 2026-12-25: a backup restored into an empty database gave the same row
 The backups are on the same server. Keep a copy elsewhere, or switch on the VPS backup at Hostinger.
 
 ## Move or delete an account
-There is no page for this. The admin can only reject somebody who still waits; for an approved account, as root, with the Google email filled in (small letters). Each answers `UPDATE 1` or `DELETE 1`; with `0` the email is wrong and nothing happened.
+There is no page for this, except that a public account can register for an OPD or BPS from its Profil. The admin can only reject somebody who still waits; for an approved account, as root, with the Google email filled in (small letters). Each answers `UPDATE 1` or `DELETE 1`; with `0` the email is wrong and nothing happened.
 
 To BPS (or `umum`, or the slug of an OPD); the progress stays:
 ```text

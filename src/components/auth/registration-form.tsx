@@ -26,13 +26,14 @@ export function RegistrationForm({
   email,
   initialName,
   initialOpdId,
-  rejected,
+  reason,
   opds,
 }: {
   readonly email: string;
   readonly initialName: string;
   readonly initialOpdId: string;
-  readonly rejected: boolean;
+  /** `public`: an account of the public that belongs to an OPD or BPS after all. */
+  readonly reason: "new" | "rejected" | "public";
   readonly opds: readonly { readonly id: string; readonly name: string; readonly kind: OpdKind }[];
 }) {
   const [fullName, setFullName] = useState(initialName);
@@ -62,17 +63,19 @@ export function RegistrationForm({
           fullName={fullName.trim()}
           email={email}
           opdName={opds.find((opd) => opd.id === opdId)?.name ?? ""}
-          status={rejected ? "Perlu diperbaiki" : "Belum dikirim"}
+          status={reason === "rejected" ? "Perlu diperbaiki" : "Belum dikirim"}
         />
       }
     >
-      <AuthTitle>{rejected ? "Perbaiki datamu" : "Lengkapi datamu"}</AuthTitle>
+      <AuthTitle>{reason === "rejected" ? "Perbaiki datamu" : reason === "public" ? "Ubah pendaftaranmu" : "Lengkapi datamu"}</AuthTitle>
       <p className="au-lead">
-        {rejected
+        {reason === "rejected"
           ? "Admin belum bisa menyetujui pendaftaranmu. Periksa nama dan instansimu, lalu kirim lagi. Progres belajarmu tetap tersimpan."
-          : kind === "umum"
-            ? "Akun umum langsung aktif, tanpa menunggu admin."
-            : "Admin memakai nama dan instansimu untuk memeriksa pendaftaranmu."}
+          : reason === "public"
+            ? "Untuk agen OPD dan pegawai BPS yang tadinya mendaftar sebagai umum. Admin akan memeriksa datamu. Sambil menunggu, kamu tetap bisa belajar dan progresmu tersimpan."
+            : kind === "umum"
+              ? "Akun umum langsung aktif, tanpa menunggu admin."
+              : "Admin memakai nama dan instansimu untuk memeriksa pendaftaranmu."}
       </p>
 
       <form className="au-fields" onSubmit={handleSubmit} noValidate>
@@ -102,7 +105,7 @@ export function RegistrationForm({
 
         <fieldset className="au-origin">
           <legend>Mendaftar sebagai</legend>
-          {ORIGINS.map((origin) => (
+          {ORIGINS.filter((origin) => reason !== "public" || origin.kind !== "umum").map((origin) => (
             <label key={origin.kind}>
               <input
                 type="radio"
@@ -167,6 +170,14 @@ export function RegistrationForm({
           <span aria-live="polite">{pending ? "Mengirim…" : "Kirim pendaftaran"}</span>
         </button>
       </form>
+
+      {reason === "public" ? (
+        <p className="au-switch">
+          <Link className="au-link" href="/profil">
+            Batal, tetap memakai akun umum
+          </Link>
+        </p>
+      ) : null}
 
       <form className="au-switch" action={signInWithGoogle.bind(null, "/daftar")}>
         Bukan akun Google-mu?{" "}

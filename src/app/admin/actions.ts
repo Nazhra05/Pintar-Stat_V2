@@ -10,9 +10,10 @@ export async function decide(_previous: string | null, formData: FormData) {
   const decision = formData.get("decision");
   if (decision !== "approved" && decision !== "rejected") throw new Error("Invalid decision");
 
-  const agent = await decideRegistration(db, String(formData.get("userId")), decision);
+  const seen = { fullName: String(formData.get("fullName")), opdId: String(formData.get("opdId")) };
+  const agent = await decideRegistration(db, String(formData.get("userId")), seen, decision);
   revalidatePath("/admin");
-  if (!agent) return "Pendaftaran ini sudah diputuskan sebelumnya.";
+  if (!agent) return "Belum ada yang diputuskan: pendaftaran ini sudah diputuskan sebelumnya, atau datanya baru diubah. Daftar di bawah sudah yang terbaru.";
   return decision === "approved"
     ? `${agent.fullName} disetujui.`
     : `${agent.fullName} ditolak dan bisa mengirim ulang data yang benar.`;

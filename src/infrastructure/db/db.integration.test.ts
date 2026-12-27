@@ -30,6 +30,12 @@ const AGENT_EMAIL = "test-registration@pintar-stat.local";
 let opdA: string;
 let opdB: string;
 
+/** What the queue of the admin shows for this account now. */
+async function seenBy(id: string) {
+  const [row] = await db.select({ fullName: users.fullName, opdId: users.opdId }).from(users).where(eq(users.id, id));
+  return row;
+}
+
 const removeTestAgents = () => db.delete(users).where(like(users.email, "test-registration%"));
 
 beforeAll(() => resetTestDatabase(db));
@@ -63,15 +69,15 @@ describe("registration and approval", () => {
   it("approves once; a decided registration cannot be decided again", async () => {
     await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti", opdId: opdA });
     const { id } = (await getAccountByEmail(db, AGENT_EMAIL))!;
-    expect(await decideRegistration(db, id, "approved")).toEqual({ fullName: "Siti" });
-    expect(await decideRegistration(db, id, "rejected")).toBeNull();
+    expect(await decideRegistration(db, id, await seenBy(id), "approved")).toEqual({ fullName: "Siti" });
+    expect(await decideRegistration(db, id, await seenBy(id), "rejected")).toBeNull();
     expect((await getAccountByEmail(db, AGENT_EMAIL))?.status).toBe("approved");
   });
 
   it("does not let an approved agent change OPD by registering again", async () => {
     await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti", opdId: opdA });
     const { id } = (await getAccountByEmail(db, AGENT_EMAIL))!;
-    await decideRegistration(db, id, "approved");
+    await decideRegistration(db, id, await seenBy(id), "approved");
 
     await registerAgent(db, { email: AGENT_EMAIL, fullName: "Orang Lain", opdId: opdB });
     expect(await getAccountByEmail(db, AGENT_EMAIL)).toMatchObject({
@@ -85,7 +91,7 @@ describe("registration and approval", () => {
   it("lets a rejected agent send corrected data and keeps the same account", async () => {
     await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti", opdId: opdA });
     const { id } = (await getAccountByEmail(db, AGENT_EMAIL))!;
-    await decideRegistration(db, id, "rejected");
+    await decideRegistration(db, id, await seenBy(id), "rejected");
 
     await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti Aminah", opdId: opdB });
     expect(await getAccountByEmail(db, AGENT_EMAIL)).toMatchObject({
@@ -94,6 +100,34 @@ describe("registration and approval", () => {
       opdId: opdB,
       status: "pending",
     });
+  });
+
+  it("does not decide on data the admin has not seen", async () => {
+    await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti", opdId: opdA });
+    const { id } = (await getAccountByEmail(db, AGENT_EMAIL))!;
+    const old = await seenBy(id);
+    await decideRegistration(db, id, old, "rejected");
+    await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti", opdId: opdB });
+
+    expect(await decideRegistration(db, id, old, "approved")).toBeNull();
+    expect(await decideRegistration(db, id, { ...(await seenBy(id)), fullName: "Sita" }, "approved")).toBeNull();
+    expect((await getAccountByEmail(db, AGENT_EMAIL))?.status).toBe("pending");
+    expect(await decideRegistration(db, id, await seenBy(id), "approved")).toEqual({ fullName: "Siti" });
+  });
+
+  it("lets a public account register for an OPD, which waits for the admin and keeps its progress", async () => {
+    const [umum] = await db.select({ id: opds.id }).from(opds).where(eq(opds.kind, "umum"));
+    await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti", opdId: umum.id }, "approved");
+    const { id } = (await getAccountByEmail(db, AGENT_EMAIL))!;
+    await completeCourseStep(db, id, 0, 1);
+
+    await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti Aminah", opdId: opdA });
+    expect(await getAccountByEmail(db, AGENT_EMAIL)).toMatchObject({ id, fullName: "Siti Aminah", opdId: opdA, status: "pending" });
+    expect(await db.select().from(stepCompletions).where(eq(stepCompletions.userId, id))).toHaveLength(1);
+
+    // Waiting for an OPD, it is no public account any more: nothing can be sent over it
+    await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti", opdId: umum.id }, "approved");
+    expect(await getAccountByEmail(db, AGENT_EMAIL)).toMatchObject({ opdId: opdA, status: "pending" });
   });
 
   it("counts an agent in the OPD ranking only after approval", async () => {
@@ -109,7 +143,7 @@ describe("registration and approval", () => {
       .values(steps.map((s) => ({ userId: id, stepId: s.id, completedAt: now })));
     expect(await scoreOfA()).toBe(before);
 
-    await decideRegistration(db, id, "approved");
+    await decideRegistration(db, id, await seenBy(id), "approved");
     expect(await scoreOfA()).toBeGreaterThan(before);
     await db.delete(users).where(eq(users.id, id));
   });

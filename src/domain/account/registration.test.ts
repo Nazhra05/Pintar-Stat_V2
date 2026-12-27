@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { statusAtRegistration, validateRegistration } from "@/domain/account/registration";
+import { mayRegister, statusAtRegistration, validateRegistration } from "@/domain/account/registration";
 
 const OPD_IDS = ["opd-1", "opd-2"];
 
@@ -9,6 +9,18 @@ describe("statusAtRegistration", () => {
     expect(statusAtRegistration("bps", false)).toBe("pending");
     expect(statusAtRegistration("umum", false)).toBe("approved");
     expect(statusAtRegistration("opd", true)).toBe("approved");
+  });
+});
+
+describe("mayRegister", () => {
+  it("opens the form to who is new, rejected or of the public, and to nobody else", () => {
+    expect(mayRegister(null)).toBe(true);
+    for (const opdKind of ["opd", "bps"] as const) {
+      expect(mayRegister({ status: "rejected", opdKind })).toBe(true);
+      expect(mayRegister({ status: "pending", opdKind })).toBe(false);
+      expect(mayRegister({ status: "approved", opdKind })).toBe(false);
+    }
+    expect(mayRegister({ status: "approved", opdKind: "umum" })).toBe(true);
   });
 });
 

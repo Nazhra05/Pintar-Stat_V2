@@ -10,6 +10,7 @@
 - `AU-4` `/daftar` signed in without an account: `Nama lengkap`, the radios `Agen OPD`, `BPS`, `Umum` under `Mendaftar sebagai`, `OPD tempat bertugas` (only with OPD), `Kirim pendaftaran`, errors, and the record table that follows the fields. On phones the record sits under the form, without a picture.
 - `AU-5` `/daftar/terkirim`: link `Mulai Langkah pertama`. Umum goes to `/beranda` instead.
 - `AU-9` BPS and Umum after registering: not in Peringkat, no rank and no "Agen Statistik Sektoral" in Profil and at a Gelar, and 0.4 lets them imagine an OPD. Covered by `e2e/auth.spec.ts`.
+- `AU-10` A public account opens `Ubah pendaftaran` in Profil, registers for an OPD or BPS and waits for the admin (D-62). In `/admin` a decision on data that changed meanwhile answers `Belum ada yang diputuskan` and shows the new data. Covered by `e2e/auth.spec.ts`.
 - `AU-6` rejected agent: heading `Perbaiki datamu` on `/daftar`.
 - `AU-8` `/daftar` is mirrored (action side right). The links between `/masuk` and `/daftar` slide the two sides past each other (text fade only on phones and with reduced motion). Browser back and forward swap without the slide.
 - `AU-7` pages sharing auth parts: `/admin` queue and the `Keluar` button on `/profil`.

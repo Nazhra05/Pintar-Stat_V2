@@ -72,6 +72,15 @@ export function ProfilView({
             )}
           </li>
         ) : null}
+        {opdKind === "umum" ? (
+          <li>
+            <Link href="/daftar">
+              <span>Agen OPD atau pegawai BPS?</span>
+              <strong>Ubah pendaftaran</strong>
+              <Icon name="next" />
+            </Link>
+          </li>
+        ) : null}
         <li>
           <p>Masuk sebagai {email}</p>
           <SignOutButton />

@@ -15,6 +15,11 @@ export function statusAtRegistration(kind: OpdKind, isAdmin: boolean): "pending"
   return kind === "umum" || isAdmin ? "approved" : "pending";
 }
 
+/** Who may send the form: a new or rejected account, and the public, which was never checked and may have chosen by mistake. */
+export function mayRegister(account: { readonly status: string; readonly opdKind: OpdKind } | null): boolean {
+  return !account || account.status === "rejected" || account.opdKind === "umum";
+}
+
 export function validateRegistration(input: RegistrationInput, opdIds: readonly string[]) {
   const fullName = input.fullName.trim().replace(/\s+/g, " ");
   const errors: RegistrationErrors = {};

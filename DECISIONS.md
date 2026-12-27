@@ -444,6 +444,11 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Decision:** one column, `users.dataku` (migration `0006_user_dataku`), empty until a dataset is chosen in 4.2. A Langkah sends only the part it changes, so an older screen on another device does not undo the rest. A save that fails is sent again with "Coba simpan lagi" on the summary. Nothing is taken over from the browser, because nobody knows whose it is.
 - **Consequence:** who chose a Dataku before this version chooses it again in 4.2; finished Langkah stay. `checkDatakuPatch` in `dataku-store.ts`, `src/infrastructure/db/dataku.ts`, `saveDataku`, `DatakuProvider`, `/privasi`, journey `dataku-accounts.mjs`. The position inside a Langkah still lies in the browser without an account (`docs/INBOX.md`).
 
+### D-62 A public account can register again for an OPD or BPS (Decided, 2026-12-27; adds to D-59)
+- **Reason:** the review of D-59 found that an agent who chose "Umum" by mistake was active at once, outside the ranking, unseen by the admin, and could only be moved by hand on the server.
+- **Decision:** Profil of a public account leads to `/daftar`, where it registers for an OPD or BPS and then waits for the admin; progress and Dataku stay. An approved account of an OPD or BPS still cannot change itself. A decision of the admin counts only for the name and the OPD that were on the screen (there is more than one admin, D-53).
+- **Consequence:** `mayRegister`, `registerAgent`, `decideRegistration`. Known and accepted: who is rejected can still go on as "Umum", so rejecting blocks nobody.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.
