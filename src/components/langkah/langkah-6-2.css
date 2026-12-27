@@ -493,8 +493,18 @@
     font-size: 13px;
   }
 
-  .l62-boats :is(th, td) {
+  .l62-boats :is(th, td),
+  .l62-example :is(th, td) {
     padding: 8px 4px 8px 6px;
+  }
+
+  /* Room for "dijumlahkan" and the name of the variable in one piece */
+  .l62-example th:first-child {
+    width: 24%;
+  }
+
+  .l62-example th:last-child {
+    width: 34%;
   }
 
   .l62-sheet {
