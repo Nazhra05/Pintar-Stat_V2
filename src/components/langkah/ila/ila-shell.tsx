@@ -5,6 +5,8 @@ import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStor
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { StepIcon } from "@/components/icons/step-icons";
 import { CalculatorContext, CalculatorIcon, DeskCalculator } from "@/components/langkah/ila/desk-calculator";
+import { BulbIcon, HintText } from "@/components/langkah/ila/hint";
+import { RuleFill } from "@/components/langkah/ila/rule-fill";
 import { playSound, useMuted, wakeSounds } from "@/components/langkah/ila/sound";
 import { useStageSounds } from "@/components/langkah/ila/stage-sounds";
 import type { LangkahCard } from "@/components/langkah/cards/langkah-card";
@@ -145,18 +147,6 @@ export function trackMistakes(before: Mistakes, screen: string, wrong: boolean):
   return { ...before, wrong, count: before.count + (wrong ? 1 : 0) };
 }
 
-function HintText({ hint }: { readonly hint: IlaHint }) {
-  return (
-    <div className="ila-hint">
-      <BulbIcon />
-      <div>
-        <p>{hint.explain}</p>
-        <p className="ila-hint-ask">{hint.ask}</p>
-      </div>
-    </div>
-  );
-}
-
 /** On a phone the picture comes first: the reason opens by itself after this time, in ms. */
 const REASON_FROM = 1500;
 const SWIPE = 24;
@@ -213,21 +203,6 @@ function ResultCard({ kind, title, children }: {
         <div>{children}</div>
       </div>
     </div>
-  );
-}
-
-function BulbIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M8.5 16.5c0-2-2.7-3.4-2.7-7a6.2 6.2 0 0 1 12.4 0c0 3.6-2.7 5-2.7 7Z"
-        fill="var(--color-yellow)"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <path d="M9.5 20.5h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
   );
 }
 
@@ -721,7 +696,7 @@ export function splitSentences(text: string): readonly string[] {
 }
 
 export function IlaSummaryCard({
-  card: { title, art, rule, note },
+  card: { title, art, rule, note, fill },
   saveState,
   onRetrySave,
   nextHref,
@@ -738,16 +713,24 @@ export function IlaSummaryCard({
   const prefersReduced = Boolean(useReducedMotion());
   const [told] = useState(() => !toldRules.has(title));
   const sentences = splitSentences(rule);
+  // The learner completes the card once; a replay shows it whole
+  const task = told ? fill : undefined;
+  const [open, setOpen] = useState(task !== undefined);
+  const close = useCallback(() => setOpen(false), []);
+  const state = task ? (open ? "ila-summary--open" : "ila-summary--filled") : "";
 
   return (
     <motion.section
-      className={`ila-card ila-summary ${told ? "ila-summary--told" : ""}`}
+      className={`ila-card ila-summary ${told ? "ila-summary--told" : ""} ${state}`}
       aria-label={`Ringkasan ${title}`}
       initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={resolveMotionTransition("springCelebration", prefersReduced)}
     >
-      <div className="ila-summary-art">{art}</div>
+      {/* While words are missing the picture does not name them, for a screen reader neither */}
+      <div className="ila-summary-art" aria-hidden={open}>
+        {art}
+      </div>
 
       <h1 className="ila-summary-title">{title}</h1>
 
@@ -760,24 +743,36 @@ export function IlaSummaryCard({
         </div>
       ) : null}
 
-      <div className="ila-summary-rule-box">
-        <p className="ila-summary-rule">
-          {sentences.map((sentence, i) => (
-            <Fragment key={sentence}>
-              <span style={at(RULE_FROM + (i * (NOTE_FROM - RULE_FROM)) / sentences.length)}>{sentence}</span>{" "}
-            </Fragment>
-          ))}
-        </p>
-      </div>
+      {task ? (
+        <RuleFill rule={rule} task={task} note={note} style={at(NOTE_FROM)} done={!open} onHolds={close} />
+      ) : (
+        <>
+          <div className="ila-summary-rule-box">
+            <p className="ila-summary-rule">
+              {sentences.map((sentence, i) => (
+                <Fragment key={sentence}>
+                  <span style={at(RULE_FROM + (i * (NOTE_FROM - RULE_FROM)) / sentences.length)}>{sentence}</span>{" "}
+                </Fragment>
+              ))}
+            </p>
+          </div>
 
-      <p className="ila-summary-note" style={at(NOTE_FROM)}>
-        {note}
-      </p>
+          <p className="ila-summary-note" style={at(NOTE_FROM)}>
+            {note}
+          </p>
+        </>
+      )}
 
       <div className="ila-summary-actions" style={at(BUTTONS_FROM)}>
-        <Link href={nextHref} className="ila-cta ila-summary-next">
-          {nextLabel}
-        </Link>
+        {open ? (
+          <button type="button" className="ila-cta ila-summary-next" disabled>
+            {nextLabel}
+          </button>
+        ) : (
+          <Link href={nextHref} className="ila-cta ila-summary-next">
+            {nextLabel}
+          </Link>
+        )}
         <button
           type="button"
           onClick={() => {

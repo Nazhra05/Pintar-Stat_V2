@@ -110,7 +110,36 @@ export default async function sensusSurveiKompromin({ page, expect, step, shot }
   await answerAll((text) => Object.keys(REQUEST_METHOD).find((name) => REQUEST_METHOD[name].test(text)));
   await says("Semua permintaan terjawab."); await view("requests");
   await dock("Lihat ringkasan").click();
-  await expect(page.getByRole("button", { name: "Ulangi" })).toBeVisible(); await view("summary");
+  await expect(page.getByRole("button", { name: "Ulangi" })).toBeVisible();
+
+  step("the card: the words go back together, a hint after the third time, then Lanjut opens");
+  const word = (name) => page.locator(".ila-bank").getByRole("button", { name, exact: true });
+  const locked = page.locator("button.ila-summary-next");
+  const cardHeight = () => page.locator(".ila-summary").evaluate((card) => card.offsetHeight);
+  await page.waitForTimeout(2600);
+  await expect(locked).toBeDisabled(); const height = await cardHeight(); await view("card-open");
+  for (const order of [["Survei", "Kompromin", "Sensus"], ["Sensus", "Survei", "Kompromin"], ["Kompromin", "Survei", "Sensus"]]) {
+    await expect(page.getByRole("button", { name: "Beri petunjuk" })).toHaveCount(0);
+    for (const name of order) await word(name).click();
+    await expect(page.locator(".ila-gap button")).toHaveCount(3);
+    await expect(page.locator(".ila-bank li button")).toHaveCount(3);
+    await expect(locked).toBeDisabled();
+  }
+  await page.waitForTimeout(500); await view("card-hint-button");
+  await page.getByRole("button", { name: "Beri petunjuk" }).click();
+  await expect(page.getByText("atau membuka buku catatan?")).toBeVisible(); await view("card-hint");
+  // A word is dragged into the second gap, taken back, and the rest is tapped
+  const from = await word("Sensus").boundingBox(); const to = await page.locator(".ila-gap").nth(1).boundingBox();
+  await page.mouse.move(from.x + 30, from.y + 18); await page.mouse.down();
+  await page.mouse.move(to.x + 40, to.y + 18, { steps: 12 }); await page.mouse.up();
+  await expect(page.locator(".ila-gap").nth(1).getByRole("button", { name: "Sensus" })).toBeVisible();
+  await page.waitForTimeout(500); await view("card-one-word");
+  await page.locator(".ila-gap").getByRole("button", { name: "Sensus" }).click(); await expect(word("Sensus")).toBeVisible();
+  for (const name of ["Kompromin", "Sensus", "Survei"]) await word(name).click();
+  await expect(page.locator("a.ila-summary-next")).toBeVisible();
+  expect(await cardHeight()).toBe(height);
+  await page.waitForTimeout(900); await view("summary");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
   step("Ulangi starts again in another nagari");
   await page.getByRole("button", { name: "Ulangi" }).click();

@@ -28,7 +28,14 @@ function SummaryIllustration() {
 export const CARD: LangkahCard = {
   title: "Sensus, Survei, Kompromin",
   art: <SummaryIllustration />,
-  rule: "Sensus mendata semua. Survei menanya sebagian untuk memperkirakan semuanya. Kompromin merangkum catatan yang sudah ada.",
+  rule: "Kompromin merangkum catatan yang sudah ada. Sensus mendata semua. Survei menanya sebagian untuk memperkirakan semuanya.",
+  fill: {
+    words: ["Survei", "Kompromin", "Sensus"],
+    hint: {
+      explain: "Ingat kartu keluarga baru tadi.",
+      ask: "Kamu mendatangi rumah, atau membuka buku catatan?",
+    },
+  },
   note: <>
               Tadi kamu sudah menjalankan ketiganya. Di OPD kamu memakai survei atau Kompromin, dan rekap
               bulanan dari register atau laporan termasuk <strong>Kompromin</strong>.
