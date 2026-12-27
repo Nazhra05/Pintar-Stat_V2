@@ -25,7 +25,7 @@ export default async function datakuAccounts({ page, expect, step, shot, db, sig
   await dock("Isi jadwalnya").click();
   await button("Direkap dari laporan yang masuk tiap akhir bulan").click();
   await button("Bulanan").click();
-  await dock("Jalankan tahunnya").click();
+  await dock("Kirim daftarnya").click();
   await dock("Lihat ringkasan").click();
   await expect.poll(storedDataku).toMatchObject({ name: OWN, schedule: "Bulanan", daftarDataFilled: true });
   await openSheet();

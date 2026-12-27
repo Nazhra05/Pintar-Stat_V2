@@ -18,7 +18,7 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
   const button = (name) => page.getByRole("button", { name, exact: true });
   const desk = page.getByRole("group", { name: "Meja", exact: true });
   const list = page.getByRole("group", { name: "Daftar", exact: true });
-  const troubles = page.locator(".l42-event--trouble");
+  const troubles = page.locator(".l42-row--trouble");
   const start = async (task) => {
     const dialog = page.getByRole("dialog", { name: task });
     await expect(dialog).toBeVisible();
@@ -41,16 +41,16 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await shot(name, options);
   };
-  const skipYear = async (send) => {
-    await dock(send).click();
-    await dock("Lewati ke Desember").click();
+  const skipAhead = async () => {
+    await dock("Kirim daftarnya").click();
+    await dock("Lewati").click();
     await expect(card).toBeVisible();
   };
   const again = async (label) => {
     await page.mouse.move(5, 5); // the pointer rests on the button after the click
     await expect(dock(label)).toHaveCSS("background-color", AMBER);
     await dock(label).click();
-    await expect(page.locator(".l42-year")).toHaveCount(0);
+    await expect(page.locator(".l42-opened")).toHaveCount(0);
     await expect(page.getByRole("dialog")).toBeHidden(); // same task: not told twice
   };
   const schedule = (name, value) =>
@@ -97,24 +97,24 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
     db("select count(*)::int as n from step_completions sc join course_steps cs on cs.id = sc.step_id where cs.name = 'Daftar Data'");
   const before = await rows();
 
-  step("the desk: everything on the list, and the year passes by itself");
+  step("the desk: everything on the list, and people open it one by one");
   await page.goto("/belajar/kelas-4/langkah-2");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("dialog", { name: /Susun daftar data/ })).toBeVisible();
   await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Susun daftar data/);
   await view("desk");
-  await expect(dock("Jalankan tahunnya")).toBeDisabled();
+  await expect(dock("Kirim daftarnya")).toBeDisabled();
   const first = await files();
   expect(first).toHaveLength(6);
   for (const { label } of first) await button(label).click();
   await expect(desk.getByRole("button")).toHaveCount(0);
   await view("desk-all-listed");
-  await dock("Jalankan tahunnya").click();
-  await expect(page.getByRole("img", { name: /^Sekarang/ })).toBeVisible();
-  await page.waitForTimeout(2200); // a few months later
+  await dock("Kirim daftarnya").click();
+  await expect(page.getByRole("list", { name: "Daftar yang kamu kirim" })).toBeVisible();
+  await page.waitForTimeout(2200); // two of them have been there
   await shot("desk-running", { fullPage: false });
-  await expect(page.locator(".ila-result")).toHaveCount(0); // nothing is judged while the year runs
+  await expect(page.locator(".ila-result")).toHaveCount(0); // nothing is judged while the list is open
   await expect(dock("Coba dengan meja baru")).toBeVisible({ timeout: 9000 });
   await says("1.000 orang tidak kebagian air.");
   await expect(troubles).toHaveCount(first.filter(({ own }) => !own).length);
@@ -126,9 +126,9 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
   const second = await files();
   expect(second).not.toEqual(first);
   await button(second.find(({ own }) => !own).label).click();
-  await skipYear("Jalankan tahunnya");
+  await skipAhead();
   await says("tidak menemukannya");
-  await expect(page.locator(".l42-events")).toContainText("BPBD mencari");
+  await expect(page.locator(".l42-opened")).toContainText("tidak ada di daftar");
   await view("desk-missing");
 
   step("a new desk: only what the own officers record, one dragged and one taken back");
@@ -149,7 +149,7 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
   await expect(button(own[0].label)).toBeVisible();
   for (const { label } of own) await button(label).click();
   await view("desk-own");
-  await skipYear("Jalankan tahunnya");
+  await skipAhead();
   await says("Semua yang mencari langsung menemukan."); await says("Produsen Data");
   await expect(troubles).toHaveCount(0);
   await expect(dock("Lanjut")).not.toHaveCSS("background-color", AMBER);
@@ -158,23 +158,23 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
   step("schedules: everything Tahunan, then everything Bulanan, then as often as there are forms");
   await start(/Tentukan jadwal/); await view("piles");
   const names = await page.locator(".l42-pile-head h2").allTextContents();
-  await expect(dock("Jalankan tahunnya")).toBeDisabled();
+  await expect(dock("Kirim daftarnya")).toBeDisabled();
   await button(`Formulir ${names[0]}`).click(); await view("piles-open");
   for (const name of names) await schedule(name, "Tahunan");
-  await skipYear("Jalankan tahunnya");
+  await skipAhead();
   await says("Kantormu sudah punya angka yang lebih baru");
-  await expect(page.locator(".l42-events")).toContainText("masih angka Desember tahun lalu");
+  await expect(page.locator(".l42-opened")).toContainText("Desember tahun lalu");
   await view("piles-seldom");
   await again("Coba data yang lain");
   const other = await page.locator(".l42-pile-head h2").allTextContents();
   expect(other).not.toEqual(names);
   for (const name of other) await schedule(name, "Bulanan");
-  await skipYear("Jalankan tahunnya");
+  await skipAhead();
   await says("Kirimanmu tidak dibuka lagi."); await says("Dari 12 kiriman setahun");
   await view("piles-often");
   await again("Coba data yang lain");
   for (const { name, rhythm } of await piles()) await schedule(name, rhythm);
-  await skipYear("Jalankan tahunnya");
+  await skipAhead();
   await says("Angka di daftar selalu yang terbaru."); await says("Jadwal pemutakhiran");
   await view("piles-right"); await dock("Lanjut").click();
 
@@ -182,10 +182,10 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
   await start(/Kirim daftar data/); await view("old-list", { fullPage: false }); await view("old-list-full");
   const notes = await page.locator(".l42-note").allTextContents();
   expect(notes).toHaveLength(4);
-  await skipYear("Kirim daftarnya");
+  await skipAhead();
   await expect(troubles).toHaveCount(4);
-  await expect(page.locator(".l42-sent--other")).toHaveCount(4);
-  await says("kejadian lagi");
+  await expect(page.locator(".l42-fits")).toHaveCount(4);
+  await says("baris lagi yang ditandai");
   await view("old-list-unchanged");
 
   step("other notes: the list is brought up to date");
@@ -193,7 +193,7 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
   expect(await page.locator(".l42-note").allTextContents()).not.toEqual(notes);
   await followNotes();
   await view("old-list-changed");
-  await skipYear("Kirim daftarnya");
+  await skipAhead();
   await says("Daftarmu cocok dengan keadaan sekarang."); await says("Daftar Data");
   await expect(troubles).toHaveCount(0);
   await view("old-list-right"); await dock("Lanjut").click();
@@ -201,7 +201,7 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
   step("the own office: only its own dataset, nothing chosen, and nothing of the examples stored");
   const cards = page.getByRole("radiogroup", { name: "Pilih Dataku" }).getByRole("radio");
   await setDataku(null);
-  // From here without motion: the year shows its end at once
+  // From here without motion: the whole list is open at once
   await page.emulateMedia({ reducedMotion: "reduce" });
   const openPicker = async () => {
     await page.reload();
@@ -248,18 +248,18 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
 
   step("a schedule that does not fit what the learner said, then one that does");
   await dock("Isi jadwalnya").click();
-  await expect(dock("Jalankan tahunnya")).toBeDisabled(); // how the figures are made is not known yet
+  await expect(dock("Kirim daftarnya")).toBeDisabled(); // how the figures are made is not known yet
   await button("Direkap dari laporan yang masuk tiap akhir bulan").click();
   await view("own-schedule");
-  await dock("Jalankan tahunnya").click(); // still Tahunan
+  await dock("Kirim daftarnya").click(); // still Tahunan
   await says("Kantor lain memakai angka lama."); await says("lebih jarang");
   await view("own-seldom");
   await expect.poll(storedDataku).toMatchObject(kept);
   await dock("Ubah isianku").click();
-  await button("Harian").click(); await dock("Jalankan tahunnya").click();
+  await button("Harian").click(); await dock("Kirim daftarnya").click();
   await says("Kirimanmu tidak dibuka lagi."); await view("own-often");
   await dock("Ubah isianku").click();
-  await button("Bulanan").click(); await dock("Jalankan tahunnya").click();
+  await button("Bulanan").click(); await dock("Kirim daftarnya").click();
   await says("Yang mencari datamu menemukan angka terbaru.");
   await view("own-right");
 

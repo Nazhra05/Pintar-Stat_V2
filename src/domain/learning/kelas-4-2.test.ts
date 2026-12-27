@@ -9,15 +9,15 @@ import {
   figureOn,
   fittingSchedule,
   frontOf,
+  listOutcome,
   nameOf,
   oldListHint,
   oldListOf,
+  openList,
   ownHint,
-  ownYear,
+  ownFind,
   pileHint,
   pilesOf,
-  runYear,
-  yearOutcome,
   type DataList,
   type Item,
   type Schedule,
@@ -37,24 +37,29 @@ const listOf = (items: readonly Item[], chosen: readonly (Schedule | null | unde
     const schedule = chosen[i];
     return schedule === undefined ? [] : [{ id, schedule }];
   });
-const outcomeOf = (items: readonly Item[], list: DataList) => yearOutcome(runYear(items, list));
+const outcomeOf = (items: readonly Item[], list: DataList) => listOutcome(openList(items, list));
 const troublesOf = (items: readonly Item[], list: DataList): readonly Trouble[] =>
-  runYear(items, list).flatMap(({ trouble }) => trouble?.kind ?? []);
+  openList(items, list).flatMap(({ trouble }) => trouble?.kind ?? []);
 const everySchedule = [...SCHEDULES, undefined];
 
 describe("the desk of October", () => {
   it("starts with the case of the card", () => {
     const desk = deskOf(0);
     expect(desk).toHaveLength(6);
-    const all = runYear(desk, listOf(desk, desk.map(() => null)));
+    const all = openList(desk, listOf(desk, desk.map(() => null)));
     const people = all.find(({ about }) => about === "warga");
-    expect(people).toMatchObject({ month: 7, trouble: { kind: "double", label: "1.000 orang tidak kebagian air." } });
-    expect(people?.text).toContain("9.000");
-    expect(people?.text).toContain("10.000");
-    const withoutWells = runYear(desk, [{ id: "pipa", schedule: null }, { id: "saluran", schedule: null }]);
+    expect(people).toMatchObject({ month: 7, after: "1.000 orang tidak kebagian air.", trouble: { kind: "double" } });
+    expect(people?.listed).toEqual([
+      { text: "10.000 orang", from: "dari Dukcapil" },
+      { text: "9.000 orang", from: "dari salinanmu" },
+    ]);
+    const withoutWells = openList(desk, [{ id: "pipa", schedule: null }, { id: "saluran", schedule: null }]);
     expect(withoutWells.find(({ about }) => about === "sumur")).toMatchObject({
       month: 7,
-      trouble: { kind: "missing", label: "Satu nagari menunggu air 9 hari." },
+      listed: [],
+      atDesk: { text: "7 sumur", from: "Agustus" },
+      after: "Satu nagari menunggu air 9 hari.",
+      trouble: { kind: "missing" },
     });
   });
 
@@ -78,8 +83,8 @@ describe("the desk of October", () => {
   it("has a drought in every year, and somebody who looks for water", () => {
     for (const round of ROUNDS) {
       const desk = deskOf(round);
-      const need = runYear(desk, []).filter(({ month }) => MONTHS[month] === "Agustus");
-      expect(need.some(({ text }) => text.startsWith("Kemarau. BPBD mencari"))).toBe(true);
+      const need = openList(desk, []).filter(({ month }) => MONTHS[month] === "Agustus");
+      expect(need.some(({ who }) => who === "BPBD")).toBe(true);
     }
   });
 });
@@ -89,10 +94,15 @@ describe("the piles of forms", () => {
     const piles = pilesOf(0);
     expect(piles.map(fittingSchedule)).toEqual(["Bulanan", "Triwulanan", "Tahunan"]);
     expect(piles[1].forms.map((month) => MONTHS[month])).toEqual(["Maret", "Juni", "September", "Desember"]);
-    const yearly = runYear(piles, listOf(piles, ["Tahunan", "Tahunan", "Tahunan"]));
-    expect(yearly.find(({ about }) => about === "sumur")?.text).toContain("masih angka Desember tahun lalu");
-    const monthly = runYear(piles, listOf(piles, ["Bulanan", "Bulanan", "Bulanan"]));
-    expect(monthly.find(({ about }) => about === "pipa")?.trouble?.why).toContain("Dari 12 kiriman setahun, 11 berisi");
+    const yearly = openList(piles, listOf(piles, ["Tahunan", "Tahunan", "Tahunan"]));
+    expect(yearly.find(({ about }) => about === "sumur")).toMatchObject({
+      listed: [{ text: "23 sumur", from: "Desember tahun lalu" }],
+      atDesk: { text: "7 sumur", from: "Agustus" },
+    });
+    const monthly = openList(piles, listOf(piles, ["Bulanan", "Bulanan", "Bulanan"]));
+    const pipes = monthly.find(({ about }) => about === "pipa");
+    expect(pipes?.sendings).toEqual({ sent: 12, fresh: 1 });
+    expect(pipes?.trouble?.why).toContain("Dari 12 kiriman setahun, 11 berisi");
   });
 
   it("passes only for the rhythm of the forms", () => {
@@ -123,27 +133,63 @@ describe("the piles of forms", () => {
   });
 });
 
-describe("an old figure on the list", () => {
-  it("really is older than the newest form, in every case of screen 2 and 3", () => {
-    let seen = 0;
-    for (const round of ROUNDS.slice(0, 7)) {
-      for (const items of [pilesOf(round), oldListOf(round).items]) {
-        for (const item of items) {
-          for (const schedule of SCHEDULES) {
-            const [event] = runYear([item], [{ id: item.id, schedule }]);
-            if (event.trouble?.kind !== "stale") continue;
-            seen += 1;
-            const shown = /masih angka (\w+)( tahun lalu)?\./.exec(event.text)!;
-            const month = MONTHS.findIndex((name) => name === shown[1]);
-            const newest = item.forms!.filter((form) => form <= event.month).pop();
-            expect(item.forms).toContain(month);
-            expect(newest, `${item.id} ${schedule}`).toBeDefined();
-            if (!shown[2]) expect(month, `${item.id} ${schedule}`).toBeLessThan(newest!);
-          }
-        }
+describe("what stands in a row", () => {
+  const amount = (text: string) => Number(text.split(" ")[0].replace(".", ""));
+  /** Every item of screen 2 and 3 with every schedule. */
+  const rows = ROUNDS.slice(0, 7).flatMap((round) =>
+    [pilesOf(round), oldListOf(round).items].flatMap((items) =>
+      items.flatMap((item) => SCHEDULES.map((schedule) => ({ item, find: openList([item], [{ id: item.id, schedule }])[0] })))
+    )
+  );
+
+  it("is really older than the figure on the desk, with another figure", () => {
+    const stale = rows.filter(({ find }) => find.trouble?.kind === "stale");
+    expect(stale.length).toBeGreaterThan(40);
+    for (const { item, find } of stale) {
+      const [old] = find.listed;
+      expect(find.listed).toHaveLength(1);
+      expect(find.trouble?.why).toContain(old.text === "belum ada angka" ? "belum ada angka" : `masih angka ${old.from}.`);
+      const newest = MONTHS.indexOf(find.atDesk!.from);
+      expect(item.forms).toContain(newest);
+      expect(newest).toBeLessThanOrEqual(find.month);
+      if (old.text === "belum ada angka") {
+        expect(item.isNew).toBe(true);
+        expect(MONTHS.indexOf(old.from.replace("menunggu ", ""))).toBeGreaterThan(find.month);
+        continue;
       }
+      expect(amount(old.text), old.text).not.toBe(amount(find.atDesk!.text));
+      if (old.from.endsWith(" tahun lalu")) expect(item.isNew).not.toBe(true);
+      else expect(MONTHS.indexOf(old.from)).toBeLessThan(newest);
+      // Fewer wells than on the list: some are dry. More houses with a pipe, more nagari that had their turn
+      if (item.id === "sumur" || item.id === "mataAir") expect(amount(old.text)).toBeGreaterThan(amount(find.atDesk!.text));
+      if (item.id === "pipa" || item.id === "tangki") expect(amount(old.text)).toBeLessThan(amount(find.atDesk!.text));
     }
-    expect(seen).toBeGreaterThan(40);
+  });
+
+  it("shows without a sentence what went wrong", () => {
+    for (const { find } of rows) {
+      const { listed, atDesk, sendings, trouble } = find;
+      if (!trouble) expect([listed.length, atDesk, sendings]).toEqual([1, undefined, undefined]);
+      if (trouble?.kind === "double") expect(new Set(listed.map(({ text }) => text)).size).toBe(2);
+      if (trouble?.kind === "ended") expect(listed).toEqual([]);
+      if (trouble?.kind === "ignored") {
+        expect(sendings!.sent % sendings!.fresh).toBe(0);
+        expect(sendings!.sent).toBeGreaterThan(sendings!.fresh);
+      }
+      expect(find.after.split(" ").length, find.after).toBeLessThanOrEqual(9);
+    }
+  });
+
+  it("has the 50 houses of the label between the two figures", () => {
+    const pipes = rows.find(({ item, find }) => item.id === "pipa" && find.trouble?.kind === "double")!.find;
+    expect(amount(pipes.listed[1].text) - amount(pipes.listed[0].text)).toBe(50);
+    expect(pipes.after).toBe("Air bersih dikirim ke 50 rumah yang sudah punya.");
+  });
+
+  it("keeps the order of the list, and puts what is missing at the end", () => {
+    const { items, list } = oldListOf(0);
+    const turned = [...list].reverse();
+    expect(openList(items, turned).map(({ about }) => about)).toEqual([...turned.map(({ id }) => id), "tangki"]);
   });
 });
 
@@ -158,7 +204,7 @@ describe("last year's list", () => {
       "Mulai tahun ini petugasmu mencatat tangki air keliling, tiap bulan.",
     ]);
     expect(troublesOf(items, list)).toEqual(expect.arrayContaining(["ended", "double", "stale", "missing"]));
-    expect(runYear(items, list).map(({ trouble }) => trouble?.label)).toContain("Dua tangki datang ke nagari yang sama.");
+    expect(openList(items, list).map(({ after }) => after)).toContain("Dua tangki datang ke nagari yang sama.");
   });
 
   it("passes for exactly one of the 3125 lists", () => {
@@ -210,7 +256,7 @@ describe("the result card", () => {
     const { items, list } = oldListOf(0);
     const outcome = outcomeOf(items, list);
     expect(outcome?.label).toBe("Dua tangki datang ke nagari yang sama.");
-    expect(outcome?.why).toContain("Tahun itu ada tiga kejadian lagi.");
+    expect(outcome?.why).toContain("Ada tiga baris lagi yang ditandai.");
   });
 
   it("prefers the drought among things that are equally bad", () => {
@@ -218,7 +264,7 @@ describe("the result card", () => {
     expect(outcomeOf(desk, desk.map(({ id }) => ({ id, schedule: null })))?.label).toBe("1.000 orang tidak kebagian air.");
   });
 
-  it("never says that something is wrong, and says the same as a sentence of the year", () => {
+  it("never says that something is wrong, and is about a row of the list", () => {
     for (const round of ROUNDS.slice(0, 7)) {
       const cases: [readonly Item[], Iterable<readonly (Schedule | null | undefined)[]>][] = [
         [deskOf(round), answers(deskOf(round), [null, undefined])],
@@ -227,12 +273,12 @@ describe("the result card", () => {
       ];
       for (const [items, all] of cases) {
         for (const chosen of all) {
-          const events = runYear(items, listOf(items, chosen));
-          const outcome = yearOutcome(events);
-          const words = [outcome?.label, outcome?.why, ...events.map(({ text }) => text)].join(" ");
+          const finds = openList(items, listOf(items, chosen));
+          const outcome = listOutcome(finds);
+          const words = [outcome?.label, outcome?.why, ...finds.flatMap(({ listed, atDesk, after }) => [after, atDesk?.text, atDesk?.from, ...listed.flatMap(({ text, from }) => [text, from])].filter(Boolean))].join(" ");
           if (/salah|undefined|—|·/.test(words)) expect.fail(words);
-          expect(outcome === null).toBe(events.every(({ trouble }) => !trouble));
-          expect(events.map(({ month }) => month)).toEqual(events.map(({ month }) => month).sort((a, b) => a - b));
+          expect(outcome === null).toBe(finds.every(({ trouble }) => !trouble));
+          if (outcome) expect(finds.find(({ about }) => about === outcome.about)?.after).toBe(outcome.label);
         }
       }
     }
@@ -243,29 +289,26 @@ describe("the row of the own office", () => {
   it("goes well only when the schedule fits how the figures are made", () => {
     for (const { schedule: madeEvery } of DATA_SOURCE_OPTIONS) {
       for (const schedule of SCHEDULE_CHIPS) {
-        const events = ownYear("Jumlah Siswa SD per Kecamatan", madeEvery, schedule);
-        expect(events.every(({ text }) => !text.includes("undefined"))).toBe(true);
-        expect(yearOutcome(events) === null, `${madeEvery} ${schedule}`).toBe(madeEvery === schedule);
+        const find = ownFind(madeEvery, schedule);
+        expect(listOutcome([find]) === null, `${madeEvery} ${schedule}`).toBe(madeEvery === schedule);
       }
     }
   });
 
   it("tells an old figure from one that is sent too often", () => {
-    const kind = (...args: Parameters<typeof ownYear>) => ownYear(...args).at(-1)?.trouble?.kind;
-    expect(kind("Data", "Bulanan", "Tahunan")).toBe("stale");
-    expect(kind("Data", "Bulanan", "Sesuai permintaan")).toBe("stale");
-    expect(kind("Data", "Tahunan", "Bulanan")).toBe("ignored");
-    expect(kind("Data", "Sesuai permintaan", "Harian")).toBe("ignored");
+    const kind = (...args: Parameters<typeof ownFind>) => ownFind(...args).trouble?.kind;
+    expect(kind("Bulanan", "Tahunan")).toBe("stale");
+    expect(kind("Bulanan", "Sesuai permintaan")).toBe("stale");
+    expect(kind("Tahunan", "Bulanan")).toBe("ignored");
+    expect(kind("Sesuai permintaan", "Harian")).toBe("ignored");
   });
 });
 
 describe("the hints", () => {
-  /** What the result card is about: the event with the label of the outcome; of two alike, the one in the drought. */
+  /** What the result card is about. */
   const worst = (items: readonly Item[], list: DataList) => {
-    const label = outcomeOf(items, list)?.label;
-    const alike = runYear(items, list).filter(({ trouble }) => trouble !== undefined && trouble.label === label);
-    const event = alike.find(({ month }) => MONTHS[month] === "Agustus") ?? alike[0];
-    return items.find(({ id }) => id === event?.about);
+    const about = outcomeOf(items, list)?.about;
+    return items.find(({ id }) => id === about);
   };
 
   it("desk: the file of the result card, and what is written on it", () => {

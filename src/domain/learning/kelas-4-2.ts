@@ -3,7 +3,7 @@ import { DATA_SOURCE_OPTIONS, SCHEDULE_CHIPS, describeScheduleMismatch, type Sch
 import type { IlaHint } from "./hint";
 
 /**
- * Daftar Data. The learner makes a list of data and lets a year pass that is driven by that list:
+ * Daftar Data. The learner makes a list of data, and people who look for a figure open it row by row:
  * first which data belong on it, then how often each is renewed, then last year's list after things
  * have changed, and at the end one row for their own office.
  * Basis: modul-01, 4.1 and 5.1. Card: `docs/content/v3/17-daftar-data.md`. Stories and figures are invented.
@@ -41,37 +41,27 @@ function rhythmOf(forms: Forms): Schedule {
   return SCHEDULES.find((schedule) => TIMES_A_YEAR[schedule] === forms.length)!;
 }
 
-/** The figure that is on the list in this month, when the schedule renews it less often than it is made. */
-function listedFigure(forms: Forms, schedule: Schedule, month: number): string {
+/** The form that is on the list in this month, when the schedule renews it less often than it is made. Null when none of this year is. */
+function listedForm(forms: Forms, schedule: Schedule, month: number): number | null {
   const period = 12 / TIMES_A_YEAR[schedule];
   const renewed = Math.floor((month + 1) / period) * period - 1;
-  const shown = forms.filter((form) => form <= renewed).pop();
-  return shown === undefined ? `${MONTHS[forms[forms.length - 1]]} tahun lalu` : MONTHS[shown];
+  return forms.filter((form) => form <= renewed).pop() ?? null;
 }
 
 /* ---------- The data ---------- */
 
-interface Mishap {
-  /** Who is hurt, for the result card. */
-  readonly label: string;
-  readonly text: string;
-}
-
 /** Somebody looks for the figure in this month, and this is what comes of it. */
-interface Story {
-  readonly month: number;
-  readonly need: string;
-  readonly helped: string;
-  /** The list has an old figure. */
-  readonly misled: Mishap;
-}
-
-interface OwnData extends Story {
+interface OwnData {
   readonly name: string;
+  readonly month: number;
+  readonly who: string;
+  readonly helped: string;
   /** It is not on the list, so somebody counts it again. */
-  readonly recount: Mishap;
+  readonly recount: string;
+  /** The list has an old figure. */
+  readonly misled: string;
   /** Two offices have it on their list. */
-  readonly doubled: Mishap;
+  readonly doubled: string;
 }
 
 /** What the officers of Dinas PU record themselves. */
@@ -79,128 +69,65 @@ const OWN = {
   sumur: {
     name: "Sumur bor yang mengalir",
     month: 7,
-    need: "Kemarau. BPBD mencari sumur bor yang masih mengalir.",
-    helped: "Tangki air langsung berangkat ke nagari yang kering.",
-    recount: {
-      label: "Satu nagari menunggu air 9 hari.",
-      text: "Petugasnya menghitung sendiri 9 hari, dan satu nagari menunggu air.",
-    },
-    misled: {
-      label: "Tangki air datang ke sumur yang sudah mengalir.",
-      text: "Tangkinya datang ke sumur yang sudah mengalir lagi. Di sumur yang kering, orang menunggu.",
-    },
-    doubled: {
-      label: "Tangki air tertahan 3 hari.",
-      text: "Tangkinya tertahan 3 hari, sampai jelas angka mana yang dipakai.",
-    },
+    who: "BPBD",
+    helped: "Tangki air langsung berangkat.",
+    recount: "Satu nagari menunggu air 9 hari.",
+    misled: "Tangki air datang ke sumur yang sudah kering.",
+    doubled: "Tangki air tertahan 3 hari.",
   },
   mataAir: {
     name: "Mata air yang mengalir",
     month: 7,
-    need: "Kemarau. BPBD mencari mata air yang masih mengalir.",
+    who: "BPBD",
     helped: "Tangki air langsung mengisi di sana.",
-    recount: {
-      label: "Satu nagari menunggu air 8 hari.",
-      text: "Petugasnya mendaki dan memeriksa sendiri 8 hari, dan satu nagari menunggu air.",
-    },
-    misled: {
-      label: "Tangki air pulang kosong.",
-      text: "Tangkinya mengisi di mata air yang sudah kering, lalu pulang kosong.",
-    },
-    doubled: {
-      label: "Tangki air berangkat 2 hari kemudian.",
-      text: "Tangkinya baru berangkat 2 hari kemudian, setelah jelas angka mana yang dipakai.",
-    },
+    recount: "Satu nagari menunggu air 8 hari.",
+    misled: "Tangki air pulang kosong.",
+    doubled: "Tangki air berangkat 2 hari kemudian.",
   },
   tangki: {
     name: "Tangki air keliling",
     month: 7,
-    need: "Kemarau. BPBD mencari nagari yang sudah didatangi tangki air.",
+    who: "BPBD",
     helped: "Tangki BPBD pergi ke nagari yang belum kebagian.",
-    recount: {
-      label: "Dua tangki datang ke nagari yang sama.",
-      text: "Tangkinya berangkat tanpa tahu. Dua tangki datang ke nagari yang sama, dan nagari lain menunggu.",
-    },
-    misled: {
-      label: "Nagari yang sudah kebagian didatangi lagi.",
-      text: "Nagari yang baru saja kebagian didatangi lagi, dan nagari lain menunggu.",
-    },
-    doubled: {
-      label: "Satu nagari tidak didatangi tangki.",
-      text: "Menurut satu angka semua nagari sudah kebagian, jadi satu nagari tidak didatangi.",
-    },
+    recount: "Dua tangki datang ke nagari yang sama.",
+    misled: "Nagari yang sudah kebagian didatangi lagi.",
+    doubled: "Satu nagari tidak didatangi tangki.",
   },
   saluran: {
     name: "Saluran yang tersumbat",
     month: 10,
-    need: "Hujan deras. Kecamatan mencari saluran yang tersumbat.",
+    who: "Kecamatan",
     helped: "Salurannya dibersihkan sebelum air naik.",
-    recount: {
-      label: "Air masuk ke rumah warga.",
-      text: "Petugasnya menyusuri saluran 6 hari, dan air keburu masuk ke rumah warga.",
-    },
-    misled: {
-      label: "Saluran yang tersumbat meluap.",
-      text: "Yang didatangi saluran yang sudah lancar. Saluran yang baru tersumbat meluap.",
-    },
-    doubled: {
-      label: "Alat pembersihnya menunggu 2 hari.",
-      text: "Alat pembersihnya menunggu 2 hari, sampai jelas angka mana yang dipakai.",
-    },
+    recount: "Air masuk ke rumah warga.",
+    misled: "Saluran yang tersumbat meluap.",
+    doubled: "Alat pembersihnya menunggu 2 hari.",
   },
   pipa: {
     name: "Rumah tersambung pipa",
     month: 9,
-    need: "Banyak yang sakit perut. Dinas Kesehatan mencari rumah yang sudah tersambung pipa.",
+    who: "Dinas Kesehatan",
     helped: "Air bersih dikirim ke rumah yang belum tersambung.",
-    recount: {
-      label: "Warga menunggu air bersih 7 hari.",
-      text: "Petugasnya mengetuk pintu satu per satu 7 hari, dan warga menunggu air bersih.",
-    },
-    misled: {
-      label: "Air bersih datang ke rumah yang sudah punya.",
-      text: "Air bersih dikirim ke rumah yang ternyata sudah tersambung, dan habis di sana.",
-    },
-    doubled: {
-      label: "50 rumah tidak kebagian air bersih.",
-      text: "Air bersih disiapkan menurut angka yang lebih kecil, dan 50 rumah tidak kebagian.",
-    },
+    recount: "Warga menunggu air bersih 7 hari.",
+    misled: "Air bersih datang ke rumah yang sudah punya.",
+    doubled: "Air bersih dikirim ke 50 rumah yang sudah punya.",
   },
   jalan: {
     name: "Jalan yang berlubang",
     month: 6,
-    need: "Tahun ajaran baru. Dinas Perhubungan mencari jalan yang berlubang.",
+    who: "Dinas Perhubungan",
     helped: "Bus sekolah lewat jalan yang mulus.",
-    recount: {
-      label: "Anak-anak berjalan kaki 8 hari.",
-      text: "Petugasnya menyusuri jalan 8 hari. Selama itu busnya belum jalan, dan anak-anak berjalan kaki.",
-    },
-    misled: {
-      label: "Bus sekolah terperosok di lubang baru.",
-      text: "Bus sekolah menghindari jalan yang sudah diperbaiki, lalu terperosok di lubang yang baru.",
-    },
-    doubled: {
-      label: "Bus sekolah terlambat seminggu.",
-      text: "Rute bus sekolah disusun dua kali, dan bus pertama terlambat seminggu.",
-    },
+    recount: "Anak-anak berjalan kaki 8 hari.",
+    misled: "Bus sekolah terperosok di lubang baru.",
+    doubled: "Bus sekolah terlambat seminggu.",
   },
   jembatan: {
     name: "Jembatan yang rusak",
     month: 9,
-    need: "Truk beras akan berangkat. Dinas Sosial mencari jembatan yang rusak.",
-    helped: "Truknya langsung lewat jalan yang aman.",
-    recount: {
-      label: "Satu nagari menunggu beras 5 hari.",
-      text: "Petugasnya memeriksa jembatan satu per satu 5 hari, dan satu nagari menunggu beras.",
-    },
-    misled: {
-      label: "Truk beras tertahan di jembatan rusak.",
-      text: "Truknya menghindari jembatan yang sudah diperbaiki, lalu tertahan di jembatan yang baru rusak.",
-    },
-    doubled: {
-      label: "Truk beras menunggu 2 hari.",
-      text: "Truknya menunggu 2 hari, sampai jelas angka mana yang dipakai.",
-    },
+    who: "Dinas Sosial",
+    helped: "Truk beras langsung lewat jalan yang aman.",
+    recount: "Satu nagari menunggu beras 5 hari.",
+    misled: "Truk beras tertahan di jembatan rusak.",
+    doubled: "Truk beras menunggu 2 hari.",
   },
 } satisfies Record<string, OwnData>;
 
@@ -211,10 +138,16 @@ interface OtherFile {
   /** Who made it, as it stands on the front of the file. */
   readonly front: string;
   readonly month: number;
-  readonly trouble: "double" | "paper";
+  readonly who: string;
+  /** What is found on the list: the figure of the other office and the old copy, or something that is no figure. */
+  readonly listed: readonly Figure[];
   readonly label: string;
-  readonly text: string;
 }
+
+const twoFigures = (office: string, theirs: string, copy: string): readonly Figure[] => [
+  { text: theirs, from: `dari ${office}` },
+  { text: copy, from: "dari salinanmu" },
+];
 
 /** What also lies on the desk: copies from other offices, and paper that nobody needs as data. */
 const OTHERS = {
@@ -222,65 +155,65 @@ const OTHERS = {
     name: "Jumlah warga",
     front: "salinan dari Dukcapil",
     month: 7,
-    trouble: "double",
+    who: "BPBD",
+    listed: twoFigures("Dukcapil", "10.000 orang", "9.000 orang"),
     label: "1.000 orang tidak kebagian air.",
-    text: "Jumlah warga ada dua di daftar: 10.000 dari Dukcapil, 9.000 dari salinanmu yang lama. Tangki air diisi untuk 9.000, dan 1.000 orang tidak kebagian.",
   },
   hujan: {
     name: "Curah hujan",
     front: "salinan dari BMKG",
     month: 2,
-    trouble: "double",
+    who: "Petani",
+    listed: twoFigures("BMKG", "hujan lebat", "belum hujan"),
     label: "Bibit petani terendam.",
-    text: "Curah hujan ada dua di daftar: dari BMKG, dan dari salinanmu yang lama. Petani memakai salinanmu, menanam terlalu cepat, dan bibitnya terendam.",
   },
   siswa: {
     name: "Jumlah siswa",
     front: "salinan dari Dinas Pendidikan",
     month: 6,
-    trouble: "double",
+    who: "Pembagi tas sekolah",
+    listed: twoFigures("Dinas Pendidikan", "450 anak", "400 anak"),
     label: "50 anak tidak kebagian tas.",
-    text: "Jumlah siswa ada dua di daftar: 450 dari Dinas Pendidikan, 400 dari salinanmu yang lama. Tas sekolah dibeli 400, dan 50 anak tidak kebagian.",
   },
   balita: {
     name: "Jumlah balita",
     front: "salinan dari Dinas Kesehatan",
     month: 3,
-    trouble: "double",
+    who: "Pembagi susu",
+    listed: twoFigures("Dinas Kesehatan", "340 balita", "300 balita"),
     label: "40 balita tidak kebagian susu.",
-    text: "Jumlah balita ada dua di daftar: 340 dari Dinas Kesehatan, 300 dari salinanmu yang lama. Susu dibeli untuk 300, dan 40 balita tidak kebagian.",
   },
   beras: {
     name: "Penerima bantuan beras",
     front: "salinan dari Dinas Sosial",
     month: 10,
-    trouble: "double",
+    who: "Sopir truk beras",
+    listed: twoFigures("Dinas Sosial", "230 keluarga", "200 keluarga"),
     label: "30 keluarga tidak kebagian beras.",
-    text: "Penerima beras ada dua di daftar: 230 keluarga dari Dinas Sosial, 200 dari salinanmu yang lama. Truk membawa 200 karung, dan 30 keluarga tidak kebagian.",
   },
   hadir: {
     name: "Daftar hadir rapat",
     front: "diisi peserta rapat",
     month: 1,
-    trouble: "paper",
-    label: "14 orang membaca daftar hadir rapatmu.",
-    text: "14 orang mencari angka dan membuka daftar hadir rapatmu. Sekarang semua tahu siapa yang pulang duluan.",
+    who: "Warga",
+    listed: [{ text: "Hadir 14, pulang duluan 6", from: "rapat hari Senin" }],
+    label: "Sekarang semua tahu siapa yang pulang duluan.",
   },
   piket: {
     name: "Jadwal piket kantor",
     front: "disusun bagian umum",
     month: 4,
-    trouble: "paper",
-    label: "Jadwal piketmu dibaca satu kabupaten.",
-    text: "Mahasiswa mencari angka dan mengunduh jadwal piketmu. Skripsinya kini memuat siapa yang menyiram bunga hari Kamis.",
+    who: "Mahasiswa",
+    listed: [{ text: "Kamis, siram bunga", from: "piket minggu ini" }],
+    label: "Skripsinya memuat siapa yang menyiram bunga.",
   },
   kue: {
     name: "Pesanan kue rapat",
     front: "ditulis bagian umum",
     month: 1,
-    trouble: "paper",
+    who: "Wartawan",
+    listed: [{ text: "40 lemper, 5 risoles", from: "rapat hari Senin" }],
     label: "Pesanan kuemu masuk berita.",
-    text: "Wartawan mencari angka dan menemukan pesanan kuemu. Beritanya: di kantormu lemper lebih laku daripada risoles.",
   },
 } satisfies Record<string, OtherFile>;
 
@@ -308,13 +241,58 @@ export function frontOf(id: DataId): string {
   return isOwn(id) || isProgramme(id) ? "dicatat petugasmu" : OTHERS[id].front;
 }
 
-/* ---------- The machine: a list goes in, a year comes out ---------- */
+/* ---------- The figures ---------- */
+
+/** A figure as it is found, and where or when it comes from. */
+export interface Figure {
+  readonly text: string;
+  readonly from: string;
+}
+
+interface Counted {
+  readonly unit: string;
+  /** What was counted last year, month by month; never the same figure twice. */
+  readonly figures: readonly number[];
+  /** How much more or less it is this year. */
+  readonly later: number;
+  /** How much more the office has that records it since this year. */
+  readonly theirs: number;
+}
+
+/** Wells and springs are fewest in the drought; houses with a pipe and visited nagari only become more. */
+const COUNTED: Readonly<Record<OwnId, Counted>> = {
+  sumur: { unit: "sumur", figures: [21, 22, 20, 19, 17, 14, 11, 8, 9, 13, 18, 23], later: -1, theirs: 4 },
+  mataAir: { unit: "mata air", figures: [15, 16, 14, 13, 11, 9, 7, 4, 5, 8, 12, 17], later: -1, theirs: 3 },
+  tangki: { unit: "nagari kebagian", figures: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13], later: 14, theirs: 2 },
+  saluran: { unit: "saluran", figures: [14, 12, 11, 9, 8, 6, 4, 3, 5, 10, 16, 18], later: 4, theirs: 5 },
+  pipa: { unit: "rumah", figures: [810, 820, 825, 840, 850, 865, 870, 885, 890, 910, 925, 940], later: 200, theirs: 50 },
+  jalan: { unit: "ruas", figures: [12, 14, 15, 13, 11, 9, 8, 6, 5, 7, 10, 16], later: 2, theirs: 3 },
+  jembatan: { unit: "jembatan", figures: [9, 8, 10, 7, 6, 5, 4, 2, 3, 11, 12, 13], later: 3, theirs: 2 },
+};
+
+/** "14 sumur", as it stands on the form of that month last year. */
+export function figureOn(id: OwnId, month: number): string {
+  const { unit, figures } = COUNTED[id];
+  return `${figures[month]} ${unit}`;
+}
+
+/** The figure of a form of this year; without one, that of the last form of last year. */
+function figureOf(id: OwnId, forms: Forms, form: number | null): Figure {
+  const { unit, figures, later } = COUNTED[id];
+  if (form !== null) return { text: `${(figures[form] + later).toLocaleString("id-ID")} ${unit}`, from: MONTHS[form] };
+  const last = forms[forms.length - 1];
+  return { text: figureOn(id, last), from: `${MONTHS[last]} tahun lalu` };
+}
+
+/* ---------- The machine: a list goes in, and people open it ---------- */
 
 /** How things really are at the office. */
 export interface Item {
   readonly id: DataId;
   /** When the officers make a new figure; null when they do not record it, or no longer. */
   readonly forms: Forms | null;
+  /** Recorded since this year: there is no figure of last year. */
+  readonly isNew?: boolean;
 }
 
 /** One row of the list that the learner makes. */
@@ -329,97 +307,119 @@ export type DataList = readonly ListRow[];
 const TROUBLES = ["missing", "double", "stale", "ignored", "ended", "paper"] as const;
 export type Trouble = (typeof TROUBLES)[number];
 
-export interface YearEvent {
+/** What somebody finds who opens the list for one figure. */
+export interface Find {
+  readonly about: DataId | "own";
   readonly month: number;
-  /** What is drawn beside it. */
-  readonly about: DataId | "list";
-  readonly text: string;
-  readonly trouble?: { readonly kind: Trouble; readonly label: string; readonly why: string };
+  readonly who: string;
+  /** On the list: nothing, one figure or two. */
+  readonly listed: readonly Figure[];
+  /** The figure that stayed at the office. */
+  readonly atDesk?: Figure;
+  /** How often it was sent in a year, and how often with a new figure. */
+  readonly sendings?: { readonly sent: number; readonly fresh: number };
+  /** What comes of it: the label of the trouble, or how it helped. */
+  readonly after: string;
+  readonly trouble?: { readonly kind: Trouble; readonly why: string };
 }
 
-type Event = Omit<YearEvent, "about">;
-
-function found({ month, need, helped }: Story): Event {
-  return { month, text: `${need} Ada di daftarmu. ${helped}` };
-}
-
-function stale({ month, need, misled }: Story, figure: string, why: string): Event {
-  return {
-    month,
-    text: `${need} Di daftarmu masih angka ${figure}. ${misled.text}`,
-    trouble: { kind: "stale", label: misled.label, why },
-  };
-}
-
-function ignored({ month, need }: Story, why: string): Event {
-  return {
-    month,
-    text: `${need} Kirimanmu tidak dibuka lagi, karena sering berisi angka lama. Kantormu ditelepon dulu, dan semuanya terlambat sehari.`,
-    trouble: { kind: "ignored", label: "Kirimanmu tidak dibuka lagi.", why },
-  };
-}
-
-function eventOf({ id, forms }: Item, row: ListRow | undefined): Event | null {
-  if (forms !== null && isOwn(id)) {
-    const story = OWN[id];
-    const { month, need, recount } = story;
+function findOf({ id, forms, isNew }: Item, row: ListRow | undefined): Find | null {
+  if (isOwn(id)) {
+    const { month, who, helped, recount, misled, doubled } = OWN[id];
+    const search = { about: id, month, who };
+    if (forms === null) {
+      if (!row) return null;
+      const { unit, figures, theirs } = COUNTED[id];
+      const last = figures[DECEMBER];
+      return {
+        ...search,
+        listed: [
+          { text: `${last} ${unit}`, from: "darimu" },
+          { text: `${last + theirs} ${unit}`, from: "dari dinas lain" },
+        ],
+        after: doubled,
+        trouble: { kind: "double", why: TWICE },
+      };
+    }
+    const newest = figureOf(id, forms, forms.filter((form) => form <= month).pop() ?? null);
     if (!row) {
       return {
-        month,
-        text: `${need} Di daftarmu tidak ada. ${recount.text}`,
+        ...search,
+        listed: [],
+        atDesk: newest,
+        after: recount,
         trouble: {
           kind: "missing",
-          label: recount.label,
           why: "Angkanya ada di kantormu, tetapi yang mencarinya di daftar tidak menemukannya.",
         },
       };
     }
-    if (row.schedule === null || row.schedule === rhythmOf(forms)) return found(story);
+    if (row.schedule === null || row.schedule === rhythmOf(forms)) return { ...search, listed: [newest], after: helped };
     const sent = TIMES_A_YEAR[row.schedule];
-    if (sent < forms.length) {
-      const figure = listedFigure(forms, row.schedule, month);
-      return stale(story, figure, `Kantormu sudah punya angka yang lebih baru, tetapi di daftar masih angka ${figure}.`);
+    if (sent > forms.length) {
+      return { ...search, ...tooOften(`Dari ${sent} kiriman setahun, ${sent - forms.length} berisi angka yang sama seperti sebelumnya.`), sendings: { sent, fresh: forms.length } };
     }
-    return ignored(story, `Dari ${sent} kiriman setahun, ${sent - forms.length} berisi angka yang sama seperti sebelumnya.`);
+    const form = listedForm(forms, row.schedule, month);
+    const nothingYet = form === null && isNew;
+    const old = nothingYet
+      ? { text: "belum ada angka", from: `menunggu ${MONTHS[12 / sent - 1]}` }
+      : figureOf(id, forms, form);
+    return {
+      ...search,
+      listed: [old],
+      atDesk: newest,
+      after: misled,
+      trouble: {
+        kind: "stale",
+        why: `Kantormu sudah punya angka yang lebih baru, tetapi di daftar ${nothingYet ? old.text : `masih angka ${old.from}`}.`,
+      },
+    };
   }
   if (!row) return null;
   if (isProgramme(id)) {
     return {
+      about: id,
       month: DECEMBER,
-      text: `Diskominfo menagih angka ${nameOf(id).toLowerCase()}. Petugasmu mencarinya 3 hari, padahal programnya sudah selesai.`,
-      trouble: {
-        kind: "ended",
-        label: "Petugasmu mencari angka yang tidak ada lagi.",
-        why: "Programnya sudah selesai, tetapi di daftar masih ada.",
-      },
+      who: "Diskominfo",
+      listed: [],
+      after: "Petugasmu mencari angka yang tidak ada lagi.",
+      trouble: { kind: "ended", why: "Programnya sudah selesai, tetapi di daftar masih ada." },
     };
   }
-  const twice = "Kantor lain juga mendaftarkannya, jadi satu hal punya dua angka.";
-  if (isOwn(id)) {
-    const { month, need, doubled } = OWN[id];
-    return {
-      month,
-      text: `${need} Angkanya ada dua, darimu dan dari dinas yang mencatatnya sekarang. ${doubled.text}`,
-      trouble: { kind: "double", label: doubled.label, why: twice },
-    };
-  }
-  const { month, text, trouble, label } = OTHERS[id];
-  const why = trouble === "double" ? twice : "Yang membuka daftar ini mencari angka tentang Solok Selatan.";
-  return { month, text, trouble: { kind: trouble, label, why } };
+  const { month, who, listed, label } = OTHERS[id];
+  return {
+    about: id,
+    month,
+    who,
+    listed,
+    after: label,
+    trouble:
+      listed.length > 1
+        ? { kind: "double", why: TWICE }
+        : { kind: "paper", why: "Yang membuka daftar ini mencari angka tentang Solok Selatan." },
+  };
 }
 
-/** Everything that happens in the year after this list, in order. */
-export function runYear(items: readonly Item[], list: DataList): readonly YearEvent[] {
-  return items
-    .flatMap((item): YearEvent[] => {
-      const event = eventOf(item, list.find(({ id }) => id === item.id));
-      return event ? [{ ...event, about: item.id }] : [];
-    })
-    .sort((a, b) => a.month - b.month);
+const TWICE = "Kantor lain juga mendaftarkannya, jadi satu hal punya dua angka.";
+
+const tooOften = (why: string) => ({
+  listed: [],
+  after: "Kirimanmu tidak dibuka lagi.",
+  trouble: { kind: "ignored" as const, why },
+});
+
+/** What people find, row by row; what is not on the list comes last. */
+export function openList(items: readonly Item[], list: DataList): readonly Find[] {
+  const place = (item: Item) => list.findIndex(({ id }) => id === item.id);
+  const listed = items.filter((item) => place(item) >= 0).sort((a, b) => place(a) - place(b));
+  return [...listed, ...items.filter((item) => place(item) < 0)].flatMap(
+    (item) => findOf(item, list.find(({ id }) => id === item.id)) ?? []
+  );
 }
 
-/** What happened, for the result card. Null stands for a year in which nothing went wrong. */
+/** What happened, for the result card. Null stands for a list on which everybody found the right figure. */
 export interface Outcome {
+  readonly about: Find["about"];
   readonly label: string;
   readonly why: string;
 }
@@ -427,26 +427,27 @@ export interface Outcome {
 const COUNT_WORDS = ["", "satu", "dua", "tiga", "empat", "lima"];
 
 /** What went wrong, the worst first. */
-function troublesOf(events: readonly YearEvent[]) {
-  return events
-    .flatMap(({ month, about, trouble }) => (trouble ? [{ ...trouble, about, drought: month === AUGUST }] : []))
+function troublesOf(finds: readonly Find[]) {
+  return finds
+    .flatMap(({ month, about, after, trouble }) => (trouble ? [{ ...trouble, label: after, about, drought: month === AUGUST }] : []))
     .sort((a, b) => TROUBLES.indexOf(a.kind) - TROUBLES.indexOf(b.kind) || Number(b.drought) - Number(a.drought));
 }
 
-export function yearOutcome(events: readonly YearEvent[]): Outcome | null {
-  const troubles = troublesOf(events);
+export function listOutcome(finds: readonly Find[]): Outcome | null {
+  const troubles = troublesOf(finds);
   if (troubles.length === 0) return null;
-  const [{ label, why }, ...others] = troubles;
+  const [{ about, label, why }, ...others] = troubles;
   return {
+    about,
     label,
-    why: others.length === 0 ? why : `${why} Tahun itu ada ${COUNT_WORDS[others.length]} kejadian lagi.`,
+    why: others.length === 0 ? why : `${why} Ada ${COUNT_WORDS[others.length]} baris lagi yang ditandai.`,
   };
 }
 
 /** What the result card is about, for a list with which something went wrong. */
 function worstOf<T extends Item>(items: readonly T[], list: DataList): T {
-  const [{ about }] = troublesOf(runYear(items, list));
-  return items.find(({ id }) => id === about)!;
+  const outcome = listOutcome(openList(items, list))!;
+  return items.find(({ id }) => id === outcome.about)!;
 }
 
 /* ---------- Screen 1: what belongs on the list ---------- */
@@ -508,22 +509,6 @@ export interface PileItem extends Item {
 
 export function pilesOf(round: number): readonly PileItem[] {
   return PILES[round % PILES.length].map(([id, forms]) => ({ id, forms }));
-}
-
-/** What was counted, month by month; never the same figure twice in a year. */
-const COUNTED: Readonly<Record<PileId, { readonly unit: string; readonly figures: readonly number[] }>> = {
-  sumur: { unit: "sumur", figures: [21, 22, 20, 19, 17, 14, 11, 8, 9, 13, 18, 23] },
-  mataAir: { unit: "mata air", figures: [15, 16, 14, 13, 11, 9, 7, 4, 5, 8, 12, 17] },
-  saluran: { unit: "saluran", figures: [14, 12, 11, 9, 8, 6, 4, 3, 5, 10, 16, 18] },
-  pipa: { unit: "rumah", figures: [810, 820, 825, 840, 850, 865, 870, 885, 890, 910, 925, 940] },
-  jalan: { unit: "ruas", figures: [12, 14, 15, 13, 11, 9, 8, 6, 5, 7, 10, 16] },
-  jembatan: { unit: "jembatan", figures: [9, 8, 10, 7, 6, 5, 4, 2, 3, 11, 12, 13] },
-};
-
-/** "14 sumur", as it stands on the form of that month. */
-export function figureOn(id: PileId, month: number): string {
-  const { unit, figures } = COUNTED[id];
-  return `${figures[month]} ${unit}`;
 }
 
 export function pileHint(piles: readonly PileItem[], list: DataList): IlaHint {
@@ -629,7 +614,7 @@ export function oldListOf(round: number): OldList {
       `Program ${nameOf(ended[0]).toLowerCase()} sudah selesai.`,
       `Mulai tahun ini petugasmu mencatat ${nameOf(added[0]).toLowerCase()}, ${EVERY[added[1]]}.`,
     ]),
-    items: [...rows.map(({ id, forms }) => ({ id, forms })), { id: added[0], forms: FORMS[added[1]] }],
+    items: [...rows.map(({ id, forms }) => ({ id, forms })), { id: added[0], forms: FORMS[added[1]], isNew: true }],
   };
 }
 
@@ -659,29 +644,21 @@ export function oldListHint({ items, notes }: OldList, list: DataList): IlaHint 
 
 /* ---------- Screen 4: a row for the learner's own office ---------- */
 
-/** The same year for the learner's own data; there is only a schedule that does not fit what they said themselves. */
-export function ownYear(name: string, madeEvery: ScheduleChip, schedule: ScheduleChip): readonly YearEvent[] {
-  const story: Story = {
-    month: 10,
-    need: `Kantor lain mencari “${name}”.`,
-    helped: "Angkanya yang terbaru, jadi tidak perlu didata ulang.",
-    misled: {
-      label: "Kantor lain memakai angka lama.",
-      text: "Angka itu dipakai untuk rencana tahun depan, dan rencananya meleset.",
-    },
-  };
+/** Somebody looks for the learner's own data; there is only a schedule that does not fit what they said themselves. */
+export function ownFind(madeEvery: ScheduleChip, schedule: ScheduleChip): Find {
+  const search = { about: "own", month: 10, who: "Kantor lain" } as const;
+  const newest: Figure = { text: "angka terbaru", from: "darimu" };
   const mismatch = describeScheduleMismatch(madeEvery, schedule);
-  let search = found(story);
-  if (mismatch) {
-    // The chips go from the most frequent to the least, with "on request" at the end
-    const tooSeldom = SCHEDULE_CHIPS.indexOf(schedule) > SCHEDULE_CHIPS.indexOf(madeEvery);
-    search = tooSeldom ? stale(story, "lama", mismatch) : ignored(story, mismatch);
-  }
-  return [
-    { month: 0, about: "list", text: `Daftar tahun ini mulai dipakai. “${name}” ada di dalamnya.` },
-    { month: 9, about: "list", text: "Kantormu mulai menyusun daftar untuk tahun berikutnya." },
-    { ...search, about: "list" },
-  ];
+  if (!mismatch) return { ...search, listed: [newest], after: "Datanya tidak perlu dihitung ulang." };
+  // The chips go from the most frequent to the least, with "on request" at the end
+  if (SCHEDULE_CHIPS.indexOf(schedule) < SCHEDULE_CHIPS.indexOf(madeEvery)) return { ...search, ...tooOften(mismatch) };
+  return {
+    ...search,
+    listed: [{ text: "angka lama", from: "darimu" }],
+    atDesk: newest,
+    after: "Kantor lain memakai angka lama.",
+    trouble: { kind: "stale", why: mismatch },
+  };
 }
 
 /** Only the learner knows which of the two answers is off, and they go on with the same data. */

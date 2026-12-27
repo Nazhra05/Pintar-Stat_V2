@@ -13,7 +13,7 @@ import {
   type IlaHint,
   type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
-import { Person, Scene, personSrc, sceneSrc, type PersonName } from "@/components/langkah/ila/pictures";
+import { Person, Scene, personSrc, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import {
   DATAKU_SECTOR_ORDER,
@@ -37,30 +37,30 @@ import {
   figureOn,
   fittingSchedule,
   frontOf,
+  listOutcome,
   nameOf,
   oldListHint,
   oldListOf,
+  openList,
   ownHint,
-  ownYear,
+  ownFind,
   pileHint,
   pilesOf,
-  runYear,
-  yearOutcome,
   type DataId,
   type DataList,
+  type Find,
   type Item,
   type OwnId,
   type PileItem,
   type Schedule,
-  type YearEvent,
 } from "@/domain/learning/kelas-4-2";
 import { CARD } from "./cards/card-4-2";
 import "./langkah-4-2.css";
 
 /* ---------- Pictures ---------- */
 
-/** What a file or an event is about; the pictures differ in shape and are fitted into one box. */
-const ART: Readonly<Record<YearEvent["about"], string>> = {
+/** What a file or a row is about; the pictures differ in shape and are fitted into one box. */
+const ART: Readonly<Record<Find["about"], string>> = {
   sumur: "well",
   mataAir: "spring",
   tangki: "water-tanker",
@@ -79,15 +79,15 @@ const ART: Readonly<Record<YearEvent["about"], string>> = {
   sumurBantuan: "well",
   pipaGratis: "house-with-pipe",
   jalanDarurat: "road-damaged",
-  list: "clipboard",
+  own: "clipboard",
 };
 
-function Art({ about }: { readonly about: YearEvent["about"] }) {
+function Art({ about }: { readonly about: Find["about"] }) {
   return <Scene className="l42-art" name={ART[about]} width={128} height={112} />;
 }
 
 /** Who looks for the figure, or has to live with it. */
-const SEEKER: Readonly<Record<YearEvent["about"], PersonName>> = {
+const SEEKER: Readonly<Record<Find["about"], PersonName>> = {
   sumur: "rescuer",
   mataAir: "rescuer",
   tangki: "rescuer",
@@ -106,96 +106,108 @@ const SEEKER: Readonly<Record<YearEvent["about"], PersonName>> = {
   sumurBantuan: "clerk",
   pipaGratis: "clerk",
   jalanDarurat: "clerk",
-  list: "clerk",
+  own: "clerk",
 };
 
-const YEAR_PICTURES = [
-  sceneSrc(ART.tangki),
-  sceneSrc("sun"),
-  ...new Set(Object.values(SEEKER).flatMap((name) => [personSrc(name, "glad"), personSrc(name, "worried")])),
-];
+const SEEKERS = [...new Set(Object.values(SEEKER))].flatMap((name) => [personSrc(name, "glad"), personSrc(name, "worried")]);
 
-/* ---------- The year that follows from the list ---------- */
+/* ---------- The list, opened by whoever looks for a figure ---------- */
 
-const MONTH_MS = 500;
-const DROUGHT = MONTHS.indexOf("Agustus");
+const OPEN_MS = 1000;
+const NOT_LISTED = "tidak didaftar";
 
-/** The water tank drives through the year; what happened on the way stays readable. */
-function Year({ events, month }: { readonly events: readonly YearEvent[]; readonly month: number }) {
-  const over = month >= MONTHS.length;
-  const here = Math.min(month, MONTHS.length - 1);
-  const happened = events.filter((event) => event.month <= here);
+interface SentRow {
+  readonly find: Find;
+  readonly name: string;
+  /** Left out where the list has no schedules yet, and where the row is missing. */
+  readonly schedule?: string;
+  /** What fits, when the last test is over and this row does not. */
+  readonly fits?: string;
+}
+
+function Slot({ kind, text, from }: { readonly kind: "listed" | "empty" | "desk"; readonly text: string; readonly from?: string }) {
   return (
-    <div className="l42-year">
-      <div className="l42-road" role="img" aria-label={over ? "Setahun sudah lewat" : `Sekarang ${MONTHS[here]}`}>
-        <span className="l42-sun" style={{ left: `${((DROUGHT + 0.5) / 12) * 100}%` }}>
-          <Scene name="sun" width={72} height={72} />
-        </span>
-        <span className="l42-truck" style={{ transform: `translateX(${here * 100}%)` }}>
-          <Art about="tangki" />
-        </span>
-        <div className="l42-months">
-          {MONTHS.map((name, i) => {
-            const inMonth = happened.filter((event) => event.month === i);
-            let mark = "";
-            if (inMonth.length > 0) mark = inMonth.some(({ trouble }) => trouble) ? "l42-month--trouble" : "l42-month--fine";
-            return (
-              <span key={name} className={`l42-month ${i <= here ? "l42-month--past" : ""} ${mark}`}>
-                {name.slice(0, 3)}
-              </span>
-            );
-          })}
-        </div>
-      </div>
-      <ol className="l42-events" aria-label="Yang terjadi tahun itu" aria-live="polite">
-        {happened.map(({ month: when, about, text, trouble }) => (
-          <li key={`${when} ${about}`} className={trouble ? "l42-event--trouble" : ""}>
-            <span className="l42-event-art">
-              <Person name={SEEKER[about]} mood={trouble ? "worried" : "glad"} />
-              <Art about={about} />
+    <span className={`l42-slot l42-slot--${kind}`}>
+      <strong>{text}</strong>
+      {from ? <small>{from}</small> : null}
+    </span>
+  );
+}
+
+/** What stands in the row, and beside it the figure that is still at the office. */
+function Found({ find: { listed, atDesk, sendings, trouble } }: { readonly find: Find }) {
+  return (
+    <div className="l42-found">
+      {listed.map(({ text, from }) => (
+        <Slot key={from} kind="listed" text={text} from={from} />
+      ))}
+      {trouble?.kind === "missing" ? <Slot kind="empty" text="tidak ada di daftar" /> : null}
+      {trouble?.kind === "ended" ? <Slot kind="empty" text="tidak ada angkanya" /> : null}
+      {trouble?.kind === "ignored" ? (
+        <span className="l42-sendings">
+          {sendings ? (
+            <span aria-hidden="true">
+              {Array.from({ length: sendings.sent }, (_, i) => (
+                <i key={i} className={i % (sendings.sent / sendings.fresh) === 0 ? "l42-fresh" : ""} />
+              ))}
             </span>
-            <p>
-              <strong>{MONTHS[when]}.</strong> {text}
-            </p>
-          </li>
-        ))}
-      </ol>
+          ) : null}
+          {sendings ? `${sendings.sent} kiriman, hanya ${sendings.fresh} berisi angka baru` : "angka yang sama terus"}
+        </span>
+      ) : null}
+      {atDesk ? <Slot kind="desk" text={atDesk.text} from={`${atDesk.from}, di mejamu`} /> : null}
     </div>
   );
 }
 
-interface SentRow {
-  readonly name: string;
-  readonly yours: string;
-  /** What fits, when the last test is over. */
-  readonly fits?: string;
-}
-
-/** The list as it was sent, and beside it the one that fits. */
-function SentList({ rows }: { readonly rows: readonly SentRow[] }) {
-  const compared = rows.some(({ fits }) => fits !== undefined);
+/** The list as it was sent. One after the other, people come to their row; a row that is missing shows as an empty place. */
+function OpenedList({ rows, opened, worst }: {
+  readonly rows: readonly SentRow[];
+  readonly opened: number;
+  /** The row that the result card is about, once everybody has been there. */
+  readonly worst: number | null;
+}) {
+  const list = useRef<HTMLOListElement>(null);
+  const reducedMotion = useReducedMotion();
+  useEffect(() => {
+    list.current?.children[worst ?? opened - 1]?.scrollIntoView({
+      block: worst === null ? "nearest" : "center",
+      behavior: reducedMotion ? "instant" : "smooth",
+    });
+  }, [opened, worst, reducedMotion]);
   return (
-    <table className="l42-sent">
-      <caption className="ila-sr-only">Daftar yang kamu kirim</caption>
-      {compared ? (
-        <thead>
-          <tr>
-            <td />
-            <th scope="col">Daftarmu</th>
-            <th scope="col">Menurut catatan</th>
-          </tr>
-        </thead>
-      ) : null}
-      <tbody>
-        {rows.map(({ name, yours, fits }) => (
-          <tr key={name} className={fits !== undefined && fits !== yours ? "l42-sent--other" : ""}>
-            <th scope="row">{name}</th>
-            <td>{yours}</td>
-            {fits === undefined ? null : <td>{fits}</td>}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <ol ref={list} className="l42-opened" aria-label="Daftar yang kamu kirim" aria-live="polite">
+      {rows.map(({ find, name, schedule, fits }, i) => {
+        const { about, who, month, after, trouble } = find;
+        const isOpen = i < opened;
+        if (!isOpen && trouble?.kind === "missing") return null;
+        let look = "";
+        if (isOpen) look = trouble ? "l42-row--trouble" : "l42-row--fine";
+        return (
+          <li key={about} className={`l42-row ${look} ${isOpen && trouble?.kind === "missing" ? "l42-row--missing" : ""}`}>
+            <span className="l42-seeker">
+              {isOpen ? <Person name={SEEKER[about]} mood={trouble ? "worried" : "glad"} /> : <Art about={about} />}
+            </span>
+            <div>
+              <h2>
+                {name}
+                {schedule ? <span>{schedule}</span> : null}
+              </h2>
+              {isOpen ? (
+                <>
+                  <p className="l42-who">
+                    {who}, {MONTHS[month]}
+                  </p>
+                  <Found find={find} />
+                  <p className="l42-after">{after}</p>
+                  {fits ? <p className="l42-fits">Yang cocok: {fits}</p> : null}
+                </>
+              ) : null}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -549,22 +561,21 @@ function OwnSchedule({
 
 /* ---------- The Langkah ---------- */
 
-/** One screen: which case, the list of the learner, and how far the year has come. */
+/** One screen: which case, the list of the learner, and how many rows have been opened. */
 interface Work {
   readonly round: number;
   readonly list: DataList;
-  /** Null as long as the list has not been sent; 12 when the year is over. */
-  readonly month: number | null;
+  /** Null as long as the list has not been sent. */
+  readonly opened: number | null;
 }
 
 function newWork(step: number, round: number): Work {
   let list: DataList = [];
   if (step === 1) list = pilesOf(round).map(({ id }) => ({ id, schedule: null }));
   if (step === 2) list = oldListOf(round).list;
-  return { round, list, month: null };
+  return { round, list, opened: null };
 }
 const FIRST_WORK: readonly Work[] = Array.from({ length: LESSON_42_TOTAL_STEPS }, (_, step) => newWork(step, 0));
-const NOT_LISTED = "tidak didaftar";
 
 export function Langkah42({
   title,
@@ -594,7 +605,7 @@ export function Langkah42({
   const name = typedName ?? dataku.name;
   const ownSchedule = pickedSchedule ?? SCHEDULE_CHIPS.find((chip) => chip === dataku.schedule) ?? null;
 
-  usePicturesReady(YEAR_PICTURES);
+  usePicturesReady(SEEKERS);
 
   const save = useCallback(() => {
     datakuSaved()
@@ -610,27 +621,31 @@ export function Langkah42({
   }, [isCompleteView, save]);
 
   const work = works[step];
-  const { round, list, month } = work;
-  const running = month !== null && month < MONTHS.length;
-  const over = month === MONTHS.length;
+  const { round, list, opened } = work;
+  const itemsOf = [deskOf, pilesOf, (now: number) => oldListOf(now).items][step];
+  let finds: readonly Find[] = itemsOf ? openList(itemsOf(round), list) : [];
+  if (!itemsOf && madeEvery && ownSchedule) finds = [ownFind(madeEvery, ownSchedule)];
+  const outcome = listOutcome(finds);
+  const running = opened !== null && opened < finds.length;
+  const over = opened !== null && !running;
 
   useEffect(() => {
     if (!running) return;
     const timer = setTimeout(
-      () => setWorks((now) => now.map((one, i) => (i === step ? { ...one, month: month + 1 } : one))),
-      MONTH_MS
+      () => setWorks((now) => now.map((one, i) => (i === step ? { ...one, opened: opened + 1 } : one))),
+      OPEN_MS
     );
     return () => clearTimeout(timer);
-  }, [running, month, step]);
+  }, [running, opened, step]);
 
   const change = (next: Partial<Work>) =>
     setWorks((now) => now.map((one, i) => (i === step ? { ...one, ...next } : one)));
   const toTop = () => window.scrollTo({ top: 0, behavior: "instant" });
 
-  // The year is drawn at the top of the stage; on a phone the learner may have scrolled down
-  const run = () => {
-    change({ month: reducedMotion ? MONTHS.length : 0 });
+  // The list starts at the top of the stage; on a phone the learner may have scrolled down
+  const send = () => {
     toTop();
+    change({ opened: reducedMotion ? finds.length : 0 });
   };
 
   const nextRound = () => {
@@ -639,7 +654,7 @@ export function Langkah42({
   };
 
   const fill = (part: typeof filling) => {
-    change({ month: null });
+    change({ opened: null });
     setFilling(part);
     toTop();
   };
@@ -679,14 +694,12 @@ export function Langkah42({
   let instruction: IlaInstructionText;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
-  let primaryLabel = "Jalankan tahunnya";
+  let primaryLabel = "Kirim daftarnya";
   let primaryDisabled = false;
-  let onPrimary = run;
-  let events: readonly YearEvent[] = [];
-  let sent: readonly SentRow[] = [];
+  let onPrimary = send;
   let screen: ReactNode;
 
-  /** The button while the year runs, and the result card and the button after it. */
+  /** The button while people open the list, and the result card and the button after it. */
   const judge = (
     right: IlaDockFeedback,
     explain: () => IlaHint,
@@ -696,12 +709,11 @@ export function Langkah42({
     onNext: () => void
   ) => {
     if (running) {
-      primaryLabel = "Lewati ke Desember";
+      primaryLabel = "Lewati";
       primaryDisabled = false;
-      onPrimary = () => change({ month: MONTHS.length });
+      onPrimary = () => change({ opened: finds.length });
     }
     if (!over) return;
-    const outcome = yearOutcome(events);
     if (outcome) hint = explain();
     primaryDisabled = false;
     feedback = outcome ? { kind: "wrong", label: outcome.label, whyText: outcome.why } : right;
@@ -712,8 +724,6 @@ export function Langkah42({
 
   if (step === 0) {
     const items = deskOf(round);
-    events = runYear(items, list);
-    sent = list.map(({ id }) => ({ name: nameOf(id), yours: frontOf(id) }));
     instruction = {
       task: "Susun daftar data untuk tahun depan.",
       onStage: "Tiap kantor membuat daftar datanya sendiri. Apa yang masuk daftar Dinas PU?",
@@ -740,8 +750,6 @@ export function Langkah42({
     screen = <DeskAndList items={items} list={list} onChange={(next) => change({ list: next })} />;
   } else if (step === 1) {
     const items = pilesOf(round);
-    events = runYear(items, list);
-    sent = list.map(({ id, schedule }) => ({ name: nameOf(id), yours: schedule ?? "" }));
     instruction = {
       task: "Tentukan jadwal ketiga data.",
       onStage: "Seberapa sering petugasmu punya angka baru? Cocokkan dengan formulirnya.",
@@ -769,21 +777,11 @@ export function Langkah42({
   } else if (step === 2) {
     const old = oldListOf(round);
     const { items, notes } = old;
-    events = runYear(items, list);
-    const wrong = over && yearOutcome(events) !== null;
-    sent = wrong
-      ? items.map((item) => ({
-          name: nameOf(item.id),
-          yours: list.find(({ id }) => id === item.id)?.schedule ?? NOT_LISTED,
-          fits: fittingSchedule(item) ?? NOT_LISTED,
-        }))
-      : list.map(({ id, schedule }) => ({ name: nameOf(id), yours: schedule ?? "" }));
     instruction = {
       task: "Kirim daftar data ke Diskominfo.",
       onStage: "Kirim daftar untuk tahun depan. Catatan di meja berisi kabar terbaru.",
       how: "Isi dan jadwal boleh diubah. Yang tidak disebut catatan berarti tetap.",
     };
-    primaryLabel = "Kirim daftarnya";
     primaryDisabled = list.length === 0 || list.some(({ schedule }) => schedule === null);
     judge(
       {
@@ -804,8 +802,6 @@ export function Langkah42({
     );
     screen = <DeskAndList items={items} list={list} notes={notes} onChange={(next) => change({ list: next })} />;
   } else {
-    if (madeEvery && ownSchedule) events = ownYear(name.trim(), madeEvery, ownSchedule);
-    sent = [{ name: name.trim(), yours: ownSchedule ?? "" }];
     instruction = {
       task: "Daftarkan satu data kantormu.",
       onStage:
@@ -856,10 +852,26 @@ export function Langkah42({
       );
   }
 
-  if (month !== null) instruction = { ...instruction, onStage: "Tahunnya berjalan dengan daftar buatanmu." };
+  if (opened !== null) {
+    instruction = {
+      ...instruction,
+      onStage: step === 3 ? "Kantor lain membuka barismu di Daftar Data." : "Orang yang mencari angka membuka daftarmu.",
+    };
+  }
+
+  const sentRows = finds.map((find): SentRow => {
+    if (find.about === "own") return { find, name: name.trim(), schedule: ownSchedule ?? undefined };
+    const { about } = find;
+    const row = list.find(({ id }) => id === about);
+    const base = { find, name: nameOf(about), schedule: row?.schedule ?? undefined };
+    if (step !== 2 || !over || !find.trouble) return base;
+    const fitting = fittingSchedule(oldListOf(round).items.find(({ id }) => id === about)!);
+    if (!fitting) return { ...base, fits: NOT_LISTED };
+    return { ...base, fits: row ? fitting : `didaftar, ${fitting}` };
+  });
 
   const goBack = () => {
-    if (step === 3 && month !== null) fill("schedule");
+    if (step === 3 && opened !== null) fill("schedule");
     else if (step === 3 && filling === "schedule") fill("data");
     else setStep(step - 1);
   };
@@ -895,13 +907,14 @@ export function Langkah42({
         />
       ) : (
         <section className="ila-card l42-stage" aria-label="Daftar data">
-          {month === null ? (
+          {opened === null ? (
             screen
           ) : (
-            <>
-              <Year events={events} month={month} />
-              <SentList rows={sent} />
-            </>
+            <OpenedList
+              rows={sentRows}
+              opened={Math.min(opened, finds.length)}
+              worst={over && outcome ? finds.findIndex(({ about }) => about === outcome.about) : null}
+            />
           )}
         </section>
       )}
