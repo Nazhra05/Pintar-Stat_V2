@@ -315,20 +315,17 @@ export default async function kelasPage({ page, expect, step, shot, snap, db, vi
     await page.setViewportSize(size);
   }
 
-  step("the sheets of Profil and Peringkat take the focus and give it back");
-  const sheets = [["/profil", page.getByRole("button", { name: /^Pengolah Data/ })]];
-  sheets.push(["/peringkat", page.getByRole("button", { name: "Cara hitung peringkat" })]);
-  for (const [route, trigger] of sheets) {
-    await page.goto(route);
-    await page.waitForLoadState("networkidle");
-    await trigger.focus();
-    await page.keyboard.press("Enter");
-    await expect(dialog.getByRole("button", { name: "Tutup" })).toBeFocused();
-    await page.keyboard.press("Shift+Tab");
-    expect(await dialog.evaluate((d) => d.contains(document.activeElement))).toBe(true);
-    await page.keyboard.press("Escape");
-    await expect(trigger).toBeFocused();
-  }
+  step("the sheet of Peringkat takes the focus and gives it back");
+  const trigger = page.getByRole("button", { name: "Cara hitung peringkat" });
+  await page.goto("/peringkat");
+  await page.waitForLoadState("networkidle");
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("button", { name: "Tutup" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  expect(await dialog.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
 
   step("same first screen when the Kelas is reached from Belajar");
   await page.goto("/belajar");

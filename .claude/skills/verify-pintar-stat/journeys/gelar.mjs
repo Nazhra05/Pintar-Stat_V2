@@ -41,7 +41,8 @@ export default async function gelar({ page, expect, step, shot, snap, db }) {
   await page.goto("/belajar/kelas-0/gelar");
   await expect(title).toBeVisible();
   await expect(onward).toBeVisible();
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  // They last 0.01 ms, but count until the next frame; at full length the paper sails for more than four seconds
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length), { timeout: 1000 }).toBe(0);
 
   step("a Kelas that does not exist has no Gelar");
   expect((await page.request.get("/belajar/kelas-9/gelar")).status()).toBe(404);

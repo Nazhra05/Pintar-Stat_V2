@@ -55,6 +55,7 @@ export default async function hintsRandom({ page, expect, step: say, shot }) {
         if (cls.includes("--right")) { await open(); wrong = 0; continue; }
       }
       for (const field of await page.locator("main input:enabled").all()) {
+        if (/\p{L}/u.test(await field.inputValue().catch(() => ""))) continue; // a name that is filled in: a number would block the button
         const range = (await field.getAttribute("type").catch(() => "")) === "range";
         await field.fill(String(range ? any(Number(await field.getAttribute("max")) + 1) : 1 + any(30)), { timeout: 500 }).catch(() => {});
       }
