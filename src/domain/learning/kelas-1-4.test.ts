@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectClearHint } from "./hint-rules";
 import {
   BOATS,
   CALLS,
@@ -12,17 +13,21 @@ import {
   cellValue,
   cellWords,
   clockAt,
+  handoverHint,
   handoverOf,
   handoverResults,
   handoverRight,
+  kitchenHint,
   kitchenOutcome,
   knownSoFar,
   measured,
+  nightHint,
   nightLooks,
   nightOf,
   nightOutcome,
   phoneAnswer,
   pumpCaseOf,
+  pumpHint,
   pumpOutcome,
   recapTotal,
   shelterRecapOf,
@@ -126,6 +131,43 @@ describe("the board of tonight", () => {
     }
   });
 
+  it("tells in the hint about the place of the result card, with what was heard and what stood on the board", () => {
+    for (const [round, night] of NIGHTS.entries()) {
+      const right = thoughtful(night);
+      const silent = night.places[silentRow(night)].name;
+      for (const wrong of fillings<Cell | "right">(["right", null, "", "0", "2", "99"], 5)) {
+        const board = wrong.map((cell, row) => (cell === "right" ? right[row] : cell));
+        const outcome = nightOutcome(night, board);
+        if (!outcome) continue;
+        const where = `${round}: ${board}`;
+        const { explain, ask } = nightHint(night, board);
+        expectClearHint({ explain, ask }, where);
+        const about = night.places.find(({ name }) => (outcome.label + outcome.why).includes(` ${name}`))!;
+        expect(explain, where).toContain(about.name);
+
+        const [, name, time, heard, written] =
+          explain.match(/^Kabar (.+) ada di daftar radio jam ([\d.]+): (\d+|tidak ada) rumah yang terendam\. Di papanmu barisnya (kosong|berisi \d+)/) ?? [];
+        if (name) {
+          const row = night.places.findIndex((place) => place.name === name);
+          expect(clockAt(night.arrivals.indexOf(row))).toBe(time);
+          expect(night.places[row].reported).toBe(heard === "tidak ada" ? 0 : Number(heard));
+          expect(cellValue(board[row])).toBe(written === "kosong" ? null : Number(written.slice(7)));
+          expect(cellValue(board[row])).not.toBe(night.places[row].reported);
+        } else if (explain.includes("satu dari empat perahu")) {
+          expect(explain.startsWith(night.places[dryRow(night)].name), where).toBe(true);
+          // Without it there is a boat for the place it names
+          const repaired = nightLooks(night, withRow(board, dryRow(night), "0"));
+          expect(night.places.some((place, row) => explain.endsWith(`untuk ${place.name}.`) && repaired[row] === "helped"), where).toBe(true);
+        } else {
+          expect(explain, where).toContain(`Kamu menulis ${cellValue(board[silentRow(night)])}`);
+          expect(explain, where).toContain(silent);
+          // The answer is the same every night: only asked
+          expect(explain + ask).not.toContain("kosong");
+        }
+      }
+    }
+  });
+
   it("moves the clock by half an hour per report", () => {
     expect([0, 1, 2, 3, 4].map(clockAt)).toEqual(["19.00", "19.30", "20.00", "20.30", "21.00"]);
   });
@@ -221,6 +263,43 @@ describe("breakfast for the shelters", () => {
     }
   });
 
+  it("works out in the hint where the figures came from, and names nobody when the recap stays", () => {
+    for (const recap of SHELTER_RECAPS) {
+      const pairs = KECAMATAN.flatMap((a) => KECAMATAN.filter((b) => a !== b).map((b) => [a, b]));
+      for (const calls of [[], ...KECAMATAN.map((name) => [name]), ...pairs]) {
+        const known = knownSoFar(recap, calls);
+        for (const people of [0, recapTotal(recap), known.people - 1, known.people, known.people + 1, 1234]) {
+          for (const kecamatan of [0, 1, 4, 5, 6, 7, 8, 40]) {
+            const outcome = kitchenOutcome(recap, calls, people, kecamatan);
+            if (!outcome) continue;
+            const where = `${calls}: ${people} from ${kecamatan}`;
+            const { explain, ask } = kitchenHint(recap, calls, people, kecamatan);
+            expectClearHint({ explain, ask }, where);
+            const absent = recap.absent.map(({ name }) => name);
+            if (outcome.goOn) {
+              for (const name of absent) expect(explain + ask, where).not.toContain(name);
+              expect(explain).toContain(`menelepon ${CALLS - calls.length} kali`);
+            } else if (people !== known.people) {
+              expect(explain, where).toContain(`${recapTotal(recap)} orang`);
+              expect(explain, where).toContain(`Kamu mengirim ${people === 1234 ? "1.234" : people}`);
+              for (const name of known.reached) expect(explain, where).toContain(name);
+              if (known.reached.length > 0) expect(explain, where).toContain(`jadi ${known.people}`);
+            } else if (kecamatan !== known.kecamatan) {
+              expect(explain, where).toContain(`jadi ${known.kecamatan} kecamatan. Kamu menulis ${kecamatan}.`);
+              if (kecamatan > known.kecamatan) for (const name of absent) expect(explain, where).toContain(name);
+              else expect(explain).toContain(recap.rows.find((row) => row.people === 0)!.name);
+            } else {
+              for (const name of absent) expect(explain.includes(name), where).toBe(!calls.includes(name));
+              for (const { name } of recap.rows) {
+                expect(explain.split(", padahal")[0].match(new RegExp(`${name}(?= dan|$)`)) !== null, where).toBe(calls.includes(name));
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
   it("answers on the phone what is true", () => {
     const recap = shelterRecapOf(0);
     expect(phoneAnswer(recap, "Sangir")).toBe("Tetap 40 orang");
@@ -266,6 +345,28 @@ describe("one pump", () => {
     }
     expect(pumpOutcome(places, silentAsZero(places))?.why).toContain("ikut terhitung sebagai 0");
     expect(pumpOutcome(places, zeroLeftOut(places))?.why).toContain("tidak ikut dihitung");
+  });
+
+  it("divides in the hint by who has reported, and finds the division behind the typed figure", () => {
+    for (const [round, places] of PUMP_CASES.entries()) {
+      for (const [row, place] of places.entries()) {
+        const total = sum(measured(place));
+        const n = measured(place).length;
+        for (const typed of [silentAsZero([place])[0], zeroLeftOut([place])[0], total, 0, 999, 12.34]) {
+          const outcome = pumpOutcome(places, thoughtful(places).with(row, Math.round(typed * 100) / 100));
+          if (!outcome) continue;
+          expect(outcome.row).toBe(row);
+          const hint = pumpHint(place, Math.round(typed * 100) / 100);
+          expectClearHint(hint, `${round} ${place.name} ${typed}`);
+          expect(hint.explain).toContain(`Di ${place.name} ada ${n} tongkat`);
+          expect(hint.explain).toContain(`Jumlahnya ${total}, dibagi ${n} jadi ${total / n} cm.`);
+          if (typed === total) expect(hint.explain).toContain("belum dibagi");
+          else if (typed === total / 4) expect(hint.explain).toContain(`itu ${total} dibagi 4`);
+          else if (typed === total / (n - 1)) expect(hint.explain).toContain(`itu ${total} dibagi ${n - 1}`);
+          else expect(hint.explain).not.toContain("itu ");
+        }
+      }
+    }
   });
 
   it("has a text of its own for the right place with a wrong average", () => {
@@ -347,6 +448,37 @@ describe("the board of a colleague", () => {
     expect(only("Sangir", "0")).toMatchObject([{ look: "waiting" }]);
     expect(only("Sangir", "")).toMatchObject([{ look: "helped" }]);
     expect(only("Sangir", "9")).toMatchObject([{ look: "short" }]);
+  });
+
+  it("tells in the hint about the first row that went wrong, else who is not on the board, else the sums", () => {
+    for (const handover of HANDOVERS) {
+      const right = thoughtful(handover);
+      const { rows, absent } = handover;
+      for (const [i, { name, message, left }] of rows.entries()) {
+        for (const cell of [null, "", "0", "1", "99", left]) {
+          const report = { ...right, outOf: 6, board: right.board.map((one, row) => (row < i ? one : row === i ? cell : "7")) };
+          const [first] = problems(handover, report);
+          const { explain, ask } = handoverHint(handover, report);
+          expectClearHint({ explain, ask }, `${name} ${cell}`);
+          expect(explain).toContain(first.name);
+          if (first.name !== name) continue;
+          expect(explain).toContain(`${cellValue(cell) ?? "kosong"}`);
+          if (message === null) {
+            expect(explain.includes("sebelum kamu datang")).toBe(cell === left);
+            expect(explain + ask).not.toContain("kosong");
+          } else expect(explain).toContain(message === 0 ? "semua rumah kering" : `${message} rumah terendam`);
+        }
+      }
+      for (const outOf of [0, rows.length, 9]) {
+        const hint = handoverHint(handover, { ...right, outOf });
+        expectClearHint(hint, `out of ${outOf}`);
+        for (const { name } of absent) expect(hint.explain).toContain(name);
+        expect(hint.explain + hint.ask).not.toMatch(/\b(7|tujuh)\b/);
+      }
+      const sums = handoverHint(handover, { ...right, total: 1234 });
+      expectClearHint(sums, "sums");
+      expect(sums.explain).toContain(`${right.total} rumah itu dari ${right.reported} kecamatan. Kamu menulis 1.234 rumah`);
+    }
   });
 
   it("does not pass on a total or a coverage that is off", () => {

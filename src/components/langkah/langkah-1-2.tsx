@@ -10,6 +10,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Scene, sceneSrc } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -22,15 +23,19 @@ import {
   ORDER_IDS,
   WATER_NEED,
   broughtLiters,
+  fenceHint,
   fenceOutcome,
   harvestCaseOf,
+  harvestHint,
   harvestOutcome,
   inTons,
+  orderHint,
   orderOf,
   orderProblem,
   tankEmptyAt,
   topPlace,
   waterCaseOf,
+  waterHint,
   waterOutcome,
   writeHarvest,
   type HarvestNote,
@@ -499,7 +504,7 @@ export function Langkah12({
     clearStep();
   };
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
@@ -511,7 +516,8 @@ export function Langkah12({
     const ordered = readNumber(fence);
     instruction = {
       task: "Berapa meter pagar yang kamu pesan?",
-      how: "Tepi jurang di tiga kecamatan akan dipagari, dan rekapnya sudah di mejamu. Tulis berapa meter pagar yang dipesan.",
+      onStage: "Baca juga catatan dari tiap kecamatan.",
+      how: "Pagarnya untuk tepi jurang di tiga kecamatan. Ketuk catatan untuk membukanya.",
     };
     const outcome = fenceSent ? fenceOutcome(ordered) : null;
     if (!fenceSent) {
@@ -519,10 +525,7 @@ export function Langkah12({
       primaryDisabled = !(ordered > 0);
       onPrimary = () => send(setFenceSent);
     } else if (outcome) {
-      hint = {
-        explain: "Rekap hanya berisi angka, tanpa keterangan apa yang dihitung. Buka ketiga catatan untuk melihatnya. Kalau ada yang bukan meter, hitung dulu berapa meter jadinya.",
-        ask: "Apakah ketiga angka itu sama-sama meter?",
-      };
+      hint = fenceHint(ordered);
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Ganti pesanan";
       onPrimary = () => setFenceSent(false);
@@ -560,7 +563,8 @@ export function Langkah12({
     const extra = readNumber(water);
     instruction = {
       task: "Berapa liter air lagi yang harus dikirim ke posko?",
-      how: `Tiga nagari sudah mengirim masing-masing ${current.jerigens} jerigen. Kalau itu sudah cukup, tulis 0.`,
+      onStage: "Berapa liter yang sudah datang dari tiap nagari?",
+      how: "Kalau sudah cukup, tulis 0. Tiap nagari bisa kamu telepon.",
     };
     const outcome = waterSent ? waterOutcome(current, extra) : null;
     if (!waterSent) {
@@ -568,10 +572,7 @@ export function Langkah12({
       primaryDisabled = Number.isNaN(extra);
       onPrimary = () => send(setWaterSent);
     } else if (outcome) {
-      hint = {
-        explain: "Jumlah jerigennya sama, tetapi isinya belum tentu sama. Kalau isinya tidak tertulis, ketuk gambar telepon di nagari itu.",
-        ask: "Berapa liter yang sudah datang dari ketiganya, dan berapa lagi yang dibutuhkan posko?",
-      };
+      hint = waterHint(current, extra, phoned);
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Bantu posko lain";
       onPrimary = nextWater;
@@ -604,17 +605,15 @@ export function Langkah12({
     const outcome = tonsSent ? harvestOutcome(notes, tons.map(readNumber)) : null;
     instruction = {
       task: "Di mana tempat jemur kopi dibangun?",
-      how: "Isi kolom Panen (ton) dari catatan tiap kecamatan. Yang panennya paling banyak mendapat tempat jemur.",
+      onStage: "Baca juga tulisan di samping tiap angka.",
+      how: "Isi kolom Panen (ton) dari catatan tiap kecamatan.",
     };
     if (!tonsSent) {
       primaryLabel = "Kirim tabel";
       primaryDisabled = !tons.every(isNumber);
       onPrimary = () => send(setTonsSent);
     } else if (outcome) {
-      hint = {
-        explain: "Angka yang besar belum tentu panen yang besar. Untuk menjadi ton, kg dibagi 1.000 dan kuintal dibagi 10. Hasilnya boleh pecahan, misalnya 0,5.",
-        ask: "Di tiap baris, catatannya dalam kg, kuintal, atau ton?",
-      };
+      hint = harvestHint(notes[outcome.row], readNumber(tons[outcome.row]));
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Isi tabel musim lain";
       onPrimary = nextHarvest;
@@ -650,9 +649,8 @@ export function Langkah12({
       const first = orderIds.length === ORDER_IDS.length;
       instruction = {
         task: `${AMOUNT_WORDS[orders.length]} pesanan ${first ? "menunggu totalnya" : "datang dengan angka baru"}.`,
-        how: first
-          ? "Isi totalnya, lalu kirim sekaligus. Akibatnya terlihat sesudah itu."
-          : "Isi totalnya, lalu kirim lagi.",
+        onStage: first ? "Tulis total tiap pesanan, lalu kirim sekaligus." : "Tulis totalnya, lalu kirim lagi.",
+        how: `Pencatatnya bisa kamu telepon.${first ? " Akibatnya terlihat setelah dikirim." : ""}`,
       };
       primaryLabel = "Kirim pesanan";
       primaryDisabled = !orders.every(({ id }) => isNumber(totals[id] ?? ""));
@@ -676,15 +674,9 @@ export function Langkah12({
     } else {
       const missed = orders.filter((order) => orderProblem(order, readNumber(totals[order.id] ?? "")) !== null);
       if (missed.length > 0) {
-        hint = missed.some(({ id }) => id === "blankets")
-          ? {
-            explain: "Angka hanya bisa dijumlahkan kalau satuannya sama. KK berarti keluarga, dan berapa orangnya tidak tertulis. Yang tidak tertulis bisa ditanyakan lewat gambar telepon.",
-            ask: "Selimutnya dihitung per keluarga atau per orang?",
-          }
-          : {
-            explain: "Di samping kotak tertulis satuan yang diminta. Ubah dulu setiap bagian di catatan ke satuan itu, baru dijumlahkan.",
-            ask: "Dalam satuan itu, tiap bagian di catatan menjadi berapa?",
-          };
+        // A total that has to be asked for teaches most
+        const { id } = missed.find((order) => order.id === "blankets") ?? missed[0];
+        hint = orderHint(id, orderRound, readNumber(totals[id] ?? ""), asked.includes(id));
         feedback = { kind: "wrong", label: `${AMOUNT_WORDS[missed.length]} pesanan belum pas.` };
         primaryLabel = "Terima pesanan baru";
         onPrimary = () => nextOrders(missed.map(({ id }) => id));

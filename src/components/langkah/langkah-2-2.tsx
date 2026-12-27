@@ -9,6 +9,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -18,15 +19,19 @@ import {
   canSend,
   canSendAll,
   doseCaseOf,
+  doseHint,
   doseOutcome,
   lastCaseOf,
+  lastHint,
   lastResults,
   marketCaseOf,
+  marketHint,
   marketOpens,
   marketOutcome,
   officerGoesTo,
   percentOf,
   returnCaseOf,
+  returnHint,
   returnOutcome,
   sumOf,
   waitingAt,
@@ -427,7 +432,7 @@ export function Langkah22({
     />
   );
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "Kirim";
@@ -457,13 +462,11 @@ export function Langkah22({
     const outcome = sent ? doseOutcome(places, toFirst) : null;
     instruction = {
       task: "Bagi obat ke dua kecamatan.",
-      how: "Satu dosis untuk satu sapi yang sakit. Geser pembatas di antara botolnya, lalu kirim.",
+      onStage: "Berapa ekor sapi yang sakit di tiap kecamatan?",
+      how: "Geser pembatas di antara botolnya, lalu kirim.",
     };
     primaryLabel = "Kirim obat";
-    hint = {
-      explain: "Buka “Catatan petugas” untuk melihat berapa sapi di tiap kecamatan. Dari situ sapi yang sakit bisa dihitung. Misalnya 20% dari 50 sapi itu 50 × 20 ÷ 100, jadi 10 ekor.",
-      ask: "Berapa ekor sapi yang sakit di tiap kecamatan?",
-    };
+    if (outcome) hint = doseHint(places, toFirst);
     judge(outcome, "Bagi kiriman berikutnya", {
       kind: "right",
       label: "Semua sapi yang sakit dapat obat.",
@@ -490,14 +493,12 @@ export function Langkah22({
     if (sent) mood = outcome ? "worried" : "glad";
     instruction = {
       task: "Ke mana petugas harus kembali?",
-      how: "Isi persen sapi yang sudah minum obat cacing di tiap kecamatan.",
+      onStage: "Tiap persen itu bagian dari berapa sapi?",
+      how: "Isi persen sapi yang sudah minum obat cacing.",
     };
     primaryLabel = "Kirim petugas";
     primaryDisabled = !canSend(percents);
-    hint = {
-      explain: "Setiap kecamatan dihitung sendiri, jadi baris “Jumlah” tidak dipakai. Di tiap baris, bagi angka “Sudah” dengan angka “Semua sapi”, lalu kali 100.",
-      ask: "Dari semua sapi di kecamatan itu saja, berapa yang sudah minum obat?",
-    };
+    if (outcome) hint = returnHint(places, percents, outcome.figure);
     judge(outcome, "Kunjungan berikutnya", {
       kind: "right",
       label: `Petugas sampai di ${visited === null ? "" : places[visited].name}.`,
@@ -548,14 +549,12 @@ export function Langkah22({
     const open = sent && marketOpens(typed);
     instruction = {
       task: "Berapa persen sapi yang sudah diobati?",
-      how: "Panitia pasar ternak menunggu satu angka untuk kedua kandang.",
+      onStage: "Yang dihitung semua sapi, dari kedua kandang sekaligus.",
+      how: "Panitia pasar ternak menunggu satu angka.",
     };
     primaryLabel = "Kirim ke panitia";
     primaryDisabled = !canSend([typed]);
-    hint = {
-      explain: "Ubah dulu persen tiap kandang jadi ekor, misalnya 20% dari 50 sapi itu 10 ekor. Jumlahkan ekor yang sudah diobati, dan jumlahkan juga semua sapinya.",
-      ask: "Dari semua sapi di kedua kandang, berapa ekor yang sudah diobati?",
-    };
+    if (outcome) hint = marketHint(pens, typed);
     judge(outcome, "Hitung pasar berikutnya", {
       kind: "right",
       label: "Pasar tetap tutup. Belum separuh sapi diobati.",
@@ -603,13 +602,10 @@ export function Langkah22({
     const pens = lastCaseOf(round);
     const results = sent ? lastResults(pens, answers) : null;
     if (results) {
-      const missed = results.filter(({ right }) => !right).length;
-      if (missed > 0) {
-        hint = {
-          explain: "Tabelnya berisi banyaknya sapi dan persennya, dan tidak semua permintaan butuh angka yang sama. Kalau dua kandang digabung, jumlahkan dulu sapinya, baru hitung persennya.",
-          ask: "Permintaan ini menanyakan berapa ekor, atau seberapa besar bagiannya?",
-        };
-        feedback = { kind: "wrong", label: `${COUNT_WORDS[missed]} permintaan belum pas.` };
+      const wrong = results.filter(({ right }) => !right);
+      if (wrong.length > 0) {
+        hint = lastHint(pens, answers, wrong[0].id);
+        feedback = { kind: "wrong", label: `${COUNT_WORDS[wrong.length]} permintaan belum pas.` };
         primaryLabel = "Terima permintaan baru";
         onPrimary = nextRound;
       } else {
@@ -630,7 +626,8 @@ export function Langkah22({
       const answer = (next: Partial<Answers>) => change({ answers: { ...answers, ...next } });
       instruction = {
         task: round === 0 ? "Tiga permintaan masuk bersamaan." : "Tiga permintaan baru masuk bersamaan.",
-        how: "Jawab ketiganya dari satu tabel, lalu kirim sekaligus.",
+        onStage: "Jawab ketiga permintaan dari tabel, lalu kirim sekaligus.",
+        how: "Isi kotaknya, dan ketuk kandang yang harus ditutup.",
       };
       primaryLabel = "Kirim ketiganya";
       primaryDisabled = !canSendAll(answers);

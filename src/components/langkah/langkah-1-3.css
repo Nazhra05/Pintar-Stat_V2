@@ -12,10 +12,10 @@
   margin: 0;
 }
 
+/* The number or the code that decides stands as large as the name beside it */
 .l13-stage small {
-  color: var(--color-ink-secondary);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: inherit;
+  font-weight: 700;
 }
 
 @keyframes l13-drop {
@@ -100,12 +100,15 @@
   animation: l13-drop 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
+.l13-child > :is(strong, small) {
+  font-size: 15px;
+  line-height: 1.25;
+}
+
 .l13-child > strong {
   display: grid;
   align-items: center;
   min-height: 42px;
-  font-size: 15px;
-  line-height: 1.25;
 }
 
 .l13-slot {
@@ -220,7 +223,7 @@
   font-size: 16px;
 }
 
-.l13-road strong {
+.l13-road :is(strong, small) {
   font-size: 19px;
 }
 
@@ -434,7 +437,8 @@
   font-size: 14.5px;
 }
 
-.l13-packet-tag strong {
+.l13-packet-tag :is(strong, small) {
+  display: block;
   font-size: 18px;
 }
 
@@ -462,7 +466,7 @@
 
 .l13-address {
   min-height: 56px;
-  padding: 6px 8px;
+  padding: 6px 4px;
   border: 1.5px solid var(--color-ink-primary);
   border-radius: 12px;
   background: var(--color-surface);
@@ -557,9 +561,12 @@
     margin-inline: -8px;
   }
 
+  .l13-child > :is(strong, small) {
+    font-size: 13.5px;
+  }
+
   .l13-child > strong {
     min-height: 34px;
-    font-size: 13.5px;
   }
 
   .l13-slot {
@@ -636,7 +643,7 @@
     padding-top: 12px;
   }
 
-  .l13-packet-tag strong {
+  .l13-packet-tag :is(strong, small) {
     font-size: 16.5px;
   }
 

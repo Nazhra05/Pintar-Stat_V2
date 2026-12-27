@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectClearHint } from "./hint-rules";
 import {
   MARKET_OPENS_AT,
   NO_ANSWERS,
@@ -6,20 +7,25 @@ import {
   canSend,
   canSendAll,
   doseCaseOf,
+  doseHint,
   doseOutcome,
   lastCaseOf,
+  lastHint,
   lastResults,
   marketCaseOf,
+  marketHint,
   marketOpens,
   marketOutcome,
   officerGoesTo,
   percentOf,
   returnCaseOf,
+  returnHint,
   returnOutcome,
   sumOf,
   waitingAt,
   type Answers,
   type Herd,
+  type RequestId,
 } from "./kelas-2-2";
 
 const ROUNDS = Array.from({ length: 24 }, (_, round) => round);
@@ -83,6 +89,24 @@ describe("doses", () => {
     }
   });
 
+  it("works out both places in the hint, whatever was sent", () => {
+    for (const round of ROUNDS) {
+      const places = doseCaseOf(round);
+      const high = percentOf(places[0]) > percentOf(places[1]) ? 0 : 1;
+      for (let first = 0; first <= dosesIn(round); first++) {
+        if (doseOutcome(places, first) === null) continue;
+        const hint = doseHint(places, first);
+        expectClearHint(hint, `${round} ${first}`);
+        const sent = [first, dosesIn(round) - first][high];
+        const { name, part, cattle } = places[high];
+        expect(hint.explain).toContain(`${sent} dosis ke ${name}, tempat yang ${percentOf(places[high])}%`);
+        expect(hint.explain).toContain(`hanya ${cattle}, jadi yang sakit ${part} ekor`);
+        const other = places[1 - high];
+        expect(hint.explain).toContain(`Di ${other.name}, ${percentOf(other)}% dari ${other.cattle} sapi itu ${other.part} ekor.`);
+      }
+    }
+  });
+
   it("fits on the tray", () => {
     for (const round of ROUNDS) expect(dosesIn(round)).toBeLessThanOrEqual(24);
   });
@@ -139,6 +163,42 @@ describe("back to the lowest percentage", () => {
       }
       const lucky = places.filter((place) => percentOf(place) === place.part).length;
       expect(lucky, `${round}`).toBeLessThanOrEqual(round === 0 ? 0 : 1);
+    }
+  });
+
+  it("divides in the hint for the place of the result card, and finds the division behind the typed figure", () => {
+    for (const round of ROUNDS) {
+      const places = returnCaseOf(round);
+      const all = sumOf(places);
+      const right = places.map(percentOf);
+      const everywhere = (figure: (one: Herd) => number) => places.map(figure);
+      const ways: readonly (readonly [readonly number[], ((one: Herd) => string) | null])[] = [
+        [everywhere(({ part }) => (part / all.part) * 100), ({ part }) => `itu ${part} dibagi ${all.part}`],
+        [everywhere(({ part }) => (part / all.cattle) * 100), ({ part }) => `itu ${part} dibagi ${all.cattle}`],
+        [everywhere((one) => 100 - percentOf(one)), (one) => `itu ${waitingAt(one)} sapi yang belum`],
+        [everywhere(({ part, cattle }) => (cattle / part) * 100), ({ part, cattle }) => `itu ${cattle} dibagi ${part}`],
+        [everywhere(({ part, cattle }) => part / cattle), () => "belum dikali 100"],
+        [[50, 50, 50], null],
+        [[0, 0, 100], null],
+        ...right.map((figure, i) => [right.with(i, figure + 3), null] as const),
+      ];
+      for (const [figures, way] of ways) {
+        const typed = figures.map((figure) => typedAs(Math.round(figure * 100) / 100));
+        const outcome = returnOutcome(places, typed);
+        if (!outcome) continue;
+        const { explain, ask } = returnHint(places, typed, outcome.figure);
+        const where = `${round} ${typed}`;
+        expectClearHint({ explain, ask }, where);
+        const at = places.findIndex(({ name }) => explain.startsWith(`Di ${name}, `));
+        const { part, cattle } = places[at];
+        if (outcome.figure >= 0) expect(at, where).toBe(outcome.figure);
+        else expect(explain, where).toContain("sama seperti di");
+        expect(explain, where).toContain(`${part} : ${cattle} × 100 = ${percentOf(places[at])}%. Kamu menulis ${typed[at]}%`);
+        // More than one way can lead to the same figure; the first one is told
+        if (way && outcome.figure >= 0 && !explain.includes(way(places[at]))) {
+          expect(ways.some(([others, other]) => other !== way && other && explain.includes(other(places[at])) && Math.abs(others[at] - figures[at]) <= 0.5), where).toBe(true);
+        }
+      }
     }
   });
 
@@ -203,6 +263,26 @@ describe("one percentage for two pens", () => {
     }
   });
 
+  it("adds up the animals of both pens in the hint", () => {
+    for (const round of ROUNDS) {
+      const pens = marketCaseOf(round);
+      const all = sumOf(pens);
+      for (const figure of [averagePercent(pens), ...pens.map(percentOf), 100 - real(round), all.part, 0.26, 384]) {
+        const typed = typedAs(figure);
+        if (marketOutcome(pens, typed) === null) continue;
+        const { explain, ask } = marketHint(pens, typed);
+        expectClearHint({ explain, ask }, `${round} ${typed}`);
+        for (const pen of pens) {
+          expect(explain).toContain(`${pen.name.toLowerCase()}, ${percentOf(pen)}% dari ${pen.cattle} sapi itu ${pen.part} ekor`);
+        }
+        expect(explain).toContain(`${all.part} dari ${all.cattle} sapi, jadi ${Math.round(real(round))}%`);
+        if (Math.abs(figure - averagePercent(pens)) > 0.5) expect(explain).toContain(`kamu menulis ${typed}%`);
+        else expect(explain).toContain(`lebih dekat ke ${percentOf(pens[1])}% karena`);
+        expect(Math.abs(real(round) - percentOf(pens[1]))).toBeLessThan(Math.abs(real(round) - percentOf(pens[0])));
+      }
+    }
+  });
+
   it("has no single figure that passes everywhere", () => {
     for (const same of ["0", "26", "30", "50", "100"]) {
       expect(ROUNDS.slice(0, 3).every((round) => marketOutcome(marketCaseOf(round), same) === null)).toBe(false);
@@ -257,6 +337,39 @@ describe("three requests at once", () => {
       expect(passed(round, { ...right, pen: least(pens, ({ part }) => -part) })).toEqual([true, false, true]);
       expect(passed(round, { ...right, percent: typedAs(averagePercent(pens)) })).toEqual([true, true, false]);
       expect(passed(round + 1, right)).not.toEqual(ALL);
+    }
+  });
+
+  it("tells in the hint about the request that is wrong, with the figures of the table", () => {
+    const hintFor = (round: number, answers: Answers, wrong: RequestId) => {
+      expect(lastResults(lastCaseOf(round), answers)?.find(({ right }) => !right)?.id).toBe(wrong);
+      const hint = lastHint(lastCaseOf(round), answers, wrong);
+      expectClearHint(hint, `${round} ${JSON.stringify(answers)}`);
+      return hint.explain;
+    };
+    for (const round of ROUNDS) {
+      const pens = lastCaseOf(round);
+      const right = thoughtful(round);
+      const [closed, other] = [pens[1 - right.pen!], pens[right.pen!]];
+      const [first, second] = ownPercents(pens);
+      expect(hintFor(round, { ...right, doses: [first, second] }, "doses")).toContain(`${first} dan ${second} dosis, sama dengan kolom Persen`);
+      const swapped = hintFor(round, { ...right, doses: [right.doses[1], right.doses[0]] }, "doses");
+      expect(swapped).toContain(`${pens[0].part} ekor di ${pens[0].name} dan ${pens[1].part} ekor di ${pens[1].name}`);
+      expect(swapped).not.toContain("kolom Persen");
+
+      const pen = hintFor(round, { ...right, pen: 1 - right.pen! }, "pen");
+      expect(pen).toContain(`Kamu menutup ${closed.name}, yang sapi sakitnya lebih banyak: ${closed.part} ekor.`);
+      expect(pen).toContain(`baru ${percentOf(closed)}%. Di ${other.name} hanya ${other.part} ekor, tetapi sudah ${percentOf(other)}%`);
+      expect(closed.part).toBeGreaterThan(other.part);
+      expect(closed.cattle).toBeGreaterThan(other.cattle);
+
+      for (const percent of [typedAs(averagePercent(pens)), first, second, "384", "0,3"]) {
+        const text = hintFor(round, { ...right, percent }, "percent");
+        const all = sumOf(pens);
+        expect(text).toContain(`Kamu menulis ${percent}%.`);
+        expect(text).toContain(`lebih dekat ke ${percentOf(closed)}% di ${closed.name}. Hitungannya ${all.part} dari ${all.cattle} sapi, atau ${Math.round(percentOf(all))}%`);
+        expect(Math.abs(percentOf(all) - percentOf(closed))).toBeLessThan(Math.abs(percentOf(all) - percentOf(other)));
+      }
     }
   });
 

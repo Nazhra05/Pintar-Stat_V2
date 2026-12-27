@@ -78,7 +78,7 @@ export default async function sensusSurveiKompromin({ page, expect, step, shot }
   await dock("Kirim jawaban").click(); await says("Cara ini namanya Kompromin"); await view("kompromin"); await next();
 
   step("what the complaint book does not know");
-  await start(/yang ia lewatkan/);
+  await start(/^Kata rekanmu/);
   const numbers = (texts) => texts.map((text) => Number(text.match(/\d+/)[0]));
   const inBook = numbers(await page.locator(".l03-complaints li").allTextContents());
   const dry = numbers(await page.locator('button[aria-label$="belum punya air"]').evaluateAll((all) => all.map((el) => el.getAttribute("aria-label"))));

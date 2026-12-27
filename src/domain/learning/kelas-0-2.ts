@@ -1,3 +1,4 @@
+import type { IlaHint } from "./hint";
 import { shuffled } from "./practice-queue";
 
 /**
@@ -15,6 +16,9 @@ export const KECAMATAN: readonly Kecamatan[] = ["Sangir", "Sungai Pagu", "Pauh D
 function sum(numbers: readonly number[]): number {
   return numbers.reduce((total, number) => total + number, 0);
 }
+
+/** For a sentence that starts with a small number. */
+export const AMOUNT_WORDS = ["", "Satu", "Dua", "Tiga", "Empat", "Lima"];
 
 /* ---------- The irrigation reports of screens 1 and 2 ---------- */
 
@@ -105,6 +109,33 @@ export function countProblem(input: CountInput): { readonly label: string; reado
       };
 }
 
+/** The same papers are counted again, so one kecamatan is named but never its number. */
+export function countHint(input: CountInput): IlaHint {
+  const reports = reportsOf(0);
+  const counts = KECAMATAN.map((name, i) => {
+    const typed = Number(input[i]);
+    return { name, typed, over: typed - reports.filter((r) => r.kecamatan === name).length };
+  });
+  const over = sum(counts.map((count) => count.over));
+  const high = counts.find((count) => count.over > 0);
+  const low = counts.find((count) => count.over < 0);
+  const ask = (name: Kecamatan) => `Kertas siapa saja yang bertulisan ${name}?`;
+  if (low && over < 0) {
+    return {
+      explain: `Kamu menulis ${low.typed} untuk ${low.name}, padahal kertasnya lebih banyak. Kecamatannya tertulis di baris pertama tiap kertas, dan urutan kertasnya campur aduk.`,
+      ask: ask(low.name),
+    };
+  }
+  const { name, typed } = high!;
+  return {
+    explain:
+      low && over === 0
+        ? `Kamu menulis ${typed} untuk ${name}, lebih banyak dari kertasnya. Untuk ${low.name} kamu menulis ${low.typed}, dan itu kurang. Kecamatannya tertulis di baris pertama tiap kertas.`
+        : `Kamu menulis ${typed} untuk ${name}, padahal kertasnya tidak sebanyak itu. Kalau satu kertas terhitung dua kali, ada warga yang seolah melapor dua kali.`,
+    ask: ask(name),
+  };
+}
+
 /* ---------- Screen 2: restack the same reports ---------- */
 
 export type PileBy = "kecamatan" | "kerusakan" | "pelapor";
@@ -147,6 +178,28 @@ export function repairedWith(reports: readonly Report[], tool: Tool): readonly R
 export function isBestTool(reports: readonly Report[], tool: Tool): boolean {
   const repaired = repairedWith(reports, tool).length;
   return TOOLS.every((other) => other.name === tool || repairedWith(reports, other.name).length < repaired);
+}
+
+/**
+ * `by` is how the reports were stacked when the crew left. The next try brings other reports, but the
+ * way of stacking that helps stays the same, so it is only named to those who used it.
+ */
+export function toolHint(reports: readonly Report[], tool: Tool, by: PileBy): IlaHint {
+  if (by === "kerusakan") {
+    const repaired = repairedWith(reports, tool);
+    return {
+      explain: `Laporannya sudah ditumpuk per kerusakan. ${tool} cocok untuk tumpukan ${repaired[0].damage}, isinya ${repaired.length} kertas. Di sebelahnya ada tumpukan yang lebih tinggi.`,
+      ask: "Di laporan berikutnya, alat apa yang cocok untuk tumpukan tertinggi?",
+    };
+  }
+  const tallest = pileUp(reports, by, null).reduce((a, b) => (b.reports.length > a.reports.length ? b : a));
+  return {
+    explain:
+      by === "kecamatan"
+        ? `Waktu regu berangkat, laporannya ditumpuk per kecamatan. Tumpukan tertinggi, ${tallest.name}, berisi tiga macam kerusakan. ${tool} hanya cocok untuk satu macam, jadi tinggi tumpukan itu tidak menunjukkan alatnya.`
+        : `Waktu regu berangkat, laporannya ditumpuk per pelapor: ${reports.length} tumpukan, masing-masing satu kertas. Tidak ada tumpukan yang lebih tinggi, jadi tidak kelihatan alat mana yang paling dibutuhkan.`,
+    ask: "Cara menumpuk mana yang mengumpulkan laporan dengan alat yang sama?",
+  };
 }
 
 /* ---------- Screen 3: trucks for the fertilizer ---------- */
@@ -206,6 +259,26 @@ export function deliver(fertilizer: Fertilizer, destinations: Destinations): rea
     const loaded = Math.min(asked, destinations[kecamatan] ?? 0);
     return { kecamatan, asked, loaded, left: asked - loaded };
   });
+}
+
+export function worstDelivery(deliveries: readonly Delivery[]): Delivery {
+  return deliveries.reduce((most, delivery) => (delivery.left > most.left ? delivery : most));
+}
+
+/** Where the truck went that the kecamatan of the result card needed. The next try brings other figures. */
+export function truckHint(fertilizer: Fertilizer, destinations: Destinations): IlaHint {
+  const worst = worstDelivery(deliver(fertilizer, destinations));
+  const needed = TRUCKS.find((truck) => truck >= worst.asked)!;
+  const elsewhere = destinationOf(destinations, needed)!;
+  const asks = (name: Kecamatan) => {
+    const slips = fertilizer[name];
+    const request = `${AMOUNT_WORDS[slips.length]} kertas dari ${name} meminta`;
+    return slips.length === 1 ? `${request} ${slips[0]} karung.` : `${request} ${slips.join(" + ")}, jadi ${sum(slips)} karung.`;
+  };
+  return {
+    explain: `Truk muatan ${needed} kamu kirim ke ${elsewhere}. ${asks(elsewhere)} ${asks(worst.kecamatan)}`,
+    ask: "Di pengiriman berikutnya, berapa karung yang diminta semua kertas dari tiap kecamatan?",
+  };
 }
 
 /* ---------- Screen 4: compose the recap that a request needs ---------- */
@@ -421,6 +494,33 @@ export function outcomeOf(request: RecapRequest, recipe: Recipe, trainings: read
   return recipe.per === request.needs.per
     ? amount
     : `${amount} Angka untuk tiap ${request.each} tidak ada di rekapmu.`;
+}
+
+function inWords(items: readonly (string | number)[]): string {
+  return `${items.slice(0, -1).join(", ")}${items.length > 2 ? "," : ""} dan ${items.at(-1)}`;
+}
+
+/** About one missed request; the grouping comes before the measure. The next try brings other requests. */
+export function recapHint(request: RecapRequest, recipe: Recipe, trainings: readonly Training[]): IlaHint {
+  const { from, needs, each, thing } = request;
+  const rows = recapRows(trainings, recipe.per);
+  if (recipe.per !== needs.per) {
+    const groups = (of: readonly RecapRow[]) => inWords(of.map((row) => row.name));
+    const got = recipe.per === "digabung" ? "digabung menjadi satu angka" : `berisi angka untuk ${groups(rows)}`;
+    return {
+      explain: `${from} butuh angka untuk tiap ${each}, tetapi rekapmu ${got}. Yang cocok dengan ${each} adalah kolom ${needs.per === "materi" ? "Materi" : "Kecamatan"}, yaitu ${groups(recapRows(trainings, needs.per))}.`,
+      ask: "Di permintaan berikutnya, kata sesudah “tiap” cocok dengan kolom yang mana?",
+    };
+  }
+  const { name, pertemuan, peserta } = rows.reduce((most, row) => (row.pertemuan > most.pertemuan ? row : most));
+  const joined = trainings.filter((training) => training[needs.per] === name).map((training) => training.peserta);
+  return {
+    explain:
+      needs.counted === "peserta"
+        ? `Rekapmu menulis ${pertemuan} untuk ${name}, karena yang kamu hitung pertemuannya. Di ${pertemuan} pertemuan itu ikut ${inWords(joined)} orang, dan semuanya mendapat ${thing}. Jadi yang dihitung pesertanya, ${peserta} orang.`
+        : `Rekapmu menulis ${peserta} untuk ${name}, karena yang kamu hitung pesertanya. ${from} butuh satu untuk tiap pertemuan. Di catatan ada ${pertemuan} baris ${name}, jadi ${pertemuan} kali.`,
+    ask: "Di permintaan berikutnya, yang dibutuhkan satu untuk tiap orang, atau satu untuk tiap pertemuan?",
+  };
 }
 
 /** `sent` holds one recipe per request, in the same order. */

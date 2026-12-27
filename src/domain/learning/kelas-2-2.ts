@@ -1,4 +1,5 @@
 import { readNumber, writeNumber } from "./calculator";
+import type { IlaHint } from "./hint";
 
 /**
  * Persentase. The learner divides doses over two kecamatan of which only the percentages stand out,
@@ -99,6 +100,19 @@ export function doseOutcome(places: readonly [Herd, Herd], toFirst: number): Out
   };
 }
 
+/** Works for too many and for too few doses to the place with the high percentage. */
+export function doseHint(places: readonly [Herd, Herd], toFirst: number): IlaHint {
+  const first = percentOf(places[0]) > percentOf(places[1]);
+  const [high, low] = first ? places : [places[1], places[0]];
+  const doses = first ? toFirst : sumOf(places).part - toFirst;
+  return {
+    explain: `Kamu mengirim ${doses} dosis ke ${high.name}, tempat yang ${writePercent(percentOf(high))}. Menurut Catatan petugas, sapinya di sana hanya ${
+      high.cattle
+    }, jadi yang sakit ${high.part} ekor. Di ${low.name}, ${writePercent(percentOf(low))} dari ${low.cattle} sapi itu ${low.part} ekor.`,
+    ask: "Di kiriman berikutnya, persen itu dari berapa sapi?",
+  };
+}
+
 /* ---------- Screen 2: back to the place with the lowest percentage ---------- */
 
 /**
@@ -191,6 +205,29 @@ export function returnOutcome(places: readonly Herd[], typed: readonly string[])
   };
 }
 
+/** The place of the result card (one of the equal ones when there are more), and where the typed figure comes from. */
+export function returnHint(places: readonly Herd[], typed: readonly string[], figure: number): IlaHint {
+  const figures = typed.map(readNumber);
+  const equal = lowest(figures);
+  const at = figure >= 0 ? figure : equal.find((i) => !near(figures[i], percentOf(places[i])))!;
+  const { name, part, cattle } = places[at];
+  const all = sumOf(places);
+  const yours = figures[at];
+  let how = "";
+  if (figure < 0) how = `, sama seperti di ${places[equal.find((i) => i !== at)!].name}`;
+  else if (near(yours, (part / all.part) * 100)) how = `: itu ${part} dibagi ${all.part}, jumlah di baris paling bawah`;
+  else if (near(yours, (part / all.cattle) * 100)) how = `: itu ${part} dibagi ${all.cattle}, jumlah di baris paling bawah`;
+  else if (near(yours, 100 - percentOf(places[at]))) how = `: itu ${waitingAt(places[at])} sapi yang belum diobati`;
+  else if (near(yours, (cattle / part) * 100)) how = `: itu ${cattle} dibagi ${part}`;
+  else if (Math.abs(yours - part / cattle) < 0.01) how = ", jadi belum dikali 100";
+  return {
+    explain: `Di ${name}, ${part} dari ${cattle} sapi sudah diobati. Hitungannya ${part} : ${cattle} × 100 = ${writePercent(
+      percentOf(places[at])
+    )}. Kamu menulis ${writePercent(yours)}${how}.`,
+    ask: "Di kunjungan berikutnya, berapa dari berapa sapi yang sudah diobati di tiap kecamatan?",
+  };
+}
+
 /* ---------- Screen 3: one percentage for two pens ---------- */
 
 /** The market opens at this percentage. Part of the story, not a rule from anywhere. */
@@ -248,6 +285,22 @@ export function marketOutcome(pens: readonly [Herd, Herd], typed: string): Outco
       ? `Pasar dibuka. ${waitingAt(all)} sapi yang belum diobati ikut masuk.`
       : "Pasar tetap tutup, tetapi laporanmu dikembalikan.",
     why,
+  };
+}
+
+export function marketHint(pens: readonly [Herd, Herd], typed: string): IlaHint {
+  const all = sumOf(pens);
+  const figure = readNumber(typed);
+  const [small, big] = pens.map((pen) => `${writePercent(percentOf(pen))} dari ${pen.cattle} sapi itu ${pen.part} ekor`);
+  return {
+    explain: `Di kandang kecil, ${small}. Di kandang besar, ${big}. Semuanya ${all.part} dari ${all.cattle} sapi, jadi ${writePercent(
+      percentOf(all)
+    )}, ${
+      near(figure, averagePercent(pens))
+        ? `lebih dekat ke ${writePercent(percentOf(pens[1]))} karena di sana sapinya lebih banyak`
+        : `sedangkan kamu menulis ${writePercent(figure)}`
+    }.`,
+    ask: "Di pasar berikutnya, berapa ekor yang sudah diobati di tiap kandang?",
   };
 }
 
@@ -343,4 +396,37 @@ function percentResult(pens: readonly [Herd, Herd], typed: string): RequestResul
 export function lastResults(pens: readonly [Herd, Herd], answers: Answers): readonly RequestResult[] | null {
   if (answers.pen === null || !canSendAll(answers)) return null;
   return [dosesResult(pens, answers.doses), penResult(pens, answers.pen), percentResult(pens, answers.percent)];
+}
+
+/** About the first request on the stage that is wrong. */
+export function lastHint(pens: readonly [Herd, Herd], { doses, percent }: Answers, wrong: RequestId): IlaHint {
+  const [small, big] = pens[0].cattle < pens[1].cattle ? pens : [pens[1], pens[0]];
+  if (wrong === "doses") {
+    const given = doses.map(readNumber);
+    const copied = pens.every((pen, i) => near(given[i], percentOf(pen)));
+    return {
+      explain: `Kolom Sakit menulis ${pens[0].part} ekor di ${pens[0].name} dan ${pens[1].part} ekor di ${pens[1].name}. Kamu mengirim ${writeNumber(
+        given[0]
+      )} dan ${writeNumber(given[1])} dosis${copied ? ", sama dengan kolom Persen" : ""}.`,
+      ask: "Di permintaan berikutnya, kolom mana yang berisi banyaknya sapi sakit?",
+    };
+  }
+  // The big pen always has more sick animals and the lower percentage
+  if (wrong === "pen") {
+    return {
+      explain: `Kamu menutup ${big.name}, yang sapi sakitnya lebih banyak: ${big.part} ekor. Tetapi kandangnya juga lebih besar, jadi itu baru ${writePercent(
+        percentOf(big)
+      )}. Di ${small.name} hanya ${small.part} ekor, tetapi sudah ${writePercent(percentOf(small))}.`,
+      ask: "Di permintaan berikutnya, kandang mana yang sakitnya lewat dari separuh?",
+    };
+  }
+  const all = sumOf(pens);
+  return {
+    explain: `Kamu menulis ${writePercent(readNumber(percent))}. ${big.name} punya ${big.cattle} sapi dan ${small.name} hanya ${
+      small.cattle
+    }, jadi hasilnya harus lebih dekat ke ${writePercent(percentOf(big))} di ${big.name}. Hitungannya ${all.part} dari ${all.cattle} sapi, atau ${writePercent(
+      percentOf(all)
+    )}.`,
+    ask: "Di permintaan berikutnya, berapa sapi sakit dan berapa semua sapi di kedua kandang?",
+  };
 }

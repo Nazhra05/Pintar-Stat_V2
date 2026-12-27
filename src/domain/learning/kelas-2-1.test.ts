@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CALCULATOR_OFF, pressKey, type CalculatorKey } from "./calculator";
+import { expectClearHint } from "./hint-rules";
 import {
   LAST_BUNDLES,
   RECAP_IDS,
@@ -16,7 +17,9 @@ import {
   lastCaseOf,
   lastProblem,
   lastReason,
+  lastRecapHint,
   miswritten,
+  recapHint,
   sentFigures,
   writeMoney,
   type Edits,
@@ -31,17 +34,25 @@ interface Task {
   readonly name: string;
   readonly caseOf: (round: number) => Recap;
   readonly problem: (figures: readonly SentFigure[]) => string | null;
+  readonly hint: HintOf;
 }
+
+type HintOf = (figures: readonly SentFigure[], opened?: string) => ReturnType<typeof recapHint>;
+const hintAt =
+  (outcomeOf: (figures: readonly SentFigure[]) => Outcome | null): HintOf =>
+  (figures, opened) =>
+    recapHint(figures, { at: outcomeOf(figures)?.at, opened });
 
 const text = (outcome: Outcome | null) => (outcome ? `${outcome.label} ${outcome.why}` : null);
 const TASKS: readonly Task[] = [
-  { name: "costumes", caseOf: costumeCaseOf, problem: (figures) => text(costumeOutcome(figures)) },
-  { name: "guides", caseOf: guideCaseOf, problem: (figures) => text(guideOutcome(figures)) },
-  { name: "cash", caseOf: cashCaseOf, problem: (figures) => text(cashOutcome(figures)) },
+  { name: "costumes", caseOf: costumeCaseOf, problem: (figures) => text(costumeOutcome(figures)), hint: hintAt(costumeOutcome) },
+  { name: "guides", caseOf: guideCaseOf, problem: (figures) => text(guideOutcome(figures)), hint: hintAt(guideOutcome) },
+  { name: "cash", caseOf: cashCaseOf, problem: (figures) => text(cashOutcome(figures)), hint: hintAt(cashOutcome) },
   ...RECAP_IDS.map((id) => ({
     name: `last: ${id}`,
     caseOf: (round: number) => lastCaseOf(id, round),
     problem: (figures: readonly SentFigure[]) => lastProblem(id, figures),
+    hint: (figures: readonly SentFigure[]) => lastRecapHint(id, figures),
   })),
 ];
 
@@ -62,7 +73,38 @@ const forced = (recap: Recap): Edits => {
 };
 const written = (recap: Recap) => recap.figures.map((figure) => figure.written);
 
-describe.each(TASKS)("$name", ({ caseOf, problem }) => {
+describe.each(TASKS)("$name", ({ caseOf, problem, hint }) => {
+  it("names in the hint what was changed for nothing and where the mistake was, with the real figures", () => {
+    for (const round of ROUNDS) {
+      const recap = caseOf(round);
+      const right = repaired(recap);
+      const wrong = miswritten(recap);
+      const spoil = recap.figures.flatMap(({ id, real }) => [{ [id]: String(real + 20) }, { [id]: "0" }, { [id]: "1234" }]);
+      const halves = wrong.map(({ id, real }) => ({ [id]: String(real) }));
+      const missed = Object.fromEntries(wrong.map(({ id }) => [id, "7"]));
+      for (const edits of [{}, missed, forced(recap), ...halves, ...spoil, ...spoil.flatMap((one) => [right, missed].map((rest) => ({ ...rest, ...one })))]) {
+        const figures = sentFigures(recap, edits);
+        if (problem(figures) === null) continue;
+        const where = `${round} ${JSON.stringify(edits)}`;
+        const { explain, ask } = hint(figures);
+        expectClearHint({ explain, ask }, where);
+        const left = figures.filter((one) => one.written !== one.real && one.sent !== one.real);
+        const spoiled = figures.filter((one) => one.written === one.real && one.sent !== one.real);
+        const isTotal = wrong[0].kind === "total";
+        for (const { name, real, sent } of left) {
+          if (!isTotal) expect(explain, where).toContain(name.split(", ")[0]);
+          if (!isTotal) for (const group of name.split(", ")) expect(explain, where).toContain(group);
+          if (wrong.length === 2 || isTotal) expect(explain, where).toMatch(new RegExp(`\\b${real} (tiket|tamu), bukan ${sent}\\b`));
+          else expect(explain, where).toMatch(new RegExp(`(tertulis|kamu menulis) ${sent}\\.`));
+        }
+        expect(explain.includes("sudah kamu betulkan"), where).toBe(left.length === 0);
+        expect(/kamu mengganti/i.test(explain), where).toBe(spoiled.length > 0);
+        const [, before, after] = explain.match(/kamu mengganti .+ dari (\d+) menjadi (\d+), padahal \1 sudah benar/i) ?? [];
+        if (before) expect(spoiled.some((one) => one.real === Number(before) && one.sent === Number(after)), where).toBe(true);
+      }
+    }
+  });
+
   it("passes for the real figures, in every case", () => {
     for (const round of ROUNDS) {
       const recap = caseOf(round);
@@ -190,6 +232,26 @@ describe("guides", () => {
       const cells = cellsOf(guideCaseOf(round).figures);
       const most = Math.max(...cells.map((cell) => cell.written));
       expect(cells.filter((cell) => cell.written === most).every((cell) => cell.real === cell.written)).toBe(true);
+    }
+  });
+
+  it("follows in the hint the row and the column that do not add up, and tells which bundle was opened", () => {
+    for (const round of ROUNDS) {
+      const current = guideCaseOf(round);
+      const [{ row, column, written: low }] = miswritten(current);
+      const sumOver = (cells: readonly { readonly written: number }[]) => cells.reduce((sum, cell) => sum + cell.written, 0);
+      const cells = cellsOf(current.figures);
+      const total = (id: string) => current.figures.find((one) => one.id === id)!.written;
+      for (const opened of cells) {
+        const sent = sentFigures(current, {});
+        const { explain, ask } = recapHint(sent, { at: guideOutcome(sent)!.at, opened: opened.id });
+        expectClearHint({ explain, ask }, `${round} ${opened.id}`);
+        const [loket, time] = opened.name.split(", ");
+        expect(explain).toContain(`Kamu membuka bundel ${loket} waktu ${time}, isinya ${opened.real} tiket.`);
+        expect(explain).toContain(`baris ${current.rows[row]} berisi ${sumOver(cells.filter((one) => one.row === row))} (jumlahnya ${total(`row-${row}`)})`);
+        expect(explain).toContain(`kolom ${current.columns[column]} berisi ${sumOver(cells.filter((one) => one.column === column))} (jumlahnya ${total(`column-${column}`)})`);
+        expect(explain).toContain(`bertemu di ${current.rows[row]} waktu ${current.columns[column]}, tertulis ${low}.`);
+      }
     }
   });
 

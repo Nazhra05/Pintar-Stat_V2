@@ -81,8 +81,9 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* As large as the figures of the recap: the learner compares the two */
 .l21-loket strong {
-  font-size: 16px;
+  font-size: 19px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -475,7 +476,7 @@
   }
 
   .l21-loket strong {
-    font-size: 14.5px;
+    font-size: 18px;
   }
 
   .l21-person,
@@ -558,5 +559,12 @@
     gap: 12px;
     padding: 10px 12px;
     font-size: 14.5px;
+  }
+}
+
+/* "Rp400 ribu" stays on one line: four boxes take two rows on a phone */
+@media (max-width: 480px) {
+  .l21-lokets--cash:has(> :nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -188,7 +188,7 @@ export default async function dataKosongDanNol({ page, expect, step, shot, db, f
   await view("pump-right"); await dock("Lanjut").click();
 
   step("the board of a colleague: sent as it was found, then repaired with the message book");
-  await start(/Serahkan papan teman/); await view("handover");
+  await start(/Gantikan teman jagamu/); await view("handover");
   const TOTAL = "Total rumah terendam";
   const ALL = "Jumlah semua kecamatan";
   await expect(dock("Kirim papan")).toBeDisabled();

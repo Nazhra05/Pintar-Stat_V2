@@ -1,27 +1,38 @@
 import { describe, expect, it } from "vitest";
+import { expectClearHint } from "./hint-rules";
 import {
   COMPLAINT_BOOK,
   COMPLAINT_VILLAGE,
   HOUSES,
+  HOUSES_HINT,
   METHODS,
+  METHOD_NAMES,
   NO_VISITS,
   OFFICE_BOOKS,
   REQUESTED_RECORD_IDS,
   REQUESTS,
   SAMPLE_SIZE,
   STREETS,
+  STREET_NAMES,
   UNRECORDED_HOUSES,
   askHouse,
+  censusHint,
   censusResult,
   countDry,
   createCensusVillage,
   createVillage,
+  estimateHint,
   firstRequests,
   housesInStreet,
   judgeEstimate,
+  methodHint,
   missedRequests,
   nextRequests,
+  recordsHint,
   recordsProblem,
+  sampleHint,
+  streetOf,
+  unrecordedHint,
   unrecordedProblem,
   visit,
   type Picks,
@@ -180,5 +191,165 @@ describe("requests", () => {
   it("gives the actor nothing away: BPS also asks for a survei and a Kompromin", () => {
     const byBps = REQUESTS.filter((r) => r.text.startsWith("BPS")).map((r) => r.answer);
     expect(new Set(byBps).size).toBe(3);
+  });
+});
+
+describe("the hints about the own mistake", () => {
+  /** Ten houses for every way to spread them over the streets, the first houses of each street. */
+  const samples: (readonly number[])[] = [];
+  const spread = (street: number, left: number, houses: readonly number[]) => {
+    if (street === STREETS) {
+      if (left === 0) samples.push(houses);
+      return;
+    }
+    for (let count = 0; count <= Math.min(8, left); count++) {
+      const own = housesInStreet(street);
+      spread(street + 1, left - count, [...houses, ...own.slice(0, count)]);
+      if (count > 0 && count < 8) spread(street + 1, left - count, [...houses, ...own.slice(-count)]);
+    }
+  };
+  spread(0, SAMPLE_SIZE, []);
+
+  it("brings the estimate back to ten houses, and never tells what the answers add up to", () => {
+    const seen = new Set<string>();
+    for (const round of [0, 1])
+      for (const asked of samples) {
+        const village = createVillage(round);
+        const found = asked.filter((house) => village.dry[house]).length;
+        for (let estimate = 1; estimate <= HOUSES; estimate++) {
+          if (judgeEstimate(village, asked, estimate) !== "ignores-sample" || seen.has(`${found}/${estimate}`)) continue;
+          seen.add(`${found}/${estimate}`);
+          const { explain, ask } = estimateHint(village, asked, estimate);
+          expectClearHint({ explain, ask }, `${found} found, ${estimate} estimated`);
+          expect(explain).toContain(`Perkiraanmu ${estimate} dari 40 rumah`);
+          // What is told in tenths is told as such; the figure that is asked for never stands there
+          const rest = `${explain} ${ask}`.replace(/(\d+ atau )?\d+ dari 10 rumah|dari 40 rumah|di 40 rumah/g, "");
+          expect(rest).not.toMatch(new RegExp(`\\b${found * 4}\\b`));
+          if (found === 0) continue;
+          expect(explain).toContain(`Yang kamu temukan ${found} dari 10 rumah, jadi ${found * 4 > estimate ? "lebih banyak" : "lebih sedikit"}`);
+          const [, low, high] = /sama dengan (\d+)(?: atau (\d+))? dari 10/.exec(explain) ?? [null, "0", "1"];
+          expect(Number(low) * 4).toBeLessThanOrEqual(estimate);
+          expect(Number(high ?? low) * 4).toBeGreaterThanOrEqual(estimate);
+        }
+      }
+    expect(seen.size).toBeGreaterThan(250);
+  });
+
+  it("points at a street that was asked too much or too little, and does not say how to spread", () => {
+    const kinds = new Set<string>();
+    for (const round of [0, 1, 2, 3]) {
+      const village = createVillage(round);
+      const truth = countDry(village);
+      for (const asked of samples) {
+        const dryAmong = (houses: readonly number[]) => houses.filter((house) => village.dry[house]).length;
+        const found = dryAmong(asked);
+        for (const estimate of [1, found * 4 - 4, found * 4, found * 4 + 4]) {
+          if (estimate < 1 || estimate > HOUSES || judgeEstimate(village, asked, estimate) !== "uneven-sample") continue;
+          const { explain, ask } = sampleHint(village, asked, estimate);
+          expectClearHint({ explain, ask }, `${round}: ${asked}`);
+          expect(`${explain} ${ask}`).not.toMatch(/tiap jalan|semua jalan|sama banyak|2 rumah/);
+          const street = STREET_NAMES.findIndex((name) => explain.startsWith(`Di ${name}`));
+          if (street < 0) {
+            kinds.add("estimate");
+            expect(explain).toContain(`${found} belum punya air. Di 40 rumah itu berarti ${found * 4}, sedangkan perkiraanmu ${estimate}.`);
+            expect(Math.abs(found * 4 - truth)).toBeLessThan(Math.abs(estimate - truth));
+            continue;
+          }
+          const here = asked.filter((house) => housesInStreet(street).includes(house));
+          const dry = dryAmong(housesInStreet(street));
+          expect(dry).toBeGreaterThan(0);
+          if (estimate > truth) {
+            kinds.add("too much");
+            expect(here.length).toBeGreaterThan(2);
+            expect(explain).toContain(`menanya ${here.length} dari 10 rumah, dan ${dryAmong(here) === here.length ? "semuanya" : `${dryAmong(here)} di antaranya`} belum`);
+            expect(dryAmong(here)).toBeGreaterThan(1);
+            expect(explain).toContain("terlalu besar");
+          } else {
+            kinds.add("too little");
+            expect(here.length).toBeLessThan(2);
+            expect(explain).toContain(`, ${dry === 8 ? "semua" : `${dry} dari 8`} rumah belum punya air.`);
+            expect(explain).toContain(here.length === 0 ? "tidak bertanya" : "hanya bertanya ke 1 rumah");
+            expect(explain).toContain("terlalu kecil");
+          }
+        }
+      }
+    }
+    expect(kinds.size).toBe(3);
+  });
+
+  it("names the first street that was not walked, or the street of a closed house", () => {
+    for (const round of ROUNDS) {
+      const village = createCensusVillage(round);
+      for (let walked = 1; walked < 2 ** STREETS; walked++) {
+        const streets = STREET_NAMES.map((_, street) => street).filter((street) => walked & (1 << street));
+        let visits = streets.reduce((state, street) => visit(state, village, street * 8), NO_VISITS);
+        for (const again of [null, ...village.closed]) {
+          if (again !== null && visits.knocked.includes(again)) visits = visit(visits, village, again);
+          if (censusResult(visits, village).housesLeft === 0) continue;
+          const hint = censusHint(visits);
+          expectClearHint(hint, `${round}: ${streets}`);
+          const missed = STREET_NAMES.findIndex((_, street) => !streets.includes(street));
+          const closed = village.closed.find((house) => !visits.visited.includes(house))!;
+          expect(hint.explain).toMatch(new RegExp(missed >= 0 ? `^${STREET_NAMES[missed]} belum kamu lewati` : `^Di ${STREET_NAMES[streetOf(closed)]} ada rumah bertanda tanya`, "i"));
+        }
+      }
+    }
+  });
+
+  it("works out one record or one book, for every set of picked records", () => {
+    expectClearHint(HOUSES_HINT, "houses");
+    expect(`${HOUSES_HINT.explain} ${HOUSES_HINT.ask}`).not.toMatch(/kantor|loket/i);
+    const records = OFFICE_BOOKS.flatMap((book) => book.records.map((record) => ({ ...record, book: book.name })));
+    for (let set = 1; set < 2 ** records.length; set++) {
+      const taken = records.filter((_, i) => set & (1 << i));
+      const picked = taken.map(({ id }) => id);
+      if (!recordsProblem(picked)) continue;
+      const { explain, ask } = recordsHint(picked);
+      const wrong = taken.find(({ service, date, book }) => explain.startsWith(`Di ${book} kamu mengambil ${service} tanggal ${date}.`));
+      if (wrong) {
+        expect(REQUESTED_RECORD_IDS.includes(wrong.id)).toBe(false);
+        expect(explain.includes("Bulannya cocok")).toBe(wrong.date.endsWith("Juni"));
+        expect(explain.includes("Jenisnya cocok")).toBe(wrong.service === "Kartu keluarga baru");
+      } else {
+        expect(picked.every((id) => REQUESTED_RECORD_IDS.includes(id))).toBe(true);
+        const open = records.filter(({ id }) => REQUESTED_RECORD_IDS.includes(id) && !picked.includes(id));
+        expect(open.some(({ book }) => explain.includes(`Di ${book} masih ada`) && ask.includes(book))).toBe(true);
+        expect(open.some(({ date }) => `${explain} ${ask}`.includes(date))).toBe(false);
+      }
+      if (set % 7 === 0) expectClearHint({ explain, ask }, picked.join());
+    }
+  });
+
+  it("works out one marked house, or names only the street of a forgotten one", () => {
+    const all = Array.from({ length: HOUSES }, (_, house) => house);
+    for (const house of all.filter((one) => !UNRECORDED_HOUSES.includes(one))) {
+      const { explain, ask } = unrecordedHint([UNRECORDED_HOUSES[0], house]);
+      expectClearHint({ explain, ask }, `house ${house + 1}`);
+      expect(explain).toMatch(new RegExp(`^Rumah ${house + 1} kamu tandai`));
+      expect(explain.includes("tertulis di buku keluhan")).toBe(COMPLAINT_BOOK.includes(house));
+      expect(explain.includes("atapnya biru")).toBe(!COMPLAINT_VILLAGE.dry[house]);
+    }
+    for (let set = 1; set < 2 ** UNRECORDED_HOUSES.length - 1; set++) {
+      const marked = UNRECORDED_HOUSES.filter((_, i) => set & (1 << i));
+      const hint = unrecordedHint(marked);
+      expectClearHint(hint, marked.join());
+      const open = UNRECORDED_HOUSES.filter((house) => !marked.includes(house));
+      expect(open.some((house) => hint.explain.includes(`Di ${STREET_NAMES[streetOf(house)]} masih ada`))).toBe(true);
+      expect(`${hint.explain} ${hint.ask}`).not.toMatch(/\d/);
+    }
+  });
+
+  it("tells for every request what the chosen method does and which words of the request decide", () => {
+    for (const request of REQUESTS)
+      for (const pick of METHODS.filter((method) => method !== request.answer)) {
+        const { explain, ask } = methodHint(request, pick);
+        expectClearHint({ explain, ask }, `${request.id}, ${pick}`);
+        expect(explain).toContain(`Untuk ${request.about} kamu memilih ${METHOD_NAMES[pick]}, jadi`);
+        expect(explain).not.toContain(METHOD_NAMES[request.answer]);
+        expect(explain.includes("tidak tercatat di kantor")).toBe(request.answer === "survei" && pick === "kompromin");
+        expect(request.unwritten !== undefined).toBe(request.answer === "survei");
+        const end = { sensus: "semuanya harus didatangi.", survei: "sebagian saja sudah cukup.", kompromin: "tinggal dirangkum." };
+        expect(explain.endsWith(end[request.answer])).toBe(true);
+      }
   });
 });

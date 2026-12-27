@@ -1,5 +1,6 @@
 import { DATAKU_SEEDS } from "./dataku-store";
 import { findOwnSector } from "./dataku-choice";
+import type { IlaHint } from "./hint";
 import { shuffled } from "./practice-queue";
 
 /**
@@ -102,6 +103,24 @@ export function weekProblem(week: WeekCase, placement: Placement): Problem | nul
   };
 }
 
+/** Every week the officers belong in the same places, so the hint stops before it says where. */
+export function weekHint(week: WeekCase, placement: Placement): IlaHint {
+  const { closed } = weekResult(week, placement);
+  const officersAt = (place: Place) => inWords(OFFICERS.filter((_, i) => placement[i] === place));
+  const shut = inWords(closed.map((counter) => COUNTER_NAMES[counter]));
+  if (placement.includes("houses")) {
+    return {
+      explain: `Kamu mengirim ${officersAt("houses")} keliling rumah untuk angka tentang 100 warga usia kerja. Angka itu sudah tertulis di Buku BPS sebelum minggunya mulai. Selama keliling, ${closed.length === COUNTERS.length ? "ketiga loketmu" : `loket ${shut}`} tutup.`,
+      ask: "Minggu depan, angka mana yang hanya ada kalau petugasmu mencatatnya?",
+    };
+  }
+  const crowded = COUNTERS.find((counter) => placement.filter((place) => place === counter).length > 1)!;
+  return {
+    explain: `${officersAt(crowded)} sama-sama menjaga loket ${COUNTER_NAMES[crowded]}, sedangkan loket ${shut} kosong. Pencari kerja yang datang ke loket kosong tidak pindah ke ${COUNTER_NAMES[crowded]}, mereka pulang.`,
+    ask: "Minggu depan, loket mana yang boleh ditinggal kosong?",
+  };
+}
+
 export interface Report {
   readonly rate: string;
   readonly registered: string;
@@ -138,6 +157,38 @@ export function reportProblem(week: WeekCase, report: Report): ReportProblem | n
     : null;
 }
 
+/** The same paper is filled in again, so no figure is told; the first row comes first. */
+export function reportHint(week: WeekCase, report: Report): IlaHint {
+  const rate = Number(report.rate);
+  const registered = Number(report.registered);
+  const counted = COUNTERS.map((counter) => ({ name: COUNTER_NAMES[counter], seekers: week.seekers[counter] }));
+  const total = counted.reduce((sum, { seekers }) => sum + seekers, 0);
+  if (rate === total && registered === week.bpsRate) {
+    return {
+      explain: `Kamu menulis ${rate} di baris pertama dan ${registered} di baris kedua. Baris pertama bertanya tentang 100 warga usia kerja. Baris kedua hanya tentang orang yang datang ke loketmu.`,
+      ask: "Angka mana yang datang dari loketmu?",
+    };
+  }
+  if (rate !== week.bpsRate) {
+    return {
+      explain: `Kamu menulis ${rate} untuk baris tentang 100 warga usia kerja. Petugasmu minggu ini hanya mencatat orang yang datang ke loket, jadi jawabannya tidak ada pada mereka.`,
+      ask: "Di halaman Buku BPS, angka mana yang bercerita tentang 100 warga itu?",
+    };
+  }
+  if (registered === week.bpsRate) {
+    return {
+      explain: `Kamu menulis ${registered} untuk baris tentang pendaftar. Itu angka dari Buku BPS, tentang 100 warga usia kerja. Pendaftar hanya tercatat di loketmu.`,
+      ask: "Berapa orang yang mendaftar di ketiga loket, kalau dijumlahkan?",
+    };
+  }
+  // The counter that was left out, when that explains the figure
+  const left = counted.find(({ seekers }) => total - seekers === registered) ?? counted[counted.length - 1];
+  return {
+    explain: `Kamu menulis ${registered} untuk pendaftar. Loket ${inWords(counted.filter((one) => one !== left).map(({ name }) => name))} bersama-sama mencatat ${total - left.seekers} orang.`,
+    ask: `Berapa jadinya kalau pendaftar di ${left.name} ikut dijumlahkan?`,
+  };
+}
+
 /* ---------- Screen 2: chairs for two rooms ---------- */
 
 export interface RoomsCase {
@@ -172,24 +223,35 @@ export function visitorsOf(rooms: RoomsCase): Chairs {
   return { a: rooms.registered, b: (rooms.graduates * (10 - rooms.employedOfTen)) / 10 };
 }
 
-function reasonA({ youth, employedOfTen }: RoomsCase, chairs: number): string {
-  const fromCampus = [10 - employedOfTen, employedOfTen].map((share) => (youth * share) / 10);
-  return fromCampus.includes(chairs)
+/** The share of ten from the campus sheet that gives these chairs for room A, if one does. */
+function campusShare({ youth, employedOfTen }: RoomsCase, chairs: number): number | undefined {
+  return [10 - employedOfTen, employedOfTen].find((share) => (youth * share) / 10 === chairs);
+}
+
+/** What a wrong number of chairs in room B was taken from. */
+function sourceB({ youth, registered, graduates, employedOfTen }: RoomsCase, chairs: number) {
+  if (chairs === registered || chairs === (graduates * registered) / youth) return "counter";
+  if (chairs === (graduates * employedOfTen) / 10) return "employed";
+  return chairs === 10 - employedOfTen ? "ten" : null;
+}
+
+function reasonA(rooms: RoomsCase, chairs: number): string {
+  return campusShare(rooms, chairs)
     ? "Kursi ruang A cocok dengan lembar kampus. Kampus membuatnya untuk lulusannya, bukan untuk pemuda Pauh Duo."
     : "Yang datang ke ruang A adalah pemuda yang mendaftar di loketmu.";
 }
 
-function reasonB({ youth, registered, graduates, employedOfTen }: RoomsCase, chairs: number): string {
-  if (chairs === registered || chairs === (graduates * registered) / youth) {
-    return "Kursi ruang B cocok dengan catatan loket. Catatan itu tentang pemuda Pauh Duo, bukan lulusan kampus.";
+function reasonB(rooms: RoomsCase, chairs: number): string {
+  switch (sourceB(rooms, chairs)) {
+    case "counter":
+      return "Kursi ruang B cocok dengan catatan loket. Catatan itu tentang pemuda Pauh Duo, bukan lulusan kampus.";
+    case "employed":
+      return "Kursi ruang B cocok dengan jumlah lulusan yang sudah bekerja.";
+    case "ten":
+      return `Lembar kampus bicara tentang setiap 10 lulusan, sedangkan yang diundang ${rooms.graduates}.`;
+    default:
+      return "Yang datang ke ruang B adalah lulusan yang belum bekerja.";
   }
-  if (chairs === (graduates * employedOfTen) / 10) {
-    return "Kursi ruang B cocok dengan jumlah lulusan yang sudah bekerja.";
-  }
-  if (chairs === 10 - employedOfTen) {
-    return `Lembar kampus bicara tentang setiap 10 lulusan, sedangkan yang diundang ${graduates}.`;
-  }
-  return "Yang datang ke ruang B adalah lulusan yang belum bekerja.";
 }
 
 /** Null when everybody who comes has a chair and no chair is left over. */
@@ -210,6 +272,34 @@ export function roomsProblem(rooms: RoomsCase, chairs: Chairs): Problem | null {
   return { label: `${events.join(", ")}.`, text: reasons.filter(Boolean).join(" ") };
 }
 
+/** About one room, room A before room B. The next try brings other figures. */
+export function roomsHint(rooms: RoomsCase, chairs: Chairs): IlaHint {
+  const { youth, registered, graduates, employedOfTen } = rooms;
+  const came = visitorsOf(rooms);
+  if (chairs.a !== came.a) {
+    const share = campusShare(rooms, chairs.a);
+    return {
+      explain: share
+        ? `Kursi ruang A kamu hitung ${share} dari 10, jadi ${chairs.a} untuk ${youth} pemuda. Bagian itu tentang lulusan kampus. Pemuda yang mencari kerja ada di catatan loketmu: ${registered} orang, jadi ${registered} kursi.`
+        : `Di ruang A ada ${chairs.a} kursi. Dari ${youth} pemuda yang diundang, hanya yang mencari kerja yang datang. Mereka sudah tercatat di loketmu: ${registered} orang, jadi ${registered} kursi.`,
+      ask: "Di acara berikutnya, siapa yang datang ke ruang A, dan catatan mana yang menghitung mereka?",
+    };
+  }
+  const jobless = 10 - employedOfTen;
+  const worked = `${jobless} dari setiap 10 lulusan belum bekerja. Dari ${graduates} lulusan, itu ${came.b} orang.`;
+  const source = sourceB(rooms, chairs.b);
+  let explain = `Di ruang B ada ${chairs.b} kursi. Lembar kampus menulis ${employedOfTen} dari 10 sudah bekerja, jadi ${worked}`;
+  if (source === "counter") {
+    explain = `Untuk ${chairs.b} kursi di ruang B kamu memakai catatan loket, tentang pemuda Pauh Duo. Tamunya lulusan kampus, dan lembar kampus bercerita tentang mereka: ${worked}`;
+  } else if (source === "employed") {
+    explain = `Kursi ruang B ada ${chairs.b}, cukup untuk lulusan yang sudah bekerja. Yang datang justru sisanya: ${worked}`;
+  } else if (source === "ten") {
+    const tens = graduates / 10;
+    explain = `Angka ${jobless} di ruang B memang dari lembar kampus, tetapi itu untuk setiap 10 lulusan. Yang diundang ${graduates}, ${tens} kali lebih banyak. Jadi ${tens} × ${jobless} = ${came.b} kursi.`;
+  }
+  return { explain, ask: "Di acara berikutnya, berapa dari setiap 10 lulusan yang belum bekerja?" };
+}
+
 /* ---------- Screen 3: who makes which figure ---------- */
 
 export type Maker = "own" | "bps" | "other";
@@ -226,6 +316,8 @@ export interface Figure {
   readonly text: string;
   /** For `other`: who made it, inside a sentence */
   readonly madeBy?: string;
+  /** For `other`: how it comes about there */
+  readonly origin?: string;
 }
 
 const OWN_COMPLAINTS: Figure = { id: "o1", maker: "own", text: "Jumlah pengaduan warga yang masuk ke kantormu" };
@@ -251,12 +343,48 @@ const BPS_FIGURES: readonly Figure[] = [
 
 /** Of the kind in table 4: a campus about its own students, a survey organisation with a quick count. */
 const OTHER_FIGURES: readonly Figure[] = [
-  { id: "k1", maker: "other", text: "Jumlah mahasiswa asal Solok Selatan di sebuah universitas", madeBy: "universitas itu" },
-  { id: "k2", maker: "other", text: "Perkiraan suara pemilihan bupati dari hitung cepat", madeBy: "lembaga survei" },
-  { id: "k3", maker: "other", text: "Jumlah mahasiswa baru asal Solok Selatan di sebuah politeknik", madeBy: "politeknik itu" },
-  { id: "k4", maker: "other", text: "Berapa bulan lulusan sebuah universitas menunggu pekerjaan pertama", madeBy: "universitas itu" },
-  { id: "k5", maker: "other", text: "Perkiraan suara pemilihan presiden dari hitung cepat", madeBy: "lembaga survei" },
-  { id: "k6", maker: "other", text: "Jumlah lulusan sebuah politeknik yang berasal dari Solok Selatan", madeBy: "politeknik itu" },
+  {
+    id: "k1",
+    maker: "other",
+    text: "Jumlah mahasiswa asal Solok Selatan di sebuah universitas",
+    madeBy: "universitas itu",
+    origin: "Mahasiswa mendaftar di universitas itu, jadi di sana mereka tercatat.",
+  },
+  {
+    id: "k2",
+    maker: "other",
+    text: "Perkiraan suara pemilihan bupati dari hitung cepat",
+    madeBy: "lembaga survei",
+    origin: "Hitung cepat dikerjakan lembaga survei, jadi angkanya ada pada mereka.",
+  },
+  {
+    id: "k3",
+    maker: "other",
+    text: "Jumlah mahasiswa baru asal Solok Selatan di sebuah politeknik",
+    madeBy: "politeknik itu",
+    origin: "Mahasiswa baru mendaftar di politeknik itu, jadi di sana mereka tercatat.",
+  },
+  {
+    id: "k4",
+    maker: "other",
+    text: "Berapa bulan lulusan sebuah universitas menunggu pekerjaan pertama",
+    madeBy: "universitas itu",
+    origin: "Universitas itu bertanya kepada lulusannya sendiri, jadi angkanya ada di sana.",
+  },
+  {
+    id: "k5",
+    maker: "other",
+    text: "Perkiraan suara pemilihan presiden dari hitung cepat",
+    madeBy: "lembaga survei",
+    origin: "Hitung cepat dikerjakan lembaga survei, jadi angkanya ada pada mereka.",
+  },
+  {
+    id: "k6",
+    maker: "other",
+    text: "Jumlah lulusan sebuah politeknik yang berasal dari Solok Selatan",
+    madeBy: "politeknik itu",
+    origin: "Politeknik itu meluluskan mereka, jadi di sana mereka tercatat.",
+  },
 ];
 
 /** The figures for an agent of this OPD. The first two are always in the first profile. */
@@ -329,4 +457,24 @@ export function figureOutcome({ maker, madeBy }: Figure, pick: Maker): string {
   return pick === "own"
     ? `Kantormu tidak punya catatannya. Yang punya ${madeBy}, jadi barisnya kosong.`
     : `BPS tidak memegang catatan itu. Yang punya ${madeBy}, jadi barisnya kosong.`;
+}
+
+const HANDED_TO: Readonly<Record<Maker, string>> = {
+  own: "kerjakan sendiri",
+  bps: "serahkan ke BPS",
+  other: "serahkan ke kampus atau organisasi",
+};
+
+/** About one missed figure, worked out to its end: the next try brings other figures. */
+export function makerHint({ maker, text, origin }: Figure, pick: Maker): IlaHint {
+  let why = origin;
+  if (maker === "own") {
+    why = `${pick === "bps" ? "BPS tidak mencatat pekerjaan tiap kantor." : "Kampus dan organisasi mencatat urusan mereka sendiri."} Angka itu lahir dari pekerjaan kantormu sendiri.`;
+  } else if (maker === "bps") {
+    why = `${pick === "own" ? "Kantormu hanya mencatat pekerjaannya sendiri." : "Kampus dan organisasi menghitung untuk keperluan mereka sendiri."} Angka itu tentang seluruh wilayah dan dipakai semua pihak, jadi BPS yang membuatnya.`;
+  }
+  return {
+    explain: `“${text}” kamu ${HANDED_TO[pick]}. ${why}`,
+    ask: "Untuk angka berikutnya, siapa yang pertama kali mencatat atau menghitungnya?",
+  };
 }

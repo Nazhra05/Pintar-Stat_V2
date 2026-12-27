@@ -9,13 +9,16 @@ import {
   PACKET_ROUNDS,
   VAN_CASES,
   boxCaseOf,
+  boxHint,
   boxOutcome,
   codeOf,
   countGlasses,
   glassesCaseOf,
+  glassesHint,
   glassesOutcome,
   handOut,
   leftBehind,
+  packetHint,
   packetResult,
   packetsOf,
   placeOf,
@@ -23,12 +26,14 @@ import {
   searchRows,
   seesClearly,
   vanCaseOf,
+  vanHint,
   vanOutcome,
   type GlassesCase,
   type Handout,
   type Office,
   type VanCase,
 } from "./kelas-1-3";
+import { expectClearHint } from "./hint-rules";
 
 const ROUNDS = [0, 1, 2, 3, 4, 5, 6, 7];
 const PLACES = [0, 1, 2, 3];
@@ -75,6 +80,34 @@ describe("handing out the glasses", () => {
     expect(current.children.filter((_, child) => seesClearly(current, handout, child))).toHaveLength(1);
   });
 
+  /** The hint tells the pair of the result card, with the numbers that really stand on both. */
+  const checkHint = (current: GlassesCase, handout: readonly number[], why: string) => {
+    const hint = glassesHint(current, handout);
+    const { explain } = hint;
+    const where = `${handout}: ${explain}`;
+    expectClearHint(hint, where);
+    const [first, second] = explain.match(/\d{3}/g)!;
+    const [made, worn] = explain.startsWith("Di bawah") ? [second, first] : [first, second];
+    const pair = current.glasses.findIndex(({ number }) => number === made);
+    const wearer = current.children[handout[pair]];
+    expect(wearer.number, where).toBe(worn);
+    expect(why, where).toContain(`Kacamata ${current.glasses[pair].name} dipakai`);
+    expect(why.includes("namanya sama persis"), where).toBe(wearer.name === current.glasses[pair].name);
+    const owner = current.children.find(({ number }) => number === made)!;
+    if (explain.includes("beda satu huruf")) {
+      expect(explain, where).toContain(`${made} ada di bawah ${owner.name}`);
+      const [long, short] = [owner.name, wearer.name].sort((a, b) => b.length - a.length);
+      const near = [...long].some((_, i) => {
+        const without = long.slice(0, i) + long.slice(i + 1);
+        return without === short || (long.length === short.length && without === short.slice(0, i) + short.slice(i + 1));
+      });
+      expect(near, where).toBe(true);
+    } else if (explain.includes("dua anak bernama")) {
+      expect(current.children.filter(({ name }) => name === wearer.name), where).toHaveLength(2);
+      expect(owner.name, where).toBe(wearer.name);
+    } else expect(explain, where).toContain(`ke ${wearer.name}, yang tertulis ${worn}`);
+  };
+
   it("only one of the 120 ways is right, in every case", () => {
     for (const current of GLASSES_CASES) {
       let ways = 0;
@@ -84,7 +117,10 @@ describe("handing out the glasses", () => {
           ways += 1;
           const outcome = glassesOutcome(current, given);
           if (outcome === null) right += 1;
-          else expect(outcome.label).toMatch(/^(Tidak satu pun|Baru [123] dari 4)/);
+          else {
+            expect(outcome.label).toMatch(/^(Tidak satu pun|Baru [123] dari 4)/);
+            checkHint(current, given, outcome.why);
+          }
           return;
         }
         current.children.forEach((_, child) => !given.includes(child) && walk([...given, child]));
@@ -156,6 +192,40 @@ describe("loading the van", () => {
     }
   });
 
+  it("explains every piece of a name or a code that can be typed", () => {
+    for (const current of VAN_CASES) {
+      const { target, rows } = current;
+      const place = KECAMATAN[target];
+      expect(rows.filter(({ code }) => code === target)).toHaveLength(3);
+      for (const piece of new Set(rows.flatMap(({ written, code }) => [...pieces(written), ...pieces(code)]))) {
+        const loaded = searchRows(current, piece);
+        if (piece.trim() === "" || vanOutcome(current, loaded) === null) continue;
+        const hint = vanHint(current, piece, loaded);
+        const { explain } = hint;
+        const where = `"${piece}" for ${target}: ${explain}`;
+        // The point of "Kec. Sangir" and "S. Pagu" ends no sentence
+        expectClearHint({ ...hint, explain: explain.replace(/(Kec|S)\. /g, "$1 ") }, where);
+        expect(explain, where).toContain(`“${piece.trim()}” yang kamu ketik`);
+        expect(explain, where).toContain(place);
+        const names = [...explain.matchAll(/“([^”]+)”/g)].slice(1).map(([, name]) => name);
+        const strays = loaded.filter(({ code }) => code !== target);
+        const byCode = rows.filter(({ code }) => code.includes(piece.trim()));
+        if (explain.includes("semua kecamatan")) expect(byCode, where).toHaveLength(rows.length);
+        else if (explain.includes("hanya ada di kode")) {
+          expect(byCode, where).toEqual(loaded);
+          expect(explain, where).toContain(`kode ${KECAMATAN[loaded[0].code]}, ${loaded[0].code}.`);
+          expect(new Set(loaded.map(({ code }) => code)).size, where).toBe(1);
+        } else if (strays.length > 0) {
+          expect(byCode, where).toHaveLength(0);
+          const own = rows.filter(({ code }) => code === target);
+          expect(names, where).toEqual([...strays, ...own].map(({ written }) => written));
+          // The code decides in every list, so a hint about a name does not say it
+          expect(explain, where).not.toMatch(/kode|\d/i);
+        } else expect(explain, where).toContain(`dengan ${["", "satu", "dua"][loaded.length]} baris`);
+      }
+    }
+  });
+
   it("tells what stayed behind when nothing strayed", () => {
     expect(load(vanCaseOf(0), "sgr")).toEqual({
       label: "13 kacamata untuk Sangir tertinggal.",
@@ -210,6 +280,28 @@ describe("two lists of codes", () => {
       const right = ways.filter((way) => boxOutcome(current, way.map((i) => OFFICE_CODE_LIST[i])) === null);
       expect([ways.length, right.length]).toEqual([256, 1]);
       expect(new Set(right[0]).size).toBe(4);
+    }
+  });
+
+  it("follows the box of the result card through both lists, whatever was typed", () => {
+    for (const current of BOX_CASES) {
+      const { from, to } = current;
+      const typed = [...OFFICE_CODE_LIST, "00", "07", "99"];
+      const right = OFFICE_CODES[from].map((place) => codeOf(to, place));
+      right.forEach((_, box) => {
+        for (const code of typed.filter((one) => one !== right[box])) {
+          const sentTo = right.map((one, i) => (i === box ? code : one));
+          const hint = boxHint(current, sentTo);
+          const where = `${from} to ${to}, ${sentTo}: ${hint.explain}`;
+          expectClearHint(hint, where);
+          expect(hint.explain, where).toContain(`Kotak ${OFFICE_CODE_LIST[box]} `);
+          expect(hint.explain, where).toContain(OFFICE_CODES[from][box]);
+          expect(hint.explain, where).toMatch(new RegExp(`${right[box]} di ${to}\\.|nomor ${right[box]}, sedangkan kamu menulis ${code}\\.`));
+          expect(boxOutcome(current, sentTo)?.why, where).toContain(`Kotak ${OFFICE_CODE_LIST[box]} dari`);
+        }
+      });
+      // With several boxes astray both speak about the first
+      expect(boxHint(current, OFFICE_CODE_LIST).explain).toContain("Kotak 01 ");
     }
   });
 
@@ -278,6 +370,29 @@ describe("three packets", () => {
       for (const place of PLACES) expect(arrivesAll(round, [place, place, place])).toBe(false);
       const now = rightWay(round);
       rightWay(round + 1).forEach((right, i) => expect(right).not.toBe(now[i]));
+    }
+  });
+
+  it("sets what stands on the packet against the address that was chosen", () => {
+    for (let round = 0; round < PACKET_ROUNDS; round++) {
+      for (const packet of packetsOf(round)) {
+        const { tag, addresses, right, offices } = packet;
+        addresses.forEach((address, chosen) => {
+          if (chosen === right) return;
+          const hint = packetHint(packet, chosen);
+          const { explain } = hint;
+          const where = `${tag.name} to ${address.name}: ${explain}`;
+          expectClearHint(hint, where);
+          expect(explain, where).toContain(address.name);
+          expect(explain, where).toContain(tag.code);
+          expect(explain, where).toContain(address.code);
+          expect(/sama dengan tulisan|persis seperti/.test(explain), where).toBe(address.name === tag.name);
+          const means = explain.match(/yang di (.+) berarti (.+?)\./);
+          if (means) expect([means[1], means[2]], where).toEqual([offices![1], placeOf(offices![1], address.name)]);
+          // Where it belonged stands in the results
+          if (!offices) expect(explain, where).not.toContain(addresses[right].name);
+        });
+      }
     }
   });
 

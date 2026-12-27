@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectClearHint } from "./hint-rules";
 import {
   EMPTY_COUNTS,
   FERTILIZER_SETS,
@@ -12,6 +13,7 @@ import {
   TRUCKS,
   answers,
   areTrucksReady,
+  countHint,
   countProblem,
   deliver,
   fertilizerOf,
@@ -22,11 +24,14 @@ import {
   outcomeOf,
   parkTruck,
   pileUp,
+  recapHint,
   recapRows,
   repairedWith,
   reportsOf,
   sendTruck,
+  toolHint,
   trainingsOf,
+  truckHint,
   type Counted,
   type Destinations,
   type Fertilizer,
@@ -266,4 +271,105 @@ it("uses the three kecamatan in every set", () => {
     ...TRAINING_SETS.map((set) => set.map((t) => t.kecamatan)),
   ];
   for (const names of all) expect(new Set(names)).toEqual(new Set(KECAMATAN));
+});
+
+describe("the hints about the own mistake", () => {
+  const add = (numbers: readonly number[]) => numbers.reduce((a, b) => a + b, 0);
+
+  it("names a kecamatan whose count is off, and never how many it has", () => {
+    const real = KECAMATAN.map((name) => reportsOf(0).filter((report) => report.kecamatan === name).length);
+    for (let a = 0; a <= 8; a++)
+      for (let b = 0; b <= 8; b++)
+        for (let c = 0; c <= 8; c++) {
+          const typed = [a, b, c];
+          const input = typed.map(String);
+          if (!countProblem(input)) continue;
+          const { explain, ask } = countHint(input);
+          expectClearHint({ explain, ask }, input.join());
+          const claims = [...explain.matchAll(/(?:menulis (\d+) untuk ([A-Z][\p{L} ]*?),)|(?:Untuk ([A-Z][\p{L} ]*?) kamu menulis (\d+),)/gu)];
+          expect(claims.length).toBeGreaterThan(0);
+          for (const [, first, firstName, secondName, second] of claims) {
+            const at = KECAMATAN.indexOf((firstName ?? secondName) as Kecamatan);
+            expect(Number(first ?? second)).toBe(typed[at]);
+            expect(typed[at]).not.toBe(real[at]);
+            const tooMany = firstName ? /tidak sebanyak itu|lebih banyak dari kertasnya/.test(explain) : false;
+            expect(typed[at] > real[at], explain).toBe(tooMany);
+          }
+          expect(claims.some(([, , first, second]) => ask.includes((first ?? second) as string))).toBe(true);
+        }
+  });
+
+  it("tells how the reports were stacked, and names the right way only to those who used it", () => {
+    for (const [round, reports] of REPORT_SETS.entries())
+      for (const { name, repairs } of TOOLS)
+        for (const by of PILE_CHOICES) {
+          if (isBestTool(reports, name)) continue;
+          const { explain, ask } = toolHint(reports, name, by);
+          expectClearHint({ explain, ask }, `${round}, ${name}, ${by}`);
+          expect(explain).toContain(`ditumpuk per ${by}`);
+          if (by === "kerusakan") {
+            const own = repairedWith(reports, name).length;
+            expect(explain).toContain(`${name} cocok untuk tumpukan ${repairs}, isinya ${own} kertas`);
+            expect(Math.max(...pileUp(reports, by, null).map((pile) => pile.reports.length))).toBeGreaterThan(own);
+            continue;
+          }
+          expect(`${explain} ${ask}`).not.toContain("per kerusakan");
+          if (by === "pelapor") {
+            expect(pileUp(reports, by, null).every((pile) => pile.reports.length === 1)).toBe(true);
+            continue;
+          }
+          const [, tallest] = /Tumpukan tertinggi, ([^,]+), berisi tiga macam/.exec(explain)!;
+          const piles = pileUp(reports, by, null);
+          const pile = piles.find((one) => one.name === tallest)!;
+          expect(piles.every((one) => one === pile || one.reports.length < pile.reports.length)).toBe(true);
+          expect(new Set(pile.reports.map((report) => report.damage)).size).toBe(3);
+        }
+  });
+
+  it("adds up the slips where the truck went and where it was needed", () => {
+    for (const fertilizer of FERTILIZER_SETS)
+      for (const order of [[10, 20, 40], [10, 40, 20], [20, 10, 40], [20, 40, 10], [40, 10, 20], [40, 20, 10]] as const) {
+        const destinations: Destinations = Object.fromEntries(KECAMATAN.map((name, i) => [name, order[i]]));
+        const deliveries = deliver(fertilizer, destinations);
+        const most = Math.max(...deliveries.map((delivery) => delivery.left));
+        if (most === 0) continue;
+        const hint = truckHint(fertilizer, destinations);
+        expectClearHint(hint, order.join());
+        const [, truck, went] = /^Truk muatan (\d+) kamu kirim ke ([^.]+)\./.exec(hint.explain)!;
+        const short = deliveries.find((delivery) => delivery.left === most)!;
+        expect(destinations[went as Kecamatan]).toBe(Number(truck));
+        expect(Number(truck)).toBeGreaterThanOrEqual(short.asked);
+        expect(add(fertilizer[went as Kecamatan])).toBeLessThan(short.asked);
+        const claims = [...hint.explain.matchAll(/kertas dari ([^.]+?) meminta ([\d+ ]+?)(?:, jadi (\d+))? karung/g)];
+        expect(claims.map(([, name]) => name)).toEqual([went, short.kecamatan]);
+        for (const [, name, slips, total] of claims) {
+          expect(slips).toBe(fertilizer[name as Kecamatan].join(" + "));
+          expect(Number(total ?? slips)).toBe(add(fertilizer[name as Kecamatan]));
+        }
+      }
+  });
+
+  it("tells what the sent recap held and what the request needed, for every request and recipe", () => {
+    for (const trainings of TRAINING_SETS)
+      for (const request of REQUESTS)
+        for (const per of ["kecamatan", "materi", "digabung"] as const)
+          for (const counted of ["pertemuan", "peserta"] as const) {
+            if (answers(request, { per, counted })) continue;
+            const { explain, ask } = recapHint(request, { per, counted }, trainings);
+            expectClearHint({ explain, ask }, `${request.id}, ${per}, ${counted}`);
+            const needed = recapRows(trainings, request.needs.per);
+            if (per !== request.needs.per) {
+              const [got, wanted] = explain.split("Yang cocok");
+              expect(got).toContain(`${request.from} butuh angka untuk tiap ${request.each}`);
+              if (per !== "digabung") for (const { name } of recapRows(trainings, per)) expect(got).toContain(name);
+              expect(wanted).toContain(`kolom ${request.needs.per === "materi" ? "Materi" : "Kecamatan"}`);
+              for (const { name } of needed) expect(wanted).toContain(name);
+              continue;
+            }
+            const [, wrote, name] = /^Rekapmu menulis (\d+) untuk ([^,]+),/.exec(explain)!;
+            const row = needed.find((one) => one.name === name)!;
+            expect(Number(wrote)).toBe(row[counted]);
+            expect(explain).toMatch(new RegExp(`\\b${row[request.needs.counted]} (orang|kali)\\.$`));
+          }
+  });
 });

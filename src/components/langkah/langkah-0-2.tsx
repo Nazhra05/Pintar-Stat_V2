@@ -10,12 +10,14 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import { Person, Scene, personSrc, sceneSrc } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
+  AMOUNT_WORDS,
   COUNTED_NAMES,
   EMPTY_COUNTS,
   FIRST_REQUESTS,
@@ -27,6 +29,7 @@ import {
   TRUCKS,
   answers,
   areTrucksReady,
+  countHint,
   countProblem,
   deliver,
   destinationOf,
@@ -38,11 +41,15 @@ import {
   outcomeOf,
   parkTruck,
   pileUp,
+  recapHint,
   recapRows,
   repairedWith,
   reportsOf,
   sendTruck,
+  toolHint,
   trainingsOf,
+  truckHint,
+  worstDelivery,
   type CountInput,
   type Counted,
   type Destinations,
@@ -499,6 +506,7 @@ function RequestScreen({
       </motion.div>
 
       <div className="l02-records">
+        <p className="ila-table-note">Satu baris adalah satu pertemuan.</p>
         <div className="ila-table-wrap">
           <table className="ila-table">
             <thead>
@@ -521,7 +529,6 @@ function RequestScreen({
             </tbody>
           </table>
         </div>
-        <p className="ila-table-note">Satu baris adalah satu pertemuan.</p>
       </div>
 
       <div className="l02-compose">
@@ -613,8 +620,6 @@ function Outcomes({
   );
 }
 
-const AMOUNT_WORDS = ["", "Satu", "Dua", "Tiga"];
-
 export function Langkah02({
   title,
   nextHref,
@@ -637,7 +642,8 @@ export function Langkah02({
   const [pileBy, setPileBy] = useState<PileBy>("kecamatan");
   const [onTop, setOnTop] = useState<string | null>(null);
   const [tool, setTool] = useState<Tool | null>(null);
-  const [toolSent, setToolSent] = useState(false);
+  /** How the reports were stacked when the crew left; null before that */
+  const [leftWith, setLeftWith] = useState<PileBy | null>(null);
 
   const [truckRound, setTruckRound] = useState(0);
   const [destinations, setDestinations] = useState<Destinations>({});
@@ -677,7 +683,7 @@ export function Langkah02({
     setPileBy("kecamatan");
     setOnTop(null);
     setTool(null);
-    setToolSent(false);
+    setLeftWith(null);
   };
 
   const startTrucks = (round: number) => {
@@ -709,7 +715,7 @@ export function Langkah02({
     clearStep();
   };
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
@@ -720,7 +726,8 @@ export function Langkah02({
   if (step === 0) {
     instruction = {
       task: "Regu perbaikan irigasi cuma satu. Kecamatan mana yang paling banyak melapor?",
-      how: "Ketik jumlah laporan dari tiap kecamatan. Kertas yang sudah kamu hitung boleh diketuk supaya bertanda.",
+      onStage: "Satu kertas satu laporan. Berapa kertas dari tiap kecamatan?",
+      how: "Ketik jumlahnya, dan ketuk kertas yang sudah dihitung.",
     };
     const problem = countsSent ? countProblem(counts) : null;
     if (!countsSent) {
@@ -728,10 +735,7 @@ export function Langkah02({
       primaryDisabled = !isCountInputReady(counts);
       onPrimary = () => setCountsSent(true);
     } else if (problem) {
-      hint = {
-        explain: "Satu kertas adalah satu laporan. Hitung satu kecamatan sampai habis, baru pindah ke kecamatan berikutnya. Ketuk kertas yang sudah dihitung supaya tidak ada yang terlewat.",
-        ask: "Kalau ketiga angkamu dijumlahkan, apakah sama dengan banyaknya kertas?",
-      };
+      hint = countHint(counts);
       feedback = { kind: "wrong", label: problem.label, whyText: problem.why };
       primaryLabel = "Hitung lagi";
       onPrimary = () => setCountsSent(false);
@@ -758,13 +762,14 @@ export function Langkah02({
   } else if (step === 1) {
     const reports = reportsOf(toolRound);
     instruction = {
-      task: "Mobil regu hanya muat satu jenis alat. Alat mana yang menyelesaikan paling banyak laporan?",
-      how: "Besok regu mendatangi ketiga kecamatan. Laporannya boleh kamu tumpuk ulang sebelum memilih alat.",
+      task: "Alat mana yang menyelesaikan paling banyak laporan?",
+      onStage: "Mobilnya hanya muat satu alat. Cocokkan dengan isi laporannya.",
+      how: "Besok regu mendatangi ketiga kecamatan. Laporannya boleh kamu tumpuk ulang.",
     };
     primaryLabel = "Berangkatkan regu";
     primaryDisabled = tool === null;
-    onPrimary = () => setToolSent(true);
-    if (toolSent && tool) {
+    onPrimary = () => setLeftWith(pileBy);
+    if (leftWith && tool) {
       const repaired = repairedWith(reports, tool).length;
       if (isBestTool(reports, tool)) {
         feedback = {
@@ -775,10 +780,7 @@ export function Langkah02({
         primaryLabel = "Lanjut";
         onPrimary = () => setStep(2);
       } else {
-        hint = {
-          explain: "Satu alat hanya cocok untuk satu jenis kerusakan. Tumpukan per kecamatan menunjukkan dari mana laporannya, bukan apa yang rusak.",
-          ask: "Ditumpuk per apa, supaya kelihatan alat mana yang paling dibutuhkan?",
-        };
+        hint = toolHint(reports, tool, leftWith);
         feedback = {
           kind: "wrong",
           label: `${tool} hanya menyelesaikan ${repaired} dari ${reports.length} laporan.`,
@@ -794,7 +796,7 @@ export function Langkah02({
         by={pileBy}
         onTop={onTop}
         tool={tool}
-        sent={toolSent}
+        sent={leftWith !== null}
         onPile={setPileBy}
         onPull={setOnTop}
         onTool={setTool}
@@ -809,7 +811,8 @@ export function Langkah02({
     };
     instruction = {
       task: "Pupuk harus sampai di tiga kecamatan. Truk mana untuk kecamatan mana?",
-      how: "Seret truk ke kecamatan tujuannya, atau ketuk truk lalu ketuk kecamatannya. Satu kertas adalah satu pengajuan petani.",
+      onStage: "Truknya harus cukup untuk semua karung yang diminta.",
+      how: "Satu kertas satu pengajuan petani. Seret truk ke kecamatannya.",
     };
     primaryLabel = "Berangkatkan truk";
     primaryDisabled = !areTrucksReady(destinations);
@@ -821,11 +824,8 @@ export function Langkah02({
       const deliveries = deliver(fertilizer, destinations);
       const left = deliveries.reduce((total, delivery) => total + delivery.left, 0);
       if (left > 0) {
-        const worst = deliveries.reduce((most, delivery) => (delivery.left > most.left ? delivery : most));
-        hint = {
-          explain: "Satu kertas bisa berisi dua karung, bisa juga belasan. Jadi kertas yang banyak belum tentu berarti karung yang banyak.",
-          ask: "Berapa karung yang diminta tiap kecamatan, kalau semua kertasnya dijumlahkan?",
-        };
+        const worst = worstDelivery(deliveries);
+        hint = truckHint(fertilizer, destinations);
         feedback = {
           kind: "wrong",
           label: `${left} karung tertinggal di gudang.`,
@@ -881,6 +881,7 @@ export function Langkah02({
           requestRound === 0
             ? "Tiga pihak butuh rekap dari catatan pelatihan yang sama."
             : `${AMOUNT_WORDS[requests.length]} permintaan baru masuk, dengan catatan pelatihan yang baru.`,
+        onStage: "Susun rekap yang menjawab permintaannya.",
         how: "Pilih dikelompokkan per apa dan apa yang dihitung. Akibatnya terlihat setelah semuanya dikirim.",
       };
       primaryLabel = "Kirim rekap";
@@ -904,10 +905,7 @@ export function Langkah02({
     } else {
       const missed = missedRequests(requests, sentRecipes);
       if (missed.length > 0) {
-        hint = {
-          explain: "Cari kata “tiap” di permintaannya. Kata sesudahnya menunjukkan rekapnya dikelompokkan per apa. Setelah itu, pikirkan apa yang harus dihitung.",
-          ask: "Yang mereka butuhkan ada satu untuk setiap orang, atau satu untuk setiap pertemuan?",
-        };
+        hint = recapHint(missed[0], sentRecipes[requests.indexOf(missed[0])], trainings);
         feedback = { kind: "wrong", label: "Ada yang belum mendapat angka yang dibutuhkan." };
         primaryLabel = "Terima permintaan baru";
         onPrimary = () => {

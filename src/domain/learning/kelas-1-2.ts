@@ -1,4 +1,5 @@
 import { writeNumber } from "./calculator";
+import type { IlaHint } from "./hint";
 
 /**
  * Satuan. The learner orders a fence from a recap of bare numbers, asks how much a jerigen holds,
@@ -66,6 +67,43 @@ export function fenceOutcome(ordered: number): Outcome | null {
   };
 }
 
+/** The same fence is ordered again, so one part is worked out and the total is never told. */
+export function fenceHint(ordered: number): IlaHint {
+  const [sangir, pauhDuo, sungaiPagu] = FENCE_PLACES;
+  const sheets = sungaiPagu.recap;
+  const perSheet = sungaiPagu.meters / sheets;
+  const recap = FENCE_PLACES.reduce((sum, place) => sum + place.recap, 0);
+  const rest = ordered - sangir.meters - pauhDuo.meters;
+  if (same(ordered, recap)) {
+    return {
+      explain: `${recap} itu ${sangir.recap} + ${pauhDuo.recap} + ${sheets}, semua angka di rekap. Angka ${sangir.recap} dan ${pauhDuo.recap} memang meter, menurut catatannya. Catatan ${sungaiPagu.place} menulis kata lain setelah ${sheets}.`,
+      ask: `${sheets} di ${sungaiPagu.place} itu ${sheets} apa?`,
+    };
+  }
+  if (same(ordered, recap * perSheet)) {
+    return {
+      explain: `${writeNumber(ordered)} itu ${recap} × ${perSheet}, jadi semua angka di rekap ikut dikalikan ${perSheet}. Catatan ${sangir.place} dan ${pauhDuo.place} sudah menulis meter.`,
+      ask: "Angka mana yang masih harus diubah menjadi meter?",
+    };
+  }
+  if (same(ordered, sungaiPagu.meters)) {
+    return {
+      explain: `${sheets} lembar × ${perSheet} meter memang ${ordered} meter, tetapi itu untuk ${sungaiPagu.place} saja. Pagarnya dipasang mulai dari ${sangir.place}, lalu ${pauhDuo.place}.`,
+      ask: "Berapa meter yang dibutuhkan ketiga kecamatan bersama-sama?",
+    };
+  }
+  if (rest <= 0) {
+    return {
+      explain: `Menurut catatannya, ${sangir.place} butuh ${sangir.meters} meter dan ${pauhDuo.place} ${pauhDuo.meters} meter. Pesananmu ${writeNumber(ordered)} meter, jadi belum ada yang tersisa untuk ${sungaiPagu.place}.`,
+      ask: `Berapa meter yang dibutuhkan ${sungaiPagu.place} menurut catatannya?`,
+    };
+  }
+  return {
+    explain: `Dari ${writeNumber(ordered)} meter pesananmu, ${sangir.meters} untuk ${sangir.place} dan ${pauhDuo.meters} untuk ${pauhDuo.place}. Sisanya ${writeNumber(rest)} meter untuk ${sungaiPagu.place}. Catatannya menulis ${sheets} lembar, dan satu lembar ${perSheet} meter.`,
+    ask: `Berapa meter panjang ${sheets} lembar itu?`,
+  };
+}
+
 /* ---------- Screen 2: water for the shelter ---------- */
 
 export const WATER_NEED = 500;
@@ -128,6 +166,28 @@ export function waterOutcome(current: WaterCase, extra: number): Outcome | null 
         ? `${writeNumber(total - WATER_NEED)} liter tidak muat di bak.`
         : `Pukul ${emptyAt} baknya sudah kosong.`,
     why: arrived + withOrder,
+  };
+}
+
+/** `phoned` holds the nagari that were asked before sending. The next try brings other figures. */
+export function waterHint(current: WaterCase, extra: number, phoned: readonly number[]): IlaHint {
+  const { jerigens, nagari } = current;
+  const unknown = nagari.filter(({ written }, i) => !written && !phoned.includes(i)).map(({ name }) => name);
+  if (unknown.length > 0) {
+    const { name, liters } = nagari.find(({ written }) => written)!;
+    const silent = `Catatan ${unknown.join(" dan ")}`;
+    return {
+      explain:
+        extra === 0
+          ? `Kamu menulis 0, jadi menurutmu airnya sudah cukup. Itu betul kalau semua jerigen berisi ${liters} liter seperti di ${name}: ${nagari.length * jerigens * liters} liter. ${silent} tidak menulis isinya.`
+          : `${silent} hanya menulis ${jerigens} jerigen, tanpa isinya. Kamu mengirim ${writeNumber(extra)} liter sebelum menanyakannya, jadi hitungannya belum bisa pas.`,
+      ask: "Di posko berikutnya, isi jerigen siapa yang belum kamu ketahui?",
+    };
+  }
+  const [a, b, c] = nagari;
+  return {
+    explain: `${a.name} mengirim ${jerigens} × ${a.liters} = ${jerigens * a.liters} liter, ${b.name} ${jerigens * b.liters} liter, dan ${c.name} ${jerigens * c.liters} liter. Posko butuh ${WATER_NEED}, jadi masih kurang ${WATER_NEED - broughtLiters(current)} liter. Kamu mengirim ${writeNumber(extra)}.`,
+    ask: "Di posko berikutnya, berapa liter dari tiap nagari, dan berapa kurangnya?",
   };
 }
 
@@ -222,6 +282,28 @@ export function harvestOutcome(notes: readonly HarvestNote[], typed: readonly nu
   };
 }
 
+/** About the row of the result card. The next try brings other figures. */
+export function harvestHint(note: HarvestNote, typed: number): IlaHint {
+  const { place, amount, unit } = note;
+  if (unit === "ton") {
+    return {
+      explain: `Catatan ${place} sudah dalam ton, sama dengan judul kolomnya. Jadi ${writeNumber(amount)} tetap ${writeNumber(amount)}, sedangkan kamu menulis ${writeNumber(typed)}.`,
+      ask: "Di tabel berikutnya, catatan mana yang boleh disalin apa adanya?",
+    };
+  }
+  const perTon = `Satu ton itu ${writeNumber(PER_TON[unit])} ${unit}, jadi ${writeHarvest(note)}`;
+  const tons = `${writeNumber(inTons(note))} ton`;
+  return same(typed, amount)
+    ? {
+        explain: `Di baris ${place} kamu menyalin ${writeNumber(amount)}, padahal itu ${unit} dan kolomnya meminta ton. ${perTon} hanya ${tons}.`,
+        ask: "Di tabel berikutnya, catatan mana yang satuannya bukan ton?",
+      }
+    : {
+        explain: `Di baris ${place} kamu menulis ${writeNumber(typed)} ton. ${perTon} menjadi ${tons}.`,
+        ask: "Di tabel berikutnya, berapa kg atau kuintal yang menjadi satu ton?",
+      };
+}
+
 /* ---------- Screen 4: three orders, sent together ---------- */
 
 export type OrderId = "road" | "rice" | "blankets";
@@ -300,4 +382,41 @@ export function orderProblem({ id, total }: Order, sent: number): string | null 
     return missing > 0 ? `Berasnya kurang ${writeNumber(missing)} kg.` : `${over} kg beras tidak ada yang mengambil.`;
   }
   return missing > 0 ? `${Math.ceil(missing)} orang kedinginan malam ini.` : `${over} lembar selimut tidak terpakai.`;
+}
+
+/** About one order that was missed. `asked`: its writer was phoned. The next try brings other figures. */
+export function orderHint(id: OrderId, round: number, sent: number, asked: boolean): IlaHint {
+  const figures = ORDER_FIGURES[round % ORDER_FIGURES.length];
+  const wrote = writeNumber(sent);
+  if (id === "road") {
+    const [m, km] = figures.road;
+    return {
+      explain: same(sent, m + km)
+        ? `${wrote} itu ${m} ditambah ${km}, padahal yang satu m dan yang lain km. Ruas ${km} km lebih panjang dari ruas ${m} m, karena 1 km itu 1.000 m.`
+        : `Kamu menulis ${wrote} m untuk dua ruas, ${m} m dan ${km} km. Satu km itu 1.000 m, jadi ruas yang kedua saja sudah ${writeNumber(km * 1000)} m.`,
+      ask: "Di pesanan berikutnya, berapa meter ruas yang ditulis dalam km?",
+    };
+  }
+  if (id === "rice") {
+    const [big, small] = figures.rice;
+    return {
+      explain: same(sent, big + small)
+        ? `${wrote} itu banyaknya karung, ${big} + ${small}, sedangkan kotaknya meminta kg. Karungnya juga tidak sama: ada yang isi 50 kg dan ada yang isi 25 kg.`
+        : `${big} karung isi 50 kg itu ${big * 50} kg. ${small} karung lainnya hanya isi 25 kg, jadi ${small * 25} kg. Kamu menulis ${wrote} kg.`,
+      ask: "Di pesanan berikutnya, berapa kg dari tiap ukuran karung?",
+    };
+  }
+  const [people, families, inFamilies] = figures.blankets;
+  if (asked) {
+    return {
+      explain: `Pencatat menyebut ${inFamilies} jiwa di Lubuk Malako, dan di pesanan masih ada ${people} jiwa di Abai. Satu selimut untuk tiap jiwa, sedangkan kamu menulis ${wrote}.`,
+      ask: "Di pesanan berikutnya, siapa saja yang mendapat selimut?",
+    };
+  }
+  return {
+    explain: same(sent, people + families)
+      ? `${wrote} itu ${people} jiwa ditambah ${families} KK. Satu KK itu satu keluarga, jadi isinya bisa beberapa orang. Berapa orangnya tidak tertulis di pesanan.`
+      : `Kamu menulis ${wrote} selimut untuk ${people} jiwa dan ${families} KK. Isi tiap keluarga tidak sama, dan jumlah orangnya tidak tertulis di pesanan, jadi ${wrote} hanya perkiraan.`,
+    ask: "Di pesanan berikutnya, siapa yang tahu ada berapa orang di keluarga-keluarga itu?",
+  };
 }

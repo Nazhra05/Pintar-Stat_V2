@@ -9,6 +9,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import {
   Person,
@@ -38,7 +39,9 @@ import {
   lastCaseOf,
   lastProblem,
   lastReason,
+  lastRecapHint,
   miswritten,
+  recapHint,
   sentFigures,
   writeMoney,
   type Edits,
@@ -269,7 +272,10 @@ function Lokets({
 }) {
   return (
     <div className="l21-scene">
-      <div className="l21-lokets" style={{ "--l21-lokets": recap.rows.length } as CSSProperties}>
+      <div
+        className={`l21-lokets ${picture === "cash-box" ? "l21-lokets--cash" : ""}`}
+        style={{ "--l21-lokets": recap.rows.length } as CSSProperties}
+      >
         {recap.rows.map((name, row) => (
           <div key={name} className={`l21-loket ${row === at ? "l21-loket--here" : ""}`} role="group" aria-label={`Loket ${name}`}>
             <span className="l21-place">
@@ -492,6 +498,8 @@ export function Langkah21({
   };
 
   const editsOf = (key: string) => work.edits[key] ?? NO_EDITS;
+  const openedHere = (key: string) =>
+    work.opened.filter((one) => one.startsWith(`${key}/`)).map((one) => one.slice(key.length + 1));
 
   /** The recap with its bundles. `key` keeps the three recaps of the last screen apart. */
   const desk = (
@@ -537,7 +545,7 @@ export function Langkah21({
         <Bundles
           recap={recap}
           words={bundles.words}
-          opened={work.opened.filter((one) => one.startsWith(`${key}/`)).map((one) => one.slice(key.length + 1))}
+          opened={openedHere(key)}
           sealed={work.sent || work.opened.length >= bundles.most}
           onOpen={({ id }) => change((now) => ({ ...now, opened: [...now.opened, `${key}/${id}`] }))}
         />
@@ -545,7 +553,7 @@ export function Langkah21({
     );
   };
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "Kirim rekap";
@@ -583,12 +591,10 @@ export function Langkah21({
     const [wrong] = miswritten(recap);
     instruction = {
       task: "Betulkan rekap ini, lalu kirim ke penyewaan baju adat.",
-      how: "Isi dan totalnya belum cocok. Ketuk angka yang mau diganti, lalu tulis angka yang baru.",
+      onStage: "Satu potongan tiket berarti satu tamu yang datang.",
+      how: "Isi dan totalnya belum cocok. Ketuk angka yang mau diganti.",
     };
-    hint = {
-      explain: "Satu potongan tiket berarti satu tamu. Di bagian “Potongan tiket dari tiap loket”, ketuk bundelnya untuk melihat isinya. Lalu bandingkan dengan angka loket itu di rekap.",
-      ask: "Angka mana yang tidak sama dengan potongan tiketnya?",
-    };
+    if (outcome) hint = recapHint(figures, { at: outcome.at });
     judge(recap, outcome, {
       kind: "right",
       label: "Semua tamu kebagian baju.",
@@ -604,7 +610,7 @@ export function Langkah21({
           moodOf={moodOf(figures, outcome)}
           below={work.sent ? (row) => <CostumeCrowd figure={cellsOf(figures)[row]} /> : null}
         />
-        {desk("one", recap, outcome?.at ?? null, { words: "Potongan tiket dari tiap loket.", most: Infinity }, true)}
+        {desk("one", recap, outcome?.at ?? null, { words: "Potongan tiket, ketuk untuk membuka.", most: Infinity }, true)}
       </section>
     );
   } else if (step === 1) {
@@ -614,12 +620,10 @@ export function Langkah21({
     const [wrong] = miswritten(recap);
     instruction = {
       task: "Pastikan semua tamu dapat pemandu.",
-      how: "Pemandu dibagi menurut rekap ini. Bundel tiketnya disegel dan tamu pertama sudah menunggu, jadi kamu hanya sempat membuka satu.",
+      onStage: "Sebelum membuka bundel, cocokkan isi tabel dengan jumlahnya.",
+      how: "Pemandu dibagi menurut rekap ini. Angkanya bisa kamu ganti.",
     };
-    hint = {
-      explain: "Jumlahkan tiap baris dan cocokkan dengan “Jumlah”, lalu tiap kolom dan cocokkan dengan “Total”. Satu baris dan satu kolom tidak cocok. Tentukan angkanya dulu, baru buka bundelnya.",
-      ask: "Angka mana yang ada di baris itu dan juga di kolom itu?",
-    };
+    if (outcome) hint = recapHint(figures, { at: outcome.at, opened: openedHere("one")[0] });
     judge(recap, outcome, {
       kind: "right",
       label: "Semua tamu dapat pemandu.",
@@ -661,12 +665,10 @@ export function Langkah21({
     const [first, second] = miswritten(recap);
     instruction = {
       task: "Kirim rekap uang loket ke bendahara.",
-      how: "Satu tiket Rp10 ribu. Uangnya ada di kotak tiap loket, dan rekapnya sudah di mejamu.",
+      onStage: "Bendahara mencocokkan uang tiap loket dengan rekapmu.",
+      how: "Angka di rekap masih bisa kamu ganti.",
     };
-    hint = {
-      explain: "Rekap menulis banyaknya tiket, sedangkan kotak berisi uang. Untuk tiap loket, kalikan tiketnya dengan Rp10 ribu, lalu bandingkan dengan uang di kotaknya. Jangan berhenti di totalnya.",
-      ask: "Loket mana saja yang uang dan tiketnya tidak sama?",
-    };
+    if (outcome) hint = recapHint(figures, { at: outcome.at });
     judge(recap, outcome, {
       kind: "right",
       label: "Tidak ada yang menombok.",
@@ -690,7 +692,7 @@ export function Langkah21({
             );
           }}
         />
-        {desk("one", recap, outcome?.at ?? null, { words: "Potongan tiket dari tiap loket.", most: Infinity }, true)}
+        {desk("one", recap, outcome?.at ?? null, { words: "Potongan tiket, ketuk untuk membuka.", most: Infinity }, true)}
       </section>
     );
   } else if (!work.sent) {
@@ -699,7 +701,8 @@ export function Langkah21({
     const left = LAST_BUNDLES - work.opened.length;
     instruction = {
       task: work.round === 0 ? "Tiga rekap menunggu dikirim." : "Tiga rekap baru menunggu dikirim.",
-      how: "Periksa ketiganya, lalu kirim sekaligus. Kamu masih sempat membuka empat bundel tiket.",
+      onStage: "Periksa ketiga rekap, lalu kirim sekaligus.",
+      how: "Semua angka di ketiga rekap bisa diganti.",
     };
     if (unseen) {
       primaryLabel = "Buka rekap berikutnya";
@@ -756,13 +759,10 @@ export function Langkah21({
       const recap = lastCaseOf(id, work.round);
       return { id, recap, figures: sentFigures(recap, editsOf(id)) };
     });
-    const missed = sent.filter(({ id, figures }) => lastProblem(id, figures) !== null).length;
-    if (missed > 0) {
-      hint = {
-        explain: "Di tiap rekap, jumlahkan isinya lalu cocokkan dengan totalnya. Kalau tidak cocok, yang keliru bisa isinya, bisa juga totalnya. Kalau cocok, bandingkan dengan uang di kotak atau potongan tiketnya.",
-        ask: "Di rekap ini, yang keliru isinya atau totalnya?",
-      };
-      feedback = { kind: "wrong", label: `${COUNT_WORDS[missed]} rekap belum pas.` };
+    const wrong = sent.filter(({ id, figures }) => lastProblem(id, figures) !== null);
+    if (wrong.length > 0) {
+      hint = lastRecapHint(wrong[0].id, wrong[0].figures);
+      feedback = { kind: "wrong", label: `${COUNT_WORDS[wrong.length]} rekap belum pas.` };
       primaryLabel = "Terima tiga rekap baru";
       onPrimary = () => {
         nextRound();

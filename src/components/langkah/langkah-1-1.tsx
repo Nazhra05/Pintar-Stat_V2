@@ -9,6 +9,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
@@ -22,6 +23,7 @@ import {
   MOST_NEW_ROWS,
   VACCINES,
   agesCase,
+  cardHint,
   cellOf,
   changeCell,
   childrenIn,
@@ -33,11 +35,14 @@ import {
   judgeMessages,
   judgeOrder,
   kaderCase,
+  kaderHint,
   kaderRows,
   messageCase,
+  messageHint,
   messageReceivers,
   orderCase,
   orderCells,
+  orderHint,
   posyandusIn,
   sheetTotal,
   spoken,
@@ -456,7 +461,7 @@ function AgeScreen({
     <section className="ila-card l11-stage" aria-label="Tabel anak dan umurnya">
       <div className="l11-note">
         <Art name="letter" />
-        <p>Setiap anak mendapat satu kartu. Kartunya dikirim ke posyandunya.</p>
+        <p>Setiap anak mendapat satu kartu.</p>
       </div>
 
       <div role="table" aria-label="Anak dan umurnya" className="l11-sheet l11-sheet--ages">
@@ -731,7 +736,7 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
     clearStep();
   };
 
-  let instruction: { task: string; how: string };
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
@@ -744,7 +749,8 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
     const result = messagesSent === 2 ? judgeMessages(current, newRows) : null;
     instruction = {
       task: "Salin catatan terakhir ke tabel, lalu kirim pesan vaksinnya.",
-      how: "Ketuk kata lalu ketuk selnya, atau seret. Satu kata boleh dipakai berkali-kali, dan baris boleh ditambah.",
+      onStage: "Salin catatannya. Pesan dikirim ke baris yang vaksinnya cocok.",
+      how: "Satu kata boleh dipakai berkali-kali, dan baris boleh ditambah.",
     };
     if (messagesSent === 0) {
       primaryLabel = "Kirim pesan campak";
@@ -754,10 +760,7 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
       primaryLabel = "Kirim pesan polio";
       onPrimary = () => sendMessages(2);
     } else if (result) {
-      hint = {
-        explain: "Pesan dikirim baris demi baris, dan isi selnya dibaca persis seperti yang tertulis. Bandingkan barismu dengan tiga baris teratas.",
-        ask: "Satu baris di sana tentang berapa anak, dan satu sel berisi berapa hal?",
-      };
+      hint = messageHint(current, newRows, result);
       feedback = { kind: "wrong", label: result.label, whyText: result.why };
       primaryLabel = "Salin catatan lain";
       onPrimary = nextMessages;
@@ -789,17 +792,15 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
     const result = orderSent ? judgeOrder(current, orderSheet, Number(order)) : null;
     instruction = {
       task: "Berapa porsi makanan yang kamu pesan?",
-      how: "Setiap anak di empat posyandu ini mendapat satu porsi. Tabelnya sudah punya total.",
+      onStage: "Porsinya harus pas untuk semua anak di tabel.",
+      how: "Baca tabelnya, lalu tulis jumlah porsinya.",
     };
     if (!orderSent) {
       primaryLabel = "Pesan";
       primaryDisabled = Number(order) === 0;
       onPrimary = () => setOrderSent(true);
     } else if (result) {
-      hint = {
-        explain: "Total di tabel belum tentu menghitung semua sel. Jumlahkan sendiri anak di keempat posyandu, lalu bandingkan dengan total itu.",
-        ask: "Kalau berbeda, sel mana yang tidak ikut terhitung?",
-      };
+      hint = orderHint(current, orderSheet, Number(order));
       feedback = { kind: "wrong", label: result.label, whyText: result.why };
       primaryLabel = "Terima tabel lain";
       onPrimary = nextOrder;
@@ -827,6 +828,7 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
     const result = cardsSent ? judgeCards(current, filled) : null;
     instruction = {
       task: "Kirim kartu ke setiap anak, mulai dari yang termuda.",
+      onStage: "Tiap kartu harus sampai di posyandu anaknya.",
       how: "Siapkan tabelnya, urutkan, lalu kirim. Urutannya bisa dikembalikan.",
     };
     if (!cardsSent) {
@@ -834,10 +836,7 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
       primaryDisabled = !sorted;
       onPrimary = () => setCardsSent(true);
     } else if (result) {
-      hint = {
-        explain: "Sel kosong berarti sama dengan atasnya, tetapi hanya di urutan awal. Kalau sudah terlanjur diurutkan, ketuk “Kembalikan urutan”.",
-        ask: "Kalau satu baris dibaca tanpa baris lain, apakah posyandunya terlihat?",
-      };
+      hint = cardHint(current, filled);
       feedback = { kind: "wrong", label: result.label, whyText: result.why };
       primaryLabel = "Terima tabel lain";
       onPrimary = nextAges;
@@ -863,18 +862,16 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
   } else {
     const current = kaderCase(kaderRound);
     const uses = tableSent ? usesOf(current, kaderTable) : null;
-    instruction = {
-      task: "Tiga orang mau memakai tabel kerjamu. Rapikan, lalu kirim.",
-      how: "Kata bisa dicoret, posyandu bisa diisi, dan baris bisa disalin. Hasilnya terlihat setelah dikirim.",
-    };
     if (!uses) {
+      instruction = {
+        task: "Tiga orang mau memakai tabel kerjamu.",
+        onStage: "Rapikan tabelnya untuk kartu nama, makanan, dan paket alat.",
+        how: "Coret kata, isi posyandu, atau salin baris. Hasilnya terlihat setelah dikirim.",
+      };
       primaryLabel = "Kirim ke ketiganya";
       onPrimary = () => setTableSent(true);
     } else if (uses.some((use) => !use.fine)) {
-      hint = {
-        explain: "Kalau satu baris berisi dua orang, salin barisnya, lalu di tiap baris sisakan satu orang dengan angkanya. Dua kata belum tentu dua orang.",
-        ask: "Apakah tiap baris sudah berisi satu orang, satu posyandu, dan satu angka saja?",
-      };
+      hint = kaderHint(current, kaderTable);
       feedback = { kind: "wrong", label: "Ada yang belum beres." };
       primaryLabel = "Terima tabel lain";
       onPrimary = nextKader;
@@ -904,6 +901,7 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
       totalSteps={LESSON_11_TOTAL_STEPS}
       isCompleteView={isCompleteView}
       instruction={isCompleteView ? undefined : instruction}
+      prompt={instruction || isCompleteView ? undefined : "Ini yang terjadi dengan tabelmu."}
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}

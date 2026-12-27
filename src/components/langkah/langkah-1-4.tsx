@@ -11,6 +11,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -24,17 +25,21 @@ import {
   boatsGoTo,
   cellWords,
   clockAt,
+  handoverHint,
   handoverOf,
   handoverResults,
   handoverRight,
+  kitchenHint,
   kitchenOutcome,
   knownSoFar,
   measured,
+  nightHint,
   nightLooks,
   nightOf,
   nightOutcome,
   phoneAnswer,
   pumpCaseOf,
+  pumpHint,
   pumpOutcome,
   recapTotal,
   shelterRecapOf,
@@ -505,7 +510,11 @@ function PumpScreen({
             </span>
           </div>
         ))}
-        <p className="l14-calls">Tinggi air dalam cm. Tongkat dengan tanda ? belum berkabar.</p>
+        <p className="l14-calls">
+          Tinggi air dalam cm.
+          <br />
+          Tanda ? berarti belum berkabar.
+        </p>
       </div>
     </section>
   );
@@ -709,7 +718,7 @@ export function Langkah14({
     clearStep();
   };
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
@@ -722,17 +731,15 @@ export function Langkah14({
     const outcome = boardSent ? nightOutcome(night, board) : null;
     instruction = {
       task: "Isi papan untuk regu perahu.",
-      how: "Malam ini banjir. Kabar dari kecamatan masuk lewat radio satu per satu, dan regu hanya membaca papanmu.",
+      onStage: "Isi papannya. Regu perahu hanya tahu apa yang tertulis di sana.",
+      how: "Malam ini banjir. Kabar dari kecamatan masuk lewat radio satu per satu.",
     };
     if (!boardSent) {
       const quiet = radio === night.arrivals.length;
       primaryLabel = quiet ? "Serahkan papan" : "Tunggu kabar berikutnya";
       onPrimary = () => (quiet ? send(setBoardSent) : setRadio(radio + 1));
     } else if (outcome) {
-      hint = {
-        explain: "Regu percaya penuh pada papanmu. Kabar “tidak ada rumah yang terendam” juga bisa ditulis sebagai angka. Kecamatan yang belum berkabar belum diketahui keadaannya.",
-        ask: "Setiap angka di papanmu itu kabar dari radio, atau tebakanmu sendiri?",
-      };
+      hint = nightHint(night, board);
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Isi papan malam lain";
       onPrimary = nextNight;
@@ -767,17 +774,15 @@ export function Langkah14({
     const outcome = breakfastSent ? kitchenOutcome(recap, calls, typedPeople, typedCoverage) : null;
     instruction = {
       task: "Berapa pengungsi yang butuh sarapan?",
-      how: `Rekapnya sudah di mejamu. Tulis untuk dapur jumlah orangnya dan dari berapa kecamatan. Masih sempat menelepon ${CALLS} kali.`,
+      onStage: "Siapa saja yang sudah lapor, dan berapa orang di sana?",
+      how: "Tulis jawabannya untuk dapur. Buku telepon di mejamu boleh dipakai.",
     };
     if (!breakfastSent) {
       primaryLabel = "Kirim ke dapur";
       primaryDisabled = Number.isNaN(typedPeople) || Number.isNaN(typedCoverage);
       onPrimary = () => send(setBreakfastSent);
     } else if (outcome) {
-      hint = {
-        explain: "Rekap hanya berisi yang sudah lapor, juga yang angkanya 0. Cari di “Buku telepon kecamatan” siapa yang belum ada di rekap, lalu telepon. Yang tidak tersambung belum dihitung.",
-        ask: "Setelah menelepon, berapa kecamatan yang sudah lapor, dan berapa orang jumlahnya?",
-      };
+      hint = kitchenHint(recap, calls, typedPeople, typedCoverage);
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = outcome.goOn ? "Lanjutkan rekap" : "Ambil rekap malam lain";
       onPrimary = outcome.goOn ? () => setBreakfastSent(false) : nextRecap;
@@ -833,17 +838,15 @@ export function Langkah14({
     const outcome = pumpSent ? pumpOutcome(places, typed) : null;
     instruction = {
       task: "Ke mana pompanya dikirim?",
-      how: "Ketik rata-rata tinggi air di tiga tempat. Pompanya berangkat ke yang tertinggi.",
+      onStage: "Untuk rata-rata tiap tempat, jumlahnya dibagi berapa tongkat?",
+      how: "Ketik rata-rata tinggi air di ketiga tempat.",
     };
     if (!pumpSent) {
       primaryLabel = "Kirim pompa";
       primaryDisabled = typed.some(Number.isNaN);
       onPrimary = () => send(setPumpSent);
     } else if (outcome) {
-      hint = {
-        explain: "Rata-rata itu jumlah semua angka dibagi banyaknya angka. Tanda ? berarti belum ada angka, sedangkan 0 berarti sudah diukur.",
-        ask: "Di tiap tempat, berapa tongkat yang sudah punya angka?",
-      };
+      hint = pumpHint(places[outcome.row], typed[outcome.row]);
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Ukur tempat lain";
       onPrimary = nextPump;
@@ -888,8 +891,9 @@ export function Langkah14({
     };
     if (!handoverSent) {
       instruction = {
-        task: "Serahkan papan teman jagamu.",
-        how: "Papan ini diisi temanmu. Betulkan kalau perlu, tulis totalnya, lalu kirim. Akibatnya terlihat sesudah itu.",
+        task: "Gantikan teman jagamu malam ini.",
+        onStage: "Betulkan papan temanmu kalau perlu, lalu tulis totalnya.",
+        how: "Kabar malam ini ada di buku pesan.",
       };
       primaryLabel = "Kirim papan";
       primaryDisabled = Object.values(report).includes("");
@@ -933,10 +937,7 @@ export function Langkah14({
           setIsCompleteView(true);
         };
       } else {
-        hint = {
-          explain: "Cocokkan setiap baris dan totalnya dengan “Buku pesan malam ini”. Sel di papan bisa dikosongkan lagi. “Daftar kecamatan” berisi semua kecamatan, juga yang tidak ada di papan.",
-          ask: "Baris mana yang tidak ada kabarnya di buku?",
-        };
+        hint = handoverHint(handover, sentReport);
         feedback = { kind: "wrong", label: "Masih ada yang belum cocok." };
         primaryLabel = "Terima papan lain";
         onPrimary = nextHandover;

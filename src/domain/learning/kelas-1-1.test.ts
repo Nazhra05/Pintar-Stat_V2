@@ -7,6 +7,7 @@ import {
   ORDER_CASES,
   VACCINES,
   agesCase,
+  cardHint,
   cellOf,
   cellText,
   changeCell,
@@ -18,13 +19,17 @@ import {
   judgeMessages,
   judgeOrder,
   kaderCase,
+  kaderHint,
   kaderRows,
   messageCase,
+  messageHint,
   messageReceivers,
   orderCase,
   orderCells,
+  orderHint,
   posyandusIn,
   sheetTotal,
+  spoken,
   usesOf,
   writeWord,
   youngestFirst,
@@ -34,11 +39,16 @@ import {
   type KaderRow,
   type MessageCase,
   type MessageRow,
+  type Use,
 } from "./kelas-1-1";
+import { expectClearHint } from "./hint-rules";
 import { seededRandom } from "./practice-queue";
 
 const subsets = <T,>(items: readonly T[]): T[][] =>
   items.reduce<T[][]>((all, item) => [...all, ...all.map((some) => [...some, item])], [[]]);
+
+/** What a hint quotes with “ ”. */
+const quoted = (text: string) => [...text.matchAll(/“([^”]*)”/g)].map(([, words]) => words);
 
 const row = (child: string[], parent: string[], vaccine: string[]): MessageRow => ({ child, parent, vaccine });
 const own = (current: MessageCase) =>
@@ -99,6 +109,12 @@ describe("a row for each child", () => {
       all.map((r) => [r.child, r.parent, r.vaccine].map((cell) => cell.join("+")).join("|")).filter((r) => r !== "||").sort().join("\n");
     return text(rows) === text(own(current));
   };
+  const likelyRows = ({ siblings: [a, b], parent }: MessageCase) =>
+    subsets([a.name, b.name]).flatMap((child) =>
+      [[], [parent], [a.name]].flatMap((who) =>
+        [...subsets([...VACCINES]), [b.name]].map((vaccine) => row(child, who, vaccine))
+      )
+    );
   const check = (current: MessageCase, rows: readonly MessageRow[]) => {
     const result = judgeMessages(current, rows);
     if ((result === null) !== isTidy(current, rows)) throw new Error(`wrong verdict: ${JSON.stringify(rows)}`);
@@ -121,13 +137,57 @@ describe("a row for each child", () => {
     for (const one of every) check(first, [one]);
     const random = seededRandom(11);
     const any = <T,>(items: readonly T[]) => items[Math.floor(random() * items.length)];
-    const likely = subsets(["Reza", "Hana"]).flatMap((child) =>
-      [[], ["Bu Nila"], ["Reza"]].flatMap((parent) =>
-        [...subsets([...VACCINES]), ["Hana"]].map((vaccine) => row(child, parent, vaccine))
-      )
-    );
+    const likely = likelyRows(first);
     for (const a of likely) for (const b of likely) check(first, [a, b]);
     for (let i = 0; i < 20_000; i++) check(first, [any(likely), any(likely), any(i % 2 ? likely : every)]);
+  });
+
+  it("explains the table that the learner wrote, in every case", () => {
+    const random = seededRandom(3);
+    const asks = new Set<string>();
+    for (const current of MESSAGE_CASES) {
+      const { siblings, parent, parentIs } = current;
+      const likely = likelyRows(current);
+      const cells = subsets([...siblings.map((child) => child.name), parent, ...VACCINES]);
+      const any = <T,>(items: readonly T[]) => items[Math.floor(random() * items.length)];
+      const tables = [
+        ...likely.flatMap((a) => likely.map((b) => [a, b])),
+        ...Array.from({ length: 3000 }, (_, i) => [any(likely), any(likely), i % 2 ? any(likely) : row(any(cells), any(cells), any(cells))]),
+      ];
+      for (const rows of tables) {
+        const result = judgeMessages(current, rows);
+        if (!result) continue;
+        const hint = messageHint(current, rows, result);
+        const where = JSON.stringify(rows);
+        expectClearHint(hint, where);
+        asks.add(hint.ask);
+        const { explain } = hint;
+        const stayed = siblings.filter((child) => !vaccinated(current, rows).includes(child));
+        if (stayed.length > 0) expect(explain, where).toMatch(new RegExp(stayed.map((child) => child.name).join("|")));
+        // Quotes come from the note or from the learner's own rows
+        const known = [
+          "Tambah baris",
+          `${parentIs} ${parent}`,
+          ...VACCINES,
+          ...siblings.map(({ name, needs }) => `${name} ${needs}`),
+          ...rows.flatMap((r) => [spoken(r.child), spoken(r.parent), spoken(r.vaccine)]),
+        ];
+        for (const words of quoted(explain)) expect(known, where).toContain(words);
+        const written = explain.match(/di baris (.+) kamu menulis (campak|polio)\./);
+        if (written) expect(rows.some((r) => spoken(r.child) === written[1] && r.vaccine.join() === written[2]), where).toBe(true);
+        const absent = explain.match(/belum ada baris dengan (\S+) di kolom Anak dan (\S+) di/);
+        if (absent) expect(rows.some((r) => r.child.includes(absent[1]) && r.vaccine.includes(absent[2] as "campak")), where).toBe(false);
+        const twice = explain.match(/^(\S+) kamu tulis di lebih/);
+        if (twice) expect(rows.filter((r) => r.child.includes(twice[1])).length, where).toBeGreaterThan(1);
+        const idle = explain.match(/Baris ke-(\d) di tabelmu tidak mengirim/);
+        if (idle) expect(VACCINES.flatMap((v) => messageReceivers(current, [rows[Number(idle[1]) - 4]], v)), where).not.toContain(parent);
+        const parentless = explain.match(/Di baris (.+), kolom Orang tua (?:kamu biarkan kosong|berisi “(.+)”)/);
+        if (parentless) expect(rows.some((r) => spoken(r.child) === parentless[1] && spoken(r.parent) === (parentless[2] ?? "")), where).toBe(true);
+        const example = explain.match(/isinya “(\S+)” saja, seperti di baris (\S+)\.$/);
+        if (example) expect(current.rows.find((r) => r.child === example[2])?.vaccine, where).toBe(example[1]);
+      }
+    }
+    expect(asks.size).toBe(7);
   });
 
   it("takes back what was written, and does not write a word twice in a cell", () => {
@@ -181,6 +241,25 @@ describe("words between the numbers", () => {
           const lost = current.rows.filter((_, i) => cellText(cells[i]) !== String(current.rows[i].children));
           expect(result.at).toEqual(lost.map((r) => r.posyandu));
         }
+        for (const order of [shown, children - 2, children + 3]) {
+          if (order === 0 || order === children) continue;
+          const hint = orderHint(current, cells, order);
+          const where = `${order} for ${cells.map(cellText).join("|")}`;
+          expectClearHint(hint, where);
+          expect(hint.explain, where).toContain(`memesan ${order}`);
+          const sum = hint.explain.match(/Total itu baru ([\d +]+), dari (.+?)\. /);
+          if (sum) {
+            const counted = current.rows.filter((r) => spoken(sum[2].split(/, | dan /)).split(/, | dan /).includes(r.posyandu));
+            expect(sum[1], where).toBe(counted.map((r) => r.children).join(" + "));
+            expect(counted.reduce((all, r) => all + r.children, 0), where).toBe(shown);
+          }
+          const pairs = [...hint.explain.matchAll(/(\S+) dengan (\d+) anak|(\d+) dari ([A-Z]\w+)|(\d+) anak di (\S+) tetap/g)];
+          for (const [, a, b, c, d, e, g] of pairs) {
+            const r = current.rows.find(({ posyandu }) => posyandu === (a ?? d ?? g))!;
+            expect(String(r.children), where).toBe(b ?? c ?? e);
+            expect(cellText(cells[current.rows.indexOf(r)]), where).not.toBe(String(r.children));
+          }
+        }
       }
       expect(judgeOrder(current, orderCells(current), children + 3)?.label).toBe("3 porsi tidak ada yang makan.");
     }
@@ -226,6 +305,29 @@ describe("every row complete by itself", () => {
         const result = judgeCards(rows, way);
         const wrong = open.filter((r) => way[r.child] !== r.posyandu).map((r) => r.child);
         expect([...(result?.at ?? [])].sort()).toEqual(wrong.sort());
+        if (!result) continue;
+        const hint = cardHint(rows, way);
+        const where = JSON.stringify(way);
+        expectClearHint(hint, where);
+        const [, child, posyandu] = hint.explain.match(/^Di baris (\S+?),? (?:kolom Posyandu kamu biarkan kosong|kamu menulis (\S+))\./)!;
+        expect(wrong, where).toContain(child);
+        expect(way[child], where).toBe(posyandu ?? "");
+        // An empty cell is told first, as on the result card
+        expect(posyandu === undefined, where).toBe(wrong.some((name) => !way[name]));
+        const mine = rows.find((r) => r.child === child)!;
+        expect(hint.explain, where).toContain(mine.posyandu);
+        const sorted = youngestFirst(rows);
+        const above = sorted[sorted.indexOf(mine) - 1];
+        const other = hint.explain.match(/di atasnya ada (\S+), dan \1 bukan anak/);
+        if (other) expect([above.child, above.posyandu === mine.posyandu], where).toEqual([other[1], false]);
+        if (hint.explain.includes("siapa-siapa")) expect(above, where).toBeUndefined();
+        const chance = hint.explain.match(/kebetulan masih ada (\S+) dari/);
+        if (chance) expect([above.child, above.posyandu], where).toEqual([chance[1], mine.posyandu]);
+        if (posyandu) {
+          const first = (place: string) => rows.findIndex((r) => r.posyandu === place);
+          expect(hint.explain.includes("di bawahnya"), where).toBe(first(posyandu) > rows.indexOf(mine));
+          expect(hint.explain, where).toContain(`di baris ${rows[first(mine.posyandu)].child}.`);
+        }
       }
     }
   });
@@ -294,6 +396,53 @@ describe("one table for three people", () => {
     expect(results(first, change(good, "r1", "children", 0))[1]).toContain("Ada angka yang ikut tercoret.");
   });
 
+  /** Which of the three results a question belongs to. */
+  const ASKS: Readonly<Record<Use["id"], RegExp>> = {
+    cards: /lebih dari satu orang|baris sendiri|perlu disalin|mana yang dua|setelah kamu mencoret/,
+    meals: /bukan satu angka|nama pertama|setelah kamu mencoret/,
+    tools: /posyandunya sendiri|nama pertama/,
+  };
+  const asked = new Set<string>();
+  const checkHint = (current: KaderCase, rows: readonly KaderRow[], uses: readonly Use[]) => {
+    const hint = kaderHint(current, rows);
+    const where = rows.map((r) => [r.posyandu, r.kader, r.children].map(cellText).join("|")).join(" ; ") + `\n${hint.explain}`;
+    expectClearHint(hint, where);
+    expect(hint.ask, where).toMatch(ASKS[uses.find((use) => !use.fine)!.id]);
+    asked.add(hint.ask);
+    const { explain } = hint;
+    const names = rows.map((r) => cellText(r.kader));
+    const at = (name: string) => rows.find((r) => cellText(r.kader) === name)!;
+    const known = [...current.texts.flat(), ...rows.flatMap((r) => [cellText(r.kader), cellText(r.children)]), "anak", ...current.kaders.map((k) => k.name)];
+    for (const words of quoted(explain)) expect(known, where).toContain(words);
+    const gone = explain.match(/^Kamu mencoret (.+), dan tidak ada/);
+    if (gone) expect(names, where).not.toContain(gone[1]);
+    const twice = explain.match(/sekarang tertulis (.+?)\. Satu/);
+    if (twice) expect(names.filter((name) => name === twice[1]), where).toHaveLength(2);
+    const lost = explain.match(/yang tadinya sebaris|Ia tadinya sebaris dengan (\S+)\./);
+    if (lost?.[1]) expect(current.texts.some(([, text]) => text.includes(lost[1]) && text.includes(gone![1])), where).toBe(true);
+    const got = explain.match(/Di tabelmu (\S+) mendapat (\d+)\.$/);
+    if (got) {
+      expect(cellText(at(got[1]).children), where).toBe(got[2]);
+      for (const [, figure, name] of explain.matchAll(/(\d+) milik (\S+?)(?= dan|\.)/g)) {
+        expect(current.kaders.find((k) => k.name === name)?.children, where).toBe(Number(figure));
+      }
+    }
+    const word = explain.match(/^Di baris (.+) masih tertulis “(.+?)”/);
+    if (word) expect(cellText(at(word[1]).children), where).toBe(word[2]);
+    const figure = explain.match(/^Di baris (.+) kamu mencoret (\d+), jadi jumlah/);
+    if (figure) {
+      expect(current.kaders.find((k) => k.name === figure[1])?.children, where).toBe(Number(figure[2]));
+      expect(cellText(at(figure[1]).children), where).not.toMatch(/\d/);
+    }
+    const place = explain.match(/^Di baris (.+?),? (?:kolom Posyandu kamu biarkan (kosong)|kamu mencoret (\D+), jadi kolom Posyandu|kamu menulis (\S+)\.)/);
+    if (place) {
+      const kader = current.kaders.find((k) => k.name === place[1])!;
+      expect(cellText(at(place[1]).posyandu), where).toBe(place[4] ?? "");
+      expect(place[4], where).not.toBe(kader.posyandu);
+      if (!place[3]) expect(explain, where).toContain(kader.posyandu);
+    }
+  };
+
   it("passes only a table that says for each kader where and how many, whatever is crossed out or copied", () => {
     const random = seededRandom(5);
     const flip = (chance: number) => random() < chance;
@@ -320,9 +469,11 @@ describe("one table for three people", () => {
         if (uses.every((use) => use.fine) !== tidy) throw new Error(`wrong verdict: ${rows.map(text).join(" ; ")}`);
         expect(uses.every((use) => use.fine === (use.why === ""))).toBe(true);
         if (tidy) passed++;
+        else checkHint(current, rows, uses);
       }
       expect(passed).toBeGreaterThan(0);
     }
+    expect(asked.size).toBe(8);
   });
 
   it("brings other kaders, and another place for each problem, on the next try", () => {

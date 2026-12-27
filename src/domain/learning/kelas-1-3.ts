@@ -1,3 +1,5 @@
+import type { IlaHint } from "./hint";
+
 /**
  * Kode Referensi. The learner hands out glasses from two lists, loads a van by searching a list,
  * sends boxes between two offices that each have their own codes, then addresses three packets.
@@ -109,12 +111,20 @@ export function seesClearly({ glasses, children }: GlassesCase, handout: Handout
   return wears === made;
 }
 
-export function glassesOutcome(current: GlassesCase, handout: Handout): Outcome | null {
-  const { glasses, children } = current;
+/** The pairs that are not with their owner; first the ones that somebody with the same name wears. */
+function strayedPairs({ glasses, children }: GlassesCase, handout: Handout) {
   const strayed = glasses.flatMap((pair, i) => {
     const child = handout[i];
-    return child !== null && children[child].number === pair.number ? [] : [{ pair, wearer: child }];
+    const wearer = child === null ? null : children[child];
+    return wearer?.number === pair.number ? [] : [{ pair, wearer }];
   });
+  const isNamesake = ({ pair, wearer }: (typeof strayed)[number]) => wearer?.name === pair.name;
+  return [...strayed.filter(isNamesake), ...strayed.filter((one) => !isNamesake(one))];
+}
+
+export function glassesOutcome(current: GlassesCase, handout: Handout): Outcome | null {
+  const { glasses } = current;
+  const strayed = strayedPairs(current, handout);
   if (strayed.length === 0) return null;
   const arrived = glasses.length - strayed.length;
   const label =
@@ -122,17 +132,41 @@ export function glassesOutcome(current: GlassesCase, handout: Handout): Outcome 
       ? "Tidak satu pun kacamata sampai ke pemiliknya."
       : `Baru ${arrived} dari ${glasses.length} kacamata sampai ke pemiliknya.`;
 
-  const namesake = strayed.find(({ pair, wearer }) => wearer !== null && children[wearer].name === pair.name);
-  if (namesake) {
+  const [{ pair, wearer }] = strayed;
+  if (wearer?.name === pair.name) {
     return {
       label,
-      why: `Kacamata ${namesake.pair.name} dipakai anak lain yang namanya sama persis. Pemiliknya masih belum bisa membaca papan.`,
+      why: `Kacamata ${pair.name} dipakai anak lain yang namanya sama persis. Pemiliknya masih belum bisa membaca papan.`,
     };
   }
-  const [{ pair, wearer }] = strayed;
   return {
     label,
-    why: `Kacamata ${pair.name} ${wearer === null ? "belum dipakai siapa pun" : `dipakai ${children[wearer].name}`}. Pemiliknya masih belum bisa membaca papan.`,
+    why: `Kacamata ${pair.name} ${wearer === null ? "belum dipakai siapa pun" : `dipakai ${wearer.name}`}. Pemiliknya masih belum bisa membaca papan.`,
+  };
+}
+
+/** About the pair of the result card. The number decides in every class, so the hint shows it and asks. */
+export function glassesHint(current: GlassesCase, handout: Handout): IlaHint {
+  const [{ pair, wearer }] = strayedPairs(current, handout);
+  // Nothing can be sent before every pair has a wearer
+  const { name, number } = wearer!;
+  const owner = current.children.find((child) => child.number === pair.number)!;
+  const ask = "Di kelas berikutnya, tulisan mana yang hanya cocok dengan satu anak?";
+  if (name !== pair.name) {
+    return {
+      explain: `Kacamata ${pair.name} yang tertulis ${pair.number} kamu berikan ke ${name}, yang tertulis ${number}. Namanya beda dan nomornya juga beda.`,
+      ask,
+    };
+  }
+  if (owner.name === pair.name) {
+    return {
+      explain: `Di kelas ada dua anak bernama ${name}, yang satu tertulis ${pair.number} dan yang lain ${number}. Kacamata yang tertulis ${pair.number} kamu berikan ke anak yang tertulis ${number}.`,
+      ask,
+    };
+  }
+  return {
+    explain: `Di bawah ${name} tertulis ${number}, sedangkan di kacamatanya ${pair.number}. Angka ${pair.number} ada di bawah ${owner.name}, yang namanya beda satu huruf.`,
+    ask: "Di kelas berikutnya, kalau nama dan nomor menunjuk anak lain, mana yang kamu ikuti?",
   };
 }
 
@@ -253,6 +287,39 @@ export function vanOutcome(current: VanCase, loaded: readonly ListRow[]): Outcom
   return null;
 }
 
+/** What was typed, and which rows it fits. The next try brings another list and another kecamatan. */
+export function vanHint({ target, rows }: VanCase, search: string, loaded: readonly ListRow[]): IlaHint {
+  const typed = `“${search.trim()}” yang kamu ketik`;
+  const place = KECAMATAN[target];
+  const strays = loaded.filter(({ code }) => code !== target);
+  const own = rows.filter(({ code }) => code === target).map(({ written }) => `“${written}”`);
+  const sameAsk = "Di daftar berikutnya, apa yang sama di semua baris kecamatan tujuan?";
+  if (strays.length === 0) {
+    return {
+      explain: `${typed} hanya cocok dengan ${loaded.length === 1 ? "satu" : "dua"} baris. Kotak pencarian mencari huruf yang sama, sedangkan ${place} ditulis dengan tiga cara di daftar.`,
+      ask: sameAsk,
+    };
+  }
+  const isCode = strays.every(({ code }) => code.includes(search.trim()));
+  if (isCode && loaded.length === rows.length) {
+    return {
+      explain: `${typed} ada di kode semua kecamatan di daftar. Kode ${place} lebih panjang, ${target}, dan dua angka terakhirnya yang membedakan.`,
+      ask: "Di daftar berikutnya, sampai angka mana kode tujuannya harus kamu ketik?",
+    };
+  }
+  if (isCode) {
+    const [{ code }] = strays;
+    return {
+      explain: `${typed} hanya ada di kode ${KECAMATAN[code]}, ${code}. Mobilnya ke ${place}, dan di samping tujuannya tertulis ${target}.`,
+      ask: "Di mobil berikutnya, kode apa yang tertulis di samping tujuannya?",
+    };
+  }
+  return {
+    explain: `${typed} ${strays.length < loaded.length ? "juga " : ""}ada di baris ${spoken(strays.map(({ written }) => `“${written}”`))}. Kecamatan ${place} sendiri ditulis dengan tiga cara: ${spoken(own)}.`,
+    ask: sameAsk,
+  };
+}
+
 /* ---------- Screen 3: two offices, two lists of codes ---------- */
 
 /**
@@ -319,6 +386,21 @@ export function boxOutcome(current: BoxCase, sentTo: readonly string[]): Outcome
     why: place
       ? `${meant} Di daftar ${to}, kode ${code} itu ${place}.`
       : `${meant} Kode ${code} tidak ada di daftar ${to}, jadi kotaknya dibawa pulang.`,
+  };
+}
+
+/** About the box of the result card. The next try brings two other offices. */
+export function boxHint(current: BoxCase, sentTo: readonly string[]): IlaHint {
+  const { from, to } = current;
+  const box = OFFICE_CODE_LIST.findIndex((_, i) => !boxArrives(current, i, sentTo[i]));
+  const code = OFFICE_CODE_LIST[box];
+  const place = OFFICE_CODES[from][box];
+  return {
+    explain:
+      sentTo[box] === code
+        ? `Kotak ${code} kamu kirim ke sekolah ${code}. Kedua dinas memberi nomor sendiri-sendiri, jadi ${place} bernomor ${code} di ${from} dan ${codeOf(to, place)} di ${to}.`
+        : `Kotak ${code} berarti ${place} di daftar ${from}. Di daftar ${to}, ${place} ada di nomor ${codeOf(to, place)}, sedangkan kamu menulis ${sentTo[box]}.`,
+    ask: "Kotak berikutnya untuk kecamatan apa, dan berapa kodenya di dinas yang mengantar?",
   };
 }
 
@@ -437,5 +519,35 @@ export function packetResult(packet: Packet, chosen: number): { readonly arrived
   return {
     arrived: `${glasses} kacamata turun di ${address.name}.`,
     meant: correct ? null : `Kode ${tag.code} itu ${goal.name}.`,
+  };
+}
+
+/** About one packet that strayed. The next try brings three others. */
+export function packetHint({ id, tag, addresses, offices }: Packet, chosen: number): IlaHint {
+  const { name, code } = addresses[chosen];
+  if (offices) {
+    const [from, to] = offices;
+    return name === tag.name
+      ? {
+          explain: `Kamu memilih ${name}, sama dengan tulisan di kotak. Kode di kotak dari ${from}, sedangkan kode alamatnya dari ${to}.`,
+          ask: "Di kotak berikutnya, kedua kode itu dari daftar yang sama atau bukan?",
+        }
+      : {
+          explain: `Kamu memilih ${name}, yang di ${to} berarti ${placeOf(to, name)}. Kode ${tag.name} di kotak dari ${from}, jadi artinya dicari di daftar ${from} dulu.`,
+          ask: "Kotak berikutnya untuk kecamatan apa, menurut dinas yang mengemasnya?",
+        };
+  }
+  if (id === "place") {
+    return {
+      explain: `“${tag.name}” itu singkatan, jadi bisa dibaca dengan beberapa cara. Di paketnya tertulis ${tag.code}, sedangkan ${name} yang kamu pilih berkode ${code}.`,
+      ask: "Di paket berikutnya, alamat mana yang kodenya sama dengan di paket?",
+    };
+  }
+  return {
+    explain:
+      name === tag.name
+        ? `Kamu memilih ${name}, yang namanya persis seperti di paket. Di alamatnya tertulis ${code}, sedangkan di paket ${tag.code}. Dua anak bisa punya nama yang sama.`
+        : `Nama ${name} memang mirip dengan ${tag.name} di paket. Di alamatnya tertulis ${code}, sedangkan di paket ${tag.code}, jadi itu anak lain.`,
+    ask: "Di paket berikutnya, alamat mana yang nomornya sama dengan di paket?",
   };
 }

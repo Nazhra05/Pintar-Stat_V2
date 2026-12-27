@@ -10,6 +10,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -21,12 +22,15 @@ import {
   OFFICE_CODE_LIST,
   boxArrives,
   boxCaseOf,
+  boxHint,
   boxOutcome,
   countGlasses,
   glassesCaseOf,
+  glassesHint,
   glassesOutcome,
   handOut,
   leftBehind,
+  packetHint,
   packetResult,
   packetsOf,
   placeOf,
@@ -34,6 +38,7 @@ import {
   searchRows,
   seesClearly,
   vanCaseOf,
+  vanHint,
   vanOutcome,
   type BoxCase,
   type GlassesCase,
@@ -694,7 +699,7 @@ export function Langkah13({
     />
   );
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
@@ -707,17 +712,15 @@ export function Langkah13({
     const outcome = glassesSent ? glassesOutcome(current, handout) : null;
     instruction = {
       task: "Siapa pemilik kacamata ini?",
-      how: "Dinas Kesehatan membuat empat kacamata dari hasil periksa mata. Berikan ke anak-anak di kelas, supaya mereka bisa membaca papan.",
+      onStage: "Baca semua yang tertulis di kacamata dan di bawah anaknya.",
+      how: "Kacamatanya dari hasil periksa mata, dan satu anak matanya sehat. Seret ke pemiliknya.",
     };
     if (!glassesSent) {
       primaryLabel = "Bagikan kacamata";
       primaryDisabled = handout.includes(null);
       onPrimary = () => send(setGlassesSent);
     } else if (outcome) {
-      hint = {
-        explain: "Nama saja belum cukup, karena ada anak yang namanya sama dan ada yang ejaannya beda. Lihat semua yang tertulis di kacamata dan di bawah gambar anak.",
-        ask: "Tulisan mana yang berbeda untuk setiap anak?",
-      };
+      hint = glassesHint(current, handout);
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Bantu kelas lain";
       onPrimary = nextGlasses;
@@ -748,17 +751,15 @@ export function Langkah13({
     const outcome = vanSent ? vanOutcome(current, found) : null;
     instruction = {
       task: "Baris mana yang ikut mobil ini?",
-      how: "Cari di daftar. Semua baris yang muncul dimuat, dan mobilnya hanya berangkat sekali.",
+      onStage: "Harus muncul semua baris kecamatan tujuan, dan hanya itu.",
+      how: "Kotaknya mencari di kolom Kecamatan dan Kode. Semua baris yang muncul dimuat.",
     };
     if (!vanSent) {
       primaryLabel = "Muat dan berangkat";
       primaryDisabled = search.trim() === "" || found.length === 0;
       onPrimary = () => send(setVanSent);
     } else if (outcome) {
-      hint = {
-        explain: "Di daftar ini, satu kecamatan ditulis dengan beberapa cara. Kotak “Cari di daftar” membaca kolom Kecamatan dan kolom Kode.",
-        ask: "Apa yang sama di semua baris milik kecamatan tujuan, tetapi tidak ada di baris lain?",
-      };
+      hint = vanHint(current, search, found);
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Muat mobil lain";
       onPrimary = nextVan;
@@ -775,17 +776,15 @@ export function Langkah13({
     const outcome = boxesSent ? boxOutcome(current, codes.map(readCode)) : null;
     instruction = {
       task: "Ke mana kotak-kotak ini dikirim?",
-      how: `${current.from} mengemas empat kotak kacamata, lalu mobil ${current.to} mengantarnya ke sekolah. Tulis kode sekolahnya di bawah tiap kotak.`,
+      onStage: `Kode di kotak dari ${current.from}, kode sekolah dari ${current.to}.`,
+      how: "Tiap kecamatan punya satu sekolah. Kedua daftar kodenya bisa dibuka.",
     };
     if (!boxesSent) {
       primaryLabel = "Kirim kotak";
       primaryDisabled = codes.includes("");
       onPrimary = () => send(setBoxesSent);
     } else if (outcome) {
-      hint = {
-        explain: "Setiap dinas memberi kode sendiri, jadi kode yang sama bisa berarti kecamatan lain. Dua tombol di bawah kotak membuka daftar kode kedua dinas.",
-        ask: "Kotak ini untuk kecamatan apa, dan berapa kodenya di daftar dinas yang mengantar?",
-      };
+      hint = boxHint(current, codes.map(readCode));
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
       primaryLabel = "Kirim kotak lain";
       onPrimary = nextBoxes;
@@ -815,7 +814,8 @@ export function Langkah13({
     if (!packetsSent) {
       instruction = {
         task: "Tiga paket menunggu alamatnya.",
-        how: "Pilih satu alamat untuk tiap paket, lalu kirim sekaligus. Akibatnya terlihat sesudah itu.",
+        onStage: "Pilih satu alamat untuk tiap paket.",
+        how: "Kirim ketiganya sekaligus. Akibatnya terlihat sesudah itu.",
       };
       primaryLabel = "Kirim paket";
       primaryDisabled = packets.some(({ id }) => chosen[id] === undefined);
@@ -829,13 +829,10 @@ export function Langkah13({
         />
       );
     } else {
-      const astray = packets.filter(({ id, right }) => chosen[id] !== right).length;
-      if (astray > 0) {
-        hint = {
-          explain: "Nama bisa ditulis bermacam-macam, jadi cocokkan kode atau nomornya. Kalau kodenya dari dua dinas, buka kedua daftarnya dan cari kecamatannya.",
-          ask: "Di tiap paket, apakah kode di paket dan di alamatnya dari daftar yang sama?",
-        };
-        feedback = { kind: "wrong", label: `${AMOUNT_WORDS[astray]} paket tidak sampai ke tujuannya.` };
+      const astray = packets.filter(({ id, right }) => chosen[id] !== right);
+      if (astray.length > 0) {
+        hint = packetHint(astray[0], chosen[astray[0].id] ?? -1);
+        feedback = { kind: "wrong", label: `${AMOUNT_WORDS[astray.length]} paket tidak sampai ke tujuannya.` };
         primaryLabel = "Kirim tiga paket baru";
         onPrimary = nextPackets;
       } else {

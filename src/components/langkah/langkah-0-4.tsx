@@ -19,6 +19,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import {
   COUNTER_NAMES,
@@ -34,14 +35,18 @@ import {
   figureOutcome,
   figuresFor,
   firstFigures,
+  makerHint,
   missedFigures,
   nextFigures,
   placeOfficer,
+  reportHint,
   reportProblem,
   roomsCase,
+  roomsHint,
   roomsProblem,
   visitorsOf,
   weekCase,
+  weekHint,
   weekProblem,
   weekResult,
   type Chairs,
@@ -226,7 +231,7 @@ function OfficersScreen({
   let hint = "Seret petugas ke tempatnya, atau ketuk petugasnya.";
   if (inHand !== null) hint = `Ketuk tempat untuk ${OFFICERS[inHand]}.`;
   else if (failed) hint = "";
-  else if (played) hint = "Minggu ini selesai. Isi kedua angka di kertas.";
+  else if (played) hint = "Minggu ini selesai.";
 
   return (
     <section ref={stageRef} className="ila-card l04-stage" aria-label="Kertas rapat, petugas, dan loket">
@@ -488,7 +493,7 @@ function ProfileScreen({
 }) {
   return (
     <section className="ila-card l04-stage" aria-label="Profil kabupaten">
-      {sent ? null : <p className="l04-hint">{imagined ? "Bayangkan kamu" : "Kamu"} bekerja di {office}. Siapa yang mengerjakan angka ini?</p>}
+      {sent ? null : <p className="l04-hint">{imagined ? "Bayangkan kamu" : "Kamu"} bekerja di {office}.</p>}
       <ul className="l04-profile">
         {figures.map((figure) => {
           const pick = picks[figure.id];
@@ -602,7 +607,7 @@ export function Langkah04({
     clearStep();
   };
 
-  let instruction: { task: string; how: string };
+  let instruction: IlaInstructionText;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
@@ -612,21 +617,23 @@ export function Langkah04({
 
   if (step === 0) {
     const week = weekCase(weekRound);
+    const missed = played ? weekProblem(week, placement) : null;
     instruction = {
       task: "Bupati butuh dua angka untuk rapat lapangan kerja.",
-      how: "Kamu di Dinas Tenaga Kerja dan punya tiga petugas. Tempatkan mereka untuk satu minggu, lalu isi kedua angkanya.",
+      ...(played && !missed
+        ? { onStage: "Tiap angka di kertas ini bisa kamu ambil dari mana?", how: "Ketik kedua angka di kertas." }
+        : {
+            onStage: "Lihat dulu apa yang sudah kamu punya, baru kirim petugas.",
+            how: "Kamu di Dinas Tenaga Kerja. Tempatkan ketiga petugas untuk seminggu.",
+          }),
     };
-    const missed = played ? weekProblem(week, placement) : null;
     const misreported = reportSent ? reportProblem(week, report) : null;
     if (!played) {
       primaryLabel = "Mulai minggu ini";
       primaryDisabled = placement.includes(null);
       onPrimary = () => setPlayed(true);
     } else if (missed) {
-      hint = {
-        explain: "Tidak semua angka harus kamu cari sendiri. Buka buku BPS dan lihat angka mana yang sudah ada di sana. Pencari kerja yang datang ke loket tutup tidak tercatat.",
-        ask: "Angka mana yang hanya bisa didapat oleh petugasmu?",
-      };
+      hint = weekHint(week, placement);
       feedback = { kind: "wrong", label: missed.label, whyText: missed.text };
       primaryLabel = "Coba minggu lain";
       onPrimary = () => startWeek(weekRound + 1);
@@ -635,10 +642,7 @@ export function Langkah04({
       primaryDisabled = report.rate === "" || report.registered === "";
       onPrimary = () => setReportSent(true);
     } else if (misreported) {
-      hint = {
-        explain: "Satu angka sudah ada di buku BPS, jadi tinggal disalin. Satu lagi adalah jumlah orang yang tercatat di ketiga loketmu.",
-        ask: "Sudahkah kamu membuka bukunya dan menjumlahkan ketiga loket?",
-      };
+      hint = reportHint(week, report);
       feedback = { kind: "wrong", label: misreported.label, whyText: misreported.text };
       primaryLabel = "Perbaiki";
       onPrimary = () => setReportSent(false);
@@ -670,7 +674,8 @@ export function Langkah04({
     const rooms = roomsCase(roomsRound);
     instruction = {
       task: "Siapkan kursi untuk dua acara lowongan kerja.",
-      how: "Setiap orang yang datang dapat kursi, dan tidak ada kursi yang tersisa. Di mejamu ada dua catatan.",
+      onStage: "Catatan mana yang cocok untuk menghitung kursi tiap ruang?",
+      how: "Setiap orang yang datang dapat kursi, dan tidak ada kursi tersisa.",
     };
     const problem = chairsSent ? roomsProblem(rooms, chairs) : null;
     if (!chairsSent) {
@@ -678,10 +683,7 @@ export function Langkah04({
       primaryDisabled = chairs.a === 0 || chairs.b === 0;
       onPrimary = () => setChairsSent(true);
     } else if (problem) {
-      hint = {
-        explain: "Setiap catatan hanya bercerita tentang orangnya sendiri. Lembar kampus menghitung dari setiap 10 lulusan, jadi sesuaikan dengan banyaknya yang diundang.",
-        ask: "Siapa yang diundang ke tiap ruang, dan catatan mana yang bercerita tentang mereka?",
-      };
+      hint = roomsHint(rooms, chairs);
       feedback = { kind: "wrong", label: problem.label, whyText: problem.text };
       primaryLabel = "Siapkan acara lain";
       onPrimary = () => startRooms(roomsRound + 1);
@@ -702,7 +704,8 @@ export function Langkah04({
     const missed = figuresSent ? missedFigures(figures, picks) : [];
     instruction = {
       task: `Bupati butuh ${AMOUNT_WORDS[figures.length]} angka ${usedIds.length > 0 ? "lain " : ""}untuk profil kabupaten.`,
-      how: `${opdName ? "Kamu kembali di kantormu sendiri." : "Bayangkan kamu agen di Dinas Kesehatan."} Pilih siapa yang mengerjakan tiap angka, lalu kirim semuanya sekaligus.`,
+      onStage: "Siapa yang membuat tiap angka?",
+      how: `${opdName ? "Kamu kembali di kantormu sendiri." : "Bayangkan kamu agen di Dinas Kesehatan."} Kirim semuanya sekaligus.`,
     };
     if (!figuresSent) {
       primaryLabel = "Kirim semua";
@@ -712,10 +715,7 @@ export function Langkah04({
         window.scrollTo({ top: 0, behavior: "instant" });
       };
     } else if (missed.length > 0) {
-      hint = {
-        explain: "Jangan lihat topiknya, lihat siapa yang mengerjakannya. Kantormu mencatat pekerjaannya sendiri. BPS membuat angka untuk semua pihak, sedangkan kampus dan organisasi membuatnya untuk keperluan sendiri.",
-        ask: "Angka ini datang dari pekerjaan siapa?",
-      };
+      hint = makerHint(missed[0], picks[missed[0].id]);
       feedback = { kind: "wrong", label: `${missed.length} dari ${figures.length} baris belum beres.` };
       primaryLabel = "Kerjakan angka lain";
       onPrimary = () => {

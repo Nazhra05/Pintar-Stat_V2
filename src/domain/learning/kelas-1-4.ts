@@ -1,4 +1,5 @@
 import { writeNumber } from "./calculator";
+import type { IlaHint } from "./hint";
 import type { Outcome } from "./kelas-1-2";
 
 /**
@@ -53,6 +54,14 @@ export function cellWords(cell: Cell): string {
   if (cell === null) return "belum diisi";
   return cell === "" ? "dikosongkan" : `tertulis ${cell}`;
 }
+
+/** A row of the board inside a sentence. */
+function rowWords(cell: Cell): string {
+  const value = cellValue(cell);
+  return value === null ? "kosong" : `berisi ${value}`;
+}
+
+const ASK_SILENT = "Bagaimana papanmu memberi tahu regu kalau sebuah kecamatan belum berkabar?";
 
 /** How a kecamatan is found once the boats have left. `short`: a boat came, but not for everybody. */
 export type PlaceLook = "unknown" | "helped" | "short" | "waiting" | "dry" | "dry-visited";
@@ -204,6 +213,48 @@ export function nightOutcome(night: Night, board: readonly Cell[]): Outcome | nu
         label: `Regu ke ${name} membawa bekal untuk ${values[off]} rumah.`,
         why: `Itu yang tertulis di papanmu. Kabar yang masuk ${reported} rumah.`,
       };
+}
+
+/** The board after a night that went wrong; the next try brings another night. */
+export function nightHint(night: Night, board: readonly Cell[]): IlaHint {
+  const { places, arrivals } = night;
+  const looks = nightLooks(night, board);
+  const values = board.map(cellValue);
+  const silentRow = places.findIndex(({ reported }) => reported === null);
+  const dryRow = places.findIndex(({ houses }) => houses === 0);
+  const silent = places[silentRow].name;
+  const waiting = looks[silentRow] === "waiting" ? silentRow : looks.indexOf("waiting");
+
+  if (waiting === silentRow && values[waiting] === 0) {
+    return {
+      explain: `Sampai jam ${clockAt(arrivals.length)} tidak ada kabar dari ${silent}. Kamu menulis 0, dan regu membacanya seperti kabar: sudah dilihat, semua rumah kering. Padahal belum ada yang melihat ke sana.`,
+      ask: ASK_SILENT,
+    };
+  }
+  // The boat to the dry houses is the one that was missing for a row that is not 0
+  if (waiting >= 0 && values[waiting] !== 0) {
+    return {
+      explain: `${places[dryRow].name} sudah berkabar: tidak ada rumah yang terendam. Di papanmu barisnya ${rowWords(board[dryRow])}${
+        values[dryRow] === null ? ", seperti yang belum berkabar" : ""
+      }, jadi satu dari empat perahu ke sana. Tanpa itu, masih ada perahu untuk ${places[waiting].name}.`,
+      ask: "Angka apa yang cocok untuk kabar “tidak ada rumah yang terendam”?",
+    };
+  }
+  if (waiting < 0 && values[silentRow] !== null) {
+    const heardFirst = places[arrivals.find((row) => places[row].houses > 0)!];
+    return {
+      explain: `Kamu menulis ${values[silentRow]} untuk ${silent}, padahal radio tidak menyebut kecamatan itu. Kali ini perahunya sampai. Tetapi di papan, tebakanmu terlihat sama seperti kabar sungguhan, misalnya ${heardFirst.houses} rumah di ${heardFirst.name}.`,
+      ask: ASK_SILENT,
+    };
+  }
+  const off = waiting >= 0 ? waiting : places.findIndex(({ reported }, row) => values[row] !== reported);
+  const { name, houses } = places[off];
+  return {
+    explain: `Kabar ${name} ada di daftar radio jam ${clockAt(arrivals.indexOf(off))}: ${
+      houses === 0 ? "tidak ada rumah" : `${houses} rumah`
+    } yang terendam. Di papanmu barisnya ${rowWords(board[off])}. Regu tidak ikut mendengar radio, jadi mereka percaya pada papanmu.`,
+    ask: "Di papan berikutnya, apakah tiap angka sama dengan kabarnya di radio?",
+  };
 }
 
 /* ---------- Screen 2: breakfast for who is in the shelters ---------- */
@@ -381,6 +432,61 @@ export function kitchenOutcome(
   };
 }
 
+/** Where the figures for the kitchen came from; works out one part only when the learner goes on with the same recap. */
+export function kitchenHint(
+  recap: ShelterRecap,
+  calls: readonly Kecamatan[],
+  people: number,
+  kecamatan: number
+): IlaHint {
+  const known = knownSoFar(recap, calls);
+  const total = recapTotal(recap);
+  const reached = listNames(known.reached);
+  const all = KECAMATAN.length;
+
+  if (people !== known.people) {
+    const gap = Math.abs(people - known.people);
+    return {
+      explain: `Rekap berisi ${total} orang${
+        reached ? `, ditambah ${known.people - total} dari ${reached} lewat telepon jadi ${known.people}` : ` dari ${recap.rows.length} kecamatan`
+      }. Kamu mengirim ${writeNumber(people)}${
+        people > known.people
+          ? `, dan ${writeNumber(gap)} orang sisanya tidak dilaporkan siapa pun.`
+          : `, jadi ${gap} orang yang sudah dilaporkan tidak ikut dimasakkan.`
+      }${reached && people === total ? " Total di rekap tidak ikut berubah waktu kamu menelepon." : ""}`,
+      ask: "Di rekap berikutnya, angka siapa saja yang harus kamu jumlahkan?",
+    };
+  }
+  if (kecamatan !== known.kecamatan) {
+    const zero = recap.rows.find((row) => row.people === 0)!;
+    const absent = listNames(recap.absent.flatMap(({ name }) => (known.reached.includes(name) ? [] : [name])));
+    const low = kecamatan < known.kecamatan;
+    let why = `Buku telepon hanya memuat ${all} nama.`;
+    if (low) why = `Angka 0 di ${zero.name} juga kabar: sudah dicek, tidak ada pengungsi.`;
+    else if (absent) why = `${absent} tidak ada di rekap, dan tidak ada baris kosong yang menandainya.`;
+    return {
+      explain: `Angka ${people} berasal dari ${recap.rows.length} baris di rekap${reached ? ` dan jawaban ${reached}` : ""}, jadi ${
+        known.kecamatan
+      } kecamatan. Kamu menulis ${writeNumber(kecamatan)}. ${why}`,
+      ask: low
+        ? "Di rekap berikutnya, berapa baris yang sudah berisi angka?"
+        : "Di rekap berikutnya, nama siapa di buku telepon yang belum ada di rekap?",
+    };
+  }
+  if (calls.length < CALLS) {
+    return {
+      explain: `Angka ${people} orang dari ${kecamatan} kecamatan sudah cocok dengan kabar yang masuk. Tetapi di buku telepon ada ${all} nama, dan kamu masih sempat menelepon ${CALLS - calls.length} kali.`,
+      ask: "Nama siapa di buku telepon yang belum ada di rekap dan belum kamu telepon?",
+    };
+  }
+  const inRecap = recap.rows.flatMap(({ name }) => (calls.includes(name) ? [name] : []));
+  const uncalled = recap.absent.flatMap(({ name }) => (calls.includes(name) ? [] : [name]));
+  return {
+    explain: `Kamu menelepon ${listNames(inRecap)}, padahal sudah ada di rekap dan jawabannya tetap sama. Untuk ${listNames(uncalled)}, waktunya sudah habis.`,
+    ask: "Di rekap berikutnya, nama siapa di buku telepon yang belum ada di rekap?",
+  };
+}
+
 /* ---------- Screen 3: one pump ---------- */
 
 export interface GaugedPlace {
@@ -487,6 +593,22 @@ export function pumpOutcome(places: readonly GaugedPlace[], typed: readonly numb
     ...about(off(best) ? best : sentTo),
     sentTo,
     label: `Pompanya ke ${places[sentTo].name}. ${places[best].name} masih tergenang.`,
+  };
+}
+
+/** The place of the result card, worked out, and which division gives what the learner typed. */
+export function pumpHint(place: GaugedPlace, typed: number): IlaHint {
+  const numbers = measured(place);
+  const total = sum(numbers);
+  const divisor = place.gauges.map((_, i) => i + 1).find((one) => one !== numbers.length && Math.abs(typed - total / one) < 0.5);
+  let how = "";
+  if (divisor === 1) how = ": itu jumlahnya, belum dibagi";
+  else if (divisor) how = `: itu ${total} dibagi ${divisor}`;
+  return {
+    explain: `Di ${place.name} ada ${numbers.length} tongkat yang sudah punya angka: ${listNames(numbers.map(String))}. Jumlahnya ${total}, dibagi ${
+      numbers.length
+    } jadi ${averageOf(numbers)} cm. Kamu menulis ${writeNumber(typed)} cm${how}.`,
+    ask: "Di tempat berikutnya, berapa tongkat yang sudah punya angka?",
   };
 }
 
@@ -646,4 +768,52 @@ export function handoverRight(handover: Handover, report: HandoverReport): boole
     report.reported === book.kecamatan &&
     handoverResults(handover, report).every(({ problem }) => problem === null)
   );
+}
+
+/** The first row on the stage that went wrong, then who is not on the board, then the sums. */
+export function handoverHint(handover: Handover, report: HandoverReport): IlaHint {
+  const { rows, absent } = handover;
+  const row = handoverResults(handover, report).findIndex(({ problem }) => problem !== null);
+
+  if (row >= 0 && row < rows.length) {
+    const { name, left, message } = rows[row];
+    const cell = report.board[row];
+    const value = cellValue(cell);
+    if (message === null) {
+      return {
+        explain: `${name} tidak ada di buku pesan malam itu, jadi angka ${value} tidak punya kabar. ${
+          value === cellValue(left) ? "Angka itu sudah ada di papan sebelum kamu datang" : "Angka itu kamu tulis sendiri"
+        }, dan regu membacanya seperti kabar malam itu.`,
+        ask: ASK_SILENT,
+      };
+    }
+    let why = "";
+    if (value === null) why = " Baris kosong dibaca regu sebagai belum ada kabar.";
+    else if (cellValue(left) === message) why = ` Di papan temanmu angkanya sudah ${message}.`;
+    return {
+      explain: `Di buku pesan, ${name} sudah berkabar: ${
+        message === 0 ? "semua rumah kering" : `${message} rumah terendam`
+      }. Di papan yang kamu kirim, barisnya ${rowWords(cell)}.${why}`,
+      ask:
+        message === 0
+          ? "Angka apa yang cocok untuk kabar “semua rumah kering”?"
+          : "Di papan berikutnya, baris mana yang berbeda dari buku pesan?",
+    };
+  }
+  if (report.outOf !== KECAMATAN.length) {
+    return {
+      explain: `Papan temanmu hanya punya ${rows.length} baris, dan kamu menulis “dari ${report.outOf}”. ${listNames(
+        absent.map(({ name }) => name)
+      )} tidak punya baris, jadi dari papan saja tidak ada yang tahu bahwa ada yang terlewat.`,
+      ask: "Di papan berikutnya, nama siapa di Daftar kecamatan yang tidak punya baris?",
+    };
+  }
+  const { houses, kecamatan } = toldInBook(handover);
+  const messages = rows.flatMap(({ message }) => (message === null ? [] : [String(message)]));
+  return {
+    explain: `Di buku pesan ada ${kecamatan} kabar: ${listNames(messages)} rumah. Yang kering juga sudah berkabar, jadi ${houses} rumah itu dari ${kecamatan} kecamatan. Kamu menulis ${writeNumber(
+      report.total
+    )} rumah dari ${report.reported} kecamatan.`,
+    ask: "Di papan berikutnya, kabar siapa saja yang masuk hitungan?",
+  };
 }

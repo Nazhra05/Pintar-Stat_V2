@@ -658,10 +658,10 @@ function RepairScene({
       />
       <div className="l41-notes">
         <p>
-          <strong>{figures[at]} ini benar?</strong> Diskominfo
+          <strong>“{figures[at]} ini benar?”</strong> tanya Diskominfo
         </p>
         <p>
-          <strong>Siapa saja yang dihitung?</strong> BPS, lewat Diskominfo
+          <strong>“Siapa saja yang dihitung?”</strong> tanya BPS, lewat Diskominfo
         </p>
       </div>
       <Drawer sheets={sheets} />

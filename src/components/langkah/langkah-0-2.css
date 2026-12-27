@@ -209,9 +209,7 @@
 }
 
 .l02-tool-use {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-ink-secondary);
+  font-weight: 400;
 }
 
 /* ---------- Screen 3: three places above, the warehouse below ---------- */
@@ -456,6 +454,12 @@
   gap: 8px;
 }
 
+/* Says what "Jumlah pertemuan" counts, so as large as the cells */
+.l02-records .ila-table-note {
+  font-size: 14.5px;
+  color: var(--color-ink-primary);
+}
+
 .l02-compose {
   display: flex;
   flex-direction: column;
@@ -676,10 +680,6 @@
     margin-bottom: 2px;
   }
 
-  .l02-tool-use {
-    font-size: 12px;
-  }
-
   .l02-yard {
     --l02-parking: 116px;
     gap: 10px 6px;
@@ -760,7 +760,8 @@
     gap: 4px;
   }
 
-  .l02-records .ila-table {
+  .l02-records .ila-table,
+  .l02-records .ila-table-note {
     font-size: 13.5px;
   }
 

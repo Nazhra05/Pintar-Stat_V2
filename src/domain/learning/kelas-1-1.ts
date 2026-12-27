@@ -1,3 +1,5 @@
+import type { IlaHint } from "./hint";
+
 /**
  * Tabel Rapi. The learner fills in and uses four tables, and lives with what is untidy in them:
  * a row for two children, words between the numbers, a village post that is only written once.
@@ -121,6 +123,16 @@ function isSent(current: MessageCase, row: MessageRow, vaccine: Vaccine): boolea
   return holdsOnly(row.vaccine, vaccine) && holdsOnly(row.parent, current.parent);
 }
 
+/** Only names of the children in the note, and at least one. */
+function isClear(current: MessageCase, child: readonly string[]): boolean {
+  return child.length > 0 && child.every((word) => current.siblings.some(({ name }) => name === word));
+}
+
+/** The row sends the message with which this child comes for its own vaccine. */
+function brings(current: MessageCase, row: MessageRow, { name, needs }: MessageCase["siblings"][number]): boolean {
+  return isSent(current, row, needs) && isClear(current, row.child) && row.child.includes(name);
+}
+
 /** Who gets the message about a vaccine, in the order of the table. */
 export function messageReceivers(
   current: MessageCase,
@@ -135,7 +147,6 @@ export function messageReceivers(
 
 export function judgeMessages(current: MessageCase, rows: readonly MessageRow[]): Consequence | null {
   const { siblings, parent } = current;
-  const names = siblings.map((child) => child.name);
   const all = current.rows.length + siblings.length;
   const written = rows
     .map((row, i) => ({ row, at: String(i) }))
@@ -144,16 +155,15 @@ export function judgeMessages(current: MessageCase, rows: readonly MessageRow[])
   const sent = written.flatMap(({ row, at }) =>
     VACCINES.filter((vaccine) => isSent(current, row, vaccine)).map((vaccine) => ({ child: row.child, vaccine, at }))
   );
-  const isClear = (child: readonly string[]) => child.length > 0 && child.every((word) => names.includes(word));
-  const clear = sent.filter((message) => isClear(message.child));
-  const unclear = sent.filter((message) => !isClear(message.child));
+  const clear = sent.filter((message) => isClear(current, message.child));
+  const unclear = sent.filter((message) => !isClear(current, message.child));
   const crossed = siblings.flatMap(({ name, needs }) =>
     clear
       .filter((message) => message.child.includes(name) && message.vaccine !== needs)
       .map((message) => ({ name, needs, ...message }))
   );
-  const rightMessages = ({ name, needs }: MessageCase["siblings"][number]) =>
-    clear.filter((message) => message.child.includes(name) && message.vaccine === needs);
+  const rightMessages = (child: MessageCase["siblings"][number]) =>
+    written.filter(({ row }) => brings(current, row, child));
   const missing = siblings.filter((child) => rightMessages(child).length === 0);
 
   if (missing.length > 0) {
@@ -235,6 +245,72 @@ export function judgeMessages(current: MessageCase, rows: readonly MessageRow[])
   return idle.length > 0
     ? { label, why: "Ada baris yang tidak menghasilkan pesan untuk siapa pun.", at: idle.map(({ at }) => at) }
     : null;
+}
+
+/** About the first story of the result card. The next try brings another note. */
+export function messageHint(current: MessageCase, rows: readonly MessageRow[], { at }: Consequence): IlaHint {
+  const { siblings, parent, parentIs } = current;
+  const both = spoken(siblings.map((child) => child.name));
+  const missing = siblings.find((child) => !rows.some((row) => brings(current, row, child)));
+  // The first story has a row, unless its child is not written anywhere
+  const row = missing && !rows.some(({ child }) => child.includes(missing.name)) ? EMPTY_ROW : rows[Number(at[0])];
+  const sent = VACCINES.find((vaccine) => isSent(current, row, vaccine));
+  const who = spoken(row.child);
+
+  if (sent && !isClear(current, row.child)) {
+    return {
+      explain: `Pesannya menyalin isi kolom Anak begitu saja, dan ${
+        who === "" ? "di satu baris kolom itu kosong" : `di kolom itu kamu menulis “${who}”`
+      }. Di baris ${current.rows[0].child}, nama dan vaksinnya ada di kolom sendiri-sendiri.`,
+      ask: "Di catatan berikutnya, kata mana yang masuk kolom Anak, dan mana yang tidak?",
+    };
+  }
+  if (!missing) {
+    if (!sent) {
+      return {
+        explain: `Pesan untuk ${both} sudah terkirim dari baris lain. Baris ke-${current.rows.length + Number(at[0]) + 1} di tabelmu tidak mengirim apa-apa, karena pesan butuh satu vaksin dan satu orang tua di kolomnya.`,
+        ask: "Di tabel berikutnya, baris mana yang tidak dibutuhkan pesan mana pun?",
+      };
+    }
+    const own = siblings.filter((child) => row.child.includes(child.name));
+    const twice = own.find((child) => child.needs !== sent) ?? own[0];
+    return {
+      explain: `${twice.name} kamu tulis di lebih dari satu baris, padahal di catatan namanya hanya sekali. Tiap baris yang vaksinnya cocok mengirim pesan sendiri ke ${parent}.`,
+      ask: "Di catatan berikutnya, tiap anak cukup ditulis di berapa baris?",
+    };
+  }
+
+  const { name, needs } = missing;
+  const rowsAsk = "Di catatan berikutnya, satu baris cukup untuk berapa anak?";
+  const vaccineAsk = "Di catatan berikutnya, vaksin apa yang tertulis setelah nama tiap anak?";
+  if (sent) {
+    return {
+      explain: `Di catatan tertulis “${name} ${needs}”, tetapi di baris ${who} kamu menulis ${sent}. Pesan dikirim menurut tabelmu, dan tidak ada yang mencocokkannya lagi dengan catatan.`,
+      ask: row.child.length > 1 ? rowsAsk : vaccineAsk,
+    };
+  }
+  if (row.vaccine.length === 0) {
+    return {
+      explain: `Di catatan tertulis “${name} ${needs}”, tetapi di tabelmu belum ada baris dengan ${name} di kolom Anak dan ${needs} di kolom Vaksin. Kalau barisnya kurang, tombol “Tambah baris” membuat yang baru.`,
+      ask: "Di catatan berikutnya, apakah tiap anak sudah punya baris dengan nama dan vaksinnya?",
+    };
+  }
+  if (!VACCINES.some((vaccine) => holdsOnly(row.vaccine, vaccine))) {
+    const shared = siblings.every((child) => row.child.includes(child.name) && row.vaccine.includes(child.needs));
+    const example = current.rows.find(({ vaccine }) => vaccine === needs)!.child;
+    return {
+      explain: `${
+        shared ? `${both} kamu tulis di satu baris, jadi sel vaksinnya` : `Di baris ${who}, sel vaksinnya`
+      } berisi “${spoken(row.vaccine)}”. Pesan ${needs} hanya mencari sel yang isinya “${needs}” saja, seperti di baris ${example}.`,
+      ask: shared ? rowsAsk : vaccineAsk,
+    };
+  }
+  return {
+    explain: `Di catatan, “${parentIs} ${parent}” hanya tertulis sekali, untuk ${both}. Di baris ${who}, kolom Orang tua ${
+      row.parent.length === 0 ? "kamu biarkan kosong" : `berisi “${spoken(row.parent)}”`
+    }. Pesannya hanya membaca baris itu, tidak melihat baris lain.`,
+    ask: "Di catatan berikutnya, nama orang tuanya berlaku untuk berapa anak?",
+  };
 }
 
 /* ---------- Cells of which words can be crossed out (screens 2 and 4) ---------- */
@@ -348,6 +424,39 @@ export function judgeOrder(current: OrderCase, cells: readonly Cell[], order: nu
   };
 }
 
+/** Which rows are in the total of the table. The next try brings another table. */
+export function orderHint({ rows }: OrderCase, cells: readonly Cell[], order: number): IlaHint {
+  const total = sheetTotal(cells);
+  const counted = rows.filter((_, i) => isNumber(cellText(cells[i])));
+  const others = rows.filter((row) => !counted.includes(row));
+  const ask = "Di tabel berikutnya, baris mana yang belum masuk ke total?";
+  if (others.length === 0) {
+    return {
+      explain: `Setelah kamu mencoret katanya, semua sel tinggal berisi angka dan totalnya sudah ${total}. Kamu memesan ${order}, jadi angka itu bukan dari total.`,
+      ask,
+    };
+  }
+  const crossed = others.every(({ posyandu }) => cells[rows.findIndex((row) => row.posyandu === posyandu)].crossed.includes(0));
+  if (order === total && crossed) {
+    const [{ posyandu, children }] = others;
+    return {
+      explain: `Di baris ${posyandu} kamu mencoret ${children}, jadi angkanya tidak ada lagi di sel itu. Kamu memesan ${order} menurut total, padahal ${children} anak di ${posyandu} tetap mau makan.`,
+      ask: "Di tabel berikutnya, mana yang dibutuhkan total: angkanya atau katanya?",
+    };
+  }
+  const inTotal =
+    counted.length === 0
+      ? "Total itu belum memuat satu baris pun."
+      : `Total itu baru ${counted.map(({ children }) => children).join(" + ")}, dari ${spoken(counted.map(({ posyandu }) => posyandu))}.`;
+  return {
+    explain:
+      order === total
+        ? `Kamu memesan ${order}, sama dengan total di tabel. ${inTotal} ${spoken(others.map(({ posyandu, children }) => `${posyandu} dengan ${children} anak`))} belum masuk.`
+        : `Kamu memesan ${order}, sedangkan total di tabel menunjukkan ${total}. ${inTotal} Kalau ${spoken(others.map(({ posyandu, children }) => `${children} dari ${posyandu}`))} ikut, jadinya ${rows.reduce((sum, { children }) => sum + children, 0)}.`,
+    ask,
+  };
+}
+
 /* ---------- Screen 3: every row complete by itself ---------- */
 
 export interface AgeRow {
@@ -399,6 +508,38 @@ export function judgeCards(rows: readonly AgeRow[], filled: Filled): Consequence
         : `${astray.length} dari ${rows.length} kartu sampai di posyandu lain.`,
     why: parts.join(" "),
     at: [...without, ...astray].map((row) => row.child),
+  };
+}
+
+/** About one child: an empty cell first, as the result card does. The next try brings other children. */
+export function cardHint(rows: readonly AgeRow[], filled: Filled): IlaHint {
+  const sorted = youngestFirst(rows);
+  const above = (order: readonly AgeRow[], row: AgeRow): AgeRow | undefined => order[order.indexOf(row) - 1];
+  const empty = rows.filter((row) => !row.written && !filled[row.child]);
+  if (empty.length > 0) {
+    // A child that ended up below somebody of the other posyandu shows it best
+    const row = empty.find((one) => above(sorted, one) && above(sorted, one)?.posyandu !== one.posyandu) ?? empty[0];
+    const { child, posyandu } = row;
+    const after = above(sorted, row);
+    const story =
+      after?.posyandu === posyandu
+        ? `Di atasnya kebetulan masih ada ${after.child} dari ${posyandu}, tetapi alamat kartu hanya dibaca dari baris ${child}.`
+        : `Sebelum diurutkan, di atasnya ada ${above(rows, row)?.child} dari ${posyandu}. Setelah diurutkan, ${
+            after ? `di atasnya ada ${after.child}, dan ${after.child} bukan anak ${posyandu}` : "di atasnya tidak ada siapa-siapa"
+          }.`;
+    return {
+      explain: `Di baris ${child}, kolom Posyandu kamu biarkan kosong. ${story}`,
+      ask: "Di tabel berikutnya, baris siapa yang tidak menyebut posyandunya sendiri?",
+    };
+  }
+  const { child, posyandu } = rows.find((row) => !row.written && filled[row.child] !== row.posyandu)!;
+  const other = filled[child];
+  const headOf = (place: string) => rows.findIndex((row) => row.posyandu === place);
+  return {
+    explain: `Di baris ${child} kamu menulis ${other}. Di urutan awal, nama posyandu terdekat di atas ${child} itu ${posyandu}, di baris ${rows[headOf(posyandu)].child}. ${other} ${
+      headOf(other) > headOf(posyandu) ? "baru muncul di bawahnya" : "ada lebih jauh di atas"
+    }.`,
+    ask: "Di tabel berikutnya, sebelum diurutkan, posyandu mana yang terdekat di atas tiap sel kosong?",
   };
 }
 
@@ -522,14 +663,17 @@ export interface Use {
   readonly why: string;
 }
 
+/** "Dewi dan Siska" are two kaders; "Nur" and "Aini" are parts of the name of one. */
+function isPart(name: string, kader: Kader): boolean {
+  return kader.name.includes(" ") && kader.name.split(" ").includes(name);
+}
+
 /** What the three people make of the table: a name card and a parcel per row, a meal per counted child. */
 export function usesOf(current: KaderCase, table: readonly KaderRow[]): readonly Use[] {
   const { kaders } = current;
   const rows = table
     .map((row) => ({ posyandu: cellText(row.posyandu), name: cellText(row.kader), children: cellText(row.children) }))
     .filter((row) => row.posyandu !== "" || row.name !== "" || row.children !== "");
-  // "Dewi dan Siska" are two kaders; "Nur" and "Aini" are parts of the name of one
-  const isPart = (name: string, kader: Kader) => kader.name.includes(" ") && kader.name.split(" ").includes(name);
   const whoIs = (name: string) =>
     kaders.filter((kader) => name.split(" dan ").includes(kader.name) || isPart(name, kader));
 
@@ -587,4 +731,121 @@ export function usesOf(current: KaderCase, table: readonly KaderRow[]): readonly
       why: toolProblems.slice(0, 2).join(" "),
     },
   ];
+}
+
+/** About the first of the three results that is not fine. The next try brings another table. */
+export function kaderHint(current: KaderCase, table: readonly KaderRow[]): IlaHint {
+  const { kaders, texts } = current;
+  const names = table.map((row) => cellText(row.kader));
+  const [, pairNames, pairFigures] = texts.find(([, kader]) => kader.includes(" dan "))!;
+  const [first, second] = pairNames.split(" dan ");
+  const partners = new Map([[first, second], [second, first]]);
+  const leftAsk = "Di tabel berikutnya, apa yang tersisa di tiap sel setelah kamu mencoret?";
+  const ownRowAsk = "Di tabel berikutnya, siapa yang belum punya baris sendiri?";
+
+  // The name cards: one for every row
+  const shared = table.find((_, i) => names[i] === pairNames);
+  if (shared) {
+    return {
+      explain: `Kamu membiarkan “${pairNames}” di satu baris. Satu baris menjadi satu kartu nama.${
+        cellText(shared.children) === pairFigures ? ` Total juga melewati “${pairFigures}”, karena isinya bukan satu angka.` : ""
+      }`,
+      ask: "Di tabel berikutnya, baris mana yang berisi lebih dari satu orang?",
+    };
+  }
+  for (const kader of kaders) {
+    const partner = partners.get(kader.name);
+    const parts = [...new Set(names.filter((name) => isPart(name, kader)))];
+    const own = names.filter((name) => name === kader.name).length;
+    if (own > 1) {
+      return {
+        explain: `Kamu menyalin satu baris, dan di kedua barisnya sekarang tertulis ${kader.name}. Satu baris menjadi satu kartu nama. ${
+          partner ? `${partner}, yang tadinya sebaris dengan ${kader.name}, tidak tertulis lagi.` : "Salinan berguna untuk baris yang berisi dua orang."
+        }`,
+        ask: partner ? ownRowAsk : "Di tabel berikutnya, baris mana yang memang perlu disalin?",
+      };
+    }
+    if (parts.length > 0) {
+      const pieces = parts.map((part) => `“${part}”`);
+      return {
+        explain: `${
+          parts.length > 1 ? `“${kader.name}” kamu pisah menjadi ${spoken(pieces)}` : `Dari “${kader.name}” kamu hanya menyisakan ${pieces[0]}`
+        }. Barisnya tadi hanya punya satu angka, ${kader.children}, jadi orangnya juga satu. “${pairNames}” berbeda: angkanya dua, “${pairFigures}”.`,
+        ask: "Di tabel berikutnya, nama mana yang milik satu orang, dan mana yang dua?",
+      };
+    }
+    if (own === 0) {
+      return {
+        explain: `Kamu mencoret ${kader.name}, dan tidak ada baris lain dengan namanya. ${
+          partner
+            ? `Ia tadinya sebaris dengan ${partner}. Tombol di ujung baris bisa membuat salinan sebelum kamu mencoret.`
+            : "Di barisnya hanya ada satu orang, jadi tidak ada nama lain yang tersisa."
+        }`,
+        ask: partner ? ownRowAsk : leftAsk,
+      };
+    }
+  }
+
+  // From here every kader has one row; only rows without a name can be too many
+  const rows = table.flatMap((row, i) => {
+    const kader = kaders.find(({ name }) => name === names[i]);
+    return kader ? [{ kader, cell: row.posyandu, posyandu: cellText(row.posyandu), children: cellText(row.children) }] : [];
+  });
+  if (table.some((row, i) => names[i] === "" && cellText(row.posyandu) + cellText(row.children) !== "")) {
+    return {
+      explain: "Semua nama di satu baris kamu coret, tetapi isi lainnya masih ada. Satu baris menjadi satu kartu nama, jadi baris itu juga mendapat kartu.",
+      ask: leftAsk,
+    };
+  }
+
+  // The meals: every figure on its own
+  const eaten = sheetTotal(table.map((row) => row.children));
+  const needed = kaders.reduce((sum, { children }) => sum + children, 0);
+  const differs = ({ kader, children }: (typeof rows)[number]) => children !== String(kader.children);
+  const uncounted = ({ children }: (typeof rows)[number]) => !isNumber(children);
+  let wrong = rows.find((row) => row.posyandu !== row.kader.posyandu || differs(row))!;
+  if (eaten > needed) wrong = rows.find(({ kader, children }) => Number(children) > kader.children)!;
+  else if (eaten < needed) {
+    wrong = rows.find((row) => uncounted(row) && row.children !== "") ?? rows.find(uncounted) ?? rows.find(differs)!;
+  }
+  const { kader, cell, posyandu, children } = wrong;
+  const { name } = kader;
+  if (eaten !== needed || posyandu === kader.posyandu) {
+    if (/\d/.test(children)) {
+      if (isNumber(children)) {
+        const [firstFigure, secondFigure] = pairFigures.split(" dan ");
+        return {
+          explain: `Baris aslinya berisi “${pairNames}” dan “${pairFigures}”. Urutannya sama, jadi ${firstFigure} milik ${first} dan ${secondFigure} milik ${second}. Di tabelmu ${name} mendapat ${children}.`,
+          ask: "Di tabel berikutnya, angka mana yang milik nama pertama?",
+        };
+      }
+      return {
+        explain: `Di baris ${name} masih tertulis “${children}”, dan total hanya menjumlah sel yang isinya satu angka. ${
+          children === pairFigures ? "Di sana ada angka milik dua orang." : "Kata “anak” sudah ada di judul kolomnya."
+        }`,
+        ask: "Di tabel berikutnya, sel jumlah anak mana yang isinya bukan satu angka saja?",
+      };
+    }
+    const word = texts.find(([, , text]) => text.includes("anak"))![2];
+    return {
+      explain: `Di baris ${name} kamu mencoret ${kader.children}, jadi jumlah anaknya hilang dari tabel. Yang mengganggu total hanya katanya, seperti “anak” di “${word}”.`,
+      ask: leftAsk,
+    };
+  }
+
+  // The parcels: every row with its own address
+  const at = texts.findIndex(([, text]) => text.includes(name));
+  const wasEmpty = texts[at][0] === "";
+  let explain = `Di baris ${name} kamu menulis ${posyandu}. ${
+    wasEmpty
+      ? `Selnya tadinya kosong, dan nama posyandu terdekat di atasnya ${kader.posyandu}, di baris ${texts[at - 1][1]}.`
+      : `Waktu tabelnya datang, di sel itu tertulis ${kader.posyandu}.`
+  }`;
+  if (posyandu === "") {
+    explain =
+      cell.words.length === 0
+        ? `Di baris ${name}, kolom Posyandu kamu biarkan kosong. Di atasnya memang ada ${kader.posyandu}, tetapi alamat paket hanya dibaca dari baris ${name}.`
+        : `Di baris ${name} kamu mencoret ${cell.words.join(" ")}, jadi kolom Posyandu kosong. Alamat paket hanya dibaca dari baris ${name}.`;
+  }
+  return { explain, ask: "Di tabel berikutnya, baris siapa yang belum menyebut posyandunya sendiri?" };
 }

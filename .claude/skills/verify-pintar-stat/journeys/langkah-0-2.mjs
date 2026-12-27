@@ -50,7 +50,7 @@ export default async function mengolahData({ page, expect, step, shot, fillCard 
   await says("Tiga angka ini namanya Rekap (tabulasi)"); await view("count"); await next();
 
   step("one kind of tool: the slip on top of the tallest pile, then the reports restacked");
-  await start(/hanya muat satu jenis alat/); await view("piles-kecamatan");
+  await start(/menyelesaikan paling banyak laporan/); await view("piles-kecamatan");
   await pick("Per pelapor"); await view("piles-pelapor");
   await pick("Semen, untuk saluran bocor"); await dock("Berangkatkan regu").click();
   await says("Semen hanya menyelesaikan 1 dari 7 laporan."); await view("tool-wrong");

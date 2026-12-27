@@ -1,4 +1,5 @@
 import { pressKey, writeNumber, type Calculator } from "./calculator";
+import type { IlaHint } from "./hint";
 import { seededRandom, shuffled } from "./practice-queue";
 
 /**
@@ -152,11 +153,20 @@ function placeOf({ name }: Figure): string {
   return `${loket} ${TIMES.includes(group) ? "waktu" : "untuk"} ${group}`;
 }
 
+/** "Timur waktu pagi", "jumlah Timur", "totalnya" */
+function figureName(figure: Figure): string {
+  const { kind, name } = figure;
+  if (kind === "cell") return placeOf(figure);
+  return kind === "total" ? "totalnya" : name.replace("Jumlah", "jumlah");
+}
+
 /** How a figure is called inside a sentence. */
 function inSentence(figure: Figure): string {
-  const { kind, name } = figure;
-  if (kind === "cell") return `di ${placeOf(figure)}`;
-  return kind === "total" ? "totalnya" : name.replace("Jumlah", "jumlah");
+  return figure.kind === "cell" ? `di ${placeOf(figure)}` : figureName(figure);
+}
+
+function listOf(names: readonly string[]): string {
+  return `${names.slice(0, -1).join(", ")} dan ${names.at(-1)}`;
 }
 
 /** The figure with the biggest gap, and how to begin a sentence about it when there are more. */
@@ -165,6 +175,86 @@ function worst(figures: readonly SentFigure[], gap: (figure: SentFigure) => numb
   if (hit.length === 0) return null;
   const figure = hit.reduce((most, one) => (gap(one) > gap(most) ? one : most));
   return { figure, sum: sum(hit.map(gap)), count: hit.length, lead: hit.length > 1 ? "Misalnya di" : "Di" };
+}
+
+/** What on the stage showed the mistake of the recap as it came, with what the learner sent for it. */
+function trace(figures: readonly SentFigure[]): { readonly shown: string; readonly ask: string } {
+  const wrong = figures.filter(({ written, real }) => written !== real);
+  const [first] = wrong;
+  const cells = cellsOf(figures);
+  const before = (all: readonly SentFigure[]) => sum(all.map(({ written }) => written));
+
+  if (wrong.length === 2) {
+    const left = wrong.filter(off);
+    return {
+      shown: `Uang di kotak ${left.map(({ name, real, sent }) => `${name} seharga ${real} tiket, bukan ${sent}`).join(", dan di kotak ")}.${
+        left.every(({ sent, written }) => sent === written) && left.length === 2 ? " Keduanya tertukar, jadi totalnya tetap cocok." : ""
+      }`,
+      ask: "uang di tiap kotak itu seharga berapa tiket?",
+    };
+  }
+  if (first.kind === "total") {
+    const subtotals = figures.filter(({ kind }) => kind === "row").map(({ name, real }) => `${name} ${real}`);
+    return {
+      shown: `Isinya ${listOf(cells.map(({ real }) => String(real)))}, jadi ${first.real} tamu, bukan ${first.sent}. Total awal ${
+        first.written
+      } juga menjumlahkan ${listOf(subtotals)}.`,
+      ask: "yang keliru isinya atau totalnya?",
+    };
+  }
+  const yours = first.sent === first.written ? `tertulis ${first.sent}` : `kamu menulis ${first.sent}`;
+  const row = figures.find(({ kind, row: at }) => kind === "row" && at === first.row);
+  const columnTotal = figures.find(({ kind, column: at }) => kind === "column" && at === first.column);
+  if (row && columnTotal) {
+    const nameOf = ({ name }: Figure) => name.replace("Jumlah ", "");
+    return {
+      shown: `Di awal, baris ${nameOf(row)} berisi ${before(cells.filter((cell) => cell.row === first.row))} (jumlahnya ${row.real}) dan kolom ${nameOf(
+        columnTotal
+      )} berisi ${before(cells.filter((cell) => cell.column === first.column))} (jumlahnya ${columnTotal.real}). Keduanya bertemu di ${placeOf(
+        first
+      )}, ${yours}.`,
+      ask: "baris mana dan kolom mana yang tidak cocok?",
+    };
+  }
+  const all = before(cells);
+  const total = sum(cells.map(({ real }) => real));
+  return {
+    shown: `Isi rekap awal berjumlah ${all}, totalnya ${total}. Selisih ${total - all} itu ada di ${first.name}: isi bundelnya ${first.real}, ${yours}.`,
+    ask: "angka mana yang tidak sama dengan isi bundelnya?",
+  };
+}
+
+/**
+ * For every recap: a right figure that was changed, then what showed the mistake that was there.
+ * `about` is what the recap is called, `at` the figure of the result card, `opened` the only bundle
+ * that could be opened.
+ */
+export function recapHint(
+  figures: readonly SentFigure[],
+  { about = "rekap", at, opened }: { readonly about?: string; readonly at?: string; readonly opened?: string } = {}
+): IlaHint {
+  const spoiled = figures.filter((figure) => off(figure) && figure.written === figure.real);
+  const changed = spoiled.find(({ id }) => id === at) ?? spoiled[0];
+  const change = changed && `${figureName(changed)} dari ${changed.written} menjadi ${changed.sent}, padahal ${changed.real} sudah benar.`;
+  const { shown, ask } = trace(figures);
+  const inRecap = (text: string) =>
+    about === "rekap" ? text : `Di ${about}, ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+
+  if (figures.every((figure) => figure.written === figure.real || !off(figure))) {
+    return {
+      explain: inRecap(
+        `Yang keliru di awal sudah kamu betulkan. Tetapi kamu mengganti ${change} ${
+          changed.kind === "cell" ? `Isi bundelnya ${changed.real} tiket.` : `Isi yang betul berjumlah ${changed.real}.`
+        }`
+      ),
+      ask: `Di ${about} berikutnya, setelah isinya cocok, angka mana yang masih perlu diganti?`,
+    };
+  }
+  const bundle = figures.find(({ id }) => id === opened);
+  let lead = "";
+  if (change) lead = `Kamu mengganti ${change} `;
+  else if (bundle) lead = `Kamu membuka bundel ${placeOf(bundle)}, isinya ${bundle.real} tiket. `;
+  return { explain: inRecap(`${lead}${shown}`), ask: `Di ${about} berikutnya, ${ask}` };
 }
 
 /* ---------- Cases: the first one is on the card, every next one is new ---------- */
@@ -429,6 +519,14 @@ export function lastProblem(id: RecapId, figures: readonly SentFigure[]): string
   if (total.sent > total.real) return `${total.sent - total.real} botol tidak ada yang minum, tetapi tetap dibayar.`;
   if (total.sent < total.real) return `${total.real - total.sent} tamu tidak dapat air.`;
   return `Airnya pas, tetapi ${elsewhere}`;
+}
+
+/** About one of the three recaps. */
+export function lastRecapHint(id: RecapId, figures: readonly SentFigure[]): IlaHint {
+  return recapHint(figures, {
+    about: `rekap ${RECAP_NAMES[id].toLowerCase()}`,
+    at: id === "cash" ? cashOutcome(figures)?.at : undefined,
+  });
 }
 
 /** What was off in the recap as it came, shown once it is over. */
