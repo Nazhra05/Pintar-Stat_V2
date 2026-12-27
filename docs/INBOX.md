@@ -2,7 +2,7 @@
 
 Not a work order: nothing here is executed until it becomes a task in `TODO.md`. Newest first. Read it only when triaging, or search it by ID or file name.
 
-- **Screens that a text could not repair (C-14, 2026-12-27), the worst first.** Details at the end of `docs/content/petunjuk/B1.md` to `B9.md`.
+- **This and the next three entries are in `tickets/C-15.md`. Screens that a text could not repair (C-14, 2026-12-27), the worst first.** Details at the end of `docs/content/petunjuk/B1.md` to `B9.md`.
   1. **0.3 screen 1 says something untrue.** Two houses in every street can still be judged "uneven" when the estimate is 2 to 4 beside what the houses said (3,891 of 27,000 simulated estimates, 14%); the card then says that the houses stood close together. Also: when none of the ten houses is dry, the estimate that follows is 0, but the button stays off at 0. Fix: judge the spread by the houses, not by the estimate.
   2. **4.2 screens 1 and 3.** The year is the same truck on the same road every time; what the list caused stands only in sentences (up to 119 words). Fix: show the consequence at the row itself. Screen 2 has the same in a smaller form.
   3. **6.1 screen 1.** "The biggest figure gets the trophy" fails first and passes at the second try, because the good end turns around every round. Fix: exchange the second and the third story.
