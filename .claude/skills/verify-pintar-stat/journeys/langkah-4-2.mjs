@@ -75,19 +75,21 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
     }
     return found;
   };
-  /** Does what the notes on the desk say. */
-  const followNotes = async () => {
-    for (const note of await page.locator(".l42-note").allTextContents()) {
+  // A row that went wrong also tells what came of it
+  const tile = (name) => page.getByRole("button", { name: new RegExp(`^${name}(,|$)`) });
+  /** Does what these notes on the desk say. */
+  const followNotes = async (notes) => {
+    for (const note of notes) {
       const moved = /^(.+) sekarang dicatat dinas lain\.$/.exec(note);
       const changed = /^(.+) sekarang dicatat (.+)\.$/.exec(note);
       const ended = /^Program (.+) sudah selesai\.$/.exec(note);
       const added = /^Mulai tahun ini petugasmu mencatat (.+), (.+)\.$/.exec(note);
       const named = (name) => name[0].toUpperCase() + name.slice(1);
-      if (moved) await button(`Keluarkan ${moved[1]} dari daftar`).click();
+      if (moved) await tile(`Keluarkan ${moved[1]} dari daftar`).click();
       else if (changed) await schedule(changed[1], EVERY[changed[2]]);
-      else if (ended) await button(`Keluarkan ${named(ended[1])} dari daftar`).click();
+      else if (ended) await tile(`Keluarkan ${named(ended[1])} dari daftar`).click();
       else {
-        await button(`Taruh ${named(added[1])} di daftar, dicatat petugasmu`).click();
+        await tile(`Taruh ${named(added[1])} di daftar`).click();
         await expect(dock("Kirim daftarnya")).toBeDisabled(); // a row needs a schedule
         await schedule(named(added[1]), EVERY[added[2]]);
       }
@@ -184,14 +186,24 @@ export default async function daftarData({ page, expect, step, shot, db, fillCar
   expect(notes).toHaveLength(4);
   await skipAhead();
   await expect(troubles).toHaveCount(4);
-  await expect(page.locator(".l42-fits")).toHaveCount(4);
   await says("baris lagi yang ditandai");
   await view("old-list-unchanged");
 
-  step("other notes: the list is brought up to date");
-  await again("Coba tahun yang lain");
-  expect(await page.locator(".l42-note").allTextContents()).not.toEqual(notes);
-  await followNotes();
+  step("the same list comes back with four marks; what is repaired stays repaired");
+  const marks = page.locator(".l42-file--marked");
+  await again("Perbaiki daftarnya");
+  expect(await page.locator(".l42-note").allTextContents()).toEqual(notes);
+  await expect(marks).toHaveCount(4);
+  await view("old-list-marked");
+  await followNotes(notes.slice(0, 2));
+  await expect(marks).toHaveCount(2);
+  await skipAhead();
+  await expect(troubles).toHaveCount(2);
+  await again("Perbaiki daftarnya");
+  await expect(marks).toHaveCount(2);
+  await view("old-list-half");
+  await followNotes(notes.slice(2));
+  await expect(marks).toHaveCount(0);
   await view("old-list-changed");
   await skipAhead();
   await says("Daftarmu cocok dengan keadaan sekarang."); await says("Daftar Data");

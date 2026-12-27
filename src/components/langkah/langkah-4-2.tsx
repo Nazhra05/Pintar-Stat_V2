@@ -35,9 +35,9 @@ import {
   deskHint,
   deskOf,
   figureOn,
-  fittingSchedule,
   frontOf,
   listOutcome,
+  marksOf,
   nameOf,
   oldListHint,
   oldListOf,
@@ -114,15 +114,12 @@ const SEEKERS = [...new Set(Object.values(SEEKER))].flatMap((name) => [personSrc
 /* ---------- The list, opened by whoever looks for a figure ---------- */
 
 const OPEN_MS = 1000;
-const NOT_LISTED = "tidak didaftar";
 
 interface SentRow {
   readonly find: Find;
   readonly name: string;
   /** Left out where the list has no schedules yet, and where the row is missing. */
   readonly schedule?: string;
-  /** What fits, when the last test is over and this row does not. */
-  readonly fits?: string;
 }
 
 function Slot({ kind, text, from }: { readonly kind: "listed" | "empty" | "desk"; readonly text: string; readonly from?: string }) {
@@ -177,7 +174,7 @@ function OpenedList({ rows, opened, worst }: {
   }, [opened, worst, reducedMotion]);
   return (
     <ol ref={list} className="l42-opened" aria-label="Daftar yang kamu kirim" aria-live="polite">
-      {rows.map(({ find, name, schedule, fits }, i) => {
+      {rows.map(({ find, name, schedule }, i) => {
         const { about, who, month, after, trouble } = find;
         const isOpen = i < opened;
         if (!isOpen && trouble?.kind === "missing") return null;
@@ -200,7 +197,6 @@ function OpenedList({ rows, opened, worst }: {
                   </p>
                   <Found find={find} />
                   <p className="l42-after">{after}</p>
-                  {fits ? <p className="l42-fits">Yang cocok: {fits}</p> : null}
                 </>
               ) : null}
             </div>
@@ -227,11 +223,16 @@ function placeAt(event: Event, info: PanInfo): Place | null {
 function FileTile({
   id,
   place,
+  line,
+  marked,
   onMove,
   onHover,
 }: {
   readonly id: DataId;
   readonly place: Place;
+  /** Below the name: who made it, or what came of it when the list was sent. */
+  readonly line?: string;
+  readonly marked: boolean;
   readonly onMove: () => void;
   readonly onHover: (place: Place | null) => void;
 }) {
@@ -241,8 +242,11 @@ function FileTile({
   return (
     <motion.button
       type="button"
-      className="l42-file"
-      aria-label={place === "desk" ? `Taruh ${name} di daftar, ${frontOf(id)}` : `Keluarkan ${name} dari daftar`}
+      className={`l42-file ${marked ? "l42-file--marked" : ""}`}
+      aria-label={
+        (place === "desk" ? `Taruh ${name} di daftar` : `Keluarkan ${name} dari daftar`) +
+        (line && (marked || place === "desk") ? `, ${line}` : "")
+      }
       drag
       dragControls={controls}
       dragListener={false}
@@ -272,7 +276,7 @@ function FileTile({
       <Art about={id} />
       <span>
         <strong>{name}</strong>
-        <small>{frontOf(id)}</small>
+        {line ? <small>{line}</small> : null}
       </span>
       {place === "list" ? (
         <svg className="l42-out" viewBox="0 0 16 16" aria-hidden="true">
@@ -308,11 +312,13 @@ function DeskAndList({
   items,
   list,
   notes,
+  marks,
   onChange,
 }: {
   readonly items: readonly Item[];
   readonly list: DataList;
   readonly notes?: readonly string[];
+  readonly marks?: ReturnType<typeof marksOf>;
   readonly onChange: (list: DataList) => void;
 }) {
   const [over, setOver] = useState<Place | null>(null);
@@ -322,6 +328,9 @@ function DeskAndList({
       key={id}
       id={id}
       place={place}
+      // Beside the notes it would contradict them: some of it is no longer recorded by the own officers
+      line={marks?.get(id) ?? (notes ? undefined : frontOf(id))}
+      marked={marks?.has(id) ?? false}
       onHover={setOver}
       onMove={() =>
         onChange(place === "desk" ? [...list, { id, schedule: null }] : list.filter((row) => row.id !== id))
@@ -567,6 +576,8 @@ interface Work {
   readonly list: DataList;
   /** Null as long as the list has not been sent. */
   readonly opened: number | null;
+  /** The list that went wrong, while the learner repairs it. */
+  readonly sent?: DataList;
 }
 
 function newWork(step: number, round: number): Work {
@@ -646,6 +657,12 @@ export function Langkah42({
   const send = () => {
     toTop();
     change({ opened: reducedMotion ? finds.length : 0 });
+  };
+
+  /** Last year's list is the learner's own work by now, so it stays. */
+  const repair = () => {
+    change({ opened: null, sent: list });
+    toTop();
   };
 
   const nextRound = () => {
@@ -779,7 +796,7 @@ export function Langkah42({
     const { items, notes } = old;
     instruction = {
       task: "Kirim daftar data ke Diskominfo.",
-      onStage: "Kirim daftar untuk tahun depan. Catatan di meja berisi kabar terbaru.",
+      onStage: "Ini daftar tahun lalu. Perbarui sesuai catatan di meja, lalu kirim.",
       how: "Isi dan jadwal boleh diubah. Yang tidak disebut catatan berarti tetap.",
     };
     primaryDisabled = list.length === 0 || list.some(({ schedule }) => schedule === null);
@@ -795,12 +812,20 @@ export function Langkah42({
         },
       },
       () => oldListHint(old, list),
-      "Coba tahun yang lain",
-      nextRound,
+      "Perbaiki daftarnya",
+      repair,
       "Lanjut",
       toNextScreen
     );
-    screen = <DeskAndList items={items} list={list} notes={notes} onChange={(next) => change({ list: next })} />;
+    screen = (
+      <DeskAndList
+        items={items}
+        list={list}
+        notes={notes}
+        marks={work.sent && marksOf(items, work.sent, list)}
+        onChange={(next) => change({ list: next })}
+      />
+    );
   } else {
     instruction = {
       task: "Daftarkan satu data kantormu.",
@@ -863,11 +888,7 @@ export function Langkah42({
     if (find.about === "own") return { find, name: name.trim(), schedule: ownSchedule ?? undefined };
     const { about } = find;
     const row = list.find(({ id }) => id === about);
-    const base = { find, name: nameOf(about), schedule: row?.schedule ?? undefined };
-    if (step !== 2 || !over || !find.trouble) return base;
-    const fitting = fittingSchedule(oldListOf(round).items.find(({ id }) => id === about)!);
-    if (!fitting) return { ...base, fits: NOT_LISTED };
-    return { ...base, fits: row ? fitting : `didaftar, ${fitting}` };
+    return { find, name: nameOf(about), schedule: row?.schedule ?? undefined };
   });
 
   const goBack = () => {

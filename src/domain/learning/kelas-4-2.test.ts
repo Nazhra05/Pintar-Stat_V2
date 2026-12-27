@@ -10,6 +10,7 @@ import {
   fittingSchedule,
   frontOf,
   listOutcome,
+  marksOf,
   nameOf,
   oldListHint,
   oldListOf,
@@ -229,7 +230,26 @@ describe("last year's list", () => {
     }
   });
 
-  it("changes other rows on a second try", () => {
+  it("marks what went wrong until the learner changes that row, and never says whether the change fits", () => {
+    for (const round of ROUNDS.slice(0, 7)) {
+      const { items, list: sent } = oldListOf(round);
+      const finds = openList(items, sent);
+      const wrong = finds.filter(({ trouble }) => trouble);
+      expect(marksOf(items, sent, sent)).toEqual(new Map(wrong.map(({ about, after }) => [about, after])));
+      for (const { about } of wrong) {
+        const item = items.find(({ id }) => id === about)!;
+        for (const schedule of everySchedule) {
+          const others = sent.filter(({ id }) => id !== item.id);
+          const list = schedule === undefined ? others : [...others, { id: item.id, schedule }];
+          const untouched = sent.find(({ id }) => id === item.id)?.schedule === schedule;
+          expect(marksOf(items, sent, list).has(item.id), `${item.id} ${schedule}`).toBe(untouched);
+          expect(marksOf(items, sent, list).size).toBe(untouched ? 4 : 3);
+        }
+      }
+    }
+  });
+
+  it("changes other rows when the Langkah is repeated", () => {
     const answer = (round: number) => oldListOf(round).items.slice(0, 4).map(fittingSchedule);
     for (const round of ROUNDS) {
       expect(answer(round + 1)).not.toEqual(answer(round));

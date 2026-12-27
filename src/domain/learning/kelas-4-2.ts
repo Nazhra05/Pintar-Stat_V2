@@ -623,7 +623,20 @@ export function fittingSchedule({ forms }: Item): Schedule | null {
   return forms === null ? null : rhythmOf(forms);
 }
 
-/** From the note, or from its absence, to one row of the list. The next try brings another list. */
+/**
+ * What came of the rows that went wrong when `sent` was opened, while the learner repairs it. A row loses
+ * its mark as soon as it is changed, also to something that does not fit: only sending shows that.
+ */
+export function marksOf(items: readonly Item[], sent: DataList, list: DataList): ReadonlyMap<Find["about"], string> {
+  const scheduleIn = (rows: DataList, about: Find["about"]) => rows.find(({ id }) => id === about)?.schedule;
+  return new Map(
+    openList(items, sent)
+      .filter(({ about, trouble }) => trouble && scheduleIn(sent, about) === scheduleIn(list, about))
+      .map(({ about, after }) => [about, after])
+  );
+}
+
+/** From the note, or from its absence, to one row of the list. The other rows are left to the learner. */
 export function oldListHint({ items, notes }: OldList, list: DataList): IlaHint {
   const item = worstOf(items, list);
   const name = nameOf(item.id);
@@ -638,7 +651,7 @@ export function oldListHint({ items, notes }: OldList, list: DataList): IlaHint 
         ? `Di catatan tertulis “${note.slice(0, -1)}”.`
         : `“${name}” tidak disebut di catatan mana pun, jadi masih sama seperti tahun lalu.`
     } ${fitting ? `Barisnya perlu ada, dengan jadwal ${fitting}` : "Barisnya tidak perlu ada lagi"}, sedangkan ${yours}.`,
-    ask: "Di daftar berikutnya, apa yang diubah oleh tiap catatan?",
+    ask: "Apakah tiap catatan di meja sudah kamu ikuti?",
   };
 }
 
