@@ -454,6 +454,11 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Decision:** Profil of every approved account leads to `/daftar/ubah`. The request goes to the queue of the admin, with "Pindah dari ...". While it waits the person counts in no OPD ranking and does not see it; progress, Gelar and Dataku stay. After approval the Langkah of this month count for the new OPD. A request that waits cannot be sent over. A rejected one is corrected in `/daftar` like any registration. "Umum" is not offered there.
 - **Consequence:** `users.previous_opd_id` (migration `0007_move_opd`), kept only until the admin approves; `registerAgent`, `decideRegistration`, `/privasi`. `/daftar` itself leads an approved account to Beranda.
 
+### D-64 The OPD ranking has no months (Decided, 2026-12-27; amends D-21, D-55 and D-63)
+- **Reason:** the ranking is a race through the material, and in the end everybody finishes. A Langkah counts once, so a monthly reset would have put the OPD that finished everything last in the next month, and the scores of the demo would have been gone on 1 January.
+- **Decision:** the score is all Langkah finished so far by the approved agents, divided by their number. With the same score, also when all are done, the OPD that was first stands above. An agent who moves takes all their Langkah to the new OPD. No archive of months.
+- **Consequence:** `opd-rank.ts`, `standings.ts`, Peringkat, Profil, `PRD.md` (FR-04, FR-07, FR-10). When the Langkah left cannot bring the own OPD past the next one, Peringkat counts these instead. Open: a new agent lowers the average of an OPD that had finished.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

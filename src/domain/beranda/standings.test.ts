@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { chase, rankOpds, type OpdMonth } from "./standings";
+import { chase, rankOpds, type OpdProgress } from "./standings";
 
-const opd = (name: string, agents: number, done: number, lastAt: number | null = done > 0 ? 1 : null): OpdMonth => ({ id: name, slug: name, name, agents, done, lastAt });
-const ranks = (all: readonly OpdMonth[]) => rankOpds(all).map(({ name, rank }) => [name, rank]);
+const opd = (name: string, agents: number, done: number, lastAt: number | null = done > 0 ? 1 : null): OpdProgress => ({ id: name, slug: name, name, agents, done, lastAt });
+const LANGKAH = 30;
+const ranks = (all: readonly OpdProgress[]) => rankOpds(all).map(({ name, rank }) => [name, rank]);
 
-describe("the ranking of the OPD in a month", () => {
+describe("the ranking of the OPD", () => {
   it("goes by Langkah per agent, not by Langkah", () => {
     expect(ranks([opd("many", 4, 6), opd("few", 1, 2)])).toEqual([["few", 1], ["many", 2]]);
   });
@@ -20,8 +21,8 @@ describe("the ranking of the OPD in a month", () => {
 });
 
 describe("what the own OPD needs to pass the next one", () => {
-  const steps = (all: readonly OpdMonth[]) => {
-    const found = chase(rankOpds(all), "own");
+  const steps = (all: readonly OpdProgress[]) => {
+    const found = chase(rankOpds(all), "own", LANGKAH);
     return [found?.ahead?.name ?? null, found?.steps];
   };
 
@@ -35,7 +36,7 @@ describe("what the own OPD needs to pass the next one", () => {
   it("is right: with that many it stands above, with one less it does not", () => {
     for (const agents of [1, 2, 3, 5]) for (const done of [0, 1, 4]) for (const [a, d] of [[1, 7], [2, 9], [3, 20]]) {
       const all = (more: number) => rankOpds([opd("next", a, d, 1), opd("own", agents, done + more, done + more > 0 ? 2 : null)]);
-      const { steps: needed } = chase(all(0), "own")!;
+      const needed = chase(all(0), "own", LANGKAH)!.steps!;
       expect(all(needed)[0].name).toBe("own");
       expect(all(needed - 1)[0].name).toBe("next");
     }
@@ -46,8 +47,15 @@ describe("what the own OPD needs to pass the next one", () => {
     expect(steps([opd("other", 1, 0), opd("own", 2, 0)])).toEqual([null, 1]);
   });
 
+  it("promises no passing that the Langkah left cannot bring, and counts these instead", () => {
+    const own = (agents: number, done: number) => chase(rankOpds([opd("next", 2, 60, 1), opd("own", agents, done, 2)]), "own", LANGKAH);
+    expect(own(2, 57)).toMatchObject({ steps: null, left: 3 });
+    expect(own(2, 60)).toMatchObject({ steps: null, left: 0 });
+    expect(chase(rankOpds([opd("next", 2, 59, 1), opd("own", 2, 57, 2)]), "own", LANGKAH)).toMatchObject({ steps: 3, left: 3 });
+  });
+
   it("has nobody ahead of the first, and nothing to say about an OPD that is not there", () => {
-    expect(chase(rankOpds([opd("own", 1, 3), opd("b", 1, 1)]), "own")?.ahead).toBeNull();
-    expect(chase(rankOpds([opd("b", 1, 1)]), "own")).toBeNull();
+    expect(chase(rankOpds([opd("own", 1, 3), opd("b", 1, 1)]), "own", LANGKAH)?.ahead).toBeNull();
+    expect(chase(rankOpds([opd("b", 1, 1)]), "own", LANGKAH)).toBeNull();
   });
 });

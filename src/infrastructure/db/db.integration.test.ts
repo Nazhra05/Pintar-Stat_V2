@@ -11,7 +11,7 @@ import {
 import { closeDb, db } from "@/infrastructure/db/client";
 import { getDataku, updateDataku } from "@/infrastructure/db/dataku";
 import { completeCourseStep, getCourseOverview, getLearnerProgress } from "@/infrastructure/db/learner-progress";
-import { getOpdRankingThisMonth, getOpdRankThisMonth } from "@/infrastructure/db/opd-rank";
+import { getOpdRanking, getOpdRank } from "@/infrastructure/db/opd-rank";
 import { DEV_USER, seedCoreData, seedDevProgress } from "@/infrastructure/db/seed-data";
 import {
   courses,
@@ -75,8 +75,7 @@ describe("registration and approval", () => {
   });
 
   it("lets an approved agent ask for another OPD: out of the ranking until the admin agrees, and the progress stays", async () => {
-    const now = new Date();
-    const scoreOf = async (opdId: string) => (await getOpdRankingThisMonth(db, now)).find((o) => o.id === opdId)!;
+    const scoreOf = async (opdId: string) => (await getOpdRanking(db)).find((o) => o.id === opdId)!;
     const queued = async () => (await listPendingRegistrations(db)).find((r) => r.email === AGENT_EMAIL);
     const nameOf = async (opdId: string) => (await db.select().from(opds).where(eq(opds.id, opdId)))[0].name;
     await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti", opdId: opdA });
@@ -150,7 +149,7 @@ describe("registration and approval", () => {
 
   it("counts an agent in the OPD ranking only after approval", async () => {
     const now = new Date();
-    const scoreOfA = async () => (await getOpdRankingThisMonth(db, now)).find((o) => o.id === opdA)!.score;
+    const scoreOfA = async () => (await getOpdRanking(db)).find((o) => o.id === opdA)!.score;
     const before = await scoreOfA();
 
     await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti", opdId: opdA });
@@ -170,7 +169,7 @@ describe("registration and approval", () => {
 describe("accounts from outside the OPD", () => {
   it("never puts BPS or the public in the OPD ranking, however much they learn", async () => {
     await seedCoreData(db);
-    const before = await getOpdRankingThisMonth(db, new Date());
+    const before = await getOpdRanking(db);
     const outside = await db.select().from(opds).where(inArray(opds.kind, ["bps", "umum"]));
     expect(outside.map((o) => o.slug).sort()).toEqual(["bps", "umum"]);
     const steps = await db.select({ id: courseSteps.id }).from(courseSteps);
@@ -181,7 +180,7 @@ describe("accounts from outside the OPD", () => {
         const { id } = (await getAccountByEmail(db, email))!;
         await db.insert(stepCompletions).values(steps.map((s) => ({ userId: id, stepId: s.id, completedAt: new Date() })));
       }
-      expect(await getOpdRankingThisMonth(db, new Date())).toEqual(before);
+      expect(await getOpdRanking(db)).toEqual(before);
     } finally {
       await removeTestAgents();
     }
@@ -465,11 +464,11 @@ describe("account and learning data foundation", () => {
     ]);
   });
 
-  it("ranks Diskominfo 7 of 10 at state new, and gives an OPD without a Langkah this month no number", async () => {
+  it("ranks Diskominfo 7 of 10 at state new, and gives an OPD without a Langkah of an approved agent no number", async () => {
     await seedCoreData(db);
     await seedDevProgress(db, "new");
     const [dev] = await db.select().from(opds).where(eq(opds.slug, "diskominfo-solsel"));
-    expect(await getOpdRankThisMonth(db, dev.id, new Date())).toEqual({ rank: 7, total: 10 });
+    expect(await getOpdRank(db, dev.id)).toEqual({ rank: 7, total: 10 });
 
     const slugs = ["aaa-tie-1", "aaa-tie-2"];
     try {
@@ -489,15 +488,15 @@ describe("account and learning data foundation", () => {
         .insert(stepCompletions)
         .values({ userId: user.id, stepId: step.id, completedAt: new Date(Date.now() - 40 * 86_400_000) });
 
-      expect(await getOpdRankThisMonth(db, tie1.id, new Date())).toEqual({ rank: null, total: 12 });
-      expect(await getOpdRankThisMonth(db, tie2.id, new Date())).toEqual({ rank: null, total: 12 });
+      expect(await getOpdRank(db, tie1.id)).toEqual({ rank: null, total: 12 });
+      expect(await getOpdRank(db, tie2.id)).toEqual({ rank: null, total: 12 });
     } finally {
       await db.delete(users).where(eq(users.email, "tie@pintar-stat.local"));
       await db.delete(opds).where(inArray(opds.slug, slugs));
     }
   });
 
-  it("re-seeding refreshes stale dummy completions into the current month", async () => {
+  it("re-seeding refreshes stale dummy completions", async () => {
     await seedCoreData(db);
     const [romeo] = await db.select({ id: users.id }).from(users).where(eq(users.fullName, "Agen Romeo"));
     await db
@@ -514,42 +513,17 @@ describe("account and learning data foundation", () => {
     for (const r of rows) expect(Date.now() - r.at.getTime()).toBeLessThan(60_000);
   });
 
-  it("counts completions by the Asia/Jakarta month boundary", async () => {
+  it("keeps counting a Langkah of an earlier month", async () => {
     await seedCoreData(db);
     await seedDevProgress(db, "new");
-    const now = new Date("2026-11-01T01:00:00+07:00");
-    const slugs = ["bnd-in", "bnd-out"];
-    const emails = ["bnd-in@pintar-stat.local", "bnd-out@pintar-stat.local"];
-    try {
-      const [inOpd, outOpd] = await db
-        .insert(opds)
-        .values([
-          { slug: slugs[0], name: "Bnd In" },
-          { slug: slugs[1], name: "Aaa Bnd Out" },
-        ])
-        .returning({ id: opds.id });
-      const inserted = await db
-        .insert(users)
-        .values([
-          { opdId: inOpd.id, status: "approved" as const, fullName: "Bnd In", email: emails[0] },
-          { opdId: outOpd.id, status: "approved" as const, fullName: "Bnd Out", email: emails[1] },
-        ])
-        .returning({ id: users.id, email: users.email });
-      const idOf = (email: string) => inserted.find((u) => u.email === email)!.id;
-      const [step] = await db.select({ id: courseSteps.id }).from(courseSteps).limit(1);
-      await db.insert(stepCompletions).values([
-        { userId: idOf(emails[0]), stepId: step.id, completedAt: new Date("2026-10-31T18:00:00Z") },
-        { userId: idOf(emails[1]), stepId: step.id, completedAt: new Date("2026-10-31T16:59:00Z") },
-      ]);
-
-      const rankIn = await getOpdRankThisMonth(db, inOpd.id, now);
-      const rankOut = await getOpdRankThisMonth(db, outOpd.id, now);
-      expect(rankIn.rank).not.toBeNull();
-      expect(rankOut.rank).toBeNull();
-    } finally {
-      await db.delete(users).where(inArray(users.email, emails));
-      await db.delete(opds).where(inArray(opds.slug, slugs));
-    }
+    const [dev] = await db.select().from(opds).where(eq(opds.slug, "diskominfo-solsel"));
+    const own = async () => (await getOpdRanking(db)).find((o) => o.id === dev.id)!;
+    const before = await own();
+    const [step] = await db.select({ id: courseSteps.id }).from(courseSteps).limit(1);
+    await db
+      .insert(stepCompletions)
+      .values({ userId: await rahmiId(), stepId: step.id, completedAt: new Date(Date.now() - 40 * 86_400_000) });
+    expect((await own()).done).toBe(before.done + 1);
   });
 
   it("scores an OPD by completions per user, not by raw completions", async () => {
@@ -579,8 +553,8 @@ describe("account and learning data foundation", () => {
         [emails[0], emails[1], emails[4]].map((email) => ({ userId: idOf(email), stepId: step.id, completedAt: new Date() })),
       );
 
-      const rankMany = await getOpdRankThisMonth(db, many.id, new Date());
-      const rankOne = await getOpdRankThisMonth(db, one.id, new Date());
+      const rankMany = await getOpdRank(db, many.id);
+      const rankOne = await getOpdRank(db, one.id);
       expect(rankOne.rank).toBeLessThan(rankMany.rank!);
     } finally {
       await db.delete(users).where(inArray(users.email, emails));

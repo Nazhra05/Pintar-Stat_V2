@@ -2,10 +2,9 @@ import { connection } from "next/server";
 import { AppScreen } from "@/components/home/beranda";
 import { PendingNotice } from "@/components/home/pending-notice";
 import { PeringkatView } from "@/components/home/peringkat-view";
-import { periodOf } from "@/domain/beranda/period";
 import { requireAgent } from "@/infrastructure/auth/session";
 import { db } from "@/infrastructure/db/client";
-import { getOpdRankingThisMonth } from "@/infrastructure/db/opd-rank";
+import { getOpdRanking } from "@/infrastructure/db/opd-rank";
 
 export default async function PeringkatPage() {
   await connection();
@@ -26,12 +25,11 @@ export default async function PeringkatPage() {
     );
   }
 
-  const now = new Date();
-  const standings = await getOpdRankingThisMonth(db, now);
+  const standings = await getOpdRanking(db);
 
   return (
     <AppScreen isAdmin={account.isAdmin}>
-      <PeringkatView standings={standings} userOpdId={account.opdId} period={periodOf(now)} />
+      <PeringkatView standings={standings} userOpdId={account.opdId} />
     </AppScreen>
   );
 }

@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { AppScreen } from "@/components/home/beranda";
 import { PustakaView } from "@/components/home/pustaka-view";
 import { LANGKAH_CARDS } from "@/components/langkah/cards";
-import { periodOf } from "@/domain/beranda/period";
+import { monthNameOf } from "@/domain/beranda/period";
 import { makeStepKey } from "@/domain/learning/kelas-meta";
 import { builtLangkah } from "@/domain/learning/langkah-catalog";
 import { requireAgent } from "@/infrastructure/auth/session";
@@ -30,7 +30,7 @@ export default async function PustakaPage() {
         cards={cards}
         dataku={await getDataku(db, account.id)}
         kelasNames={Object.fromEntries(overview.map(({ position, name }) => [position, name]))}
-        monthName={periodOf(new Date()).monthName}
+        monthName={monthNameOf(new Date())}
         partiesArt={LANGKAH_CARDS["4.1"].art}
       />
     </AppScreen>

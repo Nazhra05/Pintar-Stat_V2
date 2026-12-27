@@ -79,7 +79,7 @@ export function ProfilView({
           <li>
             {rank ? (
               <Link href="/peringkat">
-                <span>Peringkat OPD bulan ini</span>
+                <span>Peringkat OPD</span>
                 <strong>{rank.rank === null ? "Belum mulai" : `${rank.rank} dari ${rank.total}`}</strong>
                 <Icon name="next" />
               </Link>

@@ -2,8 +2,7 @@ import { sql } from "drizzle-orm";
 import { rankOpds, type OpdStanding } from "@/domain/beranda/standings";
 import type { Database } from "@/infrastructure/db/client";
 
-export async function getOpdRankingThisMonth(db: Database, now: Date): Promise<readonly OpdStanding[]> {
-  const nowTs = sql`${now.toISOString()}::timestamptz`;
+export async function getOpdRanking(db: Database): Promise<readonly OpdStanding[]> {
   const result = await db.execute(sql`
     select o.id, o.slug, o.name,
       count(distinct u.id)::int as agents,
@@ -12,8 +11,6 @@ export async function getOpdRankingThisMonth(db: Database, now: Date): Promise<r
     from opds o
     left join users u on u.opd_id = o.id and u.status = 'approved'
     left join step_completions sc on sc.user_id = u.id
-      and date_trunc('month', sc.completed_at at time zone 'Asia/Jakarta')
-        = date_trunc('month', ${nowTs} at time zone 'Asia/Jakarta')
     where o.kind = 'opd'
     group by o.id, o.slug, o.name
   `);
@@ -30,7 +27,7 @@ export async function getOpdRankingThisMonth(db: Database, now: Date): Promise<r
   );
 }
 
-export async function getOpdRankThisMonth(db: Database, opdId: string, now: Date) {
-  const ranking = await getOpdRankingThisMonth(db, now);
+export async function getOpdRank(db: Database, opdId: string) {
+  const ranking = await getOpdRanking(db);
   return { rank: ranking.find((o) => o.id === opdId)?.rank ?? null, total: ranking.length };
 }

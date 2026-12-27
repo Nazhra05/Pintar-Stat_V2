@@ -19,7 +19,7 @@ Canonical schema: `src/infrastructure/db/schema.ts` (PostgreSQL via `pg` + Drizz
 - `courses` (`id`, `position`, `name`, `title`, timestamps): ordered Kelas chain (Kelas 0 through Kelas 8, D-22).
 - `course_steps` (`id`, `course_id` -> `courses.id`, `position`, `name`, timestamps; unique `(course_id, position)`): Langkah inside each Kelas.
 - `step_completions` (`id`, `user_id` -> `users.id`, `step_id` -> `course_steps.id`, `completed_at`; unique `(user_id, step_id)`): per-agent step completion log.
-- Monthly OPD ranking archives and parked test/certificate/prize tables: `TBD (see DECISIONS.md)`.
+- Parked test/certificate/prize tables: `TBD (see DECISIONS.md)`.
 
 ## 3. API contracts and error convention
 - No HTTP JSON API routes except `/api/auth/[...nextauth]`, owned by Auth.js. Pages read server-side in Server Components (`connection()` first).

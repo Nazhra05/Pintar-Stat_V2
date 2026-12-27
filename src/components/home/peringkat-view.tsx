@@ -2,6 +2,7 @@ import Link from "next/link";
 import { OpdPicture } from "@/components/icons/opd-picture";
 import { briefOpdName, shortOpdName } from "@/components/shell/nav-items";
 import { chase, type Chase, type OpdStanding } from "@/domain/beranda/standings";
+import { ALL_STEP_KEYS } from "@/domain/learning/kelas-meta";
 import { Icon } from "./icon";
 import { PeringkatInfoBtn } from "./peringkat-info-btn";
 import "./beranda.css";
@@ -43,39 +44,36 @@ function PlaceMark({ place }: { readonly place: number }) {
 }
 
 /** Where the own OPD stands, and what would bring it past the next one. */
-function chaseText({ own, ahead, steps }: Chase, second: OpdStanding | undefined): readonly [string, string] {
+function chaseText({ own, ahead, left, steps }: Chase, second: OpdStanding | undefined): readonly [string, string] {
   if (ahead) {
-    const where = own.rank === null ? "OPD-mu belum mulai bulan ini." : `OPD-mu nomor ${own.rank}.`;
+    const where = own.rank === null ? "OPD-mu belum mulai." : `OPD-mu nomor ${own.rank}.`;
+    if (left === 0) return [where, "Semua agennya sudah menyelesaikan semua Langkah."];
+    if (steps === null) return [where, `${NUMBER_WORDS[left] ?? left} Langkah lagi sampai semua agennya selesai.`];
     return [where, `${NUMBER_WORDS[steps] ?? steps} Langkah lagi untuk melewati ${shortOpdName(ahead.name)}.`];
   }
-  if (own.rank === null) return ["Belum ada OPD yang mulai bulan ini.", "Satu Langkah membawa OPD-mu ke nomor 1."];
-  return ["OPD-mu nomor 1 bulan ini.", second ? `${shortOpdName(second.name)} tepat di belakangmu.` : ""];
+  if (own.rank === null) return ["Belum ada OPD yang mulai.", "Satu Langkah membawa OPD-mu ke nomor 1."];
+  return ["OPD-mu nomor 1.", second ? `${shortOpdName(second.name)} tepat di belakangmu.` : ""];
 }
 
 export function PeringkatView({
   standings,
   userOpdId,
-  period,
 }: {
   readonly standings: readonly OpdStanding[];
   readonly userOpdId: string;
-  readonly period: { readonly monthName: string; readonly daysLeft: number };
 }) {
   const podium = Array.from({ length: PLACES }, (_, i) => standings.find(({ rank }) => rank === i + 1));
   const rest = standings.filter(({ rank }) => rank === null || rank > PLACES);
-  const own = chase(standings, userOpdId);
+  const own = chase(standings, userOpdId, ALL_STEP_KEYS.length);
   const [where, goal] = own ? chaseText(own, podium[1]) : [];
 
   return (
     <div className="bd-column">
       <header className="bd-rank-head">
         <h1 className="bd-h1">Peringkat OPD</h1>
-        <p className="bd-lead">
-          {period.monthName}, tersisa {period.daysLeft} hari
-        </p>
       </header>
 
-      <ol className="bd-podium" aria-label="Tiga besar OPD bulan ini">
+      <ol className="bd-podium" aria-label="Tiga besar OPD">
         {podium.map((opd, i) => (
           <li key={i} className={opd ? "" : "bd-podium-free"}>
             {opd ? (
@@ -125,7 +123,7 @@ export function PeringkatView({
               <span className="bd-ranks-who">
                 <span className="bd-ranks-name">{shortOpdName(name)}</span>
                 <span className="bd-ranks-done">
-                  {rank === null ? "Belum mulai bulan ini" : `${done} Langkah dari ${agents} agen`}
+                  {rank === null ? "Belum mulai" : `${done} Langkah dari ${agents} agen`}
                 </span>
               </span>
               {rank === null ? null : <span className="bd-score">{formatScore(score)}</span>}

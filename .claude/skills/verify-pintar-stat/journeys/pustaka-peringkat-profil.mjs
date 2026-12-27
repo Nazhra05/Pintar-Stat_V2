@@ -14,7 +14,7 @@ export default async function pages({ page, expect, step, shot, db, signIn, view
       .map((one) => one.className))).toEqual([]);
     await shot(name, { fullPage: true });
   };
-  const podium = page.getByLabel("Tiga besar OPD bulan ini").getByRole("listitem");
+  const podium = page.getByLabel("Tiga besar OPD").getByRole("listitem");
   const others = page.getByRole("list", { name: "OPD lainnya" }).getByRole("listitem");
   const chase = page.locator(".bd-go");
 
@@ -25,7 +25,7 @@ export default async function pages({ page, expect, step, shot, db, signIn, view
   await go("/peringkat");
   await expect(podium).toHaveCount(3);
   await expect(podium.first()).toContainText("Dinas Komunikasi dan Informatika");
-  await expect(chase).toContainText("OPD-mu nomor 1 bulan ini.");
+  await expect(chase).toContainText("OPD-mu nomor 1.");
   await expect(others).toHaveCount(7);
   await expect(page.locator(".bd-podium .bd-opd svg, .bd-ranks .bd-opd svg")).toHaveCount(10);
   await expect(others.filter({ hasText: "Dinas Pertanian" })).toContainText("3 Langkah dari 2 agen");

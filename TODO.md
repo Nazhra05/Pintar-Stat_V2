@@ -42,6 +42,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-27 · UI-12 · Peringkat counts all Langkah finished so far, without months (D-64). · see git log
 - 2026-12-27 · F-08 · An approved agent asks in Profil to move to another OPD, and the admin approves it (D-63). · see git log
 - 2026-12-27 · UI-11 · Profil: rows for the sound, the WhatsApp of BPS and the privacy page. · see git log
 - 2026-12-27 · UI-10 · Koleksi (`/profil/koleksi`): all nine Gelar with the day they were earned; Profil shows only the way there. · see git log

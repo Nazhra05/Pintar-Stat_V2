@@ -14,12 +14,11 @@ export function PeringkatInfoBtn() {
 
       <DetailSheet open={open} onClose={() => setOpen(false)} title="Cara hitung peringkat">
         <p className="ds-copy">
-          Skor OPD adalah jumlah Langkah yang diselesaikan semua agennya bulan ini, dibagi jumlah agennya. Kalau skornya
+          Skor OPD adalah jumlah Langkah yang sudah diselesaikan semua agennya, dibagi jumlah agennya. Kalau skornya
           sama, OPD yang lebih dulu mencapainya berada di atas.
         </p>
         <p className="ds-copy">
-          Setiap awal bulan semua OPD mulai lagi dari nol. Peringkat ini untuk belajar bersama, bukan penilaian kinerja
-          orang.
+          Peringkat ini untuk belajar bersama, bukan penilaian kinerja orang.
         </p>
       </DetailSheet>
     </>

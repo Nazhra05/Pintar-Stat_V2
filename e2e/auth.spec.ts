@@ -115,7 +115,7 @@ test("register, learn while waiting, get rejected, correct the data, get approve
   await expect(page).toHaveURL("/belajar/kelas-0/langkah-1");
   await page.goto("/peringkat");
   await expect(page.getByText("Akunmu sedang diperiksa admin.")).toBeVisible();
-  await expect(page.getByLabel("Tiga besar OPD bulan ini")).toHaveCount(0);
+  await expect(page.getByLabel("Tiga besar OPD")).toHaveCount(0);
 
   const adminContext = await browser.newContext();
   await signInAs(adminContext, ADMIN_EMAIL, "Admin");
@@ -143,7 +143,7 @@ test("register, learn while waiting, get rejected, correct the data, get approve
   await adminContext.close();
 
   await page.goto("/peringkat");
-  await expect(page.getByLabel("Tiga besar OPD bulan ini")).toBeVisible();
+  await expect(page.getByLabel("Tiga besar OPD")).toBeVisible();
 
   // Signing out ends the session and removes the pages kept for offline use.
   await page.goto("/profil");
@@ -173,12 +173,12 @@ test("somebody of BPS waits for the admin, the public does not, and neither is i
   await expect(page.getByText("Akunmu sedang diperiksa admin.")).toHaveCount(0);
   expect(await accountOf("e2e-umum@pintar-stat.local")).toMatchObject({ status: "approved", opd: "Peserta umum" });
   await page.goto("/peringkat");
-  await expect(page.getByLabel("Tiga besar OPD bulan ini")).toBeVisible();
+  await expect(page.getByLabel("Tiga besar OPD")).toBeVisible();
   await expect(page.getByText("Peserta umum")).toHaveCount(0);
   await expect(page.getByText("Badan Pusat Statistik")).toHaveCount(0);
   await page.goto("/profil");
   await expect(page.getByText("Peserta umum")).toBeVisible();
-  await expect(page.getByText("Peringkat OPD bulan ini")).toHaveCount(0);
+  await expect(page.getByText("Peringkat OPD", { exact: true })).toHaveCount(0);
 
   // 0.4 asks what the own office does: somebody without an OPD imagines one. The Gelar names no agent.
   await pool.query(
@@ -305,7 +305,7 @@ test("the admin switches between the agent and admin views, an agent has no swit
   await roles.getByRole("link", { name: "Agen" }).click();
   await expect(page).toHaveURL("/beranda");
   await page.goto("/peringkat");
-  await expect(page.getByLabel("Tiga besar OPD bulan ini")).toBeVisible();
+  await expect(page.getByLabel("Tiga besar OPD")).toBeVisible();
   await expect(roles).toBeVisible();
 });
 

@@ -4,17 +4,16 @@ import { ProfilView } from "@/components/home/profil-view";
 import { requireAgent } from "@/infrastructure/auth/session";
 import { db } from "@/infrastructure/db/client";
 import { getCourseOverview, getLearnerProgress } from "@/infrastructure/db/learner-progress";
-import { getOpdRankThisMonth } from "@/infrastructure/db/opd-rank";
+import { getOpdRank } from "@/infrastructure/db/opd-rank";
 
 export default async function ProfilPage() {
   await connection();
   const account = await requireAgent("/profil");
 
-  const now = new Date();
   const [path, overview, rank] = await Promise.all([
     getLearnerProgress(db, account.id),
     getCourseOverview(db, account.id),
-    account.status === "approved" && account.opdKind === "opd" ? getOpdRankThisMonth(db, account.opdId, now) : null,
+    account.status === "approved" && account.opdKind === "opd" ? getOpdRank(db, account.opdId) : null,
   ]);
 
   return (
