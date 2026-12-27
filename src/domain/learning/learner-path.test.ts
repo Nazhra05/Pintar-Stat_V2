@@ -92,6 +92,14 @@ describe("buildLearnerPath", () => {
 });
 
 describe("buildCourseOverview and isStepOpen", () => {
+  it("knows when a Kelas was finished: with its last Langkah, whatever the order, and not before", () => {
+    const [d, e] = [{ stepId: "d", completedAt: day2 }, { stepId: "e", completedAt: day1 }];
+    const finishedAt = (done: typeof d[]) => buildCourseOverview([course0, course1], done).map((c) => c.finishedAt);
+    expect(finishedAt([])).toEqual([null, null]);
+    expect(finishedAt([d])).toEqual([null, null]);
+    expect(finishedAt([d, e])).toEqual([null, day2]);
+  });
+
   it("marks every step across courses as done, current or upcoming", () => {
     const overview = buildCourseOverview([course1, course0], [{ stepId: "a", completedAt: day1 }]);
     expect(overview.map((c) => c.position)).toEqual([0, 1]);

@@ -6,7 +6,6 @@ import type { OpdKind } from "@/domain/account/registration";
 import { kelasVars } from "@/domain/learning/kelas-meta";
 import type { CourseOverview, LearnerPath } from "@/domain/learning/learner-path";
 import { Icon } from "./icon";
-import { ProfilGelar } from "./profil-client";
 import "@/components/auth/auth.css";
 import "./beranda.css";
 
@@ -33,6 +32,12 @@ export function ProfilView({
   // The picture of the last Gelar; before the first one, the Kelas that gives it
   const earned = overview.findLast((kelas) => kelas.title === path.title);
   const shown = earned ?? overview[0];
+  // Beside the one above: the Gelar earned before it, latest first, then what comes next
+  const others = overview.filter((kelas) => kelas !== shown);
+  const collection = [
+    ...others.filter(({ finishedAt }) => finishedAt).sort((a, b) => b.finishedAt!.getTime() - a.finishedAt!.getTime()),
+    ...others.filter(({ finishedAt }) => !finishedAt),
+  ].slice(0, 3);
 
   return (
     <div className="bd-column">
@@ -51,12 +56,20 @@ export function ProfilView({
         </div>
       </header>
 
-      <section aria-labelledby="gelar-heading">
-        <h2 className="bd-section-title" id="gelar-heading">
-          Gelar
-        </h2>
-        <ProfilGelar overview={overview} />
-      </section>
+      <Link className="bd-panel bd-koleksi" href="/profil/koleksi">
+        <span className="bd-koleksi-words">
+          <strong className="bd-section-title">Koleksi</strong>
+          <span>
+            {overview.filter(({ finishedAt }) => finishedAt).length} dari {overview.length} Gelar diraih
+          </span>
+        </span>
+        <span className="bd-koleksi-art">
+          {collection.map(({ position, finishedAt }) => (
+            <GelarPicture key={position} position={position} size={72} muted={!finishedAt} />
+          ))}
+        </span>
+        <Icon name="next" />
+      </Link>
 
       <ul className="bd-panel bd-rows">
         {opdKind === "opd" ? (

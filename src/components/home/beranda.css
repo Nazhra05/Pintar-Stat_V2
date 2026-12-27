@@ -1344,7 +1344,7 @@ html:active-view-transition-type(kelas-next-swap, kelas-prev-swap, kelas-next-st
 }
 
 /* ==========================================================================
-   5. PROFIL: the last Gelar as the picture, then all nine without boxes
+   5. PROFIL: the last Gelar as the picture, and the way to the collection
    ========================================================================== */
 .bd-id {
   display: grid;
@@ -1383,11 +1383,40 @@ html:active-view-transition-type(kelas-next-swap, kelas-prev-swap, kelas-next-st
   margin-bottom: 7px;
 }
 
+/* The way to the collection, with three more Gelar as a taste of it */
+.bd-koleksi {
+  display: flex;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 16px 18px 16px 24px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--color-ink-secondary);
+}
+
+.bd-koleksi-words {
+  display: grid;
+  flex: 1;
+}
+
+.bd-koleksi-words strong {
+  color: var(--color-ink-primary);
+}
+
+.bd-koleksi-art {
+  display: flex;
+}
+
+.bd-koleksi > svg {
+  flex-shrink: 0;
+  color: var(--color-ink-primary);
+}
+
 .bd-gelar {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 8px;
-  margin: 12px 0 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -1396,31 +1425,57 @@ html:active-view-transition-type(kelas-next-swap, kelas-prev-swap, kelas-next-st
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   width: 100%;
   height: 100%;
-  padding: 8px 2px;
-  border: 0;
-  border-radius: 16px;
-  background: none;
-  color: var(--color-ink-primary);
+  padding: 16px 10px 14px;
+  border: 1.5px solid var(--color-border-subtle);
+  border-radius: 20px;
+  background: var(--color-surface);
+  color: var(--color-ink-secondary);
   font: inherit;
-  font-size: 15.5px;
-  font-weight: 700;
-  line-height: 1.25;
+  font-size: 14px;
+  line-height: 1.35;
   text-align: center;
-  text-wrap: balance;
   cursor: pointer;
 }
 
-.bd-gelar button.bd-gelar-locked {
-  font-weight: 600;
-  color: var(--color-ink-secondary);
+.bd-gelar button.bd-gelar-earned {
+  border-color: var(--kelas-border);
+  background: var(--kelas-soft);
+}
+
+.bd-gelar-words {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  text-wrap: balance;
+}
+
+.bd-gelar-words strong {
+  font-size: 15.5px;
+  color: var(--color-ink-primary);
 }
 
 .bd-gelar .bd-bar {
-  width: 64px;
+  width: 72px;
   height: 6px;
+  margin-top: 4px;
+}
+
+/* The Gelar of the last Kelas closes the collection */
+.bd-gelar li:last-child {
+  grid-column: 1 / -1;
+}
+
+.bd-gelar li:last-child button {
+  flex-direction: row;
+  justify-content: center;
+  gap: 20px;
+}
+
+.bd-gelar li:last-child strong {
+  font-size: 18px;
 }
 
 .bd-panel.bd-rows {
@@ -2545,7 +2600,8 @@ a.bd-mini:active {
   .bd-rules li:hover h3 a,
   .bd-rows > li > a:hover > span,
   .bd-rows > li > button:hover > span,
-  .bd-gelar button:hover > span:not(.bd-bar) {
+  .bd-gelar button:hover strong,
+  .bd-koleksi:hover strong {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -2805,11 +2861,17 @@ a.bd-mini:active {
   }
 
   .bd-gelar {
-    gap: 10px 4px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
-  .bd-gelar button {
-    font-size: 14px;
+  .bd-koleksi {
+    padding: 14px 14px 14px 20px;
+  }
+
+  .bd-koleksi-art img {
+    width: 48px;
+    height: 48px;
   }
 
   .bd-fold-toggle {

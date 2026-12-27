@@ -78,13 +78,21 @@ export default async function pages({ page, expect, step, shot, db, signIn, view
   await expect(page.getByText("Generic Statistical Business Process Model").first()).toBeVisible(); await view("panduan-lain");
   await button("Dataku").click(); await expect(page.getByText("Belum ada Dataku tersimpan")).toBeVisible(); await view("dataku-kosong");
 
-  step("Profil: the last Gelar and all nine");
+  step("Profil: the last Gelar and the way to the collection");
   await go("/profil");
   await expect(page.locator(".bd-id")).toContainText("30 dari 30 Langkah selesai");
-  await expect(page.getByRole("button", { name: /, diraih$/ })).toHaveCount(9);
   await view("profil");
+  await page.getByRole("link", { name: /Koleksi 9 dari 9 Gelar diraih/ }).click();
+  await expect(page).toHaveURL("/profil/koleksi");
+
+  step("Koleksi: all nine Gelar with the day they were earned; each opens a sheet");
+  await expect(page.getByRole("button", { name: /Diraih \d+ \S+ \d{4}$/ })).toHaveCount(9);
+  await view("koleksi");
   await page.getByRole("button", { name: /^Pengolah Data/ }).click();
-  await expect(dialog).toContainText("Datamu Sudah Statistik"); await shot("gelar", { fullPage: false });
+  await expect(dialog).toContainText("Datamu Sudah Statistik"); await expect(dialog).toContainText("Kamu meraihnya pada"); await shot("gelar", { fullPage: false });
+  await page.keyboard.press("Escape");
+  await page.getByRole("main").getByRole("link", { name: "Profil" }).click();
+  await expect(page).toHaveURL("/profil");
 
   step("before the approval: learning works, the ranking waits");
   const email = `menunggu-${viewport}@pintar-stat.local`;
@@ -101,4 +109,6 @@ export default async function pages({ page, expect, step, shot, db, signIn, view
   await go("/pustaka/kelas-0"); await expect(page).toHaveURL("/belajar/kelas-0"); // no card yet, so to the Kelas
   await go("/profil"); await expect(page.getByText("terbuka setelah admin menyetujui")).toBeVisible();
   await expect(page.locator(".bd-id")).toContainText("Gelar pertamamu: Pengolah Data"); await view("profil-menunggu");
+  await go("/profil/koleksi"); await expect(page.getByText("0 dari 9 diraih.")).toBeVisible(); await view("koleksi-kosong");
+  await page.getByRole("button", { name: /^Ahli Metadata/ }).click(); await expect(dialog).toContainText("setelah menyelesaikan semua Langkah di Kelas"); await shot("gelar-belum", { fullPage: false });
 }

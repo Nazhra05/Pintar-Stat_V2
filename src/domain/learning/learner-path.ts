@@ -87,6 +87,8 @@ export type CourseOverview = {
   position: number;
   name: string;
   title: string;
+  /** When its last Langkah was done, which is when its Gelar was earned; null before. */
+  finishedAt: Date | null;
   steps: { position: number; name: string; status: PathStepStatus }[];
 }[];
 
@@ -96,7 +98,8 @@ export function buildCourseOverview(
   courses: CourseInput[],
   completions: CompletionInput[],
 ): CourseOverview {
-  const doneIds = new Set(completions.map((c) => c.stepId));
+  const doneAt = new Map(completions.map((c) => [c.stepId, c.completedAt]));
+  const doneIds = new Set(doneAt.keys());
   const ordered = [...courses]
     .sort((a, b) => a.position - b.position)
     .map((course) => ({ ...course, steps: [...course.steps].sort((a, b) => a.position - b.position) }));
@@ -104,10 +107,12 @@ export function buildCourseOverview(
   const allOpen = opener !== undefined && doneIds.has(opener.id);
   return ordered.map((course, index) => {
     const current = allOpen || index === 0 ? course.steps.find((s) => !doneIds.has(s.id)) : undefined;
+    const times = course.steps.flatMap((s) => doneAt.get(s.id)?.getTime() ?? []);
     return {
       position: course.position,
       name: course.name,
       title: course.title,
+      finishedAt: times.length > 0 && times.length === course.steps.length ? new Date(Math.max(...times)) : null,
       steps: course.steps.map((s) => ({
         position: s.position,
         name: s.name,

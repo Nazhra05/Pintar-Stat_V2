@@ -16,6 +16,7 @@ function makeCourse(
     position,
     name,
     title: `Gelar ${position}`,
+    finishedAt: null,
     steps: statuses.map((status, idx) => ({
       position: idx + 1,
       name: `Langkah ${position}.${idx + 1}`,
