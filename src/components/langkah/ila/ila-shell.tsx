@@ -33,7 +33,7 @@ export interface IlaInstructionText {
    * What to weigh or where to look, never what is wrong: one sentence of at most 12 words that
    * stays at the top of the stage.
    */
-  readonly onStage?: string;
+  readonly onStage: string;
   readonly how: string;
 }
 
@@ -274,7 +274,7 @@ function IlaInstruction({
       <div className="ila-instruction-panel">
         {icon}
         <h2 id="ila-instruction-task">{task}</h2>
-        {onStage ? <p className="ila-instruction-decides" style={at(DECIDES_FROM)}>{onStage}</p> : null}
+        <p className="ila-instruction-decides" style={at(DECIDES_FROM)}>{onStage}</p>
         <p style={at(HOW_FROM)}>{how}</p>
         {hint ? <HintText hint={hint} /> : null}
         {calculator ? (
@@ -537,7 +537,7 @@ export function IlaShell({
               transition={resolveMotionTransition("springLayout", prefersReduced)}
               style={{ display: "flex", flexDirection: "column", gap: 18 }}
             >
-              {instruction?.onStage ? <p className="ila-on-stage">{instruction.onStage}</p> : null}
+              {instruction ? <p className="ila-on-stage">{instruction.onStage}</p> : null}
               <CalculatorContext value={{ calculator, open: counting, write: setCalculator }}>{children}</CalculatorContext>
               {!isCompleteView && currentStep === 0 ? (
                 <p className="ila-example-note">Angka dan tabel di latihan ini hanya contoh.</p>

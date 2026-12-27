@@ -66,7 +66,7 @@ Take the way of thinking, **not the houses, the slider or the requests**. Anothe
 - Logic first, in `src/domain/learning/kelas-<k>-<l>.ts`, with tests that prove: the thoughtful way always passes, the careless ways of the card fail, the same answer on every screen does not finish the Langkah, a second try cannot reuse the first.
 - The screen in `src/components/langkah/langkah-<k>-<l>.tsx`, inside `IlaShell` with `instruction`, `resultCard` and `feedback.term`. Look and behaviour of these: `DESIGN.md`. Do not rebuild them per Langkah. The stage uses the space; its drawings are simple isometric SVG.
 - The title is the name of the material. Changing it touches `kelas-meta.ts` (the title is a key), `langkah-catalog.ts`, `seed-data.ts`, their tests and `kelas-page.mjs`.
-- What the learner must keep in mind while working stands on the stage, because the instruction closes.
+- What the learner must keep in mind while working stands on the stage, because the instruction closes. Test it with a blind reading: somebody who sees only the screenshot after "Mulai" (`hints-random.mjs`, `<kl>-<at>-0`) says what to do, what decides, and whether the sentence gives the answer away.
 - Keyboard and screen reader: every object is a button with a name that says its state.
 
 ## Done means

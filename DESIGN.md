@@ -28,14 +28,14 @@ Rules:
 3. **Exercise:** the visual or real-world artifact sits directly on the open stage (~60-70% visual area), followed by the interactive controls closest to the thumb.
 4. **Dock:** sticky at the bottom. Kembali and the primary button only; the primary button is always visible and disabled until usable. On completion, the primary button opens the Summary screen (`IlaSummaryCard`), which saves progress via `completeLangkah` and links to the next Langkah.
 
-## Clear before hard (D-65; the Langkah follow until C-14 is done)
+## Clear before hard (D-65)
 In this order, the upper one wins: (1) the aim and what decides are clear before the first try; (2) everything needed to be right can be seen before it; (3) the careless way has a consequence that shows; (4) pressing at random does not get through.
 
 For every text ask what happens when it is missed:
 | When it is missed | Where it stands |
 |---|---|
 | the answer gets wrong | inside the thing that is tapped, as large as its data; never small, grey, or only in "?" |
-| nobody knows what to do | one sentence that stays on the stage (`onStage`, at most 12 words): what to weigh or where to look, never what is wrong |
+| nobody knows what to do | one sentence that stays on the stage (`onStage`, at most 12 words): what to weigh or where to look, never what is wrong. It is read without the task, which has closed: it names what it is about and uses the word of the control (ketuk, pilih, isi) |
 | nobody knows why | after the action, one sentence at what has changed |
 | nothing | removed, or in Pustaka |
 

@@ -2,6 +2,7 @@
 
 Older entries moved from `TODO.md` (newest first). Files named here that no longer exist (tickets, reports, old session notes) are in git: `git show e1af6e3:<path>`, for example `git show e1af6e3:tickets/R-02.md`.
 
+- 2026-12-27 · C-14 · All 30 Langkah: one sentence on the stage says what to weigh, the hint works out the own mistake (D-65); what a text could not repair is in the Inbox. · see git log
 - 2026-12-22 · R-06 · Fixed 3.1 `[45,35,20]` icon & metadata, 3.2 `46px` Summary SVG & decoy, 3.3 neutral slots/index-0/reload trap. · see git log
 - 2026-12-22 · R-04 · Removed 1.4 `MeanBeamVisual` & 1.1 S3 spoilers, fixed 1.2 S3 copy & 1.3 progress bar, added first-miss feedback & requeue. · see git log
 - 2026-12-22 · R-05 · Shuffled Kelas 2 options, removed pre-computed spoilers/strawmen, fixed 2.3 dots/slider/seesaw and 2.4 broken-axis/Summary SVG. · see git log

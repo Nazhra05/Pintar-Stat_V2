@@ -317,7 +317,7 @@ describe("the calculator of the shell", () => {
         title: "Tes",
         currentStep: 0,
         totalSteps: 4,
-        instruction: { task: "Hitung.", how: "Tulis angkanya." },
+        instruction: { task: "Hitung.", onStage: "Berapa bagian tiap orang?", how: "Tulis angkanya." },
         primaryLabel: "Kirim",
         onPrimary: () => {},
         ...props,
