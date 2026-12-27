@@ -32,8 +32,8 @@ export function RegistrationForm({
   readonly email: string;
   readonly initialName: string;
   readonly initialOpdId: string;
-  /** `public`: an account of the public that belongs to an OPD or BPS after all. */
-  readonly reason: "new" | "rejected" | "public";
+  /** `change`: an approved account that asks to move. */
+  readonly reason: "new" | "rejected" | "change";
   readonly opds: readonly { readonly id: string; readonly name: string; readonly kind: OpdKind }[];
 }) {
   const [fullName, setFullName] = useState(initialName);
@@ -67,12 +67,12 @@ export function RegistrationForm({
         />
       }
     >
-      <AuthTitle>{reason === "rejected" ? "Perbaiki datamu" : reason === "public" ? "Ubah pendaftaranmu" : "Lengkapi datamu"}</AuthTitle>
+      <AuthTitle>{reason === "rejected" ? "Perbaiki datamu" : reason === "change" ? "Ubah pendaftaranmu" : "Lengkapi datamu"}</AuthTitle>
       <p className="au-lead">
         {reason === "rejected"
           ? "Admin belum bisa menyetujui pendaftaranmu. Periksa nama dan instansimu, lalu kirim lagi. Progres belajarmu tetap tersimpan."
-          : reason === "public"
-            ? "Untuk agen OPD dan pegawai BPS yang tadinya mendaftar sebagai umum. Admin akan memeriksa datamu. Sambil menunggu, kamu tetap bisa belajar dan progresmu tersimpan."
+          : reason === "change"
+            ? "Pilih tempatmu bertugas sekarang. Admin akan memeriksanya. Sambil menunggu, kamu tetap bisa belajar dan progresmu tersimpan, tetapi belum dihitung di Peringkat."
             : kind === "umum"
               ? "Akun umum langsung aktif, tanpa menunggu admin."
               : "Admin memakai nama dan instansimu untuk memeriksa pendaftaranmu."}
@@ -105,7 +105,7 @@ export function RegistrationForm({
 
         <fieldset className="au-origin">
           <legend>Mendaftar sebagai</legend>
-          {ORIGINS.filter((origin) => reason !== "public" || origin.kind !== "umum").map((origin) => (
+          {ORIGINS.filter((origin) => reason !== "change" || origin.kind !== "umum").map((origin) => (
             <label key={origin.kind}>
               <input
                 type="radio"
@@ -171,10 +171,10 @@ export function RegistrationForm({
         </button>
       </form>
 
-      {reason === "public" ? (
+      {reason === "change" ? (
         <p className="au-switch">
           <Link className="au-link" href="/profil">
-            Batal, tetap memakai akun umum
+            Batal, kembali ke Profil
           </Link>
         </p>
       ) : null}

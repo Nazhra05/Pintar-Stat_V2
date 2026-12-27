@@ -19,6 +19,8 @@ export const users = pgTable("users", {
   opdId: uuid("opd_id")
     .notNull()
     .references(() => opds.id, { onDelete: "restrict" }),
+  /** Where an approved account asks to move away from, for the admin to see; null once decided on (D-63). */
+  previousOpdId: uuid("previous_opd_id").references(() => opds.id, { onDelete: "set null" }),
   fullName: text("full_name").notNull(),
   email: text("email").notNull().unique(),
   status: userStatus("status").notNull().default("pending"),

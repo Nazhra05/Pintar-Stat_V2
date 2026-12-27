@@ -14,6 +14,7 @@ export function ProfilView({
   fullName,
   opdName,
   opdKind,
+  approved,
   path,
   overview,
   rank,
@@ -22,6 +23,7 @@ export function ProfilView({
   readonly fullName: string;
   readonly opdName: string;
   readonly opdKind: OpdKind;
+  readonly approved: boolean;
   readonly path: LearnerPath;
   readonly overview: CourseOverview;
   /** Null until the account is approved, and for everybody outside the OPD; without a number while the OPD has not begun this month. */
@@ -86,10 +88,10 @@ export function ProfilView({
             )}
           </li>
         ) : null}
-        {opdKind === "umum" ? (
+        {approved ? (
           <li>
-            <Link href="/daftar">
-              <span>Agen OPD atau pegawai BPS?</span>
+            <Link href="/daftar/ubah">
+              <span>{opdKind === "umum" ? "Agen OPD atau pegawai BPS?" : "Pindah tugas?"}</span>
               <strong>Ubah pendaftaran</strong>
               <Icon name="next" />
             </Link>

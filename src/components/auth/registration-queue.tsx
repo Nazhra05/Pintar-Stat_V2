@@ -11,6 +11,8 @@ interface PendingRegistration {
   readonly email: string;
   readonly opdId: string;
   readonly opdName: string;
+  /** Set when an account that was approved before asks to move. */
+  readonly previousOpdName: string | null;
   readonly registeredAt: Date;
 }
 
@@ -72,6 +74,9 @@ export function RegistrationQueue({
               <div className="ad-person">
                 <h2>{registration.fullName}</h2>
                 <p>{shortOpdName(registration.opdName)}</p>
+                {registration.previousOpdName ? (
+                  <p className="ad-meta">Pindah dari {shortOpdName(registration.previousOpdName)}</p>
+                ) : null}
                 <p className="ad-meta">{registration.email}</p>
                 <p className="ad-meta">Mendaftar {DATE.format(registration.registeredAt)}</p>
               </div>

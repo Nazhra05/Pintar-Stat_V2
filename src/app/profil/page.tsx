@@ -23,6 +23,7 @@ export default async function ProfilPage() {
         fullName={account.fullName}
         opdName={account.opdName}
         opdKind={account.opdKind}
+        approved={account.status === "approved"}
         path={path}
         overview={overview}
         rank={rank}

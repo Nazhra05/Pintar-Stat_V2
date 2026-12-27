@@ -1,0 +1,2 @@
+ALTER TABLE "users" ADD COLUMN "previous_opd_id" uuid;--> statement-breakpoint
+ALTER TABLE "users" ADD CONSTRAINT "users_previous_opd_id_opds_id_fk" FOREIGN KEY ("previous_opd_id") REFERENCES "public"."opds"("id") ON DELETE set null ON UPDATE no action;

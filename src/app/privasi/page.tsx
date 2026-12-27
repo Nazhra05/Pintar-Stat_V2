@@ -46,7 +46,10 @@ export default function PrivasiPage() {
         <h2>Data yang disimpan di server</h2>
         <ul>
           <li>Nama lengkap dan pilihanmu saat mendaftar (nama OPD, BPS, atau umum), serta alamat emailmu.</li>
-          <li>Status pendaftaranmu: menunggu, disetujui, atau ditolak.</li>
+          <li>
+            Status pendaftaranmu: menunggu, disetujui, atau ditolak. Kalau kamu minta pindah, tempatmu yang lama
+            tersimpan sampai admin menyetujuinya.
+          </li>
           <li>Langkah yang sudah kamu selesaikan dan waktunya. Jawabanmu tidak disimpan, kecuali Dataku.</li>
           <li>Dataku, yaitu isian latihanmu tentang satu dataset OPD.</li>
         </ul>

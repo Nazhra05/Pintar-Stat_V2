@@ -446,8 +446,13 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 
 ### D-62 A public account can register again for an OPD or BPS (Decided, 2026-12-27; adds to D-59)
 - **Reason:** the review of D-59 found that an agent who chose "Umum" by mistake was active at once, outside the ranking, unseen by the admin, and could only be moved by hand on the server.
-- **Decision:** Profil of a public account leads to `/daftar`, where it registers for an OPD or BPS and then waits for the admin; progress and Dataku stay. An approved account of an OPD or BPS still cannot change itself. A decision of the admin counts only for the name and the OPD that were on the screen (there is more than one admin, D-53).
-- **Consequence:** `mayRegister`, `registerAgent`, `decideRegistration`. Known and accepted: who is rejected can still go on as "Umum", so rejecting blocks nobody.
+- **Decision:** Profil of a public account leads to the form (`/daftar/ubah` since D-63), where it registers for an OPD or BPS and then waits for the admin; progress and Dataku stay. A decision of the admin counts only for the name and the OPD that were on the screen (there is more than one admin, D-53).
+- **Consequence:** `registerAgent`, `decideRegistration`. Known and accepted: who is rejected can still go on as "Umum", so rejecting blocks nobody.
+
+### D-63 An approved agent can ask to move to another OPD (Decided, 2026-12-27; replaces the form of D-62, carries out FR-06)
+- **Reason:** staff rotate, which is one reason for this app, but an approved account could only be moved by hand on the server.
+- **Decision:** Profil of every approved account leads to `/daftar/ubah`. The request goes to the queue of the admin, with "Pindah dari ...". While it waits the person counts in no OPD ranking and does not see it; progress, Gelar and Dataku stay. After approval the Langkah of this month count for the new OPD. A request that waits cannot be sent over. A rejected one is corrected in `/daftar` like any registration. "Umum" is not offered there.
+- **Consequence:** `users.previous_opd_id` (migration `0007_move_opd`), kept only until the admin approves; `registerAgent`, `decideRegistration`, `/privasi`. `/daftar` itself leads an approved account to Beranda.
 
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).

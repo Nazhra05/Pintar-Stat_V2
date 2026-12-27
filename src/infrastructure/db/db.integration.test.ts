@@ -74,18 +74,36 @@ describe("registration and approval", () => {
     expect((await getAccountByEmail(db, AGENT_EMAIL))?.status).toBe("approved");
   });
 
-  it("does not let an approved agent change OPD by registering again", async () => {
+  it("lets an approved agent ask for another OPD: out of the ranking until the admin agrees, and the progress stays", async () => {
+    const now = new Date();
+    const scoreOf = async (opdId: string) => (await getOpdRankingThisMonth(db, now)).find((o) => o.id === opdId)!;
+    const queued = async () => (await listPendingRegistrations(db)).find((r) => r.email === AGENT_EMAIL);
+    const nameOf = async (opdId: string) => (await db.select().from(opds).where(eq(opds.id, opdId)))[0].name;
     await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti", opdId: opdA });
     const { id } = (await getAccountByEmail(db, AGENT_EMAIL))!;
+    expect((await queued())!.previousOpdName).toBeNull();
+    const [agentsA, agentsB] = [(await scoreOf(opdA)).agents, (await scoreOf(opdB)).agents];
     await decideRegistration(db, id, await seenBy(id), "approved");
+    await completeCourseStep(db, id, 0, 1);
+    expect((await scoreOf(opdA)).agents).toBe(agentsA + 1);
 
-    await registerAgent(db, { email: AGENT_EMAIL, fullName: "Orang Lain", opdId: opdB });
-    expect(await getAccountByEmail(db, AGENT_EMAIL)).toMatchObject({
-      id,
-      fullName: "Siti",
-      opdId: opdA,
-      status: "approved",
-    });
+    await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti Aminah", opdId: opdB });
+    expect(await getAccountByEmail(db, AGENT_EMAIL)).toMatchObject({ id, fullName: "Siti Aminah", opdId: opdB, status: "pending" });
+    expect((await queued())!.previousOpdName).toBe(await nameOf(opdA));
+    expect([(await scoreOf(opdA)).agents, (await scoreOf(opdB)).agents]).toEqual([agentsA, agentsB]);
+
+    // Nothing can be sent over a request that waits, and a corrected one still says where the agent comes from
+    await registerAgent(db, { email: AGENT_EMAIL, fullName: "Orang Lain", opdId: opdA });
+    expect(await getAccountByEmail(db, AGENT_EMAIL)).toMatchObject({ fullName: "Siti Aminah", opdId: opdB });
+    await decideRegistration(db, id, await seenBy(id), "rejected");
+    await registerAgent(db, { email: AGENT_EMAIL, fullName: "Siti", opdId: opdB });
+    expect((await queued())!.previousOpdName).toBe(await nameOf(opdA));
+
+    await decideRegistration(db, id, await seenBy(id), "approved");
+    expect((await scoreOf(opdB)).agents).toBe(agentsB + 1);
+    expect(await db.select().from(stepCompletions).where(eq(stepCompletions.userId, id))).toHaveLength(1);
+    const [row] = await db.select().from(users).where(eq(users.id, id));
+    expect(row.previousOpdId).toBeNull(); // kept only while it is asked for
   });
 
   it("lets a rejected agent send corrected data and keeps the same account", async () => {

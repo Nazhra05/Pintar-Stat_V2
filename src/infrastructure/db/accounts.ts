@@ -1,4 +1,5 @@
-import { and, asc, eq, inArray, or } from "drizzle-orm";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { Database } from "@/infrastructure/db/client";
 import { opds, users } from "@/infrastructure/db/schema";
 
@@ -25,7 +26,10 @@ export async function listOpds(db: Database) {
   return db.select({ id: opds.id, name: opds.name, kind: opds.kind }).from(opds).orderBy(asc(opds.name));
 }
 
-/** Saves a registration, pending unless the caller says otherwise. Overwrites only what `mayRegister` allows; the progress stays. */
+/**
+ * Saves a registration, pending unless the caller says otherwise. An approved account that sends it asks to move and
+ * has to be approved again; its progress stays. What already waits is not overwritten.
+ */
 export async function registerAgent(
   db: Database,
   agent: { email: string; fullName: string; opdId: string },
@@ -39,17 +43,19 @@ export async function registerAgent(
       set: {
         fullName: agent.fullName,
         opdId: agent.opdId,
+        previousOpdId:
+          status === "approved"
+            ? null
+            : sql`case when ${users.status} = 'approved' then ${users.opdId} else ${users.previousOpdId} end`,
         status,
         updatedAt: new Date(),
       },
-      setWhere: or(
-        eq(users.status, "rejected"),
-        inArray(users.opdId, db.select({ id: opds.id }).from(opds).where(eq(opds.kind, "umum"))),
-      ),
+      setWhere: ne(users.status, "pending"),
     });
 }
 
 export async function listPendingRegistrations(db: Database) {
+  const previous = alias(opds, "previous");
   return db
     .select({
       id: users.id,
@@ -57,10 +63,12 @@ export async function listPendingRegistrations(db: Database) {
       email: users.email,
       opdId: users.opdId,
       opdName: opds.name,
+      previousOpdName: previous.name,
       registeredAt: users.updatedAt,
     })
     .from(users)
     .innerJoin(opds, eq(users.opdId, opds.id))
+    .leftJoin(previous, eq(users.previousOpdId, previous.id))
     .where(eq(users.status, "pending"))
     .orderBy(asc(users.updatedAt));
 }
@@ -74,7 +82,8 @@ export async function decideRegistration(
 ) {
   const [row] = await db
     .update(users)
-    .set({ status, updatedAt: new Date() })
+    // After a rejection the corrected registration still says where the agent comes from
+    .set({ status, updatedAt: new Date(), ...(status === "approved" ? { previousOpdId: null } : {}) })
     .where(
       and(
         eq(users.id, userId),

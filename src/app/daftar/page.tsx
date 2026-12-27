@@ -5,7 +5,6 @@ import { AuthScreen } from "@/components/auth/auth-screen";
 import { AuthTitle } from "@/components/auth/auth-title";
 import { GoogleButton } from "@/components/auth/google-button";
 import { RegistrationForm } from "@/components/auth/registration-form";
-import { mayRegister } from "@/domain/account/registration";
 import { getIdentity } from "@/infrastructure/auth/session";
 import { getAccountByEmail, listOpds } from "@/infrastructure/db/accounts";
 import { db } from "@/infrastructure/db/client";
@@ -35,15 +34,14 @@ export default async function DaftarPage() {
   }
 
   const account = await getAccountByEmail(db, identity.email);
-  if (!mayRegister(account)) redirect("/beranda");
-  const reason = !account ? "new" : account.status === "rejected" ? "rejected" : "public";
+  if (account && account.status !== "rejected") redirect("/beranda");
 
   return (
     <RegistrationForm
       email={identity.email}
       initialName={account?.fullName ?? identity.name}
-      initialOpdId={reason === "rejected" ? account!.opdId : ""}
-      reason={reason}
+      initialOpdId={account?.opdId ?? ""}
+      reason={account ? "rejected" : "new"}
       opds={await listOpds(db)}
     />
   );

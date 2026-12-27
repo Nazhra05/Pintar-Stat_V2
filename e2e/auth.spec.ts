@@ -215,18 +215,45 @@ test("somebody who chose the public by mistake registers for an OPD, and waits f
   await page.getByRole("link", { name: /Ubah pendaftaran/ }).click();
   await expect(page.getByRole("heading", { name: "Ubah pendaftaranmu" })).toBeVisible();
   await expect(page.getByRole("radio", { name: "Umum" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Batal, tetap memakai akun umum" }).click();
+  await page.getByRole("link", { name: "Batal, kembali ke Profil" }).click();
   await expect(page).toHaveURL("/profil");
 
+  // Who signs in again through "Daftar" wants to learn, not to change anything
   await page.goto("/daftar");
+  await expect(page).toHaveURL("/beranda");
+  await page.goto("/daftar/ubah");
   await page.getByLabel("OPD tempat bertugas").selectOption({ label: "Dinas Kesehatan" });
   await page.getByRole("button", { name: "Kirim pendaftaran" }).click();
   await expect(page).toHaveURL("/daftar/terkirim");
   expect(await accountOf(email)).toMatchObject({ status: "pending", opd: "Dinas Kesehatan Kabupaten Solok Selatan" });
   await page.goto("/peringkat");
   await expect(page.getByText("Akunmu sedang diperiksa admin.")).toBeVisible();
-  await page.goto("/daftar");
+  await page.goto("/daftar/ubah");
   await expect(page).toHaveURL("/beranda");
+});
+
+test("an agent asks to move to another OPD, and the admin sees where from", async ({ page, context }) => {
+  const email = "e2e-pindah@pintar-stat.local";
+  await pool.query(
+    "insert into users (opd_id, full_name, email, status) select id, 'Rudi', $1, 'approved' from opds where slug = 'dinsos-solsel'",
+    [email],
+  );
+  await signInAs(context, email, "Rudi");
+  await page.goto("/profil");
+  await page.getByRole("link", { name: /Pindah tugas\?/ }).click();
+  await expect(page).toHaveURL("/daftar/ubah");
+  await page.getByLabel("OPD tempat bertugas").selectOption({ label: "Dinas Kesehatan" });
+  await page.getByRole("button", { name: "Kirim pendaftaran" }).click();
+  await expect(page).toHaveURL("/daftar/terkirim");
+  await page.goto("/profil");
+  await expect(page.getByRole("link", { name: /Pindah tugas/ })).toHaveCount(0);
+
+  await signInAs(context, ADMIN_EMAIL, "Admin");
+  await page.goto("/admin");
+  await expect(page.getByRole("listitem").filter({ hasText: "Rudi" })).toContainText("Pindah dari Dinas Sosial");
+  await page.getByRole("button", { name: "Setujui Rudi" }).click();
+  await expect(page.getByRole("status")).toContainText("Rudi disetujui");
+  expect(await accountOf(email)).toMatchObject({ status: "approved", opd: "Dinas Kesehatan Kabupaten Solok Selatan" });
 });
 
 test("the admin cannot decide on data that changed after the page was opened", async ({ page, context }) => {
@@ -237,13 +264,14 @@ test("the admin cannot decide on data that changed after the page was opened", a
   );
   await signInAs(context, ADMIN_EMAIL, "Admin");
   await page.goto("/admin");
-  await expect(page.getByText("Dinas Sosial")).toBeVisible();
+  const row = page.getByRole("listitem").filter({ hasText: "Wati" });
+  await expect(row).toContainText("Dinas Sosial");
   await pool.query("update users set opd_id = (select id from opds where slug = 'dinkes-solsel') where email = $1", [email]);
 
   await page.getByRole("button", { name: "Setujui Wati" }).click();
   await expect(page.getByRole("status")).toContainText("Belum ada yang diputuskan");
   expect(await accountOf(email)).toMatchObject({ status: "pending" });
-  await expect(page.getByText("Dinas Kesehatan")).toBeVisible();
+  await expect(row).toContainText("Dinas Kesehatan");
   await page.getByRole("button", { name: "Setujui Wati" }).click();
   await expect(page.getByRole("status")).toContainText("Wati disetujui");
 });
