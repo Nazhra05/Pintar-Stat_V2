@@ -210,6 +210,17 @@
   padding-bottom: 28px;
 }
 
+/* What to weigh on this screen; it stays while the learner works */
+.ila-on-stage {
+  margin: 0;
+  color: var(--color-ink-primary);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+
 .ila-sr-only {
   position: absolute;
   width: 1px;
@@ -404,6 +415,12 @@
   line-height: 1.55;
   color: var(--color-ink-secondary);
   text-wrap: pretty;
+}
+
+.ila-instruction-panel .ila-instruction-decides {
+  color: var(--color-ink-primary);
+  font-size: 17px;
+  font-weight: 600;
 }
 
 .ila-instruction-panel .ila-instruction-calculator {
@@ -1490,6 +1507,10 @@
 
   .ila-main--stage-only {
     padding-top: 12px;
+  }
+
+  .ila-on-stage {
+    font-size: 17px;
   }
 
   .ila-dock--result .ila-dock-inner {

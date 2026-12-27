@@ -1,4 +1,5 @@
 import { parseDecimal, writeDecimal } from "./calculator";
+import type { IlaHint } from "./hint";
 import { seededRandom, shuffled } from "./practice-queue";
 
 /**
@@ -22,6 +23,8 @@ export interface Guest {
   readonly look: "courier" | "head" | "clerk" | "driver" | "announcer" | "storekeeper";
   readonly says: string;
   readonly needs: Paper;
+  /** What they look for on the paper. */
+  readonly seeks: string;
   readonly outcomes: Readonly<Record<Paper, { readonly scene: Scene; readonly text: string }>>;
   /** Why the other paper does not help. */
   readonly missing: string;
@@ -63,6 +66,7 @@ export const GUEST_CASES: readonly GuestCase[] = [
         look: "courier",
         says: "Seragamnya saya antar sekarang, dari rumah ke rumah.",
         needs: "list",
+        seeks: "rumah tiap penerima",
         outcomes: {
           list: { scene: "delivered", text: "48 seragam sampai di rumah masing-masing." },
           recap: { scene: "returned", text: "48 seragam kembali ke kantor." },
@@ -74,6 +78,7 @@ export const GUEST_CASES: readonly GuestCase[] = [
         look: "head",
         says: "Rapat mulai lima menit lagi. Kecamatan mana yang paling banyak menerima?",
         needs: "recap",
+        seeks: "kecamatan dengan penerima terbanyak",
         outcomes: {
           list: { scene: "late", text: "Rapat sudah mulai, daftarnya masih dihitung." },
           recap: { scene: "answered", text: "Sangir, 21 anak. Terjawab sebelum rapat." },
@@ -104,6 +109,7 @@ export const GUEST_CASES: readonly GuestCase[] = [
         look: "clerk",
         says: "Ada seorang ibu bertanya, apakah namanya terdaftar?",
         needs: "list",
+        seeks: "nama seorang ibu",
         outcomes: {
           list: { scene: "delivered", text: "Namanya ketemu. Ibu itu pulang dengan lega." },
           recap: { scene: "lost", text: "Ibu itu pulang tanpa jawaban." },
@@ -115,6 +121,7 @@ export const GUEST_CASES: readonly GuestCase[] = [
         look: "courier",
         says: "Berasnya saya antar hari ini, dari rumah ke rumah.",
         needs: "list",
+        seeks: "rumah tiap penerima",
         outcomes: {
           list: { scene: "delivered", text: "36 karung beras sampai di rumah masing-masing." },
           recap: { scene: "returned", text: "36 karung beras kembali ke gudang." },
@@ -145,6 +152,7 @@ export const GUEST_CASES: readonly GuestCase[] = [
         look: "driver",
         says: "Tiga truk siap berangkat, satu untuk setiap kecamatan. Berapa peti isinya?",
         needs: "recap",
+        seeks: "jumlah peti untuk tiap truk",
         outcomes: {
           list: { scene: "late", text: "Sudah sore, dan petinya masih dihitung." },
           recap: { scene: "sent", text: "Ketiga truk berangkat dengan isi yang pas." },
@@ -156,6 +164,7 @@ export const GUEST_CASES: readonly GuestCase[] = [
         look: "announcer",
         says: "Sebentar lagi saya siaran. Kecamatan mana yang paling banyak menerima?",
         needs: "recap",
+        seeks: "kecamatan dengan penerima terbanyak",
         outcomes: {
           list: { scene: "late", text: "Siaran selesai, daftarnya belum selesai dihitung." },
           recap: { scene: "answered", text: "Koto Parik Gadang Diateh, 19 peti. Terjawab di siaran." },
@@ -186,6 +195,7 @@ export const GUEST_CASES: readonly GuestCase[] = [
         look: "storekeeper",
         says: "Saya isi tiga kardus, satu untuk setiap kecamatan. Berapa kelambu isinya?",
         needs: "recap",
+        seeks: "jumlah kelambu untuk tiap kardus",
         outcomes: {
           list: { scene: "late", text: "Gudang hampir tutup, kelambunya masih dihitung." },
           recap: { scene: "sent", text: "Ketiga kardus terisi pas dan langsung berangkat." },
@@ -197,6 +207,7 @@ export const GUEST_CASES: readonly GuestCase[] = [
         look: "head",
         says: "Saya mau mampir ke rumah dua penerima. Kelambunya sudah dipakai atau belum?",
         needs: "list",
+        seeks: "rumah dua penerima",
         outcomes: {
           list: { scene: "delivered", text: "Dua rumah dikunjungi. Kelambunya sudah terpasang." },
           recap: { scene: "lost", text: "Mobilnya berputar-putar, rumahnya tidak ketemu." },
@@ -220,6 +231,17 @@ export function givePaper(given: GivenPapers, guest: number, paper: Paper): Give
 
 export function unhelpedGuests(current: GuestCase, given: GivenPapers): readonly Guest[] {
   return current.guests.filter((guest, i) => given[i] !== guest.needs);
+}
+
+/** The next try brings other guests, so the mistake is worked out to its end. */
+export function guestHint({ total, receiver }: GuestCase, { who, needs, seeks }: Guest): IlaHint {
+  return {
+    explain:
+      needs === "list"
+        ? `${who} mencari ${seeks}, tetapi yang dibawanya rekap. Di rekap hanya ada jumlah untuk tiap kecamatan. Daftar punya satu baris untuk tiap ${receiver}, lengkap dengan nama dan alamatnya.`
+        : `${who} mencari ${seeks}, tetapi yang dibawanya daftar. Di daftar ada ${total} baris yang belum dijumlahkan. Rekap sudah punya jumlahnya untuk tiap kecamatan.`,
+    ask: "Tamu berikutnya mencari orang tertentu, atau sebuah jumlah?",
+  };
 }
 
 /* ---------- Screen 2: correct the record, then the board ---------- */
@@ -297,6 +319,22 @@ export function tapConsequence(
   };
 }
 
+/** Another number than the record of the caller was changed; the next try brings another call. */
+export function tapHint(current: HarvestCase, tap: NumberTap): IlaHint {
+  const caller = current.farmers[current.caller];
+  const old = current.records[current.caller];
+  const changed =
+    tap === "total"
+      ? "Total di papan. Total itu panen empat orang."
+      : tap === "average"
+        ? `Rata-rata di papan. Angkanya memang sama-sama ${old}, tetapi rata-rata itu hasil hitungan dari empat orang.`
+        : `catatan ${current.farmers[tap]}.`;
+  return {
+    explain: `${caller} membetulkan panennya sendiri, tetapi yang kamu ganti ${changed} Yang harus diganti catatan ${caller} di buku, ${old} kg.`,
+    ask: "Telepon berikutnya tentang panen satu orang, atau panen semuanya?",
+  };
+}
+
 /** What the learner writes on the board, as typed or taken over from the calculator. */
 export interface BoardInput {
   readonly total: string;
@@ -328,6 +366,20 @@ export function boardProblem(
       };
 }
 
+/** The same board is worked out again, so only the first step is told. */
+export function boardHint(current: HarvestCase, which: "total" | "average"): IlaHint {
+  const { total } = boardOf(correctedRecords(current));
+  return which === "total"
+    ? {
+        explain: `Catatan ${current.farmers[current.caller]} sudah berubah dari ${current.records[current.caller]} menjadi ${current.correct} kg. Tiga catatan lain tetap. Total yang baru menjumlahkan keempat catatan di buku.`,
+        ask: `Apakah ${current.correct} sudah ikut kamu jumlahkan?`,
+      }
+    : {
+        explain: `Totalnya sudah cocok, ${total} kg. Rata-rata membagi total itu sama banyak untuk setiap orang di buku catatan.`,
+        ask: `Kalau ${total} kg dibagi rata, berapa kg bagian tiap orang?`,
+      };
+}
+
 /* ---------- Screen 3: a leaking roof, room for three folders ---------- */
 
 export const HANDS_FULL = 3;
@@ -340,6 +392,8 @@ interface Topic {
   readonly result: { readonly title: string; readonly lines: readonly string[] };
   /** What the result still tells, and what only the raw records knew. */
   readonly kept: string;
+  /** How the result is made once more. */
+  readonly again: string;
   readonly nobodyKnows: string;
 }
 
@@ -351,6 +405,7 @@ export const CABINETS: readonly (readonly Topic[])[] = [
       raw: { title: "Suhu kulkas vaksin tiap pagi", lines: ["1 Juni 4,2", "2 Juni 8,6", "3 Juni 3,9"] },
       result: { title: "Suhu tertinggi kulkas vaksin", lines: ["Juni 8,6"] },
       kept: "Suhu tertingginya",
+      again: "Dari suhu tiap pagi, suhu tertingginya bisa dicari lagi.",
       nobodyKnows: "hari apa kulkasnya terlalu panas",
     },
     {
@@ -358,6 +413,7 @@ export const CABINETS: readonly (readonly Topic[])[] = [
       raw: { title: "Laporan jalan rusak", lines: ["Jalan pasar, Sangir", "Jalan sekolah, Pauh Duo"] },
       result: { title: "Jalan rusak per kecamatan", lines: ["Sangir 14", "Sungai Pagu 9", "Pauh Duo 11"] },
       kept: "Jumlahnya",
+      again: "Dari laporannya, jumlah per kecamatan bisa dihitung lagi.",
       nobodyKnows: "jalan mana yang rusak",
     },
     {
@@ -365,6 +421,7 @@ export const CABINETS: readonly (readonly Topic[])[] = [
       raw: { title: "Formulir usaha warga", lines: ["Bu Ida, warung", "Pak Roni, bengkel"] },
       result: { title: "Banyaknya usaha menurut jenis", lines: ["Warung 120", "Bengkel 35", "Penjahit 28"] },
       kept: "Jumlahnya",
+      again: "Dari formulirnya, banyaknya usaha bisa dihitung lagi.",
       nobodyKnows: "usaha itu milik siapa saja",
     },
   ],
@@ -374,6 +431,7 @@ export const CABINETS: readonly (readonly Topic[])[] = [
       raw: { title: "Timbangan balita di posyandu", lines: ["Naya 9,1 kg", "Rafi 7,4 kg", "Tiara 10,2 kg"] },
       result: { title: "Rata-rata berat balita", lines: ["8,9 kg"] },
       kept: "Rata-ratanya",
+      again: "Dari timbangannya, rata-ratanya bisa dihitung lagi.",
       nobodyKnows: "balita mana yang beratnya kurang",
     },
     {
@@ -381,6 +439,7 @@ export const CABINETS: readonly (readonly Topic[])[] = [
       raw: { title: "Buku keluhan air", lines: ["April, rumah Pak Adi", "Mei, rumah Bu Sari"] },
       result: { title: "Grafik keluhan air per bulan", lines: ["April 12", "Mei 19", "Juni 23"] },
       kept: "Grafiknya",
+      again: "Dari buku keluhannya, grafiknya bisa digambar lagi.",
       nobodyKnows: "rumah siapa yang airnya mati",
     },
     {
@@ -388,6 +447,7 @@ export const CABINETS: readonly (readonly Topic[])[] = [
       raw: { title: "Daftar hadir pelatihan", lines: ["Yuni, puskesmas", "Hendra, sekolah"] },
       result: { title: "Peserta pelatihan per kantor", lines: ["Puskesmas 18", "Sekolah 25", "Kecamatan 12"] },
       kept: "Jumlah pesertanya",
+      again: "Dari daftar hadirnya, jumlah per kantor bisa dihitung lagi.",
       nobodyKnows: "siapa saja yang sudah dilatih",
     },
   ],
@@ -397,6 +457,7 @@ export const CABINETS: readonly (readonly Topic[])[] = [
       raw: { title: "Catatan hujan harian", lines: ["1 Juli 12 mm", "2 Juli 48 mm", "3 Juli 5 mm"] },
       result: { title: "Total hujan sebulan", lines: ["Juli 310 mm"] },
       kept: "Totalnya",
+      again: "Dari catatan harian, totalnya bisa dijumlahkan lagi.",
       nobodyKnows: "hari apa hujannya paling deras",
     },
     {
@@ -404,6 +465,7 @@ export const CABINETS: readonly (readonly Topic[])[] = [
       raw: { title: "Laporan rumah rusak", lines: ["Pak Udin, Sangir", "Bu Marni, Pauh Duo"] },
       result: { title: "Rumah rusak per kecamatan", lines: ["Sangir 31", "Sungai Pagu 26", "Pauh Duo 17"] },
       kept: "Jumlahnya",
+      again: "Dari laporannya, jumlah per kecamatan bisa dihitung lagi.",
       nobodyKnows: "rumah siapa yang harus diperbaiki",
     },
     {
@@ -411,6 +473,7 @@ export const CABINETS: readonly (readonly Topic[])[] = [
       raw: { title: "Buku pasien puskesmas", lines: ["Bu Erna, demam", "Pak Doni, batuk"] },
       result: { title: "Banyaknya pasien menurut penyakit", lines: ["Demam 64", "Batuk 51", "Diare 22"] },
       kept: "Jumlahnya",
+      again: "Dari buku pasiennya, banyaknya pasien bisa dihitung lagi.",
       nobodyKnows: "siapa saja yang sakit",
     },
   ],
@@ -472,5 +535,23 @@ export function leakLoss(
     why: resultOut(folder)
       ? `${kept} masih ada, tetapi ${nobodyKnows} tidak ada yang tahu lagi.`
       : `Tidak ada yang tahu lagi ${nobodyKnows}.`,
+  };
+}
+
+/** The next try brings another cabinet, so the loss that the result card names is worked out to its end. */
+export function leakHint(folders: readonly Folder[], carried: readonly string[], lost: Folder): IlaHint {
+  const { raw, result, again } = lost.topic;
+  const ask = `Di lemari berikutnya, map mana yang seperti ${raw.title}?`;
+  if (carried.includes(`${lost.topic.id}-result`)) {
+    return {
+      explain: `Kamu membawa ${result.title}, sedangkan ${raw.title} basah. ${again} Dari ${result.title} saja, isi ${raw.title} tidak bisa kembali.`,
+      ask,
+    };
+  }
+  // Without the result of what was lost, both folders about another thing were carried
+  const twice = folders.find(({ kind, topic }) => kind === "result" && carried.includes(`${topic.id}-result`))!.topic;
+  return {
+    explain: `Kamu membawa ${twice.raw.title} dan ${twice.result.title} sekaligus. ${twice.again} Satu tempat di tanganmu bisa untuk ${raw.title}, yang tidak bisa dibuat ulang.`,
+    ask,
   };
 }

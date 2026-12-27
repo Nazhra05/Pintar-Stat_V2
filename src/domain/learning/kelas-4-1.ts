@@ -1,4 +1,5 @@
 import { readNumber, writeNumber } from "./calculator";
+import type { IlaHint } from "./hint";
 
 /**
  * Produsen Data dan Walidata. The learner sends their table around and has to send a correction
@@ -70,6 +71,10 @@ function askerReads(to: readonly Receiver[], asker: Asker): "copy" | "portal" | 
   return to.includes("diskominfo") ? "portal" : "nothing";
 }
 
+function holdersOf(to: readonly Receiver[]): readonly Asker[] {
+  return ASKERS.filter((asker) => askerReads(to, asker) === "copy");
+}
+
 /** The wheelchairs on the truck for the place of the late note; null while the truck has not left. */
 export function truckLoad({ figures, late, real }: ShareCase, to: readonly Receiver[]): number | null {
   return { copy: figures[late], portal: real, nothing: null }[askerReads(to, "yayasan")];
@@ -119,7 +124,7 @@ export function shareOutcome({ figures, late, real }: ShareCase, to: readonly Re
       why: "Camat sudah membacakan tabel pertamamu.",
     },
   };
-  const holders = ASKERS.filter((asker) => askerReads(to, asker) === "copy");
+  const holders = holdersOf(to);
   if (holders.length === 0) return null;
   const waiting = ASKERS.filter((asker) => askerReads(to, asker) === "nothing").map((asker) =>
     asker === "bappeda" ? RECEIVER_NAMES.bappeda : asker
@@ -134,15 +139,21 @@ export function shareOutcome({ figures, late, real }: ShareCase, to: readonly Re
   };
 }
 
+/** About the asker of whom the result card speaks. The next try brings other figures. */
+export function shareHint({ figures, late, real }: ShareCase, to: readonly Receiver[]): IlaHint {
+  return {
+    explain: `${RECEIVER_NAMES[holdersOf(to)[0]]} memegang salinan dengan angka ${figures[late]} untuk ${PLACES[late]}. Waktu angka ${real} menyusul, salinan itu sudah terpakai. Portal berbeda: isinya selalu angka terakhir yang diterima Diskominfo.`,
+    ask: "Kalau angkanya berubah lagi, siapa yang masih memegang angka lama?",
+  };
+}
+
 /* ---------- Screen 2: three tables on the desk of Diskominfo ---------- */
 
 export type Decision = "publish" | "fix" | "return";
 export const DECISIONS: readonly Decision[] = ["publish", "fix", "return"];
-export const DECISION_WORDS: Readonly<Record<Decision, string>> = {
-  publish: "Terbitkan",
-  fix: "Betulkan sendiri",
-  return: "Kembalikan",
-};
+export function decisionWords(office: string): Readonly<Record<Decision, string>> {
+  return { publish: "Terbitkan", fix: "Isi sendiri di sini", return: `Tanyakan ke ${office}` };
+}
 
 interface TableBase {
   readonly office: string;
@@ -163,7 +174,7 @@ interface GluedTable extends TableBase {
 
 export type Goods = "fish" | "asphalt" | "rice" | "water";
 
-/** Counted by the thousand, and nowhere in the table does it say so. */
+/** Counted by the thousand; in the head of the column the place of the unit is empty. */
 interface UnitlessTable extends TableBase {
   readonly kind: "unitless";
   readonly goods: Goods;
@@ -173,7 +184,7 @@ interface UnitlessTable extends TableBase {
   readonly scene: (amount: string) => string;
 }
 
-/** Looks odd, and its own note says why. */
+/** Looks odd, and the note in its own row says why. */
 interface ExplainedTable extends TableBase {
   readonly kind: "explained";
   readonly unit: string;
@@ -202,7 +213,7 @@ const DESK_CASES: readonly (readonly [DeskTable, DeskTable, DeskTable])[] = [
     },
     {
       kind: "explained", office: "Dinas Perhubungan", title: "Bus sekolah", unit: "unit",
-      figures: [3, 2, 0], at: 2, note: "Pauh Duo: belum ada bus.",
+      figures: [3, 2, 0], at: 2, note: "Belum ada bus.",
       onTime: "Jadwal bus sekolah tayang tepat waktu.",
       delayed: "Jadwal bus telat, anak-anak menunggu di halte.",
     },
@@ -210,7 +221,7 @@ const DESK_CASES: readonly (readonly [DeskTable, DeskTable, DeskTable])[] = [
   [
     {
       kind: "explained", office: "Dinas Perpustakaan", title: "Peminjam buku", unit: "orang",
-      figures: [2, 140, 120], at: 0, note: "Sangir: perpustakaannya baru buka minggu ini.",
+      figures: [2, 140, 120], at: 0, note: "Perpustakaannya baru buka minggu ini.",
       onTime: "Kiriman buku baru datang tepat waktu.",
       delayed: "Kiriman buku telat, pembaca menunggu di depan rak kosong.",
     },
@@ -232,7 +243,7 @@ const DESK_CASES: readonly (readonly [DeskTable, DeskTable, DeskTable])[] = [
     },
     {
       kind: "explained", office: "Dinas Perikanan", title: "Pengunjung pasar ikan", unit: "orang",
-      figures: [90, 950, 80], at: 1, note: "Sungai Pagu: hari itu ada lomba mancing.",
+      figures: [90, 950, 80], at: 1, note: "Hari itu ada lomba mancing.",
       onTime: "Jadwal pasar ikan tayang tepat waktu.",
       delayed: "Jadwal pasar ikan telat, pedagang menunggu di gerbang.",
     },
@@ -244,7 +255,7 @@ const DESK_CASES: readonly (readonly [DeskTable, DeskTable, DeskTable])[] = [
   [
     {
       kind: "explained", office: "Dinas Kesehatan", title: "Ambulans baru", unit: "unit",
-      figures: [1, 0, 2], at: 1, note: "Sungai Pagu: ambulansnya datang tahun depan.",
+      figures: [1, 0, 2], at: 1, note: "Ambulansnya datang tahun depan.",
       onTime: "Jadwal ambulans tayang tepat waktu.",
       delayed: "Jadwal ambulans telat, sopirnya menunggu di garasi.",
     },
@@ -264,7 +275,7 @@ export function deskOf(round: number): readonly DeskTable[] {
   return DESK_CASES[round % DESK_CASES.length];
 }
 
-/** As the learner left it on the desk; figure and unit only count for "Betulkan sendiri". */
+/** As the learner left it on the desk; figure and unit only count for "Isi sendiri di sini". */
 export interface DeskAnswer {
   readonly decision: Decision | null;
   readonly figure: string;
@@ -294,7 +305,7 @@ export function deskResult(table: DeskTable, answer: DeskAnswer): DeskResult {
   const returned = answer.decision === "return";
 
   if (table.kind === "explained") {
-    const why = `Angka ${shown} di ${place} sudah dijelaskan di bawah tabelnya.`;
+    const why = `Angka ${shown} di ${place} sudah dijelaskan di kolom Keterangan.`;
     if (returned) return { right: false, picture: "waiting", label: table.delayed, why };
     if (figure === shown) return { right: true, picture: "published", label: table.onTime, why };
     return {
@@ -348,6 +359,36 @@ export function deskOutcome(results: readonly DeskResult[]): Outcome | null {
   const wrong = results.filter(({ right }) => !right);
   if (wrong.length === 0) return null;
   return { label: `${COUNT_WORDS[wrong.length]} tabel membuat repot.`, why: [...new Set(wrong.map(({ why }) => why))].join(" ") };
+}
+
+/** About one table that was handled wrongly. The next try brings three others. */
+export function deskHint(table: DeskTable, { decision, figure }: DeskAnswer): IlaHint {
+  const { office, title, figures, at } = table;
+  const shown = writeNumber(figures[at]);
+  const filledIn = decision === "fix";
+  const ask = "Di tabel berikutnya, yang aneh sudah dijelaskan, atau hanya pengirimnya yang tahu?";
+  if (table.kind === "explained") {
+    const end = filledIn ? `Jadi ${shown} itu betul, bukan ${writeNumber(readWhole(figure))}.` : "Jadi tidak ada lagi yang perlu ditanyakan.";
+    return {
+      explain: `Di tabel ${title}, angka ${shown} untuk ${PLACES[at]} memang terlihat aneh. Kolom Keterangan sudah menjawabnya: “${table.note}” ${end}`,
+      ask,
+    };
+  }
+  if (table.kind === "glued") {
+    const others = figures.filter((_, i) => i !== at).join(" dan ");
+    return {
+      explain: `Di tabel ${title}, ${PLACES[at]} tertulis ${shown}, jauh di atas ${others}, dan Keterangannya kosong. ${
+        filledIn ? `Angka ${writeNumber(readWhole(figure))} yang kamu isi hanya tebakan. ` : ""
+      }Catatannya ada di ${office}, jadi mereka yang harus ditanya.`,
+      ask,
+    };
+  }
+  return {
+    explain: `Di tabel ${title}, tempat satuannya kosong. Angka ${shown} bisa berarti ${shown} ${table.small} atau ${shown} ${table.large}. ${
+      filledIn ? "Yang kamu isi hanya tebakan, karena yang" : "Yang"
+    } tahu hanya ${office}, jadi mereka yang harus ditanya.`,
+    ask,
+  };
 }
 
 /* ---------- Screen 3: your own table is back ---------- */
@@ -460,6 +501,40 @@ export function repairOutcome({ figures, at, sheets }: ReturnedCase, repair: Rep
         label: `Di ${place} kursi rodanya menumpuk.`,
         why: `Truk membawa ${typed}, sesuai tabelmu. Di catatanmu orangnya tidak sebanyak itu.`,
       };
+}
+
+/** The learner goes on with the same table, so this works out one part and leaves the sum to them. */
+export function repairHint({ figures, at, sheets }: ReturnedCase, { figure, counted, to }: Repair, part: RepairOutcome["part"]): IlaHint {
+  if (part === "to" && to) {
+    return {
+      explain: `Tabelmu kamu kirim ke ${DESTINATION_NAMES[to]}. Di portal, ${PLACES[at]} tetap ${figures[at]}, dan sopir truk membaca portal. Tabel baru harus menggantikan yang lama di sana.`,
+      ask: "Siapa yang menayangkan tabelmu di portal?",
+    };
+  }
+  if (part === "counted" && counted) {
+    return {
+      explain: `Kamu memilih “${COUNTED_WORDS[counted]}”. Di tiap lembar di lacimu ada baris “Yang dicatat”, dan bunyinya lain. Pembaca tabel hanya tahu dari pilihanmu.`,
+      ask: "Orang di catatanmu sudah punya kursi roda, atau belum?",
+    };
+  }
+  const typed = readWhole(figure);
+  if (typed === figures[at]) {
+    return {
+      explain: `${typed} itu angka yang ditanyakan Diskominfo, jadi mengirimnya lagi tidak menjawab. Jawabannya ada di laci, di dua lembar catatan.`,
+      ask: "Berapa orang yang tercatat di tiap lembar?",
+    };
+  }
+  const only = sheets.indexOf(typed);
+  if (only >= 0) {
+    return {
+      explain: `Angka ${typed} cocok dengan lembar ${SHEET_NAMES[only]} saja. Di laci masih ada lembar ${SHEET_NAMES[1 - only]}, dan orang di sana juga menunggu kursi roda.`,
+      ask: "Berapa orang kalau kedua lembar dihitung?",
+    };
+  }
+  return {
+    explain: `Angka ${writeNumber(typed)} belum cocok dengan catatanmu. Di laci ada dua lembar, dan lembar ${SHEET_NAMES[0]} berisi ${sheets[0]} orang. Lembar satunya bisa kamu ketuk di belakangnya.`,
+    ask: "Berapa orang kalau kedua lembar dihitung?",
+  };
 }
 
 /* ---------- Screen 4: three complaints, sent together ---------- */
@@ -580,6 +655,18 @@ export function complaintResult({ topic, fixer, register, sent, portal }: Compla
       diskominfo: `Kamu mengirim ${sent}, di portal jadi ${portal}.`,
       bps: `Sangir menghitung ${other}, Pauh Duo ${meant}. Templatnya tidak menyebut yang mana.`,
     }[fixer],
+  };
+}
+
+/** Follows the figure of one missed complaint to where it went wrong. The next try brings three others. */
+export function complaintHint({ topic, fixer, register, sent, portal }: Complaint): IlaHint {
+  return {
+    explain: {
+      office: `Keluhan ${topic.name}: di Catatanmu ${register}, di Tabel kirimanmu sudah ${sent}. Angkanya berubah waktu kantormu mengetik tabel, sebelum sampai di Diskominfo. Jadi kantormu yang membetulkan.`,
+      diskominfo: `Keluhan ${topic.name}: di Catatanmu dan di Tabel kirimanmu ${sent}, di Portal ${portal}. Angkanya berubah sesudah tabelmu sampai di Diskominfo. Jadi Diskominfo yang membetulkan.`,
+      bps: `Keluhan ${topic.name}: angkanya ${portal} di ketiga tempat, jadi tidak ada yang salah ketik. Sangir dan Pauh Duo menghitung orang yang berbeda, karena Templat BPS tidak menyebut siapa. Jadi BPS yang menjelaskan.`,
+    }[fixer],
+    ask: "Di keluhan berikutnya, di mana angkanya mulai lain, atau artinya kurang jelas?",
   };
 }
 

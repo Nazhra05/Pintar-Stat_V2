@@ -105,19 +105,47 @@
 }
 
 .l41-table :is(th, td) {
-  padding: 6px 4px;
-  text-align: center;
+  padding: 6px 12px;
+  text-align: left;
 }
 
 .l41-table th {
-  background: var(--color-surface-muted);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
 }
 
+.l41-table thead th {
+  background: var(--color-surface-muted);
+  font-size: 14px;
+}
+
+.l41-table tbody tr {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
 .l41-table td {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.l41-table .l41-figure {
   font-size: 20px;
   font-weight: 700;
+}
+
+.l41-table--noted thead th:nth-child(2) {
+  width: 30%;
+}
+
+/* The place of a unit that nobody wrote */
+.l41-no-unit {
+  display: inline-block;
+  width: 58px;
+  height: 20px;
+  border: 1.5px dashed var(--color-ink-secondary);
+  border-radius: 5px;
+  background: var(--color-surface);
+  vertical-align: middle;
 }
 
 .l41-table s {
@@ -301,24 +329,19 @@
 /* ---------- Screen 2: three tables on the desk ---------- */
 .l41-desk-row {
   display: grid;
-  grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   align-items: center;
   gap: 12px 24px;
 }
 
-.l41-desk-row .l41-choices button {
-  padding: 4px;
+/* Only what to do with the table, not the choice of a unit */
+.l41-desk-row > div > .l41-choices {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .l41-desk-row h2 {
   font-size: 17px;
   font-weight: 700;
-}
-
-.l41-note {
-  padding-top: 6px;
-  color: var(--color-ink-secondary);
-  font-size: 14.5px;
 }
 
 .l41-fix {
@@ -341,7 +364,6 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
   gap: 4px 10px;
 }
 
@@ -622,14 +644,19 @@
   }
 
   .l41-table :is(th, td) {
-    padding: 4px 2px;
+    padding: 5px 8px;
   }
 
-  .l41-table th {
-    font-size: 13px;
-  }
-
+  .l41-table th,
   .l41-table td {
+    font-size: 14px;
+  }
+
+  .l41-table thead th {
+    font-size: 13.5px;
+  }
+
+  .l41-table .l41-figure {
     font-size: 18px;
   }
 
@@ -711,12 +738,17 @@
     padding-bottom: 10px;
   }
 
-  .l41-desk-row h2 {
-    font-size: 16px;
+  .l41-desk-row > div > .l41-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .l41-note {
-    font-size: 14px;
+  /* The name of the office needs the whole width */
+  .l41-desk-row > div > .l41-choices button:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .l41-desk-row h2 {
+    font-size: 16px;
   }
 
   .l41-notes {

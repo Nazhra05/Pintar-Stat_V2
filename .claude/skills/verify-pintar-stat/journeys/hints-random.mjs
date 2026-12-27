@@ -1,5 +1,6 @@
-// The hint of every screen of LANGKAH (for example 1-3): presses at random until a screen was wrong three times, opens the
-// hint, checks that it fits above the dock (360 px wide on mobile) and that "?" shows it again. STEPS=0,2 for some screens.
+// The texts of every screen of LANGKAH (for example 1-3). Right after "Mulai": a shot (<k><l>-<at>-0) and the sentence that
+// stays on the stage. Then it presses at random until a screen was wrong three times, opens the hint, checks that it fits above
+// the dock (360 px wide on mobile) and that "?" shows it again. STEPS=0,2 for some screens.
 // Run from `up --state course-done`.
 export default async function hintsRandom({ page, expect, step: say, shot }) {
   page.setDefaultTimeout(4000);
@@ -10,7 +11,10 @@ export default async function hintsRandom({ page, expect, step: say, shot }) {
   const hint = page.locator(".ila-dock").getByRole("button", { name: "Beri petunjuk" });
   const primary = page.locator(".ila-dock .ila-dock-actions .ila-cta").last();
   const failures = [];
-  for (const at of (process.env.STEPS ?? "0,1,2,3").split(",").map(Number)) {
+  const words = (text) => text.split(/\s+/).filter((word) => /[\p{L}\d]/u.test(word)).length;
+  await page.goto(`/belajar/kelas-${k}/langkah-${l}`);
+  const total = Number(await page.getByRole("progressbar").first().getAttribute("aria-valuemax"));
+  for (const at of process.env.STEPS?.split(",").map(Number) ?? Array.from({ length: total }, (_, i) => i)) {
     const begin = Date.now(); let done = false;
     const open = async () => {
       await page.goto(`/belajar/kelas-${k}/langkah-${l}`);
@@ -18,6 +22,10 @@ export default async function hintsRandom({ page, expect, step: say, shot }) {
       await page.reload(); await page.waitForLoadState("networkidle");
     };
     await open(); let wrong = 0;
+    await dialog.getByRole("button", { name: "Mulai" }).click(); await expect(dialog).toHaveCount(0);
+    const onStage = page.locator(".ila-on-stage"); await expect(onStage).toBeVisible(); await page.waitForTimeout(900);
+    const decides = await onStage.innerText(); say(`screen ${at}, on the stage: ${decides}`);
+    expect(words(decides)).toBeLessThanOrEqual(12); await shot(`${k}${l}-${at}-0`, { fullPage: true });
     while (Date.now() - begin < 45000 && !done) {
       if (await dialog.count()) { await dialog.getByRole("button", { name: "Mulai" }).click().catch(() => {}); continue; }
       if (await card.count()) {
@@ -37,6 +45,8 @@ export default async function hintsRandom({ page, expect, step: say, shot }) {
           expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
           await shot(`${k}${l}-${at}-b`, { fullPage: false });
           const ask = await card.locator(".ila-hint-ask").innerText();
+          const explain = await card.locator(".ila-hint p").first().innerText();
+          say(`screen ${at}, hint: ${explain} / ${ask}`); expect(words(explain)).toBeLessThanOrEqual(40);
           await primary.click(); await expect(page.locator(".ila-result")).toHaveCount(0);
           await page.waitForTimeout(300); if (await dialog.count()) await dialog.getByRole("button", { name: "Mulai" }).click();
           await page.getByRole("button", { name: "Lihat petunjuk" }).click(); await expect(dialog).toContainText(ask);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   COUNTED,
+  COUNTED_WORDS,
   DECISIONS,
   DESTINATIONS,
   EMPTY_ANSWER,
@@ -9,18 +10,22 @@ import {
   PLACES,
   RECEIVERS,
   canSendRepair,
+  complaintHint,
   complaintResult,
   complaintsMissed,
   complaintsOf,
+  deskHint,
   deskOf,
   deskOutcome,
   deskResult,
   gluedFigure,
   isDecided,
   receiverWords,
+  repairHint,
   repairOutcome,
   returnedCaseOf,
   shareCaseOf,
+  shareHint,
   shareOutcome,
   spotWords,
   truckLoad,
@@ -31,6 +36,7 @@ import {
   type Receiver,
   type Repair,
 } from "./kelas-4-1";
+import { expectClearHint } from "./hint-rules";
 
 const ROUNDS = Array.from({ length: 48 }, (_, round) => round);
 /** Every way to hand out at least one copy. */
@@ -77,6 +83,22 @@ describe("three people ask for your table", () => {
     }
   });
 
+  it("tells in the hint which old figure the first one on the result card still holds", () => {
+    const names = { bappeda: "Bappeda", camat: "Camat", yayasan: "Yayasan" };
+    for (const round of ROUNDS.slice(0, 5)) {
+      const current = shareCaseOf(round);
+      for (const to of SHARINGS) {
+        const outcome = shareOutcome(current, to);
+        if (!outcome) continue;
+        const hint = shareHint(current, to);
+        expectClearHint(hint, `${round}, ${to}`);
+        const first = Object.values(names).find((name) => outcome.why.startsWith(name))!;
+        expect(hint.explain).toContain(`${first} memegang salinan dengan angka ${current.figures[current.late]} untuk ${PLACES[current.late]}.`);
+        expect(to.map((receiver) => names[receiver as keyof typeof names])).toContain(first);
+      }
+    }
+  });
+
   it("brings another place with a visible gap on every retry", () => {
     for (const round of ROUNDS) {
       const { figures, late, real } = shareCaseOf(round);
@@ -102,8 +124,6 @@ describe("three tables on the desk of Diskominfo", () => {
       const glued = tableOf(round, "glued");
       expect(glued.figures[glued.at]).toBe(gluedFigure(glued.sheets));
       expect(tableOf(round, "unitless")).not.toHaveProperty("unit");
-      const explained = tableOf(round, "explained");
-      expect(explained.note.startsWith(`${PLACES[explained.at]}:`)).toBe(true);
     }
   });
 
@@ -167,6 +187,26 @@ describe("three tables on the desk of Diskominfo", () => {
     }
   });
 
+  it("tells in the hint what the table shows, and that a filled in figure is a guess", () => {
+    for (const round of ROUNDS.slice(0, 4)) {
+      for (const table of deskOf(round)) {
+        const shown = String(table.figures[table.at]);
+        for (const answer of [decide("publish"), decide("return"), fix(shown, "small"), fix(1234, "small"), fix(19, "large")]) {
+          if (deskResult(table, answer).right) continue;
+          const hint = deskHint(table, answer);
+          expectClearHint(hint, `${table.title}, ${answer.decision} ${answer.figure}`);
+          expect(hint.explain).toContain(table.title);
+          expect(hint.explain).toContain(shown);
+          if (table.kind === "explained") expect(hint.explain).toContain(table.note);
+          else {
+            expect(hint.explain).toContain(table.office);
+            expect(hint.explain.includes("tebakan")).toBe(answer.decision === "fix");
+          }
+        }
+      }
+    }
+  });
+
   it("waits for a figure, and for a unit where there is none", () => {
     const [chairs, fish] = deskOf(0);
     expect(isDecided(chairs, EMPTY_ANSWER)).toBe(false);
@@ -215,6 +255,29 @@ describe("your own table is back", () => {
     }
   });
 
+  it("tells in the hint about the part of the result card, and never the sum", () => {
+    for (const round of ROUNDS.slice(0, 3)) {
+      const current = returnedCaseOf(round);
+      const needed = current.sheets[0] + current.sheets[1];
+      for (const figure of [...current.sheets, current.figures[current.at], needed, needed + 1, 1234]) {
+        for (const counted of COUNTED) {
+          for (const to of DESTINATIONS) {
+            const repair: Repair = { figure: String(figure), counted, to };
+            const outcome = repairOutcome(current, repair);
+            if (!outcome) continue;
+            const hint = repairHint(current, repair, outcome.part);
+            expectClearHint(hint, JSON.stringify(repair));
+            expect(`${hint.explain} ${hint.ask}`).not.toMatch(new RegExp(`\\b${needed}\\b`));
+            if (outcome.part === "to") expect(hint.explain).toContain({ bps: "BPS", yayasan: "Yayasan", diskominfo: "" }[to]);
+            if (outcome.part === "counted") expect(hint.explain).toContain(COUNTED_WORDS[counted]);
+          }
+        }
+      }
+      const only = repairHint(current, { ...right, figure: String(current.sheets[1]) }, "figure");
+      expect(only.explain).toContain("cocok dengan lembar Juli sampai Desember saja");
+    }
+  });
+
   it("waits until everything is filled in", () => {
     expect(canSendRepair(EMPTY_REPAIR)).toBe(false);
     expect(canSendRepair({ ...right, figure: "" })).toBe(false);
@@ -259,6 +322,21 @@ describe("three complaints", () => {
     for (const round of ROUNDS) {
       for (const fixer of FIXERS) expect(send(round, [fixer, fixer, fixer])).not.toBeNull();
       expect(send(round + 1, rightOf(round))).not.toBeNull();
+    }
+  });
+
+  it("follows the figures to the right one in the hint", () => {
+    const names: Readonly<Record<Fixer, string>> = { office: "kantormu", diskominfo: "Diskominfo", bps: "BPS" };
+    for (const round of ROUNDS) {
+      for (const complaint of complaintsOf(round)) {
+        const hint = complaintHint(complaint);
+        expectClearHint(hint, complaint.topic.name);
+        expect(hint.explain).toContain(`Keluhan ${complaint.topic.name}:`);
+        expect(hint.explain).toContain(`Jadi ${names[complaint.fixer]} yang`);
+        for (const figure of [complaint.sent, complaint.fixer === "office" ? complaint.register : complaint.portal]) {
+          expect(hint.explain).toContain(String(figure));
+        }
+      }
     }
   });
 

@@ -50,7 +50,7 @@ export default async function produsenDataDanWalidata({ page, expect, step, shot
     await dock("Kirim tabelnya").click();
     await expect(page.locator(".l41-strip")).toContainText("Besoknya");
     if (shots) await view(`${shots}-late`);
-    const changed = page.locator(".l41-table td", { has: page.locator("s") });
+    const changed = page.locator(".l41-figure", { has: page.locator("s") });
     const old = digits(await changed.locator("s").textContent());
     const real = Number((await changed.textContent()).trim().split(/\s+/)[1]);
     await dock("Kirim perbaikannya").click();
@@ -64,13 +64,10 @@ export default async function produsenDataDanWalidata({ page, expect, step, shot
     expect(rows).toHaveLength(3);
     return Promise.all(rows.map(async (row) => {
       const office = await row.locator("h2").textContent();
-      const figures = (await row.locator("td").allTextContents()).map(digits);
-      if ((await row.locator(".l41-note").count()) > 0) {
-        const place = (await row.locator(".l41-note").textContent()).split(":")[0];
-        const at = (await row.locator("th").allTextContents()).indexOf(place);
-        return { office, kind: "explained", shown: figures[at] };
-      }
-      const kind = (await row.locator("caption").textContent()).includes("(") ? "glued" : "unitless";
+      const figures = (await row.locator(".l41-figure").allTextContents()).map(digits);
+      const noted = (await row.locator("td:not(.l41-figure)").allTextContents()).findIndex((text) => text !== "");
+      if (noted >= 0) return { office, kind: "explained", shown: figures[noted] };
+      const kind = (await row.locator(".l41-no-unit").count()) > 0 ? "unitless" : "glued";
       return { office, kind, shown: Math.max(...figures) };
     }));
   };
@@ -117,7 +114,7 @@ export default async function produsenDataDanWalidata({ page, expect, step, shot
   await start(/Bagikan tabel/);
   await view("copies");
   await expect(dock("Kirim tabelnya")).toBeDisabled();
-  const first = await page.locator(".l41-table td").allTextContents();
+  const first = await page.locator(".l41-figure").allTextContents();
   await button("Pegang salinan tabel").click(); await view("copies-in-hand");
   await give("Bappeda").click(); await give("Camat").click(); await give("Yayasan").click();
   await view("copies-given");
@@ -128,7 +125,7 @@ export default async function produsenDataDanWalidata({ page, expect, step, shot
   await expect(dock("Coba dengan angka baru")).toHaveCSS("background-color", AMBER);
   await view("copies-old-list");
   await again("Coba dengan angka baru");
-  expect(await page.locator(".l41-table td").allTextContents()).not.toEqual(first);
+  expect(await page.locator(".l41-figure").allTextContents()).not.toEqual(first);
   await give("Diskominfo").click(); await give("Camat").click();
   figures = await sendTwice();
   await says("Di rapat kecamatan"); await says(`masih ${figures.old}.`);
@@ -174,32 +171,32 @@ export default async function produsenDataDanWalidata({ page, expect, step, shot
   const glued = () => only(tables, "glued");
   const unitless = () => only(tables, "unitless");
   const explained = () => only(tables, "explained");
-  await act(glued().office, "Betulkan sendiri");
+  await act(glued().office, "Isi sendiri di sini");
   await expect(dock("Kirim ketiganya")).toBeDisabled();
   await write(glued().office, sheetsOf(glued().shown)[0]);
-  await act(unitless().office, "Kembalikan"); await act(explained().office, "Kembalikan");
+  await act(unitless().office, `Tanyakan ke ${unitless().office}`); await act(explained().office, `Tanyakan ke ${explained().office}`);
   await view("desk-helped");
   await dock("Kirim ketiganya").click();
-  await says("Dua tabel membuat repot."); await says("bukan di mejamu"); await says("sudah dijelaskan di bawah tabelnya");
+  await says("Dua tabel membuat repot."); await says("bukan di mejamu"); await says("sudah dijelaskan di kolom Keterangan");
   await expect(page.locator(".l41-stage")).toContainText("yang menunggu.");
   await view("desk-short");
   await again("Terima tabel baru");
   tables = await desk();
   const [sheet, rest] = sheetsOf(glued().shown);
-  await act(glued().office, "Betulkan sendiri"); await write(glued().office, sheet + rest);
-  await act(unitless().office, "Betulkan sendiri"); await write(unitless().office, unitless().shown);
+  await act(glued().office, "Isi sendiri di sini"); await write(glued().office, sheet + rest);
+  await act(unitless().office, "Isi sendiri di sini"); await write(unitless().office, unitless().shown);
   await expect(dock("Kirim ketiganya")).toBeDisabled(); // the unit is still missing
   await group(`Satuan untuk tabel ${unitless().office}`).getByRole("button").last().click();
-  await act(explained().office, "Betulkan sendiri"); await write(explained().office, explained().shown + 7);
+  await act(explained().office, "Isi sendiri di sini"); await write(explained().office, explained().shown + 7);
   await view("desk-lucky-filled");
   await dock("Kirim ketiganya").click();
   await says("Tiga tabel membuat repot."); await says("kebetulan cocok");
   await view("desk-lucky");
   await again("Terima tabel baru");
   tables = await desk();
-  await act(glued().office, "Kembalikan"); await act(unitless().office, "Kembalikan"); await act(explained().office, "Terbitkan");
+  await act(glued().office, `Tanyakan ke ${glued().office}`); await act(unitless().office, `Tanyakan ke ${unitless().office}`); await act(explained().office, "Terbitkan");
   await dock("Kirim ketiganya").click();
-  await says("Dua tabel kembali, satu tayang."); await says("Pemeriksaan data");
+  await says("Dua tabel ditanyakan, satu tayang."); await says("Pemeriksaan data");
   await view("desk-right"); await dock("Lanjut").click();
 
   step("your table: one sheet and straight to BPS, then through Diskominfo, then the wrong people");
@@ -270,5 +267,5 @@ export default async function produsenDataDanWalidata({ page, expect, step, shot
   await button("Ulangi").click();
   await start(/Bagikan tabel/);
   await expect(dock("Kirim tabelnya")).toBeDisabled();
-  expect(await page.locator(".l41-table td").allTextContents()).not.toEqual(first);
+  expect(await page.locator(".l41-figure").allTextContents()).not.toEqual(first);
 }

@@ -11,6 +11,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
@@ -19,7 +20,6 @@ import {
   COUNTED,
   COUNTED_WORDS,
   DECISIONS,
-  DECISION_WORDS,
   DESTINATIONS,
   DESTINATION_NAMES,
   EMPTY_ANSWER,
@@ -35,17 +35,22 @@ import {
   SPOTS,
   SPOT_NAMES,
   canSendRepair,
+  complaintHint,
   complaintResult,
   complaintsMissed,
   complaintsOf,
+  decisionWords,
+  deskHint,
   deskOf,
   deskOutcome,
   deskResult,
   isDecided,
   receiverWords,
+  repairHint,
   repairOutcome,
   returnedCaseOf,
   shareCaseOf,
+  shareHint,
   shareOutcome,
   spotWords,
   truckLoad,
@@ -193,34 +198,42 @@ function Strip({
   );
 }
 
-/** One figure for every place; `cell` replaces the figure of a single place. */
+/** One row for every place; `cell` replaces the figure of a single place. */
 function PlaceTable({
   caption,
+  unit,
   figures,
   cell,
+  note,
 }: {
   readonly caption: string;
+  /** Null when the office did not write it: its place in the head stays empty. */
+  readonly unit: string | null;
   readonly figures: readonly number[];
   readonly cell?: { readonly at: number; readonly content: ReactNode };
+  /** With it the table has a column for remarks; null while that is empty. */
+  readonly note?: { readonly at: number; readonly text: string } | null;
 }) {
   return (
-    <table className="l41-table">
+    <table className={`l41-table ${note === undefined ? "" : "l41-table--noted"}`}>
       <caption>{caption}</caption>
       <thead>
         <tr>
-          {PLACES.map((place) => (
-            <th key={place} scope="col">
-              {place}
-            </th>
-          ))}
+          <th scope="col">Kecamatan</th>
+          <th scope="col">
+            Jumlah {unit === null ? <span className="l41-no-unit" role="img" aria-label="satuannya kosong" /> : `(${unit})`}
+          </th>
+          {note === undefined ? null : <th scope="col">Keterangan</th>}
         </tr>
       </thead>
       <tbody>
-        <tr>
-          {figures.map((figure, i) => (
-            <td key={PLACES[i]}>{cell?.at === i ? cell.content : writeNumber(figure)}</td>
-          ))}
-        </tr>
+        {PLACES.map((place, i) => (
+          <tr key={place}>
+            <th scope="row">{place}</th>
+            <td className="l41-figure">{cell?.at === i ? cell.content : writeNumber(figures[i])}</td>
+            {note === undefined ? null : <td>{note?.at === i ? note.text : null}</td>}
+          </tr>
+        ))}
       </tbody>
     </table>
   );
@@ -375,7 +388,8 @@ function ShareScene({
       ) : null}
       <div className="l41-own">
         <PlaceTable
-          caption="Kebutuhan kursi roda (buah)"
+          caption="Kebutuhan kursi roda"
+          unit="buah"
           figures={figures}
           cell={
             asking
@@ -452,14 +466,18 @@ function DeskRow({
     <div className="l41-desk-row" role="group" aria-label={`Tabel dari ${office}`}>
       <div>
         <h2>{office}</h2>
-        <PlaceTable caption={table.kind === "unitless" ? title : `${title} (${table.unit})`} figures={figures} />
-        {table.kind === "explained" ? <p className="l41-note">{table.note}</p> : null}
+        <PlaceTable
+          caption={title}
+          unit={table.kind === "unitless" ? null : table.unit}
+          figures={figures}
+          note={table.kind === "explained" ? { at, text: table.note } : null}
+        />
       </div>
       <div>
         <Choices
           name={`Tindakan untuk tabel ${office}`}
           options={DECISIONS}
-          words={DECISION_WORDS}
+          words={decisionWords(office)}
           value={answer.decision}
           locked={false}
           onChange={(decision) => onChange({ decision })}
@@ -615,11 +633,12 @@ function RepairScene({
         </Strip>
       ) : (
         <Strip key="returned" art={{ scene: "desk-with-wheelchair" }} title="Kamu kembali di Dinas Sosial">
-          Tabelmu dikembalikan dengan dua catatan. Buku catatanmu ada di laci.
+          Tabelmu dikembalikan dengan dua pertanyaan.
         </Strip>
       )}
       <PlaceTable
-        caption="Kebutuhan kursi roda (buah)"
+        caption="Kebutuhan kursi roda"
+        unit="buah"
         figures={figures}
         cell={{
           at,
@@ -861,7 +880,7 @@ export function Langkah41({
     clearStep();
   };
 
-  let instruction: { task: string; how: string } | undefined;
+  let instruction: IlaInstructionText | undefined;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "";
@@ -887,7 +906,11 @@ export function Langkah41({
     const phase: SharePhase = !sent ? "asking" : work.corrected ? "done" : "late";
     instruction = {
       task: "Bagikan tabel kursi rodamu.",
-      how: "Kamu di Dinas Sosial, dan tiga orang meminta tabelmu. Seret salinannya ke satu penerima atau lebih, atau ketuk penerimanya.",
+      onStage:
+        phase === "late"
+          ? "Kirim perbaikannya ke penerima yang sama."
+          : "Angkanya masih bisa berubah. Siapa yang perlu menerima salinannya?",
+      how: "Seret salinannya ke satu penerima atau lebih, atau ketuk penerimanya.",
     };
     if (phase === "asking") {
       primaryLabel = "Kirim tabelnya";
@@ -896,11 +919,9 @@ export function Langkah41({
       primaryLabel = "Kirim perbaikannya";
       onPrimary = () => changeAndLook({ corrected: true });
     } else {
-      hint = {
-        explain: "Salinan yang sudah di tangan orang tidak ikut berubah saat tabelmu diperbaiki. Baca lagi tulisan di atas tabelmu: mereka punya cara lain untuk melihat angkanya.",
-        ask: "Kalau besok angkanya berubah, siapa yang masih memegang angka lama?",
-      };
-      judge(shareOutcome(current, work.to), "Coba dengan angka baru", nextRound, {
+      const outcome = shareOutcome(current, work.to);
+      if (outcome) hint = shareHint(current, work.to);
+      judge(outcome, "Coba dengan angka baru", nextRound, {
         kind: "right",
         label: `Semua memakai angka ${current.real}.`,
         whyText:
@@ -923,16 +944,15 @@ export function Langkah41({
     const results = sent ? tables.map((table, i) => deskResult(table, answers[i])) : null;
     instruction = {
       task: "Periksa tiga tabel yang masuk.",
-      how: "Sekarang kamu duduk di Diskominfo. Pilih satu tindakan untuk tiap tabel, lalu kirim ketiganya sekaligus.",
+      onStage: "Boleh terbit, atau harus ditanyakan dulu ke kantornya?",
+      how: "Pilih satu tindakan untuk tiap tabel, lalu kirim ketiganya sekaligus.",
     };
     if (results) {
-      hint = {
-        explain: "Di meja ini kamu hanya punya tabelnya, bukan catatan kantor pengirimnya. Cek satuannya, dan baca tulisan di bawah tabelnya kalau ada.",
-        ask: "Yang aneh di tabel ini sudah dijelaskan di situ, atau hanya pengirimnya yang tahu?",
-      };
+      const missed = results.findIndex(({ right }) => !right);
+      if (missed >= 0) hint = deskHint(tables[missed], answers[missed]);
       judge(deskOutcome(results), "Terima tabel baru", nextRound, {
         kind: "right",
-        label: "Dua tabel kembali, satu tayang.",
+        label: "Dua tabel ditanyakan, satu tayang.",
         whyText:
           "Catatannya ada di kantor pengirim, jadi mereka yang membetulkan. Angka yang aneh tetapi sudah dijelaskan boleh tayang.",
         term: {
@@ -956,18 +976,11 @@ export function Langkah41({
     const outcome = sent ? repairOutcome(current, work.repair) : null;
     instruction = {
       task: "Bereskan tabel yang kembali.",
-      how: "Kamu kembali di Dinas Sosial. Jawab kedua catatan di tabelmu, lalu pilih ke mana kamu mengirimnya.",
+      onStage: "Cocokkan tabelmu dengan catatan di laci.",
+      how: "Jawab kedua pertanyaan di bawah tabel, lalu pilih ke mana kamu mengirimnya.",
     };
     if (sent) {
-      hint = outcome?.part === "to"
-        ? {
-          explain: "Tabel yang baru harus menggantikan yang lama. Kalau dikirim ke tempat lain, angka di portal tetap seperti semula.",
-          ask: "Siapa yang menayangkan tabelmu di portal?",
-        }
-        : {
-          explain: "Ketuk “Buka laci”, lalu ketuk juga lembar yang di belakang. Tulisan “Yang dicatat” di tiap lembar menjelaskan siapa yang masuk hitungan.",
-          ask: "Kalau semua lembar dihitung, berapa orang yang tercatat?",
-        };
+      if (outcome) hint = repairHint(current, work.repair, outcome.part);
       judge(outcome, "Perbaiki lagi", () => changeAndLook({ sent: false }), {
         kind: "right",
         label: `${first + second} orang pulang dengan kursi roda.`,
@@ -999,7 +1012,8 @@ export function Langkah41({
     if (!sent) {
       instruction = {
         task: "Selesaikan tiga keluhan.",
-        how: "Tiga angka kantormu di portal diprotes. Lihat angkanya di empat tempat, lalu tentukan siapa yang harus membetulkan.",
+        onStage: "Buka keempat tempatnya. Di tempat siapa masalahnya mulai?",
+        how: "Tiga angka kantormu di portal diprotes. Pilih siapa yang harus membetulkan tiap angka.",
       };
       if (view + 1 < complaints.length) {
         primaryLabel = "Keluhan berikutnya";
@@ -1027,10 +1041,7 @@ export function Langkah41({
       });
       const missed = complaintsMissed(results);
       if (missed) {
-        hint = {
-          explain: "Ketuk keempat tempatnya, lalu ikuti angkanya dari “Catatanmu” sampai “Portal”. Kalau angkanya sama semua, lihat apakah “Templat BPS” menjelaskan siapa yang dihitung.",
-          ask: "Di mana angkanya mulai berubah, atau penjelasannya kurang jelas?",
-        };
+        hint = complaintHint(complaints[results.findIndex(({ right }) => !right)]);
         feedback = { kind: "wrong", label: missed };
         primaryLabel = "Terima keluhan baru";
         onPrimary = nextRound;

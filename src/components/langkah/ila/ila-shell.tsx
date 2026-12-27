@@ -11,6 +11,7 @@ import { playSound, useMuted, wakeSounds } from "@/components/langkah/ila/sound"
 import { useStageSounds } from "@/components/langkah/ila/stage-sounds";
 import type { LangkahCard } from "@/components/langkah/cards/langkah-card";
 import { CALCULATOR_OFF, pressKey } from "@/domain/learning/calculator";
+import type { IlaHint } from "@/domain/learning/hint";
 import { stepKeyByTitle, type StepKey } from "@/domain/learning/kelas-meta";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import "./ila-shell.css";
@@ -24,10 +25,16 @@ export interface IlaDockFeedback {
   readonly term?: { readonly name: string; readonly lead?: string; readonly note?: string };
 }
 
-/** How to think about a screen, never which answer is right: at most three short sentences and the question to ask oneself. */
-export interface IlaHint {
-  readonly explain: string;
-  readonly ask: string;
+export type { IlaHint };
+
+export interface IlaInstructionText {
+  readonly task: string;
+  /**
+   * What to weigh or where to look, never what is wrong: one sentence of at most 12 words that
+   * stays at the top of the stage.
+   */
+  readonly onStage?: string;
+  readonly how: string;
 }
 
 export interface IlaShellProps {
@@ -42,7 +49,7 @@ export interface IlaShellProps {
    * What to do on this screen, in a dialog over the stage. It opens by itself the first time and
    * again from the top bar. Use it instead of `prompt`, so that the stage holds only the activity.
    */
-  readonly instruction?: { readonly task: string; readonly how: string };
+  readonly instruction?: IlaInstructionText;
   /** For a screen with a clock, which waits while the instruction is read. */
   readonly onInstructionToggle?: (open: boolean) => void;
   /**
@@ -125,9 +132,10 @@ export function resolveDockFeedback(
 /** Something that is told in steps begins to show after `ms`. */
 const at = (ms: number) => ({ "--ila-at": `${Math.round(ms)}ms` }) as CSSProperties;
 
-/** When the way of doing it and the button of the instruction begin to show, in ms. */
-const HOW_FROM = 500;
-const START_FROM = 1000;
+/** When what decides, the way of doing it and the button of the instruction begin to show, in ms. */
+const DECIDES_FROM = 500;
+const HOW_FROM = 800;
+const START_FROM = 1200;
 
 const TRIES_BEFORE_HINT = 3;
 
@@ -227,6 +235,7 @@ function SoundToggle() {
 
 function IlaInstruction({
   task,
+  onStage,
   how,
   hint,
   icon,
@@ -234,9 +243,7 @@ function IlaInstruction({
   told,
   open,
   onClose,
-}: {
-  readonly task: string;
-  readonly how: string;
+}: IlaInstructionText & {
   /** The hint that was read on this screen. */
   readonly hint: IlaHint | null;
   readonly icon: ReactNode;
@@ -267,6 +274,7 @@ function IlaInstruction({
       <div className="ila-instruction-panel">
         {icon}
         <h2 id="ila-instruction-task">{task}</h2>
+        {onStage ? <p className="ila-instruction-decides" style={at(DECIDES_FROM)}>{onStage}</p> : null}
         <p style={at(HOW_FROM)}>{how}</p>
         {hint ? <HintText hint={hint} /> : null}
         {calculator ? (
@@ -484,8 +492,7 @@ export function IlaShell({
 
         {instruction ? (
           <IlaInstruction
-            task={instruction.task}
-            how={instruction.how}
+            {...instruction}
             hint={reopened ? mistakes.read : null}
             icon={
               currentStep === 0 && resolvedStepKey ? <StepIcon stepKey={resolvedStepKey} size={88} /> : null
@@ -530,6 +537,7 @@ export function IlaShell({
               transition={resolveMotionTransition("springLayout", prefersReduced)}
               style={{ display: "flex", flexDirection: "column", gap: 18 }}
             >
+              {instruction?.onStage ? <p className="ila-on-stage">{instruction.onStage}</p> : null}
               <CalculatorContext value={{ calculator, open: counting, write: setCalculator }}>{children}</CalculatorContext>
               {!isCompleteView && currentStep === 0 ? (
                 <p className="ila-example-note">Angka dan tabel di latihan ini hanya contoh.</p>

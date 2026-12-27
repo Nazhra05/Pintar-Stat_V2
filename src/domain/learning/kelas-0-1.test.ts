@@ -6,6 +6,7 @@ import {
   HANDS_FULL,
   HARVEST_CASES,
   NOTHING_GIVEN,
+  boardHint,
   boardOf,
   boardProblem,
   cabinetFolders,
@@ -14,15 +15,19 @@ import {
   fateOf,
   givePaper,
   guestCase,
+  guestHint,
   harvestCase,
+  leakHint,
   leakLoss,
   tapConsequence,
+  tapHint,
   unhelpedGuests,
   type Folder,
   type GivenPapers,
   type NumberTap,
   type Paper,
 } from "./kelas-0-1";
+import { expectClearHint } from "./hint-rules";
 
 const PAPERS: readonly Paper[] = ["list", "recap"];
 const ROUNDS = Array.from({ length: 12 }, (_, i) => i);
@@ -68,6 +73,19 @@ describe("two guests, two papers", () => {
     expect(first).toEqual(["list", null]);
     expect(givePaper(first, 1, "list")).toEqual(["list", "list"]);
     expect(givePaper(first, 0, "recap")).toEqual(["recap", null]);
+  });
+});
+
+describe("the hint about the two guests", () => {
+  it("names who was not helped, the paper they got, and what is on the other one", () => {
+    for (const current of GUEST_CASES) {
+      for (const guest of current.guests) {
+        const hint = guestHint(current, guest);
+        expectClearHint(hint, `${current.goods}, ${guest.who}`);
+        expect(hint.explain).toContain(`${guest.who} mencari ${guest.seeks}, tetapi yang dibawanya ${guest.needs === "list" ? "rekap" : "daftar"}.`);
+        if (guest.needs === "recap") expect(hint.explain).toContain(`${current.total} baris`);
+      }
+    }
   });
 });
 
@@ -126,6 +144,31 @@ describe("correct the record, then the board", () => {
       for (const average of [before.average, current.correct, after.average + 1]) {
         expect(boardProblem(current, { ...right, average: String(average) })?.which).toBe("average");
       }
+    }
+  });
+
+  it("tells in the hint what was changed and which record it should have been", () => {
+    for (const current of HARVEST_CASES) {
+      const caller = current.farmers[current.caller];
+      for (const tap of taps(current.records).filter((one) => one !== current.caller)) {
+        const hint = tapHint(current, tap);
+        expectClearHint(hint, `${current.crop}, ${tap}`);
+        const changed = { total: "Total di papan", average: "Rata-rata di papan" }[String(tap)] ?? `catatan ${current.farmers[Number(tap)]}`;
+        expect(hint.explain).toContain(`yang kamu ganti ${changed}.`);
+        expect(hint.explain).toContain(`catatan ${caller} di buku, ${current.records[current.caller]} kg.`);
+      }
+    }
+  });
+
+  it("leaves to the learner what is still to be worked out", () => {
+    for (const current of HARVEST_CASES) {
+      const { total, average } = boardOf(correctedRecords(current));
+      const [ofTotal, ofAverage] = (["total", "average"] as const).map((which) => boardHint(current, which));
+      expectClearHint(ofTotal, current.crop);
+      expectClearHint(ofAverage, current.crop);
+      expect(ofTotal.explain).toContain(`dari ${current.records[current.caller]} menjadi ${current.correct} kg`);
+      expect(`${ofTotal.explain} ${ofTotal.ask}`).not.toMatch(new RegExp(`\\b(${total}|${average})\\b`));
+      expect(`${ofAverage.explain} ${ofAverage.ask}`).not.toMatch(new RegExp(`\\b${average}\\b`));
     }
   });
 
@@ -208,6 +251,25 @@ describe("the leaking roof", () => {
         expect(fateOf(loss.folder, carried)).toBe("lost");
         expect(loss.folder.kind).toBe("raw");
         expect(/masih ada/.test(loss.why)).toBe(carried.includes(`${loss.folder.topic.id}-result`));
+      }
+    }
+  });
+
+  it("tells in the hint what was carried and what is wet, for every way to lose something", () => {
+    for (const round of CABINETS.keys()) {
+      const folders = cabinetFolders(round);
+      const titles = (kept: (folder: Folder) => boolean) => folders.filter(kept).map((folder) => folder.title);
+      for (const carried of triples(ids(folders))) {
+        const loss = leakLoss(folders, carried);
+        if (!loss) continue;
+        const { explain, ask } = leakHint(folders, carried, loss.folder);
+        expectClearHint({ explain, ask }, carried.join());
+        expect(ask).toContain(loss.folder.title);
+        const [, brought] = /^Kamu membawa (.*?)(?:, sedangkan| sekaligus)/.exec(explain)!;
+        for (const title of brought.split(" dan ").filter((one) => titles(() => true).includes(one))) {
+          expect(titles((folder) => carried.includes(folder.id))).toContain(title);
+        }
+        expect(titles((folder) => !carried.includes(folder.id))).toContain(loss.folder.title);
       }
     }
   });

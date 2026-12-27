@@ -9,6 +9,7 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
+  type IlaInstructionText,
 } from "@/components/langkah/ila/ila-shell";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import { useDeskCalculator } from "@/components/langkah/ila/desk-calculator";
@@ -21,6 +22,7 @@ import {
   LEAK_SECONDS,
   LESSON_01_TOTAL_STEPS,
   NOTHING_GIVEN,
+  boardHint,
   boardOf,
   boardProblem,
   cabinetFolders,
@@ -29,9 +31,12 @@ import {
   fateOf,
   givePaper,
   guestCase,
+  guestHint,
   harvestCase,
+  leakHint,
   leakLoss,
   tapConsequence,
+  tapHint,
   unhelpedGuests,
   type BoardInput,
   type Fate,
@@ -334,7 +339,7 @@ function HarvestScreen({
     mood = "glad";
   } else if (corrected) {
     art = <SceneArt key="stale" scene="late" />;
-    note = "Papannya masih memakai hitungan lama. Hitung yang baru, lalu tulis di kotaknya.";
+    note = "Papannya masih memakai hitungan lama. Tulis yang baru di kotaknya.";
     mood = "thinking";
   }
 
@@ -616,7 +621,7 @@ export function Langkah01({
     clearStep();
   };
 
-  let instruction: { task: string; how: string };
+  let instruction: IlaInstructionText;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
@@ -629,7 +634,8 @@ export function Langkah01({
     const unhelped = unhelpedGuests(current, given);
     instruction = {
       task: "Dua tamu menunggu di mejamu. Kertas mana untuk siapa?",
-      how: "Seret satu kertas ke setiap tamu, atau ketuk kertas lalu ketuk tamunya. Kertas yang sama boleh untuk keduanya.",
+      onStage: "Tiap tamu butuh nama orangnya, atau cukup jumlahnya?",
+      how: "Seret kertas ke tiap tamu. Kertas yang sama boleh untuk keduanya.",
     };
     if (!papersSent) {
       primaryLabel = "Serahkan";
@@ -641,10 +647,7 @@ export function Langkah01({
         window.scrollTo({ top: 0, behavior: "instant" });
       };
     } else if (unhelped.length > 0) {
-      hint = {
-        explain: "Daftar punya satu baris untuk setiap penerima, lengkap dengan alamatnya. Rekap hanya punya jumlah untuk setiap kecamatan.",
-        ask: "Tamu yang ini butuh orangnya, atau jumlahnya?",
-      };
+      hint = guestHint(current, unhelped[0]);
       feedback = {
         kind: "wrong",
         label: unhelped.length === 2 ? "Kedua tamu belum terbantu." : `${unhelped[0].who} belum terbantu.`,
@@ -684,29 +687,25 @@ export function Langkah01({
     const consequence = tap === null ? null : tapConsequence(current, tap);
     instruction = {
       task: `${current.farmers[current.caller]} menelepon: “Panen ${current.crop} saya ${current.correct} kg, bukan ${current.records[current.caller]}.”`,
-      how:
-        tap === current.caller
-          ? "Hitung total dan rata-rata yang baru, lalu tulis di papan."
-          : "Ketuk satu angka yang harus diganti. Angka itu langsung berubah.",
+      ...(tap === current.caller
+        ? { onStage: "Berapa total dan rata-ratanya sekarang?", how: "Hitung dari buku catatan, lalu tulis di papan." }
+        : {
+            onStage: "Telepon ini tentang panen satu orang, atau panen semuanya?",
+            how: "Ketuk satu angka yang harus diganti. Angka itu langsung berubah.",
+          }),
     };
     primaryLabel = "Tulis di papan";
     primaryDisabled = boardInput.total === "" || boardInput.average === "";
     onPrimary = () => setBoardSent(true);
     const problem = boardSent ? boardProblem(current, boardInput) : null;
-    if (consequence) {
-      hint = {
-        explain: "Total dan rata-rata di papan dihitung dari empat catatan di buku. Dua angka yang sama belum tentu berarti hal yang sama.",
-        ask: "Telepon tadi tentang panen satu orang, atau panen semuanya?",
-      };
+    if (tap !== null && consequence) {
+      hint = tapHint(current, tap);
       feedback = { kind: "wrong", label: consequence.label, whyText: consequence.why };
       primaryLabel = "Terima telepon lain";
       primaryDisabled = false;
       onPrimary = nextHarvest;
     } else if (problem) {
-      hint = {
-        explain: "Satu catatan sudah berubah, jadi total dan rata-ratanya ikut berubah. Jumlahkan keempat catatan yang sekarang, lalu bagi dengan banyaknya orang.",
-        ask: "Apakah angka yang baru sudah ikut kamu jumlahkan?",
-      };
+      hint = boardHint(current, problem.which);
       feedback = { kind: "wrong", label: problem.label, whyText: problem.why };
       primaryLabel = "Hitung lagi";
       onPrimary = () => setBoardSent(false);
@@ -736,17 +735,15 @@ export function Langkah01({
     const loss = foldersSent ? leakLoss(folders, carried) : null;
     instruction = {
       task: "Atap bocor! Map mana yang kamu selamatkan?",
-      how: "Airnya terus naik, dan tanganmu cukup untuk tiga map. Bawa yang paling rugi kalau hilang.",
+      onStage: "Mana yang tidak bisa dibuat ulang?",
+      how: "Airnya terus naik, dan tanganmu cukup untuk tiga map.",
     };
     if (!foldersSent) {
       primaryLabel = "Bawa keluar";
       primaryDisabled = carried.length < HANDS_FULL;
       onPrimary = () => setFoldersSent(true);
     } else if (loss) {
-      hint = {
-        explain: "Data mentah itu catatan satu per satu. Dari catatan, rekap bisa dihitung lagi. Dari rekap, catatannya tidak bisa kembali.",
-        ask: "Mana yang tidak bisa dibuat ulang?",
-      };
+      hint = leakHint(folders, carried, loss.folder);
       feedback = { kind: "wrong", label: `${loss.folder.title} hilang.`, whyText: loss.why };
       primaryLabel = "Coba di lemari lain";
       onPrimary = nextCabinet;
