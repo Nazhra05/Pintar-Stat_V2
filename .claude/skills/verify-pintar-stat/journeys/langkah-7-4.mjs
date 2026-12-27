@@ -14,7 +14,7 @@ const ABOUT = [
   [/lebah/, "Peternak lebah"], [/meronda/, "Pos ronda"], [/mengajar musik/, "Guru musik"], [/madu/, "Penjual madu"],
 ];
 
-export default async function relevansiAktualitas({ page, expect, step, shot, db }) {
+export default async function relevansiAktualitas({ page, expect, step, shot, db, fillCard }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const says = (text) => expect(page.locator(".ila-result").last()).toContainText(text);
@@ -280,6 +280,7 @@ export default async function relevansiAktualitas({ page, expect, step, shot, db
   await dock("Lihat ringkasan").click();
   expect((await saved).ok()).toBe(true);
   await expect(page.getByRole("heading", { name: "Relevansi dan Aktualitas", exact: true })).toBeVisible();
+  await fillCard();
   await expect(page.locator(".ila-summary")).toContainText("jeda antara akhir periode data dan hari terbitnya");
   await expect(page.getByText("Hasil belajar belum tersimpan.")).toHaveCount(0);
   await view("summary");

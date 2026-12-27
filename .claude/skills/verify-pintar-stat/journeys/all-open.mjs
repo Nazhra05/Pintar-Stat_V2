@@ -2,7 +2,7 @@
 // Run from `up` (state new); afterwards 0.1 is done, so a second run needs a new `up`.
 const RAW = /^Map (Suhu kulkas vaksin tiap pagi|Laporan jalan rusak|Formulir usaha warga),/;
 
-export default async function allOpen({ page, expect, step, shot, snap }) {
+export default async function allOpen({ page, expect, step, shot, snap, fillCard }) {
   const main = page.getByRole("main");
 
   step("before 0.1 is done the page leads to Kelas 0");
@@ -20,6 +20,7 @@ export default async function allOpen({ page, expect, step, shot, snap }) {
   await page.getByRole("button", { name: "Bawa keluar" }).click();
   await page.getByRole("button", { name: "Lihat ringkasan" }).click();
   const onward = page.getByRole("link", { name: "Lanjut", exact: true });
+  await fillCard();
   await onward.click();
   await expect(page).toHaveURL("/belajar/semua-terbuka");
 

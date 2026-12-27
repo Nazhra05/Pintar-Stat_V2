@@ -125,6 +125,7 @@ export default async function sensusSurveiKompromin({ page, expect, step, shot }
     await expect(page.locator(".ila-bank li button")).toHaveCount(3);
     await expect(locked).toBeDisabled();
   }
+  expect(await page.locator(".ila-word").evaluateAll((all) => all.filter((el) => { const t = document.createRange(); t.selectNodeContents(el); return t.getBoundingClientRect().width > el.clientWidth; }).length), "words that do not fit").toBe(0);
   await page.waitForTimeout(500); await view("card-hint-button");
   await page.getByRole("button", { name: "Beri petunjuk" }).click();
   await expect(page.getByText("atau membuka buku catatan?")).toBeVisible(); await view("card-hint");

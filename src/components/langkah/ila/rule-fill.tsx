@@ -60,8 +60,7 @@ export function RuleFill({ rule, task, note, style, done, onHolds }: {
 }) {
   const { words, hint } = task;
   const parts = cutRule(rule, words);
-  const empty: Filled = words.map(() => null);
-  const [filled, setFilled] = useState<Filled>(empty);
+  const [filled, setFilled] = useState<Filled>(() => parts.flatMap((part) => ("gap" in part ? [null] : [])));
   const [misses, setMisses] = useState(0);
   const [hinted, setHinted] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -100,9 +99,12 @@ export function RuleFill({ rule, task, note, style, done, onHolds }: {
     else move(word, gap);
   };
 
+  // Every gap is as wide as the longest word, so that none tells which one fits
+  const width = { "--chars": Math.max(...words.map((word) => word.length)) } as CSSProperties;
+
   return (
     <>
-      <div className="ila-summary-rule-box" ref={box}>
+      <div className="ila-summary-rule-box" ref={box} style={width}>
         <p className="ila-summary-rule ila-summary-rule--gaps">
           {parts.map((part, i) => {
             if ("text" in part) return part.text;
@@ -128,7 +130,7 @@ export function RuleFill({ rule, task, note, style, done, onHolds }: {
       </div>
 
       {/* The words and the note share one place, so the buttons stay where they are */}
-      <div className="ila-bank-place" style={style}>
+      <div className="ila-bank-place" style={{ ...style, ...width }}>
         {done ? <p className="ila-summary-note">{note}</p> : null}
         <div className={`ila-bank ${done ? "ila-bank-later" : ""}`}>
           <ul ref={bank} aria-label="Kata untuk melengkapi kalimat">

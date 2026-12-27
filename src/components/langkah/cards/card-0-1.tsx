@@ -19,6 +19,13 @@ export const CARD: LangkahCard = {
   title: "Data dan Statistik",
   art: <SummaryArt />,
   rule: "Data mentah adalah catatan satu per satu. Statistik adalah data yang sudah diolah, hasilnya berupa angka.",
+  fill: {
+    words: ["Statistik", "Grafik", "Data mentah"],
+    hint: {
+      explain: "Ingat telepon petani tadi: kamu membetulkan buku dulu, baru angka di papan.",
+      ask: "Mana yang ditulis lebih dulu, dan mana yang baru muncul setelah dihitung?",
+    },
+  },
   note: <>
               Rekap hanya bisa dibuat lagi kalau <strong>semua catatannya lengkap</strong>. Jadi simpan
               catatannya, jangan hanya rekapnya.

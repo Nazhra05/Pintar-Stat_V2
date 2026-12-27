@@ -5,7 +5,7 @@
 // The primary button when something has to be tried again
 const AMBER = "rgb(245, 158, 11)";
 
-export default async function definisi({ page, expect, step, shot, db }) {
+export default async function definisi({ page, expect, step, shot, db, fillCard }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const says = (text) => expect(page.locator(".ila-result").last()).toContainText(text);
@@ -243,6 +243,7 @@ export default async function definisi({ page, expect, step, shot, db }) {
   await dock("Lihat ringkasan").click();
   expect((await saved).ok()).toBe(true);
   await expect(page.getByRole("heading", { name: "Definisi", exact: true })).toBeVisible();
+  await fillCard();
   await expect(page.locator(".ila-summary")).toContainText("lihat dulu apakah BPS sudah punya");
   await expect(page.getByText("Hasil belajar belum tersimpan.")).toHaveCount(0);
   await view("summary");

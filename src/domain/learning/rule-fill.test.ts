@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 import { CARD } from "@/components/langkah/cards/card-0-3";
 import { cutRule, putWord, ruleHolds, type Filled } from "./rule-fill";
 
-const { rule, title } = CARD;
+const { rule } = CARD;
 const words = CARD.fill!.words;
 const parts = cutRule(rule, words);
 const EMPTY: Filled = words.map(() => null);
-const holds = (order: readonly string[]) => ruleHolds(parts, order);
 
 describe("the rule of a card with gaps", () => {
   it("gives back the whole rule when the words are in place", () => {
@@ -22,12 +21,11 @@ describe("the rule of a card with gaps", () => {
     expect(ruleHolds(parts, putWord(filled, words.at(-1)!, null))).not.toBeNull();
   });
 
-  it("is right in one order out of six, and never in the order of the words or of the title", () => {
-    const orders = words.flatMap((a) => words.flatMap((b) => words.map((c) => [a, b, c]))).filter((o) => new Set(o).size === 3);
-    expect(orders).toHaveLength(6);
-    expect(orders.filter((order) => holds(order))).toHaveLength(1);
-    expect(holds(words)).toBe(false);
-    expect(holds(title.split(", "))).toBe(false);
+  it("leaves a word over that is not in the rule", () => {
+    const two = cutRule("Jangan ganti totalnya. Cari barisnya.", ["barisnya", "judulnya", "totalnya"]);
+    expect(two.filter((part) => "gap" in part)).toHaveLength(2);
+    expect(ruleHolds(two, ["totalnya", "barisnya"])).toBe(true);
+    expect(ruleHolds(two, ["totalnya", "judulnya"])).toBe(false);
   });
 
   it("moves a word to another gap, and lets the one that lay there go", () => {

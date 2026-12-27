@@ -20,7 +20,7 @@ const SEARCH = {
 // How the officers say they work, and the part of the standard that settles it
 const SAYS = [["Kotakku", "Satuan"], ["Kutandai", "Definisi"], ["Kuhitung", "Ukuran"], ["Kupisahkan", "Klasifikasi"]];
 
-export default async function standarData({ page, expect, step, shot, db }) {
+export default async function standarData({ page, expect, step, shot, db, fillCard }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const card = page.locator(".ila-result").last();
@@ -255,6 +255,7 @@ export default async function standarData({ page, expect, step, shot, db }) {
   await dock("Lihat ringkasan").click();
   expect((await saved).ok()).toBe(true);
   await expect(page.getByRole("heading", { name: "Standar Data", exact: true })).toBeVisible();
+  await fillCard();
   await expect(page.locator(".ila-summary")).toContainText("Diskominfo");
   await expect(page.getByText("Hasil belajar belum tersimpan.")).toHaveCount(0);
   await view("summary");

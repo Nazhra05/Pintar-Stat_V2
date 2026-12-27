@@ -20,7 +20,7 @@ function SummaryArt() {
       {marks.map(({ value, words, color }) => (
         <g key={words}>
           <path d={`M34 ${yOf(value)}H318`} stroke={color} strokeWidth="2.6" strokeDasharray="7 6" strokeLinecap="round" />
-          <text x="326" y={yOf(value) + 5} fill={color} fontSize="16" fontWeight="700">
+          <text data-names x="326" y={yOf(value) + 5} fill={color} fontSize="16" fontWeight="700">
             {words}
           </text>
         </g>
@@ -33,6 +33,13 @@ function SummaryArt() {
 export const CARD: LangkahCard = {
   title: "Rata-rata dan Median",
   art: <SummaryArt />,
-  rule: "Kalau yang dicari jatah yang sama besar, pakai rata-rata. Kalau yang dicari kebiasaan dan ada angka yang jauh sendiri, pakai median.",
+  rule: "Kalau yang dicari kebiasaan dan ada angka yang jauh sendiri, pakai median. Kalau yang dicari jatah yang sama besar, pakai rata-rata.",
+  fill: {
+    words: ["rata-rata", "total", "median"],
+    hint: {
+      explain: "Ingat papan untuk warga yang menunggu: satu warga menunggu jauh lebih lama.",
+      ask: "Angka yang mana ikut tertarik oleh satu warga yang lama sekali itu?",
+    },
+  },
   note: "Periksa dulu angka yang jauh sendiri sebelum kamu mengabaikannya, karena bisa jadi itu salah ketik.",
 };

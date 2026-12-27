@@ -3,7 +3,10 @@ import type { IlaHint } from "@/components/langkah/ila/ila-shell";
 
 /** Words the learner puts back into the rule before "Lanjut" opens. */
 export interface RuleFillTask {
-  /** As they lie below the rule: never in the order in which the rule or the title has them. */
+  /**
+   * Three words, two or all three of them from the rule, so that one order in six is right. In the
+   * order in which they lie below the rule: never that of the rule or the title.
+   */
   readonly words: readonly string[];
   readonly hint: IlaHint;
 }

@@ -47,6 +47,13 @@ export const CARD: LangkahCard = {
   title: "Klasifikasi",
   art: <SummaryArt />,
   rule: "Setiap hal masuk tepat satu kelompok, dan semua kantor memakai kelompok yang sama.",
+  fill: {
+    words: ["semua", "sebagian", "satu"],
+    hint: {
+      explain: "Ingat barang sumbangan yang masuk ke kotak menurut labelmu.",
+      ask: "Sebuah barang boleh cocok dengan berapa label, dan bagaimana kalau tiap kantor membagi sendiri-sendiri?",
+    },
+  },
   note: <>
               Banyak kelompok sudah ada di katalog BPS. Kondisi bangunan, misalnya: <strong>baik</strong>,{" "}
               <strong>rusak ringan</strong>, <strong>rusak sedang</strong>, <strong>rusak berat</strong>, dan{" "}

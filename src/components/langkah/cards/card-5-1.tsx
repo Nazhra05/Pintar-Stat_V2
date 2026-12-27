@@ -24,7 +24,14 @@ function SummaryArt() {
 export const CARD: LangkahCard = {
   title: "Definisi",
   art: <SummaryArt />,
-  rule: "Tulis batasnya sebelum menghitung: siapa yang ikut dan siapa yang tidak. Kalau batasnya berubah, angkanya tidak bisa langsung dibandingkan.",
+  rule: "Tulis batasnya sebelum menghitung: siapa yang ikut dan siapa yang tidak. Kalau yang ikut berubah, angkanya tidak bisa langsung dibandingkan.",
+  fill: {
+    words: ["angkanya", "satuannya", "batasnya"],
+    hint: {
+      explain: "Ingat dua buku catatan vaksinasi rabies tadi.",
+      ask: "Apa yang harus jelas sebelum menghitung, dan apa yang jadi tidak sebanding kalau itu diubah?",
+    },
+  },
   note: <>
               Sebelum menulis <strong>definisi</strong> sendiri, lihat dulu apakah BPS sudah punya.
             </>,

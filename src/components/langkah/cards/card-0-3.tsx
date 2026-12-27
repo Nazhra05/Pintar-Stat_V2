@@ -10,7 +10,7 @@ function SummaryIllustration() {
       aria-label="Sensus mendatangi semua rumah, survei sebagian rumah, dan Kompromin merangkum buku catatan"
     >
       <image href={sceneSrc("three-ways")} width="440" height="164" />
-      <g fontSize="15" fontWeight="700" textAnchor="middle" fill="#0E1A2B">
+      <g data-names fontSize="15" fontWeight="700" textAnchor="middle" fill="#0E1A2B">
         <text x="78" y="138">
           Sensus
         </text>

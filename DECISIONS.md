@@ -434,6 +434,11 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Decision:** the form asks "Mendaftar sebagai" with Agen OPD, BPS or Umum. BPS waits for the admin like an OPD; the public is active at once, because there is nothing to check. Neither counts in the OPD ranking, and their Gelar and Profil do not call them agents. All Kelas are the same for everybody. BPS is one choice for any BPS office.
 - **Consequence:** `opds.kind` (migration `0005_opd_kind`), with one row for BPS and one for the public, so `users.opd_id` stays required. `statusAtRegistration` in `src/domain/account/registration.ts`, `opd-rank.ts`, the registration form, Profil, Peringkat, the Gelar page. In 0.4 somebody without an OPD imagines being an agent of Dinas Kesehatan. `/privasi` tells how to have an account deleted; that and moving an account are done by hand (`docs/hosting.md`). The full list of OPD is still open (`tickets/F-01.md`).
 
+### D-60 The learner completes the summary card before going on (Decided, 2026-12-27; adds to D-47)
+- **Reason:** friends of the owner who tried the app felt that they learned too little: they went on without reading the reason after a right answer. The title there tells how the story ends, and "Lanjut" can be pressed at once.
+- **Decision:** on the summary card of every Langkah the rule has two or three gaps and three words to put in, so one order in six is right. All are looked at together; when one is wrong all go back, without a word about right or wrong. After the third time "Beri petunjuk" comes in the card itself. The whole card, the names in its picture, the note and "Lanjut" are the reward. No extra screen, no score. Progress is saved when the card opens. Pustaka always shows the whole card.
+- **Consequence:** `fill` in `src/components/langkah/cards/`, `rule-fill.ts` and `rule-fill.tsx`; `cards.test.ts` holds the rules for the words. Whoever tries at random still gets through, with more effort. Not proven yet that people learn more. Not built: a stronger reason after a right answer and a "Lanjut" that waits about 2 seconds.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

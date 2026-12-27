@@ -7,7 +7,7 @@ const RAW = /^Map (Suhu kulkas vaksin tiap pagi|Laporan jalan rusak|Formulir usa
 // The primary button when something has to be tried again
 const AMBER = "rgb(245, 158, 11)";
 
-export default async function dataDanStatistik({ page, expect, step, shot }) {
+export default async function dataDanStatistik({ page, expect, step, shot, fillCard }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const says = (text) => expect(page.locator(".ila-dock")).toContainText(text);
@@ -137,6 +137,7 @@ export default async function dataDanStatistik({ page, expect, step, shot }) {
   await expect(button(/bisa dibuat lagi$/)).toHaveCount(3); await view("leak-right");
   await dock("Lihat ringkasan").click();
   await expect(button("Ulangi")).toBeVisible(); await view("summary");
+  await fillCard();
 
   step("Ulangi starts again with other guests");
   await button("Ulangi").click();

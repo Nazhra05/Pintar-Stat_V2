@@ -31,7 +31,14 @@ function SummaryArt() {
 export const CARD: LangkahCard = {
   title: "Konsistensi Total",
   art: <SummaryArt />,
-  rule: "Kalau total tidak cocok, jangan ganti totalnya supaya pas. Cari baris dan kolom yang sama-sama tidak cocok, lalu lihat sumbernya.",
+  rule: "Kalau hitungannya tidak cocok, jangan ganti totalnya supaya pas. Cari baris dan kolom yang sama-sama tidak cocok, lalu lihat sumbernya.",
+  fill: {
+    words: ["sumbernya", "judulnya", "totalnya"],
+    hint: {
+      explain: "Ingat bundel potongan tiket yang kamu buka tadi.",
+      ask: "Apa yang tidak boleh kamu paksakan, dan ke mana kamu mengecek angkanya?",
+    },
+  },
   note: <>
               Total yang cocok pun belum tentu isinya benar. Rencana boleh diatur supaya pas, catatan tidak. Ada istilah
               yang mirip, <strong>konsistensi statistik</strong>: datamu selaras dengan data dari sumber lain.

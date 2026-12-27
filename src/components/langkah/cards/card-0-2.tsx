@@ -36,6 +36,13 @@ export const CARD: LangkahCard = {
   title: "Mengolah Data",
   art: <SummaryIllustration />,
   rule: "Mengolah data berarti mengubah banyak catatan menjadi rekap (tabulasi) yang menjawab pertanyaan.",
+  fill: {
+    words: ["pertanyaan", "rekap", "catatan"],
+    hint: {
+      explain: "Ingat kertas laporan irigasi yang kamu hitung per kecamatan tadi.",
+      ask: "Apa yang kamu pegang di awal, apa yang kamu buat, dan untuk menjawab apa?",
+    },
+  },
   note: <>
               Sebelum merekap, tanyakan dua hal: <strong>dikelompokkan per apa</strong>, dan{" "}
               <strong>apa yang dihitung</strong>. Kadang lembarnya, kadang isinya.

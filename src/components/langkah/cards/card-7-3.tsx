@@ -11,7 +11,7 @@ function SummaryArt() {
     >
       <image href={sceneSrc("files-for-machine-and-people")} width="440" height="170" />
       <image href={personSrc("announcer", "glad")} x="360" y="20" width="80" height="96" />
-      <g fontSize="17" fontWeight="700" fill="#0E1A2B" textAnchor="middle">
+      <g data-names fontSize="17" fontWeight="700" fill="#0E1A2B" textAnchor="middle">
         <text x="118" y="146">
           Untuk mesin
         </text>
@@ -27,6 +27,13 @@ export const CARD: LangkahCard = {
   title: "Format Terbuka",
   art: <SummaryArt />,
   rule: "Untuk mesin, kirim format terbuka seperti CSV: satu baris judul kolom, lalu isinya. Untuk dibaca orang, PDF atau gambar.",
+  fill: {
+    words: ["orang", "gambar", "mesin"],
+    hint: {
+      explain: "Ingat kaus tim yang dicetak dari berkasmu.",
+      ask: "Apa yang butuh baris dan kolom, dan siapa yang cukup melihat halamannya?",
+    },
+  },
   note: <>
               Surat pengantar yang bertanda tangan boleh ikut sebagai PDF. Datanya tetap dikirim sebagai <strong>berkas terpisah</strong>.
             </>,

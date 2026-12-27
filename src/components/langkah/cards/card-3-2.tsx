@@ -134,5 +134,12 @@ export const CARD: LangkahCard = {
   title: "Sumbu Grafik",
   art: <SummaryArt />,
   rule: "Sumbu grafik batang mulai dari 0. Grafik garis boleh mulai dari angka lain, asal tertulis. Baca angka di sumbunya sebelum membandingkan.",
+  fill: {
+    words: ["garis", "lingkaran", "batang"],
+    hint: {
+      explain: "Ingat papan harga cabai dan grafik suhu yang kamu atur angka awalnya.",
+      ask: "Grafik mana yang dibaca dari tingginya, dan mana yang dari naik turunnya?",
+    },
+  },
   note: "Dua grafik berdampingan perlu sumbu yang sama: mulai dari angka yang sama, dan sampai angka yang sama. Kalau berbeda, tinggi batangnya tidak bisa dibandingkan.",
 };

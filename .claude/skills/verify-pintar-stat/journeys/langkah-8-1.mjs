@@ -18,7 +18,7 @@ const ROMANTIK = "Lewat ROMANTIK", DIRECT = "Langsung kerjakan", EXISTING = "Pak
 /** What the last screen asks for: a survey asks a part of many people, also when the result stays in the office. */
 const routeOf = (text) => (/^.*Tanya \d+ warga|\d+ dari [\d.]+/.test(text) ? ROMANTIK : /Kamu butuh/.test(text) ? EXISTING : DIRECT);
 
-export default async function romantik({ page, expect, step, shot, db }) {
+export default async function romantik({ page, expect, step, shot, db, fillCard }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const says = (text) => expect(page.locator(".ila-result").last()).toContainText(text, { timeout: 10_000 }); // six weeks take 6 seconds
@@ -233,6 +233,7 @@ export default async function romantik({ page, expect, step, shot, db }) {
   await dock("Lihat ringkasan").click();
   expect((await saved).ok()).toBe(true);
   await expect(page.getByRole("heading", { name: "ROMANTIK", exact: true })).toBeVisible();
+  await fillCard();
   await expect(page.locator(".ila-summary")).toContainText("walidata mengecek apakah ada yang sama, lalu BPS memeriksa");
   await expect(page.getByText("Hasil belajar belum tersimpan.")).toHaveCount(0);
   await view("summary");

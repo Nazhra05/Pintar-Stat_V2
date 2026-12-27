@@ -4,7 +4,7 @@
 // The primary button when something has to be tried again
 const AMBER = "rgb(245, 158, 11)";
 
-export default async function tabelRapi({ page, expect, step, shot, db }) {
+export default async function tabelRapi({ page, expect, step, shot, db, fillCard }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const says = (text) => expect(page.locator(".ila-dock")).toContainText(text);
@@ -225,6 +225,7 @@ export default async function tabelRapi({ page, expect, step, shot, db }) {
   await expect.poll(completions).toBe(1);
   await expect(page.getByText("Hasil belajar belum tersimpan.")).toHaveCount(0);
   await view("summary");
+  await fillCard();
 
   step("Ulangi starts again with another note");
   await button("Ulangi").click();

@@ -16,7 +16,7 @@ function SummaryArt() {
       <image href={sceneSrc("three-makers")} width="440" height="150" />
       {makers.map(({ x, name, who }) => (
         <g key={name} textAnchor="middle" fill="#0E1A2B">
-          <text x={x} y="126" fontSize="15" fontWeight="700">
+          <text data-names x={x} y="126" fontSize="15" fontWeight="700">
             {name}
           </text>
           <text x={x} y="144" fontSize="13">
@@ -31,7 +31,14 @@ function SummaryArt() {
 export const CARD: LangkahCard = {
   title: "Statistik Dasar, Sektoral, Khusus",
   art: <SummaryArt />,
-  rule: "Statistik dasar dibuat BPS untuk keperluan luas. Statistik sektoral dibuat instansi pemerintah untuk tugasnya. Statistik khusus dibuat lembaga atau masyarakat untuk kebutuhannya sendiri.",
+  rule: "Statistik sektoral dibuat instansi pemerintah untuk tugasnya. Statistik dasar dibuat BPS untuk keperluan luas. Statistik khusus dibuat lembaga atau masyarakat untuk kebutuhannya sendiri.",
+  fill: {
+    words: ["khusus", "dasar", "sektoral"],
+    hint: {
+      explain: "Ingat angka untuk profil kabupaten tadi.",
+      ask: "Angka itu datang dari pekerjaan siapa, dan untuk keperluan siapa?",
+    },
+  },
   note: <>
               Rekap yang kamu susun di OPD adalah <strong>statistik sektoral</strong>.
             </>,

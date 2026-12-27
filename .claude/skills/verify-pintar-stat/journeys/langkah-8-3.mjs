@@ -8,7 +8,7 @@ const CHANGE = "Ubah dan kirim ulang", TALK = "Bicarakan lewat Diskominfo", LEAV
 /** Used by others: talk first. Found to be still right, or only meant to look better: leave it. Everything else is one's own. */
 const thoughtful = (text) => (/semua OPD|BPS/.test(text) ? TALK : /dan tetap|supaya (segar|keren|tampak)/.test(text) ? LEAVE : CHANGE);
 
-export default async function pemutakhiran({ page, expect, step, shot, db }) {
+export default async function pemutakhiran({ page, expect, step, shot, db, fillCard }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const says = (text) => expect(page.locator(".ila-result").last()).toContainText(text);
@@ -241,6 +241,7 @@ export default async function pemutakhiran({ page, expect, step, shot, db }) {
   await dock("Lihat ringkasan").click();
   expect((await saved).ok()).toBe(true);
   await expect(page.getByRole("heading", { name: "Pemutakhiran", exact: true })).toBeVisible();
+  await fillCard();
   await expect(page.locator(".ila-summary")).toContainText("walidata");
   await expect(page.getByRole("link", { name: "Kembali ke Beranda", exact: true })).toBeVisible(); // the last Langkah
   await expect(page.getByText("Hasil belajar belum tersimpan.")).toHaveCount(0);

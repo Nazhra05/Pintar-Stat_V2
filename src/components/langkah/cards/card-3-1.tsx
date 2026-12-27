@@ -176,12 +176,14 @@ function SummaryArt() {
           <g transform="scale(.407)">
             <ChartPaper table={table} chart={fittingChart(table, errand)} bare />
           </g>
-          <text x="70" y="98" textAnchor="middle" fontSize="15" fontWeight="700" fill="#0E1A2B">
-            {SHAPE_NAMES[SHAPES[i]]}
-          </text>
-          <text x="70" y="118" textAnchor="middle" fontSize="13" fill="#4A5B70">
-            {names[i]}
-          </text>
+          <g data-names textAnchor="middle">
+            <text x="70" y="98" fontSize="15" fontWeight="700" fill="#0E1A2B">
+              {SHAPE_NAMES[SHAPES[i]]}
+            </text>
+            <text x="70" y="118" fontSize="13" fill="#4A5B70">
+              {names[i]}
+            </text>
+          </g>
         </g>
       ))}
     </svg>
@@ -191,6 +193,13 @@ function SummaryArt() {
 export const CARD: LangkahCard = {
   title: "Jenis Grafik",
   art: <SummaryArt />,
-  rule: "Batang untuk membandingkan, garis untuk perubahan dari waktu ke waktu, lingkaran untuk bagian dari satu keseluruhan. Masukkan hanya yang ditanyakan.",
+  rule: "Pakai batang untuk membandingkan, garis untuk perubahan dari waktu ke waktu, lingkaran untuk bagian dari satu keseluruhan. Masukkan hanya yang ditanyakan.",
+  fill: {
+    words: ["garis", "lingkaran", "batang"],
+    hint: {
+      explain: "Ingat grafik-grafik yang kamu buat untuk Bu Kepala.",
+      ask: "Mau melihat yang mana lebih banyak, arah naik turunnya, atau bagian dari semua?",
+    },
+  },
   note: "Sebelum membuat grafik, baca dulu pertanyaannya. Periksa juga apakah baris Jumlah ikut diblok, karena isinya sudah semua baris lain.",
 };

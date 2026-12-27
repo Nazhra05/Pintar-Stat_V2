@@ -31,7 +31,14 @@ function SummaryArt() {
 export const CARD: LangkahCard = {
   title: "Kode Referensi",
   art: <SummaryArt />,
-  rule: "Gabungkan tabel lewat kode, bukan lewat nama. Kodenya harus dari daftar yang sama. Kalau daftarnya beda, pakai tabel penghubung.",
+  rule: "Gabungkan tabel lewat kode, bukan lewat nama. Daftar asalnya harus sama. Kalau beda, pakai tabel penghubung.",
+  fill: {
+    words: ["nama", "penghubung", "kode"],
+    hint: {
+      explain: "Ingat mobil kiriman tadi: satu kecamatan ditulis dengan beberapa cara.",
+      ask: "Tulisan mana yang bisa berubah-ubah, mana yang tetap, dan apa yang menyambung dua daftar?",
+    },
+  },
   note: <>
               Data yang disepakati untuk dipakai bersama, misalnya data penduduk, namanya <strong>data induk</strong>.
               Kode hanya menandai barisnya, jadi angkanya tetap perlu diperiksa.

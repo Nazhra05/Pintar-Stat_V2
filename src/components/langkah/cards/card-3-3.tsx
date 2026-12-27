@@ -70,6 +70,13 @@ export const CARD: LangkahCard = {
   title: "Keterangan Tabel",
   art: <SummaryArt />,
   rule: "Tulis judul, satuan, waktu, sumber, dan arti tiap kolom di tabelnya sendiri, lalu cocokkan dengan isinya.",
+  fill: {
+    words: ["isinya", "suratnya", "tabelnya"],
+    hint: {
+      explain: "Ingat orang yang menebak-nebak isi tabel lampu jalanmu.",
+      ask: "Kalau Pak Hendra sudah pindah, keterangannya dibaca di mana, dan harus cocok dengan apa?",
+    },
+  },
   note: <>
               Data yang mudah dipahami pembacanya punya <strong>interpretabilitas</strong>. Lapisan berikutnya{" "}
               <strong>metadata</strong>: keterangan lebih lengkap yang menyertai data.

@@ -16,7 +16,7 @@ const LABELS = {
 const sum = (figures) => figures.reduce((total, figure) => total + figure, 0);
 const numbers = (text) => (text.match(/\d+/g) ?? []).map(Number);
 
-export default async function klasifikasi({ page, expect, step, shot, db }) {
+export default async function klasifikasi({ page, expect, step, shot, db, fillCard }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const says = (text, options) => expect(page.locator(".ila-result").last()).toContainText(text, options);
@@ -294,6 +294,7 @@ export default async function klasifikasi({ page, expect, step, shot, db }) {
   await dock("Lihat ringkasan").click();
   expect((await saved).ok()).toBe(true);
   await expect(page.getByRole("heading", { name: "Klasifikasi", exact: true })).toBeVisible();
+  await fillCard();
   await expect(page.locator(".ila-summary")).toContainText("rusak ringan");
   await expect(page.getByText("Hasil belajar belum tersimpan.")).toHaveCount(0);
   await view("summary");

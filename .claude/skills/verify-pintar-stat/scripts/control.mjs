@@ -322,14 +322,67 @@ async function drive(args) {
     artifacts.push(path.relative(instance.runDir, file));
     return file;
   };
+  const shot = async (name, options = {}) => page.screenshot({ path: next(name, "png"), fullPage: true, ...options });
+  // Completes the summary card by trying every order of its words, and checks what holds for every card
+  const fillCard = async () => {
+    const card = page.locator(".ila-summary");
+    const words = card.locator(".ila-bank button.ila-word");
+    const onward = card.locator("a.ila-summary-next");
+    await expect(words).toHaveCount(3);
+    await page.waitForTimeout(2800); // the card is told first
+    await expect(card.locator("button.ila-summary-next")).toBeDisabled();
+    const wide = (what) =>
+      card.locator(what).evaluateAll((all) =>
+        all.filter((el) => {
+          const text = document.createRange();
+          text.selectNodeContents(el);
+          return text.getBoundingClientRect().width > el.clientWidth;
+        }).map((el) => el.textContent),
+      );
+    const height = () => card.evaluate((el) => el.offsetHeight);
+    const before = await height();
+    await shot("card-open", { fullPage: false });
+    const names = await words.allTextContents();
+    const gaps = await card.locator(".ila-gap").count();
+    const orders = names.flatMap((a) => names.flatMap((b) => names.map((c) => [a, b, c]))).filter((order) => new Set(order).size === 3);
+    for (const [misses, order] of orders.entries()) {
+      if (misses === 3) {
+        await card.getByRole("button", { name: "Beri petunjuk" }).click();
+        await page.waitForTimeout(400);
+        await shot("card-hint", { fullPage: false });
+      }
+      for (const name of order.slice(0, gaps)) await words.filter({ hasText: new RegExp(`^${name}$`) }).click();
+      await expect(card.locator(".ila-gap button")).toHaveCount(gaps);
+      const tooWide = await wide(".ila-word");
+      expect(tooWide, "words that do not fit").toEqual([]);
+      await expect.poll(async () => (await onward.count()) === 1 || (await words.count()) === 3).toBe(true);
+      if (await onward.count()) {
+        await page.waitForTimeout(900);
+        expect(await height(), "the card keeps its height").toBe(before);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+        await shot("card-whole", { fullPage: false });
+        const size = page.viewportSize();
+        if (size.width < 500) {
+          await page.setViewportSize({ width: 360, height: size.height });
+          expect(await wide(".ila-gap"), "words that do not fit at 360 px").toEqual([]);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+          await page.setViewportSize(size);
+        }
+        log(`card: whole after ${misses} misses: ${(await card.locator(".ila-summary-rule").innerText()).replace(/\s+/g, " ")}`);
+        return;
+      }
+    }
+    throw new Error("no order of the words completes the card");
+  };
   const tools = {
     page,
     expect,
+    fillCard,
     viewport: viewportName,
     signIn,
     signOut: () => context.clearCookies(),
     step: (text) => log(`step: ${text}`),
-    shot: async (name, options = {}) => page.screenshot({ path: next(name, "png"), fullPage: true, ...options }),
+    shot,
     snap: async (name) => fs.writeFileSync(next(name, "aria.yml"), await page.locator("body").ariaSnapshot()),
     db: async (sql, params = []) =>
       withDb(async (client) => {

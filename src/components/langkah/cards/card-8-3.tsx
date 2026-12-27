@@ -23,6 +23,13 @@ export const CARD: LangkahCard = {
   title: "Pemutakhiran",
   art: <SummaryArt />,
   rule: "Perbaiki datamu sendiri, dan bicarakan dulu lewat Diskominfo kalau aturannya dipakai bersama. Tulis apa yang berubah, mulai kapan, dan kenapa.",
+  fill: {
+    words: ["bersama", "diam-diam", "sendiri"],
+    hint: {
+      explain: "Ingat tiga temuan reviu: ada yang kamu ubah langsung, ada yang dibawa ke Diskominfo.",
+      ask: "Siapa saja yang memakai aturannya, kantormu saja atau kantor lain juga?",
+    },
+  },
   note: <>
               Dasarnya hasil reviu, paling sedikit setahun sekali. Diskominfo mengurusnya sebagai <strong>walidata</strong>. Kalau reviu tidak menemukan alasannya, biarkan.
             </>,

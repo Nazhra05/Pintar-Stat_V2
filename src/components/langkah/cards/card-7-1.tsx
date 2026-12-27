@@ -25,7 +25,14 @@ function SummaryArt() {
 export const CARD: LangkahCard = {
   title: "Akurasi",
   art: <SummaryArt />,
-  rule: "Angka yang janggal dan belum ada penjelasannya ditanyakan ke sumbernya, bukan ditebak. Angka yang terlalu rapi juga bisa janggal.",
+  rule: "Kalau angka yang janggal belum dijelaskan, angka itu ditanyakan ke sumbernya, bukan ditebak. Angka yang terlalu rapi juga bisa janggal.",
+  fill: {
+    words: ["ditebak", "dijelaskan", "ditanyakan"],
+    hint: {
+      explain: "Ingat sepatu bot dan gambar telepon di baris tabelnya.",
+      ask: "Kalau sebabnya belum diketahui, apa yang kamu lakukan pada angka aneh itu?",
+    },
+  },
   note: <>
               Angka yang janggal <strong>belum tentu keliru</strong>. Karena itu ditanyakan dulu, bukan langsung diganti.
             </>,

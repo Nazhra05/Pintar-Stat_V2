@@ -5,7 +5,7 @@
 // The primary button when something has to be tried again
 const AMBER = "rgb(245, 158, 11)";
 
-export default async function dataKosongDanNol({ page, expect, step, shot, db }) {
+export default async function dataKosongDanNol({ page, expect, step, shot, db, fillCard }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const says = (text) => expect(page.locator(".ila-result").last()).toContainText(text);
@@ -221,9 +221,10 @@ export default async function dataKosongDanNol({ page, expect, step, shot, db })
   await dock("Lihat ringkasan").click();
   expect((await saved).ok()).toBe(true);
   await expect(page.getByRole("heading", { name: "Data Kosong dan Nol", exact: true })).toBeVisible();
-  await expect(page.locator(".ila-summary")).toContainText("hasilnya masih sementara");
   await expect(page.getByText("Hasil belajar belum tersimpan.")).toHaveCount(0);
   await view("summary");
+  await fillCard();
+  await expect(page.locator(".ila-summary")).toContainText("hasilnya masih sementara");
   const after = await rows();
   expect(before[0].n).toBeLessThanOrEqual(1); // 0 the first time
   expect(after[0].n).toBe(1);

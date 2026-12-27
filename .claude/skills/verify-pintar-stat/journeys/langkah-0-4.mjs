@@ -9,7 +9,7 @@ const FROM_OTHERS = /universitas|politeknik|hitung cepat/;
 // The primary button when something has to be tried again
 const AMBER = "rgb(245, 158, 11)";
 
-export default async function statistikDasarSektoralKhusus({ page, expect, step, shot, db }) {
+export default async function statistikDasarSektoralKhusus({ page, expect, step, shot, db, fillCard }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const says = (text) => expect(page.locator(".ila-result").last()).toContainText(text);
@@ -160,10 +160,11 @@ export default async function statistikDasarSektoralKhusus({ page, expect, step,
   expect(await saved()).toBe(before); // nothing is saved on the way
   await dock("Lihat ringkasan").click();
   await expect(button("Ulangi")).toBeVisible();
-  await expect(page.locator(".ila-summary")).toContainText("Rekap yang kamu susun di OPD adalah statistik sektoral.");
   await view("summary");
   await expect.poll(saved).toBe(1);
   await expect(page.locator(".ila-summary-error")).toHaveCount(0);
+  await fillCard();
+  await expect(page.locator(".ila-summary")).toContainText("Rekap yang kamu susun di OPD adalah statistik sektoral.");
   if (before === 0) {
     // The last Langkah of the Kelas: its first finish leads to the Gelar
     await expect(page.getByRole("link", { name: "Lanjut", exact: true })).toHaveAttribute("href", "/belajar/kelas-0/gelar");

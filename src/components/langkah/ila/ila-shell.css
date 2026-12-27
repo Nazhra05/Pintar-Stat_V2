@@ -1150,10 +1150,9 @@
   line-height: 2.5;
 }
 
-/* As wide as a long word, so that a gap does not tell which one fits */
 .ila-gap {
   display: inline-block;
-  width: var(--word, 112px);
+  width: calc(var(--chars) * 0.61em + var(--word-air, 18px));
   height: 36px;
   border-radius: 10px;
   background: var(--color-surface);
@@ -1176,7 +1175,7 @@
 .ila-word {
   position: relative;
   display: block;
-  width: var(--word, 112px);
+  width: calc(var(--chars) * 0.61em + var(--word-air, 18px));
   height: 36px;
   padding: 0;
   border: 1.5px solid var(--color-brand-action);
@@ -1187,6 +1186,7 @@
   font-size: 16px;
   font-weight: 700;
   line-height: 1;
+  white-space: nowrap;
   cursor: grab;
 }
 
@@ -1222,7 +1222,8 @@
 
 /* The place of a word stays when it is in a gap */
 .ila-bank li {
-  width: var(--word, 112px);
+  font-size: 16px;
+  width: calc(var(--chars) * 0.61em + var(--word-air, 18px));
   height: 36px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--color-border-subtle) 45%, transparent);
@@ -1253,36 +1254,34 @@
   visibility: hidden;
 }
 
-/* Three words stay beside each other on a phone */
+/* Three short words stay beside each other on a phone */
 @media (max-width: 480px) {
-  .ila-summary {
-    --word: 100px;
-  }
-
   .ila-gap,
-  .ila-word {
+  .ila-word,
+  .ila-bank li {
     font-size: 15px;
   }
 }
 
 @media (max-width: 376px) {
   .ila-summary {
-    --word: 90px;
+    --word-air: 12px;
   }
 
   .ila-gap,
-  .ila-word {
+  .ila-word,
+  .ila-bank li {
     font-size: 14.5px;
     letter-spacing: -0.01em;
   }
 }
 
 /* The names in the picture come when the card is whole, and the picture gives a small hop */
-.ila-summary-art text {
+.ila-summary-art [data-names] {
   transition: opacity 480ms ease 120ms;
 }
 
-.ila-summary--open .ila-summary-art text {
+.ila-summary--open .ila-summary-art [data-names] {
   opacity: 0;
 }
 

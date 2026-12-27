@@ -13,7 +13,7 @@ const KECAMATAN = ["Sangir", "Sungai Pagu", "Pauh Duo"];
 // The primary button when something has to be tried again
 const AMBER = "rgb(245, 158, 11)";
 
-export default async function mengolahData({ page, expect, step, shot }) {
+export default async function mengolahData({ page, expect, step, shot, fillCard }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const says = (text) => expect(page.locator(".ila-dock")).toContainText(text);
@@ -131,6 +131,7 @@ export default async function mengolahData({ page, expect, step, shot }) {
   await says("Semua permintaan terjawab."); await view("requests");
   await dock("Lihat ringkasan").click();
   await expect(page.getByRole("button", { name: "Ulangi" })).toBeVisible(); await view("summary");
+  await fillCard();
 
   step("Ulangi starts again with an empty count");
   await page.getByRole("button", { name: "Ulangi" }).click();

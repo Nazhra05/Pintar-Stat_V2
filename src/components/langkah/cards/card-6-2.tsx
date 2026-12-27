@@ -35,6 +35,13 @@ export const CARD: LangkahCard = {
   title: "Metadata Variabel",
   art: <SummaryArt />,
   rule: "Tulis waktunya, tipe datanya, dan aturan isinya. Aturan menahan yang mustahil, bukan yang jarang. Angka yang tidak pernah dijumlahkan, seperti nomor telepon, disimpan sebagai teks.",
+  fill: {
+    words: ["jarang", "dijumlahkan", "mustahil"],
+    hint: {
+      explain: "Ingat angka paling kecil dan paling besar yang kamu tentukan.",
+      ask: "Yang perlu ditolak itu angka yang tidak mungkin, atau yang tidak biasa?",
+    },
+  },
   note: <>
               Kantormu menulis metadatanya, operator <strong>walidata</strong> memasukkannya ke INDAH, dan BPS
               memeriksanya. Dalam istilah komputer, angka tanpa koma disebut Integer dan teks disebut String.

@@ -26,6 +26,13 @@ export const CARD: LangkahCard = {
   title: "Standar Data",
   art: <SummaryArt />,
   rule: "Cari dulu di katalog BPS, juga dengan kata lain, lalu baca artinya. Kalau standarnya belum ada, tanya Diskominfo.",
+  fill: {
+    words: ["Diskominfo", "Bappeda", "BPS"],
+    hint: {
+      explain: "Ingat tiga data yang kamu carikan artinya tadi.",
+      ask: "Katalog itu buatan siapa, dan siapa Walidata yang membantumu kalau tidak ketemu?",
+    },
+  },
   note: <>
               Kalau satuan di templat lain dari standarnya, ikuti templatnya. Kalau sebuah standar tidak cocok dengan
               keadaan di lapangan, sampaikan masukanmu lewat <strong>Diskominfo</strong>.

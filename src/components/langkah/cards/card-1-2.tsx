@@ -33,7 +33,14 @@ function SummaryArt() {
 export const CARD: LangkahCard = {
   title: "Satuan",
   art: <SummaryArt />,
-  rule: "Satu kolom, satu satuan, tertulis di judul kolom. Samakan dulu satuannya sebelum menjumlahkan, dan tanyakan kalau isinya belum jelas.",
+  rule: "Satu kolom, satu satuan, tertulis di judul kolom. Sebelum menjumlahkan, samakan dulu satuannya, dan kalau isinya belum jelas, tanyakan.",
+  fill: {
+    words: ["tanyakan", "perkirakan", "samakan"],
+    hint: {
+      explain: "Ingat jerigen air yang isinya tidak tertulis tadi.",
+      ask: "Angka yang beda ukuran diapakan, dan isi yang tidak tertulis diapakan?",
+    },
+  },
   note: <>
               Kalau satuan di judul kolom diganti, <strong>semua angkanya ikut diganti</strong>. Panjang adalah
               ukuran, yaitu apa yang diukur; m dan km adalah satuannya.

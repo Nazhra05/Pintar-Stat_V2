@@ -27,7 +27,14 @@ function SummaryArt() {
 export const CARD: LangkahCard = {
   title: "Persentase",
   art: <SummaryArt />,
-  rule: "Persen baru berarti kalau tahu dari berapa. Kalau beberapa tempat digabung, hitung ulang dari jumlahnya.",
+  rule: "Persen baru berarti kalau tahu dari berapa. Kalau beberapa tempat digabung, hitung ulang dari jumlahnya, bukan dari persennya.",
+  fill: {
+    words: ["persennya", "selisihnya", "jumlahnya"],
+    hint: {
+      explain: "Ingat dua kandang yang kamu gabungkan tadi.",
+      ask: "Waktu dua tempat jadi satu, angka mana yang bisa langsung ditambahkan?",
+    },
+  },
   note: <>
               Jadi tulis juga jumlah semuanya di sebelah persennya. Di standar data, <strong>Persentase</strong> itu
               ukurannya dan <strong>Persen</strong> satuannya.

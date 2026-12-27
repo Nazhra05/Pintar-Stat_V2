@@ -9,7 +9,7 @@ const OTHER = "Jumlah Usaha Mikro, Kecil, dan Menengah Menurut Kecamatan";
 const RHYTHMS = { 12: "Bulanan", 4: "Triwulanan", 2: "Semesteran", 1: "Tahunan" };
 const EVERY = { "tiap bulan": "Bulanan", "tiap tiga bulan": "Triwulanan", "dua kali setahun": "Semesteran", "sekali setahun": "Tahunan" };
 
-export default async function daftarData({ page, expect, step, shot, db }) {
+export default async function daftarData({ page, expect, step, shot, db, fillCard }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const primary = page.locator(".ila-dock-actions .ila-cta").last();
@@ -272,6 +272,7 @@ export default async function daftarData({ page, expect, step, shot, db }) {
   expect((await saved).ok()).toBe(true);
   expect(await stored()).toMatchObject({ ...kept, schedule: "Bulanan" });
   await expect(page.getByRole("heading", { name: "Daftar Data", exact: true })).toBeVisible();
+  await fillCard();
   await expect(page.locator(".ila-summary")).toContainText("Jadwal Rilis");
   await expect(page.getByText("Hasil belajar belum tersimpan.")).toHaveCount(0);
   await view("summary");

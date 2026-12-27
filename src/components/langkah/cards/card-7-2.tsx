@@ -27,6 +27,13 @@ export const CARD: LangkahCard = {
   title: "Kerahasiaan",
   art: <SummaryArt />,
   rule: "Orang bisa dikenali tanpa namanya. Buang juga kolom yang menunjuk ke satu orang, dan gabungkan baris yang isinya terlalu sedikit. Daftar lengkap hanya untuk yang berhak.",
+  fill: {
+    words: ["baris", "total", "kolom"],
+    hint: {
+      explain: "Ingat daftar untuk papan pengumuman dan tabel untuk koran.",
+      ask: "Di tabel, mana yang berjajar ke bawah dan mana yang ke samping?",
+    },
+  },
   note: <>
               Sebelum tabelmu terbit, cari dulu <strong>baris yang isinya paling sedikit</strong>. Kalau hanya angka itu yang ditutup, totalnya masih membukanya.
             </>,

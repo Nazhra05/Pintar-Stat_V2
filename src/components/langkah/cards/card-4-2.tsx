@@ -25,6 +25,13 @@ export const CARD: LangkahCard = {
   title: "Daftar Data",
   art: <SummaryArt />,
   rule: "Daftarkan data yang dihasilkan kantormu sesuai tugasnya. Jadwal pemutakhirannya mengikuti kapan angka barunya ada, dan daftarnya disusun lagi tiap tahun.",
+  fill: {
+    words: ["daftarnya", "permintaannya", "angka barunya"],
+    hint: {
+      explain: "Ingat formulir yang masuk sepanjang tahun di mejamu.",
+      ask: "Jadwal tiap data ikut apa, dan apa yang disusun ulang setiap tahun?",
+    },
+  },
   note: <>
               Diskominfo memeriksa daftarnya, dan bupati menetapkannya. <strong>Jadwal Rilis</strong> adalah hal lain:
               kapan angkanya diterbitkan secara resmi.

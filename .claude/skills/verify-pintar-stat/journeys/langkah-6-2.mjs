@@ -37,7 +37,7 @@ const STANDARD = {
 };
 const NON_NEGATIVE = "Paling kecil 0, kotak kosong diberi catatan";
 
-export default async function metadataVariabel({ page, expect, step, shot, db }) {
+export default async function metadataVariabel({ page, expect, step, shot, db, fillCard }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const card = page.locator(".ila-result").last();
@@ -280,6 +280,7 @@ export default async function metadataVariabel({ page, expect, step, shot, db })
   await dock("Lihat ringkasan").click();
   expect((await saved).ok()).toBe(true);
   await expect(page.getByRole("heading", { name: "Metadata Variabel", exact: true })).toBeVisible();
+  await fillCard();
   await expect(page.locator(".ila-summary")).toContainText("walidata");
   await expect(page.getByText("Hasil belajar belum tersimpan.")).toHaveCount(0);
   await view("summary");

@@ -1,9 +1,9 @@
 /** A rule with gaps: text and gaps after each other. A gap holds the word that belongs there. */
 export type RulePart = { readonly text: string } | { readonly gap: number; readonly word: string };
 
-/** Cuts the words out of the rule. Each has to stand in it exactly once. */
+/** Cuts the words out of the rule, where each stands at most once. One that is not in it is there to be left over. */
 export function cutRule(rule: string, words: readonly string[]): readonly RulePart[] {
-  const found = [...words].sort((a, b) => rule.indexOf(a) - rule.indexOf(b));
+  const found = words.filter((word) => rule.includes(word)).sort((a, b) => rule.indexOf(a) - rule.indexOf(b));
   const parts: RulePart[] = [];
   let from = 0;
   found.forEach((word, gap) => {

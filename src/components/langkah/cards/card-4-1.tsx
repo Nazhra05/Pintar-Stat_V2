@@ -22,14 +22,18 @@ function SummaryArt() {
         <path d="M160 88h-34M135 79l-9 9 9 9M316 88h-34M291 79l-9 9 9 9" stroke="#F59E0B" />
       </g>
       <g fill="#0E1A2B" textAnchor="middle">
-        {offices.map(({ x, name, role }) => (
+        {offices.map(({ x, name }) => (
           <text key={name} x={x + 52} y="142" fontSize="17" fontWeight="700">
             {name}
-            <tspan x={x + 52} dy="23" fontSize="16" fontWeight="500">
-              {role}
-            </tspan>
           </text>
         ))}
+        <g data-names fontSize="16" fontWeight="500">
+          {offices.map(({ x, name, role }) => (
+            <text key={name} x={x + 52} y="165">
+              {role}
+            </text>
+          ))}
+        </g>
       </g>
     </svg>
   );
@@ -38,7 +42,14 @@ function SummaryArt() {
 export const CARD: LangkahCard = {
   title: "Produsen Data dan Walidata",
   art: <SummaryArt />,
-  rule: "Kirim datamu lewat Walidata. Kalau kembali, perbaiki dari catatanmu, lalu kirim lewat Walidata lagi.",
+  rule: "Kirim datamu lewat Walidata. Kalau kembali, kamu sebagai Produsen Data memperbaikinya dari catatanmu, lalu mengirimnya lewat jalan yang sama.",
+  fill: {
+    words: ["Produsen Data", "Pembina Data", "Walidata"],
+    hint: {
+      explain: "Ingat kamu bekerja di Dinas Sosial, lalu duduk di Diskominfo.",
+      ask: "Siapa yang menayangkan tabelmu, dan apa peran kantor yang punya catatannya?",
+    },
+  },
   note: <>
               <strong>Data Prioritas</strong> diperiksa sekali lagi oleh BPS, dan temuannya sampai kepadamu lewat Diskominfo.
             </>,

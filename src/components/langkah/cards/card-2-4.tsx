@@ -34,7 +34,14 @@ function SummaryArt() {
 export const CARD: LangkahCard = {
   title: "Pertumbuhan",
   art: <SummaryArt />,
-  rule: "Pertumbuhan dihitung dari keadaan sebelumnya. Tulis selisihnya dan persennya, dan sebutkan dibanding kapan.",
+  rule: "Pertumbuhan adalah perubahan dalam persen dari keadaan sebelumnya. Tulis juga selisih angkanya, dan sebutkan waktu pembanding.",
+  fill: {
+    words: ["selisih", "pembanding", "persen"],
+    hint: {
+      explain: "Ingat kamu mengetuk sendiri bulan yang mau dibandingkan.",
+      ask: "Mana yang menunjukkan besarnya perubahan, mana jumlah orangnya, dan dibanding kapan?",
+    },
+  },
   note: <>
               Caranya: selisih dibagi angka sebelumnya, lalu dikali 100. Kalau yang berubah sudah berupa persen, misalnya
               dari 10% ke 15%, sebut naik 5 <strong>poin persen</strong>, bukan 5 persen.

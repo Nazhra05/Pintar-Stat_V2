@@ -6,7 +6,7 @@
 const AMBER = "rgb(245, 158, 11)";
 const MARKETS = ["Sangir", "Sungai Pagu", "Pauh Duo"];
 
-export default async function jenisGrafik({ page, expect, step, shot, db }) {
+export default async function jenisGrafik({ page, expect, step, shot, db, fillCard }) {
   page.setDefaultTimeout(6000);
   if (page.viewportSize().width < 500) await page.setViewportSize({ width: 360, height: 780 });
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
@@ -189,7 +189,8 @@ export default async function jenisGrafik({ page, expect, step, shot, db }) {
   await dock("Lihat ringkasan").click();
   expect((await saved).ok()).toBe(true);
   await expect(page.getByRole("heading", { name: "Jenis Grafik", exact: true })).toBeVisible();
-  await expect(page.locator(".ila-summary")).toContainText("Batang untuk membandingkan");
+  await fillCard();
+  await expect(page.locator(".ila-summary")).toContainText("untuk membandingkan");
   await expect(page.getByText("Hasil belajar belum tersimpan.")).toHaveCount(0);
   await view("summary");
   const after = await rows();
