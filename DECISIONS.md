@@ -459,6 +459,16 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Decision:** the score is all Langkah finished so far by the approved agents, divided by their number. With the same score, also when all are done, the OPD that was first stands above. An agent who moves takes all their Langkah to the new OPD. No archive of months.
 - **Consequence:** `opd-rank.ts`, `standings.ts`, Peringkat, Profil, `PRD.md` (FR-04, FR-07, FR-10). When the Langkah left cannot bring the own OPD past the next one, Peringkat counts these instead. Open: a new agent lowers the average of an OPD that had finished.
 
+### D-65 Clear before hard: the screen says what decides, the hint explains the own mistake (Decided, 2026-12-27; amends D-47 items 1 and 3)
+- **Reason:** the owner and friends often did not know what a screen wanted, even after "?". Instructions, small notes and reasons are overlooked, and a longer wait only annoys. Not knowing which answer is right is where people learn; not knowing what the task is teaches nothing. Our rules had no order among them, so "learning by doing" was used as an excuse for unclear tasks.
+- **Decision:**
+  1. The rules have an order, the upper one wins: the aim and what decides are clear before the first try; everything needed to be right can be seen before it; the careless way has a consequence that shows; pressing at random does not get through. Whoever reads and thinks can be right at the first try.
+  2. One sentence stays on the stage and says what decides, never what is wrong. A last screen leaves it out when an earlier one already taught it.
+  3. From the third mistake the hint works out the case that just went wrong, with what the learner chose, and asks one question for the next case. When the case stays the same it works out only one part.
+  4. A text that decides the answer stands inside the thing that is tapped, as large as its data. No timers to make people read.
+  5. Tables on the stage follow what the app teaches (1.1, 1.4, 3.3), unless tidying is the task.
+- **Consequence:** `tickets/C-14.md` (all 30 Langkah), `DESIGN.md` "Clear before hard", the skill `interactive-learning-architect`. Whether people are less confused is not measured yet: the app does not store first tries.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

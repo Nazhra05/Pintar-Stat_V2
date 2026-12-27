@@ -50,6 +50,8 @@ Take the way of thinking, **not the houses, the slider or the requests**. Anothe
 - **More text as a repair.** If the activity does not teach, change the activity.
 
 ## Rules for the activity
+- **Clear before hard (D-65, `DESIGN.md`).** Failing is for the careless way and for a common misunderstanding, never for not knowing what the task is. Whoever reads and thinks can be right at the first try, from what stands on the stage. Mistakes become rarer from the first screen to the last; when the last one still fails often, the screens before it did not teach.
+- The hint from the third mistake works out the case that just went wrong, with what the learner chose, then asks one question for the next case. When the retry keeps the case, it works out one part only.
 - A wrong try brings a new situation or new figures, unless the learner repairs their own work. A puzzle that shows live whether it fits is "try until it fits": take the live display away, or use it only to explore.
 - An estimate is right when the reasoning behind it is right: accept a range, and prove with a test that a careless guess rarely lands in it.
 - Feedback says what happened, not which answer is right. Exception: when the last task is over and the next try brings new cases, show the right result beside theirs, so that they see the difference (0.2, owner 2026-12-24). The place it talks about gets a frame on the stage, except when that would give away what is still missing.

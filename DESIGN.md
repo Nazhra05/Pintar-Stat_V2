@@ -28,6 +28,22 @@ Rules:
 3. **Exercise:** the visual or real-world artifact sits directly on the open stage (~60-70% visual area), followed by the interactive controls closest to the thumb.
 4. **Dock:** sticky at the bottom. Kembali and the primary button only; the primary button is always visible and disabled until usable. On completion, the primary button opens the Summary screen (`IlaSummaryCard`), which saves progress via `completeLangkah` and links to the next Langkah.
 
+## Clear before hard (D-65; the Langkah follow until C-14 is done)
+In this order, the upper one wins: (1) the aim and what decides are clear before the first try; (2) everything needed to be right can be seen before it; (3) the careless way has a consequence that shows; (4) pressing at random does not get through.
+
+For every text ask what happens when it is missed:
+| When it is missed | Where it stands |
+|---|---|
+| the answer gets wrong | inside the thing that is tapped, as large as its data; never small, grey, or only in "?" |
+| nobody knows what to do | one sentence that stays on the stage (`onStage`, at most 12 words): what to weigh or where to look, never what is wrong |
+| nobody knows why | after the action, one sentence at what has changed |
+| nothing | removed, or in Pustaka |
+
+- No timer to make people read: long ones annoy, short ones do nothing.
+- A button names what it does ("Tanyakan ke Dinas Perikanan", not "Kembalikan").
+- Something that is missing must show as an empty place. Nobody notices a word that is not there.
+- Tables follow what the app teaches: one row for one thing, one value in a cell, the unit in the head of the column, remarks in their own column. Untidy only when tidying is the task.
+
 ## Signifiers (a look means one behavior, in every Langkah)
 | Role | Look | Means |
 |---|---|---|
