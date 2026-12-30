@@ -15,17 +15,15 @@ The only live work list. Decisions are in `DECISIONS.md`, session state in `HAND
 
 | # | Task | Owner | Why this order |
 |---|---|---|---|
-| 1 | C-16: decide the direction after the trial, and whether 1.2 on the branch stays (`HANDOFF.md`) | Owner and Claude | everything about the Langkah waits for it |
-| 2 | C-17: other Langkah, only if the direction asks for it | Claude | after C-16 |
-| 3 | O-02: finish the hosting checks (`tickets/O-02.md`) | Claude and Owner | the app is online since 2026-12-25 |
-| 4 | O-06: device check on real phones (`tickets/O-06.md`) | Claude and Owner | on the hosted app |
+| 1 | C-16: agree on the direction of the Langkah after the trial (`HANDOFF.md`) | Owner and Claude | everything about the Langkah waits for it |
+| 2 | O-02: finish the hosting checks (`tickets/O-02.md`) | Claude and Owner | the app is online since 2026-12-25 |
+| 3 | O-06: device check on real phones (`tickets/O-06.md`) | Claude and Owner | on the hosted app |
 
 ## Tasks
 Group by track when the board grows (for example Security, Tests, Product, Hygiene, Deploy). ID prefix = track letter.
 | ID | Task | Owner | Status | Blocked by | Done criteria |
 |---|---|---|---|---|---|
-| C-16 | Rebuild 1.2 Satuan as one job from start to end (D-66) | Claude | In progress | Owner tries it | Journey `langkah-1-2.mjs` passes at both viewports; tried by the owner and by somebody new |
-| C-17 | Tell the other 29 Langkah as one job (D-66). The story of a whole Langkah comes first, then its screens; the findings of the trial in `HANDOFF.md` go along | Claude | Waiting decision | C-16 | Every screen has a `story`, then `onStage` leaves `IlaInstructionText`; all journeys pass |
+| C-16 | Agree on the direction of the Langkah after the trial; D-66 is one proposal | Owner and Claude | Waiting decision | - | The owner has chosen; only then tickets |
 | F-01 | Registration for the full list of OPD; BPS and the public are built (D-59, `tickets/F-01.md`) | Claude and Owner | Waiting decision | the official list of OPD | Every OPD of the regency can be chosen |
 | S-03 | Illustrations for the panels of `/masuk` and `/daftar`, to the owner's direction. **Ask the owner before any work on it** (`tickets/S-03.md`) | Claude | Waiting decision | Owner's direction | Owner approves the art in the browser at both viewports |
 | V-03 | Refresh the `verify-pintar-stat` feature map and journeys with `maintain-verification-skill`: rewrite `features/kelas-0.md`, and add Beranda, Pustaka, Peringkat and Profil. Depth, full play-through or first screen only, is the owner's choice | Claude | Blocked | owner tweaks to the App Shell pages | Every journey in `journeys/` passes at both viewports with `control.mjs drive`; `features/README.md` lists every user-facing area |
@@ -34,7 +32,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
-- 2026-12-30 · DOC-1 · Removed what nobody needs any more: storyboards of curriculum v2, drafts of C-14, old audits, session logs, finished tickets; the rules for a Langkah are written anew (D-66). · see git log
+- 2026-12-30 · DOC-1 · Removed what nobody needs any more: storyboards of curriculum v2, drafts of C-14, old audits, session logs, finished tickets, and the `research/` workspace. · see git log
 - 2026-12-27 · UI-12 · Peringkat counts all Langkah finished so far, without months (D-64). · see git log
 - 2026-12-27 · F-08 · An approved agent asks in Profil to move to another OPD, and the admin approves it (D-63). · see git log
 - 2026-12-27 · UI-11 · Profil: rows for the sound, the WhatsApp of BPS and the privacy page. · see git log

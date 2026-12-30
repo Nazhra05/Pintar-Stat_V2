@@ -2,9 +2,8 @@ import { writeNumber } from "./calculator";
 import type { IlaHint } from "./hint";
 
 /**
- * Satuan. One job from start to end, the fence along the cliff (D-66): the learner orders the fence from
- * a recap of bare numbers, asks how much a jerigen holds for the workers, brings the weights of the
- * materials to one unit, then decides for the last orders whether to convert or to ask.
+ * Satuan. The learner orders a fence from a recap of bare numbers, asks how much a jerigen holds,
+ * brings one column to one unit, then decides per order whether to convert or to ask.
  * Definitions of satuan and ukuran: `modul-01` 6.1. Card: `docs/content/v3/06-satuan.md`.
  */
 
@@ -105,7 +104,7 @@ export function fenceHint(ordered: number): IlaHint {
   };
 }
 
-/* ---------- Screen 2: water for the workers ---------- */
+/* ---------- Screen 2: water for the shelter ---------- */
 
 export const WATER_NEED = 500;
 
@@ -182,131 +181,130 @@ export function waterHint(current: WaterCase, extra: number, phoned: readonly nu
         extra === 0
           ? `Kamu menulis 0, jadi menurutmu airnya sudah cukup. Itu betul kalau semua jerigen berisi ${liters} liter seperti di ${name}: ${nagari.length * jerigens * liters} liter. ${silent} tidak menulis isinya.`
           : `${silent} hanya menulis ${jerigens} jerigen, tanpa isinya. Kamu mengirim ${writeNumber(extra)} liter sebelum menanyakannya, jadi hitungannya belum bisa pas.`,
-      ask: "Untuk air besok, isi jerigen siapa yang belum kamu ketahui?",
+      ask: "Di posko berikutnya, isi jerigen siapa yang belum kamu ketahui?",
     };
   }
   const [a, b, c] = nagari;
   return {
     explain: `${a.name} mengirim ${jerigens} × ${a.liters} = ${jerigens * a.liters} liter, ${b.name} ${jerigens * b.liters} liter, dan ${c.name} ${jerigens * c.liters} liter. Posko butuh ${WATER_NEED}, jadi masih kurang ${WATER_NEED - broughtLiters(current)} liter. Kamu mengirim ${writeNumber(extra)}.`,
-    ask: "Untuk air besok, berapa liter dari tiap nagari, dan berapa kurangnya?",
+    ask: "Di posko berikutnya, berapa liter dari tiap nagari, dan berapa kurangnya?",
   };
 }
 
-/* ---------- Screen 3: what goes on the big truck ---------- */
+/* ---------- Screen 3: where the drying floor is built ---------- */
 
 export type WeightUnit = "kg" | "kuintal" | "ton";
 const PER_TON: Readonly<Record<WeightUnit, number>> = { kg: 1000, kuintal: 10, ton: 1 };
 
-const MATERIALS = ["Semen", "Pasir", "Kerikil", "Batu"];
-
-export interface MaterialNote {
-  readonly material: string;
+export interface HarvestNote {
+  readonly place: string;
   readonly amount: number;
   readonly unit: WeightUnit;
 }
 
-const loadCase = (...notes: readonly (readonly [number, WeightUnit])[]): readonly MaterialNote[] =>
-  MATERIALS.map((material, i) => ({
-    material,
+const harvestCase = (...notes: readonly (readonly [number, WeightUnit])[]): readonly HarvestNote[] =>
+  ["Sangir", "Sungai Pagu", "Pauh Duo", "Sangir Jujuan"].map((place, i) => ({
+    place,
     amount: notes[i][0],
     unit: notes[i][1],
   }));
 
-/** In every case the biggest number, and the biggest number once kg is converted, are other materials than the heaviest. */
-export const LOAD_CASES: readonly (readonly MaterialNote[])[] = [
-  loadCase([900, "kg"], [12, "kuintal"], [4, "ton"], [2500, "kg"]),
-  loadCase([15, "kuintal"], [3200, "kg"], [800, "kg"], [5, "ton"]),
-  loadCase([3, "ton"], [700, "kg"], [1800, "kg"], [14, "kuintal"]),
-  loadCase([2800, "kg"], [6, "ton"], [16, "kuintal"], [600, "kg"]),
+/** In every case the biggest number, and the biggest number once kg is converted, are other places than the biggest harvest. */
+export const HARVEST_CASES: readonly (readonly HarvestNote[])[] = [
+  harvestCase([900, "kg"], [12, "kuintal"], [4, "ton"], [2500, "kg"]),
+  harvestCase([15, "kuintal"], [3200, "kg"], [800, "kg"], [5, "ton"]),
+  harvestCase([3, "ton"], [700, "kg"], [1800, "kg"], [14, "kuintal"]),
+  harvestCase([2800, "kg"], [6, "ton"], [16, "kuintal"], [600, "kg"]),
 ];
 
-export function loadCaseOf(round: number): readonly MaterialNote[] {
-  return LOAD_CASES[round % LOAD_CASES.length];
+export function harvestCaseOf(round: number): readonly HarvestNote[] {
+  return HARVEST_CASES[round % HARVEST_CASES.length];
 }
 
-export function inTons({ amount, unit }: MaterialNote): number {
+export function inTons({ amount, unit }: HarvestNote): number {
   return amount / PER_TON[unit];
 }
 
-export function writeWeight({ amount, unit }: MaterialNote): string {
+export function writeHarvest({ amount, unit }: HarvestNote): string {
   return `${writeNumber(amount)} ${unit}`;
 }
 
-export function heaviest(tons: readonly number[]): number {
+export function topPlace(tons: readonly number[]): number {
   return tons.indexOf(Math.max(...tons));
 }
 
-export interface LoadOutcome extends Outcome {
+export interface HarvestOutcome extends Outcome {
   /** The row the text is about. */
   readonly row: number;
-  /** What the big truck carries; null when two materials share the top. */
-  readonly onTruck: number | null;
+  /** Where the drying floor stands now; null when two places share the top. */
+  readonly builtAt: number | null;
 }
 
-export function loadOutcome(notes: readonly MaterialNote[], typed: readonly number[]): LoadOutcome | null {
+export function harvestOutcome(notes: readonly HarvestNote[], typed: readonly number[]): HarvestOutcome | null {
   const real = notes.map(inTons);
   const off = (row: number) => !same(typed[row], real[row]);
   const firstOff = notes.findIndex((_, row) => off(row));
   if (firstOff < 0) return null;
 
   const tops = notes.flatMap((_, row) => (same(typed[row], Math.max(...typed)) ? [row] : []));
-  const best = heaviest(real);
+  const best = topPlace(real);
   const compare = (row: number) =>
-    `Di tabelmu ${notes[row].material.toLowerCase()} ${writeNumber(typed[row])} ton, di catatannya ${writeWeight(notes[row])}.`;
+    `Di tabelmu ${notes[row].place} ${writeNumber(typed[row])} ton, di catatannya ${writeHarvest(notes[row])}.`;
 
   if (tops.length > 1) {
     const row = tops.find(off) ?? firstOff;
     return {
       row,
-      onTruck: null,
-      label: "Truk besarnya belum berangkat.",
-      why: `${tops.map((top) => notes[top].material).join(" dan ")} sama-sama paling berat. ${compare(row)}`,
+      builtAt: null,
+      label: "Tempat jemurnya belum jadi dibangun.",
+      why: `${tops.map((top) => notes[top].place).join(" dan ")} sama-sama paling tinggi. ${compare(row)}`,
     };
   }
-  const [onTruck] = tops;
-  if (onTruck !== best) {
-    // The material that was put too high, or else the heaviest one that was put too low
-    const row = off(onTruck) ? onTruck : best;
+  const [builtAt] = tops;
+  if (builtAt !== best) {
+    // The place that was put too high, or else the best one that was put too low
+    const row = off(builtAt) ? builtAt : best;
     return {
       row,
-      onTruck,
-      label: `Truk besar mengangkut ${notes[onTruck].material.toLowerCase()}.`,
-      why: `Padahal ${notes[best].material.toLowerCase()} paling berat, dan mobil kecilnya tidak kuat menanjak. ${compare(row)}`,
+      builtAt,
+      label: `Tempat jemurnya dibangun di ${notes[builtAt].place}.`,
+      why: `Kopi ${notes[best].place} paling banyak, dan sekarang kehujanan. ${compare(row)}`,
     };
   }
-  const small = notes[firstOff].material.toLowerCase();
   return {
     row: firstOff,
-    onTruck,
+    builtAt,
     label:
-      typed[firstOff] > real[firstOff] ? `Mobil untuk ${small} terlalu besar.` : `Mobil untuk ${small} terlalu kecil.`,
-    why: `Mobilnya dipesan menurut tabelmu. ${compare(firstOff)}`,
+      typed[firstOff] > real[firstOff]
+        ? `Truk yang datang ke ${notes[firstOff].place} terlalu besar.`
+        : `Truk yang datang ke ${notes[firstOff].place} terlalu kecil.`,
+    why: `Truknya dipesan menurut tabelmu. ${compare(firstOff)}`,
   };
 }
 
 /** About the row of the result card. The next try brings other figures. */
-export function loadHint(note: MaterialNote, typed: number): IlaHint {
-  const { material, amount, unit } = note;
+export function harvestHint(note: HarvestNote, typed: number): IlaHint {
+  const { place, amount, unit } = note;
   if (unit === "ton") {
     return {
-      explain: `Catatan ${material.toLowerCase()} sudah dalam ton, sama dengan judul kolomnya. Jadi ${writeNumber(amount)} tetap ${writeNumber(amount)}, sedangkan kamu menulis ${writeNumber(typed)}.`,
+      explain: `Catatan ${place} sudah dalam ton, sama dengan judul kolomnya. Jadi ${writeNumber(amount)} tetap ${writeNumber(amount)}, sedangkan kamu menulis ${writeNumber(typed)}.`,
       ask: "Di tabel berikutnya, catatan mana yang boleh disalin apa adanya?",
     };
   }
-  const perTon = `Satu ton itu ${writeNumber(PER_TON[unit])} ${unit}, jadi ${writeWeight(note)}`;
+  const perTon = `Satu ton itu ${writeNumber(PER_TON[unit])} ${unit}, jadi ${writeHarvest(note)}`;
   const tons = `${writeNumber(inTons(note))} ton`;
   return same(typed, amount)
     ? {
-        explain: `Di baris ${material} kamu menyalin ${writeNumber(amount)}, padahal itu ${unit} dan kolomnya meminta ton. ${perTon} hanya ${tons}.`,
+        explain: `Di baris ${place} kamu menyalin ${writeNumber(amount)}, padahal itu ${unit} dan kolomnya meminta ton. ${perTon} hanya ${tons}.`,
         ask: "Di tabel berikutnya, catatan mana yang satuannya bukan ton?",
       }
     : {
-        explain: `Di baris ${material} kamu menulis ${writeNumber(typed)} ton. ${perTon} menjadi ${tons}.`,
+        explain: `Di baris ${place} kamu menulis ${writeNumber(typed)} ton. ${perTon} menjadi ${tons}.`,
         ask: "Di tabel berikutnya, berapa kg atau kuintal yang menjadi satu ton?",
       };
 }
 
-/* ---------- Screen 4: the last three orders, sent together ---------- */
+/* ---------- Screen 4: three orders, sent together ---------- */
 
 export type OrderId = "road" | "rice" | "blankets";
 export const ORDER_IDS: readonly OrderId[] = ["road", "rice", "blankets"];

@@ -3,27 +3,27 @@ import {
   BEND_AT,
   CLIFF_METERS,
   FENCE_PLACES,
-  LOAD_CASES,
+  HARVEST_CASES,
   ORDER_IDS,
   WATER_CASES,
   WATER_NEED,
   broughtLiters,
   fenceHint,
   fenceOutcome,
-  loadCaseOf,
-  loadHint,
-  loadOutcome,
+  harvestCaseOf,
+  harvestHint,
+  harvestOutcome,
   inTons,
   orderHint,
   orderOf,
   orderProblem,
   tankEmptyAt,
-  heaviest,
+  topPlace,
   waterCaseOf,
   waterHint,
   waterOutcome,
-  writeWeight,
-  type MaterialNote,
+  writeHarvest,
+  type HarvestNote,
 } from "./kelas-1-2";
 import { writeNumber } from "./calculator";
 import { expectClearHint } from "./hint-rules";
@@ -77,7 +77,7 @@ describe("the fence", () => {
   });
 });
 
-describe("water for the workers", () => {
+describe("water for the shelter", () => {
   it("is short by the figures of the card in the first case", () => {
     expect(broughtLiters(WATER_CASES[0])).toBe(350);
     expect(waterOutcome(WATER_CASES[0], 150)).toBeNull();
@@ -169,42 +169,42 @@ describe("water for the workers", () => {
 });
 
 describe("the column in ton", () => {
-  const copied = (notes: readonly MaterialNote[]) => notes.map(({ amount }) => amount);
-  const onlyKg = (notes: readonly MaterialNote[]) =>
+  const copied = (notes: readonly HarvestNote[]) => notes.map(({ amount }) => amount);
+  const onlyKg = (notes: readonly HarvestNote[]) =>
     notes.map((note) => (note.unit === "kg" ? inTons(note) : note.amount));
-  const at = (notes: readonly MaterialNote[], row: number | null | undefined) =>
-    row === null || row === undefined ? row : notes[row].material;
+  const at = (notes: readonly HarvestNote[], row: number | null | undefined) =>
+    row === null || row === undefined ? row : notes[row].place;
 
   it("holds the figures of the card in the first case", () => {
-    const [first] = LOAD_CASES;
+    const [first] = HARVEST_CASES;
     expect(first.map(inTons)).toEqual([0.9, 1.2, 4, 2.5]);
-    expect(at(first, loadOutcome(first, copied(first))?.onTruck)).toBe("Batu");
-    expect(at(first, loadOutcome(first, onlyKg(first))?.onTruck)).toBe("Pasir");
-    expect(loadOutcome(first, copied(first))?.why).toBe(
-      "Padahal kerikil paling berat, dan mobil kecilnya tidak kuat menanjak. Di tabelmu batu 2.500 ton, di catatannya 2.500 kg."
+    expect(at(first, harvestOutcome(first, copied(first))?.builtAt)).toBe("Sangir Jujuan");
+    expect(at(first, harvestOutcome(first, onlyKg(first))?.builtAt)).toBe("Sungai Pagu");
+    expect(harvestOutcome(first, copied(first))?.why).toBe(
+      "Kopi Pauh Duo paling banyak, dan sekarang kehujanan. Di tabelmu Sangir Jujuan 2.500 ton, di catatannya 2.500 kg."
     );
   });
 
-  it("accepts the converted column, and loads two other materials in both careless ways", () => {
-    for (const notes of LOAD_CASES) {
+  it("accepts the converted column, and sends both careless ways to two other places", () => {
+    for (const notes of HARVEST_CASES) {
       const real = notes.map(inTons);
-      expect(loadOutcome(notes, real)).toBeNull();
-      const loaded = [real, copied(notes), onlyKg(notes)].map(heaviest);
-      expect(new Set(loaded).size).toBe(3);
-      expect(loadOutcome(notes, copied(notes))?.onTruck).toBe(loaded[1]);
-      expect(loadOutcome(notes, onlyKg(notes))?.onTruck).toBe(loaded[2]);
+      expect(harvestOutcome(notes, real)).toBeNull();
+      const places = [real, copied(notes), onlyKg(notes)].map(topPlace);
+      expect(new Set(places).size).toBe(3);
+      expect(harvestOutcome(notes, copied(notes))?.builtAt).toBe(places[1]);
+      expect(harvestOutcome(notes, onlyKg(notes))?.builtAt).toBe(places[2]);
       // The right card says that a figure under 1 is not a mistake
       expect(Math.min(...real)).toBeLessThan(1);
     }
   });
 
   it("points at a row that really differs, whatever was typed", () => {
-    for (const notes of LOAD_CASES) {
+    for (const notes of HARVEST_CASES) {
       const real = notes.map(inTons);
       for (let row = 0; row < real.length; row++) {
         for (const value of [0, 0.01, 1, 3, 4, 5, 12, 5000]) {
           const typed = real.map((ton, i) => (i === row ? value : ton));
-          const outcome = loadOutcome(notes, typed);
+          const outcome = harvestOutcome(notes, typed);
           if (value === real[row]) expect(outcome).toBeNull();
           else expect(outcome?.row).toBe(row);
         }
@@ -213,16 +213,16 @@ describe("the column in ton", () => {
   });
 
   it("works out the row of the result card, with the figure that was typed", () => {
-    for (const notes of LOAD_CASES) {
+    for (const notes of HARVEST_CASES) {
       notes.forEach((note, row) => {
         for (const value of [note.amount, note.amount / 100, note.amount * 10, 0, 0.004, 5000]) {
           const typed = notes.map(inTons).map((ton, i) => (i === row ? value : ton));
-          const outcome = loadOutcome(notes, typed);
+          const outcome = harvestOutcome(notes, typed);
           if (!outcome) continue;
-          const hint = loadHint(notes[outcome.row], typed[outcome.row]);
-          const where = `${writeWeight(note)} as ${value}: ${hint.explain}`;
+          const hint = harvestHint(notes[outcome.row], typed[outcome.row]);
+          const where = `${writeHarvest(note)} as ${value}: ${hint.explain}`;
           expectClearHint(hint, where);
-          for (const part of [note.material, writeNumber(value), writeNumber(note.amount)]) expect(hint.explain.toLowerCase(), where).toContain(part.toLowerCase());
+          for (const part of [note.place, writeNumber(value), writeNumber(note.amount)]) expect(hint.explain, where).toContain(part);
           expect(hint.explain.includes("kamu menyalin"), where).toBe(note.unit !== "ton" && value === note.amount);
           if (note.unit !== "ton") {
             const [, inOne, tons] = hint.explain.match(/Satu ton itu (\S+) .* (\S+) ton\.$/)!;
@@ -233,22 +233,22 @@ describe("the column in ton", () => {
     }
   });
 
-  it("has a consequence when the right material is on the truck but another figure is off", () => {
-    const outcome = (typed: readonly number[]) => loadOutcome(LOAD_CASES[0], typed);
-    expect(outcome([0.09, 1.2, 4, 2.5])?.label).toBe("Mobil untuk semen terlalu kecil.");
-    expect(outcome([0.9, 1.2, 40, 2.5])?.label).toBe("Mobil untuk kerikil terlalu besar.");
+  it("has a consequence when the right place is on top but another figure is off", () => {
+    const outcome = (typed: readonly number[]) => harvestOutcome(HARVEST_CASES[0], typed);
+    expect(outcome([0.09, 1.2, 4, 2.5])?.label).toBe("Truk yang datang ke Sangir terlalu kecil.");
+    expect(outcome([0.9, 1.2, 40, 2.5])?.label).toBe("Truk yang datang ke Pauh Duo terlalu besar.");
   });
 
-  it("sends no truck while two materials share the top", () => {
-    const outcome = loadOutcome(LOAD_CASES[0], [0.9, 4, 4, 2.5]);
-    expect(outcome).toMatchObject({ onTruck: null, row: 1 });
-    expect(outcome?.why).toContain("Pasir dan Kerikil sama-sama");
+  it("builds nothing while two places share the top", () => {
+    const outcome = harvestOutcome(HARVEST_CASES[0], [0.9, 4, 4, 2.5]);
+    expect(outcome).toMatchObject({ builtAt: null, row: 1 });
+    expect(outcome?.why).toContain("Sungai Pagu dan Pauh Duo sama-sama");
   });
 
-  it("brings other figures, and another heaviest material, on a retry", () => {
+  it("brings other figures, and another place on top, on a retry", () => {
     for (const round of ROUNDS) {
-      const [now, next] = [loadCaseOf(round), loadCaseOf(round + 1)];
-      expect(heaviest(next.map(inTons))).not.toBe(heaviest(now.map(inTons)));
+      const [now, next] = [harvestCaseOf(round), harvestCaseOf(round + 1)];
+      expect(topPlace(next.map(inTons))).not.toBe(topPlace(now.map(inTons)));
       next.forEach((note, i) => expect(inTons(note)).not.toBe(inTons(now[i])));
     }
   });

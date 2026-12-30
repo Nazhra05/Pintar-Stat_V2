@@ -160,7 +160,7 @@
 }
 
 .l12-recap,
-.l12-load {
+.l12-harvest {
   width: 100%;
   border-collapse: collapse;
   background: var(--color-surface);
@@ -177,7 +177,7 @@
 }
 
 .l12-recap :is(th, td),
-.l12-load :is(th, td) {
+.l12-harvest :is(th, td) {
   padding: 9px 14px;
   border-top: 1px solid var(--color-border-subtle);
   text-align: left;
@@ -314,25 +314,25 @@
 }
 
 /* ---------- Screen 3: the column ---------- */
-.l12-load thead th {
+.l12-harvest thead th {
   border-top: 0;
   background: var(--color-surface-muted);
   font-size: 14px;
 }
 
-.l12-load tbody th {
+.l12-harvest tbody th {
   font-weight: 600;
 }
 
-.l12-load :is(th, td) {
+.l12-harvest :is(th, td) {
   padding: 7px 10px;
 }
 
-.l12-load td:nth-child(2) {
+.l12-harvest td:nth-child(2) {
   white-space: nowrap;
 }
 
-.l12-load .ila-amount {
+.l12-harvest .ila-amount {
   width: 100%;
   max-width: 150px;
   min-width: 84px;
@@ -555,11 +555,11 @@
     padding: 5px 7px;
   }
 
-  .l12-load {
+  .l12-harvest {
     font-size: 14px;
   }
 
-  .l12-load :is(th, td) {
+  .l12-harvest :is(th, td) {
     padding: 4px 8px;
   }
 

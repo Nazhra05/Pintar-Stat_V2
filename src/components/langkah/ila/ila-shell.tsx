@@ -27,22 +27,15 @@ export interface IlaDockFeedback {
 
 export type { IlaHint };
 
-interface IlaInstructionBase {
-  /** With a story: the question it leads to, which also stays at the top of the stage. */
+export interface IlaInstructionText {
   readonly task: string;
+  /**
+   * What to weigh or where to look, never what is wrong: one sentence of at most 12 words that
+   * stays at the top of the stage.
+   */
+  readonly onStage: string;
   readonly how: string;
 }
-/** What has happened, what is at stake and what is up to the learner, one paragraph each (D-66). */
-interface IlaStory extends IlaInstructionBase {
-  readonly story: readonly string[];
-  readonly onStage?: undefined;
-}
-/** A screen that has no story yet. `onStage` is the sentence that stays at the top of the stage. */
-interface IlaBareTask extends IlaInstructionBase {
-  readonly onStage: string;
-  readonly story?: undefined;
-}
-export type IlaInstructionText = IlaStory | IlaBareTask;
 
 export interface IlaShellProps {
   readonly title: string;
@@ -242,7 +235,6 @@ function SoundToggle() {
 
 function IlaInstruction({
   task,
-  story,
   onStage,
   how,
   hint,
@@ -257,7 +249,7 @@ function IlaInstruction({
   readonly icon: ReactNode;
   /** Tells that there is a calculator in the top bar. */
   readonly calculator: boolean;
-  /** The first time the parts come one after the other, the button last. */
+  /** The first time the task comes first, then how, then the button. */
   readonly told: boolean;
   readonly open: boolean;
   readonly onClose: () => void;
@@ -281,13 +273,8 @@ function IlaInstruction({
     >
       <div className="ila-instruction-panel">
         {icon}
-        {story?.map((paragraph) => (
-          <p key={paragraph} className="ila-instruction-story">
-            {paragraph}
-          </p>
-        ))}
         <h2 id="ila-instruction-task">{task}</h2>
-        {onStage ? <p className="ila-instruction-decides" style={at(DECIDES_FROM)}>{onStage}</p> : null}
+        <p className="ila-instruction-decides" style={at(DECIDES_FROM)}>{onStage}</p>
         <p style={at(HOW_FROM)}>{how}</p>
         {hint ? <HintText hint={hint} /> : null}
         {calculator ? (
@@ -550,7 +537,7 @@ export function IlaShell({
               transition={resolveMotionTransition("springLayout", prefersReduced)}
               style={{ display: "flex", flexDirection: "column", gap: 18 }}
             >
-              {instruction ? <p className="ila-on-stage">{instruction.onStage ?? instruction.task}</p> : null}
+              {instruction ? <p className="ila-on-stage">{instruction.onStage}</p> : null}
               <CalculatorContext value={{ calculator, open: counting, write: setCalculator }}>{children}</CalculatorContext>
               {!isCompleteView && currentStep === 0 ? (
                 <p className="ila-example-note">Angka dan tabel di latihan ini hanya contoh.</p>
