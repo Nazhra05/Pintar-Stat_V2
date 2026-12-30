@@ -1,4 +1,4 @@
-// Practice order for sort and choose tasks (docs/content/README.md, rejection test 7):
+// Practice order for sort and choose tasks:
 // a learner must not pass by reading the answer order, or by flipping to the other
 // option right after a wrong pick. A missed item goes to the end of the queue.
 

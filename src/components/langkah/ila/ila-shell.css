@@ -417,6 +417,12 @@
   text-wrap: pretty;
 }
 
+.ila-instruction-panel .ila-instruction-story {
+  color: var(--color-ink-primary);
+  font-size: 16px;
+  text-align: left;
+}
+
 .ila-instruction-panel .ila-instruction-decides {
   color: var(--color-ink-primary);
   font-size: 17px;
@@ -1462,6 +1468,11 @@
 
   .ila-instruction-panel {
     padding: 28px 22px max(20px, env(safe-area-inset-bottom));
+  }
+
+  /* The story is as wide as the sheet: it starts below the sound button */
+  .ila-instruction-panel > .ila-instruction-story:first-child {
+    margin-top: 20px;
   }
 
   .ila-prompt-svg {

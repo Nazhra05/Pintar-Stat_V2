@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import type { IlaHint } from "./hint";
 
-/** For tests only: what every hint keeps to (D-65, ticket C-14). */
+/** For tests only: what every hint keeps to (D-65). */
 
 const words = (text: string) => text.split(/\s+/).filter((word) => /[\p{L}\d]/u.test(word)).length;
 const sentences = (text: string) => text.match(/[.!?][”"]?(?=\s|$)/g)?.length ?? 0;

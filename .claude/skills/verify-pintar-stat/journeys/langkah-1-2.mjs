@@ -56,9 +56,10 @@ export default async function satuan({ page, expect, step, shot, db, fillCard })
   step("fence: the bare numbers added up, then the note, then the same recap again");
   await page.goto("/belajar/kelas-1/langkah-2");
   await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("dialog", { name: /Berapa meter pagar/ })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: /Berapa meter pagar/ })).toContainText("Bus sekolah lewat di sana setiap pagi.");
   await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
   await start(/Berapa meter pagar/);
+  await expect(page.locator(".ila-on-stage")).toHaveText("Berapa meter pagar yang perlu dipesan?"); // the question stays
   await expect(dock("Kirim pesanan")).toBeDisabled();
   await view("fence");
   await count("120+80+100", "Total pagar yang dipesan", "300");
@@ -85,11 +86,11 @@ export default async function satuan({ page, expect, step, shot, db, fillCard })
   await view("fence-right"); await dock("Lanjut").click();
 
   step("water: every jerigen taken for 20 liter, then all three called");
-  await start(/Berapa liter air lagi/); await view("water");
+  await start(/Berapa liter air yang masih/); await view("water");
   await field("Air yang masih harus dikirim").fill("0"); await dock("Kirim").click();
   await says("Pukul 14 baknya sudah kosong."); await says("Isi satu jerigennya 20, 10, dan 5 liter");
   await view("water-empty");
-  await dock("Bantu posko lain").click();
+  await dock("Siapkan air besok").click();
   await expect(page.getByRole("dialog")).toBeHidden(); // same task: not told twice
   await expect(page.locator(".l12-sender").first()).toContainText("8 jerigen"); // other figures
   await expect(field("Air yang masih harus dikirim")).toHaveValue("");
@@ -101,39 +102,39 @@ export default async function satuan({ page, expect, step, shot, db, fillCard })
   await dock("Kirim").click();
   await says("Airnya cukup sampai sore."); await view("water-right"); await dock("Lanjut").click();
 
-  step("harvest: copied as it is, then only kg converted, then one unit for the whole column");
-  await start(/Di mana tempat jemur kopi dibangun/); await view("harvest");
-  const PLACES = ["Sangir", "Sungai Pagu", "Pauh Duo", "Sangir Jujuan"];
+  step("load: copied as it is, then only kg converted, then one unit for the whole column");
+  await start(/Bahan mana yang naik truk besar/); await view("load");
+  const MATERIALS = ["semen", "pasir", "kerikil", "batu"];
   const fill = async (figures) => {
-    for (const [i, figure] of figures.entries()) await field(`Panen ${PLACES[i]} dalam ton`).fill(figure);
+    for (const [i, figure] of figures.entries()) await field(`Berat ${MATERIALS[i]} dalam ton`).fill(figure);
     await dock("Kirim tabel").click();
   };
   await expect(dock("Kirim tabel")).toBeDisabled();
   await fill(["900", "12", "4", "2.500"]);
-  await says("Tempat jemurnya dibangun di Sangir Jujuan."); await says("Kopi Pauh Duo paling banyak, dan sekarang kehujanan.");
-  await expect(field("Panen Sangir Jujuan dalam ton")).toHaveClass(/ila-amount--here/);
-  await view("harvest-copied");
-  await dock("Isi tabel musim lain").click();
+  await says("Truk besar mengangkut batu."); await says("Padahal kerikil paling berat");
+  await expect(field("Berat batu dalam ton")).toHaveClass(/ila-amount--here/);
+  await view("load-copied");
+  await dock("Bagi muatan berikutnya").click();
   await fill(["15", "3,2", "0.8", "5"]); // the second set: kuintal is left as it is
-  await says("Tempat jemurnya dibangun di Sangir."); await view("harvest-only-kg");
-  await dock("Isi tabel musim lain").click();
-  await fill(["3", "0,07", "1,8", "1,4"]); // the right place, one figure off
-  await says("Truk yang datang ke Sungai Pagu terlalu kecil."); await view("harvest-truck");
-  await dock("Isi tabel musim lain").click();
+  await says("Truk besar mengangkut semen."); await view("load-only-kg");
+  await dock("Bagi muatan berikutnya").click();
+  await fill(["3", "0,07", "1,8", "1,4"]); // the right material, one figure off
+  await says("Mobil untuk pasir terlalu kecil."); await view("load-truck");
+  await dock("Bagi muatan berikutnya").click();
   await openCalculator();
   await page.getByRole("button", { name: "Cara menghitung" }).click();
   await expect(page.locator(".ila-calculator-paper")).toContainText("1 ton = 10 kuintal");
-  await count("2800÷1000", "Panen Sangir dalam ton", "2,8");
-  await count("6", "Panen Sungai Pagu dalam ton", "6");
-  await count("16÷10", "Panen Pauh Duo dalam ton", "1,6");
-  await count("600÷1000", "Panen Sangir Jujuan dalam ton", "0,6");
-  await view("harvest-converted");
+  await count("2800÷1000", "Berat semen dalam ton", "2,8");
+  await count("6", "Berat pasir dalam ton", "6");
+  await count("16÷10", "Berat kerikil dalam ton", "1,6");
+  await count("600÷1000", "Berat batu dalam ton", "0,6");
+  await view("load-converted");
   await dock("Kirim tabel").click();
-  await says("Tempat jemurnya dibangun di Sungai Pagu."); await says("Angka 0,6 memang kecil, tetapi tidak keliru");
-  await view("harvest-right"); await dock("Lanjut").click();
+  await says("Truk besar mengangkut pasir."); await says("Angka 0,6 memang kecil, tetapi tidak keliru");
+  await view("load-right"); await dock("Lanjut").click();
 
   step("orders: the numbers added up, only then the results, then new figures for what was missed");
-  await start(/^Tiga pesanan menunggu/); await view("orders");
+  await start(/^Berapa total tiap pesanan/); await view("orders");
   await field("Total aspal dalam m").fill("802");
   await field("Total beras dalam kg").fill("350");
   await expect(dock("Kirim pesanan")).toBeDisabled();
@@ -146,7 +147,6 @@ export default async function satuan({ page, expect, step, shot, db, fillCard })
   await expect(page.locator(".l12-outcomes")).toContainText("1.998 m jalan tetap berlubang.");
   await view("orders-wrong");
   await dock("Terima pesanan baru").click();
-  await start(/^Dua pesanan datang/);
   await expect(page.locator(".l12-order")).toHaveCount(2);
   await button("Telepon pencatat selimut").click();
   await expect(page.locator(".l12-said").last()).toContainText("20 KK di Lubuk Malako itu 76 jiwa.");
@@ -154,7 +154,7 @@ export default async function satuan({ page, expect, step, shot, db, fillCard })
   await count("50+76", "Total selimut dalam lembar", "126");
   await view("orders-asked");
   await dock("Kirim pesanan").click();
-  await says("Semua pesanan pas."); await view("orders-right");
+  await says("Pagarnya selesai, bus sekolah lewat lagi."); await view("orders-right");
 
   step("the summary saves the Langkah once");
   const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/belajar/kelas-1/langkah-2"));

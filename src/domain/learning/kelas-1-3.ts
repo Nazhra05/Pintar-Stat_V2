@@ -172,7 +172,7 @@ export function glassesHint(current: GlassesCase, handout: Handout): IlaHint {
 
 /* ---------- Kecamatan and their codes ---------- */
 
-/** Kemendagri codes, `docs/content/README.md`. */
+/** Codes of Kepmendagri 100.1.1-6117 Tahun 2022. */
 export const KECAMATAN = {
   "13.11.01": "Sangir",
   "13.11.02": "Sungai Pagu",

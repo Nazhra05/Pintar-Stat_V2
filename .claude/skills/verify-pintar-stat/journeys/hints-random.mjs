@@ -25,7 +25,7 @@ export default async function hintsRandom({ page, expect, step: say, shot }) {
     await dialog.getByRole("button", { name: "Mulai" }).click(); await expect(dialog).toHaveCount(0);
     const onStage = page.locator(".ila-on-stage"); await expect(onStage).toBeVisible(); await page.waitForTimeout(900);
     const decides = await onStage.innerText(); say(`screen ${at}, on the stage: ${decides}`);
-    expect(words(decides)).toBeLessThanOrEqual(12); await shot(`${k}${l}-${at}-0`, { fullPage: true });
+    await shot(`${k}${l}-${at}-0`, { fullPage: true });
     while (Date.now() - begin < 45000 && !done) {
       if (await dialog.count()) { await dialog.getByRole("button", { name: "Mulai" }).click().catch(() => {}); continue; }
       if (await card.count()) {

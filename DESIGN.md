@@ -1,6 +1,6 @@
 # DESIGN: Langkah player
 
-Last updated: 2026-12-22. Scope: **strictly the Langkah player** (`src/components/langkah/`, built on `IlaShell` and `IlaSummaryCard`). For App Shell pages (`/beranda`, `/belajar`, `/belajar/[kelas]`, `/profil`, `/pustaka`, `/peringkat`), see `DESIGN-APP.md` so player interaction grammar does not leak into the rest of the application. Tokens live in `src/app/globals.css` and `src/components/langkah/ila/ila-shell.css`; content rules in `docs/content/README.md` ("Screen pattern"). Each rule names where it comes from, so it is not taste.
+Last updated: 2026-12-30. Scope: **strictly the Langkah player** (`src/components/langkah/`, built on `IlaShell` and `IlaSummaryCard`). For App Shell pages (`/beranda`, `/belajar`, `/belajar/[kelas]`, `/profil`, `/pustaka`, `/peringkat`), see `DESIGN-APP.md` so player interaction grammar does not leak into the rest of the application. Tokens live in `src/app/globals.css` and `src/components/langkah/ila/ila-shell.css`. Each rule names where it comes from, so it is not taste.
 
 ## Sources
 - Lesson apps observed: Duolingo and Brilliant. Both put a large instruction on top, the interactive exercise in the middle on an open stage, one primary button in a bottom dock, and turn that dock into a colored feedback panel after an answer with immediate explanation or "Kenapa?". ([usabilitygeek case study](https://medium.com/usabilitygeek/ux-case-study-duolingo-ade986ec7450), [Pratt design critique](https://ixd.prattsi.org/2021/09/design-critique-duolingo-web-app/), [Duolingo blog](https://blog.duolingo.com/explain-my-answer-now-free), [ustwo on Brilliant](https://ustwo.com/work/brilliant))
@@ -23,19 +23,22 @@ Rules:
 
 ## 1. Screen anatomy (top to bottom, in reading order)
 1. **Header (`IlaShell` topbar):** Keluar, Langkah name, thin progress track and step dots. Nothing else.
-2. **Instruction (rebuilt Langkah, D-47):** `instruction` of `IlaShell`, an overlay with the task as one question or order, one or two sentences on how, and "Mulai". The first time these come one after the other, within about a second. The stage then holds only the activity; a fact the learner needs while working stands beside it, not only in the overlay.
+2. **Instruction (rebuilt Langkah, D-47):** `instruction` of `IlaShell`, an overlay with the story, the question, how to go about it, and "Mulai". The stage then holds only the activity; a fact the learner needs while working stands beside it, not only in the overlay.
    **Langkah not rebuilt yet:** the first thing read. A heading at the top of the stage (`20px-23px`, bold), paired on Screen 1 with a borderless 2.5D step icon (`72px` directly on canvas). One short imperative sentence or question naming the action ("Geser objek ke tempat yang pas.", or the scenario question).
 3. **Exercise:** the visual or real-world artifact sits directly on the open stage (~60-70% visual area), followed by the interactive controls closest to the thumb.
 4. **Dock:** sticky at the bottom. Kembali and the primary button only; the primary button is always visible and disabled until usable. On completion, the primary button opens the Summary screen (`IlaSummaryCard`), which saves progress via `completeLangkah` and links to the next Langkah.
 
-## Clear before hard (D-65)
-In this order, the upper one wins: (1) the aim and what decides are clear before the first try; (2) everything needed to be right can be seen before it; (3) the careless way has a consequence that shows; (4) pressing at random does not get through.
+## The situation first (D-66)
+A screen is judged by somebody who sees only that screen. The instruction tells, in this order: what is going on, what the problem is, why it is up to the learner (`story`, one or two short paragraphs), then the question (`task`), then what to do (`how`). The question stays at the top of the stage. As long as it needs to be and no longer: it fits with "Mulai" at `390x664`. The result of a screen is the situation of the next one.
+
+`onStage` without a `story` is the old form; it goes when the last Langkah has its story.
 
 For every text ask what happens when it is missed:
 | When it is missed | Where it stands |
 |---|---|
+| nobody knows what is going on or why | the `story`, before the first try; never only in the text for a wrong answer |
 | the answer gets wrong | inside the thing that is tapped, as large as its data; never small, grey, or only in "?" |
-| nobody knows what to do | one sentence that stays on the stage (`onStage`, at most 12 words): what to weigh or where to look, never what is wrong. It is read without the task, which has closed: it names what it is about and uses the word of the control (ketuk, pilih, isi) |
+| nobody knows what to do | the question that stays on the stage, and the words of the control (ketuk, pilih, isi) |
 | nobody knows why | after the action, one sentence at what has changed |
 | nothing | removed, or in Pustaka |
 
@@ -81,7 +84,7 @@ Sources: Brilliant treats a wrong answer as a clue to the learner's thinking and
 - The dock tint is never the only cue: words and semantic tone markers always state right, wrong, or info.
 
 ## Writing
-Everyday, polite Indonesian a staff member would say out loud: short sentences, concrete words ("dihitung", "satu per satu"), no stiff constructions. The instruction is one imperative or one question. Clues and reasons are one sentence each. Avoid repeating "kartu" unless the interaction is genuinely a physical slip or pocket reference item.
+Everyday, polite Indonesian a staff member would say out loud: short sentences, concrete words ("dihitung", "satu per satu"), no stiff constructions. Clues and reasons are one sentence each. Avoid repeating "kartu" unless the interaction is genuinely a physical slip or pocket reference item.
 
 ## 5. Color roles (60-30-10, Sky Azure `#009FE3`)
 | Role | Token | Where |
@@ -95,7 +98,7 @@ Everyday, polite Indonesian a staff member would say out loud: short sentences, 
 Note: the 30% ink proportion comes from sharp typography and crisp illustration outlines, NOT from drawing dark boxes around every passive section of the page.
 
 ## Building a new Langkah
-The activity comes from the skill `interactive-learning-architect`: a design card that the owner approves, then the code. This document is about how it looks inside the shared shell:
+The activity comes from the skill `interactive-learning-architect`: the story of the whole Langkah first, then its screens. This document is about how it looks inside the shared shell:
 - `IlaShell` (`src/components/langkah/ila/ila-shell.tsx`): top bar, progress, stage (`wide` for side by side), `instruction`, `resultCard`, `hint` (behind "Beri petunjuk" in the result card from the third wrong try on a screen, never opened by itself; read again through "?"), "?" draws the eye once after the first wrong try on a screen, the calculator behind its icon (`howToCount`, D-48), and `useLessonStepPersistence`.
 - `IlaSummaryCard`: one card at the end, with its own picture, the rule, a retry when saving fails, the next Langkah and "Ulangi". It is told in steps the first time: title, one sentence of the rule after the other, the note, and after 2.3 seconds the buttons; a replay shows it at once. With `fill` the rule has gaps (every Langkah, D-60): the learner taps or drags the words in, all are looked at together and all go back when one is wrong, without a word about it; "Beri petunjuk" comes in the card after the third time. Then the names in the picture, the note and "Lanjut" come. Pustaka always shows the whole card. What it says and shows is in `src/components/langkah/cards/card-<K>-<L>.tsx`, because Pustaka shows the same card.
 - Surface roles in `ila-shell.css`: `.ila-card` (Level 0), `.ila-card--inset` and `.ila-table-wrap` (Level 1), `.ila-choice-card`, `.ila-select-cell` and `.ila-cta` (Level 2).
@@ -103,7 +106,9 @@ The activity comes from the skill `interactive-learning-architect`: a design car
 
 ## Screen checklist (yes or no; one "no" sends the screen back)
 Reading order and weight
-- Is the instruction one task and at most two short sentences, and the first thing read?
+- Does somebody who sees only this screen know what is going on, what the problem is, and why it is up to them?
+- Is there one question, and does it stay on the stage?
+- Does the screen follow from the one before?
 - Is the visual stage, artifact, or question clearly larger than the controls?
 - Does every element on screen belong to the current item (nothing left over from the previous one)?
 - Are there no eyebrows (no tags, no stage pills, no counters above content)?

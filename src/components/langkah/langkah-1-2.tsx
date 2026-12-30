@@ -25,21 +25,21 @@ import {
   broughtLiters,
   fenceHint,
   fenceOutcome,
-  harvestCaseOf,
-  harvestHint,
-  harvestOutcome,
+  loadCaseOf,
+  loadHint,
+  loadOutcome,
   inTons,
   orderHint,
   orderOf,
   orderProblem,
   tankEmptyAt,
-  topPlace,
+  heaviest,
   waterCaseOf,
   waterHint,
   waterOutcome,
-  writeHarvest,
-  type HarvestNote,
-  type HarvestOutcome,
+  writeWeight,
+  type MaterialNote,
+  type LoadOutcome,
   type Order,
   type OrderId,
   type WaterCase,
@@ -228,13 +228,13 @@ function WaterScreen({
   let words = `Posko butuh ${WATER_NEED} liter sehari, dan baknya hanya muat segitu.`;
   if (dry) {
     tank = "tank-empty";
-    words = `Pukul ${emptyAt}, orang di posko mengantre di bak yang kosong.`;
+    words = `Pukul ${emptyAt}, para pekerja mengantre di bak yang kosong.`;
   } else if (sent) {
     tank = "tank-full";
     words = "Baknya penuh, cukup sampai sore.";
   }
   return (
-    <section className="ila-card l12-stage" aria-label="Air untuk posko">
+    <section className="ila-card l12-stage" aria-label="Air untuk pekerja">
       <div className={`l12-strip ${dry ? "l12-strip--wrong" : ""}`} aria-live="polite">
         <Scene className="l12-strip-art" name={tank} width={320} height={240} />
         <p>{words}</p>
@@ -267,46 +267,49 @@ function WaterScreen({
 
 /* ---------- Screen 3 ---------- */
 
-function HarvestScreen({
+function LoadScreen({
   notes,
   outcome,
   solved,
   field,
 }: {
-  readonly notes: readonly HarvestNote[];
-  readonly outcome: HarvestOutcome | null;
+  readonly notes: readonly MaterialNote[];
+  readonly outcome: LoadOutcome | null;
   readonly solved: boolean;
   readonly field: (row: number) => ReactNode;
 }) {
-  const best = topPlace(notes.map(inTons));
-  const builtAt = solved ? best : (outcome?.builtAt ?? null);
-  let floor = "drying-floor-planned";
-  let words = "Tempat jemur kopi dibangun di kecamatan dengan panen terbanyak.";
-  if (builtAt !== null) {
-    floor = builtAt === best ? "drying-floor-coffee" : "coffee-in-rain";
-    words = `Dibangun di ${notes[builtAt].place}.${builtAt === best ? "" : ` Kopi ${notes[best].place} kehujanan.`}`;
+  const best = heaviest(notes.map(inTons));
+  const onTruck = solved ? best : (outcome?.onTruck ?? null);
+  let truck = "flatbed-40-0";
+  let words = "Truk besar untuk bahan yang paling berat. Tiga bahan lain naik mobil kecil.";
+  if (onTruck !== null && onTruck !== best) {
+    truck = "flatbed-10-4";
+    words = `Mobil kecil yang membawa ${notes[best].material.toLowerCase()} berhenti di tanjakan.`;
+  } else if (onTruck !== null) {
+    truck = "flatbed-40-4";
+    words = `Truk besar berangkat membawa ${notes[best].material.toLowerCase()}.`;
   } else if (outcome) {
-    words = "Belum ada yang dibangun.";
+    words = "Belum ada yang berangkat.";
   }
   return (
-    <section className="ila-card l12-stage" aria-label="Panen kopi">
+    <section className="ila-card l12-stage" aria-label="Muatan bahan">
       <div className={`l12-strip ${outcome ? "l12-strip--wrong" : ""}`} aria-live="polite">
-        <Scene className="l12-strip-art" name={floor} width={320} height={240} />
+        <Scene className="l12-strip-art" name={truck} width={360} height={240} />
         <p>{words}</p>
       </div>
-      <table className="l12-harvest">
+      <table className="l12-load">
         <thead>
           <tr>
-            <th scope="col">Kecamatan</th>
-            <th scope="col">Catatan</th>
-            <th scope="col">Panen (ton)</th>
+            <th scope="col">Bahan</th>
+            <th scope="col">Catatan gudang</th>
+            <th scope="col">Berat (ton)</th>
           </tr>
         </thead>
         <tbody>
           {notes.map((note, row) => (
-            <tr key={note.place}>
-              <th scope="row">{note.place}</th>
-              <td>{writeHarvest(note)}</td>
+            <tr key={note.material}>
+              <th scope="row">{note.material}</th>
+              <td>{writeWeight(note)}</td>
               <td>{field(row)}</td>
             </tr>
           ))}
@@ -434,7 +437,7 @@ export function Langkah12({
   const [water, setWater] = useState("");
   const [waterSent, setWaterSent] = useState(false);
 
-  const [harvestRound, setHarvestRound] = useState(0);
+  const [loadRound, setLoadRound] = useState(0);
   const [tons, setTons] = useState(NO_TONS);
   const [tonsSent, setTonsSent] = useState(false);
 
@@ -445,7 +448,7 @@ export function Langkah12({
   const [ordersSent, setOrdersSent] = useState(false);
 
   usePicturesReady(
-    ["cliff-fence", "fence-panels", "tank-empty", "tank-full", "drying-floor-coffee", "coffee-in-rain"].map(sceneSrc)
+    ["cliff-fence", "fence-panels", "tank-empty", "tank-full", "flatbed-40-4", "flatbed-10-4"].map(sceneSrc)
   );
 
   const save = () => {
@@ -477,8 +480,8 @@ export function Langkah12({
     setWaterSent(false);
   };
 
-  const nextHarvest = () => {
-    setHarvestRound(harvestRound + 1);
+  const nextLoad = () => {
+    setLoadRound(loadRound + 1);
     setTons(NO_TONS);
     setTonsSent(false);
   };
@@ -498,7 +501,7 @@ export function Langkah12({
     setFence("");
     setFenceSent(false);
     nextWater();
-    nextHarvest();
+    nextLoad();
     nextOrders(ORDER_IDS);
     setIsCompleteView(false);
     clearStep();
@@ -515,9 +518,12 @@ export function Langkah12({
   if (step === 0) {
     const ordered = readNumber(fence);
     instruction = {
-      task: "Berapa meter pagar yang kamu pesan?",
-      onStage: "Baca juga catatan dari tiap kecamatan.",
-      how: "Pagarnya untuk tepi jurang di tiga kecamatan. Ketuk catatan untuk membukanya.",
+      story: [
+        "Tiga kecamatan akan memasang pagar di tepi jurang: Sangir, Pauh Duo, dan Sungai Pagu. Bus sekolah lewat di sana setiap pagi.",
+        "Kebutuhan pagarnya sudah direkap, tetapi baru berupa angka. Kamu yang memesan, jadi pastikan dulu jumlah keseluruhannya.",
+      ],
+      task: "Berapa meter pagar yang perlu dipesan?",
+      how: "Buka catatan ketiga kecamatan untuk memeriksanya.",
     };
     const outcome = fenceSent ? fenceOutcome(ordered) : null;
     if (!fenceSent) {
@@ -562,9 +568,12 @@ export function Langkah12({
     const current = waterCaseOf(waterRound);
     const extra = readNumber(water);
     instruction = {
-      task: "Berapa liter air lagi yang harus dikirim ke posko?",
-      onStage: "Berapa liter yang sudah datang dari tiap nagari?",
-      how: "Kalau sudah cukup, tulis 0. Tiap nagari bisa kamu telepon.",
+      story: [
+        "Pagarnya sudah datang, dan para pekerja mulai memasangnya. Di posko, mereka butuh 500 liter air sehari.",
+        "Tiga nagari sudah mengirim air dengan jerigen. Kamu yang mencukupkan kekurangannya, supaya tidak ada yang kehausan di tepi jurang.",
+      ],
+      task: "Berapa liter air yang masih harus dikirim?",
+      how: "Cari tahu dulu berapa liter yang sudah datang. Tiap nagari bisa kamu telepon. Kalau sudah cukup, tulis 0.",
     };
     const outcome = waterSent ? waterOutcome(current, extra) : null;
     if (!waterSent) {
@@ -574,7 +583,7 @@ export function Langkah12({
     } else if (outcome) {
       hint = waterHint(current, extra, phoned);
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
-      primaryLabel = "Bantu posko lain";
+      primaryLabel = "Siapkan air besok";
       onPrimary = nextWater;
     } else {
       const [a, b, c] = current.nagari.map(({ liters }) => liters);
@@ -601,39 +610,42 @@ export function Langkah12({
       />
     );
   } else if (step === 2) {
-    const notes = harvestCaseOf(harvestRound);
-    const outcome = tonsSent ? harvestOutcome(notes, tons.map(readNumber)) : null;
+    const notes = loadCaseOf(loadRound);
+    const outcome = tonsSent ? loadOutcome(notes, tons.map(readNumber)) : null;
     instruction = {
-      task: "Di mana tempat jemur kopi dibangun?",
-      onStage: "Baca juga tulisan di samping tiap angka.",
-      how: "Isi kolom Panen (ton) dari catatan tiap kecamatan.",
+      story: [
+        "Air sudah cukup, dan lubang tiang pagar selesai digali. Sekarang tiangnya harus dicor dengan semen, pasir, kerikil, dan batu.",
+        "Truk besar hanya satu, untuk bahan yang paling berat. Gudang sudah menimbang semuanya, dan kamu yang membagi kendaraannya.",
+      ],
+      task: "Bahan mana yang naik truk besar?",
+      how: "Isi kolom Berat (ton) dari catatan gudang. Truk besar mengikuti angka tertinggi di tabelmu.",
     };
     if (!tonsSent) {
       primaryLabel = "Kirim tabel";
       primaryDisabled = !tons.every(isNumber);
       onPrimary = () => send(setTonsSent);
     } else if (outcome) {
-      hint = harvestHint(notes[outcome.row], readNumber(tons[outcome.row]));
+      hint = loadHint(notes[outcome.row], readNumber(tons[outcome.row]));
       feedback = { kind: "wrong", label: outcome.label, whyText: outcome.why };
-      primaryLabel = "Isi tabel musim lain";
-      onPrimary = nextHarvest;
+      primaryLabel = "Bagi muatan berikutnya";
+      onPrimary = nextLoad;
     } else {
       const smallest = notes.reduce((least, note) => (inTons(note) < inTons(least) ? note : least));
       const small = writeNumber(inTons(smallest));
       feedback = {
         kind: "right",
-        label: `Tempat jemurnya dibangun di ${notes[topPlace(notes.map(inTons))].place}.`,
-        whyText: `Satu kolom, satu satuan. Angka ${small} memang kecil, tetapi tidak keliru: ${writeHarvest(smallest)} sama dengan ${small} ton.`,
+        label: `Truk besar mengangkut ${notes[heaviest(notes.map(inTons))].material.toLowerCase()}.`,
+        whyText: `Satu kolom, satu satuan. Angka ${small} memang kecil, tetapi tidak keliru: ${writeWeight(smallest)} sama dengan ${small} ton.`,
       };
     }
     screen = (
-      <HarvestScreen
+      <LoadScreen
         notes={notes}
         outcome={outcome}
         solved={tonsSent && outcome === null}
         field={(row) => (
           <AmountInput
-            name={`Panen ${notes[row].place} dalam ton`}
+            name={`Berat ${notes[row].material.toLowerCase()} dalam ton`}
             value={tons[row]}
             locked={tonsSent}
             framed={outcome?.row === row}
@@ -646,11 +658,13 @@ export function Langkah12({
   } else {
     const orders = orderIds.map((id) => orderOf(id, orderRound));
     if (!ordersSent) {
-      const first = orderIds.length === ORDER_IDS.length;
       instruction = {
-        task: `${AMOUNT_WORDS[orders.length]} pesanan ${first ? "menunggu totalnya" : "datang dengan angka baru"}.`,
-        onStage: first ? "Tulis total tiap pesanan, lalu kirim sekaligus." : "Tulis totalnya, lalu kirim lagi.",
-        how: `Pencatatnya bisa kamu telepon.${first ? " Akibatnya terlihat setelah dikirim." : ""}`,
+        story: [
+          "Tinggal tikungan terakhir. Jalannya ditutup, dan warga di tepi jurang pindah sementara ke posko.",
+          "Tiga pesanan harus berangkat hari ini: aspal untuk jalan yang rusak dilewati truk, lalu beras dan selimut untuk warga. Kamu yang menulis totalnya.",
+        ],
+        task: "Berapa total tiap pesanan?",
+        how: "Tulis ketiganya, lalu kirim sekaligus. Pencatatnya bisa kamu telepon.",
       };
       primaryLabel = "Kirim pesanan";
       primaryDisabled = !orders.every(({ id }) => isNumber(totals[id] ?? ""));
@@ -683,8 +697,8 @@ export function Langkah12({
       } else {
         feedback = {
           kind: "right",
-          label: "Semua pesanan pas.",
-          whyText: "Km selalu bisa diubah ke m. KK tidak, karena isi tiap keluarga beda, jadi harus ditanyakan.",
+          label: "Pagarnya selesai, bus sekolah lewat lagi.",
+          whyText: "Semua pesananmu pas. Km selalu bisa diubah ke m. KK tidak, karena isi tiap keluarga beda, jadi harus ditanyakan.",
         };
         primaryLabel = "Lihat ringkasan";
         onPrimary = () => {
