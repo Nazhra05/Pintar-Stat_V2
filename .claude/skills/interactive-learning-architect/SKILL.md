@@ -5,7 +5,7 @@ description: How PINTAR-STAT designs and builds a Langkah as one piece of work t
 
 # Designing a Langkah: one job, from start to end
 
-The learner is an OPD employee who knows nothing about our design. They see only the screen in front of them. A task without a situation is a riddle, however clear its sentence is (D-66: in the trial of 2026-12-28 four of the five who answered stopped because they were confused, although every task sentence had just been rewritten).
+The learner is an OPD employee who knows nothing about our design. They see only the screen in front of them. A task without a situation is a riddle, however clear its sentence is (D-66, still under discussion).
 
 **These rules serve the learner. When one of them makes a screen worse, drop it there and say so.**
 

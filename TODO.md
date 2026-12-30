@@ -15,8 +15,8 @@ The only live work list. Decisions are in `DECISIONS.md`, session state in `HAND
 
 | # | Task | Owner | Why this order |
 |---|---|---|---|
-| 1 | C-16: try 1.2 (Satuan), the first Langkah told as one job (D-66) | Owner, then one or two people who do not know the app | the pattern is judged before it is copied |
-| 2 | C-17: tell the other 29 Langkah as one job, Kelas 0 and 1 first | Claude | after the remarks on 1.2 |
+| 1 | C-16: decide the direction after the trial, and whether 1.2 on the branch stays (`HANDOFF.md`) | Owner and Claude | everything about the Langkah waits for it |
+| 2 | C-17: other Langkah, only if the direction asks for it | Claude | after C-16 |
 | 3 | O-02: finish the hosting checks (`tickets/O-02.md`) | Claude and Owner | the app is online since 2026-12-25 |
 | 4 | O-06: device check on real phones (`tickets/O-06.md`) | Claude and Owner | on the hosted app |
 
@@ -25,7 +25,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 | ID | Task | Owner | Status | Blocked by | Done criteria |
 |---|---|---|---|---|---|
 | C-16 | Rebuild 1.2 Satuan as one job from start to end (D-66) | Claude | In progress | Owner tries it | Journey `langkah-1-2.mjs` passes at both viewports; tried by the owner and by somebody new |
-| C-17 | Tell the other 29 Langkah as one job (D-66). The story of a whole Langkah comes first, then its screens; the findings of the trial in `HANDOFF.md` go along | Claude | Planned | C-16 | Every screen has a `story`, then `onStage` leaves `IlaInstructionText`; all journeys pass |
+| C-17 | Tell the other 29 Langkah as one job (D-66). The story of a whole Langkah comes first, then its screens; the findings of the trial in `HANDOFF.md` go along | Claude | Waiting decision | C-16 | Every screen has a `story`, then `onStage` leaves `IlaInstructionText`; all journeys pass |
 | F-01 | Registration for the full list of OPD; BPS and the public are built (D-59, `tickets/F-01.md`) | Claude and Owner | Waiting decision | the official list of OPD | Every OPD of the regency can be chosen |
 | S-03 | Illustrations for the panels of `/masuk` and `/daftar`, to the owner's direction. **Ask the owner before any work on it** (`tickets/S-03.md`) | Claude | Waiting decision | Owner's direction | Owner approves the art in the browser at both viewports |
 | V-03 | Refresh the `verify-pintar-stat` feature map and journeys with `maintain-verification-skill`: rewrite `features/kelas-0.md`, and add Beranda, Pustaka, Peringkat and Profil. Depth, full play-through or first screen only, is the owner's choice | Claude | Blocked | owner tweaks to the App Shell pages | Every journey in `journeys/` passes at both viewports with `control.mjs drive`; `features/README.md` lists every user-facing area |

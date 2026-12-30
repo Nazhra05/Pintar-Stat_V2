@@ -215,7 +215,7 @@ Solok Selatan is at level 3 of 5 (IPS 2.93, `docs/research/epss-foundation.md` s
 - **Kelas names:** the names above are topic names. Whether the Kelas in the app ("Datamu Sudah Statistik" and so on) take them is not decided.
 
 ## 7. Relationship to earlier work
-- **`research/` workspace (11-phase study):** it produced the 7 modules now in the code (`MOD-00` to `MOD-06`). That curriculum is optimised for EPSS indicators and starts at planning (Standar Data, metadata, ROMANTIK). It assumes basic data literacy, which the field signal in section 0 says agents do not have.
+- **The former `research/` workspace (11-phase study, in git history until 2026-12-30):** it produced the 7 modules now in the code (`MOD-00` to `MOD-06`). That curriculum is optimised for EPSS indicators and starts at planning (Standar Data, metadata, ROMANTIK). It assumes basic data literacy, which the field signal in section 0 says agents do not have.
 
   Its evidence stays in use:
   - About 90% of OPD output is Kompromin built from Excel registers.
@@ -286,7 +286,6 @@ Still worth asking BPS staff when convenient: is there a local Daftar Data calen
   - `docs/kurikulum/modul-03-proses-bisnis-statistik.md` (Table 2, Survei vs Kompromin)
   - `docs/kurikulum/kam-pembinaan-statistik-sektoral.md`
   - `docs/research/epss-foundation.md`
-  - `research/FINAL_DELIVERABLES/01_EXECUTIVE_SUMMARY_AND_RESEARCH_SYNTHESIS.md` (Kompromin share, defect list, legal updates)
 - BPS regency reports on OPD understanding and staff rotation:
   - [Laporan Kinerja BPS Kabupaten Pasangkayu 2022](https://ppid.bps.go.id/upload/doc/Laporan_Kinerja_2022_BPS_Kabupaten_Pasangkayu_1687855128.pdf)
   - [Laporan Kinerja BPS Provinsi Bali 2023](https://ppid.bps.go.id/upload/doc/Laporan_Kinerja_BPS_Provinsi_Bali_Tahun_2023_1717121858.pdf)
