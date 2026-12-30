@@ -19,10 +19,10 @@ Learning is built on the agent's own work: an OPD case, real-looking Solok Selat
 Used between other office duties, in sessions of 2 to 4 minutes per Langkah. The coaching programme around the app supplies time, leader demand, and real tasks; the monthly OPD ranking, seen by leaders, is the trigger to take part.
 
 ## Capabilities and Constraints
-- 9 Kelas (0 to 8), 31 Langkah, opened in order. Each Langkah: Kasus, Coba, Lihat, Namai, Simpan; free retries, no grading; takeaway card saved to Pustaka.
-- Pilot (D-33): only Kelas 0 Langkah 0.1 to 0.3 exist. Agents sign in with Google and register; the admin approves (D-40).
+- 9 Kelas (0 to 8), 30 Langkah; 0.1 opens every Kelas (D-56). Each Langkah is one piece of work told from start to end (D-66); free retries, no grading; takeaway card saved to Pustaka.
+- Agents sign in with Google and register; the admin approves (D-40).
 - Screens say Kelas and Langkah; working terms (course, fase, sesi) never appear on screen.
-- Out of scope: chat or AI bots, social feeds, point marketplaces, arcade sound effects, spin-wheels, new cartoon mascots (official BPS mascots may be used).
+- Out of scope: chat or AI bots, social feeds, point marketplaces, background music, spin-wheels, new cartoon mascots (official BPS mascots may be used).
 
 ## Brand Commitments
 - Name PINTAR-STAT, logo in `references/brand/pintar-stat/`; BPS Kabupaten Solok Selatan.
@@ -30,12 +30,12 @@ Used between other office duties, in sessions of 2 to 4 minutes per Langkah. The
 - Titles per Kelas (Pengolah Data for Kelas 0): roles in statistical work, not names of civil-service positions (D-58).
 
 ## Evidence on Hand
-- Storyboards with case text, data rows and takeaway cards: `docs/content/kelas-0/` to `kelas-3/`.
+- Design cards of the Langkah: `docs/content/v3/`.
 - Pandu images: `public/pandu/`, `public/karakter/`.
 - All numbers in Langkah are illustrative and labelled "Angka contoh"; no official figures. No testimonials, usage numbers or outcomes exist; do not invent them.
 
 ## Product Principles
-- Manipulate first, name later: the official term is the last thing a Langkah shows.
+- The situation first, then the task: the learner always knows what is going on and why it is up to them. The official term comes after they have done it.
 - Every Langkah shows statistics on screen: a chart, total, map or flow that reacts.
 - One instruction at a time; feedback sits next to what was changed.
 - Useful on its own, not only because of the ranking.

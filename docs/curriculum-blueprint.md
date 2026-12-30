@@ -75,9 +75,9 @@ Every Langkah objective must fit this table; the per-Langkah audit checks it. Le
 
 ## 3. Learning design rules
 - **One idea per Langkah.** The title of a Langkah is the name of the material ("Persentase", "Metadata Variabel"), so the agent knows what they are learning (D-46). Inside the Langkah the definition still comes last, after the learner has done something.
-- **Doing is the lesson (D-47):** the learner does something, sees what happens because of it, then reads its name; the last screen shows whether they can use it. 3 to 5 screens. How to design one: skill `interactive-learning-architect`.
+- **One Langkah is one job (D-66):** every screen has a situation, a problem, a responsibility, an action and feedback, and the result of one screen is the situation of the next. Inside that story doing is the lesson (D-47): the learner does something, sees what happens because of it, then reads its name. 3 to 5 screens. How to design one: skill `interactive-learning-architect`.
 - **Small data:** 3 to 8 rows, real-looking values, Solok Selatan kecamatan names, the agent's own sector where possible.
-- **One instruction at a time:** say what to change and how. Example: "Kolom B masih km. Ubah ke meter: ketik =B2*1000 atau angkanya langsung."
+- **One instruction at a time:** say what to change and how, after the situation has said why.
 - **Every Langkah has something to look at that reacts:** a nagari, a table, a chart, a total, or a flow.
 - **Free retries, no grading,** but a retry brings new figures or a new case, so that trying until it fits does not pass.
 
@@ -227,7 +227,6 @@ Solok Selatan is at level 3 of 5 (IPS 2.93, `docs/research/epss-foundation.md` s
   - `MOD-05` (survey and big data) shrinks to material 28 (ROMANTIK).
   - `MOD-06` (walidata) is out of scope, because the walidata is a different office, not the agent.
   - `MOD-00` (diagnostic) becomes the later placement check.
-- **D-31 Kelas 0 storyboards** (GSBPM mental model, 6 Langkah): removed by `C-02`. `docs/content/` holds the Part A storyboards of v2 (index: `docs/content/README.md`); they are history, not a source for v3.
 
 ## 8. What changes in the product
 - **From v2 to v3 (D-46), not started:**

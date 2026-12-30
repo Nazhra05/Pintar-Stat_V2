@@ -1,7 +1,7 @@
 # AGENTS.md: PINTAR-STAT
 
 Short on purpose. Details live in the documents it points to; do not copy them here.
-Last verified: 2026-12-23. **Read nothing else at session start.** Continuing earlier work ("mulai", or after compact)? Read `HANDOFF.md`, then the active ticket. Everything else: only when the task needs it, and only the relevant part ("Document map"). Status numbers (test counts, versions) are not written here; take them from command output.
+Last verified: 2026-12-30. **Read nothing else at session start.** Continuing earlier work ("mulai", or after compact)? Read `HANDOFF.md`, then the active ticket. Everything else: only when the task needs it, and only the relevant part ("Document map"). Status numbers (test counts, versions) are not written here; take them from command output.
 
 ## What this is
 PINTAR-STAT is a standalone Progressive Web App that supports sectoral statistics coaching in Solok Selatan Regency through learning based on Fun Theory ("Professional Gamification"). It is for OPD data managers (and public leader views of OPD rankings). Its direct goal is the data and statistics awareness and basic competence of OPD staff, which also counters loss of knowledge when staff rotate; the regency's Statistical Development Index (IPS) is long-term context, with no numeric target (`PRD.md` section 1). It is developed and deployed on its own, with no integration target for now (D-04).
@@ -13,6 +13,7 @@ PINTAR-STAT is a standalone Progressive Web App that supports sectoral statistic
 Source of truth for names (tables, columns, routes, types): Drizzle schema `src/infrastructure/db/schema.ts`, domain entities in `src/domain/`, requirements in `PRD.md`, and technical boundaries in `ARCHITECTURE.md`. Legacy code from before the rebuild (D-05) is a fact about today's code, not a requirement.
 
 ## How to work with me (owner: single developer)
+**The app comes first, the rules serve it.** Judge every screen as somebody who sees only that screen. When a rule or document here makes the app worse, or nobody needs it any more, say so and replace it; do not hide behind it. Facts, security, data and tests are not up for this.
 1. **Discussion vs execution.** Default is discussion: when I ask, discuss, or compare, answer only and do not change files. Execute only after a clear work order. Unsure? Ask in one sentence.
 2. **Clear, reversible tasks: do them, do not ask for approval per step.** Approval only for what cannot be undone: see "Still needs owner approval" in `WORKFLOW.md`. In the router flow, committing on `main` and pushing is done by the router itself (W-06, D-37).
 3. **Change only what was asked.** Report other findings, do not act on them. **Replace** old code, do not stack a new version beside it; delete what becomes dead. **YAGNI:** every line needs a real user today (a requirement in `PRD.md` or a caller in the code); no features, abstractions, options, or fallbacks "for later". The same question applies when reviewing existing code (W-02).
@@ -63,7 +64,7 @@ Add an entry only after it has been proven by command output, with the date.
 - **Size decides who works (D-41).** Small (bug, copy, a tweak on one screen): the main session does it alone. Large (a feature with logic and UI): `worker`, then `designer`, then `reviewer`, one after another; the main session plans and checks. Details: "Feature flow" in `WORKFLOW.md`. Role rules live in `.agents/agents/`; `.claude/agents/` only points there. Outside this flow, create subagents only when I ask.
 - **Which skill, where:** `worker`: `deslop`. `designer`: `impeccable`, plus `emil-design-eng` for motion. `reviewer`: `thermo-nuclear-code-quality-review` for code, `better-interface` for UI, once, after I have seen the first version. ESLint and Oxlint run last. Before a large feature I may start `/grill-me`. If a skill is missing in a session, say so instead of imitating it.
 - **Browser proof:** `.claude/skills/verify-pintar-stat/`. Every ticket updates the journey of the screens it changed; `maintain-verification-skill` runs before a deploy, not per ticket.
-- **Learning skills** in `.claude/skills/` (Antigravity reads that folder through `.agents/skills.json`): `interactive-learning-architect` before designing, building, or changing the activity of a Langkah (design card first, D-47); `independent-interactive-learning-reviewer` to judge whether a Langkah really teaches.
+- **Learning skills** in `.claude/skills/` (Antigravity reads that folder through `.agents/skills.json`): `interactive-learning-architect` before designing, building, or changing a Langkah: one job from start to end (D-66); `independent-interactive-learning-reviewer` to judge whether a Langkah really teaches.
 - **Antigravity skills** in `.agents/skills/`: `router` (work through the queue), `first-time-user-review`.
 - No hooks or skills that force a ritual before every reply (W-04). The one hook is Antigravity's `.env` guard (`.agents/hooks.json`).
 
@@ -72,7 +73,7 @@ Add an entry only after it has been proven by command output, with the date.
 |---|---|
 | `HANDOFF.md` | continuing earlier work |
 | `tickets/<ID>.md` | working on that ticket |
-| `TODO.md` | choosing or recording work; untriaged findings are in `docs/INBOX.md`, finished work in `docs/DONE_ARCHIVE.md` |
+| `TODO.md` | choosing or recording work; untriaged findings are in `docs/INBOX.md`, finished work in `git log` |
 | `WORKFLOW.md` | running a large feature or the router |
 | `PRD.md`, `ARCHITECTURE.md` | a requirement; the module map, data model, API and auth boundaries |
 | `DECISIONS.md` | you need the reason for a rule: search the ID (`grep -n "### D-41"`) and read that entry, never the whole file |

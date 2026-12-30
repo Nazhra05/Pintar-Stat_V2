@@ -357,7 +357,7 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Not decided:** how each material is taught, the order of building, and the Kelas names in the app.
 - **Consequence:** `docs/curriculum-blueprint.md`, `PRD.md` (FR-02, section 7). No code changed; the app still has the 34 Langkah of v2.
 
-### D-47 PINTAR-STAT teaches in its own way: do it first, the instruction in an overlay (Decided, 2026-12-24; amends D-38 item 2 and the instruction rule of DESIGN.md)
+### D-47 PINTAR-STAT teaches in its own way: do it first, the instruction in an overlay (Decided, 2026-12-24; amended by D-66; amends D-38 item 2 and the instruction rule of DESIGN.md)
 - **Reason:** the owner tried the rebuilt 0.3 (Sensus, Survei, Kompromin) and likes it. Copying Duolingo and Brilliant closely is over: the app has a style of its own.
 - **Decision:**
   1. What the learner does is the lesson: they carry it out, see what happens because of it, and then read its name. Explanations stay, but the activity must be understandable without them. Extra screens are fine when they avoid monotony or show whether the learner has understood.
@@ -459,7 +459,7 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 - **Decision:** the score is all Langkah finished so far by the approved agents, divided by their number. With the same score, also when all are done, the OPD that was first stands above. An agent who moves takes all their Langkah to the new OPD. No archive of months.
 - **Consequence:** `opd-rank.ts`, `standings.ts`, Peringkat, Profil, `PRD.md` (FR-04, FR-07, FR-10). When the Langkah left cannot bring the own OPD past the next one, Peringkat counts these instead. Open: a new agent lowers the average of an OPD that had finished.
 
-### D-65 Clear before hard: the screen says what decides, the hint explains the own mistake (Decided, 2026-12-27; amends D-47 items 1 and 3)
+### D-65 Clear before hard: the screen says what decides, the hint explains the own mistake (Decided, 2026-12-27; amends D-47 items 1 and 3; item 2 and the word limits replaced by D-66)
 - **Reason:** the owner and friends often did not know what a screen wanted, even after "?". Instructions, small notes and reasons are overlooked, and a longer wait only annoys. Not knowing which answer is right is where people learn; not knowing what the task is teaches nothing. Our rules had no order among them, so "learning by doing" was used as an excuse for unclear tasks.
 - **Decision:**
   1. The rules have an order, the upper one wins: the aim and what decides are clear before the first try; everything needed to be right can be seen before it; the careless way has a consequence that shows; pressing at random does not get through. Whoever reads and thinks can be right at the first try.
@@ -469,8 +469,18 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
   5. Tables on the stage follow what the app teaches (1.1, 1.4, 3.3), unless tidying is the task.
 - **Consequence:** `tickets/C-14.md` (all 30 Langkah), `DESIGN.md` "Clear before hard", the skill `interactive-learning-architect`. Whether people are less confused is not measured yet: the app does not store first tries.
 
+### D-66 A Langkah is one job from start to end; the rules serve the app (Decided, 2026-12-30; amends D-47 items 1, 2 and 6, replaces D-65 item 2)
+- **Reason:** in the trial of 2026-12-28 four of the five who answered stopped because they were confused, one day after the sentences of all 30 Langkah had been made clearer (D-65). The owner: a step must not be a question that stands alone; otherwise the app feels like a pile of exercises and not like real work. The cause was in our own rules: an instruction had room for the task, what decides and the way, at most 28 words, and none for the situation; a mistake brought a new case; every screen looked for a story of its own. The project also held some 120,000 words of outdated plans that said how things had to be.
+- **Decision:**
+  1. Every screen has the chain situation, problem, responsibility, action, feedback. Two sentences can be enough; there is no word limit, only what fits with "Mulai" at `390x664`.
+  2. All screens of a Langkah belong to one piece of work with one role; the result of a screen is the situation of the next.
+  3. The question stays on the stage, not a clue. What is at stake and what nobody can work out from the screen is told before the first try.
+  4. A retry goes on in the same story or repairs the own work. That pressing at random does not get through stays.
+  5. The design card is no gate any more: the story of the Langkah is written first, and the owner judges the built screens.
+  6. A rule or document that makes the app worse is replaced, not obeyed. Finished tickets, session logs, old audits and superseded drafts are deleted; git keeps them.
+- **Consequence:** `story` in `IlaInstructionText`; 1.2 rebuilt; the skill `interactive-learning-architect`, `DESIGN.md`, `AGENTS.md`, `PRD.md` FR-03. 29 Langkah still have the old form (C-17). Not proven yet that people are less confused: 1.2 has to be tried first.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.
-- **Curriculum v3 (D-46):** how each material is taught, starting with one trial (proposed: Sensus, Survei, Kompromin), and whether `C-03` (storyboards of v2) is dropped.
 - **Curriculum open questions** (`docs/curriculum-blueprint.md` section 9): working answers adopted on 2026-12-17 from desk research and likely assumptions. Optional for BPS staff: a local Daftar Data calendar, the OPD Daftar Data list, and whether OPD enter data in e-Walidata themselves.
