@@ -186,11 +186,9 @@ test("somebody of BPS waits for the admin, the public does not, and neither is i
     ["e2e-umum@pintar-stat.local"],
   );
   await page.goto("/belajar/kelas-0/langkah-4");
-  await page.evaluate(() => localStorage.setItem("ila-progress:kelas-0-4", "2"));
+  await page.evaluate(() => localStorage.setItem("ila-progress:kelas-0-4", "3"));
   await page.reload();
-  await expect(page.getByRole("dialog")).toContainText("Bayangkan kamu agen di Dinas Kesehatan.");
-  await page.getByRole("button", { name: "Mulai" }).click();
-  await expect(page.getByText("Bayangkan kamu bekerja di Dinas Kesehatan.")).toBeVisible();
+  await expect(page.locator(".moment")).toContainText("Sekarang bayangkan kamu bekerja di Dinas Kesehatan.");
   await page.goto("/belajar/kelas-0/gelar");
   await expect(page.getByText("Peserta umum")).toBeVisible();
   await expect(page.getByText("Agen Statistik Sektoral")).toHaveCount(0);

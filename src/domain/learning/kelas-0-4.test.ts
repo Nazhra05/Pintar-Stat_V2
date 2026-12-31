@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { captionOf } from "./caption";
 import { DATAKU_SEEDS } from "./dataku-store";
 import { expectClearHint } from "./hint-rules";
 import {
@@ -9,34 +10,47 @@ import {
   NOBODY_PLACED,
   OFFICERS,
   PLACES,
-  figureOutcome,
+  REPORT_STORY,
+  chairsHint,
+  chairsProblem,
+  comingTo,
   figuresFor,
-  firstFigures,
+  firstFigure,
+  kindOf,
   makerHint,
-  missedFigures,
-  nextFigures,
   placeOfficer,
+  profileStory,
   reportHint,
   reportProblem,
+  roomStory,
   roomsCase,
-  roomsHint,
-  roomsProblem,
-  visitorsOf,
   weekCase,
+  weekComplaints,
   weekHint,
-  weekProblem,
   weekResult,
+  weekStory,
+  wrongMakerReply,
   type Figure,
-  type Maker,
-  type MakerPicks,
+  type Guests,
   type Placement,
 } from "./kelas-0-4";
-import { seededRandom } from "./practice-queue";
 
 const ROUNDS = [0, 1, 2, 3];
 const ALL_PLACEMENTS: readonly Placement[] = PLACES.flatMap((a) =>
   PLACES.flatMap((b) => PLACES.map((c) => [a, b, c]))
 );
+
+const GUESTS: readonly Guests[] = ["youth", "graduates"];
+const OFFICES = [...Object.values(DATAKU_SEEDS).map((seed) => seed.producer), "Dinas Perhubungan Kabupaten Solok Selatan"];
+
+it("tells every beat within ten seconds", () => {
+  const beats = [
+    ...weekStory(0), ...weekStory(1), REPORT_STORY,
+    ...[0, 1].flatMap((round) => GUESTS.flatMap((guests) => roomStory(roomsCase(round), guests, round))),
+    ...OFFICES.flatMap((office) => profileStory(office, false)), ...profileStory(OFFICES[0], true),
+  ];
+  for (const beat of beats) expect(captionOf(beat).reduce((ms, word) => ms + word.pause, 0), beat).toBeLessThan(10_000);
+});
 
 describe("three officers, two figures", () => {
   it("places an officer and takes the officer back", () => {
@@ -47,47 +61,31 @@ describe("three officers, two figures", () => {
 
   it("passes only with one officer at every counter: 6 of 64 placements", () => {
     for (const round of ROUNDS) {
-      const passing = ALL_PLACEMENTS.filter((p) => weekProblem(weekCase(round), p) === null);
+      const passing = ALL_PLACEMENTS.filter((p) => weekComplaints(weekCase(round), p).length === 0);
       expect(passing).toHaveLength(6);
       for (const p of passing) expect([...p].sort()).toEqual([...COUNTERS].sort());
     }
   });
 
-  it("shows two figures and a closed counter when one officer goes round", () => {
-    expect(weekProblem(weekCase(0), ["sangir", "sungai-pagu", "houses"])).toEqual({
-      label: "Bupati memegang dua angka, 64 dan 70.",
-      text: "Petugasmu mendapat 32 dari 50 orang, jadi 64 dari 100. Buku BPS menulis 70, dan bupati bertanya mana yang dipakai. Loket Pauh Duo tutup, 7 pencari kerja pulang tanpa tercatat.",
-    });
-    expect(weekResult(weekCase(0), ["sangir", "sungai-pagu", "houses"]).recorded).toBe(23);
-    expect(weekProblem(weekCase(0), ["houses", "houses", "houses"])?.text).toContain("Ketiga loket tutup, 30 pencari");
+  it("lets the regent speak about two figures, then somebody who found a closed counter", () => {
+    expect(weekComplaints(weekCase(0), ["sangir", "sungai-pagu", "houses"])).toEqual([
+      { title: "Bupati memegang dua angka.", text: "Petugasmu mendapat 64 dari 100 warga, buku BPS menulis 70. Angka mana yang harus saya pakai?", by: "bupati" },
+      { title: "7 pencari kerja tidak tercatat.", text: "Saya datang ke loket Pauh Duo, tetapi tidak ada petugas. Saya pulang tanpa mendaftar.", by: "seeker" },
+    ]);
   });
 
   it("tells the truth about every other placement", () => {
     for (const round of ROUNDS) {
       const week = weekCase(round);
+      expect(week.ownRate).not.toBe(week.bpsRate);
       for (const placement of ALL_PLACEMENTS) {
-        const problem = weekProblem(week, placement);
-        if (!problem) continue;
-        const said = `${problem.label} ${problem.text}`;
         const closed = COUNTERS.filter((c) => !placement.includes(c));
-        const gone = closed.reduce((sum, c) => sum + week.seekers[c], 0);
-        const total = COUNTERS.reduce((sum, c) => sum + week.seekers[c], 0);
-        expect(said).toContain(`${gone} pencari kerja pulang tanpa tercatat`);
-        const shut = said.match(/[Ll]oket [^,]*tutup/)?.[0] ?? "";
-        if (closed.length < 3) {
-          for (const c of COUNTERS) expect(shut.includes(COUNTER_NAMES[c])).toBe(closed.includes(c));
-        }
-        const walking = placement.filter((p) => p === "houses").length;
-        expect(said.includes("dua angka")).toBe(walking > 0);
-        if (walking > 0) {
-          expect(said).toContain(`${week.foundPerOfficer * walking} dari ${50 * walking} orang`);
-          expect(week.foundPerOfficer * 2).not.toBe(week.bpsRate);
-        } else {
-          const crowded = COUNTERS.find((c) => placement.filter((p) => p === c).length > 1)!;
-          const many = placement.filter((p) => p === crowded).length === 3 ? "tiga" : "dua";
-          expect(said).toContain(`loket ${COUNTER_NAMES[crowded]} dijaga ${many} petugas`);
-          expect(said).toContain(`hanya ${total - gone} orang`);
-        }
+        if (closed.length === 0) continue;
+        const said = weekComplaints(week, placement);
+        expect(said.map(({ by }) => by)).toEqual(placement.includes("houses") ? ["bupati", "seeker"] : ["seeker"]);
+        const seeker = said.at(-1)!;
+        expect(seeker.title).toBe(`${closed.reduce((sum, c) => sum + week.seekers[c], 0)} pencari kerja tidak tercatat.`);
+        expect(closed.some((c) => seeker.text.includes(COUNTER_NAMES[c]))).toBe(true);
       }
     }
   });
@@ -95,15 +93,11 @@ describe("three officers, two figures", () => {
   it("accepts only the figure of BPS and the sum of the counters", () => {
     const week = weekCase(0);
     expect(reportProblem(week, { rate: "70", registered: "30" })).toBeNull();
-    expect(reportProblem(week, { rate: "64", registered: "30" })).toMatchObject({
-      fields: ["rate"],
-      label: "Bupati bertanya dari mana angka 64 itu.",
-    });
-    expect(reportProblem(week, { rate: "70", registered: "23" })).toMatchObject({
-      fields: ["registered"],
-      text: "Ketiga loket mencatat 14, 9, dan 7 orang, di kertas tertulis 23.",
-    });
-    expect(reportProblem(week, { rate: "30", registered: "70" })?.fields).toEqual(["rate", "registered"]);
+    expect(reportProblem(week, { rate: "64", registered: "23" })).toBe("Dari mana angka 64 ini? Di buku BPS tertulis angka lain.");
+    expect(reportProblem(week, { rate: "70", registered: "23" })).toBe(
+      "Ketiga loket mencatat 14, 9, dan 7 orang. Kenapa di kertas ini tertulis 23?"
+    );
+    expect(reportProblem(week, { rate: "30", registered: "70" })).not.toBeNull();
   });
 
   it("does not accept the paper of one week in the next", () => {
@@ -114,141 +108,69 @@ describe("three officers, two figures", () => {
         registered: String(COUNTERS.reduce((sum, c) => sum + week.seekers[c], 0)),
       };
       expect(reportProblem(week, paper)).toBeNull();
-      expect(reportProblem(weekCase(round + 1), paper)?.fields).toEqual(["rate", "registered"]);
+      expect(reportProblem(weekCase(round + 1), paper)).not.toBeNull();
+      expect(reportProblem(weekCase(round + 1), { ...paper, rate: String(weekCase(round + 1).bpsRate) })).not.toBeNull();
     }
   });
 });
 
-describe("chairs for two rooms", () => {
-  it("passes when each room uses the source made for it", () => {
-    expect(visitorsOf(roomsCase(0))).toEqual({ a: 20, b: 8 });
-    for (const round of ROUNDS) {
-      const { a, b } = visitorsOf(roomsCase(round));
-      expect(Number.isInteger(b)).toBe(true);
-      expect(Math.max(a, b)).toBeLessThanOrEqual(MAX_CHAIRS);
-      expect(roomsProblem(roomsCase(round), { a, b })).toBeNull();
-      expect(roomsProblem(roomsCase(round + 1), { a, b })).not.toBeNull();
-    }
+describe("chairs for one room after the other", () => {
+  it("passes only with a chair for everybody who comes, whoever is invited", () => {
+    expect(GUESTS.map((guests) => comingTo(roomsCase(0), guests))).toEqual([20, 8]);
+    for (const round of ROUNDS)
+      for (const guests of GUESTS) {
+        const passing = Array.from({ length: MAX_CHAIRS + 1 }, (_, chairs) => chairs).filter((chairs) => !chairsProblem(roomsCase(round), guests, chairs));
+        expect(passing).toEqual([comingTo(roomsCase(round), guests)]);
+        expect(chairsProblem(roomsCase(round + 1), guests, passing[0])).not.toBeNull();
+      }
   });
 
-  it("leaves people standing or chairs empty when the sources are swapped", () => {
-    expect(roomsProblem(roomsCase(0), { a: 10, b: 20 })).toEqual({
-      label: "10 pemuda berdiri, 12 kursi kosong.",
-      text: "Kursi ruang A cocok dengan lembar kampus. Kampus membuatnya untuk lulusannya, bukan untuk pemuda Pauh Duo. Kursi ruang B cocok dengan catatan loket. Catatan itu tentang pemuda Pauh Duo, bukan lulusan kampus.",
-    });
+  it("does not pass with the source that was made for the other room", () => {
     for (const round of ROUNDS) {
       const rooms = roomsCase(round);
-      const right = visitorsOf(rooms);
-      const campusForA = (rooms.youth * (10 - rooms.employedOfTen)) / 10;
-      expect(roomsProblem(rooms, { ...right, a: campusForA })?.text).toContain("lembar kampus");
-      expect(roomsProblem(rooms, { ...right, b: rooms.registered })?.text).toContain("catatan loket");
-      expect(roomsProblem(rooms, { ...right, b: 10 - rooms.employedOfTen })?.text).toContain("setiap 10 lulusan");
-      expect(roomsProblem(rooms, { ...right, b: (rooms.graduates * rooms.employedOfTen) / 10 })?.text).toContain(
-        "sudah bekerja"
-      );
-    }
-  });
-
-  it("counts who stands and what stays empty for every number of chairs", () => {
-    for (const round of ROUNDS) {
-      const rooms = roomsCase(round);
-      const came = visitorsOf(rooms);
-      for (let a = 0; a <= MAX_CHAIRS; a++) {
-        for (let b = 0; b <= MAX_CHAIRS; b++) {
-          const problem = roomsProblem(rooms, { a, b });
-          if (a === came.a && b === came.b) continue;
-          const number = (words: string) => Number(problem?.label.match(new RegExp(`(\\d+) ${words}`))?.[1] ?? 0);
-          expect(number("pemuda berdiri")).toBe(Math.max(0, came.a - a));
-          expect(number("lulusan berdiri")).toBe(Math.max(0, came.b - b));
-          expect(number("kursi kosong")).toBe(Math.max(0, a - came.a) + Math.max(0, b - came.b));
-          // A room that went well is not blamed
-          expect(problem?.text.includes("ruang A")).toBe(a !== came.a);
-        }
+      for (const share of [rooms.employedOfTen, 10 - rooms.employedOfTen]) {
+        expect(chairsProblem(rooms, "youth", (rooms.youth * share) / 10)).not.toBeNull();
+      }
+      for (const chairs of [rooms.registered, (rooms.graduates * rooms.employedOfTen) / 10, 10 - rooms.employedOfTen]) {
+        expect(chairsProblem(rooms, "graduates", chairs)).not.toBeNull();
       }
     }
+  });
+
+  it("lets a guest without a chair speak, or the one who carried too many", () => {
+    expect(chairsProblem(roomsCase(0), "youth", 10)).toMatchObject({ title: "10 pemuda tidak mendapat kursi.", by: "guest" });
+    expect(chairsProblem(roomsCase(0), "graduates", 20)).toEqual({
+      title: "12 kursi kosong.",
+      text: "Saya mengangkat 20 kursi ke sini. Yang datang hanya 8 lulusan.",
+      by: "porter",
+    });
   });
 });
 
 describe("figures for the regency profile", () => {
-  const OFFICES = [...Object.values(DATAKU_SEEDS).map((seed) => seed.producer), "Dinas Perhubungan Kabupaten Solok Selatan"];
-  const pickAll = (figures: readonly Figure[], pick: (figure: Figure) => Maker): MakerPicks =>
-    Object.fromEntries(figures.map((figure) => [figure.id, pick(figure)]));
-  const count = (figures: readonly Figure[], maker: Maker) => figures.filter((f) => f.maker === maker).length;
-
-  it("always holds two figures of the agent's own office", () => {
+  it("asks for the best known data of the own office first", () => {
     for (const office of OFFICES) {
       const seed = Object.values(DATAKU_SEEDS).find((s) => s.producer === office);
-      const own = firstFigures(figuresFor(office), seededRandom(4)).filter((f) => f.maker === "own");
-      expect(own).toHaveLength(2);
-      expect(own.map((f) => f.text)).toContain("Jumlah pengaduan warga yang masuk ke kantormu");
-      if (seed) expect(own.map((f) => f.text)).toContain(seed.name);
+      const [first] = figuresFor(office).filter(({ answer }) => answer === "own");
+      expect(first.text).toBe(seed?.name ?? "Jumlah pengaduan warga yang masuk ke kantormu");
     }
   });
 
-  it("changes how many figures belong to BPS and to others", () => {
-    const pool = figuresFor(OFFICES[0]);
-    const numbers = new Set<number>();
-    for (let seed = 0; seed < 60; seed++) {
-      const figures = firstFigures(pool, seededRandom(seed));
-      expect(new Set(figures.map((f) => f.id)).size).toBe(6);
-      expect(count(figures, "other")).toBe(4 - count(figures, "bps"));
-      numbers.add(count(figures, "bps"));
-    }
-    expect([...numbers].sort()).toEqual([1, 2, 3]);
+  it("needs two figures of the own office, and never two of the same maker after each other", () => {
+    const { left } = firstFigure(figuresFor(OFFICES[0]));
+    expect([...left].sort()).toEqual(["bps", "other", "own", "own"]);
+    left.slice(1).forEach((maker, i) => expect(maker).not.toBe(left[i]));
   });
 
-  it("never finishes with the same answer on every row, and passes when each maker is right", () => {
-    for (const office of [OFFICES[0], OFFICES.at(-1)!]) {
-      const pool = figuresFor(office);
-      for (const same of MAKERS) {
-        const random = seededRandom(17);
-        let figures = firstFigures(pool, random);
-        let used: readonly string[] = [];
-        for (let attempt = 0; attempt < 40; attempt++) {
-          expect(missedFigures(figures, pickAll(figures, (f) => f.maker))).toEqual([]);
-          const missed = missedFigures(figures, pickAll(figures, () => same));
-          expect(missed.length).toBeGreaterThan(0);
-          used = [...used, ...figures.map((f) => f.id)];
-          figures = nextFigures(pool, figures, missed, used, random);
-        }
-      }
-    }
-  });
-
-  it("brings a new figure for every miss and none of the try before", () => {
-    for (const office of [OFFICES[0], OFFICES.at(-1)!]) {
-      const pool = figuresFor(office);
-      for (let seed = 0; seed < 80; seed++) {
-        const random = seededRandom(seed);
-        let figures = firstFigures(pool, random);
-        let used: readonly string[] = [];
-        for (let attempt = 0; attempt < 6; attempt++) {
-          const picks = pickAll(figures, (f) => (random() < 0.3 ? f.maker : MAKERS[Math.floor(random() * 3)]));
-          const missed = missedFigures(figures, picks);
-          if (missed.length === 0) break;
-          used = [...used, ...figures.map((f) => f.id)];
-          const next = nextFigures(pool, figures, missed, used, random);
-          expect(next.filter((f) => figures.includes(f))).toEqual([]);
-          expect(next.length).toBeGreaterThanOrEqual(4);
-          expect(next.length).toBeLessThanOrEqual(6);
-          for (const maker of MAKERS) {
-            expect(count(next, maker)).toBeGreaterThanOrEqual(Math.max(1, count(missed, maker)));
-          }
-          figures = next;
-        }
-      }
-    }
-  });
-
-  it("gives every wrong maker a consequence of its own", () => {
+  it("gives every wrong maker an answer of its own, said by who was asked", () => {
     for (const figure of figuresFor(OFFICES[0])) {
-      const outcomes = MAKERS.map((pick) => figureOutcome(figure, pick));
-      expect(new Set(outcomes).size).toBe(3);
-      for (const pick of MAKERS) {
-        const wentWrong = /kosong|dua angka berbeda/.test(figureOutcome(figure, pick));
-        expect(wentWrong).toBe(pick !== figure.maker);
+      const replies = MAKERS.filter((pick) => pick !== figure.answer).map((pick) => ({ pick, ...wrongMakerReply(figure, pick) }));
+      expect(new Set(replies.map(({ text }) => text)).size).toBe(2);
+      for (const { pick, by, text } of replies) {
+        expect(by).toBe(figure.answer === "bps" && pick === "own" ? "bupati" : pick);
+        expect(text).not.toMatch(/undefined|statistik/i);
       }
-      expect(outcomes.join()).not.toContain("undefined");
+      expect(kindOf(figure)).not.toContain("undefined");
     }
   });
 });
@@ -260,7 +182,7 @@ describe("the hints about the own mistake", () => {
     for (const round of ROUNDS)
       for (const placement of ALL_PLACEMENTS) {
         const week = weekCase(round);
-        if (!weekProblem(week, placement)) continue;
+        if (weekComplaints(week, placement).length === 0) continue;
         const { explain, ask } = weekHint(week, placement);
         expectClearHint({ explain, ask }, `${round}: ${placement}`);
         const crowded = COUNTERS.find((counter) => officersAt(placement, counter).length > 1);
@@ -283,11 +205,10 @@ describe("the hints about the own mistake", () => {
       for (let rate = 0; rate <= 100; rate++)
         for (const registered of [0, ...seekers, ...seekers.map((one) => total - one), total, total + 1, week.bpsRate, 100]) {
           const report = { rate: String(rate), registered: String(registered) };
-          const problem = reportProblem(week, report);
-          if (!problem) continue;
+          if (!reportProblem(week, report)) continue;
           const { explain, ask } = reportHint(week, report);
           expectClearHint({ explain, ask }, `${round}: ${rate} and ${registered}`);
-          expect(explain).toContain(`Kamu menulis ${problem.fields[0] === "rate" ? rate : registered} `);
+          expect(explain).toContain(`Kamu menulis ${rate === week.bpsRate ? registered : rate} `);
           for (const figure of [week.bpsRate, total]) {
             if (rate !== figure && registered !== figure) {
               expect(`${explain} ${ask}`).not.toMatch(new RegExp(`\\b${figure}\\b`));
@@ -303,38 +224,35 @@ describe("the hints about the own mistake", () => {
     }
   });
 
-  it("works out one room to the chairs that were needed, for every wrong number", () => {
-    for (const round of ROUNDS) {
-      const rooms = roomsCase(round);
-      const came = visitorsOf(rooms);
-      for (let chairs = 1; chairs <= MAX_CHAIRS; chairs++) {
-        for (const other of [1, came.b, MAX_CHAIRS]) {
-          if (chairs === came.a) continue;
-          const hint = roomsHint(rooms, { a: chairs, b: other });
-          expectClearHint(hint, `${round}: A ${chairs}`);
-          expect(hint.explain).toMatch(new RegExp(`^(Kursi|Di) ruang A.*\\b${chairs}\\b.*, jadi ${came.a} kursi\\.$`));
-          expect(hint.explain).toContain(`${rooms.youth} pemuda`);
+  it("works out the chairs that were needed, for every wrong number", () => {
+    for (const round of ROUNDS)
+      for (const guests of GUESTS) {
+        const rooms = roomsCase(round);
+        const came = comingTo(rooms, guests);
+        for (let chairs = 1; chairs <= MAX_CHAIRS; chairs++) {
+          if (chairs === came) continue;
+          const { explain, ask } = chairsHint(rooms, guests, chairs);
+          expectClearHint({ explain, ask }, `${round}: ${guests} ${chairs}`);
+          expect(explain).toMatch(new RegExp(`\\b${chairs}\\b.* ${came} (orang|kursi)\\.$`));
+          expect(explain).toContain(String(rooms[guests]));
+          if (guests === "graduates") {
+            const fromCounter = [rooms.registered, (rooms.graduates * rooms.registered) / rooms.youth].includes(chairs);
+            expect(explain.includes("catatan loket")).toBe(fromCounter);
+          }
         }
-        if (chairs === came.b) continue;
-        const { explain, ask } = roomsHint(rooms, { a: came.a, b: chairs });
-        expectClearHint({ explain, ask }, `${round}: B ${chairs}`);
-        expect(explain).toMatch(new RegExp(`\\b${chairs}\\b.* ${came.b} (orang|kursi)\\.$`));
-        expect(explain).toContain(String(rooms.graduates));
-        expect(explain.includes("catatan loket")).toBe(/catatan loket/.test(roomsProblem(rooms, { a: came.a, b: chairs })!.text));
       }
-    }
   });
 
   it("tells for every figure and wrong maker where the figure comes about", () => {
     const pools = [...Object.keys(DATAKU_SEEDS), ""].flatMap((sector) => figuresFor(sector));
-    const everyOwn = Object.values(DATAKU_SEEDS).map(({ name }): Figure => ({ id: "o0", maker: "own", text: name }));
+    const everyOwn = Object.values(DATAKU_SEEDS).map(({ name }): Figure => ({ id: "o0", answer: "own", text: name }));
     for (const figure of [...pools, ...everyOwn])
-      for (const pick of MAKERS.filter((maker) => maker !== figure.maker)) {
+      for (const pick of MAKERS.filter((maker) => maker !== figure.answer)) {
         const { explain, ask } = makerHint(figure, pick);
         expectClearHint({ explain, ask }, `${figure.text}, ${pick}`);
-        const handed = { own: "kerjakan sendiri", bps: "serahkan ke BPS", other: "serahkan ke kampus atau organisasi" }[pick];
+        const handed = { own: "cari di kantormu", bps: "minta ke BPS", other: "minta ke kampus atau organisasi" }[pick];
         expect(explain).toContain(`“${figure.text}” kamu ${handed}.`);
-        const why = { own: "lahir dari pekerjaan kantormu sendiri", bps: "jadi BPS yang membuatnya", other: figure.madeBy ?? "" }[figure.maker];
+        const why = { own: "lahir dari pekerjaan kantormu sendiri", bps: "jadi BPS yang membuatnya", other: figure.madeBy ?? "" }[figure.answer];
         expect(explain.toLowerCase()).toContain(why.toLowerCase());
       }
   });

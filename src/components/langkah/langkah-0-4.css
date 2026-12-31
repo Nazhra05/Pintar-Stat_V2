@@ -1,4 +1,35 @@
-/* Langkah 0.4, Statistik Dasar, Sektoral, Khusus: the officers, the two rooms and the profile. */
+/* Langkah 0.4, Statistik Dasar, Sektoral, Khusus: the officers, the paper, the rooms and the profile. */
+
+/* ---------- What is told ---------- */
+.l04-team {
+  display: flex;
+}
+
+.l04-team img {
+  width: 84px;
+  height: 101px;
+  margin: 0 -7px;
+}
+
+.l04-own-office {
+  width: 200px;
+  height: 150px;
+}
+
+.l04-three {
+  width: min(400px, 100%);
+  height: auto;
+}
+
+.l04-page-text {
+  margin: 0;
+  padding: 8px 12px 10px;
+  line-height: 1.4;
+}
+
+.l04-page-text b {
+  font-size: 1.2em;
+}
 
 .l04-stage {
   display: flex;
@@ -9,22 +40,8 @@
   line-height: 1.45;
 }
 
-.l04-stage p,
-.l04-stage h2 {
+.l04-stage p {
   margin: 0;
-}
-
-.l04-stage h2 {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.l04-stage .l04-hint {
-  min-height: 24px;
-  font-weight: 600;
-  line-height: 24px;
-  text-align: center;
-  text-wrap: balance;
 }
 
 @keyframes l04-pop {
@@ -34,104 +51,50 @@
   }
 }
 
-/* ---------- Screen 1: the paper and the book ---------- */
-.l04-desk {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 132px;
-  gap: 20px;
-  align-items: end;
-}
-
-.l04-paper {
-  border: 1px solid var(--color-border-subtle);
-  border-left: 7px solid var(--color-yellow);
-  border-radius: 12px;
+/* ---------- Screen 1: what the regent asks, and the book ---------- */
+.l04-asked {
+  padding: 9px 14px 10px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 8px;
   background: var(--color-surface);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
 }
 
-.l04-paper-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 9px 14px;
+.l04-asked ol {
+  margin: 0;
+  padding-left: 20px;
+  list-style: decimal;
 }
 
-.l04-paper-row + .l04-paper-row {
-  border-top: 1px solid var(--color-border-subtle);
-}
-
-.l04-paper-row input {
-  flex-shrink: 0;
-  width: 104px;
-  height: 46px;
-  padding: 0;
-  border: 2px solid var(--color-brand-action);
-  border-radius: 12px;
-  background: var(--color-surface);
-  color: inherit;
-  font-size: 21px;
-  font-weight: 700;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.l04-paper-row input:disabled {
-  border-color: var(--color-border-subtle);
-  background: var(--color-surface-muted);
-  opacity: 1;
-}
-
-/* The figure the result card is about */
-.l04-paper-row input.l04-input--here {
-  border: 3.5px solid var(--color-accent-solid);
-  background: var(--color-surface);
-}
-
+/* Opens in its own place, so nothing below it moves */
 .l04-book {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 6px 8px 8px;
-  border: 0;
-  /* The shelf */
-  border-bottom: 6px solid var(--color-ink-primary);
-  background: transparent;
+  gap: 14px;
+  min-height: 66px;
+  padding: 5px 16px;
+  border: 1.5px solid var(--color-border-subtle);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 0 var(--color-border-subtle);
   color: inherit;
   font-size: 15px;
-  font-weight: 700;
+  text-align: left;
   cursor: pointer;
   touch-action: manipulation;
 }
 
+.l04-book:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--color-border-subtle);
+}
+
 .l04-book img {
-  width: 84px;
-  height: 63px;
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  width: 68px;
+  height: 51px;
 }
 
-.l04-book:active img,
-.l04-book[aria-expanded="true"] img {
-  transform: translateY(-5px) rotate(-4deg);
-}
-
-@media (hover: hover) {
-  .l04-book:hover img {
-    transform: translateY(-5px) rotate(-4deg);
-  }
-}
-
-.l04-book-page {
-  padding: 12px 16px;
-  border: 1px solid var(--color-border-subtle);
-  border-top: 6px solid var(--color-brand-core);
-  border-radius: 10px;
-  background: var(--color-surface);
-  animation: l04-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-.l04-book-page b {
+.l04-book b {
   font-size: 19px;
 }
 
@@ -156,7 +119,7 @@
 .l04-place {
   flex-direction: column;
   gap: 6px;
-  min-height: 196px;
+  min-height: 186px;
   padding: 10px 8px 12px;
   text-align: center;
 }
@@ -293,59 +256,73 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Screen 2: two sources, two rooms ---------- */
-.l04-sources,
-.l04-rooms {
+/* ---------- Screen 2: both figures on paper ---------- */
+.l04-sources {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 14px;
+  margin-bottom: 4px;
 }
 
-.l04-source {
+.l04-sources .story-mini {
+  width: 100%;
+}
+
+.l04-paper-row {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 12px 16px 14px;
-  border: 1px solid var(--color-border-subtle);
-  border-top: 6px solid var(--color-yellow);
-  border-radius: 10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 2px;
+  font-size: 16px;
+}
+
+.l04-paper-row + .l04-paper-row {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.l04-paper-row input {
+  flex-shrink: 0;
+  width: 104px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid var(--color-brand-action);
+  border-radius: 12px;
   background: var(--color-surface);
+  color: inherit;
+  font-size: 21px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
-.l04-source--campus {
-  border-top-color: var(--color-violet);
-}
-
-.l04-purpose {
-  color: var(--color-ink-secondary);
-}
-
+/* ---------- Screen 3: one room ---------- */
 .l04-room {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 16px;
-  border: 3px solid transparent;
+  padding: 12px 16px 14px;
   border-radius: 16px;
   background: var(--color-brand-soft);
 }
 
-/* The room the result card is about */
-.l04-room--here {
-  border-color: var(--color-accent-solid);
+.l04-room > p {
+  font-weight: 700;
+  text-align: center;
 }
 
 .l04-seats {
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
-  gap: 3px 2px;
-  min-height: 92px;
+  justify-content: center;
+  gap: 4px 3px;
+  min-height: 105px;
 }
 
 .l04-seat {
-  width: 20px;
-  height: 25px;
+  width: 26px;
+  height: 32px;
 }
 
 .l04-seat--empty {
@@ -392,76 +369,51 @@
   font-variant-numeric: tabular-nums;
 }
 
-.l04-room-result {
-  font-weight: 700;
-}
-
-/* ---------- Screen 3: the profile ---------- */
-.l04-profile {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.l04-profile li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  gap: 6px 18px;
-  align-items: center;
-  padding: 9px 14px;
-  border-left: 5px solid var(--color-border-subtle);
-  border-radius: 0 12px 12px 0;
+/* ---------- Screen 4: one figure of the profile ---------- */
+.l04-figure {
+  align-self: center;
+  width: min(420px, 100%);
+  overflow: hidden;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 10px;
   background: var(--color-surface);
+  box-shadow: 0 4px 0 var(--color-ink-primary);
+  text-align: center;
 }
 
-.l04-profile .l04-figure--right {
-  border-color: var(--color-brand-core);
-  background: var(--color-brand-soft);
+.l04-figure strong {
+  display: block;
+  padding: 7px 12px;
+  border-bottom: 1.5px solid var(--color-ink-primary);
+  background: var(--color-brand-border);
 }
 
-.l04-profile .l04-figure--wrong {
-  border-color: var(--color-accent-solid);
-  background: var(--color-accent-soft);
+.l04-figure p {
+  display: grid;
+  place-items: center;
+  min-height: 92px;
+  padding: 10px 18px;
+  font-size: 18px;
+  font-weight: 600;
+  text-wrap: balance;
 }
 
 .l04-makers {
   display: grid;
-  grid-template-columns: 1fr 0.7fr 1.3fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.l04-maker {
+  align-items: center;
   gap: 8px;
+  text-align: center;
 }
 
-.l04-makers button {
-  min-height: 46px;
-  padding: 3px 6px;
-  border: 1.5px solid var(--color-border-subtle);
-  border-radius: 12px;
-  background: var(--color-surface);
-  box-shadow: 0 3px 0 var(--color-border-subtle);
-  color: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.25;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.l04-makers button:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--color-border-subtle);
-}
-
-.l04-makers button[aria-pressed="true"] {
-  border-color: var(--color-brand-core);
-  background: var(--color-brand-soft);
-  box-shadow: 0 3px 0 var(--color-brand-action);
-  color: var(--color-brand-action);
-}
-
-.l04-outcome {
-  font-size: 14.5px;
+.l04-maker img {
+  width: 100px;
+  height: 75px;
 }
 
 @media (max-width: 720px) {
@@ -470,32 +422,43 @@
     font-size: 14px;
   }
 
-  .l04-desk {
-    grid-template-columns: minmax(0, 1fr) 76px;
-    gap: 10px;
-  }
-
-  .l04-paper-row {
-    gap: 8px;
-    padding: 7px 8px 7px 10px;
+  .l04-asked {
+    padding: 7px 11px 8px;
     font-size: 13.5px;
     line-height: 1.35;
   }
 
-  .l04-paper-row input {
-    width: 78px;
-    height: 44px;
-    font-size: 17px;
+  .l04-book {
+    min-height: 70px;
+    padding-inline: 10px;
+    font-size: 14px;
+    line-height: 1.3;
   }
 
-  .l04-book {
-    padding: 4px 0 6px;
-    font-size: 13px;
+  .l04-book b {
+    font-size: 16px;
   }
 
   .l04-book img {
-    width: 64px;
-    height: 48px;
+    width: 56px;
+    height: 42px;
+  }
+
+  .l04-team img {
+    width: 62px;
+    height: 74px;
+  }
+
+  .l04-page-text {
+    padding: 7px 9px 9px;
+  }
+
+  .l04-paper-row {
+    font-size: 15px;
+  }
+
+  .l04-paper-row input {
+    width: 84px;
   }
 
   .l04-places {
@@ -509,7 +472,7 @@
     align-content: start;
     align-items: center;
     gap: 4px 6px;
-    min-height: 102px;
+    min-height: 116px;
     padding: 5px 8px 8px;
     line-height: 1.25;
     text-align: left;
@@ -542,30 +505,23 @@
     height: 36px;
   }
 
-  .l04-sources {
-    gap: 10px;
-  }
-
-  .l04-source {
-    padding: 9px 11px 11px;
-  }
-
-  .l04-rooms {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
   .l04-room {
-    gap: 6px;
-    padding: 9px 12px;
+    padding: 9px 12px 10px;
   }
 
-  .l04-seats {
-    min-height: 68px;
+  .l04-seat {
+    width: 23px;
+    height: 28px;
   }
 
-  .l04-profile li {
-    grid-template-columns: 1fr;
-    padding: 9px 10px 11px;
+  .l04-maker {
+    padding: 10px 5px;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
+  .l04-maker img {
+    width: 76px;
+    height: 57px;
   }
 }
