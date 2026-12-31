@@ -1,6 +1,6 @@
 // The end of the first Langkah (FR-02, D-56): its summary leads to the page where the nine Kelas light up.
 // Run from `up` (state new); afterwards 0.1 is done, so a second run needs a new `up`.
-const RAW = /^Map (Suhu kulkas vaksin tiap pagi|Laporan jalan rusak|Formulir usaha warga),/;
+const RAW = /^(Suhu tiap pagi|Laporan warga|Formulir pemilik),/;
 
 export default async function allOpen({ page, expect, step, shot, snap, fillCard }) {
   const main = page.getByRole("main");
@@ -12,13 +12,19 @@ export default async function allOpen({ page, expect, step, shot, snap, fillCard
   step("finish 0.1, from its last screen on");
   await page.evaluate(() => localStorage.setItem("ila-progress:kelas-0-1", "2"));
   await page.goto("/belajar/kelas-0/langkah-1");
-  const dialog = page.getByRole("dialog", { name: /^Atap bocor/ });
-  await dialog.getByRole("button", { name: "Mulai" }).click();
-  for (const folder of await page.locator(".l01-folder").all()) {
-    if (RAW.test(await folder.getAttribute("aria-label"))) await folder.click();
+  // A tap on what is told shows all of it, and then the button
+  const told = async (label) => {
+    await page.locator(".moment-say").click({ force: true });
+    await page.locator(".moment-next", { hasText: label }).click();
+  };
+  await told("Mulai");
+  await expect(page.locator(".l01-doc")).toHaveCount(6);
+  for (const doc of await page.locator(".l01-doc").all()) {
+    if (RAW.test(await doc.getAttribute("aria-label"))) await doc.click();
   }
   await page.getByRole("button", { name: "Bawa keluar" }).click();
-  await page.getByRole("button", { name: "Lihat ringkasan" }).click();
+  await expect(page.locator(".moment")).toContainText("Semua data mentahnya selamat!");
+  await told("Lihat ringkasan");
   const onward = page.getByRole("link", { name: "Lanjut", exact: true });
   await fillCard();
   await onward.click();

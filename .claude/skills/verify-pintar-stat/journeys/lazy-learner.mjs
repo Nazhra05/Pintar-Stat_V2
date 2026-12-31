@@ -19,6 +19,12 @@ export default async function lazyLearner({ page, step, shot, expect }) {
     if (now !== screen) step(`screen ${(screen = now)} after ${presses} presses`);
     const start = page.locator("dialog[open]").getByRole("button").last();
     if (await start.count()) { await start.click().catch(() => {}); continue; }
+    // What is told (D-67): a tap shows all of it, and then its button
+    if (await page.locator(".moment").count()) {
+      await page.locator(".moment-say").click({ force: true, timeout: 600 }).catch(() => {});
+      await page.locator(".moment-next").click({ timeout: 900 }).catch(() => {});
+      continue;
+    }
     for (const field of await page.locator("main input:enabled").all()) {
       const range = (await field.getAttribute("type")) === "range";
       await field.fill(String(range ? any(Number(await field.getAttribute("max")) + 1) : any(100))).catch(() => {});
@@ -26,7 +32,7 @@ export default async function lazyLearner({ page, step, shot, expect }) {
     const targets = page.locator("main button:enabled:not([aria-disabled=true])");
     const primary = page.locator(".ila-dock .ila-cta").last();
     const count = await targets.count();
-    const press = count > 0 && ((await primary.isDisabled().catch(() => true)) || Math.random() < 0.6);
+    const press = count > 0 && ((await primary.count()) === 0 || (await primary.isDisabled().catch(() => true)) || Math.random() < 0.6);
     await (press ? targets.nth(any(count)) : primary).click({ timeout: 600 }).catch(() => {});
     await page.waitForTimeout(40);
   }
