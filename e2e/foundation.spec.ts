@@ -155,8 +155,7 @@ test("Progressive G2 squircle fallback, WCAG 2.1 AA focus-visible & contrast, an
         if (rule instanceof CSSStyleRule) {
           const selector = rule.selectorText ?? "";
           if (
-            (selector.includes(".ps-stage") ||
-              selector.includes(".ps-step-card") ||
+            (selector.includes(".ps-step-card") ||
               selector.includes(".ps-landing-nav-inner")) &&
             rule.style.borderRadius
           ) {

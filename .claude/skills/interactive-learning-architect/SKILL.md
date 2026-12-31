@@ -91,11 +91,12 @@ Take the way of thinking, **not the houses, the slider or the requests**. Anothe
 - **Tell first, then ask:** open three cards, read, then match. The learner clicks through (the first 0.3).
 - **Try until it fits:** a card that only stays in the right place, or four options with a retry on the same question (8.4: the owner finished it without reading a word; `lazy-learner.mjs` does it too).
 - **The question is the explanation:** a long prompt with cue words, and options of which one sounds responsible.
+- **The answer can be copied:** the value to fill in stands on the screen, or the task says what to type.
 - **More text as a repair.** If the activity does not teach, change the activity.
 
 ## Rules for the activity
 - **Clear before hard (D-65, `DESIGN.md`).** Failing is for the careless way and for a common misunderstanding, never for not knowing what the task is. Whoever reads and thinks can be right at the first try, from what stands on the stage. Mistakes become rarer from the first screen to the last; when the last one still fails often, the screens before it did not teach.
-- The hint from the third mistake works out the case that just went wrong, with what the learner chose, then asks one question for the next case. When the retry keeps the case, it works out one part only.
+- The hint from the third mistake works out the case that just went wrong, with what the learner chose, then asks one question for the next case. When the retry keeps the case, it works out one part only. At most three short sentences and 40 words, true for every wrong answer (`hint-rules.ts`). It is read again during the next case, so it names things and never says "ini".
 - A wrong try brings a new situation or new figures, unless the learner repairs their own work. A puzzle that shows live whether it fits is "try until it fits": take the live display away, or use it only to explore.
 - An estimate is right when the reasoning behind it is right: accept a range, and prove with a test that a careless guess rarely lands in it.
 - Feedback says what happened, not which answer is right. The place it talks about is seen first (`after`), when something on it has changed.
@@ -103,7 +104,7 @@ Take the way of thinking, **not the houses, the slider or the requests**. Anothe
 - Every wrong text must be true for every way to get there. Every right path must really be right: test all of them.
 - Everything that can be placed can be taken back. What lies on the stage can be dragged as well as tapped (0.1).
 - A Langkah with sums gets the calculator of the shell (`howToCount`, D-48), only on the screen where something has to be worked out, and the story says where it is ("Pakai kalkulator di kanan atas").
-- Figures are small and invented, with the names of Solok Selatan. No real person.
+- Figures are small and invented, with the names of Solok Selatan, and written the Indonesian way (`1.880`, `52,6`). No real person.
 - Words: "kamu", short everyday sentences, one task per screen, no em dash, no "·", no labels above content. The title is the name of the material.
 
 ## Building

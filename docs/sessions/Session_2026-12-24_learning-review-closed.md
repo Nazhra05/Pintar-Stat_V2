@@ -19,7 +19,7 @@ D-45: the consequence of a wrong choice shows at the first mistake.
 
 ## Verification
 - `npm test` 450 of 451 (known: "ranks Diskominfo 7 of 10"); type-check, lint and Oxlint exit 0.
-- Eleven journeys pass at both viewports from `up --state course-done`; the list is in `tickets/R-14.md`.
+- Eleven journeys pass at both viewports from `up --state course-done`; the list is in `tickets/R-14.md` (git history).
 - Not checked: E2E, a real phone, Safari, a screen reader, real learners. New tests of parts B, C and D were not shown red first. No code or UI review yet.
 
 ## Way of working

@@ -1,5 +1,7 @@
 # Research Methodology, Provenance, and Quality Standards
 
+The study is finished. `RESEARCH_STATE.md` and `PHASE_REGISTRY.md`, named in section 5, are in git history (`research/README.md`).
+
 ## 1. Source Registration & ID Conventions
 Every primary and secondary source used in any phase must be registered in `SOURCE_REGISTRY.md` before or concurrently with its citation in a deliverable.
 

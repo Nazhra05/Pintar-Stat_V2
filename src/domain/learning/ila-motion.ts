@@ -16,17 +16,6 @@ export interface TweenTransitionToken {
   readonly ease: readonly [number, number, number, number];
 }
 
-export interface StaggerTransitionToken {
-  readonly staggerChildren: number;
-  readonly delayChildren: number;
-}
-
-export interface ErrorShakeMotionToken {
-  readonly keyframesX: readonly number[];
-  readonly duration: number;
-  readonly ease: "easeInOut";
-}
-
 export type MotionTransitionToken = SpringTransitionToken | TweenTransitionToken;
 
 export const MOTION_TOKENS = {
@@ -51,23 +40,6 @@ export const MOTION_TOKENS = {
     mass: 0.9,
   } satisfies SpringTransitionToken,
 
-  fastEase: {
-    type: "tween",
-    duration: 0.18,
-    ease: [0.22, 1, 0.36, 1],
-  } satisfies TweenTransitionToken,
-
-  staggerChildren: {
-    staggerChildren: 0.045,
-    delayChildren: 0.02,
-  } satisfies StaggerTransitionToken,
-
-  errorShake: {
-    keyframesX: [0, -6, 6, -4, 4, 0],
-    duration: 0.28,
-    ease: "easeInOut",
-  } satisfies ErrorShakeMotionToken,
-
   reducedMotionFade: {
     type: "tween",
     duration: 0.15,
@@ -78,8 +50,7 @@ export const MOTION_TOKENS = {
 export type MotionPresetName =
   | "springSnappy"
   | "springLayout"
-  | "springCelebration"
-  | "fastEase";
+  | "springCelebration";
 
 export function resolveMotionTransition(
   preset: MotionPresetName,
@@ -89,23 +60,4 @@ export function resolveMotionTransition(
     return MOTION_TOKENS.reducedMotionFade;
   }
   return MOTION_TOKENS[preset];
-}
-
-export function resolveErrorFeedbackAnimation(prefersReducedMotion: boolean): {
-  readonly x: number[];
-  readonly opacity: number[];
-  readonly duration: number;
-} {
-  if (prefersReducedMotion) {
-    return {
-      x: [0],
-      opacity: [0.6, 1],
-      duration: MOTION_TOKENS.reducedMotionFade.duration,
-    };
-  }
-  return {
-    x: [...MOTION_TOKENS.errorShake.keyframesX],
-    opacity: [1],
-    duration: MOTION_TOKENS.errorShake.duration,
-  };
 }

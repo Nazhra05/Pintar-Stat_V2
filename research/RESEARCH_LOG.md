@@ -1,5 +1,7 @@
 # Chronological Research Log
 
+Process files named here that no longer exist (plan, registry, status, tool notes, validation records) are in git history (`README.md`).
+
 ## 2026-12-06 | PHASE 00: Initialization & Research Infrastructure
 
 ### Activity 00.1: Environment Discovery & Boundary Check

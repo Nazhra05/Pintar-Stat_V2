@@ -11,15 +11,6 @@ export const NAV_ITEMS = [
 export type NavItem = (typeof NAV_ITEMS)[number];
 export type NavKey = NavItem["key"];
 
-export function initialsOf(fullName: string): string {
-  return fullName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
-}
-
 // OPD name without the regency suffix every OPD shares.
 export function shortOpdName(name: string): string {
   return name.replace(/ Kabupaten Solok Selatan$/, "");

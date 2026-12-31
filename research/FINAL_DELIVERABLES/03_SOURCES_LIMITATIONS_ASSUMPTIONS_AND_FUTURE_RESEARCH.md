@@ -33,8 +33,12 @@ In strict compliance with research integrity standards, the following gaps could
    - `PHASE_02` empirical findings come from published national/provincial/regency studies (`SRC-EMP-01..12`) and official BPS evaluations rather than direct researcher field interviews inside specific *OPD* offices. Regional variance (e.g., *Papua / Maluku* vs *Jawa* *Pemkot*) remains substantial.
 4. **Indonesian `MOOC` vs Blended *Coaching Clinic* Effect Size (`[HYPOTHESIS]`):**
    - No randomized trial yet tests our specific `MOD-00..06 + JA-01..08 + Tier 3B + Walidata Coaching Clinic` architecture head-to-head against BPS's existing `2 JP / 10 MCQ` baseline (`SRC-PSS-01`). All positive transfer predictions rest on cross-domain triangulation (`[HYPOTHESIS]`, NOT yet directly measured impact!).
+   - `PHASE_05` found no open peer-reviewed longitudinal data of a ministry or BPS Pusdiklat that compares *coaching clinic* with async microlearning on `IPS` gains. Causal transfer projections for BPS and Pemda training therefore rest on broader meta-analyses (`Blume et al. 2010`, `Wouters et al. 2013`, `JWI 2025/2026`).
 5. **Visual PDF Inspection Coverage Scope (`[LIMITATION]`):**
    - Visual `read_file` inspection of `sumber-pdf/` prioritized key structural diagrams and anomalous sections (`Modul 1` 78 pp. and `Modul 4` 66 pp. inspected end-to-end; `Modul 2, 3, 5` spot-verified around flagged OCR equations, `Gate 1`, and tables).
+   - Note of 2026-12-31: `retrieval_verification_log.md` Section 2 says otherwise and is the more detailed record. There `Modul 1, 2, 4, 5` were inspected completely, and `Modul 3` (`126` pp.) was **not** inspected visually, only compared with its Markdown. Treat its formulas (`L884-904`, `L1120-1192`) as damaged by OCR and check them against a textbook (`Yamane 1967`, `Kish 2005`).
+6. **Effect Sizes Taken From Search Summaries (`[LIMITATION]`):**
+   - The gains of `Sitzmann (2011)` (`+20% / +11% / +14% / +9%`) and the correlations of `Blume et al. (2010)` come from summaries found with `search_web`, not from the full texts. Confidence intervals that the search did not return are left out, not estimated.
 
 ---
 

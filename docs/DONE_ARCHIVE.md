@@ -1,9 +1,30 @@
 # Done log archive
 
-Older entries moved from `TODO.md` (newest first). Files named here that no longer exist (tickets, reports, old session notes) are in git: `git show e1af6e3:<path>`, for example `git show e1af6e3:tickets/R-02.md`.
+Older entries moved from `TODO.md` (newest first). Files named here that no longer exist (tickets, reports, old session notes) are in git: `git show e1af6e3:<path>`, for example `git show e1af6e3:tickets/R-02.md`. Tickets R-09 to R-14, F-02, C-14, C-15 and H-04 and the storyboards of v2 are in `d468e62`.
 
 - 2026-12-27 · C-15 · Repaired what a text could not: a true result in 0.3, no fixed answer in 6.1, 7.3 and 8.2, the consequence in 4.2 at the row itself, shorter last screens, heads and units in the tables. · see git log
 - 2026-12-27 · C-14 · All 30 Langkah: one sentence on the stage says what to weigh, the hint works out the own mistake (D-65); what a text could not repair is in the Inbox. · see git log
+- 2026-12-25 · UI-05 · Remarks on the three pages: cards of a Kelas side by side at `/pustaka/kelas-<K>`, six guides, Gelar without a check, no settings in Profil. · see git log
+- 2026-12-25 · UI-04 · Peringkat, Pustaka and Profil rebuilt in the style of Belajar; equal scores go to the OPD that was first (D-55); journey `pustaka-peringkat-profil.mjs`. · see git log
+- 2026-12-25 · K8-2 · 8.1 follows the BPS answers: a survey for the own evaluation needs ROMANTIK, Kompromin does not; the calendar in Pustaka is named a national guideline. · see git log
+- 2026-12-25 · F-06 · 25 hints of Kelas 7 and 8; the owner reads them afterwards. · see git log
+- 2026-12-25 · F-05 · 20 hints of Kelas 5 and 6; the owner reads them afterwards. · see git log
+- 2026-12-25 · F-04 · 21 hints of Kelas 3 and 4, read by the owner. · see git log
+- 2026-12-25 · F-03 · 34 hints of Kelas 1 and 2, read by the owner; `journeys/hints-random.mjs`. · see git log
+- 2026-12-25 · F-02 · Hint after three wrong tries, instruction told in steps, 19 hints of Kelas 0 read by the owner; `journeys/hints.mjs`. The button is in the result card; refused: a third icon in the top bar (overlooked), a button in the dock (takes room from the main one), a floating one (covers the stage). · see git log
+- 2026-12-24 · R-09, R-14 · Learning review closed: the remaining findings of all 9 Kelas fixed, shared answer blocks, the reason shows by itself, one journey per Kelas group. Left out: a reload clears the answers of the present screen (K0-9, K1-7, K4-12, K8-12), because storing every answer is not worth the code. Weak source: that CSV and XLSX are open formats is general knowledge, the modules name no format. · see git log
+- 2026-12-24 · C-06 · The answers of BPS and the DDA tables in the lessons: 3.3, 4.1, 4.2, 5.3, 6.2, 6.3, 8.1, 8.2, 8.3; the Kelas page opens at the current Langkah. · see git log
+- 2026-12-23 · O-08 · Privacy page `/privasi`, linked from the landing page and `/daftar`; footer rebuilt in the layout of bps1310.cloud with working links. · see git log
+- 2026-12-23 · UI-03 · Belajar and the Kelas page in three levels (Jalur, Kelas, Langkah): Kelas 0 first, then Kelas 1 and 4 (D-43); data tiles, "Yang akan kamu kuasai", new SVG pictures that move (D-44). · see git log
+- 2026-12-23 · O-05 · Kelas 4 explains the right answer only after a second mistake, accepts "Sesuai permintaan", names its months a national guideline; 1.4 explains the DDA signs; clearer notices for waiting accounts. · see git log
+- 2026-12-23 · O-04 · A Dataku for each of the 9 OPD of the demo, own one first in 4.3, asks before replacing; 5.3 shows a national standard as the example. · `2f27c07`
+- 2026-12-23 · O-03 · Kelas 4 is open from the start, beside Part A (D-42). · `4f2dcf0`
+- 2026-12-23 · O-01 · Starting data for the server: 9 Kelas, 34 Langkah, 9 real OPD, no accounts. · `51c820b`
+- 2026-12-23 · R-10 to R-13 · First batch of the learning review: both P0 (5.3, 6.3), no false approval of Dataku, screens open at the question, bars, answer order. · `0f68834`, `f126b6d`
+- 2026-12-23 · S-02 · Rebuilt `/masuk` and `/daftar` as a split screen that slides between the two pages; both quality reviews done. · see git log
+- 2026-12-22 · UI-02 · Redesigned Beranda with horizontal 9-class carousel, furthest-step routing, locked states, and dynamic bottom ambient gradient. · see git log
+- 2026-12-22 · ILA-03 · Fixed curriculum count to 34 Langkah and built Kelas 6 (6.1-6.3), Kelas 7 (7.1-7.4), and Kelas 8 (8.1-8.4) with Dataku, icons, WebPs, and seeds. · see git log
+- 2026-12-22 · UI-01 · Redesigned App Shell pages with Brilliant-inspired 7-hue identity, 6 Class + 3 Editorial WebPs, 23 multi-color Langkah SVGs, DESIGN.md/DESIGN-APP.md split, and legacy cleanup. · see git log
 - 2026-12-22 · R-06 · Fixed 3.1 `[45,35,20]` icon & metadata, 3.2 `46px` Summary SVG & decoy, 3.3 neutral slots/index-0/reload trap. · see git log
 - 2026-12-22 · R-04 · Removed 1.4 `MeanBeamVisual` & 1.1 S3 spoilers, fixed 1.2 S3 copy & 1.3 progress bar, added first-miss feedback & requeue. · see git log
 - 2026-12-22 · R-05 · Shuffled Kelas 2 options, removed pre-computed spoilers/strawmen, fixed 2.3 dots/slider/seesaw and 2.4 broken-axis/Summary SVG. · see git log

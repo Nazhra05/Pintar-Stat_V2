@@ -44,5 +44,5 @@ No unresolved contradictions exist across `PHASE_01` to `PHASE_09`. Six major su
 During `PHASE_08` and `PHASE_09` self-audits, automated checks flagged minor hygiene/tagging gaps that were patched immediately and re-verified clean:
 - Added explicit `LO-19` provenance tag under `JA-08` in `job_aids_ja01_to_ja08.md` (`18/19 -> 19/19`).
 - Mapped `F-01`..`F-08` failure-mode anchors explicitly in `facilitator_and_self_study_guide.md` (`3/8 -> 8/8`).
-- Corrected file-count phrasing (`12` standalone files vs `13` total directory files including validation) and removed self-matching audit regex tokens in `phase_08_validation.md` (`P8_Leaks: 2 -> 0`).
+- Corrected file-count phrasing (`12` standalone files vs `13` total directory files including validation) and removed self-matching audit regex tokens in `phase_08_validation.md` (git history) (`P8_Leaks: 2 -> 0`).
 - Eliminated `7` em dashes in `interactive_learning_patterns.md` (`TotalEmDashes: 7 -> 0`).

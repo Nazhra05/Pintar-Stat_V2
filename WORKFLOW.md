@@ -27,7 +27,7 @@ Small work skips this: the main session does it alone, without a ticket, but not
 4. **`reviewer`, code quality,** as soon as the code is ready. It does not wait for the owner.
 5. **Owner looks at the first version.** Tweaks go back to the role that owns them.
 6. **`reviewer`, UI quality,** in a separate run after the owner has looked. Fix only findings about this feature; the rest goes to the Inbox. After a fix the reviews of the new revision follow.
-The ticket review by risk tier (W-05) is separate and stays before the commit.
+The ticket review (W-05) is separate and stays before the commit.
 
 **Switching between Claude Code and Antigravity.** After every finished role the main session updates `## Progress` in the ticket (3 to 5 lines: done, not tested yet, next step), because a quota limit can end a session without warning. Unfinished work stays uncommitted; the next tool reads the ticket and `git diff`. Only one tool edits code at a time.
 
@@ -68,21 +68,23 @@ The one place for who checks what. Hooks in both clients and in Git enforce it; 
 - Report to the owner: one concise summary (max 8 to 10 lines) per ticket pair and one when the queue is empty, always writing `<ID> (<short title>)` instead of a bare ID, with 3 bullets: (1) **Done**, (2) **Next** (plus `/compact` reminder only at 50% context or more per D-18, or `/clear` when switching to an unrelated task), and (3) **Needs your decision**.
 
 ### Reviewer risk tier (W-05)
+The tier picks the model. Whether a review is due, and what the next one reads, is in "Quality gate".
+
 | Ticket type | Reviewer (`Model`) |
 |---|---|
 | Auth, session, authorization, security | `inherit` (Gemini 4 Neon; or `pro` if main session is not Neon) |
 | E2E, tests, ordinary logic | `flash` (Gemini 4 Hydrogen) |
 | Text or docs only | none |
 
-One round of fixes for reviewer findings may be verified by the router without a second review, as long as each finding gets evidence (command output or code line). Exception: auth, session, authorization, and security tickets are always reviewed again.
+A fix of a finding is a new revision and is reviewed again, in every tier: only the difference, by a new `reviewer` (D-69).
 
 ### Execution tiers by risk (W-10, amended by D-30)
 Risk tier controls **verification and review rigor**. Every tier runs on `main` in the primary checkout (D-37).
 | Tier | Scope | Verification and review flow |
 |---|---|---|
 | Tier 0 (Trivial) | Text, docs, small config, one-file copy without logic | `Executor: router` directly, no scoper/reviewer; run relevant verify/suite |
-| Tier 1 (Standard) | Routine features, UI/visual iterations, ordinary bugs, bounded refactors | `scoper` (when paths are unknown) + `worker` + Verify commands + scope check + `verify-pintar-stat` for user-facing changes + `flash` reviewer (Gemini 4 Hydrogen) + commit on `main` |
-| Tier 2 (High-risk) | Auth, session, authorization, security, database migrations, critical business logic | `scoper` + `tester` (red) + `worker` (green) + `tester` (mutation check for security) + Verify commands + scope check + `verify-pintar-stat` for user-facing changes + `inherit` reviewer (Gemini 4 Neon, always re-reviewed after fixes) + commit on `main` |
+| Tier 1 (Standard) | Routine features, UI/visual iterations, ordinary bugs, bounded refactors | `scoper` (when paths are unknown) + `worker` + Verify commands + scope check + `verify-pintar-stat` for user-facing changes + the reviews of the "Quality gate" (`flash`, Gemini 4 Hydrogen) + commit on `main` |
+| Tier 2 (High-risk) | Auth, session, authorization, security, database migrations, critical business logic | `scoper` + `tester` (red) + `worker` (green) + `tester` (mutation check for security) + Verify commands + scope check + `verify-pintar-stat` for user-facing changes + the reviews of the "Quality gate" (`inherit`, Gemini 4 Neon) + commit on `main` |
 
 ### Execution on `main` (D-37, supersedes the isolated execution of D-30)
 All work runs as Direct Execution in the primary checkout on `main`. Safety guardrails (mandatory before editing):

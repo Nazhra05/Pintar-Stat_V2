@@ -14,15 +14,14 @@ To prevent confirmation bias and premature solution lock-in:
 | Artifact / Directory | Role |
 |---|---|
 | `README.md` | Workspace overview, boundaries, and navigation guide |
-| `MASTER_PLAN.md` | 11-phase research architecture, guiding questions, and dependency map |
-| `RESEARCH_STATE.md` | Authoritative live status, checkpoint state, and resume instructions |
-| `PHASE_REGISTRY.md` | All 11 phases (`PHASE_00` to `PHASE_10`), dependencies, gates, and statuses |
 | `RESEARCH_LOG.md` | Chronological log of research actions, discoveries, and checks |
 | `DECISIONS.md` | Architectural and methodological decisions with rationale and alternatives |
 | `SOURCE_REGISTRY.md` | Master bibliographic and provenance ledger for every source cited |
 | `KNOWLEDGE_BASE/` | Structured, traceable domain knowledge base (populated in `PHASE_04`) |
-| `PHASES/PHASE_00_*` to `PHASE_10_*` | Phase-specific working papers, analyses, and validation records |
+| `PHASES/PHASE_00_*` to `PHASE_10_*` | Phase-specific working papers and analyses |
 | `FINAL_DELIVERABLES/` | Consolidated final research and educational package (assembled in `PHASE_10`) |
+
+The plan, the phase registry, the live status, the tool notes and the validation record of each phase were deleted on 2026-12-31. They are in git history: `git show d468e62:research/MASTER_PLAN.md`. Where the other files still name them, they describe how the study was run. Limits, knowledge gaps and assumptions: `FINAL_DELIVERABLES/03_SOURCES_LIMITATIONS_ASSUMPTIONS_AND_FUTURE_RESEARCH.md`.
 
 ## 4. Operating Conventions
 1. **Strict Phase-Gated Execution:** Only one primary phase is active at a time. A phase must reach `READY_FOR_REVIEW` and pass Orchestrator review before the next phase is authorized.

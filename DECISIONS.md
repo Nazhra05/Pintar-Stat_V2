@@ -2,7 +2,7 @@
 
 Two series. **W-xx** are workflow decisions inherited from the App Project Workflow plugin; they explain why the rules in `AGENTS.md`, `WORKFLOW.md`, and the subagents look the way they do. Change them only by writing a new project decision that overrides one, with the reason. **D-xx** are this project's own decisions, starting at D-01.
 
-Format per entry: title with status and date, then Reason, Decision, Consequence (files that changed).
+Format per entry: title with status and date, then Reason, Decision, Consequence (files that changed). Files named here that no longer exist are in git history.
 
 ## A. Workflow decisions (upgraded to Antigravity 0.5.1, 2026-12-01)
 Each rule was added after a concrete failure in real use. The evidence is kept short so the reason is not argued again.
@@ -24,7 +24,7 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
 
 ### W-05 Reviewer by risk tier
 - **Reason:** in real use a reviewer used 56% to 80% of the tokens of the agent it reviewed, and a lighter reviewer model was sharp enough for test tickets.
-- **Decision:** `inherit` (Gemini 4 Neon, or `pro` if main session is not Neon) for auth, session, authorization, security; `flash` (Gemini 4 Hydrogen) for E2E, tests, ordinary logic; no reviewer for text-only changes. One round of fixes may be verified by the router with evidence, except security tickets, which are always reviewed again. This only measures mistakes that were caught; mistakes that pass every layer are not measured.
+- **Decision:** `inherit` (Gemini 4 Neon, or `pro` if main session is not Neon) for auth, session, authorization, security; `flash` (Gemini 4 Hydrogen) for E2E, tests, ordinary logic; no reviewer for text-only changes. One round of fixes may be verified by the router with evidence, except security tickets, which are always reviewed again (replaced by D-69: every fix is reviewed again, but only the difference). This only measures mistakes that were caught; mistakes that pass every layer are not measured.
 
 ### W-06 The router runs on its own; approval only for the irreversible
 - **Reason:** asking the owner to approve merges, pushes, and doc commits added friction without adding safety, because all of them can be undone.
@@ -256,7 +256,7 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
   4. The BPS template to Kominfo flow is the main data flow taught (4.1, 8.1); it replaces the e-Walidata assumption.
   5. Part A adds the prerequisite "one row is one unit, each column is a variabel".
   6. Kelas 5 teaches applying the BPS Standar Data and giving input, not writing one.
-  7. The Learning Design Card and the six rejection tests in `docs/content/README.md` apply to every Langkah, including the built 0.1 to 0.3; the per-Langkah audit uses them.
+  7. The Learning Design Card and the six rejection tests in `docs/content/README.md` apply to every Langkah, including the built 0.1 to 0.3; the per-Langkah audit uses them. (Replaced by D-47: the design card of the skill `interactive-learning-architect`.)
   8. H-01 section C change 5 (UU 28/2026 vocabulary) is dropped under D-34.
 - **Consequence:** `docs/curriculum-blueprint.md` (section 2, section 9 answer 7), `docs/content/README.md`, `HANDOFF.md`.
 

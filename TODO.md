@@ -38,10 +38,11 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 | S-03 | Illustrations for the panels of `/masuk` and `/daftar`, to the owner's direction. **Ask the owner before any work on it** (`tickets/S-03.md`) | Claude | Waiting decision | Owner's direction | Owner approves the art in the browser at both viewports |
 | V-03 | Refresh the `verify-pintar-stat` feature map and journeys with `maintain-verification-skill`: rewrite `features/kelas-0.md`, and add Beranda, Pustaka, Peringkat and Profil. Depth, full play-through or first screen only, is the owner's choice | Claude | Blocked | owner tweaks to the App Shell pages | Every journey in `journeys/` passes at both viewports with `control.mjs drive`; `features/README.md` lists every user-facing area |
 | H-02 | Adopt the `@cloudflare/oxlint-config` preset with the `migrate-oxlint-config` skill: install it with its type-aware backend, commit a passing baseline with the failing rules off, then enable one rule per commit where it fits. Keep ESLint (React hooks, Next.js and accessibility rules) | Claude | Ready | - | `npm run lint`, `npm run lint:oxlint`, `npm run type-check` and `npm test` exit 0; every rule left off has its reason in the Oxlint config |
-| H-03 | Architecture audit with `improve-codebase-architecture`, starting with `src/components/langkah/`, where many Langkah files hold 850 to 1,200 lines. The owner picks what gets refactored | Claude | Ready | - | Report shown to the owner; each chosen refactor has its own ticket |
+| H-03 | Repository cleanup and code quality, after the audit shown to the owner on 2026-12-31. Stage 1, the cleanup, is done. Left, one at a time and only on the word of the owner: (1) one hook for the saving at the end of a Langkah (`docs/INBOX.md`), best before 1.1 of C-17; (2) load one Langkah at a time: `belajar/[kelas]/[langkah]/page.tsx` imports all 30 players, so each opens one file of 1.1 MB (353 KB compressed); (3) helpers written several times (`capital`, `sum`, `listed`, the wait for a still screen in the journeys), then `ila-shell.tsx`. The styles of a Langkah are tidied when its turn comes in C-17 | Claude and Owner | In progress | the owner picks the next stage | Each stage: `node tools/ps-qa.cjs verify` passes and the reviews are recorded; nothing the learner sees changes |
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-31 · H-03 · Stage 1, the cleanup: unused code, styles, tokens and pictures, the storyboards of v2, finished tickets and the process records of `research/` are gone; the rules for reviews follow D-69 everywhere. · see git log
 - 2026-12-31 · H-04 · Quality gate for Claude Code, Antigravity and Git, one final check, reviews by risk and by difference (D-68, D-69), documents in line with the app. · see git log
 - 2026-12-31 · C-17 · 0.3 and 0.4 are told in three moments too, so Kelas 0 is complete; requests one at a time in `one-at-a-time.ts`. · `9714602`, `4e30237`
 - 2026-12-31 · C-17 · 0.1 and 0.2 are told in three moments (D-67), after clickable examples the owner approved; shared parts in `moments.tsx` and `story-parts.tsx`. · `465f15f`, `89a458b`
@@ -55,25 +56,4 @@ Newest first: date, ID, one line, commit.
 - 2026-12-26 · UI-08 · Gelar: names of real roles, pictures with the BPS mascots, a celebration page after the last Langkah of a Kelas (D-58); the way on no longer changes when a Langkah is saved. · see git log
 - 2026-12-26 · UI-07 · On a phone the result is a sheet: the picture first, then the reason, folds with a button or a swipe; slimmer bars, touch details, the button of Beranda stays in sight; `journeys/result-sheet.mjs`, and `hints-random.mjs` presses Mulai again. · see git log
 - 2026-12-26 · UI-06 · All 30 Langkah have one family of people, buildings, vehicles and things as WebP pictures; faces follow the result; two screens (1.4, 2.2) that were too wide at 360 px fit. · see git log
-- 2026-12-25 · UI-05 · Remarks on the three pages: cards of a Kelas side by side at `/pustaka/kelas-<K>`, six guides, Gelar without a check, no settings in Profil. · see git log
-- 2026-12-25 · UI-04 · Peringkat, Pustaka and Profil rebuilt in the style of Belajar; equal scores go to the OPD that was first (D-55); journey `pustaka-peringkat-profil.mjs`. · see git log
-- 2026-12-25 · K8-2 · 8.1 follows the BPS answers: a survey for the own evaluation needs ROMANTIK, Kompromin does not; the calendar in Pustaka is named a national guideline. · see git log
-- 2026-12-25 · F-06 · 25 hints of Kelas 7 and 8; the owner reads them afterwards. · see git log
-- 2026-12-25 · F-05 · 20 hints of Kelas 5 and 6; the owner reads them afterwards. · see git log
-- 2026-12-25 · F-04 · 21 hints of Kelas 3 and 4, read by the owner. · see git log
-- 2026-12-25 · F-03 · 34 hints of Kelas 1 and 2, read by the owner; `journeys/hints-random.mjs`. · see git log
-- 2026-12-25 · F-02 · Hint after three wrong tries, instruction told in steps, 19 hints of Kelas 0 read by the owner; `journeys/hints.mjs`. · see git log
-- 2026-12-24 · R-09, R-14 · Learning review closed: the remaining findings of all 9 Kelas fixed, shared answer blocks, the reason shows by itself, one journey per Kelas group. Left out with reasons in `tickets/R-14.md`. · see git log
-- 2026-12-24 · C-06 · The answers of BPS and the DDA tables in the lessons: 3.3, 4.1, 4.2, 5.3, 6.2, 6.3, 8.1, 8.2, 8.3; the Kelas page opens at the current Langkah. · see git log
-- 2026-12-23 · O-08 · Privacy page `/privasi`, linked from the landing page and `/daftar`; footer rebuilt in the layout of bps1310.cloud with working links. · see git log
-- 2026-12-23 · UI-03 · Belajar and the Kelas page in three levels (Jalur, Kelas, Langkah): Kelas 0 first, then Kelas 1 and 4 (D-43); data tiles, "Yang akan kamu kuasai", new SVG pictures that move (D-44). · see git log
-- 2026-12-23 · O-05 · Kelas 4 explains the right answer only after a second mistake, accepts "Sesuai permintaan", names its months a national guideline; 1.4 explains the DDA signs; clearer notices for waiting accounts. · see git log
-- 2026-12-23 · O-04 · A Dataku for each of the 9 OPD of the demo, own one first in 4.3, asks before replacing; 5.3 shows a national standard as the example. · `2f27c07`
-- 2026-12-23 · O-03 · Kelas 4 is open from the start, beside Part A (D-42). · `4f2dcf0`
-- 2026-12-23 · O-01 · Starting data for the server: 9 Kelas, 34 Langkah, 9 real OPD, no accounts. · `51c820b`
-- 2026-12-23 · R-10 to R-13 · First batch of the learning review: both P0 (5.3, 6.3), no false approval of Dataku, screens open at the question, bars, answer order. · `0f68834`, `f126b6d`
-- 2026-12-23 · S-02 · Rebuilt `/masuk` and `/daftar` as a split screen that slides between the two pages; both quality reviews done. · see git log
-- 2026-12-22 · UI-02 · Redesigned Beranda with horizontal 9-class carousel, furthest-step routing, locked states, and dynamic bottom ambient gradient. · see git log
-- 2026-12-22 · ILA-03 · Fixed curriculum count to 34 Langkah and built Kelas 6 (6.1-6.3), Kelas 7 (7.1-7.4), and Kelas 8 (8.1-8.4) with Dataku, icons, WebPs, and seeds. · see git log
-- 2026-12-22 · UI-01 · Redesigned App Shell pages with Brilliant-inspired 7-hue identity, 6 Class + 3 Editorial WebPs, 23 multi-color Langkah SVGs, DESIGN.md/DESIGN-APP.md split, and legacy cleanup. · see git log
 - Older entries: `docs/DONE_ARCHIVE.md`.

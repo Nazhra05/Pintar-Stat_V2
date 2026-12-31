@@ -215,19 +215,25 @@ Solok Selatan is at level 3 of 5 (IPS 2.93, `docs/research/epss-foundation.md` s
 - **Kelas names:** the names above are topic names. Whether the Kelas in the app ("Datamu Sudah Statistik" and so on) take them is not decided.
 
 ## 7. Relationship to earlier work
-- **`research/` workspace (11-phase study):** it produced the 7 modules now in the code (`MOD-00` to `MOD-06`). That curriculum is optimised for EPSS indicators and starts at planning (Standar Data, metadata, ROMANTIK). It assumes basic data literacy, which the field signal in section 0 says agents do not have.
+- **`research/` workspace (11-phase study):** it produced 7 modules (`MOD-00` to `MOD-06`), which were in the app until D-33. That curriculum is optimised for EPSS indicators and starts at planning (Standar Data, metadata, ROMANTIK). It assumes basic data literacy, which the field signal in section 0 says agents do not have.
 
   Its evidence stays in use:
   - About 90% of OPD output is Kompromin built from Excel registers.
   - The recurring defects are merged cells, non-reporting units typed as zero, inconsistent region codes, NIK or small-cell disclosure, and missing annual review. These defects feed Kelas 1, 5, 7 and 8.
-  - Its misconception list and job aids are a source for Part B storyboards.
+  - Its misconception list, job aids and cases are a source for the Langkah and for checking their content.
+  - Where to look, under `research/PHASES/` unless another folder is named:
+    - who the agents are and how they work: `PHASE_02_LEARNER_AND_OPD_REALITY/`
+    - misconceptions M-01 to M-15: `PHASE_06_SYNTHESIS_AND_LNA/misconceptions_and_failure_modes.md`
+    - cases and job aids: `PHASE_08_STANDALONE_MATERIALS/`
+    - terms and rules: `research/KNOWLEDGE_BASE/glossary_and_regulatory_definitions.md`
+    - every source: `research/SOURCE_REGISTRY.md`
   - Its legal updates apply to all content: UU 16/1997 is still the statistics law, PerBPS 10/2023 (SDSN) replaced PerBPS 4/2021 (unverified; `modul-01` cites PerBPS 4/2021, which applies per D-34), and Permendagri 5/2024 introduces SIPD-RI e-Walidata.
 - **Mapping of the research modules:**
   - `MOD-01` to `MOD-04` feed Kelas 4 to 8.
   - `MOD-05` (survey and big data) shrinks to material 28 (ROMANTIK).
   - `MOD-06` (walidata) is out of scope, because the walidata is a different office, not the agent.
   - `MOD-00` (diagnostic) becomes the later placement check.
-- **D-31 Kelas 0 storyboards** (GSBPM mental model, 6 Langkah): removed by `C-02`. `docs/content/` holds the Part A storyboards of v2 (index: `docs/content/README.md`); they are history, not a source for v3.
+- **D-31 Kelas 0 storyboards** (GSBPM mental model, 6 Langkah): removed by `C-02`. The storyboards of v2 for Part A were deleted on 2026-12-31; what still holds of them is at the end of `docs/content/v3/00-catatan-per-langkah.md`.
 
 ## 8. What changes in the product
 - **From v2 to v3 (D-46), not started:**

@@ -29,10 +29,6 @@
   -webkit-touch-callout: none;
 }
 
-.ila-metric {
-  font-variant-numeric: tabular-nums;
-}
-
 /* ---------- Minimal Top Bar (Keluar + Title + Thin Progress) ---------- */
 .ila-topbar {
   position: sticky;
@@ -456,152 +452,7 @@
   overflow-wrap: break-word;
 }
 
-.ila-card--inset {
-  background: var(--color-surface-muted, #eef3f8);
-  border-radius: 14px;
-  border: 1px solid var(--color-border-subtle, #dce5ee);
-  padding: 14px 16px;
-}
-
-.ila-stage-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  gap: 18px;
-  align-items: stretch;
-}
-
-/* ---------- Data Table & Neutral Selectable Cells ---------- */
-.ila-table-wrap {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  border-radius: 14px;
-  border: 1px solid var(--color-border-subtle, #dce5ee);
-  background: var(--color-surface, #ffffff);
-}
-
-.ila-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14.5px;
-}
-
-.ila-table th {
-  text-align: left;
-  padding: 11px 14px;
-  background: var(--color-surface-muted, #eef3f8);
-  color: var(--color-ink-primary, #0e1a2b);
-  font-size: 13px;
-  font-weight: 700;
-  border-bottom: 1.5px solid var(--color-border-subtle, #dce5ee);
-}
-
-.ila-table th.ila-num-col,
-.ila-table td.ila-num-col {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.ila-table td {
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--color-surface-muted, #eef3f8);
-  vertical-align: middle;
-  color: var(--color-ink-primary, #0e1a2b);
-}
-
-.ila-table tr:last-child td {
-  border-bottom: none;
-}
-
-.ila-table tr.ila-sum-row td {
-  background: var(--color-surface-muted, #eef3f8);
-  font-weight: 700;
-  border-top: 1.5px solid var(--color-border-subtle, #dce5ee);
-}
-
-.ila-table-note {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--color-ink-secondary, #4a5b70);
-}
-
-.ila-select-cell {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-width: 122px;
-  min-height: 44px;
-  padding: 8px 14px;
-  border-radius: 12px;
-  border: 1.5px solid var(--color-border-subtle, #dce5ee);
-  background: var(--color-surface, #ffffff);
-  color: var(--color-ink-primary, #0e1a2b);
-  font-size: 14px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
-}
-
-@media (hover: hover) {
-  .ila-select-cell:hover:not(:disabled) {
-    border-color: var(--color-brand-core, #009fe3);
-    background: var(--color-brand-soft, #ebf8fe);
-  }
-}
-
-.ila-select-cell--selected {
-  border-color: var(--color-brand-action, #0073a8);
-  background: var(--color-brand-soft, #ebf8fe);
-  color: var(--color-brand-action, #0073a8);
-  box-shadow: inset 0 0 0 1px var(--color-brand-core, #009fe3);
-}
-
-.ila-select-cell--right {
-  border-color: var(--color-mastery-solid, #10b981);
-  background: var(--color-mastery-soft, #ecfdf5);
-  color: var(--color-mastery-text, #047857);
-}
-
-.ila-select-cell--wrong-locked {
-  border-color: var(--color-accent-solid, #f59e0b);
-  background: var(--color-accent-soft, #fffbeb);
-  color: var(--color-accent-text, #b45309);
-}
-
-.ila-select-cell:disabled {
-  cursor: default;
-}
-
-.ila-row-focus td {
-  background: var(--color-brand-soft, #ebf8fe);
-  font-weight: 600;
-}
-
-.ila-note-box {
-  padding: 12px 14px;
-  border-radius: 14px;
-  border: 1.5px solid var(--color-brand-border, #bae6fd);
-  background: var(--color-brand-soft, #ebf8fe);
-  color: var(--color-ink-primary, #0e1a2b);
-  font-size: 13.5px;
-  line-height: 1.5;
-}
-
-/* ---------- Choice Cards (Options / Mini-Tables) ---------- */
-.ila-choice-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.ila-choice-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
+/* ---------- Choice Cards ---------- */
 .ila-choice-card {
   display: flex;
   flex-direction: column;
@@ -646,53 +497,12 @@
   box-shadow: 0 3px 0 var(--color-brand-action, #0073a8);
 }
 
-.ila-choice-card--right {
-  border-color: var(--color-mastery-solid, #10b981);
-  background: var(--color-mastery-soft, #ecfdf5);
-  color: var(--color-mastery-text, #047857);
-  box-shadow: 0 3px 0 var(--color-mastery-solid, #10b981);
-}
-
-.ila-choice-card--wrong {
-  border-color: var(--color-accent-solid, #f59e0b);
-  background: var(--color-accent-soft, #fffbeb);
-  color: var(--color-accent-text, #b45309);
-  box-shadow: 0 3px 0 var(--color-accent-solid, #f59e0b);
-}
-
 .ila-choice-card:disabled {
   cursor: default;
 }
 
-.ila-choice-card:disabled:not(.ila-choice-card--selected):not(.ila-choice-card--right):not(.ila-choice-card--wrong) {
+.ila-choice-card:disabled:not(.ila-choice-card--selected) {
   opacity: 0.6;
-}
-
-.ila-mini-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-  background: var(--color-surface, #ffffff);
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid var(--color-border-subtle, #dce5ee);
-}
-
-.ila-mini-table td {
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--color-surface-muted, #eef3f8);
-  color: var(--color-ink-primary, #0e1a2b);
-  font-weight: 500;
-}
-
-.ila-mini-table tr:last-child td {
-  border-bottom: none;
-}
-
-.ila-mini-table td:last-child {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
 }
 
 /* ---------- Sticky Bottom Dock (Feedback + Kembali + Primary CTA) ---------- */
@@ -1377,60 +1187,6 @@
   text-underline-offset: 3px;
 }
 
-/* ---------- Number answer (ila-answer.tsx) ---------- */
-.ila-number {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ila-number-label {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--color-ink-primary, #0e1a2b);
-}
-
-.ila-number-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.ila-number-input {
-  width: 140px;
-  min-height: 52px;
-  padding: 0 16px;
-  border: 1.5px solid var(--color-ink-primary, #0e1a2b);
-  border-radius: 14px;
-  background: var(--color-surface, #ffffff);
-  font: inherit;
-  font-size: 20px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-ink-primary, #0e1a2b);
-}
-
-.ila-number-input:focus-visible {
-  outline: 3px solid var(--color-brand-core, #009fe3);
-  outline-offset: 2px;
-}
-
-.ila-number-input--right {
-  border-color: var(--color-mastery-solid, #10b981);
-  background: var(--color-mastery-soft, #ecfdf5);
-}
-
-.ila-number-input--wrong {
-  border-color: var(--color-accent-solid, #f59e0b);
-  background: var(--color-accent-soft, #fffbeb);
-}
-
-.ila-number-unit {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--color-ink-secondary, #4a5b70);
-}
-
 /* ---------- Responsive (390px mobile) ---------- */
 @media (max-width: 720px) {
   .ila-topbar-inner {
@@ -1474,11 +1230,6 @@
 
   .ila-card {
     padding: 2px 0;
-  }
-
-  .ila-stage-grid,
-  .ila-choice-grid {
-    grid-template-columns: 1fr;
   }
 
   .ila-dock-bar {

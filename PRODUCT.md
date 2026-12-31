@@ -30,9 +30,9 @@ Used between other office duties, in sessions of 2 to 4 minutes per Langkah. The
 - Titles per Kelas (Pengolah Data for Kelas 0): roles in statistical work, not names of civil-service positions (D-58).
 
 ## Evidence on Hand
-- Design cards of the 30 Langkah: `docs/content/v3/`. `docs/content/kelas-0/` to `kelas-3/` are the storyboards of the replaced curriculum v2.
-- Pandu images: `public/pandu/`, `public/karakter/`.
-- All numbers in Langkah are illustrative and labelled "Angka contoh"; no official figures. No testimonials, usage numbers or outcomes exist; do not invent them.
+- Design cards of the 30 Langkah: `docs/content/v3/`.
+- Pandu images: `public/karakter/`; the originals are in `references/brand/canva-karakter/`.
+- All numbers in Langkah are illustrative, and the first screen says so ("Angka dan tabel di latihan ini hanya contoh."); no official figures. No testimonials, usage numbers or outcomes exist; do not invent them.
 
 ## Product Principles
 - Manipulate first, name later: the official term is the last thing a Langkah shows.

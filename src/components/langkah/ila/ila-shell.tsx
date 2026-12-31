@@ -1013,9 +1013,3 @@ export function useLessonStepPersistence(lessonId: string, totalSteps: number) {
 
   return [step, updateStep, clearStep] as const;
 }
-
-export function formatIdNumber(value: number): string {
-  return new Intl.NumberFormat("id-ID", {
-    maximumFractionDigits: 4,
-  }).format(value);
-}
