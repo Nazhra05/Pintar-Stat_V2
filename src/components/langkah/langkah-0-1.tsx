@@ -14,7 +14,8 @@ import {
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import { CalculatorIcon, useDeskCalculator } from "@/components/langkah/ila/desk-calculator";
 import { Arrives, type Beat } from "@/components/langkah/ila/moments";
-import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
+import { lookOf, Mini, MiniRow, Named, Stamped, Teller, Thing } from "@/components/langkah/ila/story-parts";
+import { Person, personSrc, sceneSrc, type Mood } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import {
   EMPTY_BOARD,
@@ -68,49 +69,15 @@ const SCENES: Readonly<Record<SceneName, string>> = {
   lost: "house-unknown",
 };
 
-function WhatFollowed({ scene }: { readonly scene: SceneName }) {
-  return <Scene className="l01-followed" name={SCENES[scene]} width={320} height={240} />;
-}
-
-/** A small paper, book or board in what is told. */
-function Mini({ kind, title, children }: {
-  readonly kind: "list" | "recap" | "book" | "board";
-  readonly title: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <div className={`l01-mini l01-mini--${kind}`}>
-      <strong>{title}</strong>
-      {children}
-    </div>
-  );
-}
-
-function MiniRow({ name, value }: { readonly name: string; readonly value: number }) {
-  return (
-    <span className="l01-mini-row">
-      {name} <b>{value} kg</b>
-    </span>
-  );
-}
-
 function MiniBoard({ records }: { readonly records: readonly number[] }) {
   const { total, average } = boardOf(records);
   return (
     <Mini kind="board" title="Papan">
-      <MiniRow name="Total" value={total} />
-      <MiniRow name="Rata-rata" value={average} />
+      <MiniRow name="Total" value={`${total} kg`} />
+      <MiniRow name="Rata-rata" value={`${average} kg`} />
     </Mini>
   );
 }
-
-/** The official name, put on the thing itself. */
-function Stamp({ on, children }: { readonly on: boolean; readonly children: string }) {
-  return <span className={`l01-stamp ${on ? "l01-stamp--on" : ""}`}>{children}</span>;
-}
-
-/** The farmers of screen 2 by how they are addressed. */
-const farmerLook = (name: string): PersonName => (name.startsWith("Bu ") ? "resident" : "farmer");
 
 /* ---------- Screen 1 ---------- */
 
@@ -289,15 +256,14 @@ function guestBeats(round: number): readonly Beat[] {
   const { guests } = guestCase(round);
   const people = (named: number) =>
     guests.map((guest, i) => (
-      <Arrives key={guest.who} on={named > i} className="l01-named">
-        <Person className="l01-teller" name={guest.look} />
-        <strong>{guest.who}</strong>
+      <Arrives key={guest.who} on={named > i}>
+        <Named name={guest.look}>{guest.who}</Named>
       </Arrives>
     ));
   const papers = (named: number) => (
     <>
       <Arrives on={named > 0}>
-        <Mini kind="list" title={PAPER_TITLES.list}>
+        <Mini title={PAPER_TITLES.list}>
           <svg viewBox="0 0 128 66" aria-hidden="true">
             <path d="M30 13h76M30 33h60M30 53h70" stroke="#B8C6D6" strokeWidth="7" strokeLinecap="round" />
             <path d="M15 13h.1M15 33h.1M15 53h.1" stroke="#0073A8" strokeWidth="11" strokeLinecap="round" />
@@ -305,7 +271,7 @@ function guestBeats(round: number): readonly Beat[] {
         </Mini>
       </Arrives>
       <Arrives on={named > 1}>
-        <Mini kind="recap" title={PAPER_TITLES.recap}>
+        <Mini kind="yellow" title={PAPER_TITLES.recap}>
           <svg viewBox="0 0 128 66" aria-hidden="true">
             <path d="M32 60V8M64 60V24M96 60V34" stroke="#F59E0B" strokeWidth="18" />
           </svg>
@@ -393,7 +359,7 @@ function HarvestScreen({
     <section className="ila-card l01-stage" aria-label={`Panen ${current.crop}`}>
       {counting ? null : (
         <div className="l01-call">
-          <Person className="l01-person" name={farmerLook(caller)} />
+          <Person className="l01-person" name={lookOf(caller)} />
           <p>
             <strong>{caller}</strong> “Panen saya {current.correct} kg, bukan {current.records[current.caller]} kg.”
           </p>
@@ -441,9 +407,9 @@ function harvestBeats(round: number): readonly Beat[] {
   const office = (named: number) => (
     <>
       <Arrives on={named > 0}>
-        <Mini kind="book" title="Buku catatan">
+        <Mini kind="yellow" title="Buku catatan">
           {current.farmers.map((farmer, i) => (
-            <MiniRow key={farmer} name={farmer} value={current.records[i]} />
+            <MiniRow key={farmer} name={farmer} value={`${current.records[i]} kg`} />
           ))}
         </Mini>
       </Arrives>
@@ -453,9 +419,10 @@ function harvestBeats(round: number): readonly Beat[] {
     </>
   );
   const call = (named: number) => (
-    <Arrives on={named > 0} className="l01-duo">
-      <Person className="l01-teller" name={farmerLook(caller)} />
-      <Scene className="l01-followed l01-phone" name="phone-ringing" width={320} height={240} />
+    <Arrives on={named > 0}>
+      <Teller name={lookOf(caller)}>
+        <Thing className="l01-phone" name="phone-ringing" />
+      </Teller>
     </Arrives>
   );
   const story = harvestStory(round);
@@ -734,10 +701,9 @@ export function Langkah01({
     const current = guestCase(guestRound);
     const unhelped = unhelpedGuests(current, given);
     const after = (guest: Guest, mood: Mood) => (
-      <div key={guest.who} className="l01-duo">
-        <Person className="l01-teller" name={guest.look} mood={mood} />
-        <WhatFollowed scene={guest.follows[given[current.guests.indexOf(guest)] ?? guest.needs]} />
-      </div>
+      <Teller key={guest.who} name={guest.look} mood={mood}>
+        <Thing name={SCENES[guest.follows[given[current.guests.indexOf(guest)] ?? guest.needs]]} />
+      </Teller>
     );
     let result: IlaMoments["result"];
     if (!papersSent) {
@@ -764,13 +730,14 @@ export function Langkah01({
         first: <div className="l01-both">{current.guests.map((guest) => after(guest, "glad"))}</div>,
         say: `Daftar nama berisi catatan tiap ${current.receiver} yang belum diolah. Catatan seperti ini disebut ^*data* *mentah.*`,
         scene: (named) => (
-          <div className="l01-paper l01-paper--list l01-paper--told">
-            <strong>{PAPER_TITLES.list}</strong>
-            <span className="l01-rows">
-              <ListRows current={current} />
-            </span>
-            <Stamp on={named > 0}>Data mentah</Stamp>
-          </div>
+          <Stamped on={named > 0} name="Data mentah">
+            <div className="l01-paper l01-paper--list l01-paper--told">
+              <strong>{PAPER_TITLES.list}</strong>
+              <span className="l01-rows">
+                <ListRows current={current} />
+              </span>
+            </div>
+          </Stamped>
         ),
       }]);
     }
@@ -809,12 +776,11 @@ export function Langkah01({
         say: `“${says}”`,
         spoken: true,
         scene: () => (
-          <div className="l01-duo">
-            <Person className="l01-teller" name={farmerLook(farmer)} mood="worried" />
-            <Mini kind={typeof tap === "number" ? "book" : "board"} title={typeof tap === "number" ? "Buku catatan" : "Papan"}>
-              <MiniRow name={typeof tap === "number" ? farmer : tap === "total" ? "Total" : "Rata-rata"} value={current.correct} />
+          <Teller name={lookOf(farmer)} mood="worried">
+            <Mini kind={typeof tap === "number" ? "yellow" : "board"} title={typeof tap === "number" ? "Buku catatan" : "Papan"}>
+              <MiniRow name={typeof tap === "number" ? farmer : tap === "total" ? "Total" : "Rata-rata"} value={`${current.correct} kg`} />
             </Mini>
-          </div>
+          </Teller>
         ),
       }]);
       primaryLabel = "Terima telepon lain";
@@ -830,10 +796,9 @@ export function Langkah01({
         title: "Papannya sudah cocok lagi!",
         say: "Total dan rata-rata dihitung dari catatan di buku. Hasil hitungan seperti ini disebut ^*statistik.*",
         scene: (named) => (
-          <div className="l01-stamped">
+          <Stamped on={named > 0} name="Statistik" below>
             <MiniBoard records={correctedRecords(current)} />
-            <Stamp on={named > 0}>Statistik</Stamp>
-          </div>
+          </Stamped>
         ),
       }]);
       primaryLabel = "Lanjut";

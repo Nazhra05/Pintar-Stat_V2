@@ -1,31 +1,31 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion, type PanInfo } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
-import { IlaNumberAnswer, type AnswerStatus } from "@/components/langkah/ila/ila-answer";
+import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import {
   IlaShell,
   IlaSummaryCard,
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
-  type IlaInstructionText,
+  type IlaMoments,
 } from "@/components/langkah/ila/ila-shell";
-import { dropTargetAt } from "@/components/langkah/ila/drop-target";
-import { Person, Scene, personSrc, sceneSrc } from "@/components/langkah/ila/pictures";
+import { Arrives, type Beat } from "@/components/langkah/ila/moments";
+import { Person, personSrc, Scene, sceneSrc } from "@/components/langkah/ila/pictures";
+import { lookOf, Mini, MiniRow, Named, Stamped, Teller, Thing } from "@/components/langkah/ila/story-parts";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
-  AMOUNT_WORDS,
-  COUNTED_NAMES,
+  COUNT_STORY,
   EMPTY_COUNTS,
-  FIRST_REQUESTS,
   KECAMATAN,
   LESSON_02_TOTAL_STEPS,
-  PER_NAMES,
   PILE_CHOICES,
+  REQUESTS,
   TOOLS,
+  TRAININGS,
   TRUCKS,
   answers,
   areTrucksReady,
@@ -34,21 +34,25 @@ import {
   deliver,
   destinationOf,
   fertilizerOf,
-  isBestTool,
   isCountInputReady,
-  missedRequests,
-  nextRequests,
-  outcomeOf,
   parkTruck,
   pileUp,
   recapHint,
   recapRows,
+  recapTitle,
   repairedWith,
+  replyTo,
   reportsOf,
+  requestAfter,
+  requestStory,
   sendTruck,
+  shortOf,
+  stillWaiting,
   toolHint,
-  trainingsOf,
+  toolStory,
   truckHint,
+  truckStory,
+  trucksRight,
   worstDelivery,
   type CountInput,
   type Counted,
@@ -61,7 +65,6 @@ import {
   type Recipe,
   type Report,
   type Tool,
-  type Training,
   type Truck,
 } from "@/domain/learning/kelas-0-2";
 import { CARD } from "./cards/card-0-2";
@@ -69,37 +72,8 @@ import "./langkah-0-2.css";
 
 /* ---------- Pictures ---------- */
 
-/** How full a truck leaves, in four layers of sacks; one sack already shows. */
+/** How full a truck is, in four layers of sacks; one sack already shows. */
 const flatbed = (truck: Truck, loaded: number) => `flatbed-${truck}-${Math.ceil((loaded / truck) * 4)}`;
-
-const SACKS_PER_ROW = 6;
-
-/** Every sack that stayed in the warehouse, to be counted at a glance. */
-function Sacks({ count }: { readonly count: number }) {
-  const rows = Math.ceil(count / SACKS_PER_ROW);
-  return (
-    <svg
-      className="l02-sacks"
-      viewBox={`0 0 98 ${rows * 11 + 8}`}
-      style={{ aspectRatio: `98 / ${rows * 11 + 8}` }}
-      aria-hidden="true"
-    >
-      {Array.from({ length: count }, (_, i) => {
-        const x = 2 + (i % SACKS_PER_ROW) * 16;
-        const y = (rows - 1 - Math.floor(i / SACKS_PER_ROW)) * 11 + 1;
-        return (
-          <g
-            key={i}
-            className="l02-sack"
-            style={{ "--l02-delay": `${i * 18}ms` } as CSSProperties}
-          >
-            <image href={sceneSrc("sack")} x={x - 1} y={y} width="17" height="13" />
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
 
 const TOOL_PICTURES: Readonly<Record<Tool, string>> = {
   Sekop: "shovel",
@@ -107,202 +81,260 @@ const TOOL_PICTURES: Readonly<Record<Tool, string>> = {
   "Kunci pintu air": "sluice-wheel",
 };
 
-/* ---------- Screens 1 and 2: the reports, loose on the table or in piles ---------- */
+/* ---------- What is told ---------- */
 
-type SlipLook = "plain" | "marked" | "done" | "waiting";
-
-function Reports({
-  reports,
-  by,
-  onTop = null,
-  lines,
-  lookOf,
-  stateOf,
-  onTap,
-}: {
-  readonly reports: readonly Report[];
-  /** Null: loose on the table, not in piles yet */
-  readonly by: PileBy | null;
-  readonly onTop?: string | null;
-  /** The damage is the third line of a slip */
-  readonly lines: 2 | 3;
-  readonly lookOf: (report: Report) => SlipLook;
-  readonly stateOf: (report: Report) => string;
-  readonly onTap?: (reporter: string) => void;
-}) {
-  const prefersReduced = Boolean(useReducedMotion());
-  const piles = by ? pileUp(reports, by, onTop) : null;
-  const columns = by === "pelapor" ? 4 : 3;
-  // A pile shows one line of every slip below the top one, so its height is the number of reports
-  const bandRows = piles ? Math.max(...piles.map((pile) => pile.reports.length)) + lines : 0;
-  const placed = piles
-    ? piles.flatMap((pile, p) =>
-        pile.reports.map((report, i) => ({
-          report,
-          covered: i < pile.reports.length - 1,
-          style: {
-            gridColumn: (p % columns) + 1,
-            gridRow: `${Math.floor(p / columns) * bandRows + 2 + i} / span ${lines}`,
-            zIndex: i + 1,
-          },
-        }))
-      )
-    : reports.map((report) => ({ report, covered: false, style: { gridRow: `span ${lines}` } }));
-
+function ReportPaper({ report }: { readonly report: Report }) {
+  const { use } = TOOLS.find((tool) => tool.repairs === report.damage)!;
   return (
-    <div
-      className={`l02-reports l02-reports--lines-${lines} ${piles ? "" : "l02-reports--loose"} ${columns === 4 ? "l02-reports--narrow" : ""}`}
-      style={piles ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}
-      role="group"
-      aria-label="Laporan irigasi"
-    >
-      {piles?.map((pile, p) => (
-        <p
-          key={pile.name}
-          className="l02-pile-name"
-          style={{ gridColumn: (p % columns) + 1, gridRow: Math.floor(p / columns) * bandRows + 1 }}
-        >
-          <span>{pile.name}</span> <strong>{pile.reports.length}</strong>
-        </p>
-      ))}
-      {placed.map(({ report, covered, style }) => (
-        <motion.button
-          key={report.reporter}
-          type="button"
-          layout="position"
-          transition={resolveMotionTransition("springLayout", prefersReduced)}
-          className="l02-slip"
-          style={style}
-          aria-label={[
-            `Laporan ${report.reporter}`,
-            report.kecamatan,
-            ...(lines === 3 ? [report.damage.toLowerCase()] : []),
-            stateOf(report),
-          ].join(", ")}
-          aria-disabled={onTap === undefined}
-          onClick={() => onTap?.(report.reporter)}
-        >
-          <span className={`l02-paper l02-paper--${lookOf(report)} ${covered ? "l02-paper--covered" : ""}`}>
-            <span className="l02-paper-place">{report.kecamatan}</span>
-            <span>{report.reporter}</span>
-            {lines === 3 ? <strong>{report.damage}</strong> : null}
-          </span>
-        </motion.button>
-      ))}
+    <div className="l02-report">
+      <Mini kind="yellow" title="Laporan irigasi">
+        <MiniRow name={report.reporter} />
+        <MiniRow name={report.kecamatan} />
+        <MiniRow name={use[0].toUpperCase() + use.slice(1)} />
+      </Mini>
     </div>
   );
 }
 
-function CountScreen({
-  marked,
-  input,
-  status,
-  onMark,
-  onInput,
-}: {
+const COUNT_BEATS: readonly Beat[] = [
+  {
+    say: COUNT_STORY[0],
+    scene: (named) => (
+      <div className="l02-arrived">
+        <Arrives on={named > 0} className="l02-report-stack">
+          {reportsOf(0).slice(1).map((report) => (
+            <span key={report.reporter} />
+          ))}
+          <ReportPaper report={reportsOf(0)[0]} />
+        </Arrives>
+        <Arrives on={named > 1}>
+          <Thing className="l02-canal" name="blocked-canal" width={440} height={256} />
+        </Arrives>
+      </div>
+    ),
+  },
+  {
+    say: COUNT_STORY[1],
+    scene: (named) => (
+      <>
+        <Arrives on={named > 0}>
+          <Thing name="carpenters-truck" />
+        </Arrives>
+        <Arrives on={named > 1}>
+          <Thing name="map-with-pin" />
+        </Arrives>
+      </>
+    ),
+  },
+];
+
+const toolBeats = (round: number): readonly Beat[] => [
+  {
+    say: toolStory(round),
+    scene: (named) => (
+      <div className="l02-packing">
+        <Arrives on={named > 0}>
+          <Thing name="carpenters-truck" />
+        </Arrives>
+        <Arrives on={named > 1} className="l02-trio">
+          {TOOLS.map(({ name }) => (
+            <Scene key={name} name={TOOL_PICTURES[name]} width={320} height={240} />
+          ))}
+        </Arrives>
+      </div>
+    ),
+  },
+];
+
+/** The trucks are told last, so a new round starts and ends with them. */
+const truckBeats = (round: number): readonly Beat[] =>
+  truckStory(round).map((say, i, beats) => ({
+    say,
+    scene: (named) =>
+      i === beats.length - 1 ? (
+        <div className="l02-trio">
+          {TRUCKS.map((truck, t) => (
+            <Arrives key={truck} on={named > t}>
+              <Scene name={flatbed(truck, 0)} width={360} height={240} />
+              <strong>{truck} karung</strong>
+            </Arrives>
+          ))}
+        </div>
+      ) : (
+        <>
+          <Arrives on={named > 0}>
+            <Mini kind="yellow" title="Permintaan pupuk">
+              <MiniRow name={`${fertilizerOf(round).Sangir[0]} karung`} />
+            </Mini>
+          </Arrives>
+          <Arrives on={named > 1}>
+            <Thing name="fertilizer-sack" />
+          </Arrives>
+        </>
+      ),
+  }));
+
+const requestBeats = (request: RecapRequest): readonly Beat[] => {
+  const people = REQUESTS.indexOf(request) < 2 ? REQUESTS.slice(0, 2) : [request];
+  return requestStory(request).map((say, i, beats) => ({
+    say,
+    scene: (named) =>
+      i === beats.length - 1 ? (
+        people.map(({ from, look }, p) => (
+          <Arrives key={from} on={named > p}>
+            <Named name={look}>{from}</Named>
+          </Arrives>
+        ))
+      ) : (
+        <Arrives on={named > 0}>
+          <Thing name="clipboard" width={80} height={96} />
+        </Arrives>
+      ),
+  }));
+};
+
+function RecapPaper({ recipe, title = recapTitle(recipe), kind }: {
+  readonly recipe: Recipe;
+  readonly title?: string;
+  readonly kind?: "blue" | "yellow";
+}) {
+  return (
+    <Mini kind={kind} title={title}>
+      {recapRows(recipe.per).map((row) => (
+        <MiniRow key={row.name} name={row.name} value={row[recipe.counted]} />
+      ))}
+    </Mini>
+  );
+}
+
+function PilesPaper({ reports, by, kind }: {
+  readonly reports: readonly Report[];
+  readonly by: PileBy;
+  readonly kind: "blue" | "yellow";
+}) {
+  return (
+    <Mini kind={kind} title={`Per ${by}`}>
+      {pileUp(reports, by).map((pile) => (
+        <MiniRow key={pile.name} name={pile.name} value={pile.reports.length} />
+      ))}
+    </Mini>
+  );
+}
+
+/* ---------- The work ---------- */
+
+function CountScreen({ marked, input, onMark, onInput }: {
   readonly marked: readonly string[];
   readonly input: CountInput;
-  readonly status: AnswerStatus;
   readonly onMark: (reporter: string) => void;
   readonly onInput: (input: CountInput) => void;
 }) {
-  const solved = status === "right";
+  const change = (at: number, by: number) => onInput(input.map((count, i) => (i === at ? count + by : count)));
   return (
-    <section className="ila-card l02-stage" aria-label="Laporan irigasi yang masuk">
-      <Reports
-        reports={reportsOf(0)}
-        by={solved ? "kecamatan" : null}
-        lines={2}
-        lookOf={(report) => (!solved && marked.includes(report.reporter) ? "marked" : "plain")}
-        stateOf={(report) =>
-          solved ? "sudah ditumpuk" : marked.includes(report.reporter) ? "sudah ditandai" : "belum ditandai"
-        }
-        onTap={status === "idle" ? onMark : undefined}
-      />
-      <div className="l02-counts" role="group" aria-label="Jumlah laporan tiap kecamatan">
+    <section className="l02-stage" aria-label="Laporan irigasi yang masuk">
+      <div className="l02-three" role="group" aria-label="Laporan, ketuk yang sudah dihitung">
+        {reportsOf(0).map(({ reporter, kecamatan }) => (
+          <button
+            key={reporter}
+            type="button"
+            className="l02-paper"
+            aria-pressed={marked.includes(reporter)}
+            onClick={() => onMark(reporter)}
+          >
+            <strong>{kecamatan}</strong>
+            {reporter}
+          </button>
+        ))}
+      </div>
+      <div className="l02-three">
         {KECAMATAN.map((name, i) => (
-          <IlaNumberAnswer
-            key={name}
-            id={`l02-count-${i}`}
-            label={name}
-            unit="laporan"
-            value={input[i]}
-            status={status}
-            onChange={(value) => onInput(input.map((old, j) => (i === j ? value : old)))}
-          />
+          <div key={name} className="l02-count" role="group" aria-label={`Jumlah laporan ${name}`}>
+            <strong>{name}</strong>
+            <output>{input[i]}</output>
+            <div>
+              <button type="button" aria-label={`Kurangi ${name}`} disabled={input[i] === 0} onClick={() => change(i, -1)}>
+                −
+              </button>
+              <button
+                type="button"
+                aria-label={`Tambah ${name}`}
+                disabled={input[i] === reportsOf(0).length}
+                onClick={() => change(i, 1)}
+              >
+                +
+              </button>
+            </div>
+          </div>
         ))}
       </div>
     </section>
   );
 }
 
-function Choices<T extends string>({
-  label,
-  options,
-  chosen,
-  onChoose,
-}: {
+function Choices<T extends string>({ label, options, chosen, onChoose }: {
   readonly label: string;
   readonly options: readonly { readonly id: T; readonly name: string }[];
   readonly chosen: T | null;
   readonly onChoose: (id: T) => void;
 }) {
+  const id = useId();
   return (
-    <div className="l02-choices" role="radiogroup" aria-label={label}>
-      {options.map(({ id, name }) => (
-        <button
-          key={id}
-          type="button"
-          role="radio"
-          aria-checked={chosen === id}
-          className="ila-choice-card l02-choice"
-          onClick={() => onChoose(id)}
-        >
-          {name}
-        </button>
-      ))}
+    <div className="l02-choices" role="radiogroup" aria-labelledby={id}>
+      <span id={id}>{label}</span>
+      <div>
+        {options.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            role="radio"
+            aria-checked={chosen === option.id}
+            className="ila-choice-card l02-choice"
+            onClick={() => onChoose(option.id)}
+          >
+            {option.name}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
 
-function ToolScreen({
-  reports,
-  by,
-  onTop,
-  tool,
-  sent,
-  onPile,
-  onPull,
-  onTool,
-}: {
+const PILE_OPTIONS = PILE_CHOICES.map((id) => ({ id, name: id === "kecamatan" ? "Kecamatan" : "Kerusakan" }));
+
+function ToolScreen({ reports, by, tool, onPile, onTool }: {
   readonly reports: readonly Report[];
   readonly by: PileBy;
-  readonly onTop: string | null;
   readonly tool: Tool | null;
-  readonly sent: boolean;
   readonly onPile: (by: PileBy) => void;
-  readonly onPull: (reporter: string) => void;
   readonly onTool: (tool: Tool) => void;
 }) {
-  const repaired = sent && tool ? repairedWith(reports, tool) : [];
+  const prefersReduced = Boolean(useReducedMotion());
+  const piles = pileUp(reports, by);
   return (
-    <section className="ila-card l02-stage" aria-label="Laporan irigasi dan alat regu">
-      <Choices
-        label="Cara menumpuk laporan"
-        options={PILE_CHOICES.map((id) => ({ id, name: `Per ${id}` }))}
-        chosen={by}
-        onChoose={onPile}
-      />
-      <Reports
-        reports={reports}
-        by={by}
-        onTop={onTop}
-        lines={3}
-        lookOf={(report) => (!sent ? "plain" : repaired.includes(report) ? "done" : "waiting")}
-        stateOf={(report) => (!sent ? "belum diperbaiki" : repaired.includes(report) ? "selesai" : "masih menunggu")}
-        onTap={onPull}
-      />
-      <div className="l02-tools" role="radiogroup" aria-label="Alat yang dibawa regu">
+    <section className="l02-stage" aria-label="Laporan irigasi dan alat regu">
+      <Choices label="Tumpuk laporannya per:" options={PILE_OPTIONS} chosen={by} onChoose={onPile} />
+      <div className="l02-piles" role="group" aria-label="Laporan irigasi">
+        {piles.map((pile, column) => (
+          <p key={pile.name} className="l02-pile-name" style={{ gridColumn: column + 1 }}>
+            {pile.name} <strong>{pile.reports.length}</strong>
+          </p>
+        ))}
+        {piles.flatMap((pile, column) =>
+          pile.reports.map((report, i) => (
+            // The same paper moves to its other pile
+            <motion.p
+              key={report.reporter}
+              layout="position"
+              transition={resolveMotionTransition("springLayout", prefersReduced)}
+              className="l02-strip"
+              style={{ gridColumn: column + 1, gridRow: i + 2 }}
+            >
+              {by === "kecamatan" ? report.damage : report.kecamatan}
+            </motion.p>
+          ))
+        )}
+      </div>
+      <div className="l02-three" role="radiogroup" aria-label="Alat yang dibawa regu">
         {TOOLS.map(({ name, use }) => (
           <button
             key={name}
@@ -310,13 +342,12 @@ function ToolScreen({
             role="radio"
             aria-checked={tool === name}
             aria-label={`${name}, untuk ${use}`}
-            disabled={sent}
-            className={`ila-choice-card l02-tool ${tool === name ? "ila-choice-card--selected" : ""}`}
+            className="ila-choice-card l02-tool"
             onClick={() => onTool(name)}
           >
             <Scene className="l02-tool-art" name={TOOL_PICTURES[name]} width={320} height={240} />
-            <span>{name}</span>
-            <span className="l02-tool-use">untuk {use}</span>
+            <strong>{name}</strong>
+            <span>untuk {use}</span>
           </button>
         ))}
       </div>
@@ -324,13 +355,10 @@ function ToolScreen({
   );
 }
 
-/* ---------- Screen 3 ---------- */
-
 function TruckScreen({
   fertilizer,
   destinations,
   held,
-  sent,
   onTruck,
   onPlace,
   onWarehouse,
@@ -340,7 +368,6 @@ function TruckScreen({
   readonly fertilizer: Fertilizer;
   readonly destinations: Destinations;
   readonly held: Truck | null;
-  readonly sent: boolean;
   readonly onTruck: (truck: Truck) => void;
   readonly onPlace: (kecamatan: Kecamatan) => void;
   readonly onWarehouse: () => void;
@@ -357,10 +384,9 @@ function TruckScreen({
   };
   const prefersReduced = Boolean(useReducedMotion());
   const canReturn = held !== null && destinationOf(destinations, held) !== undefined;
-  const deliveries = deliver(fertilizer, destinations);
   return (
     <section ref={yard} className="ila-card l02-yard" aria-label="Pengajuan pupuk dan tiga truk">
-      {deliveries.map(({ kecamatan, left }, column) => {
+      {KECAMATAN.map((kecamatan, column) => {
         const slips = fertilizer[kecamatan];
         const truck = destinations[kecamatan];
         const state = truck ? `truk muatan ${truck} karung` : "belum ada truk";
@@ -368,10 +394,10 @@ function TruckScreen({
           <button
             key={kecamatan}
             type="button"
-            className={`l02-place ${held ? "l02-place--open" : ""} ${over === kecamatan ? "l02-place--over" : ""} ${sent && left > 0 ? "l02-place--short" : ""}`}
+            className={`l02-place ${held ? "l02-place--open" : ""} ${over === kecamatan ? "l02-place--over" : ""}`}
             style={{ gridColumn: column + 1 }}
             aria-label={`${kecamatan}, pengajuan ${slips.join(", ")} karung, ${state}`}
-            aria-disabled={sent || held === null}
+            aria-disabled={held === null}
             onClick={() => onPlace(kecamatan)}
           >
             <span className="l02-place-slips">
@@ -388,7 +414,7 @@ function TruckScreen({
 
       <button
         type="button"
-        className={`l02-warehouse ${canReturn ? "l02-warehouse--open" : ""} ${canReturn && over === "gudang" ? "l02-warehouse--over" : ""}`}
+        className={`l02-warehouse ${areTrucksReady(destinations) ? "l02-warehouse--empty" : ""} ${canReturn ? "l02-warehouse--open" : ""} ${canReturn && over === "gudang" ? "l02-warehouse--over" : ""}`}
         aria-label={canReturn ? `Gudang, taruh kembali truk muatan ${held} karung` : "Gudang"}
         aria-disabled={!canReturn}
         onClick={onWarehouse}
@@ -400,12 +426,7 @@ function TruckScreen({
 
       {TRUCKS.map((truck, own) => {
         const destination = destinationOf(destinations, truck);
-        const delivery = deliveries.find((d) => d.kecamatan === destination);
-        const state = !destination
-          ? "di gudang"
-          : sent
-            ? `membawa ${delivery?.loaded} karung ke ${destination}`
-            : `menuju ${destination}`;
+        const state = destination ? `menuju ${destination}` : "di gudang";
         return (
           <motion.button
             key={truck}
@@ -418,8 +439,7 @@ function TruckScreen({
               gridRow: destination ? 1 : 2,
             }}
             aria-label={`Truk muatan ${truck} karung, ${held === truck ? "dipilih" : state}`}
-            aria-disabled={sent}
-            drag={!sent}
+            drag
             dragSnapToOrigin
             dragMomentum={false}
             whileDrag={{ zIndex: 20 }}
@@ -439,183 +459,71 @@ function TruckScreen({
             onClick={() => !dragged.current && onTruck(truck)}
           >
             <span className={`l02-truck-body ${held === truck ? "l02-truck-body--held" : ""}`}>
-              <Scene
-                className="l02-truck-art"
-                name={flatbed(truck, sent && delivery ? delivery.loaded : 0)}
-                width={360}
-                height={240}
-              />
-              <span className="l02-truck-size">muat {truck} karung</span>
+              <Scene className="l02-truck-art" name={flatbed(truck, 0)} width={360} height={240} />
+              <span className="l02-truck-size">muat {truck}</span>
             </span>
           </motion.button>
         );
       })}
-
-      {sent
-        ? deliveries.map(({ kecamatan, left }, column) => (
-            <div key={kecamatan} className="l02-left" style={{ gridColumn: column + 1 }}>
-              {left > 0 ? (
-                <>
-                  <Sacks count={left} />
-                  <p>{left} karung tertinggal</p>
-                </>
-              ) : (
-                <p>Terangkut semua</p>
-              )}
-            </div>
-          ))
-        : null}
     </section>
   );
 }
 
-/* ---------- Screen 4 ---------- */
+const PER_OPTIONS: readonly { readonly id: Per; readonly name: string }[] = [
+  { id: "kecamatan", name: "Kecamatan" },
+  { id: "materi", name: "Materi" },
+];
+const COUNTED_OPTIONS: readonly { readonly id: Counted; readonly name: string }[] = [
+  { id: "peserta", name: "Jumlah peserta" },
+  { id: "pertemuan", name: "Jumlah pertemuan" },
+];
 
-const PER_OPTIONS = (Object.keys(PER_NAMES) as Per[]).map((id) => ({ id, name: PER_NAMES[id] }));
-const COUNTED_OPTIONS = (Object.keys(COUNTED_NAMES) as Counted[]).map((id) => ({ id, name: COUNTED_NAMES[id] }));
-
-function RequestScreen({
-  request,
-  trainings,
-  per,
-  counted,
-  onPer,
-  onCounted,
-}: {
+function RequestScreen({ request, per, counted, onPer, onCounted }: {
   readonly request: RecapRequest;
-  readonly trainings: readonly Training[];
   readonly per: Per | null;
   readonly counted: Counted | null;
   readonly onPer: (per: Per) => void;
   readonly onCounted: (counted: Counted) => void;
 }) {
-  const prefersReduced = Boolean(useReducedMotion());
+  const used = (column: Per | Counted) => (column === per || column === counted ? "l02-used" : "");
   return (
-    <section className="ila-card l02-desk" aria-label="Permintaan rekap">
-      <motion.div
-        key={request.id}
-        className="l02-request"
-        initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 40 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={resolveMotionTransition("springLayout", prefersReduced)}
-      >
-        <Person className="l02-person" name={request.look} />
+    <section className="l02-stage" aria-label="Permintaan rekap">
+      <div className="l02-request">
+        <Person name={request.look} />
         <p>
-          <strong>{request.from}:</strong> {request.text}
+          <strong>{request.from}</strong>“{request.text}”
         </p>
-      </motion.div>
-
-      <div className="l02-records">
-        <p className="ila-table-note">Satu baris adalah satu pertemuan.</p>
-        <div className="ila-table-wrap">
-          <table className="ila-table">
-            <thead>
-              <tr>
-                <th scope="col">Kecamatan</th>
-                <th scope="col">Materi</th>
-                <th scope="col" className="ila-num-col">
-                  Peserta
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {trainings.map((training, i) => (
-                <tr key={i}>
-                  <td>{training.kecamatan}</td>
-                  <td>{training.materi}</td>
-                  <td className="ila-num-col">{training.peserta}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       </div>
-
-      <div className="l02-compose">
-        <Choices label="Dikelompokkan per apa" options={PER_OPTIONS} chosen={per} onChoose={onPer} />
-        <Choices label="Apa yang dihitung" options={COUNTED_OPTIONS} chosen={counted} onChoose={onCounted} />
-        <div className="l02-recap" aria-live="polite">
-          {per ? (
-            <dl key={`${per}-${counted}`}>
-              {recapRows(trainings, per).map((row) => (
-                <div key={row.name}>
-                  <dt>{row.name}</dt>
-                  <dd>{counted ? `${row[counted]} ${counted}` : ""}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p>Rekapmu muncul di sini.</p>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** A recap as a small paper: what is counted, per what, and the numbers. */
-function RecapPaper({
-  title,
-  recipe,
-  trainings,
-  needed = false,
-}: {
-  readonly title: string;
-  readonly recipe: Recipe;
-  readonly trainings: readonly Training[];
-  readonly needed?: boolean;
-}) {
-  return (
-    <div className={`l02-recap-paper ${needed ? "l02-recap-paper--needed" : ""}`}>
-      <h3>{title}</h3>
-      <p>
-        {COUNTED_NAMES[recipe.counted]} {PER_NAMES[recipe.per].toLowerCase()}
-      </p>
-      <dl>
-        {recapRows(trainings, recipe.per).map((row) => (
-          <div key={row.name}>
-            <dt>{row.name}</dt>
-            <dd>{row[recipe.counted]}</dd>
-          </div>
-        ))}
+      <table className="l02-records">
+        <thead>
+          <tr>
+            <th scope="col" className={used("kecamatan")}>Kecamatan</th>
+            <th scope="col" className={used("materi")}>Materi</th>
+            <th scope="col" className={used("peserta")}>Peserta</th>
+          </tr>
+        </thead>
+        <tbody>
+          {TRAININGS.map((training, i) => (
+            <tr key={i}>
+              <td className={used("kecamatan")}>{training.kecamatan}</td>
+              <td className={used("materi")}>{training.materi}</td>
+              <td className={used("peserta")}>{training.peserta}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <Choices label="Kelompokkan per:" options={PER_OPTIONS} chosen={per} onChoose={onPer} />
+      <Choices label="Yang dihitung:" options={COUNTED_OPTIONS} chosen={counted} onChoose={onCounted} />
+      <dl className="l02-recap" aria-label="Rekapmu" aria-live="polite">
+        {per && counted
+          ? recapRows(per).map((row) => (
+              <div key={row.name}>
+                <dt>{row.name}</dt>
+                <dd>{row[counted]}</dd>
+              </div>
+            ))
+          : null}
       </dl>
-    </div>
-  );
-}
-
-function Outcomes({
-  requests,
-  sent,
-  trainings,
-}: {
-  readonly requests: readonly RecapRequest[];
-  readonly sent: readonly Recipe[];
-  readonly trainings: readonly Training[];
-}) {
-  return (
-    <section className="ila-card" aria-label="Hasil dari rekapmu">
-      <ul className="l02-outcomes">
-        {requests.map((request, i) => {
-          const right = answers(request, sent[i]);
-          return (
-            <li key={request.id} className={right ? "l02-outcome--right" : "l02-outcome--wrong"}>
-              <div className="l02-outcome-from">
-                <Person className="l02-person" name={request.look} mood={right ? "glad" : "worried"} />
-                <p>
-                  <strong>{request.from}:</strong> {request.text}
-                </p>
-              </div>
-              <div className="l02-recap-papers">
-                <RecapPaper title="Rekapmu" recipe={sent[i]} trainings={trainings} needed={right} />
-                {right ? null : (
-                  <RecapPaper title="Yang dibutuhkan" recipe={request.needs} trainings={trainings} needed />
-                )}
-              </div>
-              <p>{outcomeOf(request, sent[i], trainings)}</p>
-            </li>
-          );
-        })}
-      </ul>
     </section>
   );
 }
@@ -640,30 +548,25 @@ export function Langkah02({
 
   const [toolRound, setToolRound] = useState(0);
   const [pileBy, setPileBy] = useState<PileBy>("kecamatan");
-  const [onTop, setOnTop] = useState<string | null>(null);
   const [tool, setTool] = useState<Tool | null>(null);
-  /** How the reports were stacked when the crew left; null before that */
-  const [leftWith, setLeftWith] = useState<PileBy | null>(null);
+  const [crewLeft, setCrewLeft] = useState(false);
 
   const [truckRound, setTruckRound] = useState(0);
   const [destinations, setDestinations] = useState<Destinations>({});
   const [held, setHeld] = useState<Truck | null>(null);
   const [trucksSent, setTrucksSent] = useState(false);
 
-  const [requestRound, setRequestRound] = useState(0);
-  const [requests, setRequests] = useState(FIRST_REQUESTS);
-  const [usedIds, setUsedIds] = useState<readonly string[]>([]);
+  const [request, setRequest] = useState(REQUESTS[0]);
+  const [helped, setHelped] = useState<RecapRequest | null>(null);
   const [per, setPer] = useState<Per | null>(null);
   const [counted, setCounted] = useState<Counted | null>(null);
-  const [sentRecipes, setSentRecipes] = useState<readonly Recipe[]>([]);
+  const [recapSent, setRecapSent] = useState(false);
 
   usePicturesReady([
-    sceneSrc("sack"),
-    ...deliver(fertilizerOf(truckRound), destinations).flatMap(({ kecamatan, loaded }) => {
-      const truck = destinations[kecamatan];
-      return truck ? [sceneSrc(flatbed(truck, loaded))] : [];
-    }),
-    ...requests.flatMap(({ look }) => [personSrc(look, "glad"), personSrc(look, "worried")]),
+    ...["blocked-canal", "carpenters-truck", "map-with-pin", "fertilizer-sack", "clipboard"].map(sceneSrc),
+    ...TRUCKS.map((truck) => sceneSrc(flatbed(truck, truck))),
+    ...(["farmer", "resident", request.look] as const).map((look) => personSrc(look, "worried")),
+    personSrc(request.look, "glad"),
   ]);
 
   const save = () => {
@@ -681,9 +584,8 @@ export function Langkah02({
   const startTools = (round: number) => {
     setToolRound(round);
     setPileBy("kecamatan");
-    setOnTop(null);
     setTool(null);
-    setLeftWith(null);
+    setCrewLeft(false);
   };
 
   const startTrucks = (round: number) => {
@@ -693,13 +595,12 @@ export function Langkah02({
     setTrucksSent(false);
   };
 
-  const startRequests = (round: number, next: readonly RecapRequest[], used: readonly string[]) => {
-    setRequestRound(round);
-    setRequests(next);
-    setUsedIds(used);
+  const startRequest = (next: RecapRequest, done: RecapRequest | null) => {
+    setRequest(next);
+    setHelped(done);
     setPer(null);
     setCounted(null);
-    setSentRecipes([]);
+    setRecapSent(false);
   };
 
   const handleReplay = () => {
@@ -710,49 +611,67 @@ export function Langkah02({
     setCountsSent(false);
     startTools(0);
     startTrucks(0);
-    startRequests(0, FIRST_REQUESTS, []);
+    startRequest(REQUESTS[0], null);
     setIsCompleteView(false);
     clearStep();
   };
 
-  let instruction: IlaInstructionText | undefined;
+  let moments: IlaMoments;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
   let onPrimary = () => setStep(step + 1);
-  let screen: ReactNode = null;
+  let screen: ReactNode;
+  const tell = (kind: "right" | "wrong", beat: Beat & { readonly title: string }) => {
+    feedback = { kind, label: beat.title };
+    return { beats: [beat], after: 0 };
+  };
 
   if (step === 0) {
-    instruction = {
-      task: "Regu perbaikan irigasi cuma satu. Kecamatan mana yang paling banyak melapor?",
-      onStage: "Satu kertas satu laporan. Berapa kertas dari tiap kecamatan?",
-      how: "Ketik jumlahnya, dan ketuk kertas yang sudah dihitung.",
-    };
     const problem = countsSent ? countProblem(counts) : null;
+    let result: IlaMoments["result"];
     if (!countsSent) {
       primaryLabel = "Kirim hitungan";
       primaryDisabled = !isCountInputReady(counts);
       onPrimary = () => setCountsSent(true);
     } else if (problem) {
+      const { title: what, text, missed } = problem;
       hint = countHint(counts);
-      feedback = { kind: "wrong", label: problem.label, whyText: problem.why };
+      result = tell("wrong", missed
+        ? {
+            title: what,
+            say: `“${text}”`,
+            spoken: true,
+            scene: () => (
+              <Teller name={lookOf(missed.reporter)} mood="worried">
+                <ReportPaper report={missed} />
+              </Teller>
+            ),
+          }
+        : { title: what, say: text });
       primaryLabel = "Hitung lagi";
       onPrimary = () => setCountsSent(false);
     } else {
-      feedback = {
-        kind: "right",
-        label: "Regu berangkat ke Sangir.",
-        whyText:
-          "Tujuh catatan kini menjadi tiga angka. Kalau setahun masuk 360 laporan dari tiga kecamatan ini, barisnya tetap tiga.",
-        term: { lead: "Tiga angka ini namanya", name: "Rekap (tabulasi)" },
-      };
+      result = tell("right", {
+        title: "Regu berangkat ke Sangir!",
+        say: "Tujuh laporan sekarang menjadi tiga angka. Ringkasan seperti ini disebut ^*rekap* atau *tabulasi.*",
+        scene: (named) => (
+          <Stamped on={named > 0} name="Rekap" below>
+            <Mini title="Per kecamatan">
+              {KECAMATAN.map((name, i) => (
+                <MiniRow key={name} name={name} value={counts[i]} />
+              ))}
+            </Mini>
+          </Stamped>
+        ),
+      });
     }
+    moments = { opening: { id: "count", beats: COUNT_BEATS }, task: "Hitung laporan dari tiap kecamatan", result };
     screen = (
       <CountScreen
         marked={marked}
         input={counts}
-        status={!countsSent ? "idle" : problem ? "wrong" : "right"}
         onMark={(reporter) =>
           setMarked(marked.includes(reporter) ? marked.filter((name) => name !== reporter) : [...marked, reporter])
         }
@@ -761,59 +680,56 @@ export function Langkah02({
     );
   } else if (step === 1) {
     const reports = reportsOf(toolRound);
-    instruction = {
-      task: "Alat mana yang menyelesaikan paling banyak laporan?",
-      onStage: "Mobilnya hanya muat satu alat. Cocokkan dengan isi laporannya.",
-      how: "Besok regu mendatangi ketiga kecamatan. Laporannya boleh kamu tumpuk ulang.",
-    };
+    let result: IlaMoments["result"];
     primaryLabel = "Berangkatkan regu";
     primaryDisabled = tool === null;
-    onPrimary = () => setLeftWith(pileBy);
-    if (leftWith && tool) {
+    onPrimary = () => setCrewLeft(true);
+    if (crewLeft && tool) {
       const repaired = repairedWith(reports, tool).length;
-      if (isBestTool(reports, tool)) {
-        feedback = {
-          kind: "right",
-          label: `${tool} menyelesaikan ${repaired} dari ${reports.length} laporan.`,
-          whyText: "Untuk memilih alat, yang dihitung adalah kerusakannya, bukan kecamatannya. Laporan yang sama bisa ditumpuk dengan cara lain.",
-        };
-        primaryLabel = "Lanjut";
-        onPrimary = () => setStep(2);
-      } else {
-        hint = toolHint(reports, tool, leftWith);
-        feedback = {
-          kind: "wrong",
-          label: `${tool} hanya menyelesaikan ${repaired} dari ${reports.length} laporan.`,
-          whyText: `${reports.length - repaired} warga masih menunggu, karena kerusakan di tempat mereka butuh alat lain.`,
-        };
+      const waiting = stillWaiting(reports, tool);
+      if (waiting) {
+        hint = toolHint(reports, tool, pileBy);
+        result = tell("wrong", {
+          title: `${reports.length - repaired} warga masih menunggu.`,
+          say: `“${waiting.says}”`,
+          spoken: true,
+          scene: () => (
+            <Teller name={lookOf(waiting.report.reporter)} mood="worried">
+              <Thing name={TOOL_PICTURES[tool]} />
+            </Teller>
+          ),
+        });
         primaryLabel = "Terima laporan baru";
         onPrimary = () => startTools(toolRound + 1);
+      } else {
+        result = tell("right", {
+          title: `${repaired} dari ${reports.length} laporan selesai!`,
+          say: "Laporan yang sama bisa direkap ^per kecamatan atau ^per kerusakan. Pilih yang menjawab pertanyaanmu.",
+          scene: (named) =>
+            PILE_CHOICES.map((by, i) => (
+              <Arrives key={by} on={named > i}>
+                <PilesPaper reports={reports} by={by} kind={i === 0 ? "blue" : "yellow"} />
+              </Arrives>
+            )),
+        });
+        primaryLabel = "Lanjut";
+        onPrimary = () => setStep(2);
       }
     }
-    screen = (
-      <ToolScreen
-        reports={reports}
-        by={pileBy}
-        onTop={onTop}
-        tool={tool}
-        sent={leftWith !== null}
-        onPile={setPileBy}
-        onPull={setOnTop}
-        onTool={setTool}
-      />
-    );
+    moments = {
+      opening: { id: `tools-${toolRound}`, beats: toolBeats(toolRound) },
+      task: "Pilih alat yang menyelesaikan paling banyak laporan",
+      result,
+    };
+    screen = <ToolScreen reports={reports} by={pileBy} tool={tool} onPile={setPileBy} onTool={setTool} />;
   } else if (step === 2) {
     const fertilizer = fertilizerOf(truckRound);
     const sendHeldTo = (kecamatan: Kecamatan) => {
-      if (trucksSent || held === null) return;
+      if (held === null) return;
       setDestinations(sendTruck(destinations, held, kecamatan));
       setHeld(null);
     };
-    instruction = {
-      task: "Pupuk harus sampai di tiga kecamatan. Truk mana untuk kecamatan mana?",
-      onStage: "Truknya harus cukup untuk semua karung yang diminta.",
-      how: "Satu kertas satu pengajuan petani. Seret truk ke kecamatannya.",
-    };
+    let result: IlaMoments["result"];
     primaryLabel = "Berangkatkan truk";
     primaryDisabled = !areTrucksReady(destinations);
     onPrimary = () => {
@@ -825,34 +741,62 @@ export function Langkah02({
       const left = deliveries.reduce((total, delivery) => total + delivery.left, 0);
       if (left > 0) {
         const worst = worstDelivery(deliveries);
+        const truck = destinations[worst.kecamatan]!;
         hint = truckHint(fertilizer, destinations);
-        feedback = {
-          kind: "wrong",
-          label: `${left} karung tertinggal di gudang.`,
-          whyText: `Petani di ${worst.kecamatan} meminta ${worst.asked} karung, tetapi truknya hanya memuat ${worst.loaded}. Sebagian dari mereka terlambat memupuk.`,
-        };
+        result = tell("wrong", {
+          title: `${left} karung tertinggal di gudang.`,
+          say: `“${shortOf(fertilizer, worst)}”`,
+          spoken: true,
+          scene: () => (
+            <Teller name="farmer" mood="worried">
+              <Thing name={flatbed(truck, worst.loaded)} width={360} />
+            </Teller>
+          ),
+        });
         primaryLabel = "Coba pengiriman lain";
         onPrimary = () => startTrucks(truckRound + 1);
       } else {
-        const tallest = KECAMATAN.reduce((a, b) => (fertilizer[b].length > fertilizer[a].length ? b : a));
-        const largest = deliveries.reduce((most, delivery) => (delivery.asked > most.asked ? delivery : most));
-        feedback = {
-          kind: "right",
-          label: "Semua karung terangkut.",
-          whyText: `Lembar terbanyak dari ${tallest}, tetapi karung terbanyak untuk ${largest.kecamatan}. Kali ini isinya yang dijumlah, bukan lembarnya yang dihitung.`,
-        };
+        result = tell("right", {
+          title: "Semua karung terangkut!",
+          say: trucksRight(fertilizer),
+          scene: () => (
+            <Mini title="Permintaan pupuk">
+              <table className="l02-totals">
+                <thead>
+                  <tr>
+                    <td />
+                    <th scope="col">Kertas</th>
+                    <th scope="col">Karung</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {deliveries.map(({ kecamatan, asked }) => (
+                    <tr key={kecamatan}>
+                      <th scope="row">{kecamatan}</th>
+                      <td>{fertilizer[kecamatan].length}</td>
+                      <td>{asked}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Mini>
+          ),
+        });
         primaryLabel = "Lanjut";
         onPrimary = () => setStep(3);
       }
     }
+    moments = {
+      opening: { id: `trucks-${truckRound}`, beats: truckBeats(truckRound) },
+      task: "Beri tiap kecamatan truk yang cukup",
+      result,
+    };
     screen = (
       <TruckScreen
         fertilizer={fertilizer}
         destinations={destinations}
         held={held}
-        sent={trucksSent}
         onTruck={(truck) => {
-          if (trucksSent) return;
           // A parked truck covers its place: with another truck in hand, a tap on it means that place
           const place = destinationOf(destinations, truck);
           if (held !== null && held !== truck && place) sendHeldTo(place);
@@ -866,66 +810,62 @@ export function Langkah02({
           setHeld(null);
         }}
         onWarehouse={() => {
-          if (trucksSent || held === null) return;
+          if (held === null) return;
           setDestinations(parkTruck(destinations, held));
           setHeld(null);
         }}
       />
     );
   } else {
-    const trainings = trainingsOf(requestRound);
-    const current = requests[sentRecipes.length];
-    if (current) {
-      instruction = {
-        task:
-          requestRound === 0
-            ? "Tiga pihak butuh rekap dari catatan pelatihan yang sama."
-            : `${AMOUNT_WORDS[requests.length]} permintaan baru masuk, dengan catatan pelatihan yang baru.`,
-        onStage: "Susun rekap yang menjawab permintaannya.",
-        how: "Pilih dikelompokkan per apa dan apa yang dihitung. Akibatnya terlihat setelah semuanya dikirim.",
+    const recipe = per && counted ? { per, counted } : null;
+    let result: IlaMoments["result"];
+    primaryLabel = "Kirim rekap";
+    primaryDisabled = recipe === null;
+    onPrimary = () => setRecapSent(true);
+    if (recapSent && recipe) {
+      const right = answers(request, recipe);
+      const reply = {
+        say: `“${replyTo(request, recipe)}”`,
+        spoken: true,
+        scene: () => (
+          <Teller name={request.look} mood={right ? "glad" : "worried"}>
+            <RecapPaper recipe={recipe} title={right ? undefined : "Rekapmu"} />
+          </Teller>
+        ),
       };
-      primaryLabel = "Kirim rekap";
-      primaryDisabled = per === null || counted === null;
-      onPrimary = () => {
-        if (per === null || counted === null) return;
-        setSentRecipes([...sentRecipes, { per, counted }]);
-        setPer(null);
-        setCounted(null);
-      };
-      screen = (
-        <RequestScreen
-          request={current}
-          trainings={trainings}
-          per={per}
-          counted={counted}
-          onPer={setPer}
-          onCounted={setCounted}
-        />
-      );
-    } else {
-      const missed = missedRequests(requests, sentRecipes);
-      if (missed.length > 0) {
-        hint = recapHint(missed[0], sentRecipes[requests.indexOf(missed[0])], trainings);
-        feedback = { kind: "wrong", label: "Ada yang belum mendapat angka yang dibutuhkan." };
-        primaryLabel = "Terima permintaan baru";
-        onPrimary = () => {
-          const used = [...usedIds, ...requests.map((request) => request.id)];
-          startRequests(requestRound + 1, nextRequests(missed, used, Math.random), used);
-        };
+      if (!right) {
+        hint = recapHint(request, recipe);
+        result = tell("wrong", { title: `${request.from} belum terbantu.`, ...reply });
+        primaryLabel = "Terima permintaan lain";
+        onPrimary = () => startRequest(requestAfter(request, helped), helped);
+      } else if (!helped) {
+        result = tell("right", { title: `${request.from} terbantu!`, ...reply });
+        primaryLabel = "Lanjut";
+        onPrimary = () => startRequest(requestAfter(request, request), request);
       } else {
-        feedback = {
-          kind: "right",
-          label: "Semua permintaan terjawab.",
-          whyText: "Catatannya sama, rekapnya berbeda, karena yang ditanyakan berbeda.",
-        };
+        result = tell("right", {
+          title: "Keduanya terbantu!",
+          say: "Catatannya sama, tetapi rekapnya berbeda, karena ^pertanyaannya ^berbeda.",
+          scene: (named) =>
+            [helped, request].map(({ from, needs }, i) => (
+              <Arrives key={from} on={named > i}>
+                <RecapPaper recipe={needs} kind={i === 0 ? "blue" : "yellow"} />
+              </Arrives>
+            )),
+        });
         primaryLabel = "Lihat ringkasan";
         onPrimary = () => {
           clearStep();
           setIsCompleteView(true);
         };
       }
-      screen = <Outcomes requests={requests} sent={sentRecipes} trainings={trainings} />;
     }
+    moments = {
+      opening: { id: REQUESTS.indexOf(request) < 2 ? "requests" : `request-${request.from}`, beats: requestBeats(request) },
+      task: `Susun rekap untuk ${request.from.toLowerCase()}`,
+      result,
+    };
+    screen = <RequestScreen request={request} per={per} counted={counted} onPer={setPer} onCounted={setCounted} />;
   }
 
   return (
@@ -933,12 +873,10 @@ export function Langkah02({
       title={title}
       stepId="0.2"
       resultCard
-      wide={step === 3 && instruction !== undefined && !isCompleteView}
       currentStep={step}
       totalSteps={LESSON_02_TOTAL_STEPS}
       isCompleteView={isCompleteView}
-      instruction={isCompleteView ? undefined : instruction}
-      prompt={instruction || isCompleteView ? undefined : "Ini yang terjadi dengan rekapmu."}
+      moments={moments}
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}

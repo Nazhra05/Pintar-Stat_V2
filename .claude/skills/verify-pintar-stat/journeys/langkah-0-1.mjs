@@ -58,7 +58,7 @@ export default async function dataDanStatistik({ page, expect, step, shot, fillC
   await dock("Serahkan").click();
   // Whoever was not helped says it; who was is not in the way
   await expect(moment).toContainText("Kurir belum terbantu."); await expect(moment).not.toContainText("Kepala dinas");
-  await expect(moment.locator(".l01-teller")).toHaveAttribute("src", /courier-worried/);
+  await expect(moment.locator(".story-person")).toHaveAttribute("src", /courier-worried/);
   await page.waitForTimeout(300); await expect(next).toHaveCount(0);
   await page.locator(".moment-say").click(); await expect(next).toHaveCSS("background-color", AMBER);
   await page.mouse.move(5, 5);

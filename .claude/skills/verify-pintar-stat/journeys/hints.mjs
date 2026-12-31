@@ -1,4 +1,4 @@
-// The hint after three wrong tries, on every screen of 0.1 (360 px wide on mobile): the button only at the third,
+// The hint after three wrong tries, on every screen of 0.1 and 0.2 (360 px wide on mobile): the button only at the third,
 // and "?" tells the story again with the hint at its end. "?" also draws the eye once, after the first wrong try.
 // For the Langkah with a result card: `hints-random.mjs`. Run from `up --state course-done`.
 export default async function hints({ page, expect, step, shot }) {
@@ -12,20 +12,21 @@ export default async function hints({ page, expect, step, shot }) {
   // Through everything that is told, up to the work; returns the last text
   const listen = async () => {
     let text = "";
-    for (;;) {
+    while (await page.locator(".moment").count()) {
       await all(); text = await page.locator(".moment").innerText();
-      const label = await next.innerText(); await next.click(); await page.waitForTimeout(450);
-      if (label !== "Lanjut") return text;
+      await next.click(); await page.waitForTimeout(450);
     }
+    return text;
   };
   await page.addInitScript(() => {
     window.looks = 0;
     document.addEventListener("animationstart", (event) => { if (event.animationName === "ila-instruction-ring") window.looks += 1; });
   });
   const looks = () => page.evaluate(() => window.looks);
+  let langkah = 1;
   const open = async (at) => {
-    await page.goto("/belajar/kelas-0/langkah-1");
-    await page.evaluate((v) => localStorage.setItem("ila-progress:kelas-0-1", v), String(at));
+    await page.goto(`/belajar/kelas-0/langkah-${langkah}`);
+    await page.evaluate(([key, v]) => localStorage.setItem(key, v), [`ila-progress:kelas-0-${langkah}`, String(at)]);
     await page.reload(); await page.waitForLoadState("networkidle"); await page.waitForTimeout(500);
     await listen();
   };
@@ -54,7 +55,7 @@ export default async function hints({ page, expect, step, shot }) {
     if (story) await listen();
     await button("Lihat petunjuk").click(); await page.waitForTimeout(450);
     expect(await listen()).toContain(hint);
-    await expect(page.locator(".l01-stage")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.waitForTimeout(600); expect(await looks()).toBe(1);
   };
   const give = async (paper, guests) => {
@@ -80,4 +81,24 @@ export default async function hints({ page, expect, step, shot }) {
     for (const doc of await page.locator(".l01-doc").all()) if (RESULT.test(await doc.getAttribute("aria-label"))) await doc.click();
     await dock("Bawa keluar").click();
   }, "Coba di lemari lain", true);
+
+  langkah = 2;
+  await stuck("02-count", 0, async (i) => {
+    // The counts stay: one of each at first, then one more in Sangir each time
+    for (const name of i === 0 ? ["Sangir", "Sungai Pagu", "Pauh Duo"] : ["Sangir"]) await button(`Tambah ${name}`).click();
+    await dock("Kirim hitungan").click();
+  }, "Hitung lagi", false);
+  await stuck("02-tool", 1, async (i) => {
+    await page.getByRole("radio", { name: ["Semen,", "Sekop,", "Semen,"][i] }).click(); await dock("Berangkatkan regu").click();
+  }, "Terima laporan baru", true);
+  await stuck("02-trucks", 2, async () => {
+    for (const [size, name] of [[10, "Sangir"], [20, "Sungai Pagu"], [40, "Pauh Duo"]]) {
+      await button(new RegExp(`^Truk muatan ${size} `)).click(); await button(new RegExp(`^${name}, pengajuan`)).click({ position: { x: 20, y: 20 } });
+    }
+    await dock("Berangkatkan truk").click();
+  }, "Coba pengiriman lain", true);
+  await stuck("02-requests", 3, async () => {
+    for (const name of ["Kecamatan", "Jumlah pertemuan"]) await page.getByRole("radio", { name }).click();
+    await dock("Kirim rekap").click();
+  }, "Terima permintaan lain", true);
 }

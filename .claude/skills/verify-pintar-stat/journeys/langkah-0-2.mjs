@@ -1,14 +1,7 @@
-// 0.2 Mengolah Data: the careless way first on every screen, then the thoughtful one, up to the summary.
-// Run from `up --state course-done`.
-const TOOL_FOR = { Tersumbat: "Sekop", Bocor: "Semen", "Pintu macet": "Kunci pintu air" };
-// What each request needs: [per, counted]
-const NEEDS = [
-  [/nasi kotak|kaus|amplop/, ["Per kecamatan", "Jumlah peserta"]],
-  [/judul|perkakas|sertifikat/, ["Per materi", "Jumlah peserta"]],
-  [/pelatih datang|jenis alat|video/, ["Per materi", "Jumlah pertemuan"]],
-  [/Gedung|Pelatih kami antar|Ruangan/, ["Per kecamatan", "Jumlah pertemuan"]],
-];
+// 0.2 Mengolah Data in three moments (D-67): one week at the agriculture office. The careless way first on every
+// screen, then the thoughtful one, up to the summary. Run from `up --state course-done`.
 const KECAMATAN = ["Sangir", "Sungai Pagu", "Pauh Duo"];
+const TOOL_FOR = { Tersumbat: "Sekop", Bocor: "Semen", "Pintu macet": "Kunci pintu air" };
 
 // The primary button when something has to be tried again
 const AMBER = "rgb(245, 158, 11)";
@@ -16,64 +9,81 @@ const AMBER = "rgb(245, 158, 11)";
 export default async function mengolahData({ page, expect, step, shot, fillCard }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
-  const says = (text) => expect(page.locator(".ila-dock")).toContainText(text);
-  const pick = (name) => page.getByRole("radio", { name }).click();
-  const place = (name) => page.getByRole("button", { name: new RegExp(`^${name}, pengajuan`) });
-  const truck = (size) => page.getByRole("button", { name: new RegExp(`^Truk muatan ${size} `) });
-  const start = async (task) => {
-    const dialog = page.getByRole("dialog", { name: task });
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "Mulai" }).click();
-    await expect(dialog).toBeHidden();
-  };
-  const next = async () => { await dock("Lanjut").click(); await page.waitForTimeout(600); };
+  const button = (name) => page.getByRole("button", { name });
+  const pick = (name) => page.getByRole("radio", { name, exact: typeof name === "string" }).click();
+  const moment = page.locator(".moment");
+  const next = page.locator(".moment-next");
+  const task = (text) => expect(page.getByRole("heading", { level: 1, name: text })).toBeVisible();
   const view = async (name) => {
-    await page.waitForTimeout(700); // the piles, the trucks and the card come to rest
+    await page.waitForTimeout(700); // the papers and the trucks come to rest
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await shot(name, { fullPage: true });
   };
+  // What is told: nothing beside it, and the way on only after the last word. A tap shows all of it.
+  const told = async (text, label, name) => {
+    await expect(moment).toContainText(text);
+    await expect(page.locator(".ila-dock")).toHaveCount(0);
+    await expect(page.locator(".l02-stage, .l02-yard")).toHaveCount(0);
+    await page.waitForTimeout(350);
+    if (!(await next.count())) await page.locator(".moment-say").click({ force: true });
+    await expect(next).toHaveText(label); await expect(next).toBeFocused();
+    if (name) await view(name);
+    await next.click();
+  };
 
-  step("one crew: one report missed, then all seven");
+  step("Monday: one report left out, one counted twice, then all seven");
   await page.goto("/belajar/kelas-0/langkah-2");
-  await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
-  await start(/Regu perbaikan irigasi cuma satu/);
-  const count = async (values) => { for (const [i, value] of values.entries()) await page.locator(`#l02-count-${i}`).fill(value); };
-  await expect(dock("Kirim hitungan")).toBeDisabled();
-  await page.getByRole("button", { name: /^Laporan Bu Erna/ }).click();
-  await expect(page.getByRole("button", { name: /^Laporan Bu Erna, Sangir, sudah ditandai/ })).toBeVisible();
-  await count(["3", "2", "1"]); await dock("Kirim hitungan").click();
-  await says("Baru 6 dari 7 laporan yang terhitung.");
-  await page.mouse.move(5, 5); // the pointer rests on the button after the click
-  await expect(dock("Hitung lagi")).toHaveCSS("background-color", AMBER); await view("count-missed");
-  await dock("Hitung lagi").click(); await count(["4", "2", "1"]); await dock("Kirim hitungan").click();
-  await says("Tiga angka ini namanya Rekap (tabulasi)"); await view("count"); await next();
+  await told("tujuh laporan irigasi rusak masuk ke mejamu.", "Lanjut", "story-reports");
+  await told("berangkat dulu ke kecamatan dengan laporan terbanyak.", "Mulai", "story-crew");
+  await task("Hitung laporan dari tiap kecamatan");
+  const papers = page.locator(".l02-paper"); await expect(papers).toHaveCount(7);
+  await papers.first().click(); await expect(papers.first()).toHaveAttribute("aria-pressed", "true");
+  const add = async (name, times) => { for (let i = 0; i < times; i++) await button(`Tambah ${name}`).click(); };
+  await expect(button("Kurangi Sangir")).toBeDisabled();
+  await add("Sangir", 3); await add("Sungai Pagu", 2);
+  await expect(page.locator(".ila-dock")).toHaveCount(0); // one kecamatan has not been counted
+  await add("Pauh Duo", 1); await view("count"); await dock("Kirim hitungan").click();
+  await expect(moment).toContainText("Pak Ujang"); await expect(moment).toContainText("Saluran bocor");
+  await page.locator(".moment-say").click(); await expect(next).toHaveCSS("background-color", AMBER);
+  await told("Laporan saya belum kamu hitung.", "Hitung lagi", "count-missed");
+  await expect(papers.first()).toHaveAttribute("aria-pressed", "true"); // the work is still there
+  await add("Sangir", 2); await dock("Kirim hitungan").click();
+  await told("Kamu menulis 5 untuk Sangir.", "Hitung lagi", "count-twice");
+  await button("Kurangi Sangir").click(); await dock("Kirim hitungan").click();
+  await told("disebut rekap atau tabulasi.", "Lanjut", "count-right");
 
-  step("one kind of tool: the slip on top of the tallest pile, then the reports restacked");
-  await start(/menyelesaikan paling banyak laporan/); await view("piles-kecamatan");
-  await pick("Per pelapor"); await view("piles-pelapor");
+  step("Tuesday: cement for one leak, then the reports stacked by damage");
+  await told("Mobilnya hanya muat satu dari tiga alat.", "Mulai", "story-tools");
+  await task("Pilih alat yang menyelesaikan paling banyak laporan");
+  await expect(dock("Berangkatkan regu")).toHaveCount(0); await view("piles-kecamatan");
   await pick("Semen, untuk saluran bocor"); await dock("Berangkatkan regu").click();
-  await says("Semen hanya menyelesaikan 1 dari 7 laporan."); await view("tool-wrong");
-  await dock("Terima laporan baru").click();
-  await expect(page.getByRole("dialog")).toBeHidden(); // same task: not told twice
-  await expect(page.getByRole("radio", { name: "Per kecamatan" })).toBeChecked();
-  await expect(dock("Berangkatkan regu")).toBeDisabled();
-  await pick("Per kerusakan");
+  await expect(moment).toContainText("6 warga masih menunggu.");
+  await told("tetapi regunya membawa semen.", "Terima laporan baru", "tool-wrong");
+  await told("Tujuh laporan baru masuk", "Mulai");
+  const toolRow = page.getByRole("radiogroup", { name: "Alat yang dibawa regu" });
+  await page.waitForTimeout(700); const before = await toolRow.boundingBox(); // the screen has come in
+  await expect(page.getByRole("radio", { name: "Kecamatan" })).toBeChecked();
+  await pick("Kerusakan"); await page.waitForTimeout(500);
+  expect((await toolRow.boundingBox()).y).toBe(before.y); // nothing below the piles moves
   const piles = await page.locator(".l02-pile-name").evaluateAll((all) =>
-    all.map((el) => [el.querySelector("span").textContent, Number(el.querySelector("strong").textContent)]));
+    all.map((el) => { const [, name, count] = /^(.+?) (\d+)$/.exec(el.textContent); return [name, Number(count)]; }));
   const [mostCommon] = piles.sort((a, b) => b[1] - a[1])[0];
   await pick(new RegExp(`^${TOOL_FOR[mostCommon]}, `)); await view("piles-kerusakan");
   await dock("Berangkatkan regu").click();
-  await says("yang dihitung adalah kerusakannya"); await view("tool"); await next();
+  await expect(moment).toContainText(/\d dari 7 laporan selesai!/);
+  await told("direkap per kecamatan atau per kerusakan.", "Lanjut", "tool-right");
 
-  step("three trucks: the largest to the tallest pile, then the slips added up");
-  await start(/Truk mana untuk kecamatan mana/);
-  const slips = async () => Object.fromEntries(await Promise.all(KECAMATAN.map(async (name) => {
-    const label = await place(name).getAttribute("aria-label");
-    return [name, label.match(/pengajuan (.+) karung,/)[1].split(", ").map(Number)];
-  })));
+  step("Wednesday: the largest truck to the tallest pile, then the slips added up");
+  await told("Di tiap kertas tertulis berapa karung yang mereka minta.", "Lanjut", "story-slips");
+  await told("muat 10, 20, dan 40 karung.", "Mulai", "story-trucks");
+  await task("Beri tiap kecamatan truk yang cukup");
+  const place = (name) => button(new RegExp(`^${name}, pengajuan`));
+  const truck = (size) => button(new RegExp(`^Truk muatan ${size} `));
   const load = async (score) => {
-    const asked = await slips();
+    const asked = Object.fromEntries(await Promise.all(KECAMATAN.map(async (name) => {
+      const label = await place(name).getAttribute("aria-label");
+      return [name, label.match(/pengajuan (.+) karung,/)[1].split(", ").map(Number)];
+    })));
     const ranked = [...KECAMATAN].sort((a, b) => score(asked[a]) - score(asked[b]));
     for (const [i, size] of [10, 20, 40].entries()) {
       await truck(size).click();
@@ -89,52 +99,48 @@ export default async function mengolahData({ page, expect, step, shot, fillCard 
     const [x, y] = await middle(truck(size));
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 8, y + 8, { steps: 3 }); await page.mouse.move(...to, { steps: 10 });
   };
-  const warehouse = page.getByRole("button", { name: /^Gudang/ });
-  await drag(40, await middle(warehouse)); await page.waitForTimeout(250); await shot("truck-dragging", { fullPage: false }); await page.mouse.up();
-  await expect(truck(40)).toHaveAccessibleName(/di gudang/); await page.waitForTimeout(900); await view("truck-dropped");
-  const [px, py] = await middle(place("Pauh Duo"));
-  await drag(40, [px, py]); await page.mouse.up(); await expect(truck(40)).toHaveAccessibleName(/menuju Pauh Duo/);
+  await drag(40, await middle(button(/^Gudang/))); await page.waitForTimeout(250); await shot("truck-dragging", { fullPage: false }); await page.mouse.up();
+  await expect(truck(40)).toHaveAccessibleName(/di gudang/); await expect(dock("Berangkatkan truk")).toHaveCount(0);
+  await page.waitForTimeout(900);
+  await drag(40, await middle(place("Pauh Duo"))); await page.mouse.up(); await expect(truck(40)).toHaveAccessibleName(/menuju Pauh Duo/);
   await page.waitForTimeout(900);
   await drag(40, [3, 70]); await page.mouse.up(); await expect(truck(40)).toHaveAccessibleName(/menuju Pauh Duo/); // beside everything
   await page.waitForTimeout(900);
-  await truck(20).click(); await view("truck-back");
-  await page.getByRole("button", { name: "Gudang, taruh kembali truk muatan 20 karung" }).click();
-  await expect(truck(20)).toHaveAccessibleName(/di gudang/); await expect(dock("Berangkatkan truk")).toBeDisabled();
-  await load((all) => all.length);
-  await dock("Berangkatkan truk").click();
-  await says("30 karung tertinggal di gudang."); await view("trucks-wrong");
-  await dock("Coba pengiriman lain").click();
-  await expect(dock("Berangkatkan truk")).toBeDisabled();
+  await truck(20).click(); await button("Gudang, taruh kembali truk muatan 20 karung").click();
+  await expect(truck(20)).toHaveAccessibleName(/di gudang/);
+  await load((all) => all.length); await dock("Berangkatkan truk").click();
+  await expect(moment).toContainText("30 karung tertinggal di gudang.");
+  await told("Kami di Sangir meminta 15 + 15 + 10 karung. Truknya hanya muat 20.", "Coba pengiriman lain", "trucks-wrong");
+  await told("Permintaan pupuk yang baru sudah datang.", "Mulai");
+  await expect(dock("Berangkatkan truk")).toHaveCount(0);
   await load((all) => all.reduce((a, b) => a + b, 0)); await dock("Berangkatkan truk").click();
-  await says("Semua karung terangkut."); await view("trucks-right"); await next();
+  await expect(moment).toContainText("Semua karung terangkut!");
+  await told("Kali ini isinya yang dijumlah, bukan kertasnya.", "Lanjut", "trucks-right");
 
-  step("three requests: the recap of the first screen every time, then the one each request needs");
-  const answerAll = async (choose, name) => {
-    let first = true;
-    while (await page.locator(".l02-request").count()) {
-      const text = await page.locator(".l02-request p").innerText();
-      const [per, counted] = choose(text);
-      await pick(per); await pick(counted);
-      if (first) await view(name);
-      first = false;
-      await dock("Kirim rekap").click();
-      await expect(page.locator(".l02-request p", { hasText: text })).toHaveCount(0);
-    }
-  };
-  await start(/^Tiga pihak butuh rekap/); await view("request");
-  await answerAll(() => ["Per kecamatan", "Jumlah pertemuan"], "request-careless");
-  await says("Ada yang belum mendapat angka"); await expect(page.locator(".l02-outcome--wrong")).toHaveCount(3);
-  await expect(page.locator(".l02-recap-paper--needed").first()).toContainText("Jumlah peserta per kecamatanSangir40Sungai Pagu15Pauh Duo15");
-  await view("requests-wrong");
-  await dock("Terima permintaan baru").click(); await start(/^Tiga permintaan baru masuk/);
-  await answerAll((text) => NEEDS.find(([words]) => words.test(text))[1], "request-new");
-  await says("Semua permintaan terjawab."); await view("requests");
-  await dock("Lihat ringkasan").click();
-  await expect(page.getByRole("button", { name: "Ulangi" })).toBeVisible(); await view("summary");
+  step("Thursday: the recap of the first day for the cook, then what each one needs");
+  await told("Tiap baris adalah satu pertemuan.", "Lanjut", "story-records");
+  await told("membutuhkan rekap yang berbeda dari catatan itu.", "Mulai", "story-requests");
+  await task("Susun rekap untuk juru masak"); await view("request");
+  const compose = async (per, counted) => { await pick(per); await pick(counted); };
+  await compose("Kecamatan", "Jumlah pertemuan"); await view("request-composed"); await dock("Kirim rekap").click();
+  await told("hanya ada 6 kotak, padahal pesertanya 70 orang.", "Terima permintaan lain", "request-wrong");
+  await task("Susun rekap untuk pengatur pelatih"); // has been told about already
+  await expect(dock("Kirim rekap")).toHaveCount(0);
+  await compose("Kecamatan", "Jumlah pertemuan"); await dock("Kirim rekap").click();
+  await told("Saya butuh angka untuk tiap materi.", "Terima permintaan lain");
+  await told("Pencetak buku juga membutuhkan rekap", "Mulai", "story-newcomer");
+  await compose("Materi", "Jumlah peserta"); await dock("Kirim rekap").click();
+  await told("Pas, 70 buku untuk 70 peserta.", "Lanjut", "request-right");
+  await told("Penjaga gedung juga membutuhkan rekap", "Mulai");
+  await compose("Kecamatan", "Jumlah pertemuan"); await dock("Kirim rekap").click();
+  await expect(moment).toContainText("Keduanya terbantu!");
+  await told("karena pertanyaannya berbeda.", "Lihat ringkasan", "requests-right");
+  await expect(button("Ulangi")).toBeVisible(); await view("summary");
   await fillCard();
 
   step("Ulangi starts again with an empty count");
-  await page.getByRole("button", { name: "Ulangi" }).click();
-  await start(/Regu perbaikan irigasi cuma satu/);
-  await expect(page.locator("#l02-count-0")).toHaveValue("");
+  await button("Ulangi").click();
+  await told("tujuh laporan irigasi rusak", "Lanjut"); await told("laporan terbanyak.", "Mulai");
+  await task("Hitung laporan dari tiap kecamatan");
+  await expect(page.locator(".l02-count output").first()).toHaveText("0");
 }

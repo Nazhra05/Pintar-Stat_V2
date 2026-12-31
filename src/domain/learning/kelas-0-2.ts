@@ -1,10 +1,9 @@
 import type { IlaHint } from "./hint";
-import { shuffled } from "./practice-queue";
 
 /**
  * Mengolah Data. The learner turns records into a recap four times: counts reports per kecamatan,
  * restacks the same reports for another question, adds up what the slips ask for instead of counting
- * them, then composes the recap that a new request needs.
+ * them, then composes the recap that a request needs. One week at the agriculture office (D-67).
  * Basis: `ringkasan-pembelajaran-pss.md` section 01; "tabulasi": `modul-03` section 5.2.1.
  */
 
@@ -18,7 +17,7 @@ function sum(numbers: readonly number[]): number {
 }
 
 /** For a sentence that starts with a small number. */
-export const AMOUNT_WORDS = ["", "Satu", "Dua", "Tiga", "Empat", "Lima"];
+const AMOUNT_WORDS = ["", "Satu", "Dua", "Tiga", "Empat", "Lima"];
 
 /* ---------- The irrigation reports of screens 1 and 2 ---------- */
 
@@ -78,34 +77,43 @@ export function reportsOf(round: number): readonly Report[] {
 
 /* ---------- Screen 1: count the reports per kecamatan ---------- */
 
-/** What the learner typed, in the order of `KECAMATAN`. */
-export type CountInput = readonly string[];
-export const EMPTY_COUNTS: CountInput = KECAMATAN.map(() => "");
+export const COUNT_STORY: readonly string[] = [
+  "Kamu bekerja di dinas pertanian. Senin pagi, ^tujuh laporan irigasi ^rusak masuk ke mejamu.",
+  "Dinasmu hanya punya ^satu regu perbaikan. Regu itu berangkat dulu ke kecamatan dengan laporan ^terbanyak.",
+];
+
+/** What the learner counted, in the order of `KECAMATAN`. */
+export type CountInput = readonly number[];
+export const EMPTY_COUNTS: CountInput = KECAMATAN.map(() => 0);
 
 export function isCountInputReady(input: CountInput): boolean {
-  return input.every((text) => /^\d{1,3}$/.test(text.trim()));
+  return input.every((count) => count > 0);
 }
 
-/** Null when every kecamatan has its own number of reports. */
-export function countProblem(input: CountInput): { readonly label: string; readonly why: string } | null {
-  const reports = reportsOf(0);
-  const typed = input.map(Number);
-  if (KECAMATAN.every((name, i) => typed[i] === reports.filter((r) => r.kecamatan === name).length)) return null;
-  const total = sum(typed);
-  if (total < reports.length) {
+export interface CountProblem {
+  readonly title: string;
+  readonly text: string;
+  /** Whose report was left out; they say it themselves. */
+  readonly missed?: Report;
+}
+
+/** Null when every kecamatan has its own number of reports. Somebody left out comes before a wrong figure. */
+export function countProblem(input: CountInput): CountProblem | null {
+  const own = KECAMATAN.map((name) => reportsOf(0).filter((report) => report.kecamatan === name));
+  const missed = own.find((reports, i) => input[i] < reports.length)?.at(-1);
+  if (missed) {
     return {
-      label: `Baru ${total} dari ${reports.length} laporan yang terhitung.`,
-      why: "Ada warga yang sudah melapor, tetapi tidak masuk hitungan.",
+      title: "Ada laporan yang belum terhitung.",
+      text: `Saya ${missed.reporter} dari ${missed.kecamatan}. Laporan saya belum kamu hitung.`,
+      missed,
     };
   }
-  return total > reports.length
-    ? {
-        label: `Kamu mencatat ${total} laporan, padahal yang masuk ${reports.length}.`,
-        why: "Angkanya lebih banyak daripada kertasnya.",
-      }
+  const high = own.findIndex((reports, i) => input[i] > reports.length);
+  return high < 0
+    ? null
     : {
-        label: "Jumlahnya cocok, tetapi ada yang tertukar.",
-        why: "Ada laporan yang tercatat di kecamatan lain.",
+        title: "Ada laporan yang terhitung dua kali.",
+        text: `Kamu menulis ${input[high]} untuk ${KECAMATAN[high]}. Kertasnya tidak sebanyak itu.`,
       };
 }
 
@@ -113,7 +121,7 @@ export function countProblem(input: CountInput): { readonly label: string; reado
 export function countHint(input: CountInput): IlaHint {
   const reports = reportsOf(0);
   const counts = KECAMATAN.map((name, i) => {
-    const typed = Number(input[i]);
+    const typed = input[i];
     return { name, typed, over: typed - reports.filter((r) => r.kecamatan === name).length };
   });
   const over = sum(counts.map((count) => count.over));
@@ -138,36 +146,24 @@ export function countHint(input: CountInput): IlaHint {
 
 /* ---------- Screen 2: restack the same reports ---------- */
 
-export type PileBy = "kecamatan" | "kerusakan" | "pelapor";
-export const PILE_CHOICES: readonly PileBy[] = ["kecamatan", "kerusakan", "pelapor"];
+export function toolStory(round: number): string {
+  return round === 0
+    ? "Hari Selasa, regu berkeliling ke semua kecamatan. Mobilnya hanya muat ^satu dari ^tiga alat."
+    : "Tujuh laporan baru masuk, dan regu berkeliling lagi. Mobilnya tetap hanya muat ^satu dari ^tiga alat.";
+}
+
+export type PileBy = "kecamatan" | "kerusakan";
+export const PILE_CHOICES: readonly PileBy[] = ["kecamatan", "kerusakan"];
 
 export interface Pile {
   readonly name: string;
-  /** The last one lies on top. */
   readonly reports: readonly Report[];
 }
 
-const PILE_NAME: Readonly<Record<PileBy, (report: Report) => string>> = {
-  kecamatan: (report) => report.kecamatan,
-  kerusakan: (report) => report.damage,
-  pelapor: (report) => report.reporter,
-};
-
-/** `onTop` is the report the learner pulled out: it moves to the top of its pile. */
-export function pileUp(reports: readonly Report[], by: PileBy, onTop: string | null): readonly Pile[] {
-  const names: Readonly<Record<PileBy, readonly string[]>> = {
-    kecamatan: KECAMATAN,
-    kerusakan: TOOLS.map((tool) => tool.repairs),
-    pelapor: reports.map((report) => report.reporter),
-  };
-  const ordered = [
-    ...reports.filter((report) => report.reporter !== onTop),
-    ...reports.filter((report) => report.reporter === onTop),
-  ];
-  return names[by].map((name) => ({
-    name,
-    reports: ordered.filter((report) => PILE_NAME[by](report) === name),
-  }));
+export function pileUp(reports: readonly Report[], by: PileBy): readonly Pile[] {
+  return by === "kecamatan"
+    ? KECAMATAN.map((name) => ({ name, reports: reports.filter((report) => report.kecamatan === name) }))
+    : TOOLS.map(({ repairs }) => ({ name: repairs, reports: reports.filter((report) => report.damage === repairs) }));
 }
 
 export function repairedWith(reports: readonly Report[], tool: Tool): readonly Report[] {
@@ -178,6 +174,20 @@ export function repairedWith(reports: readonly Report[], tool: Tool): readonly R
 export function isBestTool(reports: readonly Report[], tool: Tool): boolean {
   const repaired = repairedWith(reports, tool).length;
   return TOOLS.every((other) => other.name === tool || repairedWith(reports, other.name).length < repaired);
+}
+
+const TROUBLE: Readonly<Record<Damage, string>> = {
+  Tersumbat: "Saluran saya tersumbat",
+  Bocor: "Saluran saya bocor",
+  "Pintu macet": "Pintu air saya macet",
+};
+
+/** Somebody with the most common damage, who still waits; null for the best tool. */
+export function stillWaiting(reports: readonly Report[], tool: Tool): { readonly report: Report; readonly says: string } | null {
+  if (isBestTool(reports, tool)) return null;
+  const best = TOOLS.find((option) => isBestTool(reports, option.name))!;
+  const [report] = repairedWith(reports, best.name);
+  return { report, says: `${TROUBLE[report.damage]}, tetapi regunya membawa ${tool.toLowerCase()}.` };
 }
 
 /**
@@ -192,17 +202,23 @@ export function toolHint(reports: readonly Report[], tool: Tool, by: PileBy): Il
       ask: "Di laporan berikutnya, alat apa yang cocok untuk tumpukan tertinggi?",
     };
   }
-  const tallest = pileUp(reports, by, null).reduce((a, b) => (b.reports.length > a.reports.length ? b : a));
+  const tallest = pileUp(reports, by).reduce((a, b) => (b.reports.length > a.reports.length ? b : a));
   return {
-    explain:
-      by === "kecamatan"
-        ? `Waktu regu berangkat, laporannya ditumpuk per kecamatan. Tumpukan tertinggi, ${tallest.name}, berisi tiga macam kerusakan. ${tool} hanya cocok untuk satu macam, jadi tinggi tumpukan itu tidak menunjukkan alatnya.`
-        : `Waktu regu berangkat, laporannya ditumpuk per pelapor: ${reports.length} tumpukan, masing-masing satu kertas. Tidak ada tumpukan yang lebih tinggi, jadi tidak kelihatan alat mana yang paling dibutuhkan.`,
+    explain: `Waktu regu berangkat, laporannya ditumpuk per kecamatan. Tumpukan tertinggi, ${tallest.name}, berisi tiga macam kerusakan. ${tool} hanya cocok untuk satu macam, jadi tinggi tumpukan itu tidak menunjukkan alatnya.`,
     ask: "Cara menumpuk mana yang mengumpulkan laporan dengan alat yang sama?",
   };
 }
 
 /* ---------- Screen 3: trucks for the fertilizer ---------- */
+
+export function truckStory(round: number): readonly string[] {
+  return round === 0
+    ? [
+        "Hari Rabu, petani dari tiga kecamatan meminta pupuk. Di tiap ^kertas tertulis berapa ^karung yang mereka minta.",
+        "Ada tiga truk: ^muat 10, ^20, dan ^40 karung. Semua permintaan harus terangkut.",
+      ]
+    : ["Permintaan pupuk yang baru sudah datang. Truknya tetap tiga: ^muat 10, ^20, dan ^40 karung."];
+}
 
 export type Truck = 10 | 20 | 40;
 export const TRUCKS: readonly Truck[] = [10, 20, 40];
@@ -265,6 +281,18 @@ export function worstDelivery(deliveries: readonly Delivery[]): Delivery {
   return deliveries.reduce((most, delivery) => (delivery.left > most.left ? delivery : most));
 }
 
+/** Said by the farmers whose truck was too small by the most. */
+export function shortOf(fertilizer: Fertilizer, { kecamatan, loaded }: Delivery): string {
+  return `Kami di ${kecamatan} meminta ${fertilizer[kecamatan].join(" + ")} karung. Truknya hanya muat ${loaded}.`;
+}
+
+/** The most papers and the most sacks never come from the same kecamatan. */
+export function trucksRight(fertilizer: Fertilizer): string {
+  const most = (score: (slips: readonly number[]) => number) =>
+    KECAMATAN.reduce((a, b) => (score(fertilizer[b]) > score(fertilizer[a]) ? b : a));
+  return `Kertas terbanyak dari ${most((slips) => slips.length)}, tetapi karung terbanyak untuk ${most(sum)}. Kali ini isinya yang dijumlah, bukan kertasnya.`;
+}
+
 /** Where the truck went that the kecamatan of the result card needed. The next try brings other figures. */
 export function truckHint(fertilizer: Fertilizer, destinations: Destinations): IlaHint {
   const worst = worstDelivery(deliver(fertilizer, destinations));
@@ -285,52 +313,21 @@ export function truckHint(fertilizer: Fertilizer, destinations: Destinations): I
 
 export interface Training {
   readonly kecamatan: Kecamatan;
-  readonly materi: string;
+  readonly materi: "Kompos" | "Mesin";
   readonly peserta: number;
 }
 
-export const TRAINING_SETS: readonly (readonly Training[])[] = [
-  [
-    { kecamatan: "Sangir", materi: "Menjahit", peserta: 20 },
-    { kecamatan: "Sungai Pagu", materi: "Komputer", peserta: 15 },
-    { kecamatan: "Pauh Duo", materi: "Menjahit", peserta: 10 },
-    { kecamatan: "Sangir", materi: "Komputer", peserta: 10 },
-    { kecamatan: "Pauh Duo", materi: "Menjahit", peserta: 5 },
-    { kecamatan: "Sangir", materi: "Menjahit", peserta: 10 },
-  ],
-  [
-    { kecamatan: "Sungai Pagu", materi: "Memasak", peserta: 10 },
-    { kecamatan: "Pauh Duo", materi: "Las", peserta: 15 },
-    { kecamatan: "Sungai Pagu", materi: "Las", peserta: 20 },
-    { kecamatan: "Sangir", materi: "Las", peserta: 15 },
-    { kecamatan: "Sungai Pagu", materi: "Memasak", peserta: 10 },
-    { kecamatan: "Pauh Duo", materi: "Las", peserta: 10 },
-  ],
-  [
-    { kecamatan: "Pauh Duo", materi: "Servis motor", peserta: 20 },
-    { kecamatan: "Sangir", materi: "Merias", peserta: 10 },
-    { kecamatan: "Pauh Duo", materi: "Merias", peserta: 10 },
-    { kecamatan: "Sungai Pagu", materi: "Merias", peserta: 10 },
-    { kecamatan: "Pauh Duo", materi: "Servis motor", peserta: 15 },
-    { kecamatan: "Sungai Pagu", materi: "Merias", peserta: 10 },
-  ],
+export const TRAININGS: readonly Training[] = [
+  { kecamatan: "Sangir", materi: "Kompos", peserta: 20 },
+  { kecamatan: "Sungai Pagu", materi: "Mesin", peserta: 15 },
+  { kecamatan: "Pauh Duo", materi: "Kompos", peserta: 10 },
+  { kecamatan: "Sangir", materi: "Mesin", peserta: 10 },
+  { kecamatan: "Pauh Duo", materi: "Kompos", peserta: 5 },
+  { kecamatan: "Sangir", materi: "Kompos", peserta: 10 },
 ];
 
-export function trainingsOf(round: number): readonly Training[] {
-  return TRAINING_SETS[round % TRAINING_SETS.length];
-}
-
-export type Per = "kecamatan" | "materi" | "digabung";
+export type Per = "kecamatan" | "materi";
 export type Counted = "pertemuan" | "peserta";
-export const PER_NAMES: Readonly<Record<Per, string>> = {
-  kecamatan: "Per kecamatan",
-  materi: "Per materi",
-  digabung: "Digabung",
-};
-export const COUNTED_NAMES: Readonly<Record<Counted, string>> = {
-  pertemuan: "Jumlah pertemuan",
-  peserta: "Jumlah peserta",
-};
 
 /** How the learner makes a recap: grouped by what, and what is counted. */
 export interface Recipe {
@@ -344,213 +341,97 @@ export interface RecapRow {
   readonly peserta: number;
 }
 
-export function recapRows(trainings: readonly Training[], per: Per): readonly RecapRow[] {
-  const nameOf = (training: Training) => (per === "digabung" ? "Semua" : training[per]);
-  const names = per === "kecamatan" ? KECAMATAN : [...new Set(trainings.map(nameOf))];
-  return names.map((name) => {
-    const own = trainings.filter((training) => nameOf(training) === name);
+export function recapRows(per: Per): readonly RecapRow[] {
+  return [...new Set(TRAININGS.map((training) => training[per]))].map((name) => {
+    const own = TRAININGS.filter((training) => training[per] === name);
     return { name, pertemuan: own.length, peserta: sum(own.map((training) => training.peserta)) };
   });
 }
 
+export function recapTitle({ per, counted }: Recipe): string {
+  return `${counted === "peserta" ? "Peserta" : "Pertemuan"} per ${per}`;
+}
+
 export interface RecapRequest {
-  readonly id: string;
   readonly from: string;
   readonly look: "cook" | "analyst" | "clerk" | "resident" | "announcer" | "storekeeper" | "courier" | "head" | "driver" | "cleaner";
-  /** Never names the grouping or the measure: finding those is the task. */
   readonly text: string;
-  readonly needs: { readonly per: Exclude<Per, "digabung">; readonly counted: Counted };
-  /** What they want a number for: "tiap ...". */
-  readonly each: string;
-  /** What is made ready for everyone who joins. */
+  readonly needs: Recipe;
+  /** What every participant gets, when that is what is counted. */
   readonly thing?: string;
 }
 
+const PER_PERSON = { kecamatan: { per: "kecamatan", counted: "peserta" }, materi: { per: "materi", counted: "peserta" } } as const;
+const PER_MEETING = { kecamatan: { per: "kecamatan", counted: "pertemuan" }, materi: { per: "materi", counted: "pertemuan" } } as const;
+
+/** In this order; two that follow each other never need the same recap. */
 export const REQUESTS: readonly RecapRequest[] = [
-  {
-    id: "dapur",
-    from: "Dapur",
-    look: "cook",
-    text: "Semua yang ikut mendapat nasi kotak. Berapa kotak yang kami antar ke tiap daerah?",
-    needs: { per: "kecamatan", counted: "peserta" },
-    each: "daerah",
-    thing: "nasi kotak",
-  },
-  {
-    id: "percetakan",
-    from: "Percetakan",
-    look: "analyst",
-    text: "Semua yang ikut mendapat buku sesuai yang dipelajarinya. Berapa buku yang kami cetak untuk tiap judul?",
-    needs: { per: "materi", counted: "peserta" },
-    each: "judul",
-    thing: "buku",
-  },
-  {
-    id: "pelatih",
-    from: "Pengatur pelatih",
-    look: "clerk",
-    text: "Satu pelatih mengajar satu keahlian dan dibayar setiap kali datang. Berapa kali tiap pelatih datang?",
-    needs: { per: "materi", counted: "pertemuan" },
-    each: "pelatih",
-  },
-  {
-    id: "kaus",
-    from: "Toko kaus",
-    look: "resident",
-    text: "Semua yang ikut mendapat kaus. Berapa kaus yang kami kirim ke tiap daerah?",
-    needs: { per: "kecamatan", counted: "peserta" },
-    each: "daerah",
-    thing: "kaus",
-  },
-  {
-    id: "uang-jalan",
-    from: "Bagian keuangan",
-    look: "announcer",
-    text: "Semua yang ikut mendapat uang jalan dalam amplop. Berapa amplop untuk tiap daerah?",
-    needs: { per: "kecamatan", counted: "peserta" },
-    each: "daerah",
-    thing: "amplop",
-  },
-  {
-    id: "perkakas",
-    from: "Toko perkakas",
-    look: "storekeeper",
-    text: "Semua yang ikut membawa pulang perkakas sesuai yang dipelajarinya. Berapa set untuk tiap jenis?",
-    needs: { per: "materi", counted: "peserta" },
-    each: "jenis",
-    thing: "set perkakas",
-  },
-  {
-    id: "sertifikat",
-    from: "Pembuat sertifikat",
-    look: "analyst",
-    text: "Semua yang ikut mendapat sertifikat keahliannya. Berapa lembar untuk tiap keahlian?",
-    needs: { per: "materi", counted: "peserta" },
-    each: "keahlian",
-    thing: "sertifikat",
-  },
-  {
-    id: "alat",
-    from: "Penyewaan alat",
-    look: "courier",
-    text: "Tiap keahlian butuh alat sendiri, disewa setiap kali pelatihan. Berapa kali tiap jenis alat disewa?",
-    needs: { per: "materi", counted: "pertemuan" },
-    each: "jenis alat",
-  },
-  {
-    id: "video",
-    from: "Tim video",
-    look: "clerk",
-    text: "Setiap pelatihan kami rekam menjadi satu video. Berapa video untuk tiap keahlian?",
-    needs: { per: "materi", counted: "pertemuan" },
-    each: "keahlian",
-  },
-  {
-    id: "gedung",
-    from: "Penjaga gedung",
-    look: "head",
-    text: "Gedung kami buka setiap kali ada pelatihan. Berapa kali di tiap daerah?",
-    needs: { per: "kecamatan", counted: "pertemuan" },
-    each: "daerah",
-  },
-  {
-    id: "sopir",
-    from: "Sopir",
-    look: "driver",
-    text: "Pelatih kami antar setiap kali ada pelatihan. Berapa kali ke tiap daerah?",
-    needs: { per: "kecamatan", counted: "pertemuan" },
-    each: "daerah",
-  },
-  {
-    id: "kebersihan",
-    from: "Petugas kebersihan",
-    look: "cleaner",
-    text: "Ruangan kami bersihkan sesudah setiap pelatihan. Berapa kali di tiap daerah?",
-    needs: { per: "kecamatan", counted: "pertemuan" },
-    each: "daerah",
-  },
+  { from: "Juru masak", look: "cook", text: "Setiap peserta mendapat satu nasi kotak. Berapa kotak untuk tiap kecamatan?", needs: PER_PERSON.kecamatan, thing: "kotak" },
+  { from: "Pengatur pelatih", look: "clerk", text: "Tiap materi punya satu pelatih. Berapa kali tiap pelatih harus datang?", needs: PER_MEETING.materi },
+  { from: "Pencetak buku", look: "analyst", text: "Setiap peserta mendapat satu buku sesuai materinya. Berapa buku untuk tiap materi?", needs: PER_PERSON.materi, thing: "buku" },
+  { from: "Penjaga gedung", look: "head", text: "Gedung dibuka untuk setiap pertemuan. Berapa kali di tiap kecamatan?", needs: PER_MEETING.kecamatan },
+  { from: "Penjual kaus", look: "resident", text: "Setiap peserta mendapat satu kaus. Berapa kaus untuk tiap kecamatan?", needs: PER_PERSON.kecamatan, thing: "kaus" },
+  { from: "Perekam video", look: "courier", text: "Setiap pertemuan direkam menjadi satu video. Berapa video untuk tiap materi?", needs: PER_MEETING.materi },
+  { from: "Pembuat sertifikat", look: "storekeeper", text: "Setiap peserta mendapat satu sertifikat. Berapa sertifikat untuk tiap materi?", needs: PER_PERSON.materi, thing: "sertifikat" },
+  { from: "Petugas kebersihan", look: "cleaner", text: "Ruangan dibersihkan sesudah setiap pertemuan. Berapa kali di tiap kecamatan?", needs: PER_MEETING.kecamatan },
 ];
 
-export const FIRST_REQUESTS: readonly RecapRequest[] = REQUESTS.slice(0, 3);
-
-export function answers(request: RecapRequest, recipe: Recipe): boolean {
-  return recipe.per === request.needs.per && recipe.counted === request.needs.counted;
+/** The first two are told about together; whoever comes later is told about alone. */
+export function requestStory(request: RecapRequest): readonly string[] {
+  return REQUESTS.indexOf(request) < 2
+    ? [
+        "Hari Kamis, kamu memegang catatan ^enam pelatihan petani. Tiap baris adalah satu pertemuan.",
+        "^Juru masak dan ^pengatur pelatih membutuhkan rekap yang berbeda dari catatan itu.",
+      ]
+    : [`^${request.from} juga membutuhkan rekap dari catatan pelatihan itu.`];
 }
 
-/** What happens in the story after a recap has been sent. */
-export function outcomeOf(request: RecapRequest, recipe: Recipe, trainings: readonly Training[]): string {
-  const [{ pertemuan, peserta }] = recapRows(trainings, "digabung");
+export function answers({ needs }: RecapRequest, { per, counted }: Recipe): boolean {
+  return per === needs.per && counted === needs.counted;
+}
+
+/** The next in line, but nobody who needs the same recap as the one who has been helped. */
+export function requestAfter(current: RecapRequest, helped: RecapRequest | null): RecapRequest {
+  const at = REQUESTS.indexOf(current);
+  const others = [...REQUESTS.slice(at + 1), ...REQUESTS.slice(0, at + 1)];
+  return others.find((request) => !helped || !answers(helped, request.needs))!;
+}
+
+/** What the one who asked says about the recap. */
+export function replyTo(request: RecapRequest, recipe: Recipe): string {
+  const { needs, thing } = request;
+  const rows = recapRows(needs.per);
+  const [peserta, pertemuan] = [sum(rows.map((row) => row.peserta)), sum(rows.map((row) => row.pertemuan))];
   if (answers(request, recipe)) {
-    return request.thing
-      ? `${peserta} ${request.thing} disiapkan, cukup untuk semua yang ikut.`
-      : `${pertemuan} kali pelatihan, dan jelas berapa untuk tiap ${request.each}.`;
+    return thing
+      ? `Pas, ${peserta} ${thing} untuk ${peserta} peserta. Sekarang jelas berapa untuk tiap ${needs.per}.`
+      : `Pas, semuanya ${pertemuan} pertemuan. Sekarang jelas berapa untuk tiap ${needs.per}.`;
   }
-  const rightCount = recipe.counted === request.needs.counted;
-  const amount = rightCount
-    ? "Jumlah seluruhnya cocok."
-    : request.thing
-      ? `Yang disiapkan hanya ${pertemuan} ${request.thing}, padahal yang ikut ${peserta} orang.`
-      : `Mereka mengira pelatihannya ${peserta} kali, padahal hanya ${pertemuan} kali.`;
-  return recipe.per === request.needs.per
-    ? amount
-    : `${amount} Angka untuk tiap ${request.each} tidak ada di rekapmu.`;
+  if (recipe.per !== needs.per) return `Saya butuh angka untuk tiap ${needs.per}. Di rekap ini angkanya per ${recipe.per}.`;
+  return thing
+    ? `Di rekap ini hanya ada ${pertemuan} ${thing}, padahal pesertanya ${peserta} orang.`
+    : "Angka di rekap ini jumlah orangnya. Saya butuh berapa kali pertemuannya.";
 }
 
 function inWords(items: readonly (string | number)[]): string {
   return `${items.slice(0, -1).join(", ")}${items.length > 2 ? "," : ""} dan ${items.at(-1)}`;
 }
 
-/** About one missed request; the grouping comes before the measure. The next try brings other requests. */
-export function recapHint(request: RecapRequest, recipe: Recipe, trainings: readonly Training[]): IlaHint {
-  const { from, needs, each, thing } = request;
-  const rows = recapRows(trainings, recipe.per);
+/** The grouping comes before the measure. The next try brings another request. */
+export function recapHint({ from, needs, thing }: RecapRequest, recipe: Recipe): IlaHint {
+  const names = (per: Per) => inWords(recapRows(per).map((row) => row.name));
   if (recipe.per !== needs.per) {
-    const groups = (of: readonly RecapRow[]) => inWords(of.map((row) => row.name));
-    const got = recipe.per === "digabung" ? "digabung menjadi satu angka" : `berisi angka untuk ${groups(rows)}`;
     return {
-      explain: `${from} butuh angka untuk tiap ${each}, tetapi rekapmu ${got}. Yang cocok dengan ${each} adalah kolom ${needs.per === "materi" ? "Materi" : "Kecamatan"}, yaitu ${groups(recapRows(trainings, needs.per))}.`,
-      ask: "Di permintaan berikutnya, kata sesudah “tiap” cocok dengan kolom yang mana?",
+      explain: `${from} butuh angka untuk tiap ${needs.per}, tetapi rekapmu berisi angka untuk ${names(recipe.per)}. Yang dikelompokkan seharusnya kolom ${needs.per === "materi" ? "Materi" : "Kecamatan"}: ${names(needs.per)}.`,
+      ask: "Di permintaan berikutnya, angkanya diminta untuk tiap apa?",
     };
   }
-  const { name, pertemuan, peserta } = rows.reduce((most, row) => (row.pertemuan > most.pertemuan ? row : most));
-  const joined = trainings.filter((training) => training[needs.per] === name).map((training) => training.peserta);
+  const { name, pertemuan, peserta } = recapRows(needs.per).reduce((most, row) => (row.pertemuan > most.pertemuan ? row : most));
+  const joined = TRAININGS.filter((training) => training[needs.per] === name).map((training) => training.peserta);
   return {
-    explain:
-      needs.counted === "peserta"
-        ? `Rekapmu menulis ${pertemuan} untuk ${name}, karena yang kamu hitung pertemuannya. Di ${pertemuan} pertemuan itu ikut ${inWords(joined)} orang, dan semuanya mendapat ${thing}. Jadi yang dihitung pesertanya, ${peserta} orang.`
-        : `Rekapmu menulis ${peserta} untuk ${name}, karena yang kamu hitung pesertanya. ${from} butuh satu untuk tiap pertemuan. Di catatan ada ${pertemuan} baris ${name}, jadi ${pertemuan} kali.`,
+    explain: thing
+      ? `Rekapmu menulis ${pertemuan} untuk ${name}, karena yang kamu hitung pertemuannya. Di ${pertemuan} pertemuan itu ikut ${inWords(joined)} orang, dan setiap orang mendapat satu ${thing}. Jadi yang dihitung pesertanya, ${peserta} orang.`
+      : `Rekapmu menulis ${peserta} untuk ${name}, karena yang kamu hitung pesertanya. ${from} butuh banyaknya pertemuan. Di catatan ada ${pertemuan} baris ${name}, jadi ${pertemuan} kali.`,
     ask: "Di permintaan berikutnya, yang dibutuhkan satu untuk tiap orang, atau satu untuk tiap pertemuan?",
   };
-}
-
-/** `sent` holds one recipe per request, in the same order. */
-export function missedRequests(
-  requests: readonly RecapRequest[],
-  sent: readonly Recipe[]
-): readonly RecapRequest[] {
-  return requests.filter((request, i) => !answers(request, sent[i]));
-}
-
-function sameNeeds(a: RecapRequest, b: RecapRequest): boolean {
-  return a.needs.per === b.needs.per && a.needs.counted === b.needs.counted;
-}
-
-/**
- * A new request for every miss, and one with other needs when fewer than three were missed, so the
- * same recap never answers a whole round.
- */
-export function nextRequests(
-  missed: readonly RecapRequest[],
-  usedIds: readonly string[],
-  random: () => number
-): readonly RecapRequest[] {
-  const other = shuffled(REQUESTS, random).find((request) => !missed.some((miss) => sameNeeds(miss, request)));
-  const wanted = missed.length < FIRST_REQUESTS.length && other ? [...missed, other] : missed;
-  return shuffled(
-    wanted.map((want) => {
-      const alike = shuffled(REQUESTS.filter((request) => sameNeeds(want, request)), random);
-      return alike.find((request) => !usedIds.includes(request.id)) ?? alike[0];
-    }),
-    random
-  );
 }
