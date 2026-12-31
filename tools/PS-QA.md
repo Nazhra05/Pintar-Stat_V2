@@ -59,7 +59,7 @@ Each is a new change, so the push asks for its reviews. To give them: `git reset
 
 ## Switching it on
 
-The hook files are in the repository. One local Git setting per clone, `core.hooksPath`, switches everything on: `node tools/ps-qa.cjs install`. It stops when other Git hooks are active. `uninstall` removes only that setting and changes no file; the hooks of the clients then do nothing. To take the gate out for good, revert the commit that added it. Claude Code picks up the change in a running session; Antigravity reads `.agents/hooks.json` when a conversation starts, and asks for workspace trust in the app.
+The hook files are in the repository. One local Git setting per clone, `core.hooksPath`, switches everything on: `node tools/ps-qa.cjs install`. It stops when other Git hooks are active. Linux and macOS skip a hook that is not executable, so Git keeps both files as `100755`; for a new hook made on Windows: `git add --chmod=+x <file>`. `uninstall` removes only that setting and changes no file; the hooks of the clients then do nothing. To take the gate out for good, revert the commit that added it. Claude Code picks up the change in a running session; Antigravity reads `.agents/hooks.json` when a conversation starts, and asks for workspace trust in the app.
 
 Check it in a client: ask it to change a file in `src/` without loading a skill. The edit must be refused with "load deslop".
 
@@ -71,6 +71,7 @@ If the gate itself is broken, edits are refused except in `tools/ps-qa`, and the
 - What a script, another MCP tool or an editor writes before it is noticed. The change is seen at the next command, at the end of the turn, or at the commit.
 - `git commit --no-verify`, a changed `core.hooksPath`, another clone, or a client with hooks disabled. An agent is refused these; a person at a terminal is not. The server side has no check.
 - That a larger change was not cut into small ones to go without a review. The history shows it; look at it from time to time.
+- That a file kept its mode. A revision is the content of the files, so a change of only the executable bit asks for no review and no checks. A test looks at the bit of the Git hooks, but it runs only with the next change of the harness, or with `npm run test:harness`.
 - Evidence written by hand into `.git/ps-qa`. Whoever can edit that folder can forge it.
 - In Antigravity a hook that crashes or times out lets the tool run. The Git hooks still check the commit.
 
@@ -78,7 +79,7 @@ If the gate itself is broken, edits are refused except in `tools/ps-qa`, and the
 
 - Claude Code 2.1.358 (desktop app), in this checkout: an edit without `deslop` refused, code changed by a script noticed, a commit without hooks and a chained check and commit refused, the author refused as reviewer, a separate `reviewer` failing the change twice and passing it the third time. Of D-69: a `reviewer` refused before `self` was recorded, findings recorded and closed, and a next review of only the difference by a new `reviewer`.
 - Antigravity CLI 1.6.4, in a throwaway repository: the same path, a failed review that stays, and one single request to go on at the end.
-- **Not tried:** the rules of D-69 live in Antigravity; there only the tests with recorded payloads cover them. A small change that is committed without an independent review, live in either client. The Antigravity app and IDE. Try there: open the project, trust the workspace, and ask "change a word in src/app/page.tsx without loading a skill". The edit must be refused with "load deslop".
+- **Not tried:** the rules of D-69 live in Antigravity; there only the tests with recorded payloads cover them. A small change that is committed without an independent review, live in either client. The Git hooks on Linux and macOS: only their mode, line endings and first line were checked. The Antigravity app and IDE. Try there: open the project, trust the workspace, and ask "change a word in src/app/page.tsx without loading a skill". The edit must be refused with "load deslop".
 - Payloads that a client could change with an update: the types of subagents in Antigravity come from the result of `invoke_subagent`. If that changes, reviews there are refused, not let through.
 
 `inspect` keeps each revision it shows as an unused object in the Git store, for the comparison later. It touches neither the index nor a branch, and Git throws such objects away after some weeks; then a whole review is needed.

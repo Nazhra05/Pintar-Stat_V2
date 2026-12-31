@@ -25,7 +25,7 @@ How the owner works on this: they read on the phone while the session runs on th
 
 ## Quality gate (H-04, D-68, D-69)
 - After the audit (`reports/2026-12-31-harness-usage-audit.md`) the owner ordered hooks that enforce the workflow. They are on in this checkout, for Claude Code, Antigravity and Git. How to use them: `tools/PS-QA.md`; what is open: `node tools/ps-qa.cjs status`.
-- H-04 is done. Not tried live: D-69 in Antigravity. The notes of the reviews are in `docs/INBOX.md`.
+- H-04 is done. Not tried live: D-69 in Antigravity, and the Git hooks on Linux and macOS. The notes of the reviews are in `docs/INBOX.md`.
 
 ## Not merged
 - Branch `claude/kind-babbage-py9963` on origin (2026-12-30, from a cloud session) removes some 140 outdated documents: the storyboards of v2, finished tickets, session logs, `research/`. Useful, but it also holds **D-66, which the owner refused**: leave that out, and its row C-16 in `TODO.md`. `HANDOFF.md`, `TODO.md`, `DECISIONS.md`, `DESIGN.md` and `AGENTS.md` have changed on `main` since then: keep the version of `main`. Only on the word of the owner.

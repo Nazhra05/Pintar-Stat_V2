@@ -4,7 +4,7 @@ const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { test } = require("node:test");
-const { UID, agent, team } = require("./fixture.cjs");
+const { UID, agent, env, team } = require("./fixture.cjs");
 
 test("what the gate cannot read is refused for an edit and let through for a repair", () => {
   const { repo, main } = team("broken", "claude");
@@ -33,6 +33,13 @@ test("one local setting switches everything on and off, and hooks of others stay
   assert.match(repo.qa("install").text, /active already: pre-commit/);
   repo.git("config", "core.hooksPath", "elsewhere");
   assert.match(repo.qa("install").text, /core\.hooksPath is elsewhere/);
+});
+
+// Read from the index: Windows has no executable bit on disk, and Linux and macOS skip a hook without it
+test("the Git hooks of the project are executable and end their lines with LF", () => {
+  const root = path.resolve(__dirname, "..", "..", "..");
+  const files = spawnSync("git", ["ls-files", "--format=%(objectmode) %(eolinfo:index) %(eolattr) %(path)", ".githooks-pintar"], { cwd: root, env, encoding: "utf8" }).stdout;
+  assert.deepEqual(files.trim().split("\n"), ["pre-commit", "pre-push"].map((name) => `100755 lf text eol=lf .githooks-pintar/${name}`));
 });
 
 // The configuration of the project itself
