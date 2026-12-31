@@ -1,5 +1,7 @@
 # Storyboards: curriculum v2
 
+**Outdated as a pattern for screens.** How a Langkah is designed, written and told: the skill `interactive-learning-architect`; how it looks: `DESIGN.md`. The cards of v3 are in `v3/`. Pandu, the rhythm and the retries described here are not used any more; the rules about numbers and names still hold.
+
 Last updated: 2026-12-18. Authority: `D-32`, `D-35`, `docs/curriculum-blueprint.md` (sections 2 to 6 and 9). Status: Part A (Kelas 0 to 3) drafted for owner review (`C-02`); Kelas 0 Langkah 0.4 and Kelas 1 carry an audited card and screen table (`C-04`, `C-05`); Part B follows in `C-03`.
 
 One file per Langkah: `kelas-<K>/langkah-<N>.md` is Langkah K.N of the blueprint.
@@ -41,16 +43,6 @@ The mechanic is chosen after the card, to serve the cognitive act. Coba must be 
 5. **Feedback test:** does wrong-answer feedback state the consequence (what goes wrong in the data or the decision), not only "Belum tepat"?
 6. **Source test:** does every named term match the source anchor's wording?
 7. **Guess test:** can the learner pass a series by its answer order (alternating, three alike in a row, or the same order as the buttons), or by flipping to another option right after a wrong pick? Shuffle the series with `practiceOrder` and requeue a missed item with `requeueFirst` (`src/domain/learning/practice-queue.ts`). A question asked before its rule is shown passes; a rule shown above its own question fails.
-
-## Screen pattern (every Langkah)
-Source: UX critique of Langkah 0.1 to 0.3, 2026-12-18 (`.impeccable/critique/`).
-- **One task per view.** A rhythm screen (Kasus, Coba, Lihat, Namai, Simpan) may hold several beats. A new beat replaces the previous one; it is never appended below it. The header keeps five segments; a beat counter ("Kartu 2 dari 6") shows progress inside a screen.
-- **Fits a phone.** At `390x844` a beat fits between the header and the action bar without page scroll. No scroll area inside a scrolling page.
-- **Dock.** Pandu, the task line and the buttons sit together in a dock at the bottom (DESIGN.md sections 1 and 3); the line changes with every beat, and a choice or sort answer replaces it as tinted feedback (section 4). Pandu opens as a full-screen blurred veil only when Kasus and Coba start; elsewhere the dock carries the task.
-- **Kasus starts with a decision.** The first screen asks a prediction (or makes the learner try every option) before "Lanjut" appears; the answer is revealed or proven later in the Langkah, and any prediction is accepted.
-- **Type scale.** Four sizes: 14px meta (beat counter, "Angka contoh"), 16px body and tables, 18px task line and key text (20px on desktop), display 28px phone and 32px desktop. Nothing below 14px.
-- **Actions.** The primary action always sits in the dock. From screen 2 on, a "Kembali" button returns to the previous screen with its state kept.
-- **Visuals.** Ink-style illustrations (navy outline, flat fills from the logo palette, hard offset shadow) from `public/illustrations/`; charts are drawn from data in the same style. Text that answers the task comes before decoration and is never smaller than it. Layout, color roles and motion: `DESIGN.md`.
 
 ## Per-file template
 1. **Learning Design Card** (above).

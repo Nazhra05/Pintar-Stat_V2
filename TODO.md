@@ -12,14 +12,13 @@ The only live work list. Decisions are in `DECISIONS.md`, session state in `HAND
 7. **Ticket execution** follows `WORKFLOW.md`. Tasks run by worker/tester get `tickets/<ID>.md` from `tickets/_TEMPLATE.md`; this board stays the only list.
 
 ## Execution order
-Demo online on 2026-12-28 with 10 agents on their own devices (owner, 2026-12-23). The owner wants the hosting after the development tickets; these must be done by 2026-12-25 at the latest, so that two days stay for the server and the rehearsal. No change except blockers after 2026-12-27. V-03, H-01, H-02, H-03, C-03 and S-03 wait until after the demo. On 2026-12-24 the owner said not to worry about hosting or deadlines: the app itself comes first, and O-02 starts on the owner's word.
+The demo of 2026-12-28 is over. The Langkah come first.
 
 | # | Task | Owner | Why this order |
 |---|---|---|---|
-| 1 | Update the server to the version with Kelas 8 (`docs/hosting.md`, "Publish an update") | Owner | before participants reach Kelas 8, at the latest 2026-12-27 |
-| 2 | O-02: Finish the hosting checks (`tickets/O-02.md`); the app is online since 2026-12-25 | Claude and Owner | before the address goes to the participants |
-| 3 | O-07: Feedback form and message to the participants (`tickets/O-07.md`) | Claude and Owner | must be out before the demo day |
-| 4 | O-06: Device check and rehearsal (`tickets/O-06.md`) | Claude and Owner | last, on the hosted app |
+| 1 | C-17: the other Langkah in three moments, one by one, next 0.3 | Claude and Owner | the owner approved 0.1 and 0.2 on 2026-12-31 |
+| 2 | O-02: finish the hosting checks (`tickets/O-02.md`) | Claude and Owner | the app is online since 2026-12-25 |
+| 3 | O-06: device check on real phones (`tickets/O-06.md`) | Claude and Owner | on the hosted app |
 
 ## Tasks
 Group by track when the board grows (for example Security, Tests, Product, Hygiene, Deploy). ID prefix = track letter.
@@ -28,6 +27,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 | H-01 | Apply the learning and harness audit (`reports/2026-12-18-learning-and-harness-audit.md`): immediate items 1 to 5 (Learning Design Card and rejection tests, cards for Kelas 0, mechanic-first rule, session hygiene, stale Inbox and dangling references) plus converting the UU 28/2026 and LAN PDFs to Markdown. Ask the owner first; open questions in the report stay open | Claude | Waiting decision | - | Owner said yes; the listed documents changed; no code changed |
 | C-03 | Write per-Langkah storyboards for Part B (Kelas 4 to 8, 19 Langkah) with the "Dataku" thread and sector packs | Claude | Planned | - | Same as C-02, plus one sector pack per agreed sector |
 | C-07 | Bring the app to curriculum v3 (D-46, `docs/curriculum-blueprint.md` sections 6 and 8): titles, merges, new materials, Pustaka topics, saved progress. The trial 0.3 (Sensus, Survei, Kompromin) is approved by the owner (D-47); 0.1 and 0.2 are rebuilt and approved; 0.4 to 8.3 are rebuilt and wait for the owner to try them; the merged Langkah are removed (D-49, D-50, D-51) | Claude | In progress | - | Cards approved by the owner, built, tried by the owner; work order in `HANDOFF.md` |
+| C-17 | Tell every Langkah in three moments (D-67), one at a time in the order of the curriculum, with the skill `interactive-learning-architect`: story and texts, clickable example, the word of the owner, then the app. Done: 0.1 (`465f15f`), 0.2 (`89a458b`). Left: 0.3, 0.4 and 1.1 to 8.3 (28) | Claude and Owner | In progress | the owner approves each example | For each Langkah: example approved, built, journey passes at both viewports, `hints.mjs` covers its screens, card and feature map up to date |
 | C-08 | Rebuild Kelas 3: 3.1 Jenis Grafik, 3.2 Sumbu Grafik, 3.3 Keterangan Tabel (`tickets/C-08.md`) | Claude | In progress | Owner tries them | Cards approved (2026-12-24), built, journeys pass at both viewports, tried by the owner |
 | C-09 | Rebuild Kelas 4: 4.1 Produsen Data dan Walidata, 4.2 Daftar Data; the old 4.2, 4.4 and 8.1 are removed (`tickets/C-09.md`, D-51) | Claude | In progress | Owner tries them | Cards approved (2026-12-25), built, journeys pass at both viewports, tried by the owner |
 | C-10 | Rebuild Kelas 5: 5.1 Definisi, 5.2 Klasifikasi, 5.3 Standar Data (`tickets/C-10.md`) | Claude | In progress | Owner tries them | Cards approved (2026-12-25), built, journeys pass at both viewports, tried by the owner |
@@ -42,6 +42,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-31 · C-17 · 0.1 and 0.2 are told in three moments (D-67), after clickable examples the owner approved; shared parts in `moments.tsx` and `story-parts.tsx`. · `465f15f`, `89a458b`
 - 2026-12-27 · UI-12 · Peringkat counts all Langkah finished so far, without months (D-64). · see git log
 - 2026-12-27 · F-08 · An approved agent asks in Profil to move to another OPD, and the admin approves it (D-63). · see git log
 - 2026-12-27 · UI-11 · Profil: rows for the sound, the WhatsApp of BPS and the privacy page. · see git log

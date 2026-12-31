@@ -1,6 +1,6 @@
 # DESIGN: Langkah player
 
-Last updated: 2026-12-22. Scope: **strictly the Langkah player** (`src/components/langkah/`, built on `IlaShell` and `IlaSummaryCard`). For App Shell pages (`/beranda`, `/belajar`, `/belajar/[kelas]`, `/profil`, `/pustaka`, `/peringkat`), see `DESIGN-APP.md` so player interaction grammar does not leak into the rest of the application. Tokens live in `src/app/globals.css` and `src/components/langkah/ila/ila-shell.css`; content rules in `docs/content/README.md` ("Screen pattern"). Each rule names where it comes from, so it is not taste.
+Last updated: 2026-12-31. Scope: **strictly the Langkah player** (`src/components/langkah/`, built on `IlaShell` and `IlaSummaryCard`). For App Shell pages (`/beranda`, `/belajar`, `/belajar/[kelas]`, `/profil`, `/pustaka`, `/peringkat`), see `DESIGN-APP.md` so player interaction grammar does not leak into the rest of the application. Tokens live in `src/app/globals.css` and `src/components/langkah/ila/ila-shell.css`; how a Langkah is thought out and written in the skill `interactive-learning-architect`. Each rule names where it comes from, so it is not taste.
 
 ## Sources
 - Lesson apps observed: Duolingo and Brilliant. Both put a large instruction on top, the interactive exercise in the middle on an open stage, one primary button in a bottom dock, and turn that dock into a colored feedback panel after an answer with immediate explanation or "Kenapa?". ([usabilitygeek case study](https://medium.com/usabilitygeek/ux-case-study-duolingo-ade986ec7450), [Pratt design critique](https://ixd.prattsi.org/2021/09/design-critique-duolingo-web-app/), [Duolingo blog](https://blog.duolingo.com/explain-my-answer-now-free), [ustwo on Brilliant](https://ustwo.com/work/brilliant))
@@ -22,6 +22,7 @@ Rules:
 - **On-demand detail:** supporting hints, extra references, and explanations stay hidden behind a trigger (`Kenapa?`) or appear calmly in the dock after an action. The reason of a right answer is the exception: `IlaShell` shows it by itself once the screen is solved.
 
 ## 1. Screen anatomy (top to bottom, in reading order)
+For the Langkah with the old telling. A Langkah that is new or rebuilt follows "Three moments" below instead.
 1. **Header (`IlaShell` topbar):** Keluar, Langkah name, thin progress track and step dots. Nothing else.
 2. **Instruction (rebuilt Langkah, D-47):** `instruction` of `IlaShell`, an overlay with the task as one question or order, one or two sentences on how, and "Mulai". The first time these come one after the other, within about a second. The stage then holds only the activity; a fact the learner needs while working stands beside it, not only in the overlay.
    **Langkah not rebuilt yet:** the first thing read. A heading at the top of the stage (`20px-23px`, bold), paired on Screen 1 with a borderless 2.5D step icon (`72px` directly on canvas). One short imperative sentence or question naming the action ("Geser objek ke tempat yang pas.", or the scenario question).
@@ -44,14 +45,18 @@ For every text ask what happens when it is missed:
 - Something that is missing must show as an empty place. Nobody notices a word that is not there.
 - Tables follow what the app teaches: one row for one thing, one value in a cell, the unit in the head of the column, remarks in their own column. Untidy only when tidying is the task.
 
-## Three moments (D-67; 0.1 and 0.2 so far)
+## Three moments (D-67; the way for every Langkah from now on, 0.1 and 0.2 so far)
 `moments` of `IlaShell` replaces `instruction`, `onStage` and the result card; where this section and another one differ, this one wins for a Langkah that uses it.
 - **Told, done, told what came of it.** Never two of them on the screen at once. `opening` is one or two beats, a new case one beat.
 - **One line of sight:** title, text, the thing it is about, button, from top to bottom and close together. A thing comes in when it is named (`^` in the text).
 - **The button waits for the last word**, about 5 to 10 seconds; a tap shows all of it. This is the exception to "No timer to make people read" above: here something happens while one waits.
 - **Who speaks:** the people of the story (`spoken`), otherwise nobody. No guide character.
+- **The sound** is switched off in the top bar while the story is told, in the place of "?"; "?" brings the story and with it the button back.
 - **An official name** is stamped on the thing it names.
 - **The pictures of what is told** come from `story-parts.tsx`: a person, a thing, a small paper, a stamp. A paper shows words one can read, not an empty sheet.
+- **The work:** the heading, the thing to work on, and the button once it can be used. No frame around the whole, at most `640px` wide on desktop, what is compared stands side by side also on a phone. What stands below does not move when something above changes.
+- **Colors of the result:** blue to go on, amber to try again, for the title, the frame of the text and the button together.
+- **Small papers** have a head in light blue, or yellow for the second kind beside it; a board on the wall is dark blue.
 - **The work stays in sight** for a moment (`after`) when what has changed on it has to be seen.
 
 ## Signifiers (a look means one behavior, in every Langkah)
@@ -112,8 +117,14 @@ The activity comes from the skill `interactive-learning-architect`: a design car
 - Langkah-specific CSS only for the stage itself.
 
 ## Screen checklist (yes or no; one "no" sends the screen back)
+Three moments
+- Read alone, does each text say who I am, what happened, or what to do?
+- Is only one moment on the screen, with text, thing and button below each other without the eye travelling?
+- Can somebody who sees a picture alone name it, and can the papers be read?
+- After a mistake, does somebody say what it did to them, without the answer?
+
 Reading order and weight
-- Is the instruction one task and at most two short sentences, and the first thing read?
+- Is what to do one task, and the first thing read?
 - Is the visual stage, artifact, or question clearly larger than the controls?
 - Does every element on screen belong to the current item (nothing left over from the previous one)?
 - Are there no eyebrows (no tags, no stage pills, no counters above content)?

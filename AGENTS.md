@@ -1,7 +1,7 @@
 # AGENTS.md: PINTAR-STAT
 
 Short on purpose. Details live in the documents it points to; do not copy them here.
-Last verified: 2026-12-23. **Read nothing else at session start.** Continuing earlier work ("mulai", or after compact)? Read `HANDOFF.md`, then the active ticket. Everything else: only when the task needs it, and only the relevant part ("Document map"). Status numbers (test counts, versions) are not written here; take them from command output.
+Last verified: 2026-12-31. **Read nothing else at session start.** Continuing earlier work ("mulai", or after compact)? Read `HANDOFF.md`, then the active ticket. Everything else: only when the task needs it, and only the relevant part ("Document map"). Status numbers (test counts, versions) are not written here; take them from command output.
 
 ## What this is
 PINTAR-STAT is a standalone Progressive Web App that supports sectoral statistics coaching in Solok Selatan Regency through learning based on Fun Theory ("Professional Gamification"). It is for OPD data managers (and public leader views of OPD rankings). Its direct goal is the data and statistics awareness and basic competence of OPD staff, which also counters loss of knowledge when staff rotate; the regency's Statistical Development Index (IPS) is long-term context, with no numeric target (`PRD.md` section 1). It is developed and deployed on its own, with no integration target for now (D-04).
@@ -57,13 +57,14 @@ Add an entry only after it has been proven by command output, with the date.
 - **2026-11-27 (npm):** the user-level `~/.npmrc` sets `legacy-peer-deps=true`, so peer dependencies (for example `vite` for Vitest) are not installed automatically and must be listed explicitly in `package.json`.
 - **2026-12-01 (Windows, PowerShell `bash`):** `bash` is not on the default PowerShell `PATH`; invoke workflow shell scripts with `& "C:\Program Files\Git\bin\bash.exe" tools/<script>.sh ...`.
 - **2026-12-23 (Next.js 16, ports):** a second `next dev` in the same folder exits (lock at `.next/dev/lock`), and port 3000 is the owner's: never stop or drive it. A production build may run beside it, so browser checks and E2E go through `verify-pintar-stat` on port 3100 (D-41). Do not run `npm run test:e2e` directly: it starts a second `next dev` and uses the dev database.
+- **2026-12-31 (ESLint):** `npm run lint` exits 1 because it also reads old scripts in `.verify-runs/` (ignored by git). `npx eslint src e2e .claude` checks the files of the project.
 - **2026-12-18 (Windows, PDFs):** the Read tool cannot render PDFs (`pdftoppm` is missing) and Python has no `pypdf`. Extract text with `"C:\Program Files\Git\ucrt64\bin\pdftotext.exe" -layout <file.pdf> <out.txt>` into the scratchpad, then read by line range.
 
 ## Skills and roles
 - **Size decides who works (D-41).** Small (bug, copy, a tweak on one screen): the main session does it alone. Large (a feature with logic and UI): `worker`, then `designer`, then `reviewer`, one after another; the main session plans and checks. Details: "Feature flow" in `WORKFLOW.md`. Role rules live in `.agents/agents/`; `.claude/agents/` only points there. Outside this flow, create subagents only when I ask.
 - **Which skill, where:** `worker`: `deslop`. `designer`: `impeccable`, plus `emil-design-eng` for motion. `reviewer`: `thermo-nuclear-code-quality-review` for code, `better-interface` for UI, once, after I have seen the first version. ESLint and Oxlint run last. Before a large feature I may start `/grill-me`. If a skill is missing in a session, say so instead of imitating it.
 - **Browser proof:** `.claude/skills/verify-pintar-stat/`. Every ticket updates the journey of the screens it changed; `maintain-verification-skill` runs before a deploy, not per ticket.
-- **Learning skills** in `.claude/skills/` (Antigravity reads that folder through `.agents/skills.json`): `interactive-learning-architect` before designing, building, or changing the activity of a Langkah (design card first, D-47); `independent-interactive-learning-reviewer` to judge whether a Langkah really teaches.
+- **Learning skills** in `.claude/skills/` (Antigravity reads that folder through `.agents/skills.json`): `interactive-learning-architect` before designing, building, or changing a Langkah, its texts too (three moments, D-67: a clickable example the owner approves comes before the app); `independent-interactive-learning-reviewer` to judge whether a Langkah really teaches.
 - **Antigravity skills** in `.agents/skills/`: `router` (work through the queue), `first-time-user-review`.
 - No hooks or skills that force a ritual before every reply (W-04). The one hook is Antigravity's `.env` guard (`.agents/hooks.json`).
 
