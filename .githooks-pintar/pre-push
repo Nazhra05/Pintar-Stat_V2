@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node tools/ps-qa.cjs pre-push

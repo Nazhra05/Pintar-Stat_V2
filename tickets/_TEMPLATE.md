@@ -35,13 +35,14 @@ Router checklist before dispatch:
 ## Verify
 Commands the worker and the router run in the assigned workspace, one per line; each must exit 0. For a user-facing change, also run the `verify-pintar-stat` skill and name the feature-map entry driven.
 ```verify
-npm test
-npm run type-check
+node tools/ps-qa.cjs verify
+node tools/ps-qa.cjs status
 ```
 
 ## Progress (updated after every finished role, 3 to 5 lines)
 - Done:
 - Not tested yet:
+- Open reviews (which, for whom, what starts them):
 - Next step:
 
 ## Report (filled by the agent, max 40 lines)

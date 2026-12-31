@@ -1,6 +1,6 @@
 # Curriculum Blueprint: PINTAR-STAT (v3)
 
-Last updated: 2026-12-24. Authority: `D-46` (30 materials, replaces the 34 Langkah of `D-32`), `D-34`, `D-35`, `D-43`, `PRD.md` (`FR-02`, `FR-03`, `FR-08`, `FR-11`). Agreed with the owner on 2026-12-24; not yet checked by BPS. This document sets what is taught and in which order. **The app still has the 34 Langkah of v2**; section 6 names the Langkah each material comes from, and section 8 lists what has to change.
+Last updated: 2026-12-24. Authority: `D-46` (30 materials, replaces the 34 Langkah of `D-32`), `D-34`, `D-35`, `D-43`, `PRD.md` (`FR-02`, `FR-03`, `FR-08`, `FR-11`). Agreed with the owner on 2026-12-24; not yet checked by BPS. This document sets what is taught and in which order. The app follows v3 with 30 Langkah since D-49 to D-54; section 6 names the Langkah of v2 each material came from, and section 8 lists what had to change.
 
 ## 0. Why a new curriculum
 - **Field signal (BPS staff, 2026-12-17, via the owner):** sectoral agents do not know that their work is statistics work, and they do not know basic terms such as Kompromin.

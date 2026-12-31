@@ -23,7 +23,7 @@ process.stdin.on("end", () => {
       }));
       return;
     }
-  } catch (_) {
+  } catch {
     process.stdout.write(JSON.stringify({
       decision: "ask",
       reason: "env-guard could not parse the hook payload; confirm this read does not access secret .env files."

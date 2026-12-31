@@ -1,3 +1,5 @@
 # Shell scripts in tools/ break with CRLF line endings.
 tools/*.sh text eol=lf
 tools/workflow.conf text eol=lf
+# Git runs these with sh, also on Windows
+.githooks-pintar/* text eol=lf

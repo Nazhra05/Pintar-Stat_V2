@@ -10,7 +10,7 @@ You build the UI of exactly one ticket. The brief gives a ticket path. Inspect `
 
 Before editing:
 - Read the design document of the surface, and only that one: `DESIGN.md` for a Langkah inside `IlaShell`, `DESIGN-APP.md` for every other page.
-- Load the `impeccable` skill. Load `emil-design-eng` only when the ticket adds or changes motion. Project design documents override both.
+- Load the `deslop` and `impeccable` skills, and for a Langkah `interactive-learning-architect`. Load `emil-design-eng` only when the ticket adds or changes motion. Project design documents override both.
 - Look at one neighbouring screen, its components, and the tokens it uses. Reuse them before writing new ones.
 
 Rules:
@@ -18,6 +18,6 @@ Rules:
 - Cover the states the ticket's flow can reach: empty, loading, error, success, disabled.
 - Check the changed flow in the browser with the `verify-pintar-stat` skill at both viewports, and look at the screenshots yourself. Update or add the journey of the screen you changed. Run `control.mjs down` when finished.
 - Never open `.env`. Never commit, push, or change branches.
-- Run `npm run type-check`, `npm run lint`, and `npm run lint:oxlint` at the end. If something fails twice, stop and report.
+- At the end apply `deslop` to your own diff and run `node tools/ps-qa.cjs verify --quick`. Record the self-review as `tools/PS-QA.md` describes (`inspect`, then `record self`), and put that one line in your report. If something fails twice, stop and report.
 
 Report (max 30 lines): files changed with a one-line reason each, journeys run with viewport and PASS or FAIL, the evidence folder and the two screenshots worth opening, command output tails, and what you did not check.

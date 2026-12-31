@@ -481,6 +481,28 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
   7. The screens of a Langkah are one stretch of time in one place: in 0.1 a day at the office, morning, noon and afternoon.
 - **Consequence:** `moments` of `IlaShell`, `moments.tsx`, `caption.ts`, `DESIGN.md` "Three moments". `story-parts.tsx`. 0.1 was judged by the owner first. 0.2 follows since 2026-12-31, after a clickable example the owner approved: one week at the agriculture office, two requests instead of three, no recap of everything together, no stacking per reporter. The owner approved it the same day and wants the way of working written down for the other Langkah. They follow one at a time, first the example, then the app (skill `interactive-learning-architect`, `TODO.md` C-17). The same text can later be spoken. 0.3 (example approved by the owner) and 0.4 (built at once, because the owner asked to go on until Kelas 0 was done) follow on 2026-12-31: June and July at the office of a camat; two weeks at the labour office and back to the own one. Their last screens ask one thing at a time (`one-at-a-time.ts`), 0.4 has four screens instead of three.
 
+### D-68 A quality gate that enforces the workflow (Decided, 2026-12-31; amends D-41 items 1 and 2, W-04, W-05)
+- **Reason:** the audit of 2026-12-31 (`reports/2026-12-31-harness-usage-audit.md`): 72 of 109 commits came from the main session, where nobody loaded `deslop`; after UI-03 none of 47 large changes had a structural review; one of seven auth tasks had a separate reviewer; `df8b7cb` was pushed before its failing test was read. Rules in documents were not enough.
+- **Decision:**
+  1. Hooks in Claude Code, Antigravity and Git refuse an edit without the skills of its surface, a commit without its reviews and checks, and a push of a commit that was not verified here. Policy: "Quality gate" in `WORKFLOW.md`. Use and limits: `tools/PS-QA.md`.
+  2. `deslop` belongs to everybody who writes code, not only to `worker`. The structural review stays with an independent `reviewer`.
+  3. Every change of code gets an independent code review, also a small one (replaced by D-69 on the same day).
+  4. The code review does not wait for the owner's look at the first version; the UI review does.
+  5. Evidence belongs to the content of the code, as Git blob ids. Documents never make a review stale, and what is staged is compared with what was reviewed.
+  6. One final check, `node tools/ps-qa.cjs verify`, picks what applies from the changed files. Check, commit and push stay separate commands.
+- **Not decided here:** checks on the GitHub side. Locally a person can still pass the gate with `--no-verify`.
+- **Consequence:** `tools/ps-qa.cjs`, `tools/ps-qa/`, `tools/PS-QA.md`, `.githooks-pintar/`, `.claude/settings.json`, `.agents/hooks.json`, `.agents/agents/`, `.agents/skills/router/`, `WORKFLOW.md`, `AGENTS.md`, `tickets/_TEMPLATE.md`, `eslint.config.mjs`, `.gitattributes`, `package.json`.
+
+### D-69 Reviews by risk, and a next review that reads only what is different (Decided, 2026-12-31; replaces D-68 item 3)
+- **Reason:** the review of H-04 took three rounds (`reports/2026-12-31-h04-review-audit.md`). Both refusals were right, but round 2 read 80% and round 3 read 97% unchanged text again, the reviewer was started before the writer had read the change, and a reviewer woken after 8 minutes wrote its whole context to the cache once more.
+- **Decision:**
+  1. A small ordinary change needs `self` and `checks`; everything else keeps the independent review. The limits and the guarded parts are in `WORKFLOW.md`, "Quality gate", and in `tools/ps-qa/repo.cjs`.
+  2. `self` comes before the first independent review.
+  3. The first review reads everything. The next one reads the difference and the open findings, by a new `reviewer`. The whole again when more than half is different or the starting point moved.
+  4. Findings are on record with a number and close only by a reviewer.
+  5. Refused: a limit of tokens or rounds. It would end reviews early, not make them better.
+- **Consequence:** `tools/ps-qa/`, `tools/PS-QA.md`, `WORKFLOW.md`, `AGENTS.md`, `.agents/agents/reviewer.md`, `.agents/hooks.json`, `.claude/settings.json`.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

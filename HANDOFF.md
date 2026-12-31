@@ -23,6 +23,10 @@ How the owner works on this: they read on the phone while the session runs on th
 - After 0.3 and 0.4: unit and integration tests, E2E, type-check, Oxlint and `npx eslint src e2e .claude` pass; journeys of 0.3 and 0.4 at both viewports, `hints` for all of Kelas 0 on mobile, `all-open`, `focus-ring`; the random presser reached the summary of 0.3 and 0.4 in none of three runs each; seven mutations of the new logic were caught. The other journeys were not run again.
 - **Not checked:** a real phone, Safari, a screen reader. At `390x664` these screens still scroll: the leaking roof of 0.1 (about 200 px), Thursday of 0.2 (about 90 px), the officers of 0.4 once all are placed (about 50 px).
 
+## Quality gate (H-04, D-68, D-69)
+- After the audit (`reports/2026-12-31-harness-usage-audit.md`) the owner ordered hooks that enforce the workflow. They are on in this checkout, for Claude Code, Antigravity and Git. How to use them: `tools/PS-QA.md`; what is open: `node tools/ps-qa.cjs status`.
+- H-04 is done. Not tried live: D-69 in Antigravity. The notes of the reviews are in `docs/INBOX.md`.
+
 ## Not merged
 - Branch `claude/kind-babbage-py9963` on origin (2026-12-30, from a cloud session) removes some 140 outdated documents: the storyboards of v2, finished tickets, session logs, `research/`. Useful, but it also holds **D-66, which the owner refused**: leave that out, and its row C-16 in `TODO.md`. `HANDOFF.md`, `TODO.md`, `DECISIONS.md`, `DESIGN.md` and `AGENTS.md` have changed on `main` since then: keep the version of `main`. Only on the word of the owner.
 
@@ -36,6 +40,8 @@ How the owner works on this: they read on the phone while the session runs on th
 - Only on this machine, ignored by git: `.verify-runs/aset-3d/` (how the pictures are made; the canal of 0.2 is `GRUP=d`) and `.verify-runs/ui-03-ref/ikon-src/`.
 
 ## Open for the owner
+- Quality gate: checks on the GitHub side too (D-68)? Are 40 lines and 3 files the right limit for a small change (D-69)?
+- `PRD.md` FR-10 describes a Beranda that was replaced on 2026-12-22; FR-07 asks for a ranking that leaders open without signing in, which does not exist. Text or app?
 - Hosting (`tickets/O-02.md`): a copy of the backups outside the server, both repositories to private, the access log of nginx.
 - The list of OPD for the registration (`tickets/F-01.md`), and the direction for the sign-in illustrations (S-03): ask before any work on them.
 - Remarks from the trial about Profil, Peringkat, the sounds and the registration, if there are any.

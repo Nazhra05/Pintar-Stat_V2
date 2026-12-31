@@ -18,7 +18,8 @@ Rules:
 - Large mixed files listed under pitfalls in `AGENTS.md`: read by line range only, make small targeted edits, no refactors.
 - Do not read `node_modules/`, build output, or upload folders.
 - Logic first: when the ticket has a designer step, leave markup plain and wired up, and do not style it.
-- Before reporting, apply the `deslop` skill to your own diff, then run `npm run lint` and `npm run lint:oxlint`.
+- Before the first edit call the `deslop` skill once, also when it was preloaded: the gate cannot see a preload. For a Langkah also `interactive-learning-architect`. Follow "Every writer of code" in `WORKFLOW.md`: look for existing logic first, also in the neighbouring Langkah.
+- After the last edit apply `deslop` to your own diff and run `node tools/ps-qa.cjs verify --quick`. Record the self-review as `tools/PS-QA.md` describes (`inspect`, then `record self`), and put that one line in your report.
 - Run each command in the ticket's `## Verify` section yourself and paste the real output tail. If something fails twice, stop and report; do not keep trying. Respect the ticket's turn budget (max 40 tool calls; send your report by tool call 32).
 
 Report (max 40 lines): files changed, one-line reason each, Verify output tail, anything unverified, findings for the Inbox. State plainly what you did not check.

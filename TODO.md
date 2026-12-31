@@ -42,6 +42,7 @@ Group by track when the board grows (for example Security, Tests, Product, Hygie
 
 ## Done log
 Newest first: date, ID, one line, commit.
+- 2026-12-31 · H-04 · Quality gate for Claude Code, Antigravity and Git, one final check, reviews by risk and by difference (D-68, D-69), documents in line with the app. · see git log
 - 2026-12-31 · C-17 · 0.3 and 0.4 are told in three moments too, so Kelas 0 is complete; requests one at a time in `one-at-a-time.ts`. · `9714602`, `4e30237`
 - 2026-12-31 · C-17 · 0.1 and 0.2 are told in three moments (D-67), after clickable examples the owner approved; shared parts in `moments.tsx` and `story-parts.tsx`. · `465f15f`, `89a458b`
 - 2026-12-27 · UI-12 · Peringkat counts all Langkah finished so far, without months (D-64). · see git log

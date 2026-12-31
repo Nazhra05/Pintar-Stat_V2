@@ -8,7 +8,7 @@ PINTAR-STAT is a standalone Progressive Web App that supports sectoral statistic
 
 | Repo alias | Path | Stack | Working branch |
 |---|---|---|---|
-| app | . | Next.js (App Router, TypeScript, npm), Tailwind CSS, Motion, Three.js, PostgreSQL + Drizzle ORM, Vitest + Playwright (Microsoft Edge) | main |
+| app | . | Next.js (App Router, TypeScript, npm), Tailwind CSS, Motion, PostgreSQL + Drizzle ORM, Vitest + Playwright (Microsoft Edge) | main |
 
 Source of truth for names (tables, columns, routes, types): Drizzle schema `src/infrastructure/db/schema.ts`, domain entities in `src/domain/`, requirements in `PRD.md`, and technical boundaries in `ARCHITECTURE.md`. Legacy code from before the rebuild (D-05) is a fact about today's code, not a requirement.
 
@@ -17,8 +17,8 @@ Source of truth for names (tables, columns, routes, types): Drizzle schema `src/
 2. **Clear, reversible tasks: do them, do not ask for approval per step.** Approval only for what cannot be undone: see "Still needs owner approval" in `WORKFLOW.md`. In the router flow, committing on `main` and pushing is done by the router itself (W-06, D-37).
 3. **Change only what was asked.** Report other findings, do not act on them. **Replace** old code, do not stack a new version beside it; delete what becomes dead. **YAGNI:** every line needs a real user today (a requirement in `PRD.md` or a caller in the code); no features, abstractions, options, or fallbacks "for later". The same question applies when reviewing existing code (W-02).
 4. **Do not invent** table, column, function, file names, or numbers. Verify them in the source of truth above and in the code.
-5. **Verify through tools, not reports.** Claim "done" or "passing" only with output of a command just run; for user-facing behaviour, drive the real app with the `verify-pintar-stat` skill (W-12). Agent reports and old documents are not evidence. Do not weaken or skip tests to make them pass. **Existing tests are not assumed genuine (W-01).** For each change: (a) prove red-green: a new test must fail on the code before the fix; (b) for authorization or security logic, run a mutation check (break the check briefly, the test must fail), then restore and compare with the backup; (c) clean up test leftovers; (d) run the full suite at the end. Text, docs, or config changes without logic need no new test, only the relevant suite.
-6. **Do not commit or push unless asked**, except the router in the ticket flow (W-06). All work happens directly in the primary checkout on `main`: no worktrees, no work branches (D-37). Only `main` is pushed, to `origin` (Pintar-Stat_V2). Conventional Commits, subject max 72 characters. Check `git status` first; do not touch local changes outside the task.
+5. **Verify through tools, not reports.** Claim "done" or "passing" only with output of a command just run, and only when `node tools/ps-qa.cjs status` says `ready`; for user-facing behaviour, drive the real app with the `verify-pintar-stat` skill (W-12). Agent reports and old documents are not evidence. Do not weaken or skip tests to make them pass. **Existing tests are not assumed genuine (W-01).** For each change: (a) prove red-green: a new test must fail on the code before the fix; (b) for authorization or security logic, run a mutation check (break the check briefly, the test must fail), then restore and compare with the backup; (c) clean up test leftovers; (d) run the full suite at the end. Text, docs, or config changes without logic need no new test, only the relevant suite.
+6. **Do not commit or push unless asked**, except the router in the ticket flow (W-06). All work happens directly in the primary checkout on `main`: no worktrees, no work branches (D-37). Only `main` is pushed, to `origin` (Pintar-Stat_V2). Conventional Commits, subject max 72 characters. Check `git status` first; do not touch local changes outside the task. Check, commit and push are separate commands: read each result first.
 7. **Concise summaries for me in plain language (max 8 to 10 lines)**: always write `<ID> (<short title>)` instead of a bare ID (`T-xx`, `FR-xx`, `D-xx`). State what changed, the risk, and what decision you need from me (no command log dumps or long file lists). If a UI change was not checked in a browser, say so.
 8. Language: reply to me in Bahasa Indonesia, following "Terms" below. Code, identifiers, comments, commits, and documents in English. No em dashes in documents.
 
@@ -47,7 +47,8 @@ Applies to replies, reports, and documents written in a language other than Engl
 - DB: `npm run db:generate`, `npm run db:migrate`, `npm run db:seed` (load a dev state into your own registered account: `npm run db:seed -- course-done <email>`)
 - Unit and DB integration tests (Vitest): `npm test` (integration tests need the local PostgreSQL; they empty and rebuild `pintar_stat_verify`, so run `control.mjs down` first)
 - Type-check: `npm run type-check`
-- Lint: `npm run lint`, then `npm run lint:oxlint` as the final check (Oxlint 1.98.0; prints nothing and exits 0 when clean, exits 1 on any warning)
+- Lint: `npm run lint` and `npm run lint:oxlint` (exits 1 on any warning)
+- During the work: `node tools/ps-qa.cjs verify --quick`. **Final check: `node tools/ps-qa.cjs verify`** (chooses tests, build, E2E and journeys by what changed). Open reviews: `node tools/ps-qa.cjs status`. Guide: `tools/PS-QA.md`
 - E2E (Playwright, Microsoft Edge, `1440x900` and `390x844`): `node .claude/skills/verify-pintar-stat/scripts/control.mjs up`, then `... control.mjs e2e [spec]`, then `... control.mjs down`
 - Production build: `npm run build`
 
@@ -57,16 +58,16 @@ Add an entry only after it has been proven by command output, with the date.
 - **2026-11-27 (npm):** the user-level `~/.npmrc` sets `legacy-peer-deps=true`, so peer dependencies (for example `vite` for Vitest) are not installed automatically and must be listed explicitly in `package.json`.
 - **2026-12-01 (Windows, PowerShell `bash`):** `bash` is not on the default PowerShell `PATH`; invoke workflow shell scripts with `& "C:\Program Files\Git\bin\bash.exe" tools/<script>.sh ...`.
 - **2026-12-23 (Next.js 16, ports):** a second `next dev` in the same folder exits (lock at `.next/dev/lock`), and port 3000 is the owner's: never stop or drive it. A production build may run beside it, so browser checks and E2E go through `verify-pintar-stat` on port 3100 (D-41). Do not run `npm run test:e2e` directly: it starts a second `next dev` and uses the dev database.
-- **2026-12-31 (ESLint):** `npm run lint` exits 1 because it also reads old scripts in `.verify-runs/` (ignored by git). `npx eslint src e2e .claude` checks the files of the project.
+- **2026-12-31 (Windows, short paths):** `os.tmpdir()` gives `C:\Users\MYPCPR~1\...`, Git the long name. Compare paths only after `fs.realpathSync.native`; plain `realpathSync` keeps the short name.
 - **2026-12-18 (Windows, PDFs):** the Read tool cannot render PDFs (`pdftoppm` is missing) and Python has no `pypdf`. Extract text with `"C:\Program Files\Git\ucrt64\bin\pdftotext.exe" -layout <file.pdf> <out.txt>` into the scratchpad, then read by line range.
 
 ## Skills and roles
 - **Size decides who works (D-41).** Small (bug, copy, a tweak on one screen): the main session does it alone. Large (a feature with logic and UI): `worker`, then `designer`, then `reviewer`, one after another; the main session plans and checks. Details: "Feature flow" in `WORKFLOW.md`. Role rules live in `.agents/agents/`; `.claude/agents/` only points there. Outside this flow, create subagents only when I ask.
-- **Which skill, where:** `worker`: `deslop`. `designer`: `impeccable`, plus `emil-design-eng` for motion. `reviewer`: `thermo-nuclear-code-quality-review` for code, `better-interface` for UI, once, after I have seen the first version. ESLint and Oxlint run last. Before a large feature I may start `/grill-me`. If a skill is missing in a session, say so instead of imitating it.
+- **Which skill, where:** whoever writes code, the main session too: `deslop`; for screens also `impeccable`; for motion `emil-design-eng`. `reviewer`: `thermo-nuclear-code-quality-review` for code as soon as it is ready, `better-interface` for UI after I have seen the first version. What needs an independent review and what is small enough for a self-review: "Quality gate" in `WORKFLOW.md`; the gate decides. For these reviews you may start `reviewer` without asking me. Before a large feature I may start `/grill-me`. If a skill is missing in a session, say so instead of imitating it.
 - **Browser proof:** `.claude/skills/verify-pintar-stat/`. Every ticket updates the journey of the screens it changed; `maintain-verification-skill` runs before a deploy, not per ticket.
 - **Learning skills** in `.claude/skills/` (Antigravity reads that folder through `.agents/skills.json`): `interactive-learning-architect` before designing, building, or changing a Langkah, its texts too (three moments, D-67: a clickable example the owner approves comes before the app); `independent-interactive-learning-reviewer` to judge whether a Langkah really teaches.
 - **Antigravity skills** in `.agents/skills/`: `router` (work through the queue), `first-time-user-review`.
-- No hooks or skills that force a ritual before every reply (W-04). The one hook is Antigravity's `.env` guard (`.agents/hooks.json`).
+- Hooks (D-68): the quality gate in `.claude/settings.json`, `.agents/hooks.json` and `.githooks-pintar/`, and Antigravity's `.env` guard. They ask nothing for questions, reading and plans. A refusal says what is missing: do that, never go around it.
 
 ## Document map (open one only when the task needs it)
 | Document | Open it when |

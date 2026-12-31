@@ -12,5 +12,45 @@
         ]
       }
     ]
+  },
+  "pintar-qa": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ../tools/ps-qa.cjs ag",
+        "timeout": 20
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(edit_file|write_file|run_command|invoke_subagent)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../tools/ps-qa.cjs ag",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(edit_file|write_file|run_command|read_file|invoke_subagent)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../tools/ps-qa.cjs ag",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ../tools/ps-qa.cjs ag",
+        "timeout": 20
+      }
+    ]
   }
 }
