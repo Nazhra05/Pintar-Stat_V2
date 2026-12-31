@@ -9,7 +9,7 @@ The learner is a busy OPD employee who does not like to read. They must understa
 
 Two things make a Langkah, and both have to be right:
 - **The activity**: what the learner does and what comes of it. Every material needs its own. 0.3 is the benchmark.
-- **The telling**: how the learner knows who they are, what happened and what to do. This is the same everywhere: three moments (D-67). 0.1 and 0.2 are the benchmark. Every other Langkah still has the old telling, 0.3 too.
+- **The telling**: how the learner knows who they are, what happened and what to do. This is the same everywhere: three moments (D-67). 0.1 to 0.3 are the benchmark; 0.4 follows them and waits for the owner to try it. Kelas 1 to 8 still have the old telling.
 
 ## The order of work
 1. Read what is there: the row in the blueprint, the card in `docs/content/v3/`, the present screens, and the open questions about this Langkah in `docs/content/v3/00-catatan-per-langkah.md`.
@@ -79,7 +79,7 @@ What failed, and what stands there now. The first one confused the owner, the ot
 | counts everybody, street by street | skips two closed houses: 5 people vanish | a sensus misses nobody, and takes 21 days |
 | looks for an answer due this afternoon | walks to the houses: evening, no answer | Kompromin uses what the office already has |
 | compares the complaint book with the nagari | trusts the book | Kompromin does not know who never came |
-| answers new requests, all sent at once | guesses: sees each outcome, gets new requests | whether they can choose |
+| answers new requests, one at a time | guesses: hears what came of it, gets another request | whether they can choose |
 
 Take the way of thinking, **not the houses, the slider or the requests**. Another material needs another activity. To find it, ask what the learner would have to do with their hands to feel the difference:
 - **Telling apart** (data or statistik): handle things in which the difference can be felt.
@@ -99,7 +99,7 @@ Take the way of thinking, **not the houses, the slider or the requests**. Anothe
 - A wrong try brings a new situation or new figures, unless the learner repairs their own work. A puzzle that shows live whether it fits is "try until it fits": take the live display away, or use it only to explore.
 - An estimate is right when the reasoning behind it is right: accept a range, and prove with a test that a careless guess rarely lands in it.
 - Feedback says what happened, not which answer is right. The place it talks about is seen first (`after`), when something on it has changed.
-- In the last task the learner chooses alone, without help from the screen. What comes of it is told after each answer, and the next one always needs something else, so that one answer cannot be used twice (`requestAfter` in 0.2). In the Langkah with the old telling, results show only after everything has been sent.
+- In the last task the learner chooses alone, without help from the screen. What comes of it is told after each answer, and the next one always needs something else, so that one answer cannot be used twice (`one-at-a-time.ts`, used in 0.3 and 0.4; `requestAfter` in 0.2). Who asks must not give the answer away: in 0.3 BPS asks for all three methods. In the Langkah with the old telling, results show only after everything has been sent.
 - Every wrong text must be true for every way to get there. Every right path must really be right: test all of them.
 - Everything that can be placed can be taken back. What lies on the stage can be dragged as well as tapped (0.1).
 - A Langkah with sums gets the calculator of the shell (`howToCount`, D-48), only on the screen where something has to be worked out, and the story says where it is ("Pakai kalkulator di kanan atas").

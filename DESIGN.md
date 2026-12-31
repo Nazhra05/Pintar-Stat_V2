@@ -45,7 +45,7 @@ For every text ask what happens when it is missed:
 - Something that is missing must show as an empty place. Nobody notices a word that is not there.
 - Tables follow what the app teaches: one row for one thing, one value in a cell, the unit in the head of the column, remarks in their own column. Untidy only when tidying is the task.
 
-## Three moments (D-67; the way for every Langkah from now on, 0.1 and 0.2 so far)
+## Three moments (D-67; the way for every Langkah from now on, Kelas 0 so far)
 `moments` of `IlaShell` replaces `instruction`, `onStage` and the result card; where this section and another one differ, this one wins for a Langkah that uses it.
 - **Told, done, told what came of it.** Never two of them on the screen at once. `opening` is one or two beats, a new case one beat.
 - **One line of sight:** title, text, the thing it is about, button, from top to bottom and close together. A thing comes in when it is named (`^` in the text).
