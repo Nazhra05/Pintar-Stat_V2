@@ -537,7 +537,10 @@ export function IlaShell({
                   <CalculatorIcon />
                 </button>
               ) : null}
-              {taskId !== undefined ? (
+              {moments && instructionOpen ? (
+                // In the place of "?", which has nothing to tell while the story is told
+                <SoundToggle />
+              ) : taskId !== undefined ? (
                 <button
                   type="button"
                   disabled={told !== null}

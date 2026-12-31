@@ -394,10 +394,13 @@
 }
 
 .ila-sound-toggle {
+  color: var(--color-ink-secondary);
+}
+
+.ila-instruction-panel .ila-sound-toggle {
   position: absolute;
   top: 2px;
   right: 2px;
-  color: var(--color-ink-secondary);
 }
 
 .ila-instruction-panel h2 {

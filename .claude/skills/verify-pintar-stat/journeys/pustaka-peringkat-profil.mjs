@@ -86,7 +86,8 @@ export default async function pages({ page, expect, step, shot, db, signIn, view
   await expect(sound).toBeChecked();
   await sound.click(); await expect(sound).toContainText("Mati");
   await go("/belajar/kelas-0/langkah-1"); // the Langkah knows it, and switches it on again
-  await page.getByRole("dialog").getByRole("button", { name: /suara/i }).click();
+  await page.getByRole("button", { name: "Nyalakan suara" }).click(); // while the story is told
+  await page.locator(".moment-say").waitFor(); await shot("sound-in-the-story", { fullPage: false });
   await go("/profil"); await expect(sound).toContainText("Nyala");
   await expect(page.getByRole("link", { name: /Hubungi kami/ })).toHaveAttribute("href", "https://wa.me/6282180001310");
   await expect(page.getByRole("link", { name: "Kebijakan Privasi" })).toHaveAttribute("href", "/privasi");
