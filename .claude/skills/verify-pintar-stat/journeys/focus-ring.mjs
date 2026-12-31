@@ -18,19 +18,22 @@ export default async function focusRing({ page, expect, step }) {
   const button = (name) => page.getByRole("button", { name, exact: true });
 
   step("pointer only");
-  await open("/belajar/kelas-0/langkah-3"); await noRing("0.3 instruction on load");
-  await button("Mulai").click(); await noRing("0.3 after Mulai");
-  await button("Lihat petunjuk").click(); await noRing("0.3 instruction again");
-  await button("Mulai").click(); await noRing("0.3 back on the question mark");
+  await open("/belajar/kelas-1/langkah-1"); await noRing("1.1 instruction on load");
+  await button("Mulai").click(); await noRing("1.1 after Mulai");
+  await button("Lihat petunjuk").click(); await noRing("1.1 instruction again");
+  await button("Mulai").click(); await noRing("1.1 back on the question mark");
+  const told = async (label) => { await page.locator(".moment-say").click({ force: true }); await button(label).click(); };
+  await open("/belajar/kelas-0/langkah-3"); await page.locator(".moment-say").click(); await noRing("0.3 story with its button");
+  await told("Lanjut"); await told("Mulai"); await noRing("0.3 after Mulai");
   for (const n of [2, 6, 11, 15, 17, 21, 28, 32, 34, 39]) await page.getByRole("button", { name: new RegExp(`^Rumah ${n}, `) }).click();
-  await page.locator("#l03-estimate").fill("12"); await button("Kirim perkiraan").click(); await noRing("0.3 result");
-  await button("Lanjut").click(); await page.waitForTimeout(500); await noRing("0.3 next instruction");
+  await page.locator("#l03-estimate").fill("12"); await button("Kirim perkiraan").click();
+  await page.locator(".moment-say").click(); await noRing("0.3 result");
   await open("/belajar/kelas-0"); await button("Yang akan kamu kuasai").click(); await noRing("Kelas dialog");
   await button("Tutup").click(); await noRing("Kelas dialog closed");
   await open("/pustaka"); await page.locator("main button").first().click(); await noRing("Pustaka");
 
   step("keyboard");
-  await open("/belajar/kelas-0/langkah-3"); await page.keyboard.press("Tab"); await page.keyboard.press("Shift+Tab");
+  await open("/belajar/kelas-1/langkah-1"); await page.keyboard.press("Tab"); await page.keyboard.press("Shift+Tab");
   expect(await ringed(), "the ring shows with the keyboard").not.toBeNull();
   await page.keyboard.press("Enter"); await page.waitForTimeout(300); await page.keyboard.press("Tab");
   expect(await ringed(), "and on the page behind the dialog").not.toBeNull();

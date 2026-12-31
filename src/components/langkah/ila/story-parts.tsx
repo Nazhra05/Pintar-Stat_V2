@@ -22,10 +22,14 @@ export function Teller({ name, mood, children }: {
 }
 
 /** Somebody with their name or their work below. */
-export function Named({ name, children }: { readonly name: PersonName; readonly children: ReactNode }) {
+export function Named({ name, mood, children }: {
+  readonly name: PersonName;
+  readonly mood?: Mood;
+  readonly children: ReactNode;
+}) {
   return (
     <div className="story-named">
-      <Person className="story-person" name={name} />
+      <Person className="story-person" name={name} mood={mood} />
       <strong>{children}</strong>
     </div>
   );

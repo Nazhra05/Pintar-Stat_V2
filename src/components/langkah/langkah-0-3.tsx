@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { completeLangkah } from "@/app/belajar/actions";
 import {
   IlaShell,
@@ -9,53 +9,61 @@ import {
   useLessonStepPersistence,
   type IlaDockFeedback,
   type IlaHint,
-  type IlaInstructionText,
+  type IlaMoments,
 } from "@/components/langkah/ila/ila-shell";
-import { Scene, sceneSrc } from "@/components/langkah/ila/pictures";
+import { Arrives, type Beat } from "@/components/langkah/ila/moments";
+import { Person, personSrc, Scene, sceneSrc, type PersonName } from "@/components/langkah/ila/pictures";
+import { Mini, MiniRow, Named, Stamped, Teller, Thing } from "@/components/langkah/ila/story-parts";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
+  ADVICE_STORY,
+  ADVICE_TITLES,
+  CENSUS_STORY,
   COMPLAINT_BOOK,
+  COMPLAINT_STORY,
   COMPLAINT_VILLAGE,
+  FIRST_IN_QUEUE,
   HOUSES,
   HOUSES_HINT,
   HOUSES_PER_STREET,
+  HOUSES_REPLY,
   LESSON_03_TOTAL_STEPS,
   METHODS,
   METHOD_NAMES,
   NO_VISITS,
   OFFICE_BOOKS,
-  OUTCOMES,
+  OFFICE_STORY,
+  REQUESTS,
   SAMPLE_SIZE,
   askHouse,
   censusHint,
+  censusProblem,
   censusResult,
-  countDry,
   createCensusVillage,
   createVillage,
   driftHint,
   estimateHint,
-  firstRequests,
   judgeEstimate,
   methodHint,
-  missedRequests,
-  nextRequests,
   recordsHint,
   recordsProblem,
+  replyToEstimate,
   sampleHint,
   streetOf,
+  surveyStory,
   toggled,
   unrecordedHint,
   unrecordedProblem,
   visit,
+  type CensusVillage,
   type CensusVisits,
   type DataRequest,
-  type EstimateVerdict,
   type Method,
-  type Picks,
+  type UnrecordedProblem,
   type Village,
 } from "@/domain/learning/kelas-0-3";
-import { seededRandom } from "@/domain/learning/practice-queue";
+import { nextInQueue } from "@/domain/learning/one-at-a-time";
 import { CARD } from "./cards/card-0-3";
 import "./langkah-0-3.css";
 
@@ -66,18 +74,19 @@ function House({ look }: { readonly look: HouseLook }) {
   return <Scene className="l03-house-art" name={`house-${look}-small`} width={160} height={160} />;
 }
 
-/** A full drop for a house with water, an empty one for a house without. */
-function Drop({ full }: { readonly full: boolean }) {
+function WaterLegend() {
   return (
-    <svg className="l03-drop" viewBox="0 0 16 18" aria-hidden="true">
-      <path
-        d="M8 1.5C5 5.7 2.6 8.3 2.6 11.2a5.4 5.4 0 0 0 10.8 0C13.4 8.3 11 5.7 8 1.5Z"
-        fill={full ? "#009FE3" : "#FFFFFF"}
-        stroke="#0E1A2B"
-        strokeWidth="1.3"
-        strokeDasharray={full ? undefined : "2.4 1.7"}
-      />
-    </svg>
+    <p className="l03-legend">
+      <span>
+        <House look="dry" /> belum punya air
+      </span>
+      <span>
+        <House look="water" /> sudah punya air
+      </span>
+      <span>
+        <i /> pipa
+      </span>
+    </p>
   );
 }
 
@@ -125,6 +134,168 @@ function Nagari({
 }
 
 const WALK_SECONDS = 0.11;
+/** How long the whole nagari, or the houses in a frame, stay in sight before somebody speaks. */
+const REVEAL_MS = 2200;
+const FRAMED_MS = 1500;
+
+/* ---------- What is told ---------- */
+
+const quoted = (text: string) => `“${text}”`;
+
+function surveyBeats(round: number): readonly Beat[] {
+  const says = surveyStory(round);
+  const camat = {
+    scene: (named: number) => (
+      <Arrives on={named > 0}>
+        <Named name="head">Camat</Named>
+      </Arrives>
+    ),
+  };
+  if (round > 0) return [{ say: says[0], ...camat }];
+  return [
+    {
+      say: says[0],
+      scene: (named) => (
+        <>
+          <Arrives on={named > 0}>
+            <Thing className="l03-tap" name="water-tap" />
+          </Arrives>
+          <Arrives on={named > 1}>
+            <Thing className="l03-street" name="houses-street" />
+          </Arrives>
+        </>
+      ),
+    },
+    { say: says[1], ...camat },
+  ];
+}
+
+const CENSUS_BEATS: readonly Beat[] = [
+  {
+    say: CENSUS_STORY[0],
+    scene: (named) => (
+      <>
+        <Arrives on={named > 0}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="l03-officer" src="/illustrations/people/officer-walking.webp" alt="" width={130} height={190} />
+        </Arrives>
+        <Arrives on={named > 1}>
+          <Thing className="l03-street" name="houses-street" />
+        </Arrives>
+      </>
+    ),
+  },
+  {
+    say: CENSUS_STORY[1],
+    scene: (named) => (
+      <Arrives on={named > 0}>
+        <Thing className="l03-street" name="two-residents" />
+      </Arrives>
+    ),
+  },
+];
+
+const OFFICE_BEATS: readonly Beat[] = [
+  {
+    say: OFFICE_STORY[0],
+    scene: (named) => (
+      <>
+        <Arrives on={named > 0}>
+          <Named name="head">Camat</Named>
+        </Arrives>
+        <Arrives on={named > 1}>
+          <Mini title="Kartu keluarga baru">
+            <MiniRow name="Bulan Juni" value="?" />
+          </Mini>
+        </Arrives>
+      </>
+    ),
+  },
+  {
+    say: OFFICE_STORY[1],
+    scene: (named) => (
+      <Arrives on={named > 0}>
+        <Thing name="waiting-clock" />
+      </Arrives>
+    ),
+  },
+];
+
+const COMPLAINT_BEATS: readonly Beat[] = [
+  {
+    say: COMPLAINT_STORY[0],
+    scene: (named) => (
+      <>
+        <Arrives on={named > 0}>
+          <Named name="clerk">Rekanmu</Named>
+        </Arrives>
+        <Arrives on={named > 1}>
+          <Mini kind="yellow" title="Buku keluhan air">
+            {COMPLAINT_BOOK.map((house) => (
+              <MiniRow key={house} name={`Rumah ${house + 1}`} />
+            ))}
+          </Mini>
+        </Arrives>
+      </>
+    ),
+  },
+  {
+    say: COMPLAINT_STORY[1],
+    scene: (named) => (
+      <Arrives on={named > 0}>
+        <Thing className="l03-street" name="residents-with-buckets" />
+      </Arrives>
+    ),
+  },
+];
+
+const SAYS_SO: Readonly<Record<UnrecordedProblem["kind"], PersonName>> = {
+  "in-book": "clerk",
+  "has-water": "grandmother",
+  forgotten: "resident",
+};
+
+const officeOf = (request: DataRequest) => `Pegawai ${request.from}`;
+
+/** Everybody tells their own request; the first one is told about as well. */
+function requestBeats(request: DataRequest): readonly Beat[] {
+  const asks: Beat = {
+    say: quoted(request.text),
+    spoken: true,
+    scene: () => <Named name={request.look}>{officeOf(request)}</Named>,
+  };
+  if (request !== FIRST_IN_QUEUE.current) return [asks];
+  return [
+    {
+      say: ADVICE_STORY,
+      scene: (named) => (
+        <Arrives on={named > 0} className="l03-visitors">
+          <Person name="driver" />
+          <Person name="treasurer" />
+          <Person name="analyst" />
+        </Arrives>
+      ),
+    },
+    asks,
+  ];
+}
+
+/** The nagari in small, with the houses that were visited in color, and the name of the way on it. */
+function StampedMap({ name, on, lookOf }: {
+  readonly name: string;
+  readonly on: boolean;
+  readonly lookOf: (house: number) => HouseLook;
+}) {
+  return (
+    <Stamped on={on} name={name} below>
+      <div className="l03-map">
+        {Array.from({ length: HOUSES }, (_, house) => (
+          <House key={house} look={lookOf(house)} />
+        ))}
+      </div>
+    </Stamped>
+  );
+}
 
 /* ---------- Screen 1 ---------- */
 
@@ -133,7 +304,6 @@ function AskScreen({
   asked,
   estimate,
   revealed,
-  locked,
   onAsk,
   onEstimate,
 }: {
@@ -142,13 +312,13 @@ function AskScreen({
   /** Null until the slider is moved: 0 is an answer too. */
   readonly estimate: number | null;
   readonly revealed: boolean;
-  readonly locked: boolean;
   readonly onAsk: (house: number) => void;
   readonly onEstimate: (value: number) => void;
 }) {
   const full = asked.length === SAMPLE_SIZE;
+  const dry = asked.filter((house) => village.dry[house]).length;
   return (
-    <section className="ila-card l03-stage" aria-label="Nagari dengan 40 rumah">
+    <section className="l03-stage" aria-label="Nagari dengan 40 rumah">
       <Nagari
         label="Rumah di nagari"
         pipeSide={village.pipeSide}
@@ -162,43 +332,45 @@ function AskScreen({
             <button
               key={house}
               type="button"
-              className={`l03-house ${revealed && !wasAsked ? "l03-house--faded" : ""} ${known ? "l03-house--known" : ""}`}
+              className={`l03-house ${revealed && !wasAsked ? "l03-house--faded" : ""}`}
               aria-label={`Rumah ${house + 1}, ${state}`}
               aria-disabled={wasAsked || full}
               onClick={() => onAsk(house)}
             >
               <House look={look} />
-              {known ? <Drop full={!village.dry[house]} /> : null}
             </button>
           );
         }}
       />
-
-      <div className="l03-answers" role="img" aria-label={`${asked.length} dari ${SAMPLE_SIZE} rumah sudah ditanya`}>
+      <WaterLegend />
+      <div className="l03-answers" aria-hidden="true">
         {Array.from({ length: SAMPLE_SIZE }, (_, i) => (
           <span key={i} className="l03-answer-slot">
-            {asked[i] === undefined ? null : <Drop full={!village.dry[asked[i]]} />}
+            {asked[i] === undefined ? null : <House look={village.dry[asked[i]] ? "dry" : "water"} />}
           </span>
         ))}
       </div>
-
-      {full ? (
-        <div className="l03-estimate">
-          <label htmlFor="l03-estimate">Perkiraanmu, dari 40 rumah berapa yang belum punya air?</label>
-          <div className="l03-estimate-row">
+      <p className="l03-so-far" aria-live="polite">
+        {full ? `${dry} dari 10 rumah belum punya air` : `${asked.length} dari 10 rumah sudah ditanya`}
+      </p>
+      <div className="l03-estimate">
+        {full ? (
+          <>
             <input
               id="l03-estimate"
               type="range"
+              aria-label="Perkiraan rumah yang belum punya air"
               min={0}
               max={HOUSES}
               value={estimate ?? 0}
-              disabled={locked}
               onChange={(event) => onEstimate(Number(event.target.value))}
+              // A tap on 0, where the slider stands already, changes nothing but is an answer
+              onClick={(event) => onEstimate(Number(event.currentTarget.value))}
             />
             <output htmlFor="l03-estimate">{estimate ?? "?"} rumah</output>
-          </div>
-        </div>
-      ) : null}
+          </>
+        ) : null}
+      </div>
     </section>
   );
 }
@@ -206,26 +378,25 @@ function AskScreen({
 /* ---------- Screen 2 ---------- */
 
 function CountScreen({
-  round,
+  village,
   visits,
   lastTap,
-  locked,
+  sent,
   onVisit,
 }: {
-  readonly round: number;
+  readonly village: CensusVillage;
   readonly visits: CensusVisits;
   readonly lastTap: number | null;
-  readonly locked: boolean;
+  readonly sent: boolean;
   readonly onVisit: (house: number) => void;
 }) {
-  const village = createCensusVillage(round);
   const result = censusResult(visits, village);
   const sweep = lastTap !== null && !visits.knocked.includes(lastTap);
   return (
-    <section className="ila-card l03-stage" aria-label="Nagari dengan 40 rumah">
+    <section className="l03-stage" aria-label="Nagari dengan 40 rumah">
       <Nagari
         label="Rumah di nagari"
-        walkerAt={lastTap === null ? undefined : lastTap}
+        walkerAt={lastTap ?? undefined}
         sweep={sweep}
         renderHouse={(house) => {
           const visited = visits.visited.includes(house);
@@ -235,30 +406,36 @@ function CountScreen({
             <button
               key={house}
               type="button"
-              className={`l03-house ${visited || closed ? "l03-house--known l03-house--walked" : ""} ${
-                locked && !visited ? "l03-house--here" : ""
-              }`}
+              className={`l03-house ${sent && !visited ? "l03-house--here" : ""}`}
               style={{ "--l03-delay": `${(house % HOUSES_PER_STREET) * WALK_SECONDS}s` } as CSSProperties}
               aria-label={`Rumah ${house + 1}, ${state}`}
-              aria-disabled={visited || locked}
+              aria-disabled={visited}
               onClick={() => onVisit(house)}
             >
               {/* Stays in place until the officer reaches the house */}
               <House look="unknown" />
               {visited || closed ? (
-                <span className="l03-reached">
-                  <House look={visited ? "water" : "closed"} />
-                </span>
+                <>
+                  <span className="l03-reached">
+                    <House look={visited ? "water" : "closed"} />
+                  </span>
+                  <span className={`l03-tag l03-tag--reached ${closed ? "l03-tag--closed" : ""}`}>
+                    {visited ? village.people[house] : "?"}
+                  </span>
+                </>
               ) : null}
-              {visited ? <span className="l03-tag">{village.people[house]}</span> : null}
-              {closed ? <span className="l03-tag l03-tag--closed">?</span> : null}
             </button>
           );
         }}
       />
+      <p className="l03-legend">
+        <span>
+          <House look="closed" /> tidak ada orang, ketuk untuk datang lagi
+        </span>
+      </p>
       <dl className="l03-tally" aria-live="polite">
         <div>
-          <dt>Orang tercatat</dt>
+          <dt>Orang terhitung</dt>
           <dd>{result.counted}</dd>
         </div>
         <div>
@@ -274,45 +451,24 @@ function CountScreen({
 
 type Destination = "houses" | "office" | null;
 
-function OfficeScreen({
-  destination,
-  picked,
-  locked,
-  onGo,
-  onPick,
-}: {
-  readonly destination: Destination;
-  readonly picked: readonly string[];
-  readonly locked: boolean;
-  readonly onGo: (destination: Destination) => void;
-  readonly onPick: (id: string) => void;
-}) {
-  if (destination !== "office") {
-    return (
-      <section className="ila-card l03-places" aria-label="Tempat mencari jawaban">
-        <button
-          type="button"
-          className="l03-place"
-          disabled={destination === "houses"}
-          onClick={() => onGo("houses")}
-        >
-          <Scene className="l03-place-art" name="houses-street" width={320} height={240} />
-          Rumah warga
-        </button>
-        <button
-          type="button"
-          className="l03-place"
-          disabled={destination === "houses"}
-          onClick={() => onGo("office")}
-        >
-          <Scene className="l03-place-art" name="counter-books" width={320} height={240} />
-          Buku loket di kantor
-        </button>
-      </section>
-    );
-  }
+function PlaceScreen({ onGo }: { readonly onGo: (destination: Destination) => void }) {
   return (
-    <section className="ila-card l03-books" aria-label="Buku loket">
+    <section className="l03-places" aria-label="Tempat mencari jawaban">
+      <button type="button" className="l03-place" onClick={() => onGo("houses")}>
+        <Scene className="l03-place-art" name="houses-street" width={320} height={240} />
+        Rumah warga
+      </button>
+      <button type="button" className="l03-place" onClick={() => onGo("office")}>
+        <Scene className="l03-place-art" name="counter-books" width={320} height={240} />
+        Buku loket di kantor
+      </button>
+    </section>
+  );
+}
+
+function BooksScreen({ picked, onPick }: { readonly picked: readonly string[]; readonly onPick: (id: string) => void }) {
+  return (
+    <section className="l03-books" aria-label="Buku loket">
       {OFFICE_BOOKS.map((book) => (
         <div key={book.name} className="l03-book" role="group" aria-label={book.name}>
           <h2>{book.name}</h2>
@@ -322,17 +478,16 @@ function OfficeScreen({
               type="button"
               className="l03-record"
               aria-pressed={picked.includes(record.id)}
-              disabled={locked}
               onClick={() => onPick(record.id)}
             >
-              <span>{record.service}</span>
-              <span className="l03-record-date">{record.date}</span>
+              <strong>{record.service}</strong>
+              {record.date}
             </button>
           ))}
         </div>
       ))}
-      <p className="l03-picked" aria-live="polite">
-        {`Kartu keluarga baru bulan Juni: ${picked.length} catatan`}
+      <p className="l03-so-far" aria-live="polite">
+        {`Terhitung: ${picked.length} kartu keluarga`}
       </p>
     </section>
   );
@@ -343,17 +498,15 @@ function OfficeScreen({
 function UnrecordedScreen({
   marked,
   mistake,
-  locked,
   onMark,
 }: {
   readonly marked: readonly number[];
-  /** The house the result card talks about */
+  /** The marked house that is about to be told about */
   readonly mistake?: number;
-  readonly locked: boolean;
   readonly onMark: (house: number) => void;
 }) {
   return (
-    <section className="ila-card l03-stage" aria-label="Buku keluhan dan nagari">
+    <section className="l03-stage" aria-label="Buku keluhan dan nagari">
       <div className="l03-complaints">
         <h2>Buku keluhan air</h2>
         <ul>
@@ -374,7 +527,6 @@ function UnrecordedScreen({
               className={`l03-house l03-house--numbered ${house === mistake ? "l03-house--here" : ""}`}
               aria-label={`Rumah ${house + 1}, ${dry ? "belum punya air" : "punya air"}`}
               aria-pressed={marked.includes(house)}
-              disabled={locked}
               onClick={() => onMark(house)}
             >
               <House look={dry ? "dry" : "water"} />
@@ -383,23 +535,15 @@ function UnrecordedScreen({
           );
         }}
       />
-      <p className="l03-picked" aria-live="polite">
-        {`Tidak ada di buku keluhan: ${marked.length} rumah`}
+      <WaterLegend />
+      <p className="l03-so-far" aria-live="polite">
+        {`Kamu menandai ${marked.length} rumah`}
       </p>
     </section>
   );
 }
 
 /* ---------- Screen 5 ---------- */
-
-/** How a letter lies in the pile: the top one straight, the ones below a little askew. */
-const PILE = [
-  { rotate: 0, y: 0 },
-  { rotate: -2.2, y: 5 },
-  { rotate: 1.8, y: 9 },
-  { rotate: -0.8, y: 14 },
-  { rotate: 1.2, y: 17 },
-];
 
 function MethodArt({ method }: { readonly method: Method }) {
   const asked = method === "sensus" ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [1, 3, 8];
@@ -427,66 +571,28 @@ function MethodArt({ method }: { readonly method: Method }) {
   );
 }
 
-function RequestScreen({
-  requests,
-  index,
-  picks,
-  onPick,
-}: {
-  readonly requests: readonly DataRequest[];
-  readonly index: number;
-  readonly picks: Picks;
+function RequestScreen({ request, pick, onPick }: {
+  readonly request: DataRequest;
+  readonly pick: Method | null;
   readonly onPick: (method: Method) => void;
 }) {
-  const prefersReduced = Boolean(useReducedMotion());
-  const request = requests[index];
-  if (!request) {
-    return (
-      <section className="ila-card" aria-label="Hasil dari pilihanmu">
-        <ul className="l03-outcomes">
-          {requests.map((item) => {
-            const pick = picks[item.id];
-            return (
-              <li key={item.id} className={pick === item.answer ? "l03-outcome--right" : "l03-outcome--wrong"}>
-                <p>{item.text}</p>
-                <p className="l03-outcome-result">
-                  <strong>{METHOD_NAMES[pick]}.</strong> {OUTCOMES[item.answer][pick]}
-                </p>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    );
-  }
   return (
-    <section className="ila-card l03-stage" aria-label="Permintaan data">
-      <div className="l03-pile">
-        <AnimatePresence initial={false}>
-          {requests.slice(index).map((letter, depth) => (
-            <motion.div
-              key={letter.id}
-              className={`l03-letter ${depth === 0 ? "l03-letter--top" : ""}`}
-              style={{ zIndex: requests.length - depth }}
-              aria-hidden={depth > 0}
-              animate={PILE[depth]}
-              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 220, rotate: 7 }}
-              transition={resolveMotionTransition("springLayout", prefersReduced)}
-            >
-              <Scene className="l03-envelope" name="letter" width={320} height={240} />
-              <p>{letter.text}</p>
-            </motion.div>
-          ))}
-        </AnimatePresence>
+    <section className="l03-stage" aria-label="Permintaan data">
+      <div className="l03-request">
+        <Person name={request.look} />
+        <p>
+          <strong>{officeOf(request)}</strong>
+          {quoted(request.text)}
+        </p>
       </div>
-      <div className="l03-methods" role="radiogroup" aria-label="Cara mencari jawabannya">
+      <div className="l03-methods" role="radiogroup" aria-label="Cara mengumpulkan data">
         {METHODS.map((method) => (
           <button
             key={method}
             type="button"
             role="radio"
-            aria-checked={picks[request.id] === method}
-            className={`ila-choice-card l03-method ${picks[request.id] === method ? "ila-choice-card--selected" : ""}`}
+            aria-checked={pick === method}
+            className={`ila-choice-card l03-method ${pick === method ? "ila-choice-card--selected" : ""}`}
             onClick={() => onPick(method)}
           >
             <MethodArt method={method} />
@@ -497,8 +603,6 @@ function RequestScreen({
     </section>
   );
 }
-
-const AMOUNT_WORDS = ["", "Satu", "Dua", "Tiga", "Empat", "Lima"];
 
 export function Langkah03({
   title,
@@ -517,7 +621,7 @@ export function Langkah03({
   const [round, setRound] = useState(0);
   const [asked, setAsked] = useState<readonly number[]>([]);
   const [estimate, setEstimate] = useState<number | null>(null);
-  const [verdict, setVerdict] = useState<EstimateVerdict | null>(null);
+  const [estimateSent, setEstimateSent] = useState(false);
 
   const [visits, setVisits] = useState<CensusVisits>(NO_VISITS);
   const [lastTap, setLastTap] = useState<number | null>(null);
@@ -530,12 +634,16 @@ export function Langkah03({
   const [marked, setMarked] = useState<readonly number[]>([]);
   const [markedSent, setMarkedSent] = useState(false);
 
-  const [requests, setRequests] = useState(() => firstRequests(seededRandom(3)));
-  const [usedIds, setUsedIds] = useState<readonly string[]>([]);
-  const [requestIndex, setRequestIndex] = useState(0);
-  const [picks, setPicks] = useState<Picks>({});
+  const [queue, setQueue] = useState(FIRST_IN_QUEUE);
+  const [method, setMethod] = useState<Method | null>(null);
+  const [adviceSent, setAdviceSent] = useState(false);
 
-  usePicturesReady(HOUSE_LOOKS.map((look) => sceneSrc(`house-${look}-small`)));
+  usePicturesReady([
+    ...HOUSE_LOOKS.map((look) => sceneSrc(`house-${look}-small`)),
+    ...["water-tap", "houses-street", "two-residents", "counter-books", "waiting-clock", "residents-with-buckets"].map(sceneSrc),
+    ...(["head", "clerk", "resident", "farmer", "grandmother", queue.current.look] as const).map((look) => personSrc(look, "worried")),
+    personSrc(queue.current.look, "glad"),
+  ]);
 
   const save = () => {
     completeLangkah(0, 3)
@@ -553,13 +661,19 @@ export function Langkah03({
     setRound(next);
     setAsked([]);
     setEstimate(null);
-    setVerdict(null);
+    setEstimateSent(false);
+  };
+
+  const startRequest = (next: typeof queue) => {
+    setQueue(next);
+    setMethod(null);
+    setAdviceSent(false);
   };
 
   const handleReplay = () => {
     saveTriggeredRef.current = false;
     setSaveState("idle");
-    startNagari(round + 1);
+    startNagari(0);
     setVisits(NO_VISITS);
     setLastTap(null);
     setCensusSent(false);
@@ -568,250 +682,291 @@ export function Langkah03({
     setRecordsSent(false);
     setMarked([]);
     setMarkedSent(false);
-    setRequests(firstRequests(Math.random));
-    setUsedIds([]);
-    setRequestIndex(0);
-    setPicks({});
+    startRequest(FIRST_IN_QUEUE);
     setIsCompleteView(false);
     clearStep();
   };
 
-  const village = createVillage(round);
-  const censusVillage = createCensusVillage(round);
-
-  let instruction: IlaInstructionText | undefined;
+  let moments: IlaMoments;
   let feedback: IlaDockFeedback | null = null;
   let hint: IlaHint | undefined;
   let primaryLabel = "Lanjut";
   let primaryDisabled = false;
   let onPrimary = () => setStep(step + 1);
-  let screen: ReactNode = null;
+  let screen: ReactNode;
+  const tell = (kind: "right" | "wrong", beat: Beat & { readonly title: string }, after = 0) => {
+    feedback = { kind, label: beat.title };
+    return { beats: [beat], after };
+  };
 
   if (step === 0) {
-    instruction = {
-      task: "Berapa rumah di nagari ini yang belum punya air bersih?",
-      ...(asked.length < SAMPLE_SIZE
-        ? {
-            onStage: "Tanyakan air bersih ke 10 rumah yang bisa mewakili semua 40.",
-            how: "Ketuk rumah untuk bertanya ke penghuninya.",
-          }
-        : {
-            onStage: "Dari jawaban 10 rumah tadi, berapa kira-kira dari 40 rumah?",
-            how: "Geser sampai sesuai perkiraanmu.",
-          }),
-    };
-    const truth = countDry(village);
-    const dryAsked = asked.filter((house) => village.dry[house]).length;
-    if (estimate === null || verdict === null) {
-      primaryLabel = "Kirim perkiraan";
-      primaryDisabled = asked.length < SAMPLE_SIZE || estimate === null;
-      onPrimary = () => estimate !== null && setVerdict(judgeEstimate(village, asked, estimate));
-    } else if (verdict === "ignores-sample") {
-      hint = estimateHint(village, asked, estimate);
-      feedback = {
-        kind: "wrong",
-        label: "Belum cocok dengan jawaban warga.",
-        whyText: `Dari 10 rumah yang kamu tanya, ${dryAsked} belum punya air. Di nagari ini ada 40 rumah, empat kali lebih banyak.`,
-      };
-      primaryLabel = "Ubah perkiraan";
-      onPrimary = () => setVerdict(null);
-    } else if (verdict === "close") {
-      feedback = {
-        kind: "right",
-        label: estimate === truth ? `Persis, memang ${truth} rumah.` : `Dekat, sebenarnya ${truth} rumah.`,
-        whyText: "Kamu hanya menanya 10 rumah yang tersebar, lalu memperkirakan semuanya.",
-        term: { name: "Survei" },
-      };
-    } else {
-      const uneven = verdict === "uneven-sample";
-      hint = uneven ? sampleHint(village, asked) : driftHint(village, asked, estimate);
-      feedback = {
-        kind: "wrong",
-        // A nudged estimate can come close by luck
-        label: `${Math.abs(truth - estimate) > 5 ? "Meleset jauh" : "Meleset"}, sebenarnya ${truth} rumah.`,
-        whyText: uneven
-          ? "Rumah yang kamu tanya berkumpul di beberapa jalan. Rumah di jalan lain ternyata keadaannya berbeda."
-          : `Jawaban warga tadi sudah cukup mewakili, ${dryAsked} dari 10 rumah belum punya air. Perkiraanmu yang bergeser dari jawaban itu.`,
-      };
-      primaryLabel = "Coba di nagari lain";
-      onPrimary = () => startNagari(round + 1);
+    const village = createVillage(round);
+    const verdict = estimateSent && estimate !== null ? judgeEstimate(village, asked, estimate) : null;
+    const revealed = verdict !== null && verdict !== "ignores-sample";
+    let result: IlaMoments["result"];
+    primaryLabel = "Kirim perkiraan";
+    primaryDisabled = estimate === null;
+    onPrimary = () => setEstimateSent(true);
+    if (verdict !== null && estimate !== null) {
+      const { title: what, text, by } = replyToEstimate(village, asked, estimate);
+      if (by) {
+        result = tell(
+          "wrong",
+          {
+            title: what,
+            say: quoted(text),
+            spoken: true,
+            scene: () => (
+              <Named name={by === "Camat" ? "head" : "resident"} mood="worried">
+                {by}
+              </Named>
+            ),
+          },
+          revealed ? REVEAL_MS : 0
+        );
+        primaryLabel = revealed ? "Coba di nagari lain" : "Ubah perkiraan";
+        onPrimary = () => (revealed ? startNagari(round + 1) : setEstimateSent(false));
+        if (verdict === "ignores-sample") hint = estimateHint(village, asked, estimate);
+        else hint = verdict === "drifted" ? driftHint(village, asked, estimate) : sampleHint(village, asked);
+      } else {
+        result = tell(
+          "right",
+          {
+            title: what,
+            say: text,
+            scene: (named) => (
+              <StampedMap
+                name="Survei"
+                on={named > 0}
+                lookOf={(house) => (!asked.includes(house) ? "unknown" : village.dry[house] ? "dry" : "water")}
+              />
+            ),
+          },
+          REVEAL_MS
+        );
+        primaryLabel = "Lanjut";
+        onPrimary = () => setStep(1);
+      }
     }
+    moments = {
+      opening: { id: `nagari-${round}`, beats: surveyBeats(round) },
+      task:
+        asked.length < SAMPLE_SIZE
+          ? "Ketuk 10 rumah yang bisa mewakili seluruh nagari"
+          : "Geser untuk memperkirakan berapa dari 40 rumah yang belum punya air",
+      result,
+    };
     screen = (
       <AskScreen
         village={village}
         asked={asked}
         estimate={estimate}
-        revealed={verdict !== null && verdict !== "ignores-sample"}
-        locked={verdict !== null}
+        revealed={revealed}
         onAsk={(house) => setAsked(askHouse(asked, house))}
-        onEstimate={setEstimate}
+        onEstimate={(value) => !estimateSent && setEstimate(value)}
       />
     );
   } else if (step === 1) {
-    const result = censusResult(visits, censusVillage);
-    instruction = {
-      task: "Sekarang kamu petugas BPS. Hitung semua penduduk nagari ini.",
-      onStage: "Jumlahnya harus pasti, tidak boleh ada orang yang terlewat.",
-      how: "Ketuk sebuah jalan untuk mendatangi rumah di sepanjang jalan itu.",
-    };
+    const village = createCensusVillage(0);
+    let result: IlaMoments["result"];
     primaryLabel = "Kirim hitungan";
     primaryDisabled = visits.visited.length === 0;
     onPrimary = () => setCensusSent(true);
-    if (censusSent && result.housesLeft > 0) {
-      hint = censusHint(visits);
-      feedback = {
-        kind: "wrong",
-        label: `${result.peopleLeft} orang tidak ikut terhitung.`,
-        whyText: `Mereka tinggal di ${result.housesLeft} rumah yang belum terdata.`,
-      };
-      primaryLabel = "Lanjut mendata";
-      onPrimary = () => setCensusSent(false);
-    } else if (censusSent) {
-      feedback = {
-        kind: "right",
-        label: `${result.counted} orang, tidak ada yang terlewat.`,
-        whyText: `Kamu mendatangi semua rumah selama ${result.days} hari untuk mendapat jumlah yang pasti.`,
-        term: { name: "Sensus", note: "Sensus hanya dikerjakan oleh BPS." },
-      };
-      primaryLabel = "Lanjut";
-      onPrimary = () => setStep(2);
+    if (censusSent) {
+      const problem = censusProblem(visits, village);
+      if (problem) {
+        hint = censusHint(visits);
+        result = tell(
+          "wrong",
+          {
+            title: problem.title,
+            say: quoted(problem.text),
+            spoken: true,
+            scene: () => <Teller name={problem.by} mood="worried" />,
+          },
+          FRAMED_MS
+        );
+        primaryLabel = "Lanjut menghitung";
+        onPrimary = () => setCensusSent(false);
+      } else {
+        const { counted, days } = censusResult(visits, village);
+        result = tell("right", {
+          title: `${counted} orang, tidak ada yang terlewat!`,
+          say: `Kamu mendatangi semua rumah selama ${days} hari. Cara seperti ini disebut ^*sensus,* dan hanya BPS yang melakukannya.`,
+          scene: (named) => <StampedMap name="Sensus" on={named > 0} lookOf={() => "water"} />,
+        });
+        primaryLabel = "Lanjut";
+        onPrimary = () => setStep(2);
+      }
     }
+    moments = {
+      opening: { id: "census", beats: CENSUS_BEATS },
+      task: "Ketuk tiap jalan untuk menghitung penghuninya",
+      result,
+    };
     screen = (
       <CountScreen
-        round={round}
+        village={village}
         visits={visits}
         lastTap={lastTap}
-        locked={censusSent}
+        sent={censusSent}
         onVisit={(house) => {
           if (censusSent || visits.visited.includes(house)) return;
           // The walk always starts at the first house of the street
           setLastTap(visits.knocked.includes(house) ? house : streetOf(house) * HOUSES_PER_STREET);
-          setVisits(visit(visits, censusVillage, house));
+          setVisits(visit(visits, village, house));
         }}
       />
     );
   } else if (step === 2) {
-    instruction = {
-      task: "Berapa kartu keluarga baru yang terbit bulan Juni?",
-      ...(destination === "office"
-        ? { onStage: "Cocokkan jenis dan bulan tiap catatan.", how: "Ketuk setiap catatan yang ikut dihitung." }
-        : { onStage: "Camat butuh jumlah kartu keluarga baru sore ini. Cari di mana?", how: "Pilih tempat mencarinya." }),
-    };
+    let result: IlaMoments["result"];
     primaryLabel = "Kirim jawaban";
     primaryDisabled = picked.length === 0;
     onPrimary = () => setRecordsSent(true);
-    const problem = recordsSent ? recordsProblem(picked) : null;
     if (destination === "houses") {
       hint = HOUSES_HINT;
-      feedback = {
-        kind: "wrong",
-        label: "Sudah sore, dan jawabannya belum ada.",
-        whyText: "Sehari hanya cukup untuk 2 rumah, sedangkan rumahnya 40.",
-      };
+      result = tell("wrong", {
+        title: HOUSES_REPLY.title,
+        say: quoted(HOUSES_REPLY.text),
+        spoken: true,
+        scene: () => <Teller name="head" mood="worried" />,
+      });
       primaryLabel = "Cari di tempat lain";
       primaryDisabled = false;
       onPrimary = () => setDestination(null);
-    } else if (problem) {
-      hint = recordsHint(picked);
-      feedback = { kind: "wrong", label: "Jumlahnya belum cocok.", whyText: problem };
-      primaryLabel = "Perbaiki";
-      onPrimary = () => setRecordsSent(false);
     } else if (recordsSent) {
-      feedback = {
-        kind: "right",
-        label: `${picked.length} kartu keluarga baru, selesai sebelum sore.`,
-        whyText: "Kamu tidak mendatangi siapa pun, hanya merangkum catatan yang sudah ada di kantor.",
-        term: { name: "Kompromin", note: "Singkatan dari kompilasi produk administrasi." },
-      };
-      primaryLabel = "Lanjut";
-      onPrimary = () => setStep(3);
+      const problem = recordsProblem(picked);
+      if (problem) {
+        hint = recordsHint(picked);
+        result = tell("wrong", {
+          title: problem.title,
+          say: quoted(problem.text),
+          spoken: true,
+          scene: () => (
+            <Teller name={problem.by === "Camat" ? "head" : "resident"} mood="worried">
+              <Mini kind="yellow" title={problem.record.service}>
+                <MiniRow name={problem.record.date} />
+              </Mini>
+            </Teller>
+          ),
+        });
+        primaryLabel = "Hitung lagi";
+        onPrimary = () => setRecordsSent(false);
+      } else {
+        result = tell("right", {
+          title: `${picked.length} kartu keluarga, selesai sebelum sore!`,
+          say: "Kamu hanya merangkum catatan yang sudah ada di kantor. Cara ini disebut ^*Kompromin,* singkatan dari kompilasi produk administrasi.",
+          scene: (named) => (
+            <Stamped on={named > 0} name="Kompromin" below>
+              <Thing name="counter-books" />
+            </Stamped>
+          ),
+        });
+        primaryLabel = "Lanjut";
+        onPrimary = () => setStep(3);
+      }
     }
-    screen = (
-      <OfficeScreen
-        destination={destination}
-        picked={picked}
-        locked={recordsSent}
-        onGo={setDestination}
-        onPick={(id) => setPicked(toggled(picked, id))}
-      />
-    );
-  } else if (step === 3) {
-    instruction = {
-      task: "Kata rekanmu hanya 5 rumah yang belum punya air.",
-      onStage: "Rekanmu hanya membaca buku keluhan. Rumah beratap kuning mana yang terlewat?",
-      how: "Atap kuning berarti belum punya air. Ketuk rumahnya.",
+    moments = {
+      opening: { id: "office", beats: OFFICE_BEATS },
+      task:
+        destination === "office"
+          ? "Ketuk semua kartu keluarga baru yang terbit bulan Juni"
+          : "Pilih tempat mencari jawabannya",
+      result,
     };
-    primaryLabel = "Kirim";
+    screen =
+      destination === "office" ? (
+        <BooksScreen picked={picked} onPick={(id) => setPicked(toggled(picked, id))} />
+      ) : (
+        <PlaceScreen onGo={setDestination} />
+      );
+  } else if (step === 3) {
+    const problem = markedSent ? unrecordedProblem(marked) : null;
+    const mistake = problem && problem.kind !== "forgotten" ? problem.house : undefined;
+    let result: IlaMoments["result"];
+    primaryLabel = "Kirim daftar";
     primaryDisabled = marked.length === 0;
     onPrimary = () => setMarkedSent(true);
-    const problem = markedSent ? unrecordedProblem(marked) : null;
     if (problem) {
       hint = unrecordedHint(marked);
-      feedback = { kind: "wrong", label: "Belum tepat.", whyText: problem.text };
-      primaryLabel = "Perbaiki";
+      result = tell(
+        "wrong",
+        {
+          title: problem.title,
+          say: quoted(problem.text),
+          spoken: true,
+          scene: () => <Teller name={SAYS_SO[problem.kind]} mood="worried" />,
+        },
+        mistake === undefined ? 0 : FRAMED_MS
+      );
+      primaryLabel = "Perbaiki daftar";
       onPrimary = () => setMarkedSent(false);
     } else if (markedSent) {
-      feedback = {
-        kind: "right",
-        label: `Ada ${marked.length} rumah yang tidak tercatat.`,
-        whyText:
-          "Buku itu hanya mengenal rumah yang pernah datang mengeluh. Kompromin cepat, tetapi yang tidak pernah tercatat ikut hilang.",
-      };
+      result = tell("right", {
+        title: `${marked.length} rumah lagi mendapat pipa air!`,
+        say: "Mereka tidak pernah mengeluh, jadi tidak ada di buku. *Kompromin* cepat, tetapi hanya mengenal yang pernah tercatat.",
+        scene: () => (
+          <div className="l03-pipes">
+            <Mini title="Rumah dipasangi pipa">
+              <MiniRow name="Dari buku" value={COMPLAINT_BOOK.length} />
+              <MiniRow name="Kamu tambahkan" value={marked.length} />
+              <MiniRow name="Jumlah" value={COMPLAINT_BOOK.length + marked.length} />
+            </Mini>
+          </div>
+        ),
+      });
       primaryLabel = "Lanjut";
       onPrimary = () => setStep(4);
     }
+    moments = {
+      opening: { id: "complaints", beats: COMPLAINT_BEATS },
+      task: "Ketuk rumah tanpa air yang tidak tertulis di buku",
+      result,
+    };
     screen = (
       <UnrecordedScreen
         marked={marked}
-        mistake={problem?.house}
-        locked={markedSent}
-        onMark={(house) => setMarked(toggled(marked, house))}
+        mistake={mistake}
+        onMark={(house) => !markedSent && setMarked(toggled(marked, house))}
       />
     );
   } else {
-    const current = requests[requestIndex];
-    const missed = missedRequests(requests, picks);
-    if (current) {
-      instruction = {
-        task: `${AMOUNT_WORDS[requests.length]} permintaan data ${usedIds.length > 0 ? "baru " : ""}masuk ke mejamu.`,
-        onStage: "Pilih cara mencari jawaban untuk tiap permintaan.",
-        how: "Akibatnya terlihat setelah semuanya dikirim.",
-      };
-      primaryLabel = "Kirim";
-      primaryDisabled = picks[current.id] === undefined;
-      onPrimary = () => setRequestIndex(requestIndex + 1);
-    } else if (missed.length > 0) {
-      hint = methodHint(missed[0], picks[missed[0].id]);
-      feedback = { kind: "wrong", label: "Ada yang belum terjawab dengan baik." };
-      primaryLabel = "Terima permintaan baru";
-      onPrimary = () => {
-        const used = [...usedIds, ...requests.map((request) => request.id)];
-        setUsedIds(used);
-        setRequests(nextRequests(missed, used, Math.random));
-        setPicks({});
-        setRequestIndex(0);
-      };
-    } else {
-      feedback = {
-        kind: "right",
-        label: "Semua permintaan terjawab.",
-        whyText:
-          "Semua harus terhitung: sensus. Cukup perkiraan: survei. Sudah tercatat di kantor: Kompromin.",
-      };
-      primaryLabel = "Lihat ringkasan";
-      onPrimary = () => {
-        clearStep();
-        setIsCompleteView(true);
-      };
+    const request = queue.current;
+    let result: IlaMoments["result"];
+    primaryLabel = "Kirim saran";
+    primaryDisabled = method === null;
+    onPrimary = () => setAdviceSent(true);
+    if (adviceSent && method) {
+      const right = method === request.answer;
+      const next = nextInQueue(REQUESTS, queue, method);
+      if (!right) hint = methodHint(request, method);
+      result = tell(right ? "right" : "wrong", {
+        title: ADVICE_TITLES[request.answer][method],
+        say: quoted(request.replies[method]),
+        spoken: true,
+        scene: () => (
+          <Named name={request.look} mood={right ? "glad" : "worried"}>
+            {officeOf(request)}
+          </Named>
+        ),
+      });
+      if (next) {
+        primaryLabel = right ? "Lanjut" : "Terima permintaan lain";
+        onPrimary = () => startRequest(next);
+      } else {
+        primaryLabel = "Lihat ringkasan";
+        onPrimary = () => {
+          clearStep();
+          setIsCompleteView(true);
+        };
+      }
     }
-    screen = (
-      <RequestScreen
-        requests={requests}
-        index={requestIndex}
-        picks={picks}
-        onPick={(method) => current && setPicks({ ...picks, [current.id]: method })}
-      />
-    );
+    moments = {
+      opening: { id: `request-${queue.seen.length}`, beats: requestBeats(request) },
+      task: "Pilih cara yang cocok untuk permintaan ini",
+      result,
+    };
+    screen = <RequestScreen request={request} pick={method} onPick={setMethod} />;
   }
 
   return (
@@ -822,8 +977,7 @@ export function Langkah03({
       currentStep={step}
       totalSteps={LESSON_03_TOTAL_STEPS}
       isCompleteView={isCompleteView}
-      instruction={isCompleteView ? undefined : instruction}
-      prompt={instruction || isCompleteView ? undefined : "Ini yang terjadi setelah kamu memilih."}
+      moments={moments}
       canGoBack={step > 0}
       onBack={() => setStep(step - 1)}
       feedback={feedback}

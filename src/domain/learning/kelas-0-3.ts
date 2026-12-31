@@ -1,10 +1,12 @@
 import type { IlaHint } from "./hint";
+import { queueOf, type Asked, type Queue } from "./one-at-a-time";
 import { seededRandom, shuffled } from "./practice-queue";
 
 /**
  * Sensus, Survei, Kompromin. The learner carries out each method before its name appears:
  * asks 10 houses and estimates, counts everyone in all houses, collects records in an office,
- * finds what those records miss, then chooses a method for new requests.
+ * finds what those records miss, then chooses a method for new requests. June and July at the office
+ * of the camat (D-67).
  * Definitions: `modul-05` section 2.3 (UU 16/1997). Only BPS runs a sensus.
  */
 
@@ -83,6 +85,15 @@ function dryAmong(village: Village, houses: readonly number[]): number {
 
 /* ---------- Screen 1: ask some, estimate all ---------- */
 
+export function surveyStory(round: number): readonly string[] {
+  return round === 0
+    ? [
+        "Kamu bekerja di kantor camat. Awal Juni, ada dana untuk memperpanjang ^pipa air di satu ^nagari.",
+        "^Camat bertanya, berapa dari 40 rumah di sana yang belum punya air bersih. Kamu hanya sempat ke sepuluh rumah.",
+      ]
+    : ["^Camat juga bertanya tentang nagari lain. Di sana ada 40 rumah juga, dan kamu tetap hanya sempat ke sepuluh rumah."];
+}
+
 export function askHouse(asked: readonly number[], house: number): readonly number[] {
   if (asked.includes(house) || asked.length >= SAMPLE_SIZE) return asked;
   return [...asked, house];
@@ -105,6 +116,52 @@ export function judgeEstimate(
   const truth = countDry(village);
   if (Math.abs(expected - truth) > 5) return "uneven-sample";
   return Math.abs(estimate - truth) > 5 ? "drifted" : "close";
+}
+
+export interface EstimateReply {
+  readonly title: string;
+  readonly text: string;
+  /** Who says it; nobody when the estimate is close. */
+  readonly by?: "Camat" | `Warga ${string}`;
+}
+
+/** What comes of an estimate: the camat compares it with the answers, or a street speaks up. */
+export function replyToEstimate(village: Village, asked: readonly number[], estimate: number): EstimateReply {
+  const verdict = judgeEstimate(village, asked, estimate);
+  const found = dryAmong(village, asked);
+  const truth = countDry(village);
+  if (verdict === "ignores-sample") {
+    return {
+      title: "Perkiraanmu tidak cocok dengan jawaban warga.",
+      text:
+        found === 0
+          ? `Semua rumah yang kamu tanya sudah punya air. Kenapa kamu menulis ${estimate} rumah belum punya?`
+          : `Dari ${SAMPLE_SIZE} rumah, ${found} belum punya air. Kenapa dari ${HOUSES} rumah perkiraanmu ${estimate < found * SCALE ? "hanya" : "sampai"} ${estimate}?`,
+      by: "Camat",
+    };
+  }
+  if (verdict === "close") {
+    return {
+      title: estimate === truth ? `Tepat, memang ${truth} rumah!` : `Dekat, sebenarnya ${truth} rumah!`,
+      text: "Kamu bertanya ke sebagian rumah, lalu memperkirakan semuanya. Cara seperti ini disebut ^*survei.*",
+    };
+  }
+  const title = `Perkiraanmu ${estimate}, sebenarnya ${truth} rumah.`;
+  if (verdict === "drifted") {
+    return {
+      title,
+      text: `Jawaban warga sudah mewakili nagari itu, ${found} dari ${SAMPLE_SIZE} rumah. Perkiraanmu bergeser dari jawaban mereka.`,
+      by: "Camat",
+    };
+  }
+  const { street, tooMany } = misleadingStreet(village, asked);
+  let text = `${street.asked} dari ${SAMPLE_SIZE} rumah yang kamu tanya ada di jalan kami. Di jalan lain, keadaannya berbeda.`;
+  if (!tooMany) {
+    text = `Di jalan kami ${street.dry} rumah belum punya air. ${
+      street.asked === 0 ? "Kamu tidak bertanya ke satu rumah pun di sini." : `Kamu hanya bertanya ke ${street.asked} rumah di sini.`
+    }`;
+  }
+  return { title, text, by: `Warga ${street.name}` };
 }
 
 /** The same answers are estimated again, so the estimate is brought back to ten houses and the way forward is left. */
@@ -136,11 +193,8 @@ export function driftHint(village: Village, asked: readonly number[], estimate: 
   };
 }
 
-/**
- * About the street that pulled the estimate furthest off. The next try brings another nagari, but
- * spreading the houses is the answer there too, so the hint stops before it.
- */
-export function sampleHint(village: Village, asked: readonly number[]): IlaHint {
+/** The street that pulled the estimate furthest off, asked too much or too little. */
+function misleadingStreet(village: Village, asked: readonly number[]) {
   const direction = Math.sign(dryAmong(village, asked) * SCALE - countDry(village));
   const [street] = STREET_NAMES.map((name, i) => {
     const houses = housesInStreet(i);
@@ -151,11 +205,17 @@ export function sampleHint(village: Village, asked: readonly number[]): IlaHint 
   })
     .filter((one) => (one.asked - SAMPLE_SIZE / STREETS) * direction > 0)
     .sort((a, b) => b.off - a.off);
+  return { street, tooMany: direction > 0 };
+}
+
+/** The next try brings another nagari, but spreading the houses is the answer there too, so the hint stops before it. */
+export function sampleHint(village: Village, asked: readonly number[]): IlaHint {
+  const { street, tooMany } = misleadingStreet(village, asked);
   const dryHere = street.dry === HOUSES_PER_STREET ? "semua" : `${street.dry} dari ${HOUSES_PER_STREET}`;
   const askedHere = street.asked === 0 ? "tidak bertanya ke satu rumah pun" : `hanya bertanya ke ${street.asked} rumah`;
   return {
     explain:
-      direction > 0
+      tooMany
         ? `Di ${street.name} kamu menanya ${street.asked} dari ${SAMPLE_SIZE} rumah, dan ${street.dryAsked === street.asked ? "semuanya" : `${street.dryAsked} di antaranya`} belum punya air. Padahal di jalan itu hanya ada ${HOUSES_PER_STREET} dari ${HOUSES} rumah, jadi perkiraanmu ikut terlalu besar.`
         : `Di ${street.name}, ${dryHere} rumah belum punya air. Kamu ${askedHere} di sana, jadi perkiraanmu terlalu kecil.`,
     ask: `Di nagari berikutnya, dari jalan mana saja kamu memilih ${SAMPLE_SIZE} rumah itu?`,
@@ -163,6 +223,11 @@ export function sampleHint(village: Village, asked: readonly number[]): IlaHint 
 }
 
 /* ---------- Screen 2: count everyone ---------- */
+
+export const CENSUS_STORY: readonly string[] = [
+  "Minggu berikutnya, BPS memintamu menjadi ^petugas. Kamu menghitung semua orang yang tinggal di ^nagari itu.",
+  "Jumlahnya harus pasti. ^Satu orang pun tidak boleh terlewat.",
+];
 
 export interface CensusVillage {
   readonly people: readonly number[];
@@ -212,17 +277,36 @@ export function censusResult(state: CensusVisits, village: CensusVillage) {
   };
 }
 
-/** The learner goes on in the same nagari, so only the first gap is told; a whole street comes before one house. */
-export function censusHint({ visited, knocked }: CensusVisits): IlaHint {
+/** The first street that was not walked. */
+function missedStreet({ visited, knocked }: CensusVisits): string | undefined {
   const reached = [...visited, ...knocked].map(streetOf);
-  const missed = STREET_NAMES.find((_, street) => !reached.includes(street));
+  return STREET_NAMES.find((_, street) => !reached.includes(street));
+}
+
+/** Said by somebody who was not counted; null when everybody was. */
+export function censusProblem(
+  visits: CensusVisits,
+  village: CensusVillage
+): { readonly title: string; readonly text: string; readonly by: "farmer" | "resident" } | null {
+  const { housesLeft, peopleLeft } = censusResult(visits, village);
+  if (housesLeft === 0) return null;
+  const title = `${peopleLeft} orang belum terhitung.`;
+  const street = missedStreet(visits);
+  return street
+    ? { title, text: `Kami tinggal di ${street}. Kamu belum datang ke ${HOUSES_PER_STREET} rumah di sini.`, by: "resident" }
+    : { title, text: "Waktu kamu datang, saya sedang di sawah. Keluarga saya belum kamu hitung.", by: "farmer" };
+}
+
+/** The learner goes on in the same nagari, so only the first gap is told; a whole street comes before one house. */
+export function censusHint(visits: CensusVisits): IlaHint {
+  const missed = missedStreet(visits);
   if (missed) {
     return {
       explain: `${missed.replace("jalan", "Jalan")} belum kamu lewati. Di sana ada ${HOUSES_PER_STREET} rumah, dan belum satu pun penghuninya masuk hitungan.`,
       ask: "Sesudah jalan itu, rumah mana lagi yang belum punya angka?",
     };
   }
-  const closed = knocked.find((house) => !visited.includes(house))!;
+  const closed = visits.knocked.find((house) => !visits.visited.includes(house))!;
   return {
     explain: `Di ${STREET_NAMES[streetOf(closed)]} ada rumah bertanda tanya. Tidak ada orang di sana waktu kamu lewat, jadi penghuninya belum tercatat.`,
     ask: "Bagaimana supaya penghuni rumah itu tetap ikut terhitung?",
@@ -230,6 +314,16 @@ export function censusHint({ visited, knocked }: CensusVisits): IlaHint {
 }
 
 /* ---------- Screen 3: collect records in the office ---------- */
+
+export const OFFICE_STORY: readonly string[] = [
+  "Awal Juli, kamu kembali ke kantor camat. ^Camat bertanya, berapa ^kartu keluarga baru yang terbit bulan Juni.",
+  "Hari sudah siang, dan jawabannya ditunggu ^sore ini.",
+];
+
+export const HOUSES_REPLY = {
+  title: "Sudah sore, dan jawabannya belum ada.",
+  text: `Kamu baru sempat ke ${HOUSES_PER_DAY} rumah. Padahal di nagari itu saja ada ${HOUSES} rumah.`,
+};
 
 export interface OfficeRecord {
   readonly id: string;
@@ -275,13 +369,39 @@ export function toggled<T>(items: readonly T[], item: T): readonly T[] {
   return items.includes(item) ? items.filter((other) => other !== item) : [...items, item];
 }
 
+const allRecords = () => OFFICE_BOOKS.flatMap((book) => book.records.map((record) => ({ ...record, book: book.name })));
+const wrongRecord = (picked: readonly string[]) =>
+  allRecords().find(({ id }) => picked.includes(id) && !REQUESTED_RECORD_IDS.includes(id));
+const forgottenRecord = (picked: readonly string[]) =>
+  allRecords().find(({ id }) => REQUESTED_RECORD_IDS.includes(id) && !picked.includes(id));
+
+export interface RecordsProblem {
+  readonly title: string;
+  readonly text: string;
+  readonly record: OfficeRecord;
+  /** The camat about a record too many, or the owner of a card that was left out. */
+  readonly by: "Camat" | "warga";
+}
+
 /** Null when the picked records are exactly the requested ones. */
-export function recordsProblem(picked: readonly string[]): string | null {
-  if (picked.some((id) => !REQUESTED_RECORD_IDS.includes(id))) {
-    return "Ada catatan yang ikut terambil, padahal bukan kartu keluarga baru atau bukan bulan Juni.";
+export function recordsProblem(picked: readonly string[]): RecordsProblem | null {
+  const wrong = wrongRecord(picked);
+  if (wrong) {
+    const { service, date } = wrong;
+    const text =
+      service === "Kartu keluarga baru"
+        ? `Yang ini terbit tanggal ${date}. Saya hanya butuh yang bulan Juni.`
+        : `Yang ini ${service === "KTP hilang" ? service : service.toLowerCase()}. Saya hanya butuh kartu keluarga baru.`;
+    return { title: "Ada catatan lain yang ikut terhitung.", text, record: wrong, by: "Camat" };
   }
-  return picked.length < REQUESTED_RECORD_IDS.length
-    ? "Masih ada kartu keluarga baru bulan Juni yang belum kamu ambil. Periksa ketiga buku."
+  const forgotten = forgottenRecord(picked);
+  return forgotten
+    ? {
+        title: "Ada kartu keluarga yang belum terhitung.",
+        text: `Kartu keluarga saya terbit tanggal ${forgotten.date}. Kenapa tidak kamu hitung?`,
+        record: forgotten,
+        by: "warga",
+      }
     : null;
 }
 
@@ -294,8 +414,7 @@ export const HOUSES_HINT: IlaHint = {
 
 /** The learner repairs their own picks, so one record or one book is told and the rest is left. */
 export function recordsHint(picked: readonly string[]): IlaHint {
-  const records = OFFICE_BOOKS.flatMap((book) => book.records.map((record) => ({ ...record, book: book.name })));
-  const wrong = records.find(({ id }) => picked.includes(id) && !REQUESTED_RECORD_IDS.includes(id));
+  const wrong = wrongRecord(picked);
   if (wrong) {
     const mismatch =
       wrong.service === "Kartu keluarga baru"
@@ -306,7 +425,7 @@ export function recordsHint(picked: readonly string[]): IlaHint {
       ask: "Adakah catatan lain yang hanya cocok jenisnya, atau hanya cocok bulannya?",
     };
   }
-  const { book } = records.find(({ id }) => REQUESTED_RECORD_IDS.includes(id) && !picked.includes(id))!;
+  const { book } = forgottenRecord(picked)!;
   return {
     explain: `Semua catatan yang kamu ambil sudah cocok. Di ${book} masih ada kartu keluarga baru bulan Juni yang belum kamu ambil.`,
     ask: `Tanggal berapa saja kartu keluarga baru di ${book}?`,
@@ -314,6 +433,11 @@ export function recordsHint(picked: readonly string[]): IlaHint {
 }
 
 /* ---------- Screen 4: what the records do not know ---------- */
+
+export const COMPLAINT_STORY: readonly string[] = [
+  "Pipa yang baru mulai dipasang. ^Rekanmu mengambil daftar rumahnya dari ^buku keluhan, dan isinya hanya 5 rumah.",
+  "Kamu berkeliling untuk memeriksa. Ternyata ^lebih banyak rumah yang belum punya air.",
+];
 
 export const COMPLAINT_VILLAGE = createVillage(0);
 
@@ -325,50 +449,77 @@ export const UNRECORDED_HOUSES: readonly number[] = DRY_HOUSES.filter(
   (house) => !COMPLAINT_BOOK.includes(house)
 );
 
-/**
- * Null when the marked houses are exactly the ones the book misses. `house` is the one the text is
- * about, so that the stage can point at it. House numbers start at 1.
- */
-export function unrecordedProblem(
-  marked: readonly number[]
-): { readonly text: string; readonly house?: number } | null {
+export interface UnrecordedProblem {
+  readonly kind: "in-book" | "has-water" | "forgotten";
+  /** The one it is about, who also says it when it is not in the book. House numbers start at 1. */
+  readonly house: number;
+  readonly title: string;
+  readonly text: string;
+}
+
+/** Null when the marked houses are exactly the ones the book misses. */
+export function unrecordedProblem(marked: readonly number[]): UnrecordedProblem | null {
   const inBook = marked.find((house) => COMPLAINT_BOOK.includes(house));
-  if (inBook !== undefined) return { text: `Rumah ${inBook + 1} ada di buku keluhan.`, house: inBook };
+  if (inBook !== undefined) {
+    return {
+      kind: "in-book",
+      house: inBook,
+      title: `Rumah ${inBook + 1} terdaftar dua kali.`,
+      text: `Rumah ${inBook + 1} sudah tertulis di buku keluhan. Pipanya sudah saya siapkan.`,
+    };
+  }
   const hasWater = marked.find((house) => !COMPLAINT_VILLAGE.dry[house]);
-  if (hasWater !== undefined) return { text: `Rumah ${hasWater + 1} sudah punya air bersih.`, house: hasWater };
-  return marked.length < UNRECORDED_HOUSES.length
-    ? { text: "Masih ada rumah tanpa air yang nomornya tidak tertulis di buku." }
-    : null;
+  if (hasWater !== undefined) {
+    return {
+      kind: "has-water",
+      house: hasWater,
+      title: `Rumah ${hasWater + 1} tidak butuh pipa.`,
+      text: `Saya tinggal di rumah ${hasWater + 1}. Air di rumah saya sudah lancar.`,
+    };
+  }
+  const forgotten = UNRECORDED_HOUSES.find((house) => !marked.includes(house));
+  return forgotten === undefined
+    ? null
+    : {
+        kind: "forgotten",
+        house: forgotten,
+        title: "Masih ada rumah yang terlewat.",
+        text: `Saya tinggal di rumah ${forgotten + 1}. Saya belum punya air, tetapi tidak pernah mengeluh ke kantor.`,
+      };
 }
 
 /** The learner repairs their own marks, so one house or one street is told and the rest is left. */
 export function unrecordedHint(marked: readonly number[]): IlaHint {
-  const house = unrecordedProblem(marked)?.house;
-  if (house === undefined) {
-    const forgotten = UNRECORDED_HOUSES.find((one) => !marked.includes(one))!;
+  const { kind, house } = unrecordedProblem(marked)!;
+  if (kind === "forgotten") {
     return {
-      explain: `Semua rumah yang kamu tandai memang terlewat. Di ${STREET_NAMES[streetOf(forgotten)]} masih ada rumah beratap kuning yang nomornya tidak tertulis di buku.`,
+      explain: `Semua rumah yang kamu tandai memang terlewat. Di ${STREET_NAMES[streetOf(house)]} masih ada rumah beratap kuning yang nomornya tidak tertulis di buku.`,
       ask: "Nomor berapa saja di jalan itu yang belum kamu cocokkan?",
     };
   }
   const number = house + 1;
-  return COMPLAINT_BOOK.includes(house)
+  return kind === "in-book"
     ? {
-        explain: `Rumah ${number} kamu tandai, padahal nomornya tertulis di buku keluhan. Rekanmu membaca buku itu, jadi rumah ${number} sudah termasuk ${COMPLAINT_BOOK.length} rumah yang ia sebut.`,
-        ask: "Rumah beratap kuning mana yang nomornya belum ia baca?",
+        explain: `Rumah ${number} kamu tandai, padahal nomornya tertulis di buku keluhan. Rekanmu mengambil daftarnya dari buku itu, jadi rumah ${number} sudah termasuk ${COMPLAINT_BOOK.length} rumah itu.`,
+        ask: "Rumah beratap kuning mana yang nomornya belum ada di buku?",
       }
     : {
-        explain: `Rumah ${number} kamu tandai, padahal atapnya biru, jadi sudah punya air. Rekanmu memang tidak perlu menyebutnya.`,
+        explain: `Rumah ${number} kamu tandai, padahal atapnya biru, jadi sudah punya air. Rumah itu tidak perlu masuk daftar.`,
         ask: "Rumah beratap warna apa yang perlu kamu cocokkan dengan buku?",
       };
 }
 
 /* ---------- Screen 5: choose a method for new requests ---------- */
 
-export interface DataRequest {
-  readonly id: string;
-  readonly answer: Method;
+export const ADVICE_STORY =
+  "Kamu sudah mencoba tiga cara mengumpulkan data. Sekarang ^pegawai dari kantor lain datang meminta saranmu.";
+
+export interface DataRequest extends Asked<Method> {
+  readonly from: string;
+  readonly look: "analyst" | "announcer" | "clerk" | "driver" | "treasurer";
   readonly text: string;
+  /** What the same person says after each method. */
+  readonly replies: Readonly<Record<Method, string>>;
   /** What the request is about, in a few words. */
   readonly about: string;
   /** The words of the request that decide. */
@@ -377,137 +528,155 @@ export interface DataRequest {
   readonly unwritten?: string;
 }
 
+/** BPS asks for all three methods, so that who asks gives nothing away. */
 export const REQUESTS: readonly DataRequest[] = [
-  {
-    id: "s1",
-    answer: "sensus",
-    text: "BPS mendata penduduk Indonesia sepuluh tahun sekali. Tidak boleh ada keluarga yang terlewat.",
-    about: "penduduk Indonesia",
-    sign: "tidak boleh ada keluarga yang terlewat",
-  },
-  {
-    id: "s2",
-    answer: "sensus",
-    text: "BPS mendata setiap usaha tani, sampai ke nagari yang paling jauh.",
-    about: "usaha tani",
-    sign: "setiap usaha tani harus terdata, sampai ke nagari yang paling jauh",
-  },
-  {
-    id: "s3",
-    answer: "sensus",
-    text: "BPS mendata setiap warung dan toko, termasuk yang tidak pernah mengurus izin.",
-    about: "warung dan toko",
-    sign: "yang tidak pernah mengurus izin pun harus terdata",
-  },
-  {
-    id: "s4",
-    answer: "sensus",
-    text: "BPS butuh jumlah penduduk yang pasti di setiap jorong, juga warga yang belum punya KTP.",
-    about: "penduduk di setiap jorong",
-    sign: "jumlahnya harus pasti, termasuk warga yang belum punya KTP",
-  },
-  {
-    id: "s5",
-    answer: "sensus",
-    text: "BPS menyusun daftar lengkap rumah tangga. Belum ada kantor yang mencatat semuanya.",
-    about: "daftar rumah tangga",
-    sign: "daftarnya harus lengkap, dan belum ada kantor yang mencatat semuanya",
-  },
   {
     id: "v1",
     answer: "survei",
-    text: "Dinas Perhubungan ingin tahu apakah penumpang angkutan umum puas. Penumpangnya ribuan, dan laporannya ditunggu minggu depan.",
+    from: "Dinas Perhubungan",
+    look: "driver",
+    text: "Apakah penumpang angkutan umum puas? Penumpangnya ribuan, dan laporannya ditunggu minggu depan.",
+    replies: {
+      sensus: "Sudah seminggu kami bertanya, dan masih ada ribuan penumpang yang belum ditanya.",
+      survei: "Kami bertanya ke sebagian penumpang di tiap jalur. Laporannya selesai tepat waktu.",
+      kompromin: "Catatan kami hanya berisi jumlah penumpang. Puas atau tidaknya tidak tertulis.",
+    },
     about: "kepuasan penumpang",
     sign: "penumpangnya ribuan, dan laporannya ditunggu minggu depan",
     unwritten: "puas atau tidaknya penumpang",
   },
   {
+    id: "k1",
+    answer: "kompromin",
+    from: "BPS",
+    look: "analyst",
+    text: "Berapa penumpang yang naik dari terminal tahun lalu? Petugas terminal menulis jumlahnya setiap hari.",
+    replies: {
+      sensus: "Petugas kami masih mencari penumpangnya satu per satu. Padahal jumlahnya sudah tertulis di terminal.",
+      survei: "Yang kami dapat hanya perkiraan. Padahal jumlah pastinya tertulis di terminal.",
+      kompromin: "Catatan dari terminal tinggal dijumlahkan. Hari ini juga selesai.",
+    },
+    about: "penumpang terminal",
+    sign: "petugas terminal sudah menulisnya setiap hari",
+  },
+  {
+    id: "s1",
+    answer: "sensus",
+    from: "BPS",
+    look: "analyst",
+    text: "Kami harus mendata semua warung, tanpa ada yang terlewat. Banyak warung belum pernah tercatat di kantor mana pun.",
+    replies: {
+      sensus: "Semua warung sudah didatangi, juga yang belum pernah tercatat.",
+      survei: "Kami baru mendatangi sebagian warung. Yang lain tidak masuk daftar.",
+      kompromin: "Kami membaca catatan dari semua kantor. Banyak warung tidak ada di sana.",
+    },
+    about: "warung",
+    sign: "tidak boleh ada yang terlewat, dan banyak warung belum pernah tercatat",
+  },
+  {
     id: "v2",
     answer: "survei",
-    text: "BPS memantau harga beras yang dibayar pembeli setiap bulan. Penjualnya ribuan.",
+    from: "BPS",
+    look: "analyst",
+    text: "Kira-kira berapa harga beras yang dibayar pembeli bulan ini? Penjualnya ribuan, dan harganya berubah setiap bulan.",
+    replies: {
+      sensus: "Bulan ini sudah habis, dan ribuan penjual belum sempat kami datangi.",
+      survei: "Kami bertanya ke sebagian penjual di tiap pasar. Perkiraan harganya sudah ada.",
+      kompromin: "Semua catatan sudah kami buka. Harga yang dibayar pembeli tidak tertulis di mana pun.",
+    },
     about: "harga beras",
-    sign: "penjualnya ribuan, dan harganya dipantau setiap bulan",
+    sign: "penjualnya ribuan, dan harganya berubah setiap bulan",
     unwritten: "harga yang dibayar pembeli",
+  },
+  {
+    id: "k2",
+    answer: "kompromin",
+    from: "Dinas Pendidikan",
+    look: "treasurer",
+    text: "Berapa siswa SD di tiap kecamatan? Setiap sekolah sudah mengirim data siswanya ke kantor kami.",
+    replies: {
+      sensus: "Petugas kami masih mendatangi siswa satu per satu. Padahal datanya sudah ada di kantor.",
+      survei: "Yang kami dapat hanya perkiraan. Padahal jumlah pastinya sudah ada di kantor.",
+      kompromin: "Data dari semua sekolah tinggal dijumlahkan. Hari ini juga selesai.",
+    },
+    about: "siswa SD",
+    sign: "setiap sekolah sudah mengirim data siswanya",
+  },
+  {
+    id: "s2",
+    answer: "sensus",
+    from: "BPS",
+    look: "analyst",
+    text: "Kami butuh jumlah pasti penduduk di setiap jorong. Warga yang belum punya KTP juga harus terhitung.",
+    replies: {
+      sensus: "Semua rumah sudah didatangi. Warga yang belum punya KTP juga terhitung.",
+      survei: "Kami baru bertanya ke sebagian rumah. Jumlah pastinya belum ada.",
+      kompromin: "Kami membaca catatan KTP. Warga yang belum punya KTP tidak ada di sana.",
+    },
+    about: "penduduk di setiap jorong",
+    sign: "jumlahnya harus pasti, termasuk warga yang belum punya KTP",
   },
   {
     id: "v3",
     answer: "survei",
-    text: "Dinas Kesehatan ingin tahu kira-kira berapa persen keluarga yang mencuci tangan pakai sabun.",
+    from: "Dinas Kesehatan",
+    look: "clerk",
+    text: "Kira-kira berapa persen keluarga yang mencuci tangan pakai sabun? Tidak ada kantor yang mencatatnya.",
+    replies: {
+      sensus: "Petugas kami masih mendatangi ribuan keluarga. Padahal kami hanya butuh perkiraan.",
+      survei: "Kami bertanya ke sebagian keluarga di tiap nagari. Perkiraannya sudah ada.",
+      kompromin: "Semua catatan sudah kami buka. Soal mencuci tangan tidak tertulis di mana pun.",
+    },
     about: "kebiasaan mencuci tangan",
     sign: "yang ditanya hanya kira-kira berapa persen",
     unwritten: "kebiasaan mencuci tangan",
   },
   {
-    id: "v4",
-    answer: "survei",
-    text: "Dinas Pertanian ingin memperkirakan hasil panen jagung sebelum semua petani selesai panen.",
-    about: "panen jagung",
-    sign: "yang diminta perkiraan, sebelum semua petani selesai panen",
-    unwritten: "panen yang belum selesai",
-  },
-  {
-    id: "v5",
-    answer: "survei",
-    text: "Dinas Pariwisata ingin tahu rata-rata belanja wisatawan selama libur panjang.",
-    about: "belanja wisatawan",
-    sign: "yang ditanya hanya rata-ratanya",
-    unwritten: "belanja wisatawan",
-  },
-  {
-    id: "k1",
-    answer: "kompromin",
-    text: "Dinas Kesehatan butuh jumlah kunjungan Puskesmas bulan lalu. Setiap Puskesmas mengirim laporan bulanan.",
-    about: "kunjungan Puskesmas",
-    sign: "setiap Puskesmas sudah mengirim laporan bulanan",
-  },
-  {
-    id: "k2",
-    answer: "kompromin",
-    text: "Bupati bertanya berapa izin usaha yang terbit tahun ini. Semua izin keluar dari satu kantor.",
-    about: "izin usaha",
-    sign: "semua izin keluar dari satu kantor, jadi catatannya ada di sana",
-  },
-  {
     id: "k3",
     answer: "kompromin",
-    text: "Dinas Pendidikan butuh jumlah siswa SD per kecamatan. Setiap sekolah mengisi data siswanya.",
-    about: "siswa SD",
-    sign: "setiap sekolah sudah mengisi data siswanya",
-  },
-  {
-    id: "k4",
-    answer: "kompromin",
-    text: "BPS menyusun jumlah penumpang terminal setahun. Petugas terminal menulisnya setiap hari.",
-    about: "penumpang terminal",
-    sign: "petugas terminal sudah menulisnya setiap hari",
-  },
-  {
-    id: "k5",
-    answer: "kompromin",
-    text: "Dinas Sosial diminta jumlah keluarga yang sudah mengambil beras bantuan. Setiap pengambilan ditandatangani di kantor nagari.",
+    from: "Dinas Sosial",
+    look: "announcer",
+    text: "Berapa keluarga yang sudah mengambil beras bantuan? Setiap yang mengambil menandatangani daftar.",
+    replies: {
+      sensus: "Petugas kami masih bertanya dari rumah ke rumah. Padahal daftarnya sudah ada.",
+      survei: "Yang kami dapat hanya perkiraan. Padahal jumlah pastinya ada di daftar.",
+      kompromin: "Tanda tangan di daftar tinggal dihitung. Hari ini juga selesai.",
+    },
     about: "beras bantuan",
-    sign: "setiap pengambilan sudah ditandatangani di kantor nagari",
+    sign: "setiap yang mengambil sudah menandatangani daftar",
+  },
+  {
+    id: "s3",
+    answer: "sensus",
+    from: "BPS",
+    look: "analyst",
+    text: "Kami harus mendata setiap usaha tani, sampai ke nagari yang paling jauh. Banyak petani belum pernah tercatat di kantor.",
+    replies: {
+      sensus: "Petugas kami sudah sampai ke nagari yang paling jauh. Semua usaha tani tercatat.",
+      survei: "Kami baru bertanya ke sebagian petani. Usaha tani yang lain tidak masuk daftar.",
+      kompromin: "Kami membaca catatan dari semua kantor. Banyak petani tidak ada di sana.",
+    },
+    about: "usaha tani",
+    sign: "setiap usaha tani harus terdata, dan banyak petani belum pernah tercatat",
   },
 ];
 
-export type Picks = Readonly<Record<string, Method>>;
-
-/** What happens in the story when a request is answered with a method. */
-export const OUTCOMES: Readonly<Record<Method, Readonly<Record<Method, string>>>> = {
+/** What happened, above what the person says; by what the request needs and what was chosen. */
+export const ADVICE_TITLES: Readonly<Record<Method, Readonly<Record<Method, string>>>> = {
   sensus: {
-    sensus: "Semuanya didatangi. Tidak ada yang terlewat.",
-    survei: "Hanya sebagian yang didata. Yang lain tidak masuk hitungan.",
-    kompromin: "Yang tidak pernah tercatat di kantor hilang dari hitungan.",
+    sensus: "Semuanya terdata!",
+    survei: "Masih banyak yang belum terdata.",
+    kompromin: "Masih banyak yang belum terdata.",
   },
   survei: {
-    sensus: "Petugas masih mendatangi semuanya satu per satu, padahal jawabannya sudah ditunggu.",
-    survei: "Sebagian ditanya, dan hasilnya cukup untuk memperkirakan semuanya.",
-    kompromin: "Lemari arsip dibuka, tetapi tidak ada catatan yang menjawabnya.",
+    sensus: "Pekerjaannya belum selesai.",
+    survei: "Perkiraannya sudah ada!",
+    kompromin: "Jawabannya tidak ada di catatan.",
   },
   kompromin: {
-    sensus: "Petugas berangkat mendatangi semuanya, padahal jawabannya sudah tercatat di kantor.",
-    survei: "Hasilnya hanya perkiraan, padahal jumlah pastinya sudah tercatat di kantor.",
-    kompromin: "Catatan yang sudah ada dirangkum. Selesai tanpa mendatangi siapa pun.",
+    sensus: "Pekerjaannya belum selesai.",
+    survei: "Jumlah pastinya belum ada.",
+    kompromin: "Jumlahnya sudah ada!",
   },
 };
 
@@ -531,36 +700,5 @@ export function methodHint({ answer, about, sign, unwritten }: DataRequest, pick
   };
 }
 
-function pickRequests(
-  answers: readonly Method[],
-  usedIds: readonly string[],
-  random: () => number
-): readonly DataRequest[] {
-  const taken: DataRequest[] = [];
-  for (const answer of answers) {
-    const free = REQUESTS.filter((r) => r.answer === answer && !taken.includes(r));
-    const fresh = free.filter((r) => !usedIds.includes(r.id));
-    taken.push(shuffled(fresh.length > 0 ? fresh : free, random)[0]);
-  }
-  return shuffled(taken, random);
-}
-
-/** Four requests: every method at least once, one of them twice. */
-export function firstRequests(random: () => number): readonly DataRequest[] {
-  return pickRequests([...METHODS, shuffled(METHODS, random)[0]], [], random);
-}
-
-export function missedRequests(requests: readonly DataRequest[], picks: Picks): readonly DataRequest[] {
-  return requests.filter((request) => picks[request.id] !== request.answer);
-}
-
-/** A new request for every miss, plus one of another method, so the answer is not given by the miss. */
-export function nextRequests(
-  missed: readonly DataRequest[],
-  usedIds: readonly string[],
-  random: () => number
-): readonly DataRequest[] {
-  const answers = missed.map((request) => request.answer);
-  const others = METHODS.filter((method) => method !== answers[0]);
-  return pickRequests([...answers, shuffled(others, random)[0]], usedIds, random);
-}
+/** Every method has to be chosen rightly once. */
+export const FIRST_IN_QUEUE: Queue<Method, DataRequest> = queueOf(REQUESTS, ["survei", "kompromin", "sensus"]);

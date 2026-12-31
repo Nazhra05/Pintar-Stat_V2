@@ -3,12 +3,54 @@
 .l03-stage {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
+}
+
+/* ---------- What is told ---------- */
+.l03-tap {
+  width: 118px;
+  height: 118px;
+}
+
+.l03-street {
+  width: 230px;
+  height: 172px;
+}
+
+.l03-officer {
+  width: auto;
+  height: 144px;
+}
+
+.l03-visitors {
+  display: flex;
+  gap: 18px;
+}
+
+.l03-visitors img {
+  width: 100px;
+  height: 120px;
+}
+
+.l03-pipes .story-mini {
+  width: 210px;
+}
+
+.l03-map {
+  --l03-art: 34px;
+  display: grid;
+  grid-template-columns: repeat(8, var(--l03-art));
+  gap: 3px 2px;
+  padding: 9px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 10px;
+  background: var(--color-teal-soft);
+  box-shadow: 0 4px 0 var(--color-ink-primary);
 }
 
 /* ---------- The nagari ---------- */
 .l03-nagari {
-  --l03-row: clamp(66px, 10dvh, 90px);
+  --l03-row: clamp(66px, 9dvh, 84px);
   --l03-art: 60px;
   position: relative;
   padding: 10px 8px;
@@ -71,11 +113,6 @@
   opacity: 0.55;
 }
 
-.l03-house--known .l03-drop,
-.l03-house--known .l03-tag {
-  animation: l03-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
 /* The street is walked house by house */
 .l03-reached {
   position: absolute;
@@ -85,8 +122,8 @@
   justify-content: center;
 }
 
-.l03-house--walked .l03-reached,
-.l03-house--walked .l03-tag {
+.l03-reached,
+.l03-tag--reached {
   animation: l03-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) var(--l03-delay, 0s) backwards;
 }
 
@@ -95,14 +132,6 @@
     opacity: 0;
     transform: translateY(6px) scale(0.8);
   }
-}
-
-.l03-drop {
-  position: absolute;
-  bottom: 57px;
-  right: calc(50% - 30px);
-  width: 16px;
-  height: 18px;
 }
 
 .l03-tag {
@@ -137,7 +166,7 @@
   z-index: 1;
 }
 
-/* The place the result card is about */
+/* The house or houses that are told about next */
 .l03-house--here::after {
   content: "";
   position: absolute;
@@ -172,49 +201,76 @@
   height: 44px;
 }
 
-/* ---------- Screen 1: answers and estimate ---------- */
-.l03-answers {
+.l03-legend {
+  --l03-art: 26px;
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  gap: 2px 18px;
+  margin: 0;
+  color: var(--color-ink-primary);
+  font-size: 14px;
+}
+
+.l03-legend span {
+  display: flex;
+  align-items: center;
   gap: 6px;
 }
 
+/* A width in percent would count as that of the file when the row is measured */
+.l03-legend .l03-house-art {
+  width: var(--l03-art);
+}
+
+.l03-legend i {
+  width: 20px;
+  height: 7px;
+  border-radius: 3px;
+  background: var(--color-brand-core);
+}
+
+.l03-so-far {
+  margin: 0;
+  color: var(--color-ink-primary);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ---------- Screen 1: answers and estimate ---------- */
+.l03-answers {
+  --l03-art: 26px;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+
 .l03-answer-slot {
-  display: grid;
-  place-items: center;
   width: 26px;
-  height: 28px;
+  height: 27px;
   border-bottom: 2.5px solid var(--color-border-subtle);
 }
 
-.l03-answer-slot .l03-drop {
-  position: static;
-}
-
+/* Its place is kept, so nothing moves when the tenth house has answered */
 .l03-estimate {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--color-ink-primary);
-}
-
-.l03-estimate-row {
   display: flex;
   align-items: center;
   gap: 16px;
+  min-height: 44px;
+  color: var(--color-ink-primary);
 }
 
-.l03-estimate-row input {
+.l03-estimate input {
   flex: 1;
   min-width: 0;
   min-height: 44px;
   accent-color: var(--color-brand-action);
 }
 
-.l03-estimate-row output {
-  min-width: 96px;
+.l03-estimate output {
+  min-width: 100px;
+  font-weight: 700;
   font-size: 20px;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -268,14 +324,9 @@
   transition: transform 110ms ease, box-shadow 110ms ease;
 }
 
-.l03-place:active:not(:disabled) {
+.l03-place:active {
   transform: translateY(3px);
   box-shadow: 0 1px 0 var(--color-ink-primary);
-}
-
-.l03-place:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .l03-place-art {
@@ -287,128 +338,106 @@
 .l03-books {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 
 .l03-book {
-  display: flex;
-  flex-direction: column;
-  padding: 0 0 6px;
-  border: 1px solid var(--color-border-subtle);
-  border-top: 6px solid var(--color-brand-core);
-  border-radius: 12px;
-  background: var(--color-surface);
-  overflow: hidden;
+  display: grid;
+  align-content: start;
+  gap: 8px;
 }
 
 .l03-book h2,
 .l03-complaints h2 {
   margin: 0;
-  padding: 10px 14px 6px;
+  color: var(--color-ink-primary);
   font-size: 14.5px;
   font-weight: 700;
-  color: var(--color-ink-primary);
 }
 
 .l03-record {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 46px;
-  padding: 4px 14px;
-  border: 0;
-  border-top: 1px solid var(--color-surface-muted);
-  background: transparent;
+  position: relative;
+  min-height: 50px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 7px;
+  background: var(--color-surface);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
   color: var(--color-ink-primary);
-  font-size: 14px;
+  font-size: 13.5px;
+  line-height: 1.35;
   text-align: left;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
-.l03-record:disabled {
-  cursor: default;
+.l03-record strong {
+  display: block;
 }
 
 .l03-record[aria-pressed="true"] {
-  background: var(--color-yellow-soft);
-  box-shadow: inset 5px 0 0 var(--color-yellow);
+  background: var(--color-brand-border);
 }
 
-.l03-record-date {
-  flex-shrink: 0;
-  font-variant-numeric: tabular-nums;
+.l03-record[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  right: 9px;
+  bottom: 4px;
+  color: var(--color-brand-deep);
+  font-weight: 700;
 }
 
-.l03-picked {
+.l03-books > .l03-so-far {
   grid-column: 1 / -1;
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  text-align: center;
-  color: var(--color-ink-primary);
 }
 
 /* ---------- Screen 4: the complaint book ---------- */
 .l03-complaints {
-  border: 1px solid var(--color-border-subtle);
-  border-left: 6px solid var(--color-yellow);
-  border-radius: 12px;
+  padding: 8px 14px 10px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 8px;
   background: var(--color-surface);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
 }
 
 .l03-complaints ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
+  gap: 2px 16px;
   margin: 0;
-  padding: 0 14px 12px;
+  padding: 0;
   list-style: none;
-  font-size: 15px;
   color: var(--color-ink-primary);
+  font-size: 15px;
 }
 
 /* ---------- Screen 5: requests ---------- */
-.l03-pile {
-  display: grid;
-  width: min(100%, 520px);
-  margin: 6px auto 26px;
-}
-
-/* All letters share one cell, so the pile keeps its height while it shrinks */
-.l03-letter {
-  grid-area: 1 / 1;
+.l03-request {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 16px;
-  min-height: 220px;
-  padding: 26px 30px;
-  border-radius: 18px;
-  border: 1.5px solid #c3d0de;
-  background: var(--color-surface);
-  box-shadow: 0 6px 18px rgba(14, 26, 43, 0.07);
+  margin-bottom: 10px;
 }
 
-.l03-letter p {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.5;
-  text-align: center;
-  text-wrap: balance;
-  color: var(--color-ink-primary);
-}
-
-.l03-letter:not(.l03-letter--top) > * {
-  visibility: hidden;
-}
-
-.l03-envelope {
-  width: 96px;
-  height: 72px;
+.l03-request img {
   flex-shrink: 0;
+  width: 84px;
+  height: 100px;
+}
+
+.l03-request p {
+  max-width: 440px;
+  margin: 0;
+  color: var(--color-ink-primary);
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.l03-request strong {
+  display: block;
 }
 
 .l03-methods {
@@ -428,55 +457,25 @@
   height: 44px;
 }
 
-.l03-outcomes {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.l03-outcomes li {
-  padding: 12px 16px;
-  border-left: 5px solid;
-  border-radius: 0 12px 12px 0;
-  font-size: 14.5px;
-  line-height: 1.5;
-  color: var(--color-ink-primary);
-}
-
-.l03-outcomes p {
-  margin: 0;
-}
-
-.l03-outcome-result {
-  margin-top: 4px;
-}
-
-.l03-outcomes .l03-outcome--right {
-  border-color: var(--color-brand-core);
-  background: var(--color-brand-soft);
-}
-
-.l03-outcomes .l03-outcome--wrong {
-  border-color: var(--color-accent-solid);
-  background: var(--color-accent-soft);
-}
-
 @media (max-width: 720px) {
   .l03-nagari {
-    --l03-row: clamp(56px, 8.4dvh, 72px);
+    --l03-row: clamp(48px, 7.8dvh, 70px);
     margin: 0 -8px;
-    padding: 6px 4px;
+    padding: 4px;
   }
 
   .l03-house {
-    padding-bottom: 6px;
+    padding-bottom: 5px;
+    border-bottom-width: 4px;
   }
 
   .l03-reached {
-    bottom: 6px;
+    bottom: 5px;
+  }
+
+  .l03-tag {
+    bottom: 0;
+    line-height: 16px;
   }
 
   .l03-walker img {
@@ -484,28 +483,68 @@
     height: 37px;
   }
 
-  .l03-drop {
-    right: 0;
-    bottom: 45px;
-    width: 13px;
-    height: 15px;
-  }
-
-  .l03-answer-slot .l03-drop {
-    width: 16px;
-    height: 18px;
+  .l03-legend {
+    column-gap: 11px;
+    font-size: 13px;
   }
 
   .l03-books {
     grid-template-columns: 1fr;
+    gap: 11px;
   }
 
-  .l03-letter {
-    padding: 22px 20px;
+  .l03-book {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 8px;
   }
 
-  .l03-letter p {
-    font-size: 16.5px;
+  .l03-book h2 {
+    grid-column: 1 / -1;
+  }
+
+  .l03-record {
+    min-height: 46px;
+    font-size: 13px;
+  }
+
+  .l03-tap {
+    width: 86px;
+    height: 86px;
+  }
+
+  .l03-street {
+    width: 176px;
+    height: 132px;
+  }
+
+  .l03-officer {
+    height: 120px;
+  }
+
+  .l03-visitors {
+    gap: 10px;
+  }
+
+  .l03-visitors img {
+    width: 80px;
+    height: 96px;
+  }
+
+  .l03-map {
+    --l03-art: 26px;
+  }
+
+  .l03-request {
+    gap: 12px;
+  }
+
+  .l03-request img {
+    width: 72px;
+    height: 86px;
+  }
+
+  .l03-request p {
+    font-size: 16px;
   }
 
   .l03-method {
