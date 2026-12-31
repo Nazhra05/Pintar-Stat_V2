@@ -6,6 +6,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/
 import { StepIcon } from "@/components/icons/step-icons";
 import { CalculatorContext, CalculatorIcon, DeskCalculator } from "@/components/langkah/ila/desk-calculator";
 import { BulbIcon, HintText } from "@/components/langkah/ila/hint";
+import { Moments, type Beat } from "@/components/langkah/ila/moments";
 import { RuleFill } from "@/components/langkah/ila/rule-fill";
 import { playSound, useMuted, wakeSounds } from "@/components/langkah/ila/sound";
 import { useStageSounds } from "@/components/langkah/ila/stage-sounds";
@@ -37,6 +38,16 @@ export interface IlaInstructionText {
   readonly how: string;
 }
 
+/** A screen in three moments (D-67): what is going on, the work alone, and what came of it. */
+export interface IlaMoments {
+  /** Told once for every `id`, and again from "?". */
+  readonly opening: { readonly id: string; readonly beats: readonly Beat[] };
+  /** The heading above the work: what to do, with the word of the control. */
+  readonly task: string;
+  /** Told instead of the result card; the work stays in sight for `after` ms first. */
+  readonly result?: { readonly beats: readonly Beat[]; readonly after: number };
+}
+
 export interface IlaShellProps {
   readonly title: string;
   readonly stepId?: StepKey;
@@ -50,12 +61,16 @@ export interface IlaShellProps {
    * again from the top bar. Use it instead of `prompt`, so that the stage holds only the activity.
    */
   readonly instruction?: IlaInstructionText;
-  /** For a screen with a clock, which waits while the instruction is read. */
-  readonly onInstructionToggle?: (open: boolean) => void;
+  /**
+   * Replaces `instruction` and what the result card says. While something is told nothing else is on
+   * the screen, and the primary button is only there when it can be used.
+   */
+  readonly moments?: IlaMoments;
   /**
    * The way of working it out on this screen. With it the top bar has a calculator, closed until
    * the learner opens it. Give it on every screen of a Langkah or on none: an icon that comes and
-   * goes tells where something has to be worked out.
+   * goes tells where something has to be worked out. With `moments` that is said in words anyway,
+   * so there it is given only where it is needed.
    */
   readonly howToCount?: ReactNode;
   /**
@@ -154,6 +169,9 @@ export function trackMistakes(before: Mistakes, screen: string, wrong: boolean):
   if (before.wrong === wrong) return before;
   return { ...before, wrong, count: before.count + (wrong ? 1 : 0) };
 }
+
+/** A hint among the moments: the case that went wrong, worked out, and the question for the next one. */
+const hintBeat = ({ explain, ask }: IlaHint): Beat => ({ title: "Petunjuk", say: `${explain} ${ask}` });
 
 /** On a phone the picture comes first: the reason opens by itself after this time, in ms. */
 const REASON_FROM = 1500;
@@ -301,7 +319,7 @@ export function IlaShell({
   prompt,
   subprompt,
   instruction,
-  onInstructionToggle,
+  moments: ownMoments,
   howToCount,
   resultCard = false,
   hint,
@@ -318,9 +336,10 @@ export function IlaShell({
   children,
 }: IlaShellProps) {
   const prefersReduced = Boolean(useReducedMotion());
+  const moments = isCompleteView ? undefined : ownMoments;
   const progressRatio = isCompleteView ? 1 : Math.min(1, (currentStep + 1) / totalSteps);
   const resolvedFeedback = resolveDockFeedback(
-    feedback,
+    moments ? null : feedback,
     whyOpen,
     Boolean(onToggleWhy),
     !primaryDisabled
@@ -342,15 +361,12 @@ export function IlaShell({
   const [readTasks, setReadTasks] = useState<readonly string[]>([]);
   const [reopened, setReopened] = useState(false);
   if (isCompleteView && readTasks.length > 0) setReadTasks([]);
-  const instructionOpen = instruction !== undefined && (reopened || !readTasks.includes(instruction.task));
+  const taskId = moments?.opening.id ?? instruction?.task;
+  const instructionOpen = taskId !== undefined && (reopened || !readTasks.includes(taskId));
   const closeInstruction = () => {
     setReopened(false);
-    if (instruction && !readTasks.includes(instruction.task)) setReadTasks([...readTasks, instruction.task]);
+    if (taskId !== undefined && !readTasks.includes(taskId)) setReadTasks([...readTasks, taskId]);
   };
-
-  useEffect(() => {
-    onInstructionToggle?.(instructionOpen);
-  }, [instructionOpen, onInstructionToggle]);
 
   // The sum stays while a screen is tried again, and a new screen starts at 0
   const [calculator, setCalculator] = useState(CALCULATOR_OFF);
@@ -362,9 +378,6 @@ export function IlaShell({
   }
   if (isCompleteView && calculatorOpen) setCalculatorOpen(false);
   const hasCalculator = howToCount !== undefined && !isCompleteView;
-  // The result card needs its place; afterwards the calculator is back
-  const counting = hasCalculator && calculatorOpen && !resolvedFeedback;
-
   const screenKey = isCompleteView ? "summary" : `step-${currentStep}`;
 
   const [counted, setMistakes] = useState(NO_MISTAKES);
@@ -374,6 +387,8 @@ export function IlaShell({
   // After the first mistake on a screen, once the learner is back at the task. A new task opens its
   // instruction by itself, which would lie over it; opening "?" by hand must not play it again.
   const pointsToInstruction = mistakes.count === 1 && !mistakes.wrong && (reopened || !instructionOpen);
+  const offersHint = hint !== undefined && mistakes.wrong && mistakes.count >= TRIES_BEFORE_HINT;
+  const readHint = () => hint && setMistakes({ ...mistakes, read: { ...hint, at: mistakes.count } });
   const primaryButton = useRef<HTMLButtonElement>(null);
 
   // A new screen starts at its question, not at the scroll position of the previous one
@@ -391,6 +406,61 @@ export function IlaShell({
   // Behind the summary the step is back at 0, where an old result can still stand
   const result = !isCompleteView && feedback && feedback.kind !== "info" ? feedback.kind : null;
   const resultLabel = feedback?.label;
+
+  // The work stays in sight for a moment, so that what has changed on it is seen
+  const [resultTold, setResultTold] = useState(false);
+  const tellAfter = result ? moments?.result?.after : undefined;
+  useEffect(() => {
+    if (tellAfter === undefined) return;
+    const timer = setTimeout(() => setResultTold(true), tellAfter);
+    return () => {
+      clearTimeout(timer);
+      setResultTold(false);
+    };
+  }, [tellAfter]);
+
+  let told: { readonly key: string; readonly view: ReactNode } | null = null;
+  if (moments && instructionOpen) {
+    const read = reopened && mistakes.read ? [hintBeat(mistakes.read)] : [];
+    told = {
+      key: `${moments.opening.id}-${reopened}`,
+      view: (
+        <Moments
+          beats={[...moments.opening.beats, ...read]}
+          label={reopened ? "Kembali ke tugas" : "Mulai"}
+          onDone={closeInstruction}
+        />
+      ),
+    };
+  } else if (moments?.result && result && resultTold) {
+    told = {
+      key: `${screenKey}-${mistakes.count}-${result}-${hintOnCard !== null}`,
+      view: (
+        <Moments
+          beats={hintOnCard ? [hintBeat(hintOnCard)] : moments.result.beats}
+          tone={result}
+          label={primaryLabel}
+          onDone={() => onPrimary?.()}
+        >
+          {offersHint && !hintOnCard ? (
+            <button type="button" className="ila-hint-open" onClick={readHint}>
+              <BulbIcon /> Beri petunjuk
+            </button>
+          ) : null}
+        </Moments>
+      ),
+    };
+  }
+  const toldKey = told?.key;
+  useEffect(() => {
+    if (toldKey) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [toldKey]);
+
+  // What is told needs the place; afterwards the calculator is back
+  const counting = hasCalculator && calculatorOpen && !resolvedFeedback && !told;
+  const hidesPrimary = moments !== undefined && primaryDisabled;
+  const hasDock =
+    !isCompleteView && (!moments || (!told && !result && (hasBack || counting || !primaryDisabled)));
   useEffect(() => {
     if (result) void playSound(result);
   }, [result, resultLabel]);
@@ -437,17 +507,19 @@ export function IlaShell({
                     transition={resolveMotionTransition("springLayout", prefersReduced)}
                   />
                 </div>
-                <div className="ila-step-dots" aria-hidden="true">
-                  {Array.from({ length: totalSteps }).map((_, idx) => {
-                    const cls =
-                      isCompleteView || idx < currentStep
-                        ? "ila-step-dot ila-step-dot--done"
-                        : idx === currentStep
-                          ? "ila-step-dot ila-step-dot--active"
-                          : "ila-step-dot";
-                    return <span key={idx} className={cls} />;
-                  })}
-                </div>
+                {ownMoments ? null : (
+                  <div className="ila-step-dots" aria-hidden="true">
+                    {Array.from({ length: totalSteps }).map((_, idx) => {
+                      const cls =
+                        isCompleteView || idx < currentStep
+                          ? "ila-step-dot ila-step-dot--done"
+                          : idx === currentStep
+                            ? "ila-step-dot ila-step-dot--active"
+                            : "ila-step-dot";
+                      return <span key={idx} className={cls} />;
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -456,18 +528,19 @@ export function IlaShell({
                 <button
                   type="button"
                   // It moves once, when the first instruction that names it has closed
-                  className={`ila-instruction-open ila-calculator-open ${readTasks.length > 0 ? "ila-calculator-open--known" : ""}`}
+                  className={`ila-instruction-open ila-calculator-open ${readTasks.length > 0 && !told ? "ila-calculator-open--known" : ""}`}
                   aria-label={calculatorOpen ? "Tutup kalkulator" : "Buka kalkulator"}
                   aria-expanded={calculatorOpen}
-                  disabled={resolvedFeedback !== null}
+                  disabled={resolvedFeedback !== null || told !== null}
                   onClick={() => setCalculatorOpen(!calculatorOpen)}
                 >
                   <CalculatorIcon />
                 </button>
               ) : null}
-              {instruction ? (
+              {taskId !== undefined ? (
                 <button
                   type="button"
+                  disabled={told !== null}
                   className={`ila-instruction-open ${pointsToInstruction ? "ila-instruction-open--look" : ""}`}
                   aria-label="Lihat petunjuk"
                   onClick={() => setReopened(true)}
@@ -505,10 +578,11 @@ export function IlaShell({
         ) : null}
 
         <main
-          className={`ila-main ${wide ? "ila-main--wide" : ""} ${instruction ? "ila-main--stage-only" : ""}`}
-          {...stageSounds}
+          className={`ila-main ${wide ? "ila-main--wide" : ""} ${taskId === undefined ? "" : "ila-main--stage-only"}`}
+          {...(told ? {} : stageSounds)}
         >
           {instruction ? <h1 className="ila-sr-only">{instruction.task}</h1> : null}
+          {told ? <h1 className="ila-sr-only">{title}</h1> : null}
           {!isCompleteView && (prompt || subprompt) ? (
             currentStep === 0 && resolvedStepKey ? (
               <div className="ila-prompt-block ila-prompt-block--with-icon">
@@ -530,23 +604,31 @@ export function IlaShell({
 
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
-              key={screenKey}
+              key={toldKey ?? screenKey}
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              exit={{
+                opacity: 0,
+                y: prefersReduced ? 0 : -8,
+                // Between moments the next tap comes soon, and must not land on what is leaving
+                ...(ownMoments ? { transition: { duration: 0.12 } } : {}),
+              }}
               transition={resolveMotionTransition("springLayout", prefersReduced)}
               style={{ display: "flex", flexDirection: "column", gap: 18 }}
             >
               {instruction ? <p className="ila-on-stage">{instruction.onStage}</p> : null}
-              <CalculatorContext value={{ calculator, open: counting, write: setCalculator }}>{children}</CalculatorContext>
-              {!isCompleteView && currentStep === 0 ? (
+              {moments && !told ? <h1 className="ila-on-stage">{moments.task}</h1> : null}
+              {told?.view ?? (
+                <CalculatorContext value={{ calculator, open: counting, write: setCalculator }}>{children}</CalculatorContext>
+              )}
+              {!isCompleteView && currentStep === 0 && (!moments || (instructionOpen && !reopened)) ? (
                 <p className="ila-example-note">Angka dan tabel di latihan ini hanya contoh.</p>
               ) : null}
             </motion.div>
           </AnimatePresence>
         </main>
 
-        {!isCompleteView ? (
+        {hasDock ? (
           <footer className={`ila-dock ${resultCard ? "ila-dock--result" : dockTone}`}>
             {resultCard ? (
               <div className="ila-result-slot" role="status" aria-live="polite">
@@ -580,12 +662,12 @@ export function IlaShell({
                                 {feedback.term.note ? <p>{feedback.term.note}</p> : null}
                               </div>
                             ) : null}
-                            {hint && mistakes.wrong && mistakes.count >= TRIES_BEFORE_HINT ? (
+                            {offersHint ? (
                               <button
                                 type="button"
                                 className="ila-hint-open"
                                 onClick={() => {
-                                  setMistakes({ ...mistakes, read: { ...hint, at: mistakes.count } });
+                                  readHint();
                                   // This button goes away, so the keyboard moves on to the next try
                                   primaryButton.current?.focus();
                                 }}
@@ -664,7 +746,7 @@ export function IlaShell({
                       Kembali
                     </button>
                   ) : null}
-                  {primaryHref ? (
+                  {hidesPrimary ? null : primaryHref ? (
                     <Link href={primaryHref} className="ila-cta">
                       {primaryLabel}
                     </Link>

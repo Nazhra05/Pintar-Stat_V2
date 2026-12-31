@@ -27,7 +27,7 @@ export const CARD: LangkahCard = {
     },
   },
   note: <>
-              Rekap hanya bisa dibuat lagi kalau <strong>semua catatannya lengkap</strong>. Jadi simpan
+              Rekap hanya bisa dibuat ulang kalau <strong>semua catatannya lengkap</strong>. Jadi simpan
               catatannya, jangan hanya rekapnya.
             </>,
 };

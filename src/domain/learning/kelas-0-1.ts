@@ -4,7 +4,7 @@ import { seededRandom, shuffled } from "./practice-queue";
 
 /**
  * Data dan Statistik. The learner feels the difference between raw records and processed results by
- * using them: gives papers to two guests, corrects a record and its board, saves folders from a leak.
+ * using them: gives papers to two guests, corrects a record and its board, saves documents from a leak.
  * Definitions: `docs/kurikulum/ringkasan-pembelajaran-pss.md` section 01; `modul-01` page 24
  * (statistical data is expressed in numbers).
  */
@@ -13,6 +13,9 @@ export const LESSON_01_TOTAL_STEPS = 3;
 
 /** Names of the small pictures that show what happened. */
 export type Scene = "delivered" | "returned" | "sent" | "answered" | "late" | "lost";
+
+/** Lower case at the start, for a name of a job in the middle of a sentence. */
+const inside = (who: string) => who.toLowerCase();
 
 /* ---------- Screen 1: two guests, two papers ---------- */
 
@@ -25,9 +28,15 @@ export interface Guest {
   readonly needs: Paper;
   /** What they look for on the paper. */
   readonly seeks: string;
-  readonly outcomes: Readonly<Record<Paper, { readonly scene: Scene; readonly text: string }>>;
-  /** Why the other paper does not help. */
-  readonly missing: string;
+  /** What follows from each paper. */
+  readonly follows: Readonly<Record<Paper, Scene>>;
+  /** What they say when they got the other paper. */
+  readonly complains: string;
+}
+
+interface ListRow {
+  readonly name: string;
+  readonly address: string;
 }
 
 export interface GuestCase {
@@ -35,13 +44,12 @@ export interface GuestCase {
   readonly total: number;
   /** Whom one row of the list stands for. */
   readonly receiver: string;
-  readonly rows: readonly { readonly name: string; readonly address: string; readonly gets: string }[];
+  /** The first two rows of the list. */
+  readonly rows: readonly [ListRow, ListRow];
   readonly recapUnit: string;
   readonly recap: readonly { readonly place: string; readonly count: number }[];
   readonly guests: readonly [Guest, Guest];
 }
-
-const NO_ADDRESS = "Di rekap tidak tertulis nama dan alamat.";
 
 export const GUEST_CASES: readonly GuestCase[] = [
   {
@@ -49,10 +57,8 @@ export const GUEST_CASES: readonly GuestCase[] = [
     total: 48,
     receiver: "anak",
     rows: [
-      { name: "Aldi", address: "Jorong Koto, Sangir", gets: "M" },
-      { name: "Nisa", address: "Jorong Pasar, Pauh Duo", gets: "S" },
-      { name: "Fikri", address: "Jorong Balai, Sungai Pagu", gets: "L" },
-      { name: "Salma", address: "Jorong Koto, Sangir", gets: "M" },
+      { name: "Aldi", address: "Jorong Koto, Sangir" },
+      { name: "Nisa", address: "Jorong Pasar, Pauh Duo" },
     ],
     recapUnit: "anak",
     recap: [
@@ -64,26 +70,20 @@ export const GUEST_CASES: readonly GuestCase[] = [
       {
         who: "Kurir",
         look: "courier",
-        says: "Seragamnya saya antar sekarang, dari rumah ke rumah.",
+        says: "Saya mau mengantar seragam ke rumah tiap anak.",
         needs: "list",
         seeks: "rumah tiap penerima",
-        outcomes: {
-          list: { scene: "delivered", text: "48 seragam sampai di rumah masing-masing." },
-          recap: { scene: "returned", text: "48 seragam kembali ke kantor." },
-        },
-        missing: NO_ADDRESS,
+        follows: { list: "delivered", recap: "returned" },
+        complains: "Saya butuh alamat tiap anak. Di rekap ini hanya ada jumlahnya.",
       },
       {
         who: "Kepala dinas",
         look: "head",
-        says: "Rapat mulai lima menit lagi. Kecamatan mana yang paling banyak menerima?",
+        says: "Saya mau rapat. Kecamatan mana yang paling banyak menerima?",
         needs: "recap",
         seeks: "kecamatan dengan penerima terbanyak",
-        outcomes: {
-          list: { scene: "late", text: "Rapat sudah mulai, daftarnya masih dihitung." },
-          recap: { scene: "answered", text: "Sangir, 21 anak. Terjawab sebelum rapat." },
-        },
-        missing: "Daftar 48 baris harus dihitung dulu satu per satu.",
+        follows: { list: "late", recap: "answered" },
+        complains: "Rapatnya sudah mulai. Daftar ini masih harus dihitung satu per satu.",
       },
     ],
   },
@@ -92,10 +92,8 @@ export const GUEST_CASES: readonly GuestCase[] = [
     total: 36,
     receiver: "keluarga",
     rows: [
-      { name: "Bu Ani", address: "Jorong Balai, Sangir", gets: "1 karung" },
-      { name: "Pak Bujang", address: "Jorong Koto, Pauh Duo", gets: "1 karung" },
-      { name: "Bu Desi", address: "Jorong Pasar, Pauh Duo", gets: "1 karung" },
-      { name: "Pak Hasan", address: "Jorong Koto, Sangir", gets: "1 karung" },
+      { name: "Bu Ani", address: "Jorong Balai, Sangir" },
+      { name: "Pak Bujang", address: "Jorong Koto, Pauh Duo" },
     ],
     recapUnit: "karung",
     recap: [
@@ -110,23 +108,17 @@ export const GUEST_CASES: readonly GuestCase[] = [
         says: "Ada seorang ibu bertanya, apakah namanya terdaftar?",
         needs: "list",
         seeks: "nama seorang ibu",
-        outcomes: {
-          list: { scene: "delivered", text: "Namanya ketemu. Ibu itu pulang dengan lega." },
-          recap: { scene: "lost", text: "Ibu itu pulang tanpa jawaban." },
-        },
-        missing: "Di rekap tidak ada satu nama pun.",
+        follows: { list: "delivered", recap: "lost" },
+        complains: "Ibu itu pulang tanpa jawaban. Di rekap ini tidak ada nama.",
       },
       {
         who: "Kurir",
         look: "courier",
-        says: "Berasnya saya antar hari ini, dari rumah ke rumah.",
+        says: "Saya mau mengantar beras ke rumah tiap keluarga.",
         needs: "list",
         seeks: "rumah tiap penerima",
-        outcomes: {
-          list: { scene: "delivered", text: "36 karung beras sampai di rumah masing-masing." },
-          recap: { scene: "returned", text: "36 karung beras kembali ke gudang." },
-        },
-        missing: NO_ADDRESS,
+        follows: { list: "delivered", recap: "returned" },
+        complains: "Saya butuh alamat tiap keluarga. Di rekap ini hanya ada jumlahnya.",
       },
     ],
   },
@@ -135,10 +127,8 @@ export const GUEST_CASES: readonly GuestCase[] = [
     total: 40,
     receiver: "petani",
     rows: [
-      { name: "Pak Edi", address: "Jorong Pasar, Sangir", gets: "1 peti" },
-      { name: "Bu Yusna", address: "Jorong Koto, Sungai Pagu", gets: "1 peti" },
-      { name: "Pak Malin", address: "Jorong Balai, Sungai Pagu", gets: "1 peti" },
-      { name: "Bu Erna", address: "Jorong Koto, Sangir", gets: "1 peti" },
+      { name: "Pak Edi", address: "Jorong Pasar, Sangir" },
+      { name: "Bu Yusna", address: "Jorong Koto, Sungai Pagu" },
     ],
     recapUnit: "peti",
     recap: [
@@ -150,26 +140,20 @@ export const GUEST_CASES: readonly GuestCase[] = [
       {
         who: "Sopir truk",
         look: "driver",
-        says: "Tiga truk siap berangkat, satu untuk setiap kecamatan. Berapa peti isinya?",
+        says: "Tiap kecamatan dapat satu truk. Berapa peti isi tiap truk?",
         needs: "recap",
         seeks: "jumlah peti untuk tiap truk",
-        outcomes: {
-          list: { scene: "late", text: "Sudah sore, dan petinya masih dihitung." },
-          recap: { scene: "sent", text: "Ketiga truk berangkat dengan isi yang pas." },
-        },
-        missing: "Daftar 40 baris harus dipilah dan dihitung dulu.",
+        follows: { list: "late", recap: "sent" },
+        complains: "Sudah sore, dan truknya belum berangkat. Daftar ini masih harus dihitung satu per satu.",
       },
       {
         who: "Penyiar radio",
         look: "announcer",
-        says: "Sebentar lagi saya siaran. Kecamatan mana yang paling banyak menerima?",
+        says: "Saya mau siaran. Kecamatan mana yang paling banyak menerima?",
         needs: "recap",
         seeks: "kecamatan dengan penerima terbanyak",
-        outcomes: {
-          list: { scene: "late", text: "Siaran selesai, daftarnya belum selesai dihitung." },
-          recap: { scene: "answered", text: "Koto Parik Gadang Diateh, 19 peti. Terjawab di siaran." },
-        },
-        missing: "Dari daftar itu, jumlah tiap kecamatan belum kelihatan.",
+        follows: { list: "late", recap: "answered" },
+        complains: "Siarannya sudah selesai. Daftar ini belum selesai dihitung.",
       },
     ],
   },
@@ -178,10 +162,8 @@ export const GUEST_CASES: readonly GuestCase[] = [
     total: 45,
     receiver: "keluarga",
     rows: [
-      { name: "Bu Lena", address: "Jorong Koto, Pauh Duo", gets: "1 kelambu" },
-      { name: "Pak Syaf", address: "Jorong Balai, Sangir", gets: "1 kelambu" },
-      { name: "Bu Rosna", address: "Jorong Pasar, Pauh Duo", gets: "1 kelambu" },
-      { name: "Pak Uda", address: "Jorong Koto, Sangir", gets: "1 kelambu" },
+      { name: "Bu Lena", address: "Jorong Koto, Pauh Duo" },
+      { name: "Pak Syaf", address: "Jorong Balai, Sangir" },
     ],
     recapUnit: "kelambu",
     recap: [
@@ -193,26 +175,20 @@ export const GUEST_CASES: readonly GuestCase[] = [
       {
         who: "Petugas gudang",
         look: "storekeeper",
-        says: "Saya isi tiga kardus, satu untuk setiap kecamatan. Berapa kelambu isinya?",
+        says: "Tiap kecamatan dapat satu kardus. Berapa kelambu isi tiap kardus?",
         needs: "recap",
         seeks: "jumlah kelambu untuk tiap kardus",
-        outcomes: {
-          list: { scene: "late", text: "Gudang hampir tutup, kelambunya masih dihitung." },
-          recap: { scene: "sent", text: "Ketiga kardus terisi pas dan langsung berangkat." },
-        },
-        missing: "Daftar 45 baris harus dipilah dan dihitung dulu.",
+        follows: { list: "late", recap: "sent" },
+        complains: "Gudang hampir tutup. Daftar ini masih harus dihitung satu per satu.",
       },
       {
         who: "Kepala dinas",
         look: "head",
-        says: "Saya mau mampir ke rumah dua penerima. Kelambunya sudah dipakai atau belum?",
+        says: "Saya mau mengunjungi rumah dua penerima. Di mana alamatnya?",
         needs: "list",
         seeks: "rumah dua penerima",
-        outcomes: {
-          list: { scene: "delivered", text: "Dua rumah dikunjungi. Kelambunya sudah terpasang." },
-          recap: { scene: "lost", text: "Mobilnya berputar-putar, rumahnya tidak ketemu." },
-        },
-        missing: NO_ADDRESS,
+        follows: { list: "delivered", recap: "lost" },
+        complains: "Rumahnya tidak ketemu. Di rekap ini tidak ada alamat.",
       },
     ],
   },
@@ -220,6 +196,27 @@ export const GUEST_CASES: readonly GuestCase[] = [
 
 export function guestCase(round: number): GuestCase {
   return GUEST_CASES[round % GUEST_CASES.length];
+}
+
+/**
+ * What is going on, told before the work; `captionOf` reads the marks. The three screens are one day at
+ * the office: morning, noon and afternoon. Another case is told in one go.
+ */
+export function guestStory(round: number): readonly string[] {
+  const { goods, total, receiver, guests } = guestCase(round);
+  const [first, second] = guests;
+  return round === 0
+    ? [
+        `Pagi ini kantormu membagikan ${goods} gratis untuk ${total} ${receiver}. Kamu memegang ^daftar nama dan ^rekap jumlahnya.`,
+        `^${first.who} dan ^${inside(second.who)} datang. Mereka membutuhkan data itu.`,
+      ]
+    : [
+        `Sekarang kantormu membagikan ${goods} untuk ${total} ${receiver}. ^${first.who} dan ^${inside(second.who)} membutuhkan datanya.`,
+      ];
+}
+
+export function guestTask({ guests }: GuestCase): string {
+  return `Berikan kertas yang tepat kepada ${inside(guests[0].who)} dan ${inside(guests[1].who)}`;
 }
 
 export type GivenPapers = readonly [Paper | null, Paper | null];
@@ -270,6 +267,23 @@ export function harvestCase(round: number): HarvestCase {
   return HARVEST_CASES[round % HARVEST_CASES.length];
 }
 
+export function harvestStory(round: number): readonly string[] {
+  const current = harvestCase(round);
+  const caller = current.farmers[current.caller];
+  const wrong = `Panennya ${current.correct} kg, tetapi tercatat ${current.records[current.caller]} kg.`;
+  return round === 0
+    ? [
+        `Kedua tamu sudah pulang. Kantormu juga mencatat panen ${current.crop} empat petani di ^buku, lalu menulis total dan rata-ratanya di ^papan.`,
+        `Siangnya, ^${caller} menelepon. ${wrong}`,
+      ]
+    : [`Ada telepon lain, kali ini tentang panen ${current.crop}. ^${caller} menelepon. ${wrong}`];
+}
+
+/** Told once the record is right, before the sums. */
+export function boardStory(current: HarvestCase): string {
+  return `Catatan ${current.farmers[current.caller]} sudah betul. Sekarang total dan rata-rata di ^papan harus ^dihitung ulang.`;
+}
+
 export function boardOf(records: readonly number[]) {
   const total = records.reduce((sum, record) => sum + record, 0);
   return { total, average: total / records.length };
@@ -282,41 +296,25 @@ export function correctedRecords(current: HarvestCase): readonly number[] {
 /** A record by its position, or one of the two numbers on the board. */
 export type NumberTap = number | "total" | "average";
 
-/** What follows when another number than the caller's record is changed; null for the caller's record. */
-export function tapConsequence(
+/** What another number than the caller's record leads to, told by the one it is about; null for the caller's record. */
+export function tapProblem(
   current: HarvestCase,
   tap: NumberTap
-): { readonly scene: Scene; readonly stage: string; readonly label: string; readonly why: string } | null {
+): { readonly title: string; readonly farmer: string; readonly says: string } | null {
   if (tap === current.caller) return null;
-  if (tap === "average") {
-    return current.correct > current.records[current.caller]
-      ? {
-          scene: "returned",
-          stage: `Bantuan bibit ${current.crop} dihentikan.`,
-          label: `Rata-rata di papan sekarang ${current.correct} kg.`,
-          why: "Panen dikira melimpah, seolah-olah semua orang mendapat sebanyak itu.",
-        }
-      : {
-          scene: "sent",
-          stage: "Bantuan dikirim ke nagari yang tidak membutuhkannya.",
-          label: `Rata-rata di papan sekarang ${current.correct} kg.`,
-          why: "Panen dikira gagal, seolah-olah semua orang hanya mendapat sebanyak itu.",
-        };
-  }
-  if (tap === "total") {
+  if (typeof tap === "number") {
+    const farmer = current.farmers[tap];
     return {
-      scene: "sent",
-      stage: "Bantuan dikirim ke nagari yang tidak membutuhkannya.",
-      label: `Total di papan sekarang ${current.correct} kg.`,
-      why: "Panen dikira gagal, karena panen satu orang terbaca sebagai panen empat orang.",
+      title: `Catatan ${farmer} jadi salah.`,
+      farmer,
+      says: `Panen saya ${current.records[tap]} kg, dan saya tidak pernah menelepon.`,
     };
   }
-  return {
-    scene: "lost",
-    stage: `${current.farmers[tap]} datang ke kantor dengan bingung.`,
-    label: `Panen ${current.farmers[tap]} sekarang tertulis ${current.correct} kg.`,
-    why: `Padahal panennya ${current.records[tap]} kg, dan ia tidak pernah menelepon.`,
-  };
+  const own = `${current.correct} kg itu panen saya sendiri.`;
+  const farmer = current.farmers[current.caller];
+  return tap === "total"
+    ? { title: "Total di papan jadi salah.", farmer, says: `${own} Total di papan itu panen kami berempat.` }
+    : { title: "Rata-rata di papan jadi salah.", farmer, says: `${own} Rata-rata di papan dihitung dari panen kami berempat.` };
 }
 
 /** Another number than the record of the caller was changed; the next try brings another call. */
@@ -353,15 +351,15 @@ export function boardProblem(
   if (typed.total !== total) {
     return {
       which: "total",
-      label: `Total di papan sekarang ${input.total} kg.`,
-      why: "Itu belum cocok dengan empat catatan di buku.",
+      label: "Total di papan belum cocok.",
+      why: `Kamu menulis ${input.total} kg. Jumlah keempat catatan di buku bukan itu.`,
     };
   }
   return typed.average === average
     ? null
     : {
         which: "average",
-        label: `Rata-rata di papan sekarang ${input.average} kg.`,
+        label: "Rata-rata di papan belum cocok.",
         why: `Kalau ${people} orang masing-masing mendapat ${input.average} kg, totalnya ${writeDecimal(typed.average * people)} kg, bukan ${total}.`,
       };
 }
@@ -380,115 +378,150 @@ export function boardHint(current: HarvestCase, which: "total" | "average"): Ila
       };
 }
 
-/* ---------- Screen 3: a leaking roof, room for three folders ---------- */
+/* ---------- Screen 3: a leaking roof, one document out of each pair ---------- */
 
-export const HANDS_FULL = 3;
-/** Enough to read six folders, short enough to feel it. When it is over, nothing is lost. */
-export const LEAK_SECONDS = 45;
+export function leakStory(round: number): string {
+  return round === 0
+    ? "Sorenya hujan deras, dan atap kantor ^bocor. Dari tiap pasang dokumen, kamu hanya sempat membawa ^satu. Yang tertinggal akan basah."
+    : "Atap di ruang lain juga ^bocor. Lagi-lagi, dari tiap pasang dokumen kamu hanya sempat membawa ^satu.";
+}
+
+/** How a document looks. Records are written down one by one, statistics are shown in many ways. */
+export type RecordForm = "log" | "list" | "form";
+export type StatisticForm = "number" | "bars" | "line" | "pie" | "table";
+
+const FORM_NAMES: Readonly<Record<StatisticForm, string>> = {
+  number: "satu angka",
+  bars: "grafik batang",
+  line: "grafik garis",
+  pie: "diagram lingkaran",
+  table: "tabel",
+};
+
+type Rows = readonly (readonly [name: string, value: string])[];
 
 interface Topic {
   readonly id: string;
-  readonly raw: { readonly title: string; readonly lines: readonly string[] };
-  readonly result: { readonly title: string; readonly lines: readonly string[] };
-  /** What the result still tells, and what only the raw records knew. */
+  readonly name: string;
+  readonly raw: { readonly title: string; readonly form: RecordForm; readonly rows: Rows };
+  /** `heads` for a table. */
+  readonly result: {
+    readonly title: string;
+    readonly form: StatisticForm;
+    readonly rows: Rows;
+    readonly heads?: readonly [string, string];
+  };
+  /** What the result still tells, and what only the records knew. */
   readonly kept: string;
   /** How the result is made once more. */
   readonly again: string;
   readonly nobodyKnows: string;
 }
 
-/** One of the three raw folders of every cabinet is full of numbers, the other two are plain. */
+/** In every cabinet the statistics are one figure, one chart, and a table or another chart. */
 export const CABINETS: readonly (readonly Topic[])[] = [
   [
     {
       id: "vaksin",
-      raw: { title: "Suhu kulkas vaksin tiap pagi", lines: ["1 Juni 4,2", "2 Juni 8,6", "3 Juni 3,9"] },
-      result: { title: "Suhu tertinggi kulkas vaksin", lines: ["Juni 8,6"] },
+      name: "Kulkas vaksin",
+      raw: { title: "Suhu tiap pagi", form: "log", rows: [["1 Juni", "4,2 °C"], ["2 Juni", "8,6 °C"], ["3 Juni", "3,9 °C"]] },
+      result: { title: "Suhu tertinggi", form: "number", rows: [["Juni", "8,6 °C"]] },
       kept: "Suhu tertingginya",
       again: "Dari suhu tiap pagi, suhu tertingginya bisa dicari lagi.",
       nobodyKnows: "hari apa kulkasnya terlalu panas",
     },
     {
       id: "jalan",
-      raw: { title: "Laporan jalan rusak", lines: ["Jalan pasar, Sangir", "Jalan sekolah, Pauh Duo"] },
-      result: { title: "Jalan rusak per kecamatan", lines: ["Sangir 14", "Sungai Pagu 9", "Pauh Duo 11"] },
+      name: "Jalan rusak",
+      raw: { title: "Laporan warga", form: "list", rows: [["Jalan pasar", "Sangir"], ["Jalan sekolah", "Pauh Duo"]] },
+      result: { title: "Jumlah per kecamatan", form: "bars", rows: [["Sangir", "14"], ["Sungai Pagu", "9"], ["Pauh Duo", "11"]] },
       kept: "Jumlahnya",
-      again: "Dari laporannya, jumlah per kecamatan bisa dihitung lagi.",
+      again: "Dari laporan warga, jumlah per kecamatan bisa dihitung lagi.",
       nobodyKnows: "jalan mana yang rusak",
     },
     {
       id: "usaha",
-      raw: { title: "Formulir usaha warga", lines: ["Bu Ida, warung", "Pak Roni, bengkel"] },
-      result: { title: "Banyaknya usaha menurut jenis", lines: ["Warung 120", "Bengkel 35", "Penjahit 28"] },
+      name: "Usaha warga",
+      raw: { title: "Formulir pemilik", form: "form", rows: [["Nama", "Bu Ida"], ["Usaha", "Warung"]] },
+      result: { title: "Jumlah per jenis", form: "table", heads: ["Jenis", "Usaha"], rows: [["Warung", "120"], ["Bengkel", "35"], ["Penjahit", "28"]] },
       kept: "Jumlahnya",
-      again: "Dari formulirnya, banyaknya usaha bisa dihitung lagi.",
+      again: "Dari formulir pemilik, jumlah per jenis bisa dihitung lagi.",
       nobodyKnows: "usaha itu milik siapa saja",
     },
   ],
   [
     {
       id: "balita",
-      raw: { title: "Timbangan balita di posyandu", lines: ["Naya 9,1 kg", "Rafi 7,4 kg", "Tiara 10,2 kg"] },
-      result: { title: "Rata-rata berat balita", lines: ["8,9 kg"] },
+      name: "Berat balita",
+      raw: { title: "Timbangan posyandu", form: "log", rows: [["Naya", "9,1 kg"], ["Rafi", "7,4 kg"], ["Tiara", "10,2 kg"]] },
+      result: { title: "Rata-rata berat", form: "number", rows: [["Rata-rata", "8,9 kg"]] },
       kept: "Rata-ratanya",
-      again: "Dari timbangannya, rata-ratanya bisa dihitung lagi.",
+      again: "Dari timbangan posyandu, rata-ratanya bisa dihitung lagi.",
       nobodyKnows: "balita mana yang beratnya kurang",
     },
     {
       id: "air",
-      raw: { title: "Buku keluhan air", lines: ["April, rumah Pak Adi", "Mei, rumah Bu Sari"] },
-      result: { title: "Grafik keluhan air per bulan", lines: ["April 12", "Mei 19", "Juni 23"] },
+      name: "Keluhan air",
+      raw: { title: "Buku keluhan", form: "list", rows: [["Rumah Pak Adi", "April"], ["Rumah Bu Sari", "Mei"]] },
+      result: { title: "Jumlah per bulan", form: "line", rows: [["April", "12"], ["Mei", "19"], ["Juni", "23"]] },
       kept: "Grafiknya",
-      again: "Dari buku keluhannya, grafiknya bisa digambar lagi.",
+      again: "Dari buku keluhan, grafik per bulan bisa digambar lagi.",
       nobodyKnows: "rumah siapa yang airnya mati",
     },
     {
       id: "pelatihan",
-      raw: { title: "Daftar hadir pelatihan", lines: ["Yuni, puskesmas", "Hendra, sekolah"] },
-      result: { title: "Peserta pelatihan per kantor", lines: ["Puskesmas 18", "Sekolah 25", "Kecamatan 12"] },
+      name: "Peserta pelatihan",
+      raw: { title: "Daftar hadir", form: "form", rows: [["Nama", "Yuni"], ["Kantor", "Puskesmas"]] },
+      result: { title: "Peserta per kantor", form: "pie", rows: [["Sekolah", "25"], ["Puskesmas", "18"], ["Kecamatan", "12"]] },
       kept: "Jumlah pesertanya",
-      again: "Dari daftar hadirnya, jumlah per kantor bisa dihitung lagi.",
+      again: "Dari daftar hadir, peserta per kantor bisa dihitung lagi.",
       nobodyKnows: "siapa saja yang sudah dilatih",
     },
   ],
   [
     {
       id: "hujan",
-      raw: { title: "Catatan hujan harian", lines: ["1 Juli 12 mm", "2 Juli 48 mm", "3 Juli 5 mm"] },
-      result: { title: "Total hujan sebulan", lines: ["Juli 310 mm"] },
+      name: "Hujan bulan Juli",
+      raw: { title: "Catatan harian", form: "log", rows: [["1 Juli", "12 mm"], ["2 Juli", "48 mm"], ["3 Juli", "5 mm"]] },
+      result: { title: "Total sebulan", form: "number", rows: [["Juli", "310 mm"]] },
       kept: "Totalnya",
       again: "Dari catatan harian, totalnya bisa dijumlahkan lagi.",
       nobodyKnows: "hari apa hujannya paling deras",
     },
     {
       id: "rumah",
-      raw: { title: "Laporan rumah rusak", lines: ["Pak Udin, Sangir", "Bu Marni, Pauh Duo"] },
-      result: { title: "Rumah rusak per kecamatan", lines: ["Sangir 31", "Sungai Pagu 26", "Pauh Duo 17"] },
+      name: "Rumah rusak",
+      raw: { title: "Laporan pemilik", form: "form", rows: [["Nama", "Pak Udin"], ["Alamat", "Sangir"]] },
+      result: { title: "Jumlah per kecamatan", form: "table", heads: ["Tempat", "Rumah"], rows: [["Sangir", "31"], ["Sungai Pagu", "26"], ["Pauh Duo", "17"]] },
       kept: "Jumlahnya",
-      again: "Dari laporannya, jumlah per kecamatan bisa dihitung lagi.",
+      again: "Dari laporan pemilik, jumlah per kecamatan bisa dihitung lagi.",
       nobodyKnows: "rumah siapa yang harus diperbaiki",
     },
     {
       id: "pasien",
-      raw: { title: "Buku pasien puskesmas", lines: ["Bu Erna, demam", "Pak Doni, batuk"] },
-      result: { title: "Banyaknya pasien menurut penyakit", lines: ["Demam 64", "Batuk 51", "Diare 22"] },
+      name: "Pasien puskesmas",
+      raw: { title: "Buku pasien", form: "list", rows: [["Bu Erna", "demam"], ["Pak Doni", "batuk"]] },
+      result: { title: "Jumlah per penyakit", form: "bars", rows: [["Demam", "64"], ["Batuk", "51"], ["Diare", "22"]] },
       kept: "Jumlahnya",
-      again: "Dari buku pasiennya, banyaknya pasien bisa dihitung lagi.",
+      again: "Dari buku pasien, jumlah per penyakit bisa dihitung lagi.",
       nobodyKnows: "siapa saja yang sakit",
     },
   ],
 ];
 
-export interface Folder {
+export interface Doc {
   readonly id: string;
   readonly topic: Topic;
   readonly kind: "raw" | "result";
   readonly title: string;
-  readonly lines: readonly string[];
+  readonly form: RecordForm | StatisticForm;
+  readonly rows: Rows;
+  readonly heads?: readonly [string, string];
 }
+export type Pair = readonly [Doc, Doc];
 
-/** Which folder of each pair comes first. Never the same kind three times, so a place is no answer. */
-const FIRST_KINDS: readonly (readonly Folder["kind"][])[] = [
+/** Which document of each pair comes first. Never the same kind three times, so a place is no answer. */
+const FIRST_KINDS: readonly (readonly Doc["kind"][])[] = [
   ["result", "raw", "result"],
   ["raw", "result", "result"],
   ["result", "raw", "raw"],
@@ -497,61 +530,56 @@ const FIRST_KINDS: readonly (readonly Folder["kind"][])[] = [
   ["raw", "raw", "result"],
 ];
 
-/** The six folders of a round in pairs: the records and the result about the same thing, side by side. */
-export function cabinetFolders(round: number): readonly Folder[] {
+const rawOf = (topic: Topic): Doc => ({ id: `${topic.id}-raw`, topic, kind: "raw", ...topic.raw });
+const resultOf = (topic: Topic): Doc => ({ id: `${topic.id}-result`, topic, kind: "result", ...topic.result });
+
+/** The records and the statistic about the same thing, for the three things of a round. */
+export function cabinetPairs(round: number): readonly Pair[] {
   const firstKinds = FIRST_KINDS[round % FIRST_KINDS.length];
-  return shuffled(CABINETS[round % CABINETS.length], seededRandom(round + 11)).flatMap((topic, i) => {
-    const raw: Folder = { id: `${topic.id}-raw`, topic, kind: "raw", ...topic.raw };
-    const result: Folder = { id: `${topic.id}-result`, topic, kind: "result", ...topic.result };
-    return firstKinds[i] === "raw" ? [raw, result] : [result, raw];
-  });
+  return shuffled(CABINETS[round % CABINETS.length], seededRandom(round + 11)).map((topic, i): Pair =>
+    firstKinds[i] === "raw" ? [rawOf(topic), resultOf(topic)] : [resultOf(topic), rawOf(topic)]
+  );
 }
 
-export function carryFolder(carried: readonly string[], id: string): readonly string[] {
-  if (carried.includes(id)) return carried.filter((other) => other !== id);
-  return carried.length < HANDS_FULL ? [...carried, id] : carried;
+/** One of a pair: the other one is put back. A second tap puts it back too. */
+export function carryDoc(carried: readonly string[], { id, topic }: Doc): readonly string[] {
+  const others = carried.filter((other) => other !== rawOf(topic).id && other !== resultOf(topic).id);
+  return carried.includes(id) ? others : [...others, id];
 }
 
 export type Fate = "saved" | "remade" | "lost";
 
-/** A wet result can be made again from its records; wet records cannot be made again from anything. */
-export function fateOf(folder: Folder, carried: readonly string[]): Fate {
-  if (carried.includes(folder.id)) return "saved";
-  return folder.kind === "result" && carried.includes(`${folder.topic.id}-raw`) ? "remade" : "lost";
+/** A wet statistic can be made again from its records; wet records cannot be made again from anything. */
+export function fateOf({ id, kind, topic }: Doc, carried: readonly string[]): Fate {
+  if (carried.includes(id)) return "saved";
+  return kind === "result" && carried.includes(rawOf(topic).id) ? "remade" : "lost";
 }
 
-/** Null when all three raw folders are out. Prefers a loss of which the result was carried. */
+/** The first pair of which the records got wet; null when all three are out. */
 export function leakLoss(
-  folders: readonly Folder[],
+  pairs: readonly Pair[],
   carried: readonly string[]
-): { readonly folder: Folder; readonly why: string } | null {
-  const lost = folders.filter((folder) => folder.kind === "raw" && fateOf(folder, carried) === "lost");
-  const resultOut = (folder: Folder) => carried.includes(`${folder.topic.id}-result`);
-  const folder = lost.find(resultOut) ?? lost[0];
-  if (!folder) return null;
-  const { kept, nobodyKnows } = folder.topic;
+): { readonly pair: Pair; readonly raw: Doc; readonly why: string } | null {
+  const pair = pairs.find(([{ topic }]) => !carried.includes(rawOf(topic).id));
+  if (!pair) return null;
+  const { topic } = pair[0];
+  return { pair, raw: rawOf(topic), why: `${topic.kept} masih ada, tetapi ${topic.nobodyKnows} tidak ada yang tahu lagi.` };
+}
+
+/** What is told when all records are out: the statistics of this cabinet, each named by its form. */
+export function remadeStatistics(round: number): { readonly say: string; readonly docs: readonly Doc[] } {
+  const docs = CABINETS[round % CABINETS.length].map(resultOf);
+  const [first, second, third] = docs.map((doc) => FORM_NAMES[doc.form as StatisticForm]);
   return {
-    folder,
-    why: resultOut(folder)
-      ? `${kept} masih ada, tetapi ${nobodyKnows} tidak ada yang tahu lagi.`
-      : `Tidak ada yang tahu lagi ${nobodyKnows}.`,
+    say: `Dari data mentah yang kamu bawa, semua *statistik* ini bisa dibuat ulang: ^${first}, ^${second}, dan ^${third}.`,
+    docs,
   };
 }
 
-/** The next try brings another cabinet, so the loss that the result card names is worked out to its end. */
-export function leakHint(folders: readonly Folder[], carried: readonly string[], lost: Folder): IlaHint {
-  const { raw, result, again } = lost.topic;
-  const ask = `Di lemari berikutnya, map mana yang seperti ${raw.title}?`;
-  if (carried.includes(`${lost.topic.id}-result`)) {
-    return {
-      explain: `Kamu membawa ${result.title}, sedangkan ${raw.title} basah. ${again} Dari ${result.title} saja, isi ${raw.title} tidak bisa kembali.`,
-      ask,
-    };
-  }
-  // Without the result of what was lost, both folders about another thing were carried
-  const twice = folders.find(({ kind, topic }) => kind === "result" && carried.includes(`${topic.id}-result`))!.topic;
+/** The next try brings another cabinet, so the loss that was told is worked out to its end. */
+export function leakHint({ topic, title }: Doc): IlaHint {
   return {
-    explain: `Kamu membawa ${twice.raw.title} dan ${twice.result.title} sekaligus. ${twice.again} Satu tempat di tanganmu bisa untuk ${raw.title}, yang tidak bisa dibuat ulang.`,
-    ask,
+    explain: `Kamu membawa ${topic.result.title}, sedangkan ${title} basah. ${topic.again} Sebaliknya tidak bisa.`,
+    ask: "Di lemari berikutnya, dokumen mana yang bisa dibuat dari pasangannya?",
   };
 }

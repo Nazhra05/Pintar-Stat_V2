@@ -1,88 +1,83 @@
 // The hint after three wrong tries, on every screen of 0.1 (360 px wide on mobile): the button only at the third,
-// the hint above the dock, and "?" shows it again. "?" also draws the eye once, after the first wrong try. Run from `up --state course-done`.
+// and "?" tells the story again with the hint at its end. "?" also draws the eye once, after the first wrong try.
+// For the Langkah with a result card: `hints-random.mjs`. Run from `up --state course-done`.
 export default async function hints({ page, expect, step, shot }) {
   page.setDefaultTimeout(6000);
-  const phone = page.viewportSize().width < 500;
-  if (phone) await page.setViewportSize({ width: 360, height: 740 });
+  if (page.viewportSize().width < 500) await page.setViewportSize({ width: 360, height: 640 });
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
   const button = (name) => page.getByRole("button", { name });
-  const hintButton = page.locator(".ila-dock").getByRole("button", { name: "Beri petunjuk" });
-  const card = page.locator(".ila-result");
-  const mulai = async () => {
-    const b = page.locator("dialog[open]").getByRole("button", { name: "Mulai" });
-    if (await page.locator("dialog[open]").count()) { await b.click(); await expect(page.locator("dialog[open]")).toHaveCount(0); }
+  const hintButton = button("Beri petunjuk");
+  const next = page.locator(".moment-next");
+  const all = async () => { await page.locator(".moment-say").click({ force: true }); await expect(next).toBeVisible(); };
+  // Through everything that is told, up to the work; returns the last text
+  const listen = async () => {
+    let text = "";
+    for (;;) {
+      await all(); text = await page.locator(".moment").innerText();
+      const label = await next.innerText(); await next.click(); await page.waitForTimeout(450);
+      if (label !== "Lanjut") return text;
+    }
   };
   await page.addInitScript(() => {
     window.looks = 0;
     document.addEventListener("animationstart", (event) => { if (event.animationName === "ila-instruction-ring") window.looks += 1; });
   });
   const looks = () => page.evaluate(() => window.looks);
-  const open = async (langkah, at) => {
-    await page.goto(`/belajar/kelas-0/langkah-${langkah}`);
-    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [`ila-progress:kelas-0-${langkah}`, String(at)]);
-    await page.reload(); await page.waitForLoadState("networkidle");
-    await expect(page.locator("dialog[open]")).toBeVisible(); await mulai();
+  const open = async (at) => {
+    await page.goto("/belajar/kelas-0/langkah-1");
+    await page.evaluate((v) => localStorage.setItem("ila-progress:kelas-0-1", v), String(at));
+    await page.reload(); await page.waitForLoadState("networkidle"); await page.waitForTimeout(500);
+    await listen();
   };
-  // attempt(i) ends with a wrong result; `again` is the button for another try
-  const stuck = async (name, langkah, at, attempt, again) => {
+  // attempt(i) ends with a wrong result; `again` is the button for another try, `story` whether a new case is told
+  const stuck = async (name, at, attempt, again, story) => {
     step(`${name}: two wrong tries without a button, the third with one`);
-    await open(langkah, at);
+    await open(at);
     for (let i = 0; i < 3; i++) {
-      await mulai();
       await attempt(i);
-      await expect(card).toHaveClass(/ila-result--wrong/);
+      await expect(page.locator(".moments--wrong")).toBeVisible(); await all();
+      while ((await next.innerText()) !== again) { await expect(hintButton).toHaveCount(0); await next.click(); await page.waitForTimeout(100); await all(); }
       if (i < 2) {
         await expect(hintButton).toHaveCount(0); expect(await looks()).toBe(i);
-        await dock(again).click(); await expect(card).toHaveCount(0);
-        if (await page.locator("dialog[open]").count()) { step("a new task: \"?\" waits for its instruction to close"); expect(await looks()).toBe(i); await mulai(); }
+        await next.click(); await page.waitForTimeout(450);
+        if (story) await listen();
         await expect.poll(looks).toBe(1);
-        if (i === 0) {
-          // Held in the middle, or the picture comes too late
-          await page.locator(".ila-instruction-open--look").evaluate((look) => look.getAnimations({ subtree: true }).forEach((a) => { a.pause(); a.currentTime = 850; }));
-          await shot(`${name}-look`, { fullPage: false });
-        }
       }
     }
-    await expect(hintButton).toBeVisible();
-    await page.waitForTimeout(500); await shot(`${name}-button`, { fullPage: false });
-    await hintButton.click();
-    await expect(card.locator(".ila-hint")).toBeVisible(); await expect(hintButton).toHaveCount(0);
-    await expect(dock(again)).toBeFocused();
-    await page.waitForTimeout(450);
-    const box = await card.boundingBox(); const top = await page.locator(".ila-topbar").boundingBox();
-    step(`card ${Math.round(box.y)}..${Math.round(box.y + box.height)} of ${page.viewportSize().height}`);
-    expect(box.y).toBeGreaterThan(top.y + top.height);
+    await expect(hintButton).toBeVisible(); await page.waitForTimeout(400); await shot(`${name}-button`, { fullPage: false });
+    await hintButton.click(); await page.waitForTimeout(450); await all();
+    await expect(hintButton).toHaveCount(0); await expect(next).toHaveText(again); await expect(next).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-    await shot(`${name}-hint`, { fullPage: false });
-    const ask = await card.locator(".ila-hint-ask").innerText();
-    await dock(again).click(); await expect(card).toHaveCount(0);
-    if (await page.locator("dialog[open]").count()) { await expect(page.locator("dialog[open] .ila-hint")).toHaveCount(0); await mulai(); }
-    await button("Lihat petunjuk").click();
-    await expect(page.locator("dialog[open]")).toContainText(ask);
-    await page.waitForTimeout(550); await shot(`${name}-question-mark`, { fullPage: false });
-    await mulai();
+    await page.waitForTimeout(400); await shot(`${name}-hint`, { fullPage: true });
+    const hint = await page.locator(".moment-say").innerText();
+    await next.click(); await page.waitForTimeout(450);
+    if (story) await listen();
+    await button("Lihat petunjuk").click(); await page.waitForTimeout(450);
+    expect(await listen()).toContain(hint);
+    await expect(page.locator(".l01-stage")).toBeVisible();
     await page.waitForTimeout(600); expect(await looks()).toBe(1);
   };
-  await stuck("01-guests", 1, 0, async (i) => {
-    const paper = i === 2 ? /^Daftar \d+/ : /^Rekap penerima/;
-    const guests = [["Kurir", "Kepala dinas"], ["Petugas loket", "Kurir"], ["Sopir truk", "Penyiar radio"]][i];
+  const give = async (paper, guests) => {
     for (const guest of guests) { await button(paper).click(); await button(new RegExp(`^${guest},`)).click(); }
+  };
+  await stuck("01-guests", 0, async (i) => {
+    await give(i === 2 ? "Daftar nama" : "Rekap jumlah", [["Kurir", "Kepala dinas"], ["Petugas loket", "Kurir"], ["Sopir truk", "Penyiar radio"]][i]);
     await dock("Serahkan").click();
-  }, "Terima tamu lain");
+  }, "Terima tamu lain", true);
   step("solved after the hint: the next screen counts from the start");
-  for (const [paper, guest] of [[/^Rekap penerima/, "Petugas gudang"], [/^Daftar \d+/, "Kepala dinas"]]) { await button(paper).click(); await button(new RegExp(`^${guest},`)).click(); }
-  await dock("Serahkan").click(); await expect(card).toHaveClass(/ila-result--right/); await expect(hintButton).toHaveCount(0);
-  await dock("Lanjut").click(); await expect(page.locator("dialog[open]")).toBeVisible(); await mulai();
-  await button(/^Rata-rata di papan/).click(); await expect(card).toHaveClass(/ila-result--wrong/); await expect(hintButton).toHaveCount(0);
-  await stuck("01-call", 1, 1, async () => { await button(/^Rata-rata di papan/).click(); }, "Terima telepon lain");
-  await stuck("01-board", 1, 1, async (i) => {
-    if (i === 0) await button("Catatan Pak Andi, 246 kg").click();
+  await give("Rekap jumlah", ["Petugas gudang"]); await give("Daftar nama", ["Kepala dinas"]);
+  await dock("Serahkan").click(); await expect(page.locator(".moments--right")).toBeVisible(); await all();
+  await expect(hintButton).toHaveCount(0); await next.click(); await page.waitForTimeout(450); await listen();
+  await button(/^Rata-rata di papan/).click(); await expect(page.locator(".moments--wrong")).toBeVisible(); await all(); await expect(hintButton).toHaveCount(0);
+  await stuck("01-call", 1, async () => { await button(/^Rata-rata di papan/).click(); }, "Terima telepon lain", true);
+  await stuck("01-board", 1, async (i) => {
+    if (i === 0) { await button("Catatan Pak Andi, 246 kg").click(); await expect(page.locator(".moment")).toContainText("sudah betul"); await listen(); }
     await page.getByLabel("Total", { exact: true }).fill("5"); await page.getByLabel("Rata-rata", { exact: true }).fill("5");
     await dock("Tulis di papan").click();
-  }, "Hitung lagi");
-  const RESULT = /^Map (Suhu tertinggi|Jalan rusak per|Banyaknya|Rata-rata berat|Grafik|Peserta pelatihan per|Total hujan|Rumah rusak per)/;
-  await stuck("01-leak", 1, 2, async () => {
-    for (const f of await page.locator(".l01-folder").all()) if (RESULT.test(await f.getAttribute("aria-label"))) await f.click();
+  }, "Hitung lagi", false);
+  const RESULT = /^(Suhu tertinggi|Jumlah per|Rata-rata berat|Peserta per|Total sebulan)/;
+  await stuck("01-leak", 2, async () => {
+    for (const doc of await page.locator(".l01-doc").all()) if (RESULT.test(await doc.getAttribute("aria-label"))) await doc.click();
     await dock("Bawa keluar").click();
-  }, "Coba di lemari lain");
+  }, "Coba di lemari lain", true);
 }

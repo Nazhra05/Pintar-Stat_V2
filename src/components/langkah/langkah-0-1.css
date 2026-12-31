@@ -13,16 +13,6 @@
   gap: 16px;
 }
 
-.l01-hint {
-  min-height: 24px;
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 24px;
-  text-align: center;
-  text-wrap: balance;
-}
-
 /* The place the result card is about */
 .l01-here {
   position: relative;
@@ -33,7 +23,7 @@
   position: absolute;
   inset: -7px;
   border: 3.5px solid var(--color-accent-solid);
-  border-radius: 16px;
+  border-radius: 19px;
   pointer-events: none;
 }
 
@@ -49,11 +39,148 @@
   animation: l01-pop 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-.l01-scene {
-  flex-shrink: 0;
-  width: 104px;
-  height: 78px;
+/* ---------- What is told ---------- */
+.l01-teller {
+  width: 120px;
+  height: 144px;
   object-fit: contain;
+}
+
+.l01-followed {
+  flex-shrink: 1;
+  width: 140px;
+  min-width: 0;
+  height: 105px;
+  object-fit: contain;
+}
+
+.l01-duo {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.l01-both {
+  display: flex;
+  gap: 28px;
+}
+
+.l01-both .l01-followed {
+  width: 96px;
+  height: 72px;
+}
+
+.l01-named {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 17px;
+}
+
+.l01-mini {
+  width: 176px;
+  overflow: hidden;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 7px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 0 var(--color-ink-primary);
+  font-size: 15px;
+}
+
+.l01-mini > strong {
+  display: block;
+  padding: 6px 10px;
+  border-bottom: 1.5px solid var(--color-ink-primary);
+  text-align: center;
+}
+
+.l01-mini--list > strong,
+.l01-paper--list > strong,
+.l01-slot.l01-slot--list {
+  background: var(--color-brand-border);
+}
+
+.l01-mini--recap > strong,
+.l01-mini--book > strong,
+.l01-paper--recap > strong,
+.l01-slot.l01-slot--recap {
+  background: var(--color-yellow);
+}
+
+.l01-mini--board > strong {
+  background: var(--color-brand-action);
+  color: var(--color-surface);
+}
+
+.l01-mini svg {
+  display: block;
+  width: 100%;
+  height: 92px;
+}
+
+.l01-mini-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.l01-mini-row:last-child {
+  padding-bottom: 9px;
+}
+
+.l01-stamped {
+  position: relative;
+}
+
+.l01-stamp {
+  position: absolute;
+  top: -12px;
+  right: -20px;
+  padding: 4px 15px;
+  border: 2px solid var(--color-brand-deep);
+  border-radius: 12px;
+  background: var(--color-brand-action);
+  color: var(--color-surface);
+  font-size: 18px;
+  font-weight: 700;
+  opacity: 0;
+  transform: scale(1.35) rotate(-4deg);
+  transition: opacity 200ms ease-out, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* On the board its own color would be lost, and the numbers have to stay readable */
+.l01-stamped .l01-stamp {
+  top: auto;
+  bottom: -36px;
+}
+
+.l01-stamp--on {
+  opacity: 1;
+  transform: rotate(-4deg);
+}
+
+/* As wide as the board beside it */
+.l01-calculator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 176px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.l01-calculator svg {
+  width: 60px;
+  height: 60px;
+  color: var(--color-brand-action);
 }
 
 /* ---------- Screen 1: the guests ---------- */
@@ -61,126 +188,70 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  min-height: 238px;
-  padding: 14px 16px;
-  border: 2px dashed var(--color-brand-border);
-  border-radius: 18px;
-  background: var(--color-brand-soft);
+  align-self: start;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: inherit;
-  font-size: 15px;
-  line-height: 1.45;
+  font-size: 16px;
+  line-height: 1.4;
   text-align: center;
   text-wrap: balance;
-  cursor: default;
-  touch-action: manipulation;
-  transition: border-color 140ms ease, transform 140ms ease;
-}
-
-/* A paper is in your hand: the guests can take it */
-.l01-guest--open {
-  border-color: var(--color-brand-core);
   cursor: pointer;
-}
-
-.l01-guest--open:active {
-  transform: scale(0.98);
-}
-
-@media (hover: hover) {
-  .l01-guest--open:hover {
-    border-style: solid;
-  }
-}
-
-/* The paper that is dragged hangs over this guest */
-.l01-guest--over {
-  border-color: var(--color-brand-action);
-  border-style: solid;
-  background: var(--color-brand-border);
-  transform: scale(1.03);
-}
-
-.l01-guest--right {
-  border: 2px solid var(--color-brand-core);
-}
-
-.l01-guest--wrong {
-  border: 2px solid var(--color-accent-solid);
-  background: var(--color-accent-soft);
+  touch-action: manipulation;
 }
 
 .l01-guest-art {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  gap: 6px;
-  position: relative;
-  height: 100px;
+  gap: 12px;
 }
 
 .l01-person {
   flex-shrink: 0;
-  width: 83px;
-  height: 100px;
+  width: 93px;
+  height: 112px;
   object-fit: contain;
 }
 
-/* After sending, only the name of the paper stays, in front of the person */
-.l01-guest-art--sent > .l01-held {
-  position: absolute;
-  bottom: 6px;
-  left: 0;
-}
-
-.l01-guest-art--sent > .l01-held svg {
-  display: none;
-}
-
-.l01-guest-art--sent > .l01-held > span {
-  border-bottom: 0;
-}
-
-/* The guest has a paper: which one shows in its color and its name */
-.l01-guest--served {
-  border-style: solid;
-}
-
-.l01-held {
-  width: 68px;
-  overflow: hidden;
-  border: 1.5px solid var(--color-ink-primary);
-  border-radius: 5px;
-  background: var(--color-surface);
-  box-shadow: 0 2px 0 var(--color-ink-primary);
-  font-size: 12.5px;
+/* Where the paper goes */
+.l01-slot {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 88px;
+  border: 2px dashed var(--color-brand-action);
+  border-radius: 8px;
+  background: var(--color-brand-soft);
+  font-size: 15px;
   font-weight: 700;
-  line-height: 20px;
+  transition: transform 160ms ease-out, background-color 160ms ease-out;
 }
 
-.l01-held > span {
-  display: block;
-  border-bottom: 1.3px solid var(--color-ink-primary);
+.l01-slot--list,
+.l01-slot--recap {
+  border: 1.5px solid var(--color-ink-primary);
+  box-shadow: 0 3px 0 var(--color-ink-primary);
 }
 
-.l01-held svg {
-  display: block;
-  width: 100%;
-  height: 36px;
-  padding: 4px 6px;
-}
-
-.l01-held--list > span,
-.l01-paper--list strong {
+/* A paper is in the hand: the empty places wait for it */
+.l01-pair--open .l01-slot:not(.l01-slot--list, .l01-slot--recap) {
   background: var(--color-brand-border);
+  transform: scale(1.08);
 }
 
-.l01-held--recap > span,
-.l01-paper--recap strong {
-  background: var(--color-yellow);
+/* The paper that is dragged hangs over this guest */
+.l01-guest--over .l01-slot.l01-slot {
+  transform: scale(1.18);
 }
 
 /* ---------- Screen 1: the papers ---------- */
+.l01-pair + .l01-pair {
+  margin-top: 12px;
+}
+
 .l01-desk-paper {
   position: relative;
   align-self: start;
@@ -196,134 +267,80 @@
   flex-direction: column;
   align-items: stretch;
   width: 100%;
-  padding: 0 0 8px;
+  padding: 0 0 11px;
   overflow: hidden;
   border: 1.5px solid var(--color-ink-primary);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--color-surface);
-  box-shadow: 0 4px 0 var(--color-ink-primary);
+  box-shadow: 0 5px 0 var(--color-ink-primary);
   color: inherit;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.4;
   text-align: left;
   cursor: inherit;
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease;
 }
 
-.l01-paper strong {
-  padding: 10px 16px;
+.l01-paper > strong {
+  padding: 9px 14px;
   border-bottom: 1.5px solid var(--color-ink-primary);
-  font-size: 15px;
-  line-height: 1.35;
+  border-radius: 6px 6px 0 0;
+  font-size: 16px;
 }
 
 .l01-paper[aria-pressed="true"] {
   border-color: var(--color-brand-action);
-  box-shadow: 0 10px 0 var(--color-brand-border);
+  box-shadow: 0 11px 0 var(--color-brand-border);
   transform: translateY(-6px) rotate(-1.2deg);
 }
 
-.l01-paper:active:not(:disabled) {
+button.l01-paper:active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--color-ink-primary);
 }
 
-.l01-paper:disabled {
-  cursor: default;
+/* A guest was tapped without a paper: take one of these first */
+.l01-paper--hop {
+  animation: l01-hop 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes l01-hop {
+  35% {
+    transform: translateY(-9px);
+  }
+}
+
+.l01-paper--told {
+  position: relative;
+  width: 290px;
+  overflow: visible;
 }
 
 .l01-rows {
   display: flex;
   flex-direction: column;
-  padding: 0 16px;
-}
-
-.l01-rows > :first-child {
-  border-top: 0;
 }
 
 .l01-row {
   display: flex;
   justify-content: space-between;
-  gap: 2px 10px;
-  padding: 7px 0;
-  border-top: 1px solid var(--color-border-subtle);
+  gap: 10px;
+  padding: 7px 14px 0;
 }
 
-.l01-row--person {
-  flex-wrap: wrap;
-}
-
-.l01-row--place {
-  display: grid;
-  grid-template-columns: 1fr auto;
-}
-
-/* One dot per person: the list knows everybody */
-.l01-row--person > :first-child::before {
-  content: "";
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 7px;
-  border-radius: 50%;
-  background: var(--color-brand-action);
-}
-
-.l01-bar {
-  grid-column: 1 / -1;
-  height: 9px;
-  border-radius: 3px;
-  background: var(--color-accent-solid);
-}
-
-.l01-address {
-  flex-basis: 100%;
-  font-size: 13px;
-  color: var(--color-ink-secondary);
-}
-
-.l01-count {
+.l01-row b {
   flex-shrink: 0;
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-.l01-more {
-  padding-top: 7px;
-  border-top: 1px solid var(--color-border-subtle);
-  color: var(--color-ink-secondary);
+  white-space: nowrap;
 }
 
 /* ---------- Screen 2: the call, the board and the notebook ---------- */
-.l01-note {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 104px;
-  padding: 10px 18px;
-  border-radius: 18px;
-  background: var(--color-brand-soft);
-}
-
-.l01-note--wrong {
-  background: var(--color-accent-soft);
-  box-shadow: inset 0 0 0 2px var(--color-accent-solid);
-}
-
-.l01-note p {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.45;
-  text-wrap: pretty;
-}
-
-/* Who calls, with the telephone or what follows from it */
+/* Who calls, and what about */
 .l01-call {
   display: flex;
-  flex-shrink: 0;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
 }
 
 .l01-call > .l01-person {
@@ -331,10 +348,15 @@
   height: 84px;
 }
 
-.l01-call > .l01-scene {
-  width: 84px;
-  height: 63px;
-  margin-left: -8px;
+.l01-call p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.l01-call strong {
+  display: block;
 }
 
 .l01-phone {
@@ -392,6 +414,7 @@
 .l01-record {
   border: 1.5px solid var(--color-border-subtle);
   background: var(--color-surface);
+  box-shadow: 0 3px 0 var(--color-border-subtle);
   color: inherit;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -402,7 +425,6 @@
   min-height: 56px;
   padding: 4px 14px;
   border-radius: 12px;
-  box-shadow: 0 3px 0 var(--color-border-subtle);
   font-size: 15px;
 }
 
@@ -414,6 +436,7 @@
 
 .l01-number[aria-disabled="true"],
 .l01-record[aria-disabled="true"] {
+  box-shadow: none;
   cursor: default;
 }
 
@@ -425,7 +448,8 @@
   }
 }
 
-.l01-number:not([aria-disabled="true"]):active {
+.l01-number:not([aria-disabled="true"]):active,
+.l01-record:not([aria-disabled="true"]):active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--color-border-subtle);
 }
@@ -504,52 +528,41 @@
   background: var(--color-surface-muted);
 }
 
-/* Rises with the clock; nothing happens when it is full */
-.l01-water {
-  position: absolute;
-  inset: 21px 0 0;
-  background: var(--color-brand-border);
-  border-top: 3px solid var(--color-brand-core);
-  transform: translateY(calc((1 - var(--l01-level)) * 100%));
-  transition: transform 1s linear;
+.l01-leak {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 34px;
+  width: min(520px, 100%);
 }
 
-.l01-clock {
-  position: absolute;
-  top: 5px;
-  right: 10px;
-  z-index: 1;
+.l01-leak > :first-child {
+  width: 100%;
+}
+
+.l01-leak-pairs {
+  display: flex;
+  gap: 14px;
+}
+
+.l01-leak-pairs span {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 1px 11px 1px 7px;
+  gap: 7px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--color-surface-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.l01-leak-pairs i {
+  width: 34px;
+  height: 44px;
   border: 1.5px solid var(--color-ink-primary);
-  border-radius: 12px;
+  border-radius: 5px;
   background: var(--color-surface);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 26px;
-  font-variant-numeric: tabular-nums;
-}
-
-.l01-clock svg {
-  width: 18px;
-  height: 18px;
-}
-
-.l01-cabinet--late .l01-clock {
-  background: var(--color-yellow);
-  animation: l01-beat 1s ease-in-out infinite;
-}
-
-.l01-cabinet--late .l01-drop {
-  animation-duration: 0.7s;
-}
-
-@keyframes l01-beat {
-  50% {
-    transform: scale(1.12);
-  }
+  box-shadow: 0 3px 0 var(--color-ink-primary);
 }
 
 .l01-roof {
@@ -560,7 +573,8 @@
 }
 
 .l01-drop {
-  animation: l01-fall 1.5s cubic-bezier(0.55, 0, 1, 0.6) infinite;
+  /* A few drops tell it; nothing moves on while somebody reads */
+  animation: l01-fall 1.5s cubic-bezier(0.55, 0, 1, 0.6) 3;
 }
 
 .l01-drop:nth-of-type(2) {
@@ -585,100 +599,275 @@
   }
 }
 
-/* Records and result about the same thing: one above the other here, side by side on a phone */
-.l01-folders {
-  position: relative;
+/* ---------- Screen 3: the pairs ---------- */
+.l01-choices {
   display: grid;
-  grid-template-rows: repeat(2, auto);
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-flow: column;
-  gap: 26px 16px;
-  padding: 20px 16px 22px;
+  gap: 14px;
+  padding: 18px 14px 14px;
 }
 
-.l01-folder {
+/* One panel for one thing: the two inside belong together, and one of them is taken */
+.l01-choice {
+  display: grid;
+  grid-template-rows: auto 1fr auto 1fr;
+  gap: 10px;
+  padding: 12px 14px 20px;
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+
+.l01-choice h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.l01-or {
+  align-self: center;
+  justify-self: center;
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* What was told about: two or three of them side by side */
+.l01-shown {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+}
+
+.l01-shown .l01-doc {
+  width: 206px;
+  height: 100%;
+}
+
+.l01-doc {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  min-height: clamp(150px, 21dvh, 190px);
-  padding: 12px;
+  gap: 7px;
+  min-height: 132px;
+  padding: 9px 11px 17px; /* Room for the tag on the lower edge */
   border: 1.5px solid var(--color-ink-primary);
-  border-radius: 0 10px 10px 10px;
-  background: var(--color-yellow-border);
+  border-radius: 9px;
+  background: var(--color-surface);
   box-shadow: 0 4px 0 var(--color-ink-primary);
   color: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.3;
   text-align: left;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+}
+
+button.l01-doc {
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 300ms ease;
 }
 
-/* The tab of the folder */
-.l01-folder::before {
-  content: "";
-  position: absolute;
-  top: -10px;
-  left: -1.5px;
-  width: 44%;
-  height: 10px;
-  border: 1.5px solid var(--color-ink-primary);
-  border-bottom: 0;
-  border-radius: 7px 9px 0 0;
-  background: inherit;
-}
-
-.l01-folder[aria-disabled="true"] {
+button.l01-doc[aria-disabled="true"] {
   cursor: default;
 }
 
-.l01-sheet {
+@media (hover: hover) {
+  button.l01-doc:not([aria-disabled="true"], [aria-pressed="true"]):hover {
+    background: var(--color-brand-soft);
+  }
+}
+
+.l01-doc[aria-pressed="true"],
+.l01-doc--saved {
+  background: var(--color-brand-border);
+}
+
+.l01-doc[aria-pressed="true"] {
+  transform: translateY(-3px);
+}
+
+.l01-doc > strong {
+  font-size: 15px;
+}
+
+.l01-doc-body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
-  padding: 7px 9px;
-  border-radius: 4px;
-  background: var(--color-surface);
-  font-size: 13px;
-  line-height: 1.4;
+  justify-content: center;
   font-variant-numeric: tabular-nums;
 }
 
-.l01-folder[aria-pressed="true"] {
-  background: var(--color-brand-border);
-  transform: translateY(-6px);
+.l01-doc-body > span,
+.l01-doc-body > span > span {
+  display: flex;
 }
 
-.l01-folder--lost,
-.l01-folder--remade {
+.l01-doc-body > span {
+  flex-direction: column;
+}
+
+.l01-doc-body > span > span {
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* A page of a notebook: one line, one entry */
+.l01-rows-log {
+  padding-left: 9px;
+  border-left: 3px solid var(--color-yellow);
+}
+
+.l01-rows-log > span,
+.l01-rows-list > span {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--color-ink-muted);
+}
+
+.l01-rows-log b,
+.l01-rows-list b,
+.l01-rows-form b {
+  font-weight: 400;
+}
+
+/* A form: a field with its name above it */
+.l01-rows-form {
+  gap: 6px;
+}
+
+.l01-doc-body > .l01-rows-form > span {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+  font-size: 13px;
+}
+
+.l01-rows-form b {
+  padding: 3px 8px;
+  border: 1.2px solid var(--color-ink-secondary);
+  border-radius: 5px;
+  background: var(--color-surface);
+  font-size: 14px;
+}
+
+.l01-doc-body > .l01-rows-number > span {
+  flex-direction: column;
+  gap: 0;
+}
+
+.l01-rows-number b {
+  color: var(--color-brand-action);
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.l01-rows-bars {
+  gap: 4px;
+}
+
+.l01-doc-body > .l01-rows-bars > span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
+  font-size: 13px;
+}
+
+.l01-bar {
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 0 3px 3px 0;
+  background: var(--color-accent-solid);
+}
+
+.l01-line {
+  display: block;
+  width: 100%;
+  max-width: 190px;
+  margin: 0 auto;
+  fill: var(--color-ink-primary);
+  font-size: 13px;
+}
+
+.l01-doc-body > .l01-rows-pie {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 2px 10px;
+  font-size: 13px;
+}
+
+.l01-pie {
+  grid-row: 1 / span 3;
+  align-self: center;
+  width: 58px;
+  height: 58px;
+  border: 1.5px solid var(--color-ink-primary);
+  border-radius: 50%;
+}
+
+.l01-doc-body > .l01-rows-pie > span {
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.l01-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--color-ink-primary);
+  border-radius: 50%;
+}
+
+.l01-rows-table {
+  border: 1.2px solid var(--color-ink-secondary);
+  border-radius: 5px;
+  background: var(--color-surface);
+  font-size: 13px;
+}
+
+.l01-rows-table > span {
+  padding: 2px 8px;
+}
+
+.l01-rows-table > span + span {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.l01-doc-body .l01-heads {
+  border-radius: 4px 4px 0 0;
+  background: var(--color-surface-muted);
+  font-weight: 700;
+}
+
+.l01-doc--lost,
+.l01-doc--remade {
   background: var(--color-border-subtle);
 }
 
 /* Wet paper: the ink runs */
-.l01-folder--lost .l01-sheet,
-.l01-folder--remade .l01-sheet {
-  background: var(--color-brand-soft);
-  color: transparent;
-  text-shadow: 0 3px 5px var(--color-brand-core);
+.l01-doc--lost .l01-doc-body,
+.l01-doc--remade .l01-doc-body {
+  filter: blur(4px);
+  opacity: 0.55;
 }
 
 .l01-tag {
   position: absolute;
+  z-index: 1; /* Above the frame of .l01-here */
   right: 8px;
-  bottom: -11px; /* On the edge: it never covers what is written in the folder */
+  bottom: -11px; /* On the edge: it never covers what is written */
   padding: 2px 9px;
   border: 1.5px solid var(--color-ink-primary);
   border-radius: 9px;
   background: var(--color-surface);
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
   animation: l01-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-.l01-folder--lost .l01-tag {
+.l01-doc--lost .l01-tag {
   background: var(--color-yellow);
 }
 
@@ -691,70 +880,86 @@
     gap: 10px;
   }
 
-  .l01-hint {
-    font-size: 14px;
+  .l01-teller {
+    width: 100px;
+    height: 120px;
   }
 
-  .l01-guest {
-    min-height: 236px;
-    padding: 10px 8px;
-    font-size: 14px;
-    line-height: 1.4;
+  .l01-followed {
+    width: 116px;
+    height: 87px;
   }
 
-  .l01-guest-art {
-    gap: 2px;
-    height: 84px;
-  }
-
-  .l01-person {
-    width: 70px;
-    height: 84px;
-  }
-
-  .l01-paper {
-    font-size: 13px;
-  }
-
-  .l01-paper strong {
-    padding: 7px 10px;
-    font-size: 14px;
-  }
-
-  .l01-rows {
-    padding: 0 10px;
-  }
-
-  .l01-held {
-    width: 60px;
-    font-size: 12px;
-    line-height: 18px;
-  }
-
-  .l01-held svg {
-    height: 32px;
-  }
-
-  .l01-row {
-    padding: 5px 0;
-  }
-
-  .l01-address {
-    font-size: 12px;
-  }
-
-  .l01-note {
+  .l01-both {
     gap: 10px;
-    padding: 8px 12px;
   }
 
-  .l01-note p {
+  .l01-both .l01-duo {
+    gap: 2px;
+  }
+
+  .l01-both .l01-teller {
+    width: 80px;
+    height: 96px;
+  }
+
+  .l01-both .l01-followed {
+    width: 64px;
+    height: 48px;
+  }
+
+  .l01-mini {
+    width: min(146px, calc(50vw - 22px));
+    font-size: 14px;
+  }
+
+  .l01-mini-row {
+    padding-inline: 9px;
+  }
+
+  .l01-calculator {
+    width: min(146px, calc(50vw - 22px));
     font-size: 15px;
   }
 
-  .l01-scene {
-    width: 76px;
-    height: 57px;
+  .l01-mini svg {
+    height: 80px;
+  }
+
+  .l01-guest {
+    font-size: 15px;
+  }
+
+  .l01-guest-art {
+    gap: 8px;
+  }
+
+  .l01-person {
+    width: 73px;
+    height: 88px;
+  }
+
+  .l01-slot {
+    width: 62px;
+    height: 72px;
+    font-size: 13px;
+  }
+
+  .l01-paper {
+    font-size: 14px;
+  }
+
+  .l01-paper > strong {
+    padding: 7px 11px;
+    font-size: 15px;
+  }
+
+  .l01-row {
+    padding: 6px 11px 0;
+  }
+
+  .l01-call {
+    gap: 12px;
   }
 
   .l01-call > .l01-person {
@@ -762,9 +967,8 @@
     height: 72px;
   }
 
-  .l01-call > .l01-scene {
-    width: 64px;
-    height: 48px;
+  .l01-call p {
+    font-size: 15px;
   }
 
   /* The board hangs above the notebook, so the result card does not cover it */
@@ -798,13 +1002,17 @@
 
   /* Everything that is needed to count fits on one phone screen */
   .l01-desk--counting {
-    gap: 14px;
+    gap: 10px;
+  }
+
+  .l01-desk--counting > * {
+    padding-block: 8px;
   }
 
   .l01-desk--counting .l01-notebook {
     align-self: stretch;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
   }
 
   .l01-desk--counting .l01-notebook h2 {
@@ -821,11 +1029,8 @@
     font-size: 16px;
   }
 
-  .l01-desk--counting .l01-record s {
-    display: none;
-  }
-
   .l01-new input {
+    width: 92px;
     height: 42px;
     font-size: 21px;
   }
@@ -834,23 +1039,84 @@
     height: 38px;
   }
 
-  .l01-folders {
-    grid-template-rows: none;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-flow: row;
-    gap: 20px 10px;
-    padding: 16px 10px 14px;
+  /* The two of a pair side by side, one pair below the other */
+  .l01-choices {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 12px 8px 8px;
   }
 
-  .l01-folder {
+  .l01-choice {
+    grid-template-rows: auto;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: 6px;
-    min-height: 126px;
-    padding: 9px;
-    font-size: 13.5px;
+    padding: 8px 8px 17px;
   }
 
-  .l01-sheet {
-    padding: 5px 7px;
+  .l01-choice h2 {
+    grid-column: 1 / -1;
+    font-size: 15px;
+  }
+
+  .l01-or {
+    font-size: 13px;
+  }
+
+  .l01-doc {
+    min-height: 112px;
+    padding: 7px 8px 15px;
+    font-size: 13px;
+  }
+
+  .l01-doc > strong {
+    font-size: 14px;
+  }
+
+  .l01-doc-body > .l01-rows-bars > span {
     font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .l01-rows-table > span {
+    padding-inline: 6px;
+  }
+
+  .l01-doc-body > .l01-rows-pie {
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 2px 6px;
+    font-size: 12px;
+  }
+
+  .l01-pie {
+    width: 38px;
+    height: 38px;
+  }
+
+  .l01-tag {
+    right: 4px;
+    padding: 2px 6px;
+  }
+
+  .l01-shown {
+    gap: 16px 12px;
+  }
+
+  .l01-shown .l01-doc {
+    width: min(160px, calc(50vw - 22px));
+  }
+
+  .l01-leak-pairs {
+    gap: 8px;
+  }
+
+  .l01-leak-pairs span {
+    gap: 4px;
+    padding: 9px 8px;
+    font-size: 12px;
+  }
+
+  .l01-leak-pairs i {
+    width: 26px;
+    height: 34px;
   }
 }

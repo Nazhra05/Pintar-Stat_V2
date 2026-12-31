@@ -1,8 +1,8 @@
-// 0.1 Data dan Statistik: the careless way on every screen, then the thoughtful one, up to the summary.
-// Run from `up --state course-done`.
+// 0.1 Data dan Statistik in three moments (D-67): told, done, told what came of it. The careless way on every
+// screen, then the thoughtful one, up to the summary. Run from `up --state course-done`.
 
-// Raw folders of the three cabinets; everything else in a cabinet can be made again from these.
-const RAW = /^Map (Suhu kulkas vaksin tiap pagi|Laporan jalan rusak|Formulir usaha warga|Timbangan balita di posyandu|Buku keluhan air|Daftar hadir pelatihan|Catatan hujan harian|Laporan rumah rusak|Buku pasien puskesmas),/;
+// The records of the three cabinets; what stands beside each can be made again from it.
+const RAW = /^(Suhu tiap pagi|Laporan warga|Formulir pemilik|Timbangan posyandu|Buku keluhan|Daftar hadir|Catatan harian|Laporan pemilik|Buku pasien),/;
 
 // The primary button when something has to be tried again
 const AMBER = "rgb(245, 158, 11)";
@@ -10,80 +10,98 @@ const AMBER = "rgb(245, 158, 11)";
 export default async function dataDanStatistik({ page, expect, step, shot, fillCard }) {
   page.setDefaultTimeout(6000);
   const dock = (name) => page.locator(".ila-dock").getByRole("button", { name, exact: true });
-  const says = (text) => expect(page.locator(".ila-dock")).toContainText(text);
   const button = (name) => page.getByRole("button", { name });
-  // The instruction covers the stage until it is read
-  const start = async (task) => {
-    const dialog = page.getByRole("dialog", { name: task });
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "Mulai" }).click();
-    await expect(dialog).toBeHidden();
-  };
-  const next = async () => { await dock("Lanjut").click(); await page.waitForTimeout(600); };
+  const moment = page.locator(".moment");
+  const next = page.locator(".moment-next");
+  const task = (text) => expect(page.getByRole("heading", { level: 1, name: text })).toBeVisible();
   const view = async (name) => {
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(700);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await shot(name, { fullPage: true });
   };
+  // What is told: nothing beside it, and the way on only after the last word. A tap shows all of it.
+  const told = async (text, label, name) => {
+    await expect(moment).toContainText(text);
+    await expect(page.locator(".ila-dock")).toHaveCount(0);
+    await expect(page.locator(".l01-stage")).toHaveCount(0);
+    await page.waitForTimeout(350);
+    if (!(await next.count())) await page.locator(".moment-say").click({ force: true });
+    await expect(next).toHaveText(label); await expect(next).toBeFocused();
+    if (name) await view(name);
+    await next.click();
+  };
   const give = async (paper, guest) => { await button(paper).click(); await button(guest).click(); };
 
-  step("guests: the recap for both, then the list for both when both need it");
+  step("guests: the story by itself, word by word");
   await page.goto("/belajar/kelas-0/langkah-1");
-  await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(1500); await shot("instruction", { fullPage: false });
-  await start(/Dua tamu menunggu/);
+  await expect(moment).toContainText("Pagi ini kantormu membagikan seragam gratis untuk 48 anak.");
+  await expect(next).toHaveCount(0);
+  await expect(page.locator(".moment-thing--on")).toHaveCount(1, { timeout: 6000 }); // the list is named first
+  await expect(next).toBeVisible({ timeout: 9000 }); await expect(page.locator(".moment-thing--on")).toHaveCount(2);
+  // The text and what it is about are read together
+  const [say, scene] = [await page.locator(".moment-say").boundingBox(), await page.locator(".moment-scene").boundingBox()];
+  expect(scene.y - (say.y + say.height)).toBeLessThan(30);
+  await view("story-papers"); await next.click();
+  await told("Kurir dan kepala dinas datang.", "Mulai", "story-guests");
+
+  step("guests: the recap for both, then the list for both when both need it");
+  await task("Berikan kertas yang tepat kepada kurir dan kepala dinas");
+  await expect(page.locator(".ila-dock")).toHaveCount(0); await expect(button("Buka kalkulator")).toHaveCount(0);
   await view("guests");
-  await button(/^Kurir/).click({ force: true }); // no paper in the hand yet
+  await button(/^Kurir/).click(); // no paper in the hand yet
   await expect(button(/^Kurir/)).toHaveAccessibleName("Kurir, belum membawa kertas");
-  await button(/^Rekap penerima seragam/).click(); await view("paper-in-hand");
+  await page.waitForTimeout(550);
+  await button("Rekap jumlah").click(); await view("paper-in-hand");
   await button(/^Kurir/).click();
-  await expect(dock("Serahkan")).toBeDisabled();
-  await give(/^Rekap penerima seragam/, /^Kepala dinas/);
-  await expect(page.locator(".ila-result")).toHaveCount(0); // nothing is judged before it is sent
+  await expect(dock("Serahkan")).toHaveCount(0);
+  await give("Rekap jumlah", /^Kepala dinas/); await view("guests-served");
   await dock("Serahkan").click();
-  await says("Kurir belum terbantu.");
-  await expect(button(/^Kurir/)).toContainText("48 seragam kembali ke kantor.");
-  // The faces follow the result, and they are in sight
-  const face = (guest) => button(guest).locator(".l01-person");
-  await expect(face(/^Kurir/)).toHaveAttribute("src", /courier-worried/);
-  await expect(face(/^Kepala dinas/)).toHaveAttribute("src", /head-glad/);
-  await expect(face(/^Kurir/)).toBeInViewport({ ratio: 1 });
-  await page.mouse.move(5, 5); // the pointer rests on the button after the click
-  await expect(dock("Terima tamu lain")).toHaveCSS("background-color", AMBER); await view("guests-wrong");
-  await dock("Terima tamu lain").click();
-  await expect(page.getByRole("dialog")).toBeHidden(); // same task: not told twice
+  // Whoever was not helped says it; who was is not in the way
+  await expect(moment).toContainText("Kurir belum terbantu."); await expect(moment).not.toContainText("Kepala dinas");
+  await expect(moment.locator(".l01-teller")).toHaveAttribute("src", /courier-worried/);
+  await page.waitForTimeout(300); await expect(next).toHaveCount(0);
+  await page.locator(".moment-say").click(); await expect(next).toHaveCSS("background-color", AMBER);
+  await page.mouse.move(5, 5);
+  await told("Saya butuh alamat tiap anak.", "Terima tamu lain", "guests-wrong");
+  await told("Sekarang kantormu membagikan beras untuk 36 keluarga.", "Mulai", "story-next");
   const drag = async (paper, to) => {
+    await page.waitForTimeout(350); // back in its place
     const from = await button(paper).boundingBox();
     await page.mouse.move(from.x + 40, from.y + 20); await page.mouse.down();
     await page.mouse.move(from.x + 20, from.y - 40, { steps: 6 }); await page.mouse.move(to.x, to.y, { steps: 10 });
   };
   const middle = async (guest) => { const box = await button(guest).boundingBox(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
+  await task("Berikan kertas yang tepat kepada petugas loket dan kurir");
   expect(await page.locator(".l01-desk-paper").first().evaluate((el) => getComputedStyle(el).touchAction)).toBe("none");
-  await drag(/^Daftar 36 keluarga/, { x: 5, y: 80 }); await page.mouse.up(); // dropped beside the guests
+  await drag("Daftar nama", { x: 5, y: 80 }); await page.mouse.up(); // dropped beside the guests
   await expect(button(/^Petugas loket/)).toHaveAccessibleName("Petugas loket, belum membawa kertas");
-  await drag(/^Rekap penerima beras/, await middle(/^Petugas loket/)); await page.waitForTimeout(300);
+  await drag("Rekap jumlah", await middle(/^Petugas loket/)); await page.waitForTimeout(300);
   await shot("dragging", { fullPage: false }); await page.mouse.up();
   await expect(button(/^Petugas loket/)).toHaveAccessibleName("Petugas loket, membawa rekap");
-  await drag(/^Daftar 36 keluarga/, await middle(/^Petugas loket/)); await page.mouse.up(); // changes the paper
+  await drag("Daftar nama", await middle(/^Petugas loket/)); await page.mouse.up(); // changes the paper
   await expect(button(/^Petugas loket/)).toHaveAccessibleName("Petugas loket, membawa daftar");
-  await expect(button(/^Daftar 36 keluarga/)).toHaveAttribute("aria-pressed", "false");
-  await page.waitForTimeout(500);
-  await give(/^Daftar 36 keluarga/, /^Kurir/); await view("guests-served");
-  await dock("Serahkan").click(); await says("Kedua tamu terbantu."); await says("namanya Data mentah");
-  await expect(dock("Lanjut")).not.toHaveCSS("background-color", AMBER); await view("guests-right"); await next();
+  await expect(button("Daftar nama")).toHaveAttribute("aria-pressed", "false");
+  await page.waitForTimeout(350);
+  await give("Daftar nama", /^Kurir/); await dock("Serahkan").click();
+  await expect(moment.locator(".l01-both")).toBeVisible(); await view("guests-glad"); // seen before it is told
+  await told("disebut data mentah.", "Lanjut", "guests-right");
 
   step("the call: the average on the board first, then the record and a wrong total");
-  await start(/^Pak Andi menelepon/); await view("call");
+  await told("Kedua tamu sudah pulang. Kantormu juga mencatat panen ikan empat petani", "Lanjut", "story-office");
+  await told("Siangnya, Pak Andi menelepon. Panennya 426 kg, tetapi tercatat 246 kg.", "Mulai", "story-call");
+  await task("Ketuk angka yang salah dicatat"); await view("call");
+  await expect(button("Buka kalkulator")).toHaveCount(0); await expect(dock("Tulis di papan")).toHaveCount(0);
   await button("Rata-rata di papan, 246 kg").click();
-  await says("Rata-rata di papan sekarang 426 kg.");
-  await expect(page.locator(".l01-note")).toContainText("Bantuan bibit ikan dihentikan."); await view("average-changed");
-  await dock("Terima telepon lain").click();
-  await start(/^Pak Dedi menelepon/);
+  await expect(button("Rata-rata di papan, 426 kg, baru kamu ganti")).toBeVisible(); // on the board first
+  await told("dihitung dari panen kami berempat.", "Terima telepon lain", "average-changed");
+  await told("Pak Dedi menelepon.", "Mulai");
   await button("Catatan Pak Dedi, 648 kg").click();
-  await expect(page.locator(".l01-note")).toContainText("Papannya masih memakai hitungan lama.");
-  // Closed until it is opened in the top bar; after that it is there again on every screen
+  await expect(moment.getByText("Pakai kalkulator di kanan atas")).toBeVisible();
+  await told("Sekarang total dan rata-rata di papan harus dihitung ulang.", "Mulai", "story-board");
+  await task(/^Hitung ulang total/);
+  // Closed until it is opened in the top bar; after that it is there again
   const openCalculator = async () => {
-    const icon = page.getByRole("button", { name: "Buka kalkulator" });
+    const icon = button("Buka kalkulator");
     if (await icon.count()) await icon.click();
   };
   const press = async (keys) => {
@@ -101,47 +119,54 @@ export default async function dataDanStatistik({ page, expect, step, shot, fillC
   await field("Total").click(); await expect(field("Total")).toHaveValue(""); // a closed calculator writes nothing
   await openCalculator();
   await field("Total").click(); await expect(field("Total")).toHaveValue("2412"); // also without "="
-  await expect(dock("Tulis di papan")).toBeDisabled();
+  await expect(dock("Tulis di papan")).toHaveCount(0);
   await field("Rata-rata").fill("648"); await dock("Tulis di papan").click();
-  await says("totalnya 2592 kg, bukan 2412."); await view("average-wrong");
-  await dock("Hitung lagi").click();
+  await told("totalnya 2592 kg, bukan 2412.", "Hitung lagi", "average-wrong");
+  await expect(field("Total")).toHaveValue("2412"); // the work is still there
   await press("÷4="); await field("Rata-rata").click(); await expect(field("Rata-rata")).toHaveValue("603");
   await dock("Tulis di papan").click();
-  await says("Papannya cocok lagi, 2412 dan 603."); await says("namanya Statistik");
-  await expect(button(/^Rata-rata di papan, 603 kg/)).toBeVisible(); await view("board-right"); await next();
+  await expect(moment).toContainText("Rata-rata 603 kg"); await told("disebut statistik.", "Lanjut", "board-right");
 
-  step("the leak: the three processed folders first, then the three raw ones");
-  const clock = async () => Number((await page.locator(".l01-clock").innerText()).trim());
-  await page.waitForTimeout(1500); expect(await clock()).toBe(45); // waits while the instruction is read
-  await start(/^Atap bocor/); await view("cabinet");
-  await page.waitForTimeout(1200); expect(await clock()).toBeLessThan(45);
-  // Each pair about the same thing touches: one above the other on desktop, side by side on a phone
-  const boxes = await page.locator(".l01-folder").evaluateAll((all) => all.map((el) => { const b = el.getBoundingClientRect(); return [b.left, b.top].map(Math.round); }));
-  const axis = page.viewportSize().width > 720 ? 0 : 1;
-  for (const i of [0, 2, 4]) expect(boxes[i][axis]).toBe(boxes[i + 1][axis]);
+  step("the leak: the three statistics first, then the three records");
+  await told("Sorenya hujan deras, dan atap kantor bocor. Dari tiap pasang dokumen, kamu hanya sempat membawa satu.", "Mulai", "story-leak");
+  const saving = "Dari tiap pasang, selamatkan yang tidak bisa dibuat ulang";
+  await task(saving); await view("cabinet");
+  // Three panels with two documents each, side by side on a phone and one above the other on desktop
+  const panels = page.locator(".l01-choice"); await expect(panels).toHaveCount(3);
+  const axis = page.viewportSize().width > 720 ? "x" : "y";
+  for (const panel of await panels.all()) {
+    const [first, second] = [await panel.locator(".l01-doc").nth(0).boundingBox(), await panel.locator(".l01-doc").nth(1).boundingBox()];
+    expect(Math.abs(first[axis] - second[axis])).toBeLessThan(1);
+  }
   const carry = async (wanted) => {
-    const names = await page.locator(".l01-folder").evaluateAll((all) => all.map((el) => el.getAttribute("aria-label")));
-    for (const [i, name] of names.entries()) if (wanted(name)) await page.locator(".l01-folder").nth(i).click();
+    const names = await page.locator(".l01-doc").evaluateAll((all) => all.map((el) => el.getAttribute("aria-label")));
+    for (const [i, name] of names.entries()) if (wanted(name)) await page.locator(".l01-doc").nth(i).click();
   };
-  await carry((name) => !RAW.test(name));
-  await page.locator(".l01-folder[aria-pressed=false]").first().click({ force: true }); // a fourth folder does not fit
-  await expect(page.locator(".l01-folder[aria-pressed=true]")).toHaveCount(3); await view("hands-full");
+  const carried = page.locator(".l01-doc[aria-pressed=true]");
+  // Both of one pair is not possible: the other one goes back
+  await panels.first().locator(".l01-doc").nth(0).click(); await panels.first().locator(".l01-doc").nth(1).click();
+  await expect(carried).toHaveCount(1); await panels.first().locator(".l01-doc").nth(1).click(); await expect(carried).toHaveCount(0);
+  await carry((name) => !RAW.test(name)); await expect(carried).toHaveCount(3); await view("one-of-each");
   await dock("Bawa keluar").click();
-  await says("tidak ada yang tahu lagi"); await view("leak-wrong");
-  const stopped = await clock(); await page.waitForTimeout(1300); expect(await clock()).toBe(stopped);
-  await dock("Coba di lemari lain").click(); expect(await clock()).toBeGreaterThan(43);
-  await expect(dock("Bawa keluar")).toBeDisabled();
+  await expect(button(/hilang$/)).toHaveCount(3); // what became of the documents is seen first
+  await told("tidak ada yang tahu lagi", "Coba di lemari lain", "leak-wrong");
+  await told("Atap di ruang lain juga bocor.", "Mulai"); await task(saving);
+  await expect(dock("Bawa keluar")).toHaveCount(0); await view("cabinet-next");
   await carry((name) => RAW.test(name));
   await dock("Bawa keluar").click();
-  await says(/Selamat semua, sisa \d+ detik!/);
-  await expect(button(/bisa dibuat lagi$/)).toHaveCount(3); await view("leak-right");
-  await dock("Lihat ringkasan").click();
+  await expect(button(/bisa dibuat ulang$/)).toHaveCount(3);
+  await expect(moment).toContainText("Semua data mentahnya selamat!");
+  await told("satu angka, grafik garis, dan diagram lingkaran.", "Lihat ringkasan", "leak-right");
   await expect(button("Ulangi")).toBeVisible(); await view("summary");
   await fillCard();
 
   step("Ulangi starts again with other guests");
   await button("Ulangi").click();
-  await start(/Dua tamu menunggu/);
-  await expect(button(/^Rekap penerima bibit kopi/)).toBeVisible();
-  await expect(dock("Serahkan")).toBeDisabled();
+  await told("Sekarang kantormu membagikan bibit kopi", "Mulai");
+  await task("Berikan kertas yang tepat kepada sopir truk dan penyiar radio");
+
+  step("without motion the whole text is there at once"); // a page error fails the drive
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(next).toBeVisible({ timeout: 1500 }); await expect(page.locator(".moment-thing--on")).toHaveCount(2);
 }

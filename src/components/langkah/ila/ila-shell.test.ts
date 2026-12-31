@@ -310,6 +310,31 @@ describe("the summary", () => {
   });
 });
 
+describe("a screen in three moments", () => {
+  const screen = (props: Partial<ComponentProps<typeof IlaShell>> = {}) =>
+    renderToStaticMarkup(
+      createElement(IlaShell, {
+        title: "Data dan Statistik",
+        currentStep: 0,
+        totalSteps: 3,
+        moments: { opening: { id: "a", beats: [{ say: "Kurir ^datang." }] }, task: "Berikan kertasnya" },
+        primaryLabel: "Serahkan",
+        ...props,
+      } as ComponentProps<typeof IlaShell>, "KERTAS")
+    );
+
+  it("tells what is going on with nothing beside it, and no way on before the last word", () => {
+    const markup = screen();
+    expect(markup).toContain("Kurir");
+    expect(markup).toContain("datang.");
+    for (const other of ["KERTAS", "Berikan kertasnya", "Serahkan", "Mulai", "^"]) expect(markup).not.toContain(other);
+  });
+
+  it("is over in the summary", () => {
+    expect(screen({ isCompleteView: true })).not.toContain("Kurir");
+  });
+});
+
 describe("the calculator of the shell", () => {
   const render = (props: Partial<ComponentProps<typeof IlaShell>>) =>
     renderToStaticMarkup(

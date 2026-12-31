@@ -469,6 +469,18 @@ Each rule was added after a concrete failure in real use. The evidence is kept s
   5. Tables on the stage follow what the app teaches (1.1, 1.4, 3.3), unless tidying is the task.
 - **Consequence:** `tickets/C-14.md` (all 30 Langkah), `DESIGN.md` "Clear before hard", the skill `interactive-learning-architect`. Whether people are less confused is not measured yet: the app does not store first tries.
 
+### D-67 A screen in three moments, starting with 0.1 (Decided, 2026-12-31; replaces for 0.1 the instruction, the sentence on the stage and the result card of D-47 and D-65)
+- **Reason:** the owner about the demo of 2026-12-28: the opening of 0.1 was not clear ("Dua tamu menunggu di mejamu. Kertas mana untuk siapa?"). It named guests and papers nobody had seen yet, gave a clue before the question, and mentioned an exception and the calculator. The result stood at the bottom, where the eye passes over it, and its button came at the place of the one just pressed. Too much was on the screen at once.
+- **Decision:**
+  1. One screen has three moments, each alone: it is told what is going on, the work is done, and it is told what came of it.
+  2. What is told comes word by word, with the thing it is about right below the text, and the button only after the last word. A tap shows the whole text at once.
+  3. The heading above the work says what to do, with the word of the control. A person who has read only the story and the heading can say who they are, what happened and what to do.
+  4. After a mistake the one who was not helped says it. After a right answer the official name is put on the thing itself. No guide character in a Langkah, not even at the opening: Pandu drew the eye away.
+  5. Beside the work stands only what is needed for it: no disabled button, no calculator where nothing is worked out, no small notes. The clock and the rising water of the leaking roof are gone (owner, 2026-12-31): they hurried people who have to read, and nothing happened when the time was over.
+  6. Choices about the same thing stand in one panel, and only one of them can be taken: at the leaking roof people could carry the records and the statistic of one thing, and did not see that they belong together (owner, 2026-12-31). That it gets easier is accepted. The statistics there are a figure, a chart and a table or another chart, so that nobody learns that a statistic is only a report.
+  7. The screens of a Langkah are one stretch of time in one place: in 0.1 a day at the office, morning, noon and afternoon.
+- **Consequence:** `moments` of `IlaShell`, `moments.tsx`, `caption.ts`, `DESIGN.md` "Three moments". Only 0.1 is built this way; the owner judges it before any other Langkah follows. The same text can later be spoken.
+
 ## C. Waiting for the owner
 - **Build order** of the `PRD.md` v5.2 features (next discussion).
 - **Test, certificate, and prizes** (`PRD.md` section 7, question 1): parked until the owner has discussed them with the team.

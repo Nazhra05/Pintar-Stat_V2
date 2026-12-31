@@ -1,6 +1,6 @@
 # Kartu rancangan: Data dan Statistik (materi 1)
 
-Status: disetujui owner 2026-12-24, sudah dibangun, diperbaiki setelah dicoba owner. Dasar: ringkasan modul PSS bagian 01, dan `modul-01` halaman 24 (data statistik berupa angka).
+Status: disetujui owner 2026-12-24, sudah dibangun, diperbaiki setelah dicoba owner. Sejak 2026-12-31 diceritakan dalam tiga momen (D-67), dan layar 3 berisi tiga pasang dokumen tanpa jam, satu dari tiap pasang: kegiatannya selain itu sama, teks dan akibatnya di bawah ini sudah berubah; yang berlaku ada di `src/domain/learning/kelas-0-1.ts`. Dasar: ringkasan modul PSS bagian 01, dan `modul-01` halaman 24 (data statistik berupa angka).
 
 **Setelah ini agen bisa:** membedakan catatan mentah dari hasil olahan.
 

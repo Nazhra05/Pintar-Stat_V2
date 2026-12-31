@@ -3,30 +3,36 @@ import {
   CABINETS,
   EMPTY_BOARD,
   GUEST_CASES,
-  HANDS_FULL,
   HARVEST_CASES,
   NOTHING_GIVEN,
   boardHint,
   boardOf,
   boardProblem,
-  cabinetFolders,
-  carryFolder,
+  boardStory,
+  cabinetPairs,
+  carryDoc,
   correctedRecords,
   fateOf,
   givePaper,
   guestCase,
   guestHint,
+  guestStory,
+  guestTask,
   harvestCase,
+  harvestStory,
   leakHint,
   leakLoss,
-  tapConsequence,
+  leakStory,
+  remadeStatistics,
   tapHint,
+  tapProblem,
   unhelpedGuests,
-  type Folder,
+  type Doc,
   type GivenPapers,
   type NumberTap,
   type Paper,
 } from "./kelas-0-1";
+import { captionOf } from "./caption";
 import { expectClearHint } from "./hint-rules";
 
 const PAPERS: readonly Paper[] = ["list", "recap"];
@@ -76,6 +82,40 @@ describe("two guests, two papers", () => {
   });
 });
 
+describe("what is told before the work", () => {
+  const plain = (says: readonly string[]) => says.flatMap(captionOf).map((word) => word.text).join(" ");
+
+  it("says who comes for what data, in every case, and the task names the same two", () => {
+    for (const round of GUEST_CASES.keys()) {
+      const { goods, total, receiver, guests } = guestCase(round);
+      const story = plain(guestStory(round));
+      expect(story).toContain(`${goods} ${round === 0 ? "gratis " : ""}untuk ${total} ${receiver}`);
+      for (const { who } of guests) {
+        expect(story.toLowerCase()).toContain(who.toLowerCase());
+        expect(guestTask(guestCase(round))).toContain(who.toLowerCase());
+      }
+    }
+  });
+
+  it("says who calls, what they harvested and what was written down", () => {
+    for (const round of HARVEST_CASES.keys()) {
+      const { crop, farmers, caller, correct, records } = harvestCase(round);
+      const story = plain(harvestStory(round));
+      expect(story).toContain(`panen ${crop}`);
+      expect(story).toContain(`${farmers[caller]} menelepon. Panennya ${correct} kg, tetapi tercatat ${records[caller]} kg.`);
+    }
+  });
+
+  it("brings in two things in the picture of every beat, and is over within ten seconds", () => {
+    const beats = ROUNDS.flatMap((round) => [guestStory(round), harvestStory(round), boardStory(harvestCase(round)), leakStory(round)].flat());
+    for (const beat of new Set(beats)) {
+      const words = captionOf(beat);
+      expect(words.reduce((sum, word) => sum + word.pause, 0), beat).toBeLessThan(10_000);
+      expect(words.filter((word) => word.cue).length, beat).toBe(/menelepon/.test(beat) ? 1 : 2);
+    }
+  });
+});
+
 describe("the hint about the two guests", () => {
   it("names who was not helped, the paper they got, and what is on the other one", () => {
     for (const current of GUEST_CASES) {
@@ -107,23 +147,29 @@ describe("correct the record, then the board", () => {
       expect(Number.isInteger(after.average)).toBe(true);
       const digits = (number: number) => [...String(number)].sort().join("");
       expect(digits(current.correct)).toBe(digits(current.records[current.caller]));
-      // The text about a changed total says that the harvest seems to have failed
-      expect(current.correct).toBeLessThan(boardOf(current.records).total / 2);
     }
     expect(boardOf(correctedRecords(HARVEST_CASES[0]))).toEqual({ total: 1164, average: 291 });
   });
 
   it("accepts only the caller's record out of the six numbers", () => {
     for (const current of HARVEST_CASES) {
-      const accepted = taps(current.records).filter((tap) => tapConsequence(current, tap) === null);
+      const accepted = taps(current.records).filter((tap) => tapProblem(current, tap) === null);
       expect(accepted).toEqual([current.caller]);
     }
   });
 
-  it("tells whether the changed average makes the harvest look rich or failed", () => {
+  it("lets the one whose number went wrong say it, with their own harvest", () => {
     for (const current of HARVEST_CASES) {
-      const raised = current.correct > current.records[current.caller];
-      expect(tapConsequence(current, "average")?.why).toMatch(raised ? /melimpah/ : /gagal/);
+      for (const [i, farmer] of current.farmers.entries()) {
+        if (i === current.caller) continue;
+        expect(tapProblem(current, i)).toMatchObject({ farmer, says: expect.stringContaining(`Panen saya ${current.records[i]} kg`) });
+      }
+      for (const tap of ["total", "average"] as const) {
+        expect(tapProblem(current, tap)).toMatchObject({
+          farmer: current.farmers[current.caller],
+          says: expect.stringContaining(`${current.correct} kg itu panen saya sendiri.`),
+        });
+      }
     }
   });
 
@@ -179,112 +225,99 @@ describe("correct the record, then the board", () => {
 });
 
 describe("the leaking roof", () => {
-  const ids = (folders: readonly Folder[]) => folders.map((folder) => folder.id);
-  const raws = (folders: readonly Folder[]) => ids(folders.filter((folder) => folder.kind === "raw"));
-  const triples = (all: readonly string[]) =>
-    all.flatMap((a, i) => all.slice(i + 1).flatMap((b, j) => all.slice(i + j + 2).map((c) => [a, b, c])));
-  const text = (folder: Folder) => [folder.title, ...folder.lines].join(" ");
-  const digits = (folder: Folder) => text(folder).replace(/\D/g, "").length;
+  const raws = (round: number) => cabinetPairs(round).map((pair) => pair.find((doc) => doc.kind === "raw")!);
+  const ids = (docs: readonly Doc[]) => docs.map((doc) => doc.id);
+  /** The eight ways to take one out of each pair. */
+  const ways = (round: number) =>
+    Array.from({ length: 8 }, (_, way) => cabinetPairs(round).map((pair, i) => pair[(way >> i) & 1]));
 
-  it("puts the two folders about the same thing side by side", () => {
+  it("puts the records and the statistic about the same thing in one pair", () => {
     for (const round of ROUNDS) {
-      const folders = cabinetFolders(round);
-      expect(new Set(ids(folders)).size).toBe(6);
-      for (const first of [0, 2, 4]) {
-        expect(folders[first].topic).toBe(folders[first + 1].topic);
-        expect(folders[first].kind).not.toBe(folders[first + 1].kind);
+      const pairs = cabinetPairs(round);
+      expect(pairs).toHaveLength(3);
+      for (const [first, second] of pairs) {
+        expect(first.topic).toBe(second.topic);
+        expect(first.kind).not.toBe(second.kind);
       }
     }
   });
 
-  it("does not let the first, or the second, folder of every pair pass", () => {
+  it("lets only the three records pass, out of the eight ways to choose", () => {
     for (const round of ROUNDS) {
-      const all = ids(cabinetFolders(round));
+      const passing = ways(round).filter((docs) => leakLoss(cabinetPairs(round), ids(docs)) === null);
+      expect(passing.map(ids)).toEqual([ids(raws(round))]);
+    }
+  });
+
+  it("carries one of a pair at most: the other one goes back", () => {
+    const [[first, second], [other]] = cabinetPairs(0);
+    const one = carryDoc(carryDoc([], other), first);
+    expect(one).toEqual([other.id, first.id]);
+    expect(carryDoc(one, second)).toEqual([other.id, second.id]);
+    expect(carryDoc(one, first)).toEqual([other.id]);
+  });
+
+  it("does not let the first, or the second, document of every pair pass", () => {
+    for (const round of ROUNDS) {
       for (const place of [0, 1]) {
-        expect(leakLoss(cabinetFolders(round), all.filter((_, i) => i % 2 === place))).not.toBeNull();
+        expect(leakLoss(cabinetPairs(round), ids(cabinetPairs(round).map((pair) => pair[place])))).not.toBeNull();
       }
     }
   });
 
-  it("lets only the three raw folders pass, out of 20 ways to carry three", () => {
-    for (const round of ROUNDS) {
-      const folders = cabinetFolders(round);
-      const passing = triples(ids(folders)).filter((carried) => leakLoss(folders, carried) === null);
-      expect(triples(ids(folders))).toHaveLength(20);
-      expect(passing).toEqual([raws(folders)]);
-    }
-  });
-
-  it("defeats choosing by length or by the amount of numbers, in both directions", () => {
+  it("defeats choosing by the length of the title or by the amount of rows or numbers", () => {
+    const text = (doc: Doc) => doc.rows.flat().join(" ");
+    const sizes = [(doc: Doc) => doc.title.length, (doc: Doc) => doc.rows.length, (doc: Doc) => text(doc).replace(/\D/g, "").length];
     for (const round of CABINETS.keys()) {
-      const folders = cabinetFolders(round);
-      for (const size of [digits, (folder: Folder) => text(folder).length, (folder: Folder) => folder.title.length]) {
+      for (const size of sizes) {
         for (const direction of [1, -1]) {
-          const order = [...folders].sort((a, b) => direction * (size(a) - size(b)));
-          expect(leakLoss(folders, ids(order.slice(0, HANDS_FULL)))).not.toBeNull();
+          const chosen = cabinetPairs(round).map(([a, b]) => (direction * (size(a) - size(b)) > 0 ? a : b));
+          expect(leakLoss(cabinetPairs(round), ids(chosen)), `${round} ${chosen.map((doc) => doc.title)}`).not.toBeNull();
         }
-      }
-      for (const size of [digits, (folder: Folder) => text(folder).length]) {
-        const biggestOfEachPair = CABINETS[round].map((topic) => {
-          const [a, b] = folders.filter((folder) => folder.topic === topic);
-          return size(a) > size(b) ? a.id : b.id;
-        });
-        expect(leakLoss(folders, biggestOfEachPair)).not.toBeNull();
       }
     }
   });
 
-  it("puts other folders in other places in the next cabinet", () => {
+  it("shows records and statistics in three different forms each, and names those of the statistics", () => {
+    for (const round of CABINETS.keys()) {
+      expect(new Set(CABINETS[round].map(({ raw }) => raw.form)).size).toBe(3);
+      expect(new Set(CABINETS[round].map(({ result }) => result.form)).size).toBe(3);
+    }
+    const { say, docs } = remadeStatistics(0);
+    expect(say).toContain("^satu angka, ^grafik batang, dan ^tabel.");
+    expect(docs.map((doc) => doc.form)).toEqual(["number", "bars", "table"]);
+  });
+
+  it("puts other documents in other places in the next cabinet", () => {
+    const places = (round: number) => cabinetPairs(round).map(([first]) => first.kind).join();
+    const all = (round: number) => ids(cabinetPairs(round).flat());
     for (const round of ROUNDS) {
-      const places = (folders: readonly Folder[]) => folders.map((folder) => folder.kind).join();
-      expect(places(cabinetFolders(round + 1))).not.toBe(places(cabinetFolders(round)));
-      expect(ids(cabinetFolders(round + 1)).some((id) => ids(cabinetFolders(round)).includes(id))).toBe(false);
+      expect(places(round + 1)).not.toBe(places(round));
+      expect(all(round + 1).some((id) => all(round).includes(id))).toBe(false);
     }
   });
 
-  it("names a folder that was really lost, and says that its result is left only when it is", () => {
+  it("tells about records that were really lost, and works that out in the hint", () => {
     for (const round of CABINETS.keys()) {
-      const folders = cabinetFolders(round);
-      for (const carried of triples(ids(folders))) {
-        const loss = leakLoss(folders, carried);
+      for (const docs of ways(round)) {
+        const carried = ids(docs);
+        const loss = leakLoss(cabinetPairs(round), carried);
         if (!loss) continue;
-        expect(fateOf(loss.folder, carried)).toBe("lost");
-        expect(loss.folder.kind).toBe("raw");
-        expect(/masih ada/.test(loss.why)).toBe(carried.includes(`${loss.folder.topic.id}-result`));
+        expect(fateOf(loss.raw, carried)).toBe("lost");
+        expect(loss.pair).toContainEqual(loss.raw);
+        expect(loss.why).toContain(loss.raw.topic.nobodyKnows);
+        const hint = leakHint(loss.raw);
+        expectClearHint(hint, carried.join());
+        expect(hint.explain).toContain(`${loss.raw.title} basah`);
+        expect(carried).toContain(`${loss.raw.topic.id}-result`);
       }
     }
   });
 
-  it("tells in the hint what was carried and what is wet, for every way to lose something", () => {
-    for (const round of CABINETS.keys()) {
-      const folders = cabinetFolders(round);
-      const titles = (kept: (folder: Folder) => boolean) => folders.filter(kept).map((folder) => folder.title);
-      for (const carried of triples(ids(folders))) {
-        const loss = leakLoss(folders, carried);
-        if (!loss) continue;
-        const { explain, ask } = leakHint(folders, carried, loss.folder);
-        expectClearHint({ explain, ask }, carried.join());
-        expect(ask).toContain(loss.folder.title);
-        const [, brought] = /^Kamu membawa (.*?)(?:, sedangkan| sekaligus)/.exec(explain)!;
-        for (const title of brought.split(" dan ").filter((one) => titles(() => true).includes(one))) {
-          expect(titles((folder) => carried.includes(folder.id))).toContain(title);
-        }
-        expect(titles((folder) => !carried.includes(folder.id))).toContain(loss.folder.title);
-      }
-    }
-  });
-
-  it("can make a wet result again from its records, but not the other way round", () => {
-    const folders = cabinetFolders(0);
-    const find = (id: string) => folders.find((folder) => folder.id === id)!;
+  it("can make a wet statistic again from its records, but not the other way round", () => {
+    const find = (id: string) => cabinetPairs(0).flat().find((doc) => doc.id === id)!;
     expect(fateOf(find("jalan-result"), ["jalan-raw"])).toBe("remade");
     expect(fateOf(find("jalan-raw"), ["jalan-result"])).toBe("lost");
     expect(fateOf(find("jalan-result"), ["usaha-raw"])).toBe("lost");
-  });
-
-  it("holds three folders, and a folder can be put back", () => {
-    const full = ["a", "b", "c", "d"].reduce<readonly string[]>(carryFolder, []);
-    expect(full).toEqual(["a", "b", "c"]);
-    expect(carryFolder(full, "b")).toEqual(["a", "c"]);
   });
 });
