@@ -1,0 +1,30 @@
+.er-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 24px;
+  text-align: center;
+}
+
+.er-screen h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.er-screen p {
+  max-width: 400px;
+  margin: 12px auto 24px;
+  text-wrap: pretty;
+}
+
+/* Its two lines are kept free, so the button stays where it is when a message comes */
+.er-screen .er-status {
+  min-height: 3.24em;
+  margin: 16px 0 0;
+  color: var(--color-ink-secondary);
+}

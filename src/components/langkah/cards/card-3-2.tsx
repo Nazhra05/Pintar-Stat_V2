@@ -1,6 +1,7 @@
 import { writeNumber } from "@/domain/learning/calculator";
 import { PLOT, drawnHeight, priceCaseOf, ticksOf, type Axis } from "@/domain/learning/kelas-3-2";
 import type { LangkahCard } from "./langkah-card";
+import "./card-3-2.css";
 
 const INK = { stroke: "#0E1A2B", strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 

@@ -30,40 +30,9 @@
 }
 
 /* ---------- The chart ---------- */
-.l32-paper {
-  width: 100%;
-  max-width: 440px;
-  margin: 0 auto;
-  padding: 10px 12px 8px;
-  border-radius: 10px;
-  background: var(--color-surface);
-  box-shadow: 0 0 0 1px var(--color-border-subtle);
-}
-
 .l32-paper.l32-here {
   background: var(--color-accent-soft);
   box-shadow: 0 0 0 2.5px var(--color-accent-solid);
-}
-
-.l32-chart {
-  min-width: 0;
-  margin: 0;
-}
-
-.l32-chart figcaption {
-  margin-bottom: 4px;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.3;
-  text-align: center;
-  text-wrap: balance;
-}
-
-.l32-chart svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  font-variant-numeric: tabular-nums;
 }
 
 .l32-bar {
@@ -574,14 +543,6 @@
   .l32-scene > p,
   .l32-words {
     font-size: 14.5px;
-  }
-
-  .l32-paper {
-    padding: 8px 8px 6px;
-  }
-
-  .l32-chart figcaption {
-    font-size: 14px;
   }
 
   .l32-control {

@@ -25,16 +25,16 @@ const newGelar = async (page: Page) => (await page.context().cookies()).find(({ 
 test.afterEach(removeAgent);
 test.afterAll(() => pool.end());
 
-/** An agent who has finished everything but this Langkah, on its last screen. */
-async function openLastScreen(page: Page, kelas: number, langkah: number, screen: number) {
+/** An agent who has finished everything but this Langkah, or the ones in `left`, on its last screen. */
+async function openLastScreen(page: Page, kelas: number, langkah: number, screen: number, left = [langkah]) {
   await removeAgent();
   await pool.query(
     "insert into users (opd_id, full_name, email, status) select id, 'Sari', $1, 'approved' from opds where slug = 'diskominfo-solsel'",
     [EMAIL],
   );
   await pool.query(
-    "insert into step_completions (user_id, step_id, completed_at) select u.id, s.id, now() from users u, course_steps s join courses c on c.id = s.course_id where u.email = $1 and not (c.position = $2 and s.position = $3)",
-    [EMAIL, kelas, langkah],
+    "insert into step_completions (user_id, step_id, completed_at) select u.id, s.id, now() from users u, course_steps s join courses c on c.id = s.course_id where u.email = $1 and not (c.position = $2 and s.position = any($3))",
+    [EMAIL, kelas, left],
   );
   await signInAs(page.context(), EMAIL, "Sari");
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -210,4 +210,26 @@ test("a Langkah with Dataku is done only after Dataku has arrived", async ({ pag
   await expect(page.getByText(NOT_SAVED)).toHaveCount(0);
   await expect.poll(() => newGelar(page)).toBe("4");
   expect(saves.sent).toEqual(["Dataku", "4.2", "4.2"]);
+});
+
+test("a connection that drops on the way to the next Langkah leaves a message and a way to try again", async ({ page, context }) => {
+  await openLastScreen(page, 7, 2, 2, [2, 3]);
+  await finish72(page, 0);
+  await expect.poll(() => doneIn(7)).toEqual([1, 2, 4, 5]);
+
+  // The page data of 7.3 still arrives, its code does not
+  await context.route("**/*", (route) => (route.request().headers().rsc ? route.fallback() : route.abort()));
+  for (const word of ["kolom", "baris"]) await button(page, word).click();
+  await page.getByRole("link", { name: /^Lanjut: / }).click();
+  await expect(page.getByRole("heading", { name: "Halaman ini belum bisa dibuka" })).toBeVisible();
+
+  // Still no connection: the message stays, and with it the way back in
+  await button(page, "Coba lagi").click();
+  await expect(page.getByText("Koneksimu belum kembali.")).toBeVisible();
+
+  await context.unroute("**/*");
+  await button(page, "Coba lagi").click();
+  await expect(page).toHaveURL(/kelas-7\/langkah-3$/);
+  await expect(button(page, "Mulai")).toBeVisible();
+  expect(await doneIn(7)).toEqual([1, 2, 4, 5]);
 });
