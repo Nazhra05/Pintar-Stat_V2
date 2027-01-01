@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { completeLangkah } from "@/app/belajar/actions";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { useDeskCalculator } from "@/components/langkah/ila/desk-calculator";
 import {
   IlaShell,
@@ -20,6 +19,7 @@ import {
   type PersonName,
 } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
+import { useLangkahSaving } from "@/components/langkah/use-langkah-saving";
 import {
   GUESTS_PER_GUIDE,
   LAST_BUNDLES,
@@ -483,25 +483,13 @@ export function Langkah21({
 }) {
   const [step, setStep, clearStep] = useLessonStepPersistence("kelas-2-1", LESSON_21_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const saveTriggeredRef = useRef(false);
   const [works, setWorks] = useState(FIRST_WORK);
   const [seen, setSeen] = useState<readonly RecapId[]>([RECAP_IDS[0]]);
   const [shown, setShown] = useState<RecapId>(RECAP_IDS[0]);
 
   usePicturesReady(LATER_PICTURES);
 
-  const save = () => {
-    completeLangkah(2, 1)
-      .then(() => setSaveState("saved"))
-      .catch(() => setSaveState("error"));
-  };
-
-  useEffect(() => {
-    if (!isCompleteView || saveTriggeredRef.current) return;
-    saveTriggeredRef.current = true;
-    save();
-  }, [isCompleteView]);
+  const { saveState, retrySave, resetSave } = useLangkahSaving(2, 1, isCompleteView);
 
   const work = works[step];
   const change = (next: (now: Work) => Work) =>
@@ -534,8 +522,7 @@ export function Langkah21({
   };
 
   const handleReplay = () => {
-    saveTriggeredRef.current = false;
-    setSaveState("idle");
+    resetSave();
     firstRecap();
     setWorks(works.map(({ round }) => newWork(round + 1)));
     setIsCompleteView(false);
@@ -854,10 +841,7 @@ export function Langkah21({
         <IlaSummaryCard
           card={CARD}
           saveState={saveState}
-          onRetrySave={() => {
-            setSaveState("saving");
-            save();
-          }}
+          onRetrySave={retrySave}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}

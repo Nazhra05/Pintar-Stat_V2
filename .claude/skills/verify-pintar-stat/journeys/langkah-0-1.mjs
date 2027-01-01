@@ -156,7 +156,10 @@ export default async function dataDanStatistik({ page, expect, step, shot, fillC
   await dock("Bawa keluar").click();
   await expect(button(/bisa dibuat ulang$/)).toHaveCount(3);
   await expect(moment).toContainText("Semua data mentahnya selamat!");
+  const saved = page.waitForRequest((r) => r.method() === "POST" && r.url().includes("/belajar/kelas-0/langkah-1"));
   await told("satu angka, grafik garis, dan diagram lingkaran.", "Lihat ringkasan", "leak-right");
+  expect((await saved).postDataJSON()).toEqual([0, 1]);
+  expect((await (await saved).response()).ok()).toBe(true);
   await expect(button("Ulangi")).toBeVisible(); await view("summary");
   await fillCard();
 

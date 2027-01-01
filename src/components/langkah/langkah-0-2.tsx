@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion, type PanInfo } from "motion/react";
-import { completeLangkah } from "@/app/belajar/actions";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import {
   IlaShell,
@@ -16,6 +15,7 @@ import { Arrives, type Beat } from "@/components/langkah/ila/moments";
 import { Person, personSrc, Scene, sceneSrc } from "@/components/langkah/ila/pictures";
 import { lookOf, Mini, MiniRow, Named, Stamped, Teller, Thing } from "@/components/langkah/ila/story-parts";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
+import { useLangkahSaving } from "@/components/langkah/use-langkah-saving";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   COUNT_STORY,
@@ -539,8 +539,6 @@ export function Langkah02({
 }) {
   const [step, setStep, clearStep] = useLessonStepPersistence("kelas-0-2", LESSON_02_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const saveTriggeredRef = useRef(false);
 
   const [marked, setMarked] = useState<readonly string[]>([]);
   const [counts, setCounts] = useState<CountInput>(EMPTY_COUNTS);
@@ -569,17 +567,7 @@ export function Langkah02({
     personSrc(request.look, "glad"),
   ]);
 
-  const save = () => {
-    completeLangkah(0, 2)
-      .then(() => setSaveState("saved"))
-      .catch(() => setSaveState("error"));
-  };
-
-  useEffect(() => {
-    if (!isCompleteView || saveTriggeredRef.current) return;
-    saveTriggeredRef.current = true;
-    save();
-  }, [isCompleteView]);
+  const { saveState, retrySave, resetSave } = useLangkahSaving(0, 2, isCompleteView);
 
   const startTools = (round: number) => {
     setToolRound(round);
@@ -604,8 +592,7 @@ export function Langkah02({
   };
 
   const handleReplay = () => {
-    saveTriggeredRef.current = false;
-    setSaveState("idle");
+    resetSave();
     setMarked([]);
     setCounts(EMPTY_COUNTS);
     setCountsSent(false);
@@ -889,10 +876,7 @@ export function Langkah02({
         <IlaSummaryCard
           card={CARD}
           saveState={saveState}
-          onRetrySave={() => {
-            setSaveState("saving");
-            save();
-          }}
+          onRetrySave={retrySave}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}

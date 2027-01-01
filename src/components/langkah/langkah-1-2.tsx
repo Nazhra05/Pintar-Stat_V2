@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { completeLangkah } from "@/app/belajar/actions";
 import { AmountInput } from "@/components/langkah/ila/amount-input";
 import {
   IlaShell,
@@ -14,6 +13,7 @@ import {
 } from "@/components/langkah/ila/ila-shell";
 import { Scene, sceneSrc } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
+import { useLangkahSaving } from "@/components/langkah/use-langkah-saving";
 import { readNumber, writeNumber } from "@/domain/learning/calculator";
 import {
   BEND_AT,
@@ -422,8 +422,6 @@ export function Langkah12({
 }) {
   const [step, setStep, clearStep] = useLessonStepPersistence("kelas-1-2", LESSON_12_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const saveTriggeredRef = useRef(false);
 
   const [openNotes, setOpenNotes] = useState<readonly number[]>([]);
   const [fence, setFence] = useState("");
@@ -448,17 +446,7 @@ export function Langkah12({
     ["cliff-fence", "fence-panels", "tank-empty", "tank-full", "drying-floor-coffee", "coffee-in-rain"].map(sceneSrc)
   );
 
-  const save = () => {
-    completeLangkah(1, 2)
-      .then(() => setSaveState("saved"))
-      .catch(() => setSaveState("error"));
-  };
-
-  useEffect(() => {
-    if (!isCompleteView || saveTriggeredRef.current) return;
-    saveTriggeredRef.current = true;
-    save();
-  }, [isCompleteView]);
+  const { saveState, retrySave, resetSave } = useLangkahSaving(1, 2, isCompleteView);
 
   const goTo = (next: number) => {
     setStep(next);
@@ -492,8 +480,7 @@ export function Langkah12({
   };
 
   const handleReplay = () => {
-    saveTriggeredRef.current = false;
-    setSaveState("idle");
+    resetSave();
     setOpenNotes([]);
     setFence("");
     setFenceSent(false);
@@ -729,10 +716,7 @@ export function Langkah12({
         <IlaSummaryCard
           card={CARD}
           saveState={saveState}
-          onRetrySave={() => {
-            setSaveState("saving");
-            save();
-          }}
+          onRetrySave={retrySave}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}

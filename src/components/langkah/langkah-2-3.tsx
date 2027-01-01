@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { motion, type PanInfo } from "motion/react";
-import { completeLangkah } from "@/app/belajar/actions";
 import { AmountInput } from "@/components/langkah/ila/amount-input";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import {
@@ -15,6 +14,7 @@ import {
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
+import { useLangkahSaving } from "@/components/langkah/use-langkah-saving";
 import { readNumber, writeNumber } from "@/domain/learning/calculator";
 import { MOTION_TOKENS } from "@/domain/learning/ila-motion";
 import {
@@ -487,8 +487,6 @@ export function Langkah23({
 }) {
   const [step, setStep, clearStep] = useLessonStepPersistence("kelas-2-3", LESSON_23_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const saveTriggeredRef = useRef(false);
   const [works, setWorks] = useState(FIRST_WORK);
   const [seen, setSeen] = useState<readonly RequestId[]>([REQUEST_IDS[0]]);
   const [shown, setShown] = useState<RequestId>(REQUEST_IDS[0]);
@@ -499,17 +497,7 @@ export function Langkah23({
     personSrc(NEXT_VISITOR, "worried"),
   ]);
 
-  const save = () => {
-    completeLangkah(2, 3)
-      .then(() => setSaveState("saved"))
-      .catch(() => setSaveState("error"));
-  };
-
-  useEffect(() => {
-    if (!isCompleteView || saveTriggeredRef.current) return;
-    saveTriggeredRef.current = true;
-    save();
-  }, [isCompleteView]);
+  const { saveState, retrySave, resetSave } = useLangkahSaving(2, 3, isCompleteView);
 
   const work = works[step];
   const change = (next: Partial<Work>) => setWorks((now) => now.map((one, i) => (i === step ? { ...one, ...next } : one)));
@@ -542,8 +530,7 @@ export function Langkah23({
   };
 
   const handleReplay = () => {
-    saveTriggeredRef.current = false;
-    setSaveState("idle");
+    resetSave();
     firstRequest();
     setWorks(works.map(({ round }) => newWork(round + 1)));
     setIsCompleteView(false);
@@ -793,10 +780,7 @@ export function Langkah23({
         <IlaSummaryCard
           card={CARD}
           saveState={saveState}
-          onRetrySave={() => {
-            setSaveState("saving");
-            save();
-          }}
+          onRetrySave={retrySave}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}

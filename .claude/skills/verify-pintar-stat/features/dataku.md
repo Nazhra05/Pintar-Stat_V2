@@ -9,7 +9,7 @@ Dataku is the dataset the learner chose in 4.2. In 5.3 the learner writes its St
 - `DK-2` 6.2 screen 4 (after the gatekeeper, the types and the card for Tari), example dataset: Tari fills two rows from the card. A Tipe Data or Aturan Validasi that does not fit shows its consequence, and `Perbaiki kartunya` goes back to the framed entry; nothing is stored until it fits. The count of the 13 entries in INDAH includes the parts written in 5.3.
 - `DK-3` 6.2 screen 4, renamed dataset: the card is never called right; `Ya` for public access asks about names, NIK or addresses, and with them it is never stored as open; `Tidak` passes.
 - `DK-4` 7.3 screen 4 (after the shirt machine, the table and the four receivers): four questions with `Sudah` or `Belum`, none of them wrong. All four are needed; `Lihat ringkasan` stores them, and `Belum` takes an earlier `Sudah` back. Without a chosen Dataku nothing is stored.
-- `DK-5` Dataku belongs to the account (D-61): a second agent in the same browser does not see it, the first one finds it on another device, and a failed save is sent again with `Coba simpan lagi` on the summary.
+- `DK-5` Dataku belongs to the account (D-61): a second agent in the same browser does not see it, the first one finds it on another device, and a failed save is sent again with `Coba simpan lagi` on the summary. As long as Dataku has not arrived the Langkah is not done (`e2e/langkah-saving.spec.ts`).
 
 ## How to get to it (user POV)
 

@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { completeLangkah } from "@/app/belajar/actions";
+import { useEffect, useState, type ReactNode } from "react";
 import { AmountInput } from "@/components/langkah/ila/amount-input";
 import { DatakuNotice } from "@/components/langkah/ila/dataku-notice";
 import { useDataku } from "@/components/langkah/ila/dataku-provider";
@@ -15,6 +14,7 @@ import {
 } from "@/components/langkah/ila/ila-shell";
 import { Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
+import { useLangkahSaving } from "@/components/langkah/use-langkah-saving";
 import { writeNumber } from "@/domain/learning/calculator";
 import {
   EMPTY_METADATA_VARIABEL,
@@ -710,8 +710,6 @@ export function Langkah62({
 }) {
   const [step, setStep, clearStep] = useLessonStepPersistence("kelas-6-2", LESSON_62_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const saveTriggeredRef = useRef(false);
   const [works, setWorks] = useState(FIRST_WORK);
 
   // Screen 4. The card goes into Dataku only when nothing on it has to be repaired.
@@ -724,18 +722,7 @@ export function Langkah62({
 
   usePicturesReady(LATER_PICTURES);
 
-  const save = useCallback(() => {
-    datakuSaved()
-      .then(() => completeLangkah(6, 2))
-      .then(() => setSaveState("saved"))
-      .catch(() => setSaveState("error"));
-  }, [datakuSaved]);
-
-  useEffect(() => {
-    if (!isCompleteView || saveTriggeredRef.current) return;
-    saveTriggeredRef.current = true;
-    save();
-  }, [isCompleteView, save]);
+  const { saveState, retrySave, resetSave } = useLangkahSaving(6, 2, isCompleteView, datakuSaved);
 
   const work = works[step];
   const { round, sent, min, max, card } = work;
@@ -756,8 +743,7 @@ export function Langkah62({
   };
 
   const handleReplay = () => {
-    saveTriggeredRef.current = false;
-    setSaveState("idle");
+    resetSave();
     setWorks(works.map((one) => newWork(one.round + 1)));
     setGiven(false);
     setDraft(null);
@@ -990,10 +976,7 @@ export function Langkah62({
         <IlaSummaryCard
           card={CARD}
           saveState={saveState}
-          onRetrySave={() => {
-            setSaveState("saving");
-            save();
-          }}
+          onRetrySave={retrySave}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}

@@ -134,7 +134,10 @@ export default async function mengolahData({ page, expect, step, shot, fillCard 
   await told("Penjaga gedung juga membutuhkan rekap", "Mulai");
   await compose("Kecamatan", "Jumlah pertemuan"); await dock("Kirim rekap").click();
   await expect(moment).toContainText("Keduanya terbantu!");
+  const saved = page.waitForRequest((r) => r.method() === "POST" && r.url().includes("/belajar/kelas-0/langkah-2"));
   await told("karena pertanyaannya berbeda.", "Lihat ringkasan", "requests-right");
+  expect((await saved).postDataJSON()).toEqual([0, 2]);
+  expect((await (await saved).response()).ok()).toBe(true);
   await expect(button("Ulangi")).toBeVisible(); await view("summary");
   await fillCard();
 

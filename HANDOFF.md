@@ -1,6 +1,6 @@
 # HANDOFF: state of the last session
 
-Updated: 2026-12-31. Current state only; older states are in git history. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).**
+Updated: 2027-01-01. Current state only; older states are in git history. **All work happens directly on `main` in the primary checkout, no worktrees (D-37).**
 
 ## Where we are
 - **Kelas 0 is told in three moments (D-67).** All four are pushed (`465f15f`, `89a458b`, `9714602`, `4e30237`). The owner approved the example of 0.3 and then asked to go on until Kelas 0 was done, so 0.4 went into the app without an example of its own. Whether the owner has tried 0.4 was not said. The 26 Langkah of Kelas 1 to 8 still have the old telling: a dialog, a sentence on the stage and a result card.
@@ -18,7 +18,7 @@ Updated: 2026-12-31. Current state only; older states are in git history. **All 
 How the owner works on this: they read on the phone while the session runs on the computer, look at pictures, and answer in one or two sentences. Ask one question at the end, with its choices written out. Not possible for now: asking other people to try a Langkah.
 
 ## Cleanup (H-03, stage 1, 2026-12-31)
-- Unused code, styles, tokens and pictures, the storyboards of v2 and ten finished tickets are gone. What still holds of the storyboards: the end of `docs/content/v3/00-catatan-per-langkah.md`. `research/` stays, without its 15 process records; its limits and gaps are in `FINAL_DELIVERABLES/03_...md`; where to look in it: `docs/curriculum-blueprint.md` section 7. The next stages are in `TODO.md` (H-03) and start only on the word of the owner.
+- Unused code, styles, tokens and pictures, the storyboards of v2 and ten finished tickets are gone. What still holds of the storyboards: the end of `docs/content/v3/00-catatan-per-langkah.md`. `research/` stays, without its 15 process records; its limits and gaps are in `FINAL_DELIVERABLES/03_...md`; where to look in it: `docs/curriculum-blueprint.md` section 7. Stage 2, one hook for the saving of all 30 Langkah, is done too. The next stages are in `TODO.md` (H-03) and start only on the word of the owner.
 - **Not checked:** a real phone, Safari, a screen reader. At `390x664` these screens still scroll: the leaking roof of 0.1 (about 200 px), Thursday of 0.2 (about 90 px), the officers of 0.4 once all are placed (about 50 px).
 - **Do not merge** the branch `claude/kind-babbage-py9963` on origin: it holds D-66, which the owner refused. Most of what was useful in it is done on `main` now.
 - Quality gate: `tools/PS-QA.md`; what is open: `node tools/ps-qa.cjs status`. Not tried live: D-69 in Antigravity, and the Git hooks on Linux and macOS.
@@ -26,7 +26,7 @@ How the owner works on this: they read on the phone while the session runs on th
 ## Good to know
 - The app is online at `https://pintar-stat.bps1310.cloud` and changes only when the owner follows "Publish an update" in `docs/hosting.md`. Which commit is there was not confirmed. Migrations `0006_user_dataku` and `0007_move_opd` came after `db6cb2d`, so the backup of step 1 matters.
 - Example files of 0.3 and how they were made: `.verify-runs/contoh-0-3/` (only on this machine). It bundles the logic of the app into the HTML with esbuild, so figures and rules are the same.
-- When a Langkah moves, check `completeLangkah(k, l)` and `stepId` in its file: the type-check does not catch a wrong number.
+- Every Langkah saves through `useLangkahSaving(k, l, ...)`; `use-langkah-saving.test.ts` catches a wrong number and a forgotten Dataku. When a Langkah moves, still check its `stepId` and the key of `useLessonStepPersistence` by hand.
 - Journeys that use Dataku (4.2, 5.3, 6.2, 7.3, `dataku-accounts`, `pustaka-peringkat-profil`) run one at a time: it is stored per account. The others may run three to five at once. `control.mjs up` refuses while an instance runs: `down` first, or the old build is tested.
 - Practice at OPD, INDAH, ROMANTIK and the DDA: `docs/research/bps-answers-2026-12.md`. Open at BPS: whether the regency has set yearly dates (Perbup 13/2026, not verified).
 - Participant documents are in `docs/others/`, ignored by git; names and phone numbers stay out of the repo. Only on this machine, ignored by git: `.verify-runs/aset-3d/` (how the pictures are made; the canal of 0.2 is `GRUP=d`) and `.verify-runs/ui-03-ref/ikon-src/`.

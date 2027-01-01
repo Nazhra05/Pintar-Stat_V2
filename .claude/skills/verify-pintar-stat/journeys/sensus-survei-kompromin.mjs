@@ -137,7 +137,12 @@ export default async function sensusSurveiKompromin({ page, expect, step, shot }
     expect(i, "requests until every method was right once").toBeLessThan(4);
     await advise(methodFor(await hear()), true, `advice-right-${i}`);
     const last = (await next.textContent()) === "Lihat ringkasan";
-    await next.click(); if (last) break;
+    const saved = last ? page.waitForRequest((r) => r.method() === "POST" && r.url().includes("/belajar/kelas-0/langkah-3")) : null;
+    await next.click();
+    if (!saved) continue;
+    expect((await saved).postDataJSON()).toEqual([0, 3]);
+    expect((await (await saved).response()).ok()).toBe(true);
+    break;
   }
   await expect(page.getByRole("button", { name: "Ulangi" })).toBeVisible();
 

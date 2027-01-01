@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { completeLangkah } from "@/app/belajar/actions";
+import { useId, useState, type ReactNode } from "react";
 import { AmountInput } from "@/components/langkah/ila/amount-input";
 import { DatakuNotice } from "@/components/langkah/ila/dataku-notice";
 import { useDataku } from "@/components/langkah/ila/dataku-provider";
@@ -15,6 +14,7 @@ import {
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
+import { useLangkahSaving } from "@/components/langkah/use-langkah-saving";
 import { BPS_STANDARDS, type BpsStandardName } from "@/domain/learning/bps-standards";
 import { readNumber, writeNumber } from "@/domain/learning/calculator";
 import type { StandarDataFields } from "@/domain/learning/dataku-store";
@@ -702,8 +702,6 @@ export function Langkah53({
 }) {
   const [step, setStep, clearStep] = useLessonStepPersistence("kelas-5-3", LESSON_53_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const saveTriggeredRef = useRef(false);
   const [works, setWorks] = useState(FIRST_WORK);
 
   // Screen 4. What is typed here goes into Dataku only when the learner saves it.
@@ -714,18 +712,7 @@ export function Langkah53({
 
   usePicturesReady(LATER_PICTURES);
 
-  const save = useCallback(() => {
-    datakuSaved()
-      .then(() => completeLangkah(5, 3))
-      .then(() => setSaveState("saved"))
-      .catch(() => setSaveState("error"));
-  }, [datakuSaved]);
-
-  useEffect(() => {
-    if (!isCompleteView || saveTriggeredRef.current) return;
-    saveTriggeredRef.current = true;
-    save();
-  }, [isCompleteView, save]);
+  const { saveState, retrySave, resetSave } = useLangkahSaving(5, 3, isCompleteView, datakuSaved);
 
   const work = works[step];
   const { round, sent, answers, parts, shown } = work;
@@ -751,8 +738,7 @@ export function Langkah53({
   };
 
   const handleReplay = () => {
-    saveTriggeredRef.current = false;
-    setSaveState("idle");
+    resetSave();
     setWorks(works.map((one) => newWork(one.round + 1)));
     setDraft(null);
     setView("search");
@@ -1006,10 +992,7 @@ export function Langkah53({
         <IlaSummaryCard
           card={CARD}
           saveState={saveState}
-          onRetrySave={() => {
-            setSaveState("saving");
-            save();
-          }}
+          onRetrySave={retrySave}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}

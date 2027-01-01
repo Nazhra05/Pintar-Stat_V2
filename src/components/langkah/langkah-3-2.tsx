@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { completeLangkah } from "@/app/belajar/actions";
+import { useState, type ReactNode } from "react";
 import {
   IlaShell,
   IlaSummaryCard,
@@ -12,6 +11,7 @@ import {
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
+import { useLangkahSaving } from "@/components/langkah/use-langkah-saving";
 import { writeNumber } from "@/domain/learning/calculator";
 import {
   BUYERS,
@@ -505,23 +505,11 @@ export function Langkah32({
 }) {
   const [step, setStep, clearStep] = useLessonStepPersistence("kelas-3-2", LESSON_32_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const saveTriggeredRef = useRef(false);
   const [works, setWorks] = useState(FIRST_WORK);
   const [view, setView] = useState(0);
   usePicturesReady(AFTER_SENDING[step]);
 
-  const save = () => {
-    completeLangkah(3, 2)
-      .then(() => setSaveState("saved"))
-      .catch(() => setSaveState("error"));
-  };
-
-  useEffect(() => {
-    if (!isCompleteView || saveTriggeredRef.current) return;
-    saveTriggeredRef.current = true;
-    save();
-  }, [isCompleteView]);
+  const { saveState, retrySave, resetSave } = useLangkahSaving(3, 2, isCompleteView);
 
   const work = works[step];
   const change = (next: Partial<Work>) =>
@@ -546,8 +534,7 @@ export function Langkah32({
   };
 
   const handleReplay = () => {
-    saveTriggeredRef.current = false;
-    setSaveState("idle");
+    resetSave();
     setView(0);
     setWorks(works.map(({ round }) => newWork(round + 1)));
     setIsCompleteView(false);
@@ -778,10 +765,7 @@ export function Langkah32({
         <IlaSummaryCard
           card={CARD}
           saveState={saveState}
-          onRetrySave={() => {
-            setSaveState("saving");
-            save();
-          }}
+          onRetrySave={retrySave}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}

@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { completeLangkah } from "@/app/belajar/actions";
 import {
   IlaShell,
   IlaSummaryCard,
@@ -15,6 +14,7 @@ import { Arrives, type Beat } from "@/components/langkah/ila/moments";
 import { Person, personSrc, Scene, sceneSrc, type PersonName } from "@/components/langkah/ila/pictures";
 import { Mini, MiniRow, Named, Stamped, Teller, Thing } from "@/components/langkah/ila/story-parts";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
+import { useLangkahSaving } from "@/components/langkah/use-langkah-saving";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   ADVICE_STORY,
@@ -615,8 +615,6 @@ export function Langkah03({
 }) {
   const [step, setStep, clearStep] = useLessonStepPersistence("kelas-0-3", LESSON_03_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const saveTriggeredRef = useRef(false);
 
   const [round, setRound] = useState(0);
   const [asked, setAsked] = useState<readonly number[]>([]);
@@ -645,17 +643,7 @@ export function Langkah03({
     personSrc(queue.current.look, "glad"),
   ]);
 
-  const save = () => {
-    completeLangkah(0, 3)
-      .then(() => setSaveState("saved"))
-      .catch(() => setSaveState("error"));
-  };
-
-  useEffect(() => {
-    if (!isCompleteView || saveTriggeredRef.current) return;
-    saveTriggeredRef.current = true;
-    save();
-  }, [isCompleteView]);
+  const { saveState, retrySave, resetSave } = useLangkahSaving(0, 3, isCompleteView);
 
   const startNagari = (next: number) => {
     setRound(next);
@@ -671,8 +659,7 @@ export function Langkah03({
   };
 
   const handleReplay = () => {
-    saveTriggeredRef.current = false;
-    setSaveState("idle");
+    resetSave();
     startNagari(0);
     setVisits(NO_VISITS);
     setLastTap(null);
@@ -990,10 +977,7 @@ export function Langkah03({
         <IlaSummaryCard
           card={CARD}
           saveState={saveState}
-          onRetrySave={() => {
-            setSaveState("saving");
-            save();
-          }}
+          onRetrySave={retrySave}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}

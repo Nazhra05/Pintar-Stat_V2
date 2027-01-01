@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { motion, type PanInfo } from "motion/react";
-import { completeLangkah } from "@/app/belajar/actions";
 import { DatakuNotice } from "@/components/langkah/ila/dataku-notice";
 import { useDataku } from "@/components/langkah/ila/dataku-provider";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
@@ -16,6 +15,7 @@ import {
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
+import { useLangkahSaving } from "@/components/langkah/use-langkah-saving";
 import {
   FILES,
   FORMATS,
@@ -818,26 +818,13 @@ export function Langkah73({
 }) {
   const [step, setStep, clearStep] = useLessonStepPersistence("kelas-7-3", LESSON_73_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const saveTriggeredRef = useRef(false);
   const [works, setWorks] = useState(FIRST_WORK);
 
   // Screen 4. The answers go into Dataku with the button that finishes the screen.
   const { dataku, hasDataku, updateDataku, datakuSaved } = useDataku();
   const [answers, setAnswers] = useState<OwnAnswers>({});
 
-  const save = useCallback(() => {
-    datakuSaved()
-      .then(() => completeLangkah(7, 3))
-      .then(() => setSaveState("saved"))
-      .catch(() => setSaveState("error"));
-  }, [datakuSaved]);
-
-  useEffect(() => {
-    if (!isCompleteView || saveTriggeredRef.current) return;
-    saveTriggeredRef.current = true;
-    save();
-  }, [isCompleteView, save]);
+  const { saveState, retrySave, resetSave } = useLangkahSaving(7, 3, isCompleteView, datakuSaved);
 
   const work = works[step];
   const { round, sent } = work;
@@ -862,8 +849,7 @@ export function Langkah73({
   const nextRound = () => changeAndLook(newWork(round + 1));
 
   const handleReplay = () => {
-    saveTriggeredRef.current = false;
-    setSaveState("idle");
+    resetSave();
     setWorks(works.map((one) => newWork(one.round + 1)));
     setAnswers({});
     setIsCompleteView(false);
@@ -1049,10 +1035,7 @@ export function Langkah73({
         <IlaSummaryCard
           card={CARD}
           saveState={saveState}
-          onRetrySave={() => {
-            setSaveState("saving");
-            save();
-          }}
+          onRetrySave={retrySave}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}

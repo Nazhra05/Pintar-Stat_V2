@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { motion, type PanInfo } from "motion/react";
-import { completeLangkah } from "@/app/belajar/actions";
 import { AmountInput } from "@/components/langkah/ila/amount-input";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import {
@@ -15,6 +14,7 @@ import {
 } from "@/components/langkah/ila/ila-shell";
 import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
+import { useLangkahSaving } from "@/components/langkah/use-langkah-saving";
 import { writeNumber } from "@/domain/learning/calculator";
 import {
   COUNTED,
@@ -834,24 +834,12 @@ export function Langkah41({
 }) {
   const [step, setStep, clearStep] = useLessonStepPersistence("kelas-4-1", LESSON_41_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const saveTriggeredRef = useRef(false);
   const [works, setWorks] = useState(FIRST_WORK);
   /** Which complaint of screen 4 is open. */
   const [view, setView] = useState(0);
   usePicturesReady(AFTER_SENDING[step]);
 
-  const save = () => {
-    completeLangkah(4, 1)
-      .then(() => setSaveState("saved"))
-      .catch(() => setSaveState("error"));
-  };
-
-  useEffect(() => {
-    if (!isCompleteView || saveTriggeredRef.current) return;
-    saveTriggeredRef.current = true;
-    save();
-  }, [isCompleteView]);
+  const { saveState, retrySave, resetSave } = useLangkahSaving(4, 1, isCompleteView);
 
   const work = works[step];
   const { round, sent } = work;
@@ -872,8 +860,7 @@ export function Langkah41({
   };
 
   const handleReplay = () => {
-    saveTriggeredRef.current = false;
-    setSaveState("idle");
+    resetSave();
     setView(0);
     setWorks(works.map((one) => newWork(one.round + 1)));
     setIsCompleteView(false);
@@ -1088,10 +1075,7 @@ export function Langkah41({
         <IlaSummaryCard
           card={CARD}
           saveState={saveState}
-          onRetrySave={() => {
-            setSaveState("saving");
-            save();
-          }}
+          onRetrySave={retrySave}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}

@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion, type PanInfo } from "motion/react";
-import { completeLangkah } from "@/app/belajar/actions";
 import {
   IlaShell,
   IlaSummaryCard,
@@ -14,6 +13,7 @@ import {
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import { Person, Scene, personSrc, sceneSrc, type Mood, type PersonName } from "@/components/langkah/ila/pictures";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
+import { useLangkahSaving } from "@/components/langkah/use-langkah-saving";
 import { resolveMotionTransition } from "@/domain/learning/ila-motion";
 import {
   EMPTY_ROW,
@@ -652,8 +652,6 @@ const splitTarget = (target: string): readonly [row: number, column: MessageColu
 export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
   const [step, setStep, clearStep] = useLessonStepPersistence("kelas-1-1", LESSON_11_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const saveTriggeredRef = useRef(false);
 
   const [messageRound, setMessageRound] = useState(0);
   const [newRows, setNewRows] = useState<readonly MessageRow[]>([EMPTY_ROW]);
@@ -681,17 +679,7 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
     ...Object.values(USE_PICTURES).map(sceneSrc),
   ]);
 
-  const save = () => {
-    completeLangkah(1, 1)
-      .then(() => setSaveState("saved"))
-      .catch(() => setSaveState("error"));
-  };
-
-  useEffect(() => {
-    if (!isCompleteView || saveTriggeredRef.current) return;
-    saveTriggeredRef.current = true;
-    save();
-  }, [isCompleteView]);
+  const { saveState, retrySave, resetSave } = useLangkahSaving(1, 1, isCompleteView);
 
   const sendMessages = (count: Sent) => {
     setMessagesSent(count);
@@ -726,8 +714,7 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
   };
 
   const handleReplay = () => {
-    saveTriggeredRef.current = false;
-    setSaveState("idle");
+    resetSave();
     nextMessages();
     nextOrder();
     nextAges();
@@ -914,10 +901,7 @@ export function Langkah11({ title, nextHref, nextLabel }: Langkah11Props) {
         <IlaSummaryCard
           card={CARD}
           saveState={saveState}
-          onRetrySave={() => {
-            setSaveState("saving");
-            save();
-          }}
+          onRetrySave={retrySave}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}

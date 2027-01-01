@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { motion, type PanInfo } from "motion/react";
-import { completeLangkah } from "@/app/belajar/actions";
 import { dropTargetAt } from "@/components/langkah/ila/drop-target";
 import {
   IlaShell,
@@ -16,6 +15,7 @@ import { Arrives, type Beat } from "@/components/langkah/ila/moments";
 import { Person, Scene, personSrc, sceneSrc, type PersonName } from "@/components/langkah/ila/pictures";
 import { Mini, MiniRow, Named, Stamped, Thing } from "@/components/langkah/ila/story-parts";
 import { usePicturesReady } from "@/components/langkah/ila/use-pictures-ready";
+import { useLangkahSaving } from "@/components/langkah/use-langkah-saving";
 import {
   COUNTERS,
   COUNTER_NAMES,
@@ -637,8 +637,6 @@ export function Langkah04({
 }) {
   const [step, setStep, clearStep] = useLessonStepPersistence("kelas-0-4", LESSON_04_TOTAL_STEPS);
   const [isCompleteView, setIsCompleteView] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const saveTriggeredRef = useRef(false);
 
   const [weekRound, setWeekRound] = useState(0);
   const [placement, setPlacement] = useState<Placement>(NOBODY_PLACED);
@@ -664,17 +662,7 @@ export function Langkah04({
     ...Object.values(SPEAKERS).map(({ look }) => personSrc(look, "worried")),
   ]);
 
-  const save = () => {
-    completeLangkah(0, 4)
-      .then(() => setSaveState("saved"))
-      .catch(() => setSaveState("error"));
-  };
-
-  useEffect(() => {
-    if (!isCompleteView || saveTriggeredRef.current) return;
-    saveTriggeredRef.current = true;
-    save();
-  }, [isCompleteView]);
+  const { saveState, retrySave, resetSave } = useLangkahSaving(0, 4, isCompleteView);
 
   const startWeek = (round: number) => {
     setWeekRound(round);
@@ -694,8 +682,7 @@ export function Langkah04({
   };
 
   const handleReplay = () => {
-    saveTriggeredRef.current = false;
-    setSaveState("idle");
+    resetSave();
     startWeek(0);
     setReport(EMPTY_REPORT);
     setReportSent(false);
@@ -921,10 +908,7 @@ export function Langkah04({
         <IlaSummaryCard
           card={CARD}
           saveState={saveState}
-          onRetrySave={() => {
-            setSaveState("saving");
-            save();
-          }}
+          onRetrySave={retrySave}
           nextHref={nextHref}
           nextLabel={nextLabel}
           onReplay={handleReplay}
